@@ -12,6 +12,8 @@ This directory records lasting rationale, considered alternatives, and consequen
 
 Directories show decision status. Partial delivery does not complete a proposal.
 
+The [reference list](REFERENCES.md) collects publications, external repositories, and technical documentation cited by decision notes.
+
 ## Maintain a decision
 
 Read [decision maintenance](../development/decision-maintenance.en.md) before adding, moving, or consolidating notes. Preserve unique rationale and unresolved verification gaps.

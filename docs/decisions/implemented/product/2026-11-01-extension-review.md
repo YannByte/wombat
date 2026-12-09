@@ -8,7 +8,7 @@ Status: implemented
 
 用户想看清哪些 Skill、MCP 等扩展占用上下文较多，近期却很少使用，从而决定保留、按需启用、缩小范围或停用。安装清单和单独的使用排行不能同时回答这两个问题。
 
-参考 Claude Code 的 [`/skill-doctor`](https://code.claude.com/docs/en/skills#find-unused-skills)：把每项 Skill 的上下文负担与使用频率放在一起，让用户先复核占用较高但少用的项。Wombat 面向 Codex，复用自己的 CLI 和证据口径，不复制另一套管理器。原有内容与正文参考 Token、使用依据和关联任务缺少原生实例状态及目录元数据计量；正文估算不能代替上下文占用。
+参考 Claude Code 的 `/skill-doctor`：把每项 Skill 的上下文负担与使用频率放在一起，让用户先复核占用较高但少用的项。Wombat 面向 Codex，复用自己的 CLI 和证据口径，不复制另一套管理器。原有内容与正文参考 Token、使用依据和关联任务缺少原生实例状态及目录元数据计量；正文估算不能代替上下文占用。
 
 ## 决定
 
@@ -63,11 +63,11 @@ Rust 复用配置对象、使用依据和参考分词器，补充实际消费者
 
 | 来源 | 采用与限制 |
 |---|---|
-| [Claude Code skill-doctor](https://code.claude.com/docs/en/skills#find-unused-skills) | 以每项上下文负担和使用频率作为主线，优先看高占用、少使用项；不把其私有计量方法或宿主状态直接套给 Codex。 |
-| [codex-skill-admin](https://github.com/zjp1997720/zhijian-skills/blob/d3bca91227aaf043345d761a9b4785a954184c3a/skills/codex-skill-admin/SKILL.md) | 原生列表、预览、停用、恢复和可见性复查；保留 Wombat 的操作计数。 |
-| [洁癖 Skill](https://github.com/Pluviobyte/jiepi-skill/blob/0dc5c2868949234d4ae3ddfb510d35c95d8abe97/SKILL.md) | 保留、复核、候选及插件来源区分；没有确认记录不等于无用。 |
-| [skill-graveyard](https://github.com/sfrangulov/skill-graveyard/blob/7e499c360cf7498dc6ff7c5e34b6be8c23e533cc/README.md)与 [Skills Janitor](https://github.com/khendzel/skills-janitor/blob/4b42f391fd537b791d1c09c7825be0bc641fd41c/README.md) | 安装与使用交叉、按项目查看和逐项取舍；不复制安全删除推断、另一套评分或交互终端。 |
-| [dr-mcp](https://github.com/Inferensys/dr-mcp/blob/ed6e00d1f8d821e9ee5fa0d2bbb1f877b22f10ca/README.md) | 配置来源与具体调整计划；持续安装不能当作调用频率，预设工具量不能当作实测上下文。 |
+| Claude Code skill-doctor | 以每项上下文负担和使用频率作为主线，优先看高占用、少使用项；不把其私有计量方法或宿主状态直接套给 Codex。 |
+| codex-skill-admin | 原生列表、预览、停用、恢复和可见性复查；保留 Wombat 的操作计数。 |
+| 洁癖 Skill | 保留、复核、候选及插件来源区分；没有确认记录不等于无用。 |
+| skill-graveyard与 Skills Janitor | 安装与使用交叉、按项目查看和逐项取舍；不复制安全删除推断、另一套评分或交互终端。 |
+| dr-mcp | 配置来源与具体调整计划；持续安装不能当作调用频率，预设工具量不能当作实测上下文。 |
 
 外部项目只核对了文档和部分源码，尚未安装实测。Codex 原生列表不提供当前模型实际采用的别名、描述预算或动态筛选结果，因此首版采用版本化的未缩写参考条目，始终标记可见性未确认，不产生已确认可见 Token 总量。完整 MCP 定义观察仍属于 G02。
 

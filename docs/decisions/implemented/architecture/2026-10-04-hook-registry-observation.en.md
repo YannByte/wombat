@@ -20,7 +20,7 @@ Standalone/inline plugin JSON declarations bind the native pluginId, package-rel
 
 Reconstructing host precedence and trust from configuration would create a second parser prone to drift. Command-only matching cannot bind other registration parameters. Native observations plus file-version checks cost bounded native queries and additional hashing; unverified versions and key shapes remain unknown.
 
-Static paths use pinned [shlex2.0.1](https://docs.rs/shlex/2.0.1/shlex/) for a limited Unix command subset, rejecting dynamic syntax without probing by executing commands. Node entries conservatively exclude [extension-resolution candidates](https://nodejs.org/api/modules.html#all-together); interpreter identity and script validity remain unproven.
+Static paths use pinned shlex2.0.1 for a limited Unix command subset, rejecting dynamic syntax without probing by executing commands. Node entries conservatively exclude extension-resolution candidates; interpreter identity and script validity remain unproven.
 
 ## Impact and validation
 

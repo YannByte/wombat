@@ -18,9 +18,9 @@ Status: implemented
 
 #### 20.1 设计依据与技术选择
 
-采用数据质量检查和静态分析的分层方式，继续使用 Rust 原生类型与规则注册表。借鉴 [Deequ](https://github.com/awslabs/deequ/blob/master/src/main/scala/com/amazon/deequ/VerificationSuite.scala) 的共享分析与约束分离、[OPA](https://www.openpolicyagent.org/docs/management-decision-logs) 的判断与输入版本关联、[SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) 的问题指纹/基线/抑制分离，以及 [Salsa](https://salsa-rs.github.io/salsa/how_salsa_works.html) 的纯函数依赖与结果复用。这是针对本项目的取舍，不是上述系统对 Wombat 的适用性保证；本次只采用设计原则，不新增这些运行时或承诺标准格式兼容。
+采用数据质量检查和静态分析的分层方式，继续使用 Rust 原生类型与规则注册表。借鉴 Deequ 的共享分析与约束分离、OPA 的判断与输入版本关联、SARIF 的问题指纹/基线/抑制分离，以及 Salsa 的纯函数依赖与结果复用。这是针对本项目的取舍，不是上述系统对 Wombat 的适用性保证；本次只采用设计原则，不新增这些运行时或承诺标准格式兼容。
 
-[Drools](https://kie.apache.org/docs/10.0.x/drools/drools/rule-engine/index.html) 的工作内存、激活议程及规则动作联动不是当前检查业务所需，因此首期不引入。参数继续采用受校验的类型化配置；只有出现明确的用户自定义条件需求时，才评估 [CEL](https://cel.dev/?hl=en) 等受限表达式语言，不提前建设 DSL、动态插件或远程规则服务。
+Drools 的工作内存、激活议程及规则动作联动不是当前检查业务所需，因此首期不引入。参数继续采用受校验的类型化配置；只有出现明确的用户自定义条件需求时，才评估 CEL 等受限表达式语言，不提前建设 DSL、动态插件或远程规则服务。
 
 #### 20.2 采集、共享分析与规则评估
 

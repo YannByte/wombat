@@ -14,7 +14,7 @@ GitHub Releases 成为唯一产品分发渠道。每个版本生成 macOS arm64/
 
 安装采用 `versions/<version>-<source>/` 和 `current.txt`。`wombat update` 从固定 GitHub 仓库读取 Release 元数据，限制下载大小，交叉核对 release-set 与 SHA256SUMS，拒绝绝对路径、上级路径和链接归档，再把新版本放入并列目录并切换指针。运行中的旧版本不会被覆盖，Windows 无需替换已占用的 `node.exe`。源码副本和手工解压副本没有受管指针，升级器明确拒绝。
 
-标签工作流参考 [Mole 的 GitHub Release 矩阵、校验和与来源证明流程](https://github.com/tw93/Mole/blob/main/.github/workflows/release.yml)，但按 Wombat 的 Rust+Node 架构独立实现。五个平台先导出内核、Node 运行时和许可哈希，汇总后再由五个平台验证最终归档。与 `package.json` 不匹配的标签拒绝发布，普通 CI 和候选构建不上传。
+标签工作流参考 Mole 的 GitHub Release 矩阵、校验和与来源证明流程，但按 Wombat 的 Rust+Node 架构独立实现。五个平台先导出内核、Node 运行时和许可哈希，汇总后再由五个平台验证最终归档。与 `package.json` 不匹配的标签拒绝发布，普通 CI 和候选构建不上传。
 
 本决定取代原先全内核 npm 单包和后续 npm 平台包；相关页面合并到这里。继续按目标准确选择原生产物，核验版本、源码提交、目标、哈希与许可；缺失、损坏、身份不符或许可缺失均拒绝，不回退到另一架构。当前发行操作只由[发行 Skill](../../../../.agents/skills/wombat-release/SKILL.md)维护，用户操作由[安装指南](../../../guides/installation.md)维护。
 
@@ -28,4 +28,4 @@ GitHub Releases 成为唯一产品分发渠道。每个版本生成 macOS arm64/
 
 macOS arm64 开发候选已完成构建、归档哈希、干净解压、实时/追加/固定快照/Web 验证、一键安装，以及应用 PATH 为空时的版本和实时查询。升级的检查、下载、归档约束、哈希与原子切换使用本地模拟 Release 通过。其他四个平台已配置 CI 和标签发布矩阵，尚无本轮托管运行证据；公开 Release、公开安装地址、跨真实版本远端升级和旧系统兼容仍未验收。
 
-全内核单包曾以一个安装入口换取所有平台内核的重复下载；按平台 npm 依赖减少下载，但引入主包与原生包的精确版本协调。该方案参考 [Codex 包定义](https://github.com/openai/codex/blob/main/codex-cli/package.json)及[打包脚本](https://github.com/openai/codex/blob/main/codex-cli/scripts/build_npm_package.py)，实现独立。此前因运行时体积和更新维护成本暂不内置 Node；本决定为无需预装运行时的安装体验接受该成本。平台产物完整性、干净安装和目标系统验收仍是门禁，不能从跨目标编译推断通过。
+全内核单包曾以一个安装入口换取所有平台内核的重复下载；按平台 npm 依赖减少下载，但引入主包与原生包的精确版本协调。该方案参考 Codex 包定义及打包脚本，实现独立。此前因运行时体积和更新维护成本暂不内置 Node；本决定为无需预装运行时的安装体验接受该成本。平台产物完整性、干净安装和目标系统验收仍是门禁，不能从跨目标编译推断通过。

@@ -10,7 +10,7 @@ Extracted from the version-one specification on 2026-09-30. Current fields and s
 
 Usage must support drill-down from totals into conversations, turns, and measurements while preserving missing source evidence, cumulative telemetry, historical settings, and pricing conditions. Upstream daily aggregates cannot reconstruct these relationships. Coupling to another product's internal types and build chain would also constrain future Agents and presentation layers.
 
-Version one investigated ccusage 20.0.24 at commit `ecb676cce27cb5dd0090c7804a5cecc35e8ba805`. Its [static source loading](https://github.com/ccusage/ccusage/blob/ecb676cce27cb5dd0090c7804a5cecc35e8ba805/rust/crates/ccusage-adapter-all/src/loader.rs) and [common types](https://github.com/ccusage/ccusage/blob/ecb676cce27cb5dd0090c7804a5cecc35e8ba805/rust/crates/ccusage-core/src/types.rs) informed boundary design. This pinned research version is neither a claim about current upstream capabilities nor a runtime or test dependency of Wombat.
+Version one investigated ccusage 20.0.24 at commit `ecb676cce27cb5dd0090c7804a5cecc35e8ba805`. Its static source loading and common types informed boundary design. This pinned research version is neither a claim about current upstream capabilities nor a runtime or test dependency of Wombat.
 
 ## Decision
 

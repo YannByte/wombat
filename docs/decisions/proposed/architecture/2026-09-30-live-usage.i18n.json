@@ -6,8 +6,8 @@
       "en": "bdf11b1ad877530134525782fe76abeb5b8cd7dce56b58846ad23c6f74f5f283"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/problem": {
-      "zh": "a200d07dc280d11f7b1974c569ed12a80dc935b486ebaaff84c2be9c65344528",
-      "en": "d1a2bfc3435716bda20b666f7f0f8956141a52de25e352e225a72bf2bdd4144e"
+      "zh": "cd31b7fc6b2f94250f96426468753b0dcd28514cdcec54c4bdd50ace78a3351d",
+      "en": "7096e4ef37f6409e82bae6b72766e36e02f9f00bec092c33da104717339c4961"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/proposal": {
       "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
@@ -22,12 +22,12 @@
       "en": "7d3ec58bb720cf7af080e2436c6acac42773d1538b39c7aa72d2de40be83ba18"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/proposal/compact-facts-and-evidence": {
-      "zh": "ee024586e705cbc768ede48bff07e80dff55276e58d49b49d40e9744775f2936",
-      "en": "c4b434fb89cc92958725589a24f4de5f6786a07857cb138f024ce4a065e6a0f8"
+      "zh": "8362095996ef4a7a8229da82f44291224f9c648bda51eb5994fb776096e2cd09",
+      "en": "8998790db099ab86fbfa2ec3a6c502d9cf36cee2b1a9f8cd235bb039dd4ba6e0"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/proposal/query-cost-and-storage-lifecycle": {
-      "zh": "02692cd5293aad065a3272ae3d19c611eed55a401ec8214a739d405c59cb4e57",
-      "en": "7fb8f37644b3fdc2653f9e598eaa11e4e3f036754eeeae69f698dd121b7647ed"
+      "zh": "c3217cb6a4a52ed36e569284e765da0750ecc6699aa65cdbf0c735033e305e6b",
+      "en": "fa98d834f4409e95cf77249fee02c83d64fc709bc9ae8ce4b2c2c9ea53518647"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/proposal/dependency-reconciliation-and-atomic-commits": {
       "zh": "dfcadf95f09d68a8aff6d4d7074aca124bab45b2883832c06e93d09326e24576",
@@ -42,16 +42,16 @@
       "en": "7559f54d05f6402687d4ec3f143ce80202bee478c4e34418f4c42cd606e54e56"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/alternatives-considered/storage-and-algorithm-selection": {
-      "zh": "d6c92d8023a0038f47422a5ef091a967e2805a14c5da6411dd7996909a3bf209",
-      "en": "f0e480bbd999df0b73d9f5e958b1965fcbdcbb711103a1b5182f19340aabf0a6"
+      "zh": "a3115ad765c1727a3dc12cd2faab04991fc7be610031d0f86a36b2c2484bc269",
+      "en": "ec62adfe30cac6fee6f30c28445629b3f608c7a34f3130189c6caa25a0edb824"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/alternatives-considered/remove-work-before-changing-algorithms": {
       "zh": "b503d48c962781cd3c62021afcc8acf546b1bcdbebd95880e4ccd4c0298974af",
       "en": "51e5c17f20e0cca0195fb1c74de6ca2913204b132f8a1bdac36d27ed43337068"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/alternatives-considered/research-and-algorithm-fit": {
-      "zh": "4c5b16c462167cc3e4dc15082a53d613eaa84e946dcfd477adf1c0b57b216e17",
-      "en": "c6b2f1f659cf34773ad7c867c6ec998c6f17349dce2bdcb5d49d0f00ac3e42be"
+      "zh": "bf0bfa1924e646539e5970636fdd0ab977abafd689f7a58030440d162d2db2c2",
+      "en": "893297d2ed905fd69b2daf19068eb67d89f44c941aed5181657cb6bcb6c6709c"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/alternatives-considered/bounded-computation-experiment": {
       "zh": "b4b7be7bff79571718f0a642fc901cdfe48d9d5bb397d36ae6490bd6fb82f412",

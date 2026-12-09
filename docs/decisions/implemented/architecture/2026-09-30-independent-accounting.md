@@ -10,7 +10,7 @@ Status: implemented
 
 用量必须能从汇总下钻到对话、轮次和计量，同时保留来源缺失、累计遥测、历史设置与价格条件。只有日报行的上游聚合结果无法恢复这些关联；绑定另一产品的内部类型和构建链也会限制后续 Agent 与展示入口。
 
-首版曾研究 ccusage 20.0.24，固定提交 `ecb676cce27cb5dd0090c7804a5cecc35e8ba805`。其中[静态来源加载](https://github.com/ccusage/ccusage/blob/ecb676cce27cb5dd0090c7804a5cecc35e8ba805/rust/crates/ccusage-adapter-all/src/loader.rs)与[公共类型](https://github.com/ccusage/ccusage/blob/ecb676cce27cb5dd0090c7804a5cecc35e8ba805/rust/crates/ccusage-core/src/types.rs)提供了边界参考；该研究版本不是当前上游能力声明，也不是 Wombat 的运行或测试依赖。
+首版曾研究 ccusage 20.0.24，固定提交 `ecb676cce27cb5dd0090c7804a5cecc35e8ba805`。其中静态来源加载与公共类型提供了边界参考；该研究版本不是当前上游能力声明，也不是 Wombat 的运行或测试依赖。
 
 ## 决定
 

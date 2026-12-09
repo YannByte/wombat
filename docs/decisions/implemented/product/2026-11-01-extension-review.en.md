@@ -8,7 +8,7 @@ Status: implemented
 
 Users want to see which Skills, MCP servers and other extensions occupy more context but receive little recent use, then decide whether to keep, enable on demand, narrow scope or disable them. Installation lists and separate usage rankings do not answer both questions.
 
-Follow Claude Code's [`/skill-doctor`](https://code.claude.com/docs/en/skills#find-unused-skills): show each Skill's context burden alongside use frequency, prioritizing heavy, rarely used entries for review. Wombat targets Codex using its own CLI and evidence semantics rather than another manager. Earlier content/body reference Tokens, use bases and related tasks lacked native instance state and discovery-metadata measurement. Body estimates cannot substitute for context footprint.
+Follow Claude Code's `/skill-doctor`: show each Skill's context burden alongside use frequency, prioritizing heavy, rarely used entries for review. Wombat targets Codex using its own CLI and evidence semantics rather than another manager. Earlier content/body reference Tokens, use bases and related tasks lacked native instance state and discovery-metadata measurement. Body estimates cannot substitute for context footprint.
 
 ## Decision
 
@@ -63,11 +63,11 @@ After changes, reread native enablement and visibility for the same project and 
 
 | Source | Adopted mechanism and limit |
 |---|---|
-| [Claude Code skill-doctor](https://code.claude.com/docs/en/skills#find-unused-skills) | Context burden and use frequency per entry, prioritizing heavy, rarely used items. Do not transfer private measurement methods or host state directly to Codex. |
-| [codex-skill-admin](https://github.com/zjp1997720/zhijian-skills/blob/d3bca91227aaf043345d761a9b4785a954184c3a/skills/codex-skill-admin/SKILL.md) | Native inventory, preview, disabling, recovery and visibility readback while retaining Wombat operation counts. |
-| [Jiepi Skill](https://github.com/Pluviobyte/jiepi-skill/blob/0dc5c2868949234d4ae3ddfb510d35c95d8abe97/SKILL.md) | Keep/review/candidate choices and plugin origins. No confirmed record does not mean uselessness. |
-| [skill-graveyard](https://github.com/sfrangulov/skill-graveyard/blob/7e499c360cf7498dc6ff7c5e34b6be8c23e533cc/README.md) and [Skills Janitor](https://github.com/khendzel/skills-janitor/blob/4b42f391fd537b791d1c09c7825be0bc641fd41c/README.md) | Cross installation with use, inspect by project and let users choose. Do not copy safe-removal assumptions, another score or a terminal UI. |
-| [dr-mcp](https://github.com/Inferensys/dr-mcp/blob/ed6e00d1f8d821e9ee5fa0d2bbb1f877b22f10ca/README.md) | Configuration origins and concrete adjustment plans. Persistent installation is not invocation frequency, and preset tool counts are not measured context. |
+| Claude Code skill-doctor | Context burden and use frequency per entry, prioritizing heavy, rarely used items. Do not transfer private measurement methods or host state directly to Codex. |
+| codex-skill-admin | Native inventory, preview, disabling, recovery and visibility readback while retaining Wombat operation counts. |
+| Jiepi Skill | Keep/review/candidate choices and plugin origins. No confirmed record does not mean uselessness. |
+| skill-graveyard and Skills Janitor | Cross installation with use, inspect by project and let users choose. Do not copy safe-removal assumptions, another score or a terminal UI. |
+| dr-mcp | Configuration origins and concrete adjustment plans. Persistent installation is not invocation frequency, and preset tool counts are not measured context. |
 
 External-project research covered documentation and selected source, not installed acceptance. Codex listings do not expose the aliases, description budget or dynamic selection actually used by the current model. The first version therefore uses a versioned unaliased reference row, always marks visibility unconfirmed and produces no confirmed-visible Token total. G02 still owns complete MCP definition observation.
 

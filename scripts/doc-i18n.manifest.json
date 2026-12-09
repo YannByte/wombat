@@ -349,6 +349,7 @@
   "legacyUnpaired": [],
   "excluded": [
     "docs/decisions/AGENTS.md",
+    "docs/decisions/REFERENCES.md",
     "AGENTS.md",
     "scripts/AGENTS.md",
     "licenses/THIRD_PARTY_NOTICES.md",

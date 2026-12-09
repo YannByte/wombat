@@ -35,7 +35,7 @@ Status: implemented
 
 当前可做到：闭合轮次总时长、原生首 Token 耗时、宿主记录的命令/推理/压缩区间并集、逐响应输入分布、窗口归一化输入比例、已记录失败与变更事件，以及未被生命周期覆盖的时间。工具结果到下一模型记录的间隔只能作为响应等待代理；测试/构建分类需要有限命令识别；需求转向与返工原因需要用户判断。服务端、网络、纯推理时间及模型质量不在可得证据内。
 
-公开上游协议用于交叉核对字段形状：`task_complete` 可携带 `duration_ms`、`time_to_first_token_ms`；item 完成事件可携带 `started_at_ms`、`completed_at_ms`，窗口字段可为空。协议定义不证明特定日志保存了这些字段，也不是全部历史格式保证。见 [Codex protocol](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs) 与 [TurnItem 类型](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/items.rs)（2026-10-04 核对，移动分支；实施时固定来源版本）。
+公开上游协议用于交叉核对字段形状：`task_complete` 可携带 `duration_ms`、`time_to_first_token_ms`；item 完成事件可携带 `started_at_ms`、`completed_at_ms`，窗口字段可为空。协议定义不证明特定日志保存了这些字段，也不是全部历史格式保证。见 Codex protocol 与 TurnItem 类型（2026-10-04 核对，移动分支；实施时固定来源版本）。
 
 ## 决定
 

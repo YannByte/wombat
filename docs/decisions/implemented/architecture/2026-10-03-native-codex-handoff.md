@@ -20,7 +20,7 @@ Rust组织当前授权范围内全部符合条件的待处理项，合并共享�
 
 余额、消费限额与重置权益保持各自原生单位和状态；权益只读。异常字段保留合法同级事实并公开partial；数量、未知明细和空列表分开，不以截断后的明细重算来源总数。概览与账户窗口共享观察，语言、项目和日期不触发独立额度请求。具体字段和上限见[账户契约](../../../development/contracts.md)。
 
-额度判定只使用原生明确限制的请求模型，不根据normalModelSlug展示信息或百分比猜测适用桶。上游[协议定义](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs)和[原生通知处理](https://github.com/openai/codex/blob/main/codex-rs/tui/src/chatwidget/backend_banners.rs)区分展示模型与blocked_model_slug。预览查询限制时长及数量，失败不阻止本地审阅；发送以实际任务模型重新读取并复核文件。60秒观察期限只约束新鲜度，不代表恢复时间；详情见[契约](../../../development/contracts.md)。代价是最后判定受阻时可能保留空任务，避免Wombat再承担任务删除和恢复。
+额度判定只使用原生明确限制的请求模型，不根据normalModelSlug展示信息或百分比猜测适用桶。上游协议定义和原生通知处理区分展示模型与blocked_model_slug。预览查询限制时长及数量，失败不阻止本地审阅；发送以实际任务模型重新读取并复核文件。60秒观察期限只约束新鲜度，不代表恢复时间；详情见[契约](../../../development/contracts.md)。代价是最后判定受阻时可能保留空任务，避免Wombat再承担任务删除和恢复。
 
 ## 考虑过的方案
 

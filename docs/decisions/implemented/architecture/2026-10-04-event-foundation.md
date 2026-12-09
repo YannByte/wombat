@@ -121,9 +121,9 @@ flowchart LR
 
 ### 18. 统一会话事件事实与多种计算结果
 
-2026-10-05 复核并固定 DeepSeek Harness 提交 `5badb15009ae1756c3afe0ae0cef1faafc290ccc`：它的 SessionEvent 具有 seq/time/type/data，事件包含轮次、模型调用步骤、消息、工具调用/结果及请求头；模型历史从事件派生。带时间的模型流还保存在 assistant/message 或 assistant/attempt 中。来源见 [Session 类型](https://github.com/deepseek-ai/deepseek-harness/blob/5badb15009ae1756c3afe0ae0cef1faafc290ccc/packages/core/session/src/types.ts)。这些是上游受控运行时的记录保证，不是 Codex 日志的保证。
+2026-10-05 复核并固定 DeepSeek Harness 提交 `5badb15009ae1756c3afe0ae0cef1faafc290ccc`：它的 SessionEvent 具有 seq/time/type/data，事件包含轮次、模型调用步骤、消息、工具调用/结果及请求头；模型历史从事件派生。带时间的模型流还保存在 assistant/message 或 assistant/attempt 中。这些是上游受控运行时的记录保证，不是 Codex 日志的保证。
 
-其 [projection](https://github.com/deepseek-ai/deepseek-harness/blob/5badb15009ae1756c3afe0ae0cef1faafc290ccc/packages/session/session-projection/README.md) 用统一事件驱动多个结果，并提供共同的 asOfSeq；[统计实现](https://github.com/deepseek-ai/deepseek-harness/blob/5badb15009ae1756c3afe0ae0cef1faafc290ccc/packages/session/session-stats/src/projection.ts) 从步骤和工具配对计算时长。借鉴事件与投影分离，不照搬字段口径：其中 toolMs 是配对时长求和，Wombat 的墙钟覆盖仍按并集计算；上游有连续流，不代表 Codex 可重建逐请求首 Token 或解码速度。
+其 projection 用统一事件驱动多个结果，并提供共同的 asOfSeq；统计实现 从步骤和工具配对计算时长。借鉴事件与投影分离，不照搬字段口径：其中 toolMs 是配对时长求和，Wombat 的墙钟覆盖仍按并集计算；上游有连续流，不代表 Codex 可重建逐请求首 Token 或解码速度。
 
 可以将会话、配置扫描、宿主观察及价表纳入同一逻辑证据日志，按来源和作用域形成不同子流，再由一个固定 EvidenceView 引用各子流版本。统一计算入口不要求只有一种原始来源；采集层负责读取外部证据，计算层只消费固定事实。用户决定仍由独立持久存储负责，视图通过版本引用关联，不能随可重建日志清除。
 
@@ -137,7 +137,7 @@ Wombat 使用安全、可重建的 SessionEvent 事实层。含义是“已观�
 | MCP | 明确 server/tool/call 身份、调用尝试、原生结果、资源发现/读取 | 历史调用不等于完整服务目录或当前连接可用；工具暴露清单必须另有明确目录证据 |
 | 配置/账户/用户决定 | 可以关联已固定的外部观察版本 | 当前配置、Hook 注册、账户额度、处理决定不是原始会话事件，不能回填成历史事实 |
 
-[DeepSeek Skill](https://github.com/deepseek-ai/deepseek-harness/blob/5badb15009ae1756c3afe0ae0cef1faafc290ccc/packages/skill/tool-skill/README.md) 自己记录目录替换和加载结果；[MCP 桥接](https://github.com/deepseek-ai/deepseek-harness/blob/5badb15009ae1756c3afe0ae0cef1faafc290ccc/packages/mcp/mcp-client/README.md) 将服务说明纳入系统提示词。Wombat 对 Codex 的观察只能按原生日志证据映射，不能把相似文本包装成同等可靠的注入事件。当前 Skill 采用声明仍是近似观察；新使用次数明确排除声明，不将其升级成实际调用或内容遵循。
+DeepSeek Skill 自己记录目录替换和加载结果；MCP 桥接 将服务说明纳入系统提示词。Wombat 对 Codex 的观察只能按原生日志证据映射，不能把相似文本包装成同等可靠的注入事件。当前 Skill 采用声明仍是近似观察；新使用次数明确排除声明，不将其升级成实际调用或内容遵循。
 
 统一事件至少包含 eventId、sourceInstanceId、threadId、可空 turnId、来源文件代次与记录位置、事件类型、可空发生时间/精度、独立采集时间、call/item/response 关联、白名单载荷、依据方法及版本。事件身份与业务调用身份分开：一条原始记录可投影多个关联事件；重复文件或分叉副本保留来源引用，账本按明确业务身份去重。缺少发生时间不使用采集时间代替，不创建猜测的 step、请求或 turn 身份。
 
@@ -156,11 +156,11 @@ Codex 来源会追加、截断、替换或重放，不能声称 Wombat 得到不
 
 ## 考虑过的方案
 
-核心流处理优先复用 Rust 生态中成熟且与本地 JSONL/SQLite 约束相符的库。继续使用 `serde_json` 逐条解析完整 JSONL 记录，并复用现有有界行读取与 SQLite 事务路径；[serde_json 流反序列化器](https://docs.rs/serde_json/latest/serde_json/struct.StreamDeserializer.html)面向连续、自界定的 JSON 值，不能替代完整换行记录、未完成尾行和字节偏移检查点契约。现有读取器对普通行复用缓冲区，对超大行转存临时文件并映射读取；检查点与解析投影的实际正确性仍须按验收条件验证，不能由设计描述推定已经验收。`rusqlite` 事务在未显式提交时回滚，适合把事实、游标和投影置于同一提交边界；继续使用已选定的 SQLite 存储，不另加存储框架。参见 [rusqlite 事务文档](https://docs.rs/rusqlite/latest/rusqlite/struct.Transaction.html)。
+核心流处理优先复用 Rust 生态中成熟且与本地 JSONL/SQLite 约束相符的库。继续使用 `serde_json` 逐条解析完整 JSONL 记录，并复用现有有界行读取与 SQLite 事务路径；serde_json 流反序列化器面向连续、自界定的 JSON 值，不能替代完整换行记录、未完成尾行和字节偏移检查点契约。现有读取器对普通行复用缓冲区，对超大行转存临时文件并映射读取；检查点与解析投影的实际正确性仍须按验收条件验证，不能由设计描述推定已经验收。`rusqlite` 事务在未显式提交时回滚，适合把事实、游标和投影置于同一提交边界；继续使用已选定的 SQLite 存储，不另加存储框架。
 
-区间并集目前由领域代码负责身份冲突校验、窗口裁剪、同刻端点聚合和类别 mask 扫线；精确分位数按 Type 7 定义排序并插值。`rangemap` 的半开区间结构提供在线插入、移除和合并能力，可作为未来频繁增量更新场景的待测候选；它本身不定义 Wombat 的身份冲突、裁剪、类别 mask 或证据质量语义，因此当前不引入依赖。参见 [rangemap 文档](https://docs.rs/rangemap/latest/rangemap/)。`quantiles` 提供有内存界限的近似流式分位数算法，与精确 Type 7 输出契约不符；如未来考虑近似结果，必须先独立决定并记录精度语义及撤回行为，不能静默替换。参见 [quantiles 文档](https://docs.rs/quantiles/latest/quantiles/)。
+区间并集目前由领域代码负责身份冲突校验、窗口裁剪、同刻端点聚合和类别 mask 扫线；精确分位数按 Type 7 定义排序并插值。`rangemap` 的半开区间结构提供在线插入、移除和合并能力，可作为未来频繁增量更新场景的待测候选；它本身不定义 Wombat 的身份冲突、裁剪、类别 mask 或证据质量语义，因此当前不引入依赖。`quantiles` 提供有内存界限的近似流式分位数算法，与精确 Type 7 输出契约不符；如未来考虑近似结果，必须先独立决定并记录精度语义及撤回行为，不能静默替换。
 
-`differential-dataflow` 与 `timely` 支持动态增删更新及增量传播，但其数据流图、进度模型和并行计算成本超出当前单机本地日志、目标轮次查询和 SQLite 索引的需求；撤回及 fork 仍依赖 Wombat 的来源身份和祖先语义，框架不会替代这些规则。当前保留已有增量投影与撤回逻辑，不引入通用数据流平台。参见 [differential-dataflow 文档](https://docs.rs/differential-dataflow/latest/differential_dataflow/)及 [timely 文档](https://docs.rs/timely/latest/timely/)。区间扫线和 Type 7 插值足够小且定义明确，无需移植其他语言实现；若将来确无合适 Rust 库而必须移植成熟算法，应记录原始出处、许可证及独立合成真值验证。跨专项共同的其他备选方案仍由[升级总方案](2026-10-04-codex-task-timing.md)维护。
+`differential-dataflow` 与 `timely` 支持动态增删更新及增量传播，但其数据流图、进度模型和并行计算成本超出当前单机本地日志、目标轮次查询和 SQLite 索引的需求；撤回及 fork 仍依赖 Wombat 的来源身份和祖先语义，框架不会替代这些规则。当前保留已有增量投影与撤回逻辑，不引入通用数据流平台。区间扫线和 Type 7 插值足够小且定义明确，无需移植其他语言实现；若将来确无合适 Rust 库而必须移植成熟算法，应记录原始出处、许可证及独立合成真值验证。跨专项共同的其他备选方案仍由[升级总方案](2026-10-04-codex-task-timing.md)维护。
 
 ## 影响与验证
 

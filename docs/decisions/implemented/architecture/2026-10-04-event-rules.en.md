@@ -18,9 +18,9 @@ This section describes the complete target: fixed evidence and shared analysis â
 
 #### 20.1 Design references and technology choice
 
-Adopt data-quality and static-analysis layering with native Rust types and a rule registry. Draw on [Deequ](https://github.com/awslabs/deequ/blob/master/src/main/scala/com/amazon/deequ/VerificationSuite.scala) for separating shared analysis from constraints, [OPA](https://www.openpolicyagent.org/docs/management-decision-logs) for associating decisions with input revisions, [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) for separating finding fingerprints, baselines, and suppressions, and [Salsa](https://salsa-rs.github.io/salsa/how_salsa_works.html) for pure dependencies and result reuse. These are project-specific choices, not guarantees that those systems fit Wombat. Adopt principles only, without adding these runtimes or promising format conformance.
+Adopt data-quality and static-analysis layering with native Rust types and a rule registry. Draw on Deequ for separating shared analysis from constraints, OPA for associating decisions with input revisions, SARIF for separating finding fingerprints, baselines, and suppressions, and Salsa for pure dependencies and result reuse. These are project-specific choices, not guarantees that those systems fit Wombat. Adopt principles only, without adding these runtimes or promising format conformance.
 
-[Drools](https://kie.apache.org/docs/10.0.x/drools/drools/rule-engine/index.html) working memory, activation agendas, and linked rule actions are unnecessary for current checks, so do not introduce it initially. Parameters remain validated typed configuration. Evaluate restricted languages such as [CEL](https://cel.dev/?hl=en) only if user-defined conditions become an explicit requirement; do not prebuild a DSL, dynamic plugins, or remote rule service.
+Drools working memory, activation agendas, and linked rule actions are unnecessary for current checks, so do not introduce it initially. Parameters remain validated typed configuration. Evaluate restricted languages such as CEL only if user-defined conditions become an explicit requirement; do not prebuild a DSL, dynamic plugins, or remote rule service.
 
 #### 20.2 Collection, shared analysis, and rule evaluation
 

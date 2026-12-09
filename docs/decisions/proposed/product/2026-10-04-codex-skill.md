@@ -70,9 +70,9 @@ Web 是 Skill 可调用的解释视图。简单数字或单个问题直接在对
 
 #### 参考与取舍
 
-参考 COT 的“选择采集方式 → 接入 → 历史准备 → 开始查看”流程。COT 当前源码同时提供 Hooks 和只读日志两种路径，安装后可复用已发现的接入；见[接入向导](https://github.com/cot-intelligence/cot/blob/6b51be8943371d20c45d71bff9cf13ebd3461605/src/components/onboarding/Onboarding.tsx)。Wombat 采用统一向导与针对失败步骤的恢复，保留既有数据可用时直接查看的路径。Skill 与实时采集分别判断，不把安装成功当作数据就绪。
+参考 COT 的“选择采集方式 → 接入 → 历史准备 → 开始查看”流程。COT 当前源码同时提供 Hooks 和只读日志两种路径，安装后可复用已发现的接入；见接入向导。Wombat 采用统一向导与针对失败步骤的恢复，保留既有数据可用时直接查看的路径。Skill 与实时采集分别判断，不把安装成功当作数据就绪。
 
-COT 的接入界面将 no_events 和 stale 也归为 installed，随后显示 Connected；见[状态映射](https://github.com/cot-intelligence/cot/blob/6b51be8943371d20c45d71bff9cf13ebd3461605/src/components/onboarding/steps/ConnectHooks.tsx)。Wombat 分别报告声明、信任、实际接收和历史覆盖。源头没有提供的事件、历史内容与资源加载仍保持未知，不采用完整会话正文存储。
+COT 的接入界面将 no_events 和 stale 也归为 installed，随后显示 Connected；见状态映射。Wombat 分别报告声明、信任、实际接收和历史覆盖。源头没有提供的事件、历史内容与资源加载仍保持未知，不采用完整会话正文存储。
 
 #### 页面结构与视觉
 
@@ -220,11 +220,11 @@ Web 已发送的任务应继续在接收的 Codex 任务中处理。Skill 不再
 
 ### Skill 结构与安装方案
 
-研究后的建议是“用 Skill 编写任务流程，用仅含 Skill 的插件正式分发”。官方支持这种最小插件形态，MCP 仍按需求评估。本机采集版另增加已核验的 Hooks 资源；当前官方仅支持手动安装的 Codex 桌面 Hooks 插件，含 Hooks 的插件不具备公开目录资格，不能宣称两种包可用同一发布渠道。用户本机安装 Wombat 发行包，随后通过 Codex 插件安装界面安装轻量工作流包；本地 marketplace 用于首版试用，公开目录需要后续提交与审查。[官方插件打包](https://developers.openai.com/plugins/build/plugins)
+研究后的建议是“用 Skill 编写任务流程，用仅含 Skill 的插件正式分发”。官方支持这种最小插件形态，MCP 仍按需求评估。本机采集版另增加已核验的 Hooks 资源；当前官方仅支持手动安装的 Codex 桌面 Hooks 插件，含 Hooks 的插件不具备公开目录资格，不能宣称两种包可用同一发布渠道。用户本机安装 Wombat 发行包，随后通过 Codex 插件安装界面安装轻量工作流包；本地 marketplace 用于首版试用，公开目录需要后续提交与审查。
 
-用户插件资源的唯一源码归属为根级 [plugin/](../../../development/plugin.md)，Wombat Skill 放在 plugin/skills/wombat/。仓库 .agents/skills/ 继续只放开发工作流。独立安装和插件打包复用该源码，插件生成宿主标准的 skills/wombat/ 资源布局，不另维护一份 Skill。构建已从该源码生成独立资源、插件及本地 marketplace。按当前标准使用根 plugin.json；所支持的 Codex 版本若需要 .codex-plugin/plugin.json，构建从同一元数据生成兼容清单，不能手工维护两套描述。[官方格式](https://developers.openai.com/plugins/build/plugins)
+用户插件资源的唯一源码归属为根级 [plugin/](../../../development/plugin.md)，Wombat Skill 放在 plugin/skills/wombat/。仓库 .agents/skills/ 继续只放开发工作流。独立安装和插件打包复用该源码，插件生成宿主标准的 skills/wombat/ 资源布局，不另维护一份 Skill。构建已从该源码生成独立资源、插件及本地 marketplace。按当前标准使用根 plugin.json；所支持的 Codex 版本若需要 .codex-plugin/plugin.json，构建从同一元数据生成兼容清单，不能手工维护两套描述。
 
-Skill 使用短入口加按需参考：入口负责意图、运行入口和必要上下文；启动/初始化、用量/任务、账户、配置证据、处理/复查及 Web 解释有对应参考，相关任务才读取。辅助脚本只用于可重复且需要确定性的机械步骤；正文不复制整个 CLI 手册。[官方 Skill 组织](https://learn.chatgpt.com/docs/build-skills)
+Skill 使用短入口加按需参考：入口负责意图、运行入口和必要上下文；启动/初始化、用量/任务、账户、配置证据、处理/复查及 Web 解释有对应参考，相关任务才读取。辅助脚本只用于可重复且需要确定性的机械步骤；正文不复制整个 CLI 手册。
 
 基础插件仅包含 manifest、Skill 资源、必要图标与许可；本机采集版另包含受审 Hooks 声明及最小接入脚本，复用同一运行时，不复制日志解析器。复用同机 Wombat 的 CLI、Rust 内核及内置 Node；安装插件并不安装本机产品。发行包与插件各有明确版本及所需能力，运行通过协议和功能检查匹配，不要求永远同版本，也不把当前能安装等同于已可查询本机数据。
 
@@ -232,7 +232,7 @@ Skill 使用短入口加按需参考：入口负责意图、运行入口和必�
 
 正式插件的安装、启用、更新与卸载由 Codex 插件管理器负责，Wombat 不改插件缓存或重复维护其安装记录。Wombat 更新其产品运行时，不自动覆盖宿主管理的插件；双方版本不同按能力判断，缺能力时明确受限。
 
-本机离线与开发试用使用 wombat skill install / status / uninstall 窄接口。install 只从已安装发行包的受审资源注册独立 Skill，不重做 GitHub 克隆、市场发现或跨 Agent 安装器。默认用户路径改为 ~/.agents/skills/wombat；显式自定义路径需验证目标宿主发现。[官方发现目录](https://learn.chatgpt.com/docs/build-skills)
+本机离线与开发试用使用 wombat skill install / status / uninstall 窄接口。install 只从已安装发行包的受审资源注册独立 Skill，不重做 GitHub 克隆、市场发现或跨 Agent 安装器。默认用户路径改为 ~/.agents/skills/wombat；显式自定义路径需验证目标宿主发现。
 
 目录存在差异：openai/skills 中的安装器和 vercel-labs/skills 仍可使用 ~/.codex/skills，不能据此认定它已失效，也不能把它当作所有新宿主唯一默认。status 或交接应通过按 cwd 查询 skills/list 确认实际 enabled 实例、路径、重复同名和解析错误；目标本机协议是否支持这些操作须单独验证。
 
@@ -244,7 +244,7 @@ status 分别报告文件已安装、宿主已发现/启用、CLI 能力匹配�
 
 本节保留既有技术依据与安全约束，不代表本次交付要求。正式取消支持前需单独评估入口、契约和已有记录，不以本次范围收敛删除用户数据。
 
-官方 App Server 推荐在文字包含 Skill 调用标记的同时，传入带 name/path 的 skill input item，让宿主直接注入指令；先通过 skills/list 取得目标 cwd 下实际启用的实例，名称/路径以返回值为准，不从插件缓存猜测。[官方接口](https://learn.chatgpt.com/docs/app-server)
+官方 App Server 推荐在文字包含 Skill 调用标记的同时，传入带 name/path 的 skill input item，让宿主直接注入指令；先通过 skills/list 取得目标 cwd 下实际启用的实例，名称/路径以返回值为准，不从插件缓存猜测。
 
 持久交接继续使用 thread/queue/add。Codex 0.160.0 的隔离原生探针已确认队列接受 text 与 skill 引用；插件实例的实际名称为 wombat:wombat，独立实例为 wombat。发现和发送采用返回名称/路径，未以 turn/start 替换持久链路。探针没有执行模型任务，不证明修改完成。
 
@@ -256,12 +256,12 @@ Skill 缺失、禁用、同名冲突或协议不支持时，在发送前公开�
 
 | 来源 | 观察到的做法 | 对 Wombat 的取舍 |
 |---|---|---|
-| [openai/plugins](https://github.com/openai/plugins/blob/main/README.md) | plugins/ 下每包有 manifest，可选 skills/ 与其他能力，marketplace 指向标准插件目录 | 正式分发采用仅含 Skill 的插件，源码与仓库开发 Skill 分开 |
-| [vercel-labs/skills](https://github.com/vercel-labs/skills/blob/main/README.md)、[锁记录实现](https://github.com/vercel-labs/skills/blob/main/src/skill-lock.ts) | 分安装范围和目标 Agent，支持链接/副本，来源/ref/内容哈希及更新/卸载 | 借鉴来源身份与可诊断更新；不复制完整跨 Agent 包管理器 |
-| [anthropics/skills](https://github.com/anthropics/skills/blob/main/README.md)、[skill-creator](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md) | 每个 Skill 自包含；按需加载资源；现实请求、基线对照与迭代评测 | 入口短、初始化按任务发生、测试真实行为和误触发；不把模板长度当质量 |
-| [obra/superpowers](https://github.com/obra/superpowers/blob/main/README.md)、[可视伴随说明](https://github.com/obra/superpowers/blob/main/skills/brainstorming/visual-companion.md) | 按宿主分发插件；任务流程与可选浏览器辅助分开，明确服务生命周期及会话连接 | 支持 Skill 配合 Web 解释，复用产品视图与状态，不复制其整套开发流程或 HTML 服务器 |
+| openai/plugins | plugins/ 下每包有 manifest，可选 skills/ 与其他能力，marketplace 指向标准插件目录 | 正式分发采用仅含 Skill 的插件，源码与仓库开发 Skill 分开 |
+| vercel-labs/skills、锁记录实现 | 分安装范围和目标 Agent，支持链接/副本，来源/ref/内容哈希及更新/卸载 | 借鉴来源身份与可诊断更新；不复制完整跨 Agent 包管理器 |
+| anthropics/skills、skill-creator | 每个 Skill 自包含；按需加载资源；现实请求、基线对照与迭代评测 | 入口短、初始化按任务发生、测试真实行为和误触发；不把模板长度当质量 |
+| obra/superpowers、可视伴随说明 | 按宿主分发插件；任务流程与可选浏览器辅助分开，明确服务生命周期及会话连接 | 支持 Skill 配合 Web 解释，复用产品视图与状态，不复制其整套开发流程或 HTML 服务器 |
 
-openai/skills 的[当前 README](https://github.com/openai/skills/blob/main/README.md)已经标记弃用并指向 openai/plugins。前者安装器仍可用于理解现有本机行为，但正式设计以当前文档与插件实例为依据。官方鼓励短描述、按需加载和直接/间接/误触发/边界请求测试；Skill 配合 Web 与初始化策略是基于 Wombat 需求的产品判断，不能称为官方指定的通用最佳实践。[官方评测要求](https://developers.openai.com/plugins/build/skills)
+openai/skills 的当前 README 已经标记弃用并指向 openai/plugins。前者安装器仍可用于理解现有本机行为，但正式设计以当前文档与插件实例为依据。官方鼓励短描述、按需加载和直接/间接/误触发/边界请求测试；Skill 配合 Web 与初始化策略是基于 Wombat 需求的产品判断，不能称为官方指定的通用最佳实践。
 
 ### 实施任务拆分
 
