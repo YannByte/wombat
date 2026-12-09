@@ -1,12 +1,13 @@
 {
-  "summary": "Wombat now brings real-task Harness trials to the installed Codex plugin on Apple silicon Macs. Compare project instructions, confirm a change, and check it in a fresh session.",
+  "summary": "Wombat now checks workspace configuration, shows evidence for broken references, and lets you review a proposed repair before applying it.",
   "highlights": [
-    "Run the same selected task with the original instructions, a general candidate, a domain candidate, and a composed version. Compare actual deliverables and independent checks.",
-    "Apply a reviewed version of the project instructions, confirm that a new Codex session loads it, and undo the change. Wombat reports a conflict if the target file has changed since application.",
-    "Start from the existing Wombat Skill. Trial sessions reuse the current Codex login and use separate writable workspaces with read-only selected inputs."
+    "Inspect Codex and Claude Code instructions, Skills, Hooks, and workflow references in the selected workspace. Findings distinguish confirmed issues from missing evidence.",
+    "Review a suggested repair, apply the reviewed revision, and recheck the original finding. Keep the receipt to undo the change. Wombat reports a conflict if the target has changed.",
+    "Compare project instructions on the same task when a configuration check alone cannot show whether agent behavior improved."
   ],
   "knownLimitations": [
-    "Trials require an Apple silicon Mac and an existing Codex login. They compare the project-root AGENTS.md using selected UTF-8 inputs.",
-    "One trial uses four task runs and two editorial sessions. Existing global instructions require trial-specific approval."
+    "This release removes standalone history, usage, cost, and cleanup workflows. Integrations must use the current request and Harness response schemas. Start new trials instead of resuming trials from earlier storage formats.",
+    "The plugin runs in Codex. Checking Claude Code configuration does not run a Claude Code trial. Actual loading, Hook execution, and effective permissions require host evidence.",
+    "Trials require an Apple silicon Mac, an existing Codex login, a project-root AGENTS.md, and selected UTF-8 inputs. Each trial uses four task runs and two editorial sessions."
   ]
 }

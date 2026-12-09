@@ -46,13 +46,13 @@ The design has three independent capabilities. Each addresses a different questi
 
 | Capability | Question | Availability |
 |---|---|---|
-| **Check** · Inspect configuration | Does the verification script referenced by the release instructions exist? Does the repair pass a recheck? | Implemented on `main`, pending release |
+| **Check** · Inspect configuration | Does the verification script referenced by the release instructions exist? Does the repair pass a recheck? | Checks and rechecks are available in the stable release |
 | **Learn** · Reuse experience | Can the successful steps and human corrections become a Skill for the next release? | Planned for Skill creation and updates |
 | **Improve** · Compare outcomes | Does the agent now verify installation without a reminder and still complete packaging? | Project instruction trials are available in the stable release |
 
 ## Install
 
-**Stable: [`v0.9.0`](https://github.com/YannByte/wombat/releases/tag/v0.9.0).**
+**Stable: [`v0.10.0`](https://github.com/YannByte/wombat/releases/tag/v0.10.0).**
 
 Check the installation guide for the supported agent and local CLI requirements. The commands below install the stable version.
 
@@ -72,7 +72,7 @@ Open a new agent conversation in the target workspace and invoke `$wombat:wombat
 
 ## Use Wombat
 
-### Check · Inspect the workspace (`main`)
+### Check · Inspect the workspace
 
 Check a supported agent's configuration in the current workspace. The check is read-only and reports the location, evidence, and a proposed diff when a fix is available.
 

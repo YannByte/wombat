@@ -6,7 +6,7 @@
   },
   "scope": "Installed Node dependencies across all workspace importers, including development dependencies. First-party packages are excluded. Optional Node binaries absent on this host are listed separately.",
   "lockfiles": {
-    "pnpm-lock.yaml": "38dd4df90911bb037cdf64db8ee12f466ae3ad2fda82d92ac0239cd0cf49a5ba"
+    "pnpm-lock.yaml": "0ce019e759d90806f402b904663c4993921b6ed56460a71068d961fee71e37e7"
   },
   "node": [
     {
@@ -258,7 +258,7 @@
     },
     {
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.1",
       "license": "MIT",
       "role": "development",
       "licenseSource": "installed package",
@@ -1142,7 +1142,7 @@
     },
     {
       "name": "smol-toml",
-      "version": "1.6.0",
+      "version": "1.9.0",
       "license": "BSD-3-Clause",
       "role": "runtime",
       "licenseSource": "installed package",
@@ -1285,7 +1285,7 @@
     },
     {
       "name": "ws",
-      "version": "8.22.0",
+      "version": "8.23.0",
       "license": "MIT",
       "role": "development",
       "licenseSource": "installed package",

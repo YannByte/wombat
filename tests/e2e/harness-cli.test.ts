@@ -18,7 +18,16 @@ test('assembled runtime exposes only Harness operations and preserves legacy dat
   writeFileSync(path.join(legacy, 'sentinel'), 'existing data');
   writeFileSync(path.join(project, 'AGENTS.md'), 'Original instructions.\n');
   writeFileSync(path.join(project, 'task.txt'), 'Synthetic input.\n');
-  const env = { ...process.env, WOMBAT_DATA_HOME: data, CODEX_HOME: codex };
+  const env: NodeJS.ProcessEnv = { ...process.env, WOMBAT_DATA_HOME: data, CODEX_HOME: codex };
+  const supported = process.platform === 'darwin' && process.arch === 'arm64';
+  if (supported) {
+    const host = path.join(root, 'trial-host');
+    writeFileSync(host, `#!/bin/sh
+[ "$1" = "--version" ] || exit 1
+echo "codex-cli 0.160.0"
+`, { mode: 0o755 });
+    env.WOMBAT_CODEX_BIN = host;
+  }
   const cli = (args: string[], status = 0, input?: unknown) => {
     const child = spawnSync(process.execPath, [entry, ...args, '--json'], {
       cwd: project, env, input: input === undefined ? undefined : JSON.stringify(input),
@@ -45,7 +54,6 @@ test('assembled runtime exposes only Harness operations and preserves legacy dat
   }
   assert.equal(cli(['system', 'hook'], 1).error.code, 'INVALID_ARGUMENT');
   assert.equal(call('harness', {action: 'begin', trialId: '01234567-1234-1234-1234-0123456789ab'}, 1).error.code, 'INVALID_ARGUMENT');
-  const supported = process.platform === 'darwin' && process.arch === 'arm64';
   const plan = call('harness', {
     action: 'trial_plan', project, task: 'Write deliverable.md for the supplied task.', files: ['task.txt'],
     checks: [{kind: 'file', id: 'result', path: 'deliverable.md', equals: 'Done.\n'}],
