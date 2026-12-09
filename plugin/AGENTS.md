@@ -7,6 +7,5 @@ Follow [root rules](../AGENTS.md). This directory owns user plugin resources; .a
 - Generate manifests from plugin/package.json and the root version. Preserve skills/<name>/ in the single formal plugin. Source ownership does not prove discovery.
 - One Skill serves Chinese and English. Follow the user language; use shared locale copy. Preserve protocol values and source text.
 - Use synthetic examples, no credentials or machine-specific paths. Public prose follows the [bilingual workflow](../docs/i18n/workflow.en.md).
-- Run skills:check and repo:check; validate installation, initialization and real task behavior separately.
-
-- Optional Hook receipt stays in the runtime for user-managed integrations. Ship no collection plugin, bridge or automatic Hook registration.
+- Use the [verification workflow](../.agents/skills/wombat-verify/SKILL.md) for installed Harness acceptance.
+- Ship no collection plugin, bridge or automatic Hook registration.
