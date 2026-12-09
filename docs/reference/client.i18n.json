@@ -1,25 +1,9 @@
 {
   "version": 2,
   "sections": {
-    "/typed-client": {
-      "zh": "4f383def9854ef348a1578b4e28d5ab34c6bfbecb94eebf5131c9411f471c093",
-      "en": "a00b58c1f0d79e001f951058eec9c451363be96787c6d2367e2096f960cddcbf"
-    },
-    "/typed-client/public-entries": {
-      "zh": "c8f869b65fe1d5222d0cac206485f265a07c282591ff30171da90146fd00d895",
-      "en": "ba290d5cb59581742bb27aa8394457d3b6b79a92f0e42860dd3e0509f4449443"
-    },
-    "/typed-client/limits-and-verification": {
-      "zh": "6cab4183990b3497a47eacddd4fe55fef1698e7dd935ca101f9ac7f90944e793",
-      "en": "f8ee1bb5e71326a967cd8081fb69449907ce4674a301f1a9414fefdad78f6ecb"
-    },
-    "/typed-client/configuration-and-timing": {
-      "zh": "5844738a7142660bc9accac90608dce4c45e0b3413e279878960897a02e187f8",
-      "en": "87606af0a09d5220dbbdf33f3fd62edd0ba223798c8372a3997b324f80a7c8b7"
-    },
-    "/typed-client/setup-and-runtime-observations": {
-      "zh": "eccacfa09a21ae077f379358cd6e58ac65ad1fb79a166ce855488e046b3b84d3",
-      "en": "224b1a087c060d9dd994bdd5b2cc67425a6f7264d42a03bb26d49d5a43250ba8"
+    "/client-behavior": {
+      "zh": "356fa83950c976429fc48f6bcf01ebf2a91ad4309b97f00d450dab7b337ce436",
+      "en": "a23b56b54ae18c3779abd530f929eabefd48e3f5a9cbe479ac59b45e29e15130"
     }
   }
 }

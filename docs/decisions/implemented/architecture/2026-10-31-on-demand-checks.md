@@ -24,4 +24,4 @@ Status: implemented
 
 检查不再积累自动处理记录；用户决定继续使用现行存储格式 4。原视图过期需要重新检查，不能事后补造可比较基线。默认 setup 无需可选 Hooks，独立请求才读取注册证据。未知版本拒绝且保留数据，没有迁移或旧接口别名。
 
-[内核用例](../../../../core/src/optimize/tests/stateless.rs)验证只读、范围绑定、过期、不可比较和用户决定；[真实流程](../../../../tests/e2e/static-rules.test.ts)验证原条件复查与关系证据缺口；[交付检查](../../../../scripts/check-delivery.test.ts)阻止已移除宿主、安装入口与采集插件重新进入。生成契约、完整产品测试和 macOS arm64 的全新安装、原生发现、升级验证均通过。固定真实来源的用量与任务统计逐字段一致。Windows、Linux 与完整模型建议质量未在本轮重新验证。
+[内核用例](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/optimize/tests/stateless.rs)验证只读、范围绑定、过期、不可比较和用户决定；[真实流程](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/tests/e2e/static-rules.test.ts)验证原条件复查与关系证据缺口；[交付检查](../../../../scripts/check-delivery.test.ts)阻止已移除宿主、安装入口与采集插件重新进入。生成契约、完整产品测试和 macOS arm64 的全新安装、原生发现、升级验证均通过。固定真实来源的用量与任务统计逐字段一致。Windows、Linux 与完整模型建议质量未在本轮重新验证。

@@ -2,8 +2,8 @@
   "version": 2,
   "sections": {
     "/decision-note-independent-accounting-pricing-and-source-adapters": {
-      "zh": "08ff188471cfbb6bba467fab52ecceceb18b4ce64d464303e9b1ecab6962c536",
-      "en": "1bfc88cada4f2688677feead5796dfb287d6b9d4db25121e557ce3a33a0bc09a"
+      "zh": "47589d59bed89f9269ce9aea49714341e47502e13f846173e616af845ba56d4b",
+      "en": "c411a06949a7b1a327b6c97357681b66c389a4103fcd146da28d6e00fc236a14"
     },
     "/decision-note-independent-accounting-pricing-and-source-adapters/problem": {
       "zh": "0679f9a9640bf4fcfabe3b1dc23ca2a0e6bea1e021cf0be065d89e17195b2b81",
@@ -18,8 +18,8 @@
       "en": "75b5e882ef459bf93fea78b0d2a192386fda8623fdb1e4dca89fcc1250605e07"
     },
     "/decision-note-independent-accounting-pricing-and-source-adapters/impact-and-verification": {
-      "zh": "b1ea54b14ebfdae5938b7a5956283603626b779c32d48045acbda22e585d7c01",
-      "en": "e698cc7366f7aaa912af34180627d3328881c5f86f055f9472239757eb9f4a9f"
+      "zh": "a447b1c008d38a33fbc312eb2168439f3cbcb149e88d0b049a153d92734ab8a3",
+      "en": "0c5b1b60fa0d477c8693ec3b470bdd7560c7fc5809d07f4a0399cdc6879c0c64"
     }
   }
 }

@@ -85,7 +85,7 @@ For the SQLite candidate, WAL, FULL synchronization, and one writer reuse databa
 
 Store money as canonical decimal strings or explicitly scaled integers, never REAL sums. Time, source, model, project, and thread indexes support pre-pagination totals. Cache keys include scope, timezone and rule version, price epoch, and revision. Arbitrary local days cannot be assembled from UTC daily subtotals. Unknown classifications retain counts and known subtotals; corrections recompute affected buckets without subtracting null as zero.
 
-Price acquisition follows the [current pricing policy](../../../reference/pricing.en.md). Build new price projections from canonical facts and switch atomically after completion. Views never mix rates and fixed-snapshot amounts do not follow index updates. Distinguish fact changes from price revisions in notifications, coalesce invalidation for slow clients, and explicitly require requery after overflow or reconnect rather than promising complete replay.
+Price acquisition follows the [current pricing policy](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/docs/reference/pricing.en.md). Build new price projections from canonical facts and switch atomically after completion. Views never mix rates and fixed-snapshot amounts do not follow index updates. Distinguish fact changes from price revisions in notifications, coalesce invalidation for slow clients, and explicitly require requery after overflow or reconnect rather than promising complete replay.
 
 ## Alternatives considered
 

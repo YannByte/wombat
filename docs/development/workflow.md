@@ -30,7 +30,7 @@ corepack pnpm test
 ~/.cargo/bin/cargo clippy --locked --manifest-path core/Cargo.toml --all-targets -- -D warnings
 ```
 
-按改动选命令，完整链路执行全部。跨语言测试先构建 dist；不重复未受影响的通过检查。用真实装配入口验证产品行为，手工 mock 不能证明交付；可替换外部服务及非确定输入。计量用[独立真值](adapters.md)，不只以旧输出为依据。
+按改动选命令，完整链路执行全部。跨语言测试先构建 dist；不重复未受影响的通过检查。用真实装配入口验证产品行为，手工 mock 不能证明交付；可替换外部服务及非确定输入。使用独立检查核实试跑结果。
 
 分别验证 CLI、真实内核和安装资产；通过组装入口检查取消、失败与恢复。性能用固定语料和 release，记录缓存、启动、耗时、峰值内存及结果一致性；基准见 package.json 的 benchmark 脚本。
 

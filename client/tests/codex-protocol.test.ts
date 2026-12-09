@@ -58,12 +58,12 @@ test('native initialization identifies the current packaged product version', as
 
 test('native responses preserve split UTF-8 and sanitize rejected requests', async () => {
   await fixture(
-    String.raw`if(message.method==='initialize'){console.log(JSON.stringify({id:message.id,result:{}}));continue;}if(message.method==='account/read'){const bytes=Buffer.from(JSON.stringify({id:message.id,result:{label:'合成🙂'}})+'\n');const split=bytes.indexOf(Buffer.from('成'))+1;process.stdout.write(bytes.subarray(0,split));setImmediate(()=>process.stdout.write(bytes.subarray(split)));}else console.log(JSON.stringify({id:message.id,error:{message:'Synthetic private native output'}}));`,
+    String.raw`if(message.method==='initialize'){console.log(JSON.stringify({id:message.id,result:{}}));continue;}if(message.method==='config/read'){const bytes=Buffer.from(JSON.stringify({id:message.id,result:{label:'合成🙂'}})+'\n');const split=bytes.indexOf(Buffer.from('成'))+1;process.stdout.write(bytes.subarray(0,split));setImmediate(()=>process.stdout.write(bytes.subarray(split)));}else console.log(JSON.stringify({id:message.id,error:{message:'Synthetic private native output'}}));`,
     async (binary) => {
       const rpc = await connectCodex({}, { codexBinaryPath: binary, codexTimeoutMs: 1000 });
       try {
-        assert.deepEqual(await rpc.request('account/read', {}), { label: '合成🙂' });
-        await assert.rejects(rpc.request('account/usage/read', {}), (error) => {
+        assert.deepEqual(await rpc.request('config/read', {}), { label: '合成🙂' });
+        await assert.rejects(rpc.request('model/list', {}), (error) => {
           assert.equal((error as { code: string }).code, 'CODEX_REQUEST_REJECTED');
           assert.ok(!String(error).includes('Synthetic private'));
           return true;

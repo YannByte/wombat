@@ -9,15 +9,13 @@
 
 English | [中文](README.zh-CN.md)
 
-Wombat is a local Codex plugin that uses your work history to find changes worth making. When Codex gets stuck, skips a check, or needs repeated corrections, look up the original conversation and inspect the relevant project instructions, skills, tool settings, and verification steps. Together they make up your Codex harness.
-
-Wombat provides evidence and check results. Choose what to change, then let Codex make the edit and repeat the check with the same scope and rules.
+Wombat is a local Codex plugin. It runs the same task with different workspace instructions and shows the deliverables, check results, and file diff. After review you can apply a candidate, check loading in a fresh session, or undo the change.
 
 ## Install Wombat
 
 **Stable: [`v0.9.0`](https://github.com/YannByte/wombat/releases/tag/v0.9.0).**
 
-Install a version of Codex that supports native plugins and provides the local `codex` command. Wombat's local analysis needs no separate API key or development tools.
+Install a version of Codex that supports native plugins and provides the local `codex` command. Trials use the existing Codex sign-in.
 
 Install Wombat and its plugin on macOS or Linux.
 
@@ -31,47 +29,17 @@ Install in Windows PowerShell.
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
 ```
 
-## Start with a task that keeps going wrong
+## Compare changes on one task
 
-Open a project you have worked on in Codex. Start a new conversation and ask:
+On Apple silicon, open a workspace with a root `AGENTS.md` in a new Codex conversation. Specify the task, the behavior to improve and preserve, and which files the trial can use.
 
-> $wombat:wombat Review this project's Codex history for the last 7 days. Find one task that failed repeatedly or needed several corrections. Quote the original message, inspect the related project instructions and verification steps, and suggest one specific change and how to check it.
+> $wombat:wombat Compare the current instructions and proposed changes on the same local release task. Check whether they add installation verification and preserve normal packaging.
 
-**Example project.** Two release tasks stopped at the installation check. In turn 18 of the most recent conversation, you said, “We still can't find the installation checklist. Hold the release.” The current `AGENTS.md` still links to the removed `docs/release-checklist.md`. The same installation steps are now in `docs/install-checks.md`. The suggested fix is to update that one link and run the same check again.
-
-After reviewing the evidence, you can say:
-
-> Update only the checklist link. Run the original check again and tell me what still needs verification.
-
-**Example result.** Codex updated the link. The original reference check passed, and the current checklist opens. Installing the latest version still needs a separate check.
-
-If the selected dates have no usable records, extend the date range or ask Wombat to inspect the current project instructions first. If the plugin does not appear, see the [installation guide](docs/guides/installation.en.md).
-
-## Use Wombat to improve your harness
-
-| What you want to solve | How Wombat helps |
-|---|---|
-| Find a task worth reviewing | Start with failures, retries, usage, or changes in elapsed time. Find the related task and original conversation. |
-| Diagnose a harness problem | Review how a task ran. Inspect project instructions, skills, MCP, hooks, and project verification steps. Check the evidence for configuration and actual use. |
-| Choose and make a change | Review the evidence, scope, and verification steps. Choose what to change or keep, then let Codex make the authorized project changes. Preview cleanup candidates and confirm specific items before deletion. Deletion is permanent. |
-| Check whether the change worked | Repeat the check for the original problem or cleanup items with the same scope and rules. See which tests ran and what still needs verification. Assess the longer-term effect on later tasks with comparable workloads and acceptance criteria. |
-| Use what you learned next time | Recover past decisions, resume unfinished work, or add findings with sources to project documentation. |
-
-On Apple silicon Macs, run the same real task with four versions of the project instructions. Apply a reviewed change and check that a new session loads it. [Real-task trials](docs/guides/plugin.en.md#harness-trial)
-
-Find example prompts and expected results for each step. [Plugin guide](docs/guides/plugin.en.md#harness-workflow)
-
-## Manage usage, installation, and integration
-
-- **Manage usage.** View Token usage, estimated costs, available account allowance records, and budget alerts. [CLI usage and budgets](docs/guides/cli.en.md#usage)
-- **Maintain the local installation.** Check the runtime and plugin discovery. To use only the CLI, omit `--plugin` or `-Plugin` from the install command. [Installation and troubleshooting](docs/guides/installation.en.md)
-- **Connect scripts.** Query in JSON or use the structured interface. Dedicated methods cover directory access, optional collection, and display preferences. [Automation interface](docs/guides/cli.en.md#automation)
+Review the diff and evidence before applying a candidate. See the [plugin guide](docs/guides/plugin.en.md#harness-trial) for trial scope and undo, and the [CLI guide](docs/guides/cli.en.md) for structured access.
 
 ## Platforms and privacy
 
-Release packages support macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Codex artifact cleanup currently targets macOS layouts.
-
-CLI analysis stays local, sends no logs, and makes no model calls. Evidence selected by the skill enters the current Codex conversation and consumes Tokens. See [privacy](docs/reference/privacy.en.md).
+Archives support macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Workspace trials currently require local Codex sign-in on macOS arm64. Codex sends the selected materials for execution. Trial state and deliverables stay on the machine. See [Privacy](docs/reference/privacy.en.md).
 
 ## Update
 

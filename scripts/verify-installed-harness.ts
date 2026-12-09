@@ -50,7 +50,7 @@ const verify = [
 await writeFile(target, original);
 await writeFile(path.join(project, 'prepare-release.sh'), prepare);
 await writeFile(path.join(project, 'verify-install.sh'), verify);
-const env = { ...process.env, WOMBAT_DATA_HOME: path.join(scratch, 'data'), WOMBAT_AUTO_PRICES: '0',
+const env = { ...process.env, WOMBAT_DATA_HOME: path.join(scratch, 'data'),
   PATH: [path.dirname(launcher), process.env.PATH].filter(Boolean).join(path.delimiter),
   WOMBAT_CODEX_BIN: values['codex-bin'], WOMBAT_CORE_BIN: '' };
 const installEnv = { ...env, CODEX_HOME: codexHome };

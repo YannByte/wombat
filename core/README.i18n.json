@@ -2,20 +2,8 @@
   "version": 2,
   "sections": {
     "/rust-core": {
-      "zh": "bd20312c912cbe558a1d8c861239fedd2baec1181adeebd498a73190c2460800",
-      "en": "b014244022265200779ce095e00fe80dd3066ec158782e165a17d01c75f20236"
-    },
-    "/rust-core/entry-points": {
-      "zh": "1974d7fff3087bcba498ebdf15b6ebb91888ae22942d042a3d841b29d1dc09ea",
-      "en": "60c4656aefa9b417bfe18a23f769633424533caaf1b3820328d64aeab468cf3f"
-    },
-    "/rust-core/limits": {
-      "zh": "9dc0ba000b878a0da762cceb35c595e0b3a7fef88464b571b5903584b89b2316",
-      "en": "5d01bd5c1e294b1aef0446012e0bca02159ddd52f26d6d7106005f623a1c91b6"
-    },
-    "/rust-core/read-next": {
-      "zh": "941b6931b2d63ba07f50341e58363a7008fcac547b7e3a00cf65b33ef36ab381",
-      "en": "4726cf908b704bd5744740e2369444b7ec781033c959848aac50a4c13d99eaba"
+      "zh": "330ac2b871d8fc225e9b46f779528bbccc674547c446dbeabb302bb6c5b1bbb4",
+      "en": "8ae5eb6dc7608fbf769b3c295abdf76ca95eff83b4501333a0ea82e2bbe52bc7"
     }
   }
 }

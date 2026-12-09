@@ -6,9 +6,9 @@ import {createHash} from 'node:crypto';
 import {CoreError} from '../errors.js';
 import type {QueryOptions} from '../client.js';
 import type {Discovery} from '../generated/skill-discovery.js';
-import type {RuntimeCheck} from '../generated/setup-response.js';
+import type {RuntimeCheck} from '../generated/doctor-response.js';
 
-export const skillCapabilities=['task-cli-v1','project-report-v1','usage-json-v3','usage-json-v5','usage-compact-v1','inspection-json-v5','config-json-v1','account-json-v1','collection-json-v1','setup-json-v1','agent-api-v1','usage-statistics-v1','monitor-v1','config-content-hashes-v1','config-checks-v1','harness-trial-v1'];
+export const skillCapabilities=['harness-trial-v1'];
 interface File {path:string;size:number;sha256:string;executable:boolean}
 async function readResource(file:string,limit:number):Promise<Buffer>{
   const handle=await open(file,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
@@ -85,7 +85,7 @@ export async function skillRuntimeChecks(discovery:Discovery,query:QueryOptions=
           if(hash(JSON.stringify(await inventory(path.join(path.dirname(directory),skill.name),query)))!==skill.contentHash)return {...result,status:'modified',errorCode:'SKILL_RESOURCE_CHANGED'};
           skills.push({name:skill.name,contentHash:skill.contentHash});
         }
-        if(skills[0].name!=='wombat')throw new CoreError('SKILL_MANIFEST_INVALID','Missing plugin query entry');
+        if(skills[0].name!=='wombat')throw new CoreError('SKILL_MANIFEST_INVALID','Missing Harness Skill');
         actual=hash(JSON.stringify(skills));
       }
       if(actual!==expected)return {...result,status:'modified',errorCode:'SKILL_RESOURCE_CHANGED'};

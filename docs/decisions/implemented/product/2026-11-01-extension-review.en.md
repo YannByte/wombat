@@ -80,7 +80,7 @@ External-project research covered documentation and selected source, not install
 
 ## Consequences and verification
 
-- [Core fixtures](../../../../core/src/config/tests.rs) cover body independence, conflicts and unknowns, host revisions for native state, ordering and pagination. Existing date-window, operation-deduplication and ledger tests continue to constrain use semantics.
-- [CLI end-to-end tests](../../../../tests/e2e/extension-review.test.ts) cover native-only plugin entries joined with historical reads, retained views, body growth, disabling/restoring, protocol failures, `api`/`call` reachability and unchanged usage under a fixed snapshot.
+- [Core fixtures](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/config/tests.rs) cover body independence, conflicts and unknowns, host revisions for native state, ordering and pagination. Existing date-window, operation-deduplication and ledger tests continue to constrain use semantics.
+- [CLI end-to-end tests](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/tests/e2e/extension-review.test.ts) cover native-only plugin entries joined with historical reads, retained views, body growth, disabling/restoring, protocol failures, `api`/`call` reachability and unchanged usage under a fixed snapshot.
 - The [native qualification entry](../../../../scripts/verify-skill-native.ts) installs the current plugin in a fresh isolated profile and verifies discovery, actual disabling/restoring, catalog measurement and old views. It calls no model and proves neither future recommendation adoption nor actual whole-session savings.
 - Unobservable host content remains unknown. Rare critical capabilities still require task judgment. Codex performs authorized edits and recovery without another change manager, automatic handling history or use-history database.

@@ -16,7 +16,8 @@ function verificationProblem(setup: unknown, name: string, requirements: Record<
   const retry = `Run only the read-only check: wombat system doctor --project ${quote(process.cwd())} --json. Do not reinstall the runtime.`;
   const fail = (value: string, reason: string, recovery = retry) => new PluginStageError(value, reason, recovery);
   if(object(setup)&&object(setup.error)&&code(setup.error.code))return fail(code(setup.error.code)!,'The installed CLI reported a verification error ['+code(setup.error.code)+'].');
-  if (!object(setup) || setup.outputVersion !== 1 || !object(setup.discovery) || !Array.isArray(setup.discovery.instances) || !Array.isArray(setup.runtimeChecks)) return fail('SETUP_INVALID_RESPONSE', 'The verification response is invalid.');
+  // A version-pinned older archive can still report doctor v1. Both have the same installation evidence.
+  if (!object(setup) || (setup.outputVersion !== 1 && setup.outputVersion !== 2) || !object(setup.discovery) || !Array.isArray(setup.discovery.instances) || !Array.isArray(setup.runtimeChecks)) return fail('SETUP_INVALID_RESPONSE', 'The verification response is invalid.');
   const discovery = setup.discovery;
   if (discovery.status !== 'available' && discovery.errorCode!=='SKILL_PARSE_ERROR') {
     const failure = code(discovery.errorCode) ?? ({missing: 'PLUGIN_NOT_DISCOVERED', disabled: 'PLUGIN_DISABLED', ambiguous: 'PLUGIN_AMBIGUOUS'}[String(discovery.status)] ?? 'PLUGIN_DISCOVERY_UNAVAILABLE');
@@ -150,7 +151,7 @@ export async function installBundledPlugin(marketplace: string, options: {binary
       throw error;
     }
     // Installation and native discovery are separate stages. Verification never rolls
-    // back a successful installation or treats unrelated Hook gaps as a query failure.
+    // back a successful installation.
     let setup: unknown;
     const output = await run('verify',["system", "doctor",'--project',process.cwd(),'--json'],[process.execPath,path.resolve(directory,'../wombat.js')],[0,1,2]);
     try {setup = JSON.parse(output);} catch {throw new PluginStageError('SETUP_INVALID_RESPONSE', 'The verification response is not valid JSON.', 'Run wombat system doctor --json to check the installed runtime. Do not reinstall the runtime.');}
@@ -184,7 +185,7 @@ if (process.argv[1] === '-' || path.basename(process.argv[1] ?? '') === 'install
   const marketplace = process.argv[2];
   if (!marketplace || process.argv.length !== 3) {console.error('A bundled plugin marketplace path is required.'); process.exitCode = 2;}
   else void installBundledPlugin(marketplace).then(result => {
-    if(result.discoveryVerified)console.log(`Installed and verified ${result.name} through Codex for ${process.cwd()}. Start a new Codex project conversation and ask $${result.name}:wombat about your usage. Hook trust is optional for log queries.`);
+    if(result.discoveryVerified)console.log(`Installed and verified ${result.name} through Codex for ${process.cwd()}. Start a new Codex project conversation and ask $${result.name}:wombat to improve the Harness for a selected task.`);
     else console.log(`Wombat runtime and plugin files are installed; the discovered Wombat bundle passed compatibility checks. Codex project discovery remains incomplete [SKILL_PARSE_ERROR].${result.warningPaths.length?' Check: '+result.warningPaths.join(', '):' Check Skill parsing errors in Codex.'} Fix the reported Skill errors, then run wombat system doctor --json. Do not reinstall Wombat.`);
   }, error => {console.error(error instanceof Error ? error.message : 'Plugin installation failed. Wombat is installed.'); process.exitCode = 1;});
 }

@@ -1,0 +1,28 @@
+import { CoreError } from '@wombat/client';
+import { t } from '@wombat/client/locale';
+import metadata from '../package.json' with { type: 'json' };
+import { configureLanguage } from './locale.js';
+import { parseOptions } from './human-input.js';
+import { writeHelp } from './help.js';
+
+export async function runCli(args: string[]): Promise<number> {
+  try {
+    const argv = configureLanguage(args);
+    if (argv[0] === 'system') return await (await import('./system-cli.js')).runSystemCli(argv.slice(1));
+    const parsed = parseOptions(argv, [], ['--version']);
+    if (parsed.positionals.length)
+      throw new CoreError('INVALID_ARGUMENT', t('cli.invalidArgument', { value: parsed.positionals[0] }));
+    if (parsed.flags.has('--version') && !parsed.help) {
+      process.stdout.write((parsed.json
+        ? JSON.stringify({ outputVersion: 5, name: 'Wombat', version: metadata.version })
+        : 'Wombat ' + metadata.version) + '\n');
+    } else writeHelp('root', argv);
+    return 0;
+  } catch (error) {
+    const code = error instanceof CoreError ? error.code : 'INTERNAL_ERROR';
+    const message = error instanceof Error ? error.message : String(error);
+    if (args.includes('--json')) process.stdout.write(JSON.stringify({ outputVersion: 1, error: { code, message } }) + '\n');
+    else process.stderr.write(message + '\n');
+    return code === 'CANCELLED' ? 130 : 1;
+  }
+}

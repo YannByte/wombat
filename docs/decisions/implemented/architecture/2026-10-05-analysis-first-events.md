@@ -20,7 +20,7 @@ Wombat 用于统计分析和改进建议，不是交易结算或全量审计系�
 | 完整总数与已观察部分混用 | 使用计数的目标未定位或时间计算读取的事实达到上限，仍可能影响已有数值；此处不是证据分页上限；用量摘要已修复部分可选细分缺口，需防止其他消费者回归 |
 | 版本与缓存依赖手工重复装配 | 解析状态、实时投影和固定快照分别添加观察版本头；新字段容易遗漏某条恢复或复用路径 |
 
-证据入口为 [Codex 归一化](../../../../core/src/adapters/codex/wire.rs)、[归并](../../../../core/src/adapters/codex/accounting.rs)、[操作阶段](../../../../core/src/adapters/codex/operations/merge.rs)、[使用观察](../../../../core/src/usage_observations.rs)、[时间查询](../../../../core/src/timing/query.rs)与[用量汇总](../../../../core/src/usage_app/summary.rs)。这些问题不意味着每条现有结果都有误，但说明逐项补丁不足以约束未来消费者。
+证据入口为 [Codex 归一化](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex/wire.rs)、[归并](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex/accounting.rs)、[操作阶段](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex/operations/merge.rs)、[使用观察](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/usage_observations.rs)、[时间查询](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/timing/query.rs)与[用量汇总](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/usage_app/summary.rs)。这些问题不意味着每条现有结果都有误，但说明逐项补丁不足以约束未来消费者。
 
 ## 决定
 

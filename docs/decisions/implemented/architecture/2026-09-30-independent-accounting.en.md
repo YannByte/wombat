@@ -4,7 +4,7 @@
 
 Status: implemented
 
-Extracted from the version-one specification on 2026-09-30. Current fields and support remain defined by the [architecture](../../../development/architecture.en.md), [source cases](../../../development/adapters.en.md), and [pricing reference](../../../reference/pricing.en.md).
+Extracted from the version-one specification on 2026-09-30. Current fields and support remain defined by the [architecture](../../../development/architecture.en.md), [source cases](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/docs/development/adapters.en.md), and [pricing reference](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/docs/reference/pricing.en.md).
 
 ## Problem
 
@@ -31,4 +31,4 @@ Version one investigated ccusage 20.0.24 at commit `ecb676cce27cb5dd0090c7804a5c
 
 Wombat takes responsibility for source formats, historical compatibility, and official catalog maintenance. Future sources must pass capability, identity isolation, and partial-failure tests; adding a menu does not establish support.
 
-A01–A12 boundaries and truth cases are in [source acceptance](../../../development/adapters.en.md), and pricing conditions are in the [pricing reference](../../../reference/pricing.en.md). The initial 67 tests, conservation across layers and all pages, independent build, and installation results are recorded in verification records retained in Git history and [query evidence](../../../benchmarks/usage-v1-query-2026-09-30.json). Results apply to the recorded build and fixtures, not every Agent or historical format.
+A01–A12 boundaries and truth cases are in [source acceptance](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/docs/development/adapters.en.md), and pricing conditions are in the [pricing reference](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/docs/reference/pricing.en.md). The initial 67 tests, conservation across layers and all pages, independent build, and installation results are recorded in verification records retained in Git history and [query evidence](../../../benchmarks/usage-v1-query-2026-09-30.json). Results apply to the recorded build and fixtures, not every Agent or historical format.

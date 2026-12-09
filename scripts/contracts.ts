@@ -12,5 +12,5 @@ try{checkBuild(root);}catch{
   if(result.error||result.status!==0)throw result.error??new Error(`Contract build failed: ${result.status}`);
   binary=path.join(root,'core/target/debug',process.platform==='win32'?'wombat-core.exe':'wombat-core');
 }
-const result=spawnSync(process.execPath,['scripts/generate-usage-contracts.mjs',...args],{cwd:root,env:{...process.env,WOMBAT_SCHEMA_CORE:binary},stdio:'inherit',timeout:120000});
+const result=spawnSync(process.execPath,['scripts/generate-contracts.mjs',...args],{cwd:root,env:{...process.env,WOMBAT_SCHEMA_CORE:binary},stdio:'inherit',timeout:120000});
 if(result.error||result.status!==0)throw result.error??new Error(`Contract verification failed: ${result.status}`);

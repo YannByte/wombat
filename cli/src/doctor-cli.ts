@@ -2,9 +2,8 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {parseOptions,withCancellation} from './human-input.js';
 import {writeHelp} from './help.js';
-import {setupExitCode} from './exit-codes.js';
-import {createNodeClient} from '@wombat/client/node';
-import type {SetupRequest,SetupResult} from '@wombat/client';
+import {checkInstallation} from '@wombat/client/node';
+import type {DoctorResult as InstallationResult} from '@wombat/client';
 import {spawnSync} from 'node:child_process';
 import {accessSync, constants, existsSync, readFileSync, statSync} from 'node:fs';
 import os from 'node:os';
@@ -45,10 +44,10 @@ function resultStatus(checks: DoctorCheck[]): DoctorStatus {
 }
 
 export function parseDoctorArgs(argv: string[]) {
-  const p=parseOptions(argv,['--project','--root'],['--hooks'],['--root']);
+  const p=parseOptions(argv,['--project']);
   if(p.positionals.length)throw new CoreError('INVALID_ARGUMENT',t('cli.doctor.invalid',{value:p.positionals[0]}));
-  const request:SetupRequest={project:path.resolve(p.get('--project')??process.cwd()),includeHooks:p.flags.has('--hooks'),...(p.all('--root').length?{roots:p.all('--root').map(r=>path.resolve(r))}:{})};
-  return {request,json:p.json,help:p.help};
+  const project=path.resolve(p.get('--project')??process.cwd());
+  return {project,json:p.json,help:p.help};
 }
 
 export function collectDoctor(options: {entryFile?: string; env?: NodeJS.ProcessEnv; resolveCore?: () => string; runCore?: (file: string) => {status: number | null; stdout: string; stderr: string}} = {}): DoctorResult {
@@ -98,7 +97,7 @@ export function collectDoctor(options: {entryFile?: string; env?: NodeJS.Process
 }
 
 export async function runDoctorCli(argv:string[]):Promise<number>{
-  const {request,json,help}=parseDoctorArgs(argv);
+  const {project,json,help}=parseDoctorArgs(argv);
   if(help){writeHelp('system',['doctor',...argv]);return 0;}
   return withCancellation(async signal=>{
     let probe:{status:number|null;stdout:string;stderr:string}|undefined, failure:unknown;
@@ -109,7 +108,7 @@ export async function runDoctorCli(argv:string[]):Promise<number>{
     }catch(error){failure=error;}
     if(signal.aborted)throw new CoreError('CANCELLED',t('common.cancelled'));
     const local=collectDoctor({runCore:()=>{if(failure)throw failure;return probe!;}});
-    const result:SetupResult={...await createNodeClient({automaticPrices:false}).setup!(request,{signal}),installationChecks:local.checks};
+    const result:InstallationResult={...await checkInstallation(project,{signal}),installationChecks:local.checks};
     if(json)process.stdout.write(JSON.stringify(result)+'\n');
     else{
       for(const check of local.checks)process.stdout.write(`${t(`cli.doctor.${check.status}`)}\t${check.id}\t${check.message}${check.repair?'\n  '+check.repair:''}\n`);
@@ -118,6 +117,6 @@ export async function runDoctorCli(argv:string[]):Promise<number>{
       for(const code of result.errorCodes)process.stdout.write(t('setup.errorLine',{code})+'\n');
       for(const file of result.discovery.parseErrorPaths??[])process.stdout.write('SKILL_PARSE_ERROR\t'+file.replace(/[\x00-\x1f\x7f]/g,'')+'\n');
     }
-    return local.status==='fail'?1:local.status==='warning'?2:setupExitCode(result);
+    return local.status==='fail'?1:local.status==='warning'||result.discovery.status!=='available'||result.runtimeChecks?.some(check=>check.status!=='compatible')||result.errorCodes.length?2:0;
   });
 }

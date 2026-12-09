@@ -4,18 +4,6 @@
   "license": "MIT",
   "homepage": "https://github.com/YannByte/wombat",
   "requiredCapabilities": [
-    "usage-json-v3",
-    "usage-json-v5",
-    "usage-compact-v1",
-    "inspection-json-v5",
-    "config-json-v1",
-    "setup-json-v1",
-    "agent-api-v1",
-    "usage-statistics-v1",
-    "config-content-hashes-v1",
-    "config-checks-v1",
-    "task-cli-v1",
-    "project-report-v1",
     "harness-trial-v1"
   ],
   "skills": [

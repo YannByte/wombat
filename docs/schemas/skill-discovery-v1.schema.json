@@ -1,38 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Discovery",
-  "type": "object",
-  "properties": {
-    "parseErrorPaths": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "maxItems": 32
-    },
-    "status": {
-      "$ref": "#/definitions/DiscoveryStatus"
-    },
-    "instances": {
-      "type": "array",
-      "items": {
-        "$ref": "#/definitions/Instance"
-      }
-    },
-    "errorCode": {
-      "type": [
-        "string",
-        "null"
-      ]
-    }
-  },
-  "required": [
-    "status",
-    "instances"
-  ],
   "definitions": {
     "DiscoveryStatus": {
-      "type": "string",
       "enum": [
         "available",
         "ambiguous",
@@ -40,27 +9,58 @@
         "missing",
         "unavailable",
         "selection_changed"
-      ]
+      ],
+      "type": "string"
     },
     "Instance": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
         "name": {
           "type": "string"
         },
         "path": {
           "type": "string"
-        },
-        "enabled": {
-          "type": "boolean"
         }
       },
-      "additionalProperties": false,
       "required": [
         "name",
         "path",
         "enabled"
-      ]
+      ],
+      "type": "object"
     }
-  }
+  },
+  "properties": {
+    "errorCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "instances": {
+      "items": {
+        "$ref": "#/definitions/Instance"
+      },
+      "type": "array"
+    },
+    "parseErrorPaths": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/definitions/DiscoveryStatus"
+    }
+  },
+  "required": [
+    "status",
+    "instances"
+  ],
+  "title": "Discovery",
+  "type": "object"
 }

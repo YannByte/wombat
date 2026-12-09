@@ -16,13 +16,13 @@ Status: implemented
 
 | 现有能力 | 源码依据 | 耗时分析缺口 |
 |---|---|---|
-| Codex 活跃/归档 JSONL、多根隔离、历史模型和推理强度 | [Codex 适配器](../../../../core/src/adapters/codex.rs)、[wire](../../../../core/src/adapters/codex/wire.rs) | 没有耗时分析能力声明；其他 Agent 无生产适配器 |
-| 逐响应计量及旧累计遥测归并，保留 `rawInput`、`requestScoped` 和 `grain` | [来源契约](../../../../core/src/adapters/contract.rs) | 没有上下文窗口；累计差分不能全当单次输入 |
+| Codex 活跃/归档 JSONL、多根隔离、历史模型和推理强度 | [Codex 适配器](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex.rs)、[wire](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex/wire.rs) | 没有耗时分析能力声明；其他 Agent 无生产适配器 |
+| 逐响应计量及旧累计遥测归并，保留 `rawInput`、`requestScoped` 和 `grain` | [来源契约](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/contract.rs) | 没有上下文窗口；累计差分不能全当单次输入 |
 | 轮次 `startedAt` / `endedAt` / `status` | 适配器 `Facts::turn` | 起点取最早关联记录，不保证是 `task_started`；忽略原生任务耗时和首 Token 字段 |
-| 工具身份合并、退出码、部分 `durationMs`、安全路径及 MCP 原生结果 | [操作投影](../../../../core/src/adapters/codex/operations.rs)、[合并](../../../../core/src/adapters/codex/operations/merge.rs) | 合并保留最早观察时间，没有区间两端及独立事件阶段；命令分类未实施 |
+| 工具身份合并、退出码、部分 `durationMs`、安全路径及 MCP 原生结果 | [操作投影](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex/operations.rs)、[合并](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex/operations/merge.rs) | 合并保留最早观察时间，没有区间两端及独立事件阶段；命令分类未实施 |
 | `compacted` 操作与计量副本去重 | 适配器 `process` | 压缩标记无起点/耗时，不能用相邻记录差推算压缩时间 |
-| SQLite 追加游标、事务和安全事实；固定快照分片/哈希 | [增量适配](../../../../core/src/adapters/codex/incremental.rs)、[索引](../../../../core/src/live_index.rs)、[快照](../../../../core/src/usage_store.rs) | 没有生命周期或上下文采样事实；旧投影无法恢复被丢弃字段 |
-| JSON v3 `refresh/usage/threads/turns/steps`；配置/优化独立 v1 | [DTO](../../../../core/src/usage_app_dto.rs)、[CLI](../../../../cli/src/usage-app-cli.ts)、[客户端](../../../../client/src/client.ts) | 无耗时分析 action；`steps` 不暴露请求身份或 `requestScoped`，不能从公共输出可靠重建响应序列 |
+| SQLite 追加游标、事务和安全事实；固定快照分片/哈希 | [增量适配](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/adapters/codex/incremental.rs)、[索引](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/live_index.rs)、[快照](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/usage_store.rs) | 没有生命周期或上下文采样事实；旧投影无法恢复被丢弃字段 |
+| JSON v3 `refresh/usage/threads/turns/steps`；配置/优化独立 v1 | [DTO](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/core/src/usage_app_dto.rs)、[CLI](https://github.com/YannByte/wombat/blob/1c1c12ad328db33385086a4b200633095d13b4eb/cli/src/usage-app-cli.ts)、[客户端](../../../../client/src/client.ts) | 无耗时分析 action；`steps` 不暴露请求身份或 `requestScoped`，不能从公共输出可靠重建响应序列 |
 | 本机 Web 与 CLI 共用业务查询，现有 `usage --watch` | [架构](../../../development/architecture.md) | watch 只观察用量，不能证明模型实时运行或记录尚未写入的活动 |
 
 当前 `codex-rollout-5` 已识别 `CommandExecution`、`FileChange`、`McpToolCall` 及相应旧拼写；MCP 已解析原生结果和 `duration.secs/nanos`，并处理明确重放与身份冲突。这些能力直接复用。命令的 `duration.secs/nanos`、外层生命周期端点、轮次原生耗时/TTFT、历史窗口仍未保留；`Reasoning`、`AgentMessage`、`UserMessage`、`ContextCompaction` 尚无耗时事实投影。操作识别不等于可计算闭合区间。新增字段仍需版本化样本，不能只把全部类型转小写后假设语义相同。

@@ -4,14 +4,14 @@
  * Task-oriented local command discovery. No runtime or source preparation.
  */
 export interface Help {
-  outputVersion: number;
   command: string;
   commands: string[];
-  help: string;
   examples: HelpExample[];
+  help: string;
   next: string[];
+  outputVersion: number;
 }
 export interface HelpExample {
-  task: string;
   command: string;
+  task: string;
 }

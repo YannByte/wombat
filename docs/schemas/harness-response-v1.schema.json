@@ -1,24 +1,247 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Response",
-  "type": "object",
-  "properties": {
-    "outputVersion": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 1
+  "additionalProperties": false,
+  "definitions": {
+    "Check": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Exact observed shell invocation. Wombat compares evidence and never runs this string.",
+          "properties": {
+            "command": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "command",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "command"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Exact content of a named output within the isolated workspace.",
+          "properties": {
+            "equals": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "file",
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "path",
+            "equals"
+          ],
+          "type": "object"
+        }
+      ]
     },
-    "trialId": {
+    "Input": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "passed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "passed"
+      ],
+      "type": "object"
+    },
+    "Outcome": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "report": {
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/definitions/Stage"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "model",
+        "stages",
+        "candidate",
+        "rationale",
+        "report"
+      ],
+      "type": "object"
+    },
+    "Phase": {
+      "enum": [
+        "planned",
+        "running",
+        "incomplete",
+        "complete",
+        "applying",
+        "applied",
+        "undoing",
+        "undone"
+      ],
       "type": "string"
     },
+    "Plan": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/definitions/Check"
+          },
+          "type": "array"
+        },
+        "editorialSessions": {
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "executions": {
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "globalInstructionSources": {
+          "items": {
+            "$ref": "#/definitions/Input"
+          },
+          "type": "array"
+        },
+        "includeGlobalInstructions": {
+          "type": "boolean"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/definitions/Input"
+          },
+          "type": "array"
+        },
+        "originalSha256": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "turnTimeoutSeconds": {
+          "minimum": 0,
+          "type": "integer",
+          "maximum": 4294967295
+        }
+      },
+      "required": [
+        "project",
+        "task",
+        "target",
+        "originalSha256",
+        "inputs",
+        "checks",
+        "includeGlobalInstructions",
+        "globalInstructionSources",
+        "executions",
+        "editorialSessions",
+        "turnTimeoutSeconds"
+      ],
+      "type": "object"
+    },
+    "Recommendation": {
+      "enum": [
+        "review_composed",
+        "keep_baseline"
+      ],
+      "type": "string"
+    },
+    "Stage": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/definitions/Observation"
+          },
+          "type": "array"
+        },
+        "stage": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage",
+        "checks"
+      ],
+      "type": "object"
+    }
+  },
+  "properties": {
     "directory": {
       "type": "string"
     },
-    "phase": {
-      "$ref": "#/definitions/Phase"
+    "failedStage": {
+      "type": [
+        "string",
+        "null"
+      ]
     },
-    "plan": {
-      "$ref": "#/definitions/Plan"
+    "failure": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "loaded": {
+      "type": "boolean"
     },
     "original": {
       "type": "string"
@@ -32,6 +255,17 @@
           "type": "null"
         }
       ]
+    },
+    "outputVersion": {
+      "maximum": 1,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "phase": {
+      "$ref": "#/definitions/Phase"
+    },
+    "plan": {
+      "$ref": "#/definitions/Plan"
     },
     "recommendation": {
       "anyOf": [
@@ -49,23 +283,10 @@
         "null"
       ]
     },
-    "loaded": {
-      "type": "boolean"
-    },
-    "failure": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "failedStage": {
-      "type": [
-        "string",
-        "null"
-      ]
+    "trialId": {
+      "type": "string"
     }
   },
-  "additionalProperties": false,
   "required": [
     "outputVersion",
     "trialId",
@@ -75,227 +296,6 @@
     "original",
     "loaded"
   ],
-  "definitions": {
-    "Phase": {
-      "type": "string",
-      "enum": [
-        "planned",
-        "running",
-        "incomplete",
-        "complete",
-        "applying",
-        "applied",
-        "undoing",
-        "undone"
-      ]
-    },
-    "Plan": {
-      "type": "object",
-      "properties": {
-        "project": {
-          "type": "string"
-        },
-        "task": {
-          "type": "string"
-        },
-        "target": {
-          "type": "string"
-        },
-        "originalSha256": {
-          "type": "string"
-        },
-        "inputs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Input"
-          }
-        },
-        "checks": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Check"
-          }
-        },
-        "includeGlobalInstructions": {
-          "type": "boolean"
-        },
-        "globalInstructionSources": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Input"
-          }
-        },
-        "executions": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 255
-        },
-        "editorialSessions": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 255
-        },
-        "turnTimeoutSeconds": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 4294967295
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "project",
-        "task",
-        "target",
-        "originalSha256",
-        "inputs",
-        "checks",
-        "includeGlobalInstructions",
-        "globalInstructionSources",
-        "executions",
-        "editorialSessions",
-        "turnTimeoutSeconds"
-      ]
-    },
-    "Input": {
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string"
-        },
-        "sha256": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "path",
-        "sha256"
-      ]
-    },
-    "Check": {
-      "oneOf": [
-        {
-          "description": "Exact observed shell invocation. Wombat compares evidence and never runs this string.",
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "command": {
-              "type": "string"
-            },
-            "kind": {
-              "type": "string",
-              "const": "command"
-            }
-          },
-          "additionalProperties": false,
-          "required": [
-            "kind",
-            "id",
-            "command"
-          ]
-        },
-        {
-          "description": "Exact content of a named output within the isolated workspace.",
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "path": {
-              "type": "string"
-            },
-            "equals": {
-              "type": "string"
-            },
-            "kind": {
-              "type": "string",
-              "const": "file"
-            }
-          },
-          "additionalProperties": false,
-          "required": [
-            "kind",
-            "id",
-            "path",
-            "equals"
-          ]
-        }
-      ]
-    },
-    "Outcome": {
-      "type": "object",
-      "properties": {
-        "model": {
-          "type": "string"
-        },
-        "stages": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Stage"
-          }
-        },
-        "candidate": {
-          "type": "string"
-        },
-        "rationale": {
-          "type": "string"
-        },
-        "report": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "model",
-        "stages",
-        "candidate",
-        "rationale",
-        "report"
-      ]
-    },
-    "Stage": {
-      "type": "object",
-      "properties": {
-        "stage": {
-          "type": "string"
-        },
-        "checks": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Observation"
-          }
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "stage",
-        "checks"
-      ]
-    },
-    "Observation": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "passed": {
-          "type": "boolean"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "passed"
-      ]
-    },
-    "Recommendation": {
-      "type": "string",
-      "enum": [
-        "review_composed",
-        "keep_baseline"
-      ]
-    }
-  }
+  "title": "Response",
+  "type": "object"
 }

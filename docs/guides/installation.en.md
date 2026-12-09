@@ -18,12 +18,12 @@ On Windows PowerShell, run:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
 ```
 
-Install a compatible local Codex first. The installer installs Wombat, registers one local marketplace entry, installs the single plugin through Codex, then checks current-project discovery and runtime compatibility. Invoke `$wombat:wombat` in a new project conversation. Default setup does not probe optional Hooks or change collection mode or trust. The `wombat` command remains available.
+Install a compatible local Codex first. The installer installs Wombat, registers one local marketplace entry, installs the single plugin through Codex, then checks current-project discovery and runtime compatibility. Invoke `$wombat:wombat` in a new project conversation. The `wombat` command remains available.
 
 If the plugin stage fails, Wombat and its data remain installed. The error identifies the stage, error code, recovery action and private diagnostic summary path. For discovery permission errors, disconnects or timeouts, correct the reported condition and run only `wombat system doctor --project PATH --json`; do not reinstall. For a disabled or conflicting Skill, check the project's plugin settings in Codex before the same read-only check. Only a failed plugin installation or confirmed version/content mismatch needs `--plugin-only` on macOS/Linux or `-PluginOnly` on PowerShell. Keep any custom prefix option. This reuses the current runtime without downloading it or changing PATH; omit version and download-source options. Review the diagnostic summary before attaching it to an [issue](https://github.com/YannByte/wombat/issues): it includes local project and Skill paths, but excludes raw command output and Hook configuration.
 
 
-Installation provides the CLI and Skill. Queries run on demand without a setup step. Ordinary usage queries and default history search can read original records directly. Commands that need indexed evidence prepare it when requested. If you enabled automatic startup in an older version, use that version to disable it before you upgrade.
+Installation provides the CLI and Skill. A Harness trial uses selected task and workspace materials without initialization. If you enabled automatic startup in an older version, use that version to disable it before upgrading.
 
 ## Update
 

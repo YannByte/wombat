@@ -32,7 +32,9 @@ test('doctor reports repairable source, PATH, core and Codex warnings or failure
     resolveCore: () => { throw new Error('missing core'); }});
   assert.equal(result.status, 'fail'); assert.ok(result.checks.every(check => check.message && (check.status === 'pass' || check.repair)));
   assert.equal(parseDoctorArgs(['--json']).json,true);
-  assert.equal(parseDoctorArgs(['--project','/synthetic']).request.project,path.resolve('/synthetic'));
+  assert.equal(parseDoctorArgs(['--project','/synthetic']).project,path.resolve('/synthetic'));
   assert.throws(()=>parseDoctorArgs(['--plugin']));
+  assert.throws(()=>parseDoctorArgs(['--hooks']));
+  assert.throws(()=>parseDoctorArgs(['--root','/synthetic']));
   assert.throws(() => parseDoctorArgs(['--scan']));
 });

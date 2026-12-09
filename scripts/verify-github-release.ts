@@ -2,7 +2,7 @@ import {spawnProductCli,type CliInput} from './cli-invocation.ts';
 /** Extract and exercise the exact GitHub Release archive for the current platform. */
 import assert from 'node:assert/strict';
 import {spawn, spawnSync, type ChildProcess} from 'node:child_process';
-import {appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
 import {once} from 'node:events';
 import os from 'node:os';
 import path from 'node:path';
@@ -84,7 +84,7 @@ try {
   const dataHome = path.join(scratch, 'data');
   const preparation = prepareFirstInstall(scratch, [prefix, dataHome]);
   const installEnv: NodeJS.ProcessEnv = {
-    ...process.env, WOMBAT_AUTO_PRICES: '0', WOMBAT_DATA_HOME: dataHome,
+    ...process.env, WOMBAT_DATA_HOME: dataHome,
     CODEX_HOME: path.join(scratch, 'source'), NO_COLOR: '1',
   };
   delete installEnv.WOMBAT_CORE_BIN; delete installEnv.NODE_OPTIONS; delete installEnv.NODE_PATH;
@@ -122,7 +122,7 @@ try {
   const launcher = path.join(prefix, 'bin', process.platform === 'win32' ? 'wombat.cmd' : 'wombat');
   assert(existsSync(cli)); assert(existsSync(core)); assert(existsSync(runtime)); assert(existsSync(launcher));
 
-  stage('offline doctor and product queries');
+  stage('offline installation checks and Harness schema discovery');
   const env: NodeJS.ProcessEnv = {...installEnv, PATH: ''};
   const run = (program: string, args: string[], status = 0, runEnv = env) => {
     const result = spawnSync(program, args, {cwd: scratch, env: runEnv, encoding: 'utf8', timeout: 120_000, maxBuffer: 8 * 1024 * 1024,
@@ -145,16 +145,12 @@ try {
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Doctor changed product data');
 
 
-  assert.equal(query(['usage', '--cached'], 1).error.code, 'INDEX_UNAVAILABLE');
-  const sessions = path.join(env.CODEX_HOME!, 'sessions'); mkdirSync(sessions, {recursive: true});
-  const log = path.join(sessions, 'synthetic.jsonl');
-  const row = (id: string) => JSON.stringify({timestamp: new Date().toISOString(), type: 'event_msg', payload: {type: 'token_usage_record', thread_id: 'thread', turn_id: 'turn', response_id: id, usage: {input_tokens: 100, cached_input_tokens: 0, output_tokens: 10, total_tokens: 110}}}) + '\n';
-  writeFileSync(log, JSON.stringify({type: 'session_meta', payload: {id: 'thread'}}) + '\n' + JSON.stringify({type: 'turn_context', payload: {turn_id: 'turn', model: 'gpt-5.4', model_provider: 'openai'}}) + '\n' + row('one'));
-  assert.equal(query(['usage', '--fresh']).summary.tokens.total, 110);
-  appendFileSync(log, row('two'));
-  assert.equal(query(['usage', '--fresh']).summary.tokens.total, 220);
-  assert.equal(query(['usage','--cached']).summary.tokens.total, 220);
-  assert.equal(query({"method":"usage","params":{"query":{"action":"threads"},"mode":"fresh"}}).summary.tokens.total, 220);
+  assert.deepEqual(query(['system', 'api']).methods, ['harness']);
+  const harness = query(['system', 'api', 'harness', '--output-schema']);
+  assert.ok(harness.inputSchema && harness.outputSchema);
+  assert.equal(query(['usage'], 1).error.code, 'INVALID_ARGUMENT');
+  assert.equal(query({method:'harness',params:{action:'status',trialId:'invalid'}},1).error.code, 'INVALID_ARGUMENT');
+  assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Read-only commands changed product data');
 
   if (process.platform === 'win32') {
     const command = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe');
@@ -196,7 +192,7 @@ try {
 
   console.log(JSON.stringify({version: set.version, source: set.source, target, runtime: run(runtime, ['--version']).trim(),
     archive: asset.archive, archiveBytes: asset.bytes, installedBytes: inventory(installed).reduce((total, file) => total + file.size, 0),
-    metadataReadMs, firstInstallMs, preparation, firstInstall: true, launcher: true, upgradedFrom: previousTag.slice(1), emptyAppPath: true, live: true, append: true, cachedRead: true, cliOnly: true}));
+    metadataReadMs, firstInstallMs, preparation, firstInstall: true, launcher: true, upgradedFrom: previousTag.slice(1), emptyAppPath: true, harnessSchema: true, cliOnly: true}));
 } finally {
   rmSync(scratch, {recursive: true, force: true, maxRetries: 20, retryDelay: 500});
 }

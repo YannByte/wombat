@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 test('prebuild entry needs no built artifacts and rejects a failing source check', { timeout: 60_000 }, async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'wombat-prebuild-gate-'));
   try {
-    for (const relative of ['package.json', 'client/package.json', 'tests/prebuild', 'tests/helpers/native-codex.ts', 'tests/helpers/rfc3339.ts']) {
+    for (const relative of ['package.json', 'client/package.json', 'tests/prebuild', 'tests/helpers/native-codex.ts']) {
       const destination = path.join(directory, relative);
       await mkdir(path.dirname(destination), { recursive: true });
       await cp(path.join(root, relative), destination, { recursive: true });
@@ -30,7 +30,6 @@ test('prebuild entry needs no built artifacts and rejects a failing source check
     assert.ifError(valid.error);
     assert.equal(valid.status, 0, valid.stderr + valid.stdout);
     assert.match(valid.stdout, /lifecycle cleanup cannot claim exit when identity probes time out/);
-    assert.match(valid.stdout, /Rust cutoff intervals retain nanoseconds/);
     await writeFile(path.join(directory, 'tests/prebuild/invalid.test.ts'), "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('synthetic source regression', () => assert.fail('SYNTHETIC_PREBUILD_FAILURE'));\n");
     const invalid = run();
     assert.ifError(invalid.error);

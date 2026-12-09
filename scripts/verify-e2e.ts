@@ -126,7 +126,7 @@ async function main(): Promise<number> {
   report.preparation = preparation;
   progress({event: 'first-install-prepared', ...preparation});
   mkdirSync(path.join(sandbox, 'source'), { recursive: true }); mkdirSync(path.join(sandbox, 'data'), { recursive: true });
-  const env: NodeJS.ProcessEnv = { ...process.env, CODEX_HOME: path.join(sandbox, 'source'), WOMBAT_DATA_HOME: path.join(sandbox, 'data'), WOMBAT_AUTO_PRICES: '0',
+  const env: NodeJS.ProcessEnv = { ...process.env, CODEX_HOME: path.join(sandbox, 'source'), WOMBAT_DATA_HOME: path.join(sandbox, 'data'),
     WOMBAT_CORE_BIN: path.join(root, 'dist', process.platform === 'win32' ? 'wombat-core.exe' : 'wombat-core'), WOMBAT_CLI_ENTRY: path.join(root, 'dist', 'wombat.js') };
   delete env.WOMBAT_CODEX_BIN;
   let activeStage = 'preflight';

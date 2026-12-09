@@ -1,25 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "ErrorOutput",
-  "type": "object",
-  "properties": {
-    "outputVersion": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 4294967295
-    },
-    "error": {
-      "$ref": "#/definitions/Error"
-    }
-  },
-  "required": [
-    "outputVersion",
-    "error"
-  ],
   "definitions": {
     "Error": {
-      "type": "object",
       "properties": {
+        "code": {
+          "type": "string"
+        },
         "details": {
           "anyOf": [
             {
@@ -29,9 +15,6 @@
               "type": "null"
             }
           ]
-        },
-        "code": {
-          "type": "string"
         },
         "message": {
           "type": "string"
@@ -44,56 +27,72 @@
         "code",
         "message",
         "recovery"
-      ]
+      ],
+      "type": "object"
     },
     "InputErrorDetails": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "fields": {
-          "type": "array",
           "items": {
             "$ref": "#/definitions/InputErrorField"
           },
-          "maxItems": 4
+          "maxItems": 4,
+          "type": "array"
         },
         "schemaCommand": {
           "type": "string"
         }
       },
-      "additionalProperties": false,
       "required": [
         "fields",
         "schemaCommand"
-      ]
+      ],
+      "type": "object"
     },
     "InputErrorField": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "path": {
-          "type": "string",
-          "maxLength": 256
+          "maxLength": 256,
+          "type": "string"
         },
         "reason": {
-          "type": "string",
-          "maxLength": 160
+          "maxLength": 160,
+          "type": "string"
         }
       },
-      "additionalProperties": false,
       "required": [
         "path",
         "reason"
-      ]
+      ],
+      "type": "object"
     },
     "Recovery": {
-      "type": "string",
       "enum": [
         "read_schema",
         "narrow_query",
-        "retry_same_scope",
         "check_setup",
         "inspect_state",
         "none"
-      ]
+      ],
+      "type": "string"
     }
-  }
+  },
+  "properties": {
+    "error": {
+      "$ref": "#/definitions/Error"
+    },
+    "outputVersion": {
+      "minimum": 0,
+      "type": "integer",
+      "maximum": 4294967295
+    }
+  },
+  "required": [
+    "outputVersion",
+    "error"
+  ],
+  "title": "ErrorOutput",
+  "type": "object"
 }

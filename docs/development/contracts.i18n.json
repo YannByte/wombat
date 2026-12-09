@@ -1,33 +1,9 @@
 {
   "version": 2,
   "sections": {
-    "/public-contracts": {
-      "zh": "77874f497a8068c78c7e3cb530f62049bf9e655471e62791c9f09405e38f4e71",
-      "en": "e51a8d138962aa6a00e56ff13022170a8518fc42b1cab9c6fd99f7c4e0f1ed17"
-    },
-    "/public-contracts/client-entries": {
-      "zh": "a9102d3c05053c6921b48f2a7da9316487be061240bba615ff34375c30455bc3",
-      "en": "bf9b79435f23b369f4a7856abf13b8047ea58636dc192c2ee9ef17bbeac8fe16"
-    },
-    "/public-contracts/whole-turn-timing-contract-v8": {
-      "zh": "d0da120ffc4436f920c2ee5ebce7ae3c9f1343f7846cdf090233b039f370a200",
-      "en": "ace2e270f5103f45496c8b32586445aa6f5f3a929aea25900b198f24b52593ac"
-    },
-    "/public-contracts/read-only-configuration-contract-v3": {
-      "zh": "f95a8e0741a2b7c1b5c4594319c04dc4772fae14faeb9bd488708d9c56c56884",
-      "en": "05e18195c84d45af26a072ae9bfa346c2b61e427e0fe0d09c68d69cce6624516"
-    },
-    "/public-contracts/optimize-and-preference-contracts": {
-      "zh": "527859e9e7c1beef10396e668121de3202329160d1efb12c5e2d39eb7e810a42",
-      "en": "f257a6bb5c6cfa4438dcaed437c9b2ca1c7cf31c3cabf08cf970271dcf2c92eb"
-    },
-    "/public-contracts/account-contract-v1": {
-      "zh": "68849c40edb27eb0c45924a5674068ca3b51ada6faefed605f6c0f047431df9c",
-      "en": "78913de5992e72aa16ab7c897d9be63095fd6b4d82622a3058eff1bb3db98960"
-    },
-    "/public-contracts/skill-contracts": {
-      "zh": "5dc95f4dc021dd4692a00dbc0b04428becc9fa2a7ab3fc3fc86587c12a0c555a",
-      "en": "7fe82fb96e74f2ddf4575eb865712f64d300e2b1fc69849d9075c5c54c78b274"
+    "/generated-contracts": {
+      "zh": "e5a1d3d86cfd1237512948ab69d4befd4062c71e948c781ed0299bf6570b33aa",
+      "en": "2a3205962267670c423316decfd3b49002525dd9dae5d12810bd0985b5b7e377"
     }
   }
 }

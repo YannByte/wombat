@@ -16,6 +16,6 @@ Build produces only `dist/skill/plugin` and one local marketplace entry. Archive
 
 ## Verification boundaries
 
-`corepack pnpm verify:skill-native -- --output-dir /tmp/wombat-native --codex-bin /absolute/path/to/codex` uses a fresh profile to verify single-plugin installation, discovery, runtime compatibility and data-preserving removal. Default setup does not probe Hooks; explicit `--hooks` checks optional registration. Plugin installation does not establish indexed data or event coverage.
+`corepack pnpm verify:skill-native -- --output-dir /tmp/wombat-native --codex-bin /absolute/path/to/codex` verifies plugin installation, discovery and compatibility in an isolated profile.
 
-After a build, `corepack pnpm verify:skill-conversation -- --output-dir /tmp/wombat-conversations --agent-bin /absolute/path/to/codex --language both` runs model conversations when authorized. `--scenario` selects usage, pricing, timing, statistics, monitor, account, daily-review, task-retro or config-review; `all` runs every scenario. Each case starts with fresh data and installation paths; only its follow-up reuses state. The configuration case authorizes only the selected description edit and rechecks the original finding and baseline ID. Reports retain usage and facts; a human still reviews advice quality. Do not claim model advice was verified without running this check.
+Use `corepack pnpm verify:harness-installed` to verify the installed trial entry and real model execution.

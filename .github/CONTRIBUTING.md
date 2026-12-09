@@ -17,7 +17,7 @@ corepack pnpm repo:check
 corepack pnpm test
 ```
 
-Keep business rules in Rust. Adapters normalize source facts; pricing and queries operate on Wombat types. CLI and automation must use the same contract. Do not add a ccusage build, runtime or test dependency. Independent synthetic expectations cover counting and money; snapshot regeneration is not an oracle.
+Rust owns trial state, version checks and writes. The CLI and automation share generated contracts. Use independent checks for trial deliverables and cover retired commands and methods.
 
 Never commit real messages, tool output, credentials or unaudited raw fields. Preserve user changes and user-owned data. Read-only collection must not mutate source files. No arbitrary execution capabilities belong in rendering interfaces.
 

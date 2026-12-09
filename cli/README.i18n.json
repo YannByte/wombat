@@ -2,20 +2,8 @@
   "version": 2,
   "sections": {
     "/cli-entry": {
-      "zh": "1ec06cd50aa42aecc818b3e3ef274a25b6dbefd0d03b1bfb650e7863134ede02",
-      "en": "55d84cdd2eaf7df3b2fd70ab10899113e2a5231eaa7b58a9892a27404c415c22"
-    },
-    "/cli-entry/public-entries": {
-      "zh": "734ac28fa04cc1d2f591ea935875576592afc6fa5db136b1736ba47d94eae3b3",
-      "en": "3a3ef59fb95fdf72f38d9e5df17bbc2e48f2624a7fb0e98cd9a70dca598ef1e2"
-    },
-    "/cli-entry/limits": {
-      "zh": "b01626eb4792a95ea776ce7b0548e691269c939a8a2a97df8140de202ec5e419",
-      "en": "8d47eb0057c87ea550cd904fa13dd03a7ebf8fe0ebc3d5656e3f4c94100bd9e7"
-    },
-    "/cli-entry/read-next": {
-      "zh": "825200811ba16c7c8f711feb03c59f8537497b5e5dd2476b429ae0f69aed9b34",
-      "en": "d53eccb08b7de72b99601cfe6d2ab36be98d69fe1e66bb06372f6841c8858afd"
+      "zh": "138a5c561f3a4e7618e3bb397c75be8c60bf80053b17441b7945e49f5bba96ed",
+      "en": "7f167ad6426e7175002a712c69873a7deae31ae1025ce15a1fb8e676cc18e55e"
     }
   }
 }

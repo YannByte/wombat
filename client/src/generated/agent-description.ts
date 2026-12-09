@@ -1,15 +1,15 @@
 /* Generated from Rust. Run pnpm contracts:generate. */
 
 export interface Description {
-  outputVersion: number;
-  runtimeVersion: string;
-  methods: string[];
+  inputSchema?: unknown;
   methodDescriptions: {
     [k: string]: string;
   };
-  selectedMethod?: string | null;
-  inputSchema?: unknown;
+  methods: string[];
   outputSchema?: unknown;
+  outputVersion: number;
+  runtimeVersion: string;
+  selectedMethod?: string | null;
   stdinBytes: number;
   stdinTimeoutMs: number;
   stdoutBytes: number;

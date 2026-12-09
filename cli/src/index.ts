@@ -1,3 +1,3 @@
-import { enableInstalledCompileCache } from "@wombat/client/node/runtime";
+import { enableInstalledCompileCache } from '@wombat/client/node/runtime';
 enableInstalledCompileCache();
-process.exitCode = await (await import("./usage-app-cli.js")).runUsageCli(process.argv.slice(2));
+process.exitCode = await (await import('./cli.js')).runCli(process.argv.slice(2));

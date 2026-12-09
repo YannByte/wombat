@@ -2,27 +2,6 @@
 
 中文 | [English](README.md)
 
-按任务选择文档。参考文档说明当前行为；提案说明尚未完成的工作。历史结果只适用于记录中的构建版本。
+按[安装指南](guides/installation.md)安装 Wombat。通过[插件](guides/plugin.md)或 [CLI](guides/cli.md)运行试跑。
 
-## 使用 Wombat
-
-- [项目首页](../README.zh-CN.md)：用途和快速入门。
-- [安装](guides/installation.md)：安装、更新和恢复。
-- [插件指南](guides/plugin.md)：调用、采集和移除。
-- [CLI 指南](guides/cli.md)：命令、筛选、JSON 和错误。
-
-## 查阅行为
-
-- [内核](reference/core.md)：计量、查询、存储和限制。
-- [客户端](reference/client.md)：类型化传输和取消。
-- [CLI](reference/cli.md)：机器接口与格式恢复。
-- [计价](reference/pricing.md)：金额、缺价和更新。
-- [隐私](reference/privacy.md)：本机数据与联网。
-- [生成 Schema](schemas/) 与[依赖许可证](dependency-licenses.json)：由工具维护的参考资料。
-
-## 开发和维护
-
-- [架构](development/architecture.md)、[流程](development/workflow.md)、[契约](development/contracts.md)和[来源验收](development/adapters.md)：代码边界和验证。
-- [决策](decisions/README.zh-CN.md)：理由与未完成提案。
-- [双语文档](i18n/README.zh-CN.md)与[产品语言](i18n/product.md)：语言归属。
-- [贡献指南](../.github/CONTRIBUTING.zh-CN.md)与[文档指令](AGENTS.md)：贡献入口。
+相关说明见[隐私](reference/privacy.md)、[架构](development/architecture.md)、[开发流程](development/workflow.md)和[决策](decisions/README.zh-CN.md)。

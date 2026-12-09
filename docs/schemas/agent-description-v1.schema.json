@@ -1,27 +1,27 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Description",
-  "type": "object",
   "properties": {
+    "inputSchema": true,
+    "methodDescriptions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "methods": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "outputSchema": true,
     "outputVersion": {
-      "type": "integer",
       "minimum": 0,
+      "type": "integer",
       "maximum": 4294967295
     },
     "runtimeVersion": {
       "type": "string"
-    },
-    "methods": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "methodDescriptions": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
     },
     "selectedMethod": {
       "type": [
@@ -29,21 +29,19 @@
         "null"
       ]
     },
-    "inputSchema": true,
-    "outputSchema": true,
     "stdinBytes": {
-      "type": "integer",
       "minimum": 0,
+      "type": "integer",
       "maximum": 9007199254740991
     },
     "stdinTimeoutMs": {
-      "type": "integer",
       "minimum": 0,
+      "type": "integer",
       "maximum": 9007199254740991
     },
     "stdoutBytes": {
-      "type": "integer",
       "minimum": 0,
+      "type": "integer",
       "maximum": 9007199254740991
     }
   },
@@ -55,5 +53,7 @@
     "stdinBytes",
     "stdinTimeoutMs",
     "stdoutBytes"
-  ]
+  ],
+  "title": "Description",
+  "type": "object"
 }

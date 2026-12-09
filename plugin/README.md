@@ -2,20 +2,4 @@
 
 English | [中文](README.zh-CN.md)
 
-This directory contains the user plugin source. One main Skill serves Chinese and English. Codex manages installed plugins.
-
-## Source entries
-
-- `skills/` contains the [query and task entries](../docs/guides/plugin.en.md) and shared runtime references.
-- `package.json` defines plugin metadata, shipped Skill names and required capabilities. The root manifest owns the version.
-
-## Limits
-
-Build the source before local plugin installation. Plugin discovery, runtime compatibility and data readiness require separate evidence. Optional user-managed Hook observations are independent.
-
-## Read next
-
-- [Installation guide](../docs/guides/installation.en.md): install or update the runtime and plugin.
-- [Plugin guide](../docs/guides/plugin.en.md): invocation, collection, and removal.
-- [Plugin development](../docs/development/plugin.en.md): build assets, local trials, and native verification.
-- [Plugin instructions](AGENTS.md): maintenance rules.
+The single Skill guides Harness trial planning, review, application, load checks and undo. See the [plugin guide](../docs/guides/plugin.en.md) and [module instructions](AGENTS.md).

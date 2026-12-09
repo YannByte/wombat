@@ -30,7 +30,7 @@ corepack pnpm test
 ~/.cargo/bin/cargo clippy --locked --manifest-path core/Cargo.toml --all-targets -- -D warnings
 ```
 
-Select commands by changed scope; run all for full-chain changes. Cross-language tests use dist, so build first. Do not repeat unaffected passing checks. Product behavior changes require observable results through a real assembled entry; manually composed mocks alone cannot establish delivery. External services and nondeterministic inputs may be replaced. Accounting uses [independent truth](adapters.en.md), not old output as its only oracle.
+Select commands by changed scope; run all for full-chain changes. Cross-language tests use dist, so build first. Do not repeat unaffected passing checks. Product behavior changes require observable results through a real assembled entry; manually composed mocks alone cannot establish delivery. External services and nondeterministic inputs may be replaced. Use independent checks for trial outcomes.
 
 Verify CLI, real core and installed assets separately. Check cancellation, failures and recovery through the assembled entry. Performance uses fixed fixtures and release builds, recording cache state, startup, elapsed time, peak memory, and result consistency separately; benchmark entry points are the package.json benchmark scripts.
 

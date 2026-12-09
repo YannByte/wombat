@@ -66,11 +66,6 @@
       "record": "docs/decisions/implemented/architecture/2026-09-30-localization.i18n.json"
     },
     {
-      "zh": "docs/development/adapters.md",
-      "en": "docs/development/adapters.en.md",
-      "record": "docs/development/adapters.i18n.json"
-    },
-    {
       "zh": "docs/guides/cli.md",
       "en": "docs/guides/cli.en.md",
       "record": "docs/guides/cli.i18n.json"
@@ -89,11 +84,6 @@
       "zh": "docs/development/workflow.md",
       "en": "docs/development/workflow.en.md",
       "record": "docs/development/workflow.i18n.json"
-    },
-    {
-      "zh": "docs/reference/pricing.md",
-      "en": "docs/reference/pricing.en.md",
-      "record": "docs/reference/pricing.i18n.json"
     },
     {
       "zh": "docs/reference/privacy.md",

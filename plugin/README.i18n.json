@@ -2,20 +2,8 @@
   "version": 2,
   "sections": {
     "/wombat-plugin-source": {
-      "zh": "0aace6371dcf8c36f45bc0603e396a8f2bb5f0f4776e42b08db12d64ddf308b5",
-      "en": "c6a7023d8a848e8ad9af7e4b34a85de277da7366e536b10a996e47c7181393ef"
-    },
-    "/wombat-plugin-source/source-entries": {
-      "zh": "81c7ca24508160e48c9e52f1dc4ccac627af81317e69d14474d90b2f6871d579",
-      "en": "fc6903640d71b0a0a6d729fef5741c8b79a89fcc512b26dca33deac90a086900"
-    },
-    "/wombat-plugin-source/limits": {
-      "zh": "e32e82851c37311454493f615a6aa61ade3011eb3907c65e4a14aae9d62a9b42",
-      "en": "41d9ed224563b5398443b044201438febe6c9ff45366ea7fadf94156734c7106"
-    },
-    "/wombat-plugin-source/read-next": {
-      "zh": "cd383ed469840a8ace160f48d722f63f2f8441f091ffd9fbc7e6206d69636d57",
-      "en": "e00f8b6553d576ffc27fa5ad5db74d5d4d50216c15f868ccaa0c2ca9f9cc7919"
+      "zh": "20e1cfa0b6a58b7b36cbeaf3ef775ef9f5f7bfa67b0bd407b25641abc25d71b9",
+      "en": "9edeb110d35f18bda573fa9fd76084dda4a4f3d46785dbf7ddab84329e2bde48"
     }
   }
 }

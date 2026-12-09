@@ -2,20 +2,8 @@
   "version": 2,
   "sections": {
     "/typed-client": {
-      "zh": "b30cf2e50e4cf153bb02794138e94ac66fa9a89151fff0e3437a94510e4c592e",
-      "en": "010667883046b72bd4c780ff71d7bfebdf53f84a1645005ee28f665042735a82"
-    },
-    "/typed-client/public-entries": {
-      "zh": "f4991ab83bc66310eb01db0fb9a464795b0095152b37959822287be0819daf55",
-      "en": "0eff33bfbc7fa7c6499123673a02473b0aaf6f1b921744edf58a1f067becd4eb"
-    },
-    "/typed-client/limits": {
-      "zh": "6f264ce616e1a1418eb3021a91dd45b316dd7af7a2dad14c3bc22632c0eddec3",
-      "en": "cbbede6c6d54b9c4401027d0e4e048dfebaa58a6f073a10e323ae38776288e7c"
-    },
-    "/typed-client/read-next": {
-      "zh": "4f135592942be63e4a858e7bd72c99071d555127e520b45e95ee5b1574d586b2",
-      "en": "082e364dfe736d0719cf90493eecd0e0a2e1d3d29e3fa416f68993333a7d2802"
+      "zh": "975a0ad171987a0544c0cd0e3fabe879b72de4d71e7b34b1b8346252bbd58ab8",
+      "en": "fc51fae8a0049010d82f026835b231a4874fda8bba0016381b1b9cd37e66054c"
     }
   }
 }

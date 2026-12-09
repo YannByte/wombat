@@ -27,7 +27,7 @@ const errorCode={'verify-denied':'LOCAL_ACCESS_DENIED','verify-disconnected':'CO
 const check={path:p,status:scenario==='verify-incompatible'?'incompatible':'compatible',pluginVersion:scenario==='verify-version'?'0.1.0':'1.2.3',skillContentHash:scenario==='verify-hash'?'b'.repeat(64):'a'.repeat(64)};
 if(scenario==='verify-core-error'){console.log(JSON.stringify({outputVersion:1,error:{code:'LOCAL_ACCESS_DENIED',message:'PRIVATE_VERIFY_ERROR'}}));process.exit(1);}
 if(scenario==='verify-invalid'){console.log('{PRIVATE_NATIVE_OUTPUT');process.exit(2);}
-console.log(JSON.stringify({outputVersion:1,discovery:{status,errorCode,parseErrorPaths:scenario==='verify-own-parse'?[p]:['/synthetic/other/SKILL.md'],instances:[{name:scenario==='verify-selection'?'wombat':name+':wombat',path:p,enabled:true}]},runtimeChecks:scenario==='verify-timeout'?[]:[check],installationChecks:scenario==='verify-installation'?[{id:'path',status:'fail',message:'PRIVATE_PATH_MESSAGE'}]:[],hooks:{private:'PRIVATE_HOOK_COMMAND'},errorCodes:[scenario==='verify-timeout'||scenario==='slow-hooks'?'SETUP_TIMEOUT':'HOOK_UNAVAILABLE']}));process.exit(scenario==='verify-installation'?1:2);`);
+console.log(JSON.stringify({outputVersion:scenario==='legacy-doctor'?1:2,discovery:{status,errorCode,parseErrorPaths:scenario==='verify-own-parse'?[p]:['/synthetic/other/SKILL.md'],instances:[{name:scenario==='verify-selection'?'wombat':name+':wombat',path:p,enabled:true}]},runtimeChecks:scenario==='verify-timeout'?[]:[check],installationChecks:scenario==='verify-installation'?[{id:'path',status:'fail',message:'PRIVATE_PATH_MESSAGE'}]:[],hooks:{private:'PRIVATE_HOOK_COMMAND'},errorCodes:[scenario==='verify-timeout'||scenario==='slow-hooks'?'SETUP_TIMEOUT':'HOOK_UNAVAILABLE']}));process.exit(scenario==='verify-installation'?1:2);`);
   writeFileSync(binary, `import{appendFileSync}from'node:fs';const args=process.argv.slice(2),scenario=process.env.SCENARIO;appendFileSync(process.env.TRACE,JSON.stringify(args)+'\\n');
 if(scenario==='timeout')setInterval(()=>{},1000);
 else if(scenario==='failure')process.exit(9);
@@ -84,7 +84,7 @@ test('installer notices reject missing files, directories and unreviewed license
   assert.throws(() => installerDependencyNotice(root), /Review installer dependency license/);
 });
 
-for (const scenario of ['fresh', 'upgrade', 'slow-hooks']) test('plugin installer uses native management: ' + scenario, async t => {
+for (const scenario of ['fresh', 'upgrade', 'legacy-doctor', 'slow-hooks']) test('plugin installer uses native management: ' + scenario, async t => {
   const f = fixture(t, scenario);
   const name = 'wombat';
   assert.deepEqual(await installBundledPlugin(f.marketplace, f), {name,discoveryVerified:true,warningPaths:['/synthetic/other/SKILL.md']});

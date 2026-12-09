@@ -12,7 +12,7 @@ test('runtime checks bind the discovered copy to capabilities and content rather
   const original=JSON.parse(await readFile(file,'utf8'));
   const read=async()=>(await skillRuntimeChecks(discovery))[0];
   assert.equal((await read()).status,'compatible');
-  const task=path.join(plugin,'skills/wombat/references/diagnose.md');
+  const task=path.join(plugin,'skills/wombat/references/verify.md');
   const taskBody=await readFile(task,'utf8');await writeFile(task,'Synthetic task customization');
   assert.equal((await read()).status,'modified','Changes to a task flow must invalidate the bundle');
   await writeFile(task,taskBody);assert.equal((await read()).status,'compatible');
@@ -21,8 +21,8 @@ test('runtime checks bind the discovered copy to capabilities and content rather
   }
   await writeFile(file,JSON.stringify(original));
   await writeFile(file,JSON.stringify({...original,version:'0.1.0'}));assert.equal((await read()).status,'compatible');
-  await writeFile(file,JSON.stringify({...original,requiredCapabilities:['future-capability']}));
-  const incompatible=await read();assert.equal(incompatible.status,'incompatible');assert.deepEqual(incompatible.missingCapabilities,['future-capability']);
+  await writeFile(file,JSON.stringify({...original,requiredCapabilities:['usage-json-v5']}));
+  const incompatible=await read();assert.equal(incompatible.status,'incompatible');assert.deepEqual(incompatible.missingCapabilities,['usage-json-v5']);
   await writeFile(file,JSON.stringify(original));await writeFile(entry,'Synthetic local customization');
   assert.equal((await read()).status,'modified');
   await writeFile(file,JSON.stringify({...original,format:999}));assert.equal((await read()).errorCode,'SKILL_MANIFEST_INVALID');

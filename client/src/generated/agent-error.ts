@@ -1,14 +1,14 @@
 /* Generated from Rust. Run pnpm contracts:generate. */
 
-export type Recovery = "read_schema" | "narrow_query" | "retry_same_scope" | "check_setup" | "inspect_state" | "none";
+export type Recovery = "read_schema" | "narrow_query" | "check_setup" | "inspect_state" | "none";
 
 export interface ErrorOutput {
-  outputVersion: number;
   error: Error;
+  outputVersion: number;
 }
 export interface Error {
-  details?: InputErrorDetails | null;
   code: string;
+  details?: InputErrorDetails | null;
   message: string;
   recovery: Recovery;
 }

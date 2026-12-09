@@ -1,23 +1,15 @@
-//! Host setup observations. Discovery, registration and collection remain distinct.
+//! Read-only installation and Skill checks.
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Request {
-    pub project: Option<String>,
-    pub roots: Option<Vec<String>>,
-    #[serde(default)]
-    pub include_hooks: bool,
-}
-#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Response {
+    #[schemars(range(min = 2, max = 2))]
     pub output_version: u32,
     pub checked_at: String,
-    pub project: Option<String>,
+    pub project: String,
     pub native_version: Option<String>,
     pub discovery: crate::skill_dto::Discovery,
-    pub hooks: Option<crate::config_dto::HookRegistry>,
     pub runtime_capabilities: Vec<String>,
     pub marketplace_path: Option<String>,
     pub error_codes: Vec<String>,

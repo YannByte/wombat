@@ -7,14 +7,10 @@ import { NativeDiagnostics } from '../local-access.js';
 
 type Method =
   | 'skills/list'
-  | 'hooks/list'
   | 'config/read'
   | 'thread/start'
   | 'turn/start'
-  | 'model/list'
-  | 'account/read'
-  | 'account/rateLimits/read'
-  | 'account/usage/read';
+  | 'model/list';
 type Pending = {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
