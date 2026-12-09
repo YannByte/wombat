@@ -36,8 +36,6 @@ export const en = {
   "cli.doctor.pathWrong": "PATH selects a different wombat command",
   "cli.doctor.pathRepair": "Add the installer bin directory to PATH and open a new terminal.",
   "cli.doctor.runtime": "Node.js {version} is running",
-  "cli.doctor.coreReady": "Core {version} matches the CLI version",
-  "cli.doctor.coreFailed": "The local core did not report its version",
   "cli.doctor.codexReady": "The Codex data directory is readable",
   "cli.doctor.codexMissing": "The Codex data directory is missing or unreadable",
   "cli.doctor.codexRepair": "Run a local Codex task or check CODEX_HOME and directory permissions.",

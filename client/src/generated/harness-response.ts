@@ -1,6 +1,7 @@
-/* Generated from Rust. Run pnpm contracts:generate. */
+/* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
-export type Phase = "planned" | "running" | "incomplete" | "complete" | "applying" | "applied" | "undoing" | "undone";
+export type Response = TrialResult | CheckResult | ChangeResult;
+export type Phase = "planned" | "running" | "incomplete" | "complete";
 export type Check =
   | {
       command: string;
@@ -15,19 +16,21 @@ export type Check =
     };
 export type Recommendation = "review_composed" | "keep_baseline";
 
-export interface Response {
+export interface TrialResult {
   directory: string;
   failedStage?: string | null;
   failure?: string | null;
   loaded: boolean;
   original: string;
   outcome?: Outcome | null;
-  outputVersion: number;
+  outputVersion: 2;
   phase: Phase;
   plan: Plan;
   recommendation?: Recommendation | null;
   revision?: string | null;
   trialId: string;
+  changeId?: string;
+  kind: "trial";
 }
 export interface Outcome {
   candidate: string;
@@ -56,8 +59,86 @@ export interface Plan {
   target: string;
   task: string;
   turnTimeoutSeconds: number;
+  configurationHost: "codex" | "claude-code";
+  executionHost: "codex" | "claude-code";
+  hostVersion: string;
 }
 export interface Input {
   path: string;
   sha256: string;
+}
+export interface CheckResult {
+  outputVersion: 2;
+  kind: "check";
+  checkId: string;
+  project: string;
+  cwd: string;
+  /**
+   * @maxItems 2
+   */
+  configurationHosts: ("codex" | "claude-code")[];
+  hostVersions: {
+    codex?: string;
+    "claude-code"?: string;
+  };
+  /**
+   * @maxItems 2
+   */
+  capabilities: {
+    host: "codex" | "claude-code";
+    discovery: boolean;
+    loadObservation: boolean;
+    isolatedExecution: boolean;
+  }[];
+  /**
+   * @maxItems 180
+   */
+  findings: Finding[];
+  truncated: boolean;
+  previousCheckId?: string;
+}
+export interface Finding {
+  id: string;
+  subject: string;
+  rule: string;
+  revision: string;
+  host: "codex" | "claude-code";
+  hostVersion?: string;
+  cwd: string;
+  status: "pass" | "issue" | "unconfirmed" | "not_applicable";
+  effect: "defect" | "advice" | "policy";
+  severity: "info" | "warning" | "error";
+  maturity: "static" | "documented" | "observed";
+  scope: "workspace" | "task";
+  message: string;
+  /**
+   * @maxItems 12
+   */
+  evidence: Evidence[];
+  changeId?: string;
+  approval?: boolean;
+  causedBy?: string;
+  correspondence?: "matched" | "removed" | "new" | "unmatched" | "revision_changed" | "scope_changed";
+}
+export interface Evidence {
+  source: string;
+  basis: "static" | "host_observation" | "execution";
+  fingerprint?: string;
+  detail: string;
+  line?: number;
+  column?: number;
+}
+export interface ChangeResult {
+  outputVersion: 2;
+  kind: "change";
+  changeId: string;
+  revision: string;
+  project: string;
+  path: string;
+  origin: "check" | "trial" | "skill";
+  beforeHash: string;
+  afterHash: string;
+  diff: string;
+  status: "proposed" | "applied" | "undone";
+  receiptId?: string;
 }

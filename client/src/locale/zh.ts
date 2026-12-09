@@ -36,8 +36,6 @@ export const zh = {
   "cli.doctor.pathWrong": "PATH 指向了另一个 wombat 命令",
   "cli.doctor.pathRepair": "请将安装器的 bin 目录加入 PATH，并打开新终端。",
   "cli.doctor.runtime": "Node.js {version} 正常运行",
-  "cli.doctor.coreReady": "内核 {version} 与命令行版本一致",
-  "cli.doctor.coreFailed": "本机内核未能返回版本",
   "cli.doctor.codexReady": "Codex 数据目录可读",
   "cli.doctor.codexMissing": "Codex 数据目录不存在或不可读",
   "cli.doctor.codexRepair": "请先运行一项本机 Codex 任务，或检查 CODEX_HOME 和目录权限。",

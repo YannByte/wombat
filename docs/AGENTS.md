@@ -26,7 +26,7 @@ Apply the [one fact, one home rule](../AGENTS.md#standing-constraints) with the 
 - Use one Markdown title and one physical line per prose paragraph; preserve code, tables, and quotes. docs:structure checks paired prose and budgeted instructions; leading HTML branding is allowed.
 - Update only affected owners and links. Update proposal status only when acceptance changes. Do not recreate roadmap, support-matrix, or progress ledgers elsewhere.
 - Verify commands, defaults, errors, and platform claims against current source/execution. State unverified limits; historical tests and screenshots do not validate today's checkout.
-- Generated schemas/types/validators derive from Rust DTOs. Do not hand-maintain field catalogs. Comments document non-obvious behavior, failure, timing, and ownership, not reasoning transcripts or tests.
+- Generate schemas, types, and validators from TypeScript contracts. Keep field definitions there. Document non-obvious behavior, failure, timing, and ownership in comments.
 - Keep current promises in maintained prose, rationale in decisions, and historical evidence in Git/CI or scoped artifacts. Remove duplicate or obsolete instructions without discarding outstanding requirements.
 - Public references must not expose private material, conversations, account data, or unreviewed output.
 - [Budgets](../scripts/doc-budgets.json) count non-whitespace Unicode characters. Relocate or condense before raising a ceiling; justify changes, including language conversion. Never remove necessary failure/limitation rules merely to fit.

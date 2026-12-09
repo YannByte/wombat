@@ -1,15 +1,11 @@
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
 import {parseOptions,withCancellation} from './human-input.js';
 import {writeHelp} from './help.js';
 import {checkInstallation} from '@wombat/client/node';
 import type {DoctorResult as InstallationResult} from '@wombat/client';
-import {spawnSync} from 'node:child_process';
 import {accessSync, constants, existsSync, readFileSync, statSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {CoreError} from '@wombat/client';
-import {resolveCoreBinary} from '@wombat/client/node';
 import {t} from '@wombat/client/locale';
 import packageMetadata from '../package.json' with {type: 'json'};
 
@@ -50,7 +46,7 @@ export function parseDoctorArgs(argv: string[]) {
   return {project,json:p.json,help:p.help};
 }
 
-export function collectDoctor(options: {entryFile?: string; env?: NodeJS.ProcessEnv; resolveCore?: () => string; runCore?: (file: string) => {status: number | null; stdout: string; stderr: string}} = {}): DoctorResult {
+export function collectDoctor(options: {entryFile?: string; env?: NodeJS.ProcessEnv} = {}): DoctorResult {
   const env = options.env ?? process.env, checks: DoctorCheck[] = [];
   const entryFile = path.resolve(options.entryFile ?? process.argv[1] ?? '');
   const payload = path.dirname(path.dirname(entryFile));
@@ -76,19 +72,6 @@ export function collectDoctor(options: {entryFile?: string; env?: NodeJS.Process
   }
 
   checks.push({id: 'runtime', status: 'pass', message: t('cli.doctor.runtime', {version: process.versions.node})});
-  try {
-    const core = (options.resolveCore ?? resolveCoreBinary)();
-    const run = options.runCore ?? (file => {
-      const script = /\.[cm]js$/.test(file);
-      const result = spawnSync(script ? process.execPath : file, script ? [file, '--version'] : ['--version'], {encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024, windowsHide: true});
-      if (result.error) throw result.error;
-      return {status: result.status, stdout: result.stdout, stderr: result.stderr};
-    });
-    const result = run(core), expected = `wombat-core ${packageMetadata.version}`;
-    if (result.status !== 0 || result.stdout.trim() !== expected) throw new Error(result.stderr || result.stdout || t('cli.doctor.coreFailed'));
-    checks.push({id: 'core', status: 'pass', message: t('cli.doctor.coreReady', {version: packageMetadata.version})});
-  } catch (error) { checks.push({id: 'core', status: 'fail', message: error instanceof Error ? error.message : String(error), repair: t('cli.doctor.reinstall')}); }
-
   const codexHome = path.resolve(env.CODEX_HOME ?? path.join(os.homedir(), '.codex'));
   checks.push(readableDirectory(codexHome)
     ? {id: 'codex-source', status: 'pass', message: t('cli.doctor.codexReady')}
@@ -100,14 +83,7 @@ export async function runDoctorCli(argv:string[]):Promise<number>{
   const {project,json,help}=parseDoctorArgs(argv);
   if(help){writeHelp('system',['doctor',...argv]);return 0;}
   return withCancellation(async signal=>{
-    let probe:{status:number|null;stdout:string;stderr:string}|undefined, failure:unknown;
-    try{
-      const file=resolveCoreBinary(),script=/\.[cm]js$/.test(file);
-      const result=await promisify(execFile)(script?process.execPath:file,script?[file,'--version']:['--version'],{encoding:'utf8',timeout:15000,maxBuffer:65536,windowsHide:true,signal});
-      probe={status:0,stdout:result.stdout,stderr:result.stderr};
-    }catch(error){failure=error;}
-    if(signal.aborted)throw new CoreError('CANCELLED',t('common.cancelled'));
-    const local=collectDoctor({runCore:()=>{if(failure)throw failure;return probe!;}});
+    const local=collectDoctor();
     const result:InstallationResult={...await checkInstallation(project,{signal}),installationChecks:local.checks};
     if(json)process.stdout.write(JSON.stringify(result)+'\n');
     else{

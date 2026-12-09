@@ -40,22 +40,6 @@ function packageVersion(projectRoot: string, file: string): string {
   return parsed.version;
 }
 
-function cargoVersionPattern(file: string): RegExp {
-  return file === 'core/Cargo.toml'
-    ? /(\[package\][\s\S]*?\nversion = ")([^"]+)("\n)/
-    : /(\[\[package\]\]\nname = "wombat-core"\nversion = ")([^"]+)("\n)/;
-}
-
-function cargoVersion(content: string, file: string): string {
-  const match = content.match(cargoVersionPattern(file));
-  if (!match) throw new Error(`${file}: cannot locate wombat-core version`);
-  return match[2];
-}
-
-function replaceCargoVersion(content: string, version: string, file: string): string {
-  return content.replace(cargoVersionPattern(file), `$1${version}$3`);
-}
-
 function versionedText(file: string, content: string, version: string): string {
   if (file.startsWith('README')) return applyReleaseCopy(file, content, version);
   const pattern = /^(Wombat `v)([^`]+)(`)/m;
@@ -79,12 +63,6 @@ export function prepareVersionFiles(projectRoot: string, version = releaseVersio
     updates.set(file, `${JSON.stringify(parsed, null, 2)}\n`);
   }
 
-  for (const file of ['core/Cargo.toml', 'core/Cargo.lock']) {
-    const content = read(projectRoot, file);
-    const found = cargoVersion(content, file);
-    validateVersion(found);
-    updates.set(file, replaceCargoVersion(content, version, file));
-  }
 
   for (const file of releaseTextFiles) {
     const content = read(projectRoot, file);
@@ -108,14 +86,6 @@ export function consistencyErrors(projectRoot: string): string[] {
   for (const file of packageFiles.slice(1)) {
     try {
       const found = packageVersion(projectRoot, file);
-      if (found !== version) errors.push(`${file}: expected ${version}, found ${found}`);
-    } catch (error) {
-      errors.push(error instanceof Error ? error.message : String(error));
-    }
-  }
-  for (const file of ['core/Cargo.toml', 'core/Cargo.lock']) {
-    try {
-      const found = cargoVersion(read(projectRoot, file), file);
       if (found !== version) errors.push(`${file}: expected ${version}, found ${found}`);
     } catch (error) {
       errors.push(error instanceof Error ? error.message : String(error));

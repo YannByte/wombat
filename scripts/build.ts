@@ -11,13 +11,8 @@ export function buildRevision(directory:string):string|null {
   const r=spawnSync('git',['rev-parse','HEAD'],{cwd:directory,encoding:'utf8',timeout:10000,maxBuffer:4096});
   return r.status===0?r.stdout.trim():null;
 }
-export function buildContext(env:NodeJS.ProcessEnv=process.env):string {
-  const keys=[...new Set([...Object.keys(env).filter(k=>/^CARGO_(?:BUILD_|PROFILE_|TARGET_)/.test(k)),
-    'WOMBAT_CARGO','CARGO_HOME','CARGO_TARGET_DIR','CARGO_ENCODED_RUSTFLAGS','CARGO_ENCODED_RUSTDOCFLAGS','CARGO_INCREMENTAL',
-    'RUSTFLAGS','RUSTC','RUSTC_WRAPPER','RUSTC_WORKSPACE_WRAPPER','RUSTDOCFLAGS','RUSTUP_TOOLCHAIN',
-    'MACOSX_DEPLOYMENT_TARGET','CC','CFLAGS','CXX','CXXFLAGS'])].sort();
-  return hash(JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,
-    env:Object.fromEntries(keys.map(k=>[k,env[k]??null]))}));
+export function buildContext(): string {
+  return hash(JSON.stringify({ node: process.version, platform: process.platform, arch: process.arch }));
 }
 export function moduleOutputs(directory:string):unknown {
   return ['client/dist','cli/dist'].map(p=>({path:p,files:inventory(path.join(directory,p))}));
@@ -32,7 +27,6 @@ export function reusableBuild(directory:string,context=buildContext()):boolean {
 export function build(directory=root):void {
   if(reusableBuild(directory)){console.log('Build unchanged; verified bundled and module outputs reused.');return;}
   const stages:[string,string[]][]=[
-    [process.execPath,['scripts/build-core.mjs']],
     ['corepack',['pnpm','--filter','@wombat/client','build']],
     ['corepack',['pnpm','--filter','@wombat/cli','build']],
     [process.execPath,['scripts/build-cli.mjs']],

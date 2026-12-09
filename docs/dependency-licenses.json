@@ -1,13 +1,12 @@
 {
   "inventoryVersion": 1,
   "generationPlatform": {
-    "os": "darwin",
-    "arch": "arm64"
+    "os": "linux",
+    "arch": "x64"
   },
-  "scope": "All locked Rust packages with notices, annotated by the enabled normal/build/dev graph across target conditions; disabled optional packages are not compiled into this build. Locally installed Node dependency graphs cover the root and every workspace importer, including development dependencies; first-party private workspace packages are excluded from third-party notices. Optional Node binaries absent on this host are listed separately. This is not cross-platform installation verification.",
+  "scope": "Installed Node dependencies across all workspace importers, including development dependencies. First-party packages are excluded. Optional Node binaries absent on this host are listed separately.",
   "lockfiles": {
-    "pnpm-lock.yaml": "8e2c6a68cd2693a075886c20b584ceeea10f29b56804c667361e3e2fbcd9f498",
-    "core/Cargo.lock": "7d63d7ca1d1f9e3c1a9a9231f951284e0ce8fd65a1651904addeb7307c06bc2c"
+    "pnpm-lock.yaml": "38dd4df90911bb037cdf64db8ee12f466ae3ad2fda82d92ac0239cd0cf49a5ba"
   },
   "node": [
     {
@@ -24,7 +23,7 @@
       ]
     },
     {
-      "name": "@esbuild/darwin-arm64",
+      "name": "@esbuild/linux-x64",
       "version": "0.25.12",
       "license": "MIT",
       "role": "development",
@@ -37,7 +36,7 @@
       ]
     },
     {
-      "name": "@esbuild/darwin-arm64",
+      "name": "@esbuild/linux-x64",
       "version": "0.28.2",
       "license": "MIT",
       "role": "development",
@@ -79,7 +78,7 @@
       "name": "@types/debug",
       "version": "4.1.13",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -131,7 +130,7 @@
       "name": "@types/mdast",
       "version": "4.0.4",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -144,7 +143,7 @@
       "name": "@types/ms",
       "version": "2.1.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -183,7 +182,7 @@
       "name": "@types/unist",
       "version": "3.0.3",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -222,7 +221,7 @@
       "name": "argparse",
       "version": "2.0.1",
       "license": "Python-2.0",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -248,7 +247,7 @@
       "name": "character-entities",
       "version": "2.0.2",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -274,7 +273,7 @@
       "name": "debug",
       "version": "4.4.3",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -287,7 +286,7 @@
       "name": "decode-named-character-reference",
       "version": "1.3.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -300,7 +299,7 @@
       "name": "dequal",
       "version": "2.0.3",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -313,7 +312,7 @@
       "name": "devlop",
       "version": "1.1.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -401,19 +400,6 @@
       ]
     },
     {
-      "name": "fsevents",
-      "version": "2.3.3",
-      "license": "MIT",
-      "role": "development",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1"
-        }
-      ]
-    },
-    {
       "name": "is-extglob",
       "version": "2.1.1",
       "license": "MIT",
@@ -456,7 +442,7 @@
       "name": "js-yaml",
       "version": "4.3.2",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -547,7 +533,7 @@
       "name": "mdast-util-from-markdown",
       "version": "2.0.2",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -664,7 +650,7 @@
       "name": "mdast-util-to-string",
       "version": "4.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -677,7 +663,7 @@
       "name": "micromark-core-commonmark",
       "version": "2.0.4",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -781,7 +767,7 @@
       "name": "micromark-factory-destination",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -794,7 +780,7 @@
       "name": "micromark-factory-label",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -807,7 +793,7 @@
       "name": "micromark-factory-space",
       "version": "2.1.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -820,7 +806,7 @@
       "name": "micromark-factory-title",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -833,7 +819,7 @@
       "name": "micromark-factory-whitespace",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -846,7 +832,7 @@
       "name": "micromark-util-character",
       "version": "2.1.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -859,7 +845,7 @@
       "name": "micromark-util-chunked",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -872,7 +858,7 @@
       "name": "micromark-util-classify-character",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -885,7 +871,7 @@
       "name": "micromark-util-combine-extensions",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -898,7 +884,7 @@
       "name": "micromark-util-decode-numeric-character-reference",
       "version": "2.0.2",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -911,7 +897,7 @@
       "name": "micromark-util-decode-string",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -924,7 +910,7 @@
       "name": "micromark-util-edit-map",
       "version": "1.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -937,7 +923,7 @@
       "name": "micromark-util-encode",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -950,7 +936,7 @@
       "name": "micromark-util-html-tag-name",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -963,7 +949,7 @@
       "name": "micromark-util-normalize-identifier",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -976,7 +962,7 @@
       "name": "micromark-util-resolve-all",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -989,7 +975,7 @@
       "name": "micromark-util-sanitize-uri",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1002,7 +988,7 @@
       "name": "micromark-util-subtokenize",
       "version": "2.1.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1015,7 +1001,7 @@
       "name": "micromark-util-symbol",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1028,7 +1014,7 @@
       "name": "micromark-util-types",
       "version": "2.0.3",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1041,7 +1027,7 @@
       "name": "micromark",
       "version": "4.0.3",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1067,7 +1053,7 @@
       "name": "ms",
       "version": "2.1.3",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1155,6 +1141,19 @@
       ]
     },
     {
+      "name": "smol-toml",
+      "version": "1.6.0",
+      "license": "BSD-3-Clause",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "fa5659948374d4f555594f47f6da073b40dc503e921aeeece30df4362b3051a5"
+        }
+      ]
+    },
+    {
       "name": "tinyglobby",
       "version": "0.2.17",
       "license": "MIT",
@@ -1236,7 +1235,7 @@
       "name": "unist-util-stringify-position",
       "version": "4.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1311,884 +1310,6 @@
       ]
     }
   ],
-  "rust": [
-    {
-      "name": "anyhow",
-      "version": "1.0.104",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "bitflags",
-      "version": "2.13.2",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
-        }
-      ]
-    },
-    {
-      "name": "block-buffer",
-      "version": "0.10.4",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef"
-        }
-      ]
-    },
-    {
-      "name": "bumpalo",
-      "version": "3.20.3",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee"
-        }
-      ]
-    },
-    {
-      "name": "cfg-if",
-      "version": "1.0.5",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        }
-      ]
-    },
-    {
-      "name": "cpufeatures",
-      "version": "0.2.17",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985"
-        }
-      ]
-    },
-    {
-      "name": "crypto-common",
-      "version": "0.1.7",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "3521672491a3479422d5fe1aca6645dd2984090f85da6e5205abfb18fb7a6897"
-        }
-      ]
-    },
-    {
-      "name": "digest",
-      "version": "0.10.7",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba"
-        }
-      ]
-    },
-    {
-      "name": "dunce",
-      "version": "1.0.5",
-      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
-        }
-      ]
-    },
-    {
-      "name": "dyn-clone",
-      "version": "1.0.20",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "errno",
-      "version": "0.3.14",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2"
-        }
-      ]
-    },
-    {
-      "name": "fastrand",
-      "version": "2.5.0",
-      "license": "Apache-2.0 OR MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "futures-core",
-      "version": "0.3.34",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd"
-        }
-      ]
-    },
-    {
-      "name": "futures-task",
-      "version": "0.3.34",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd"
-        }
-      ]
-    },
-    {
-      "name": "futures-util",
-      "version": "0.3.34",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd"
-        }
-      ]
-    },
-    {
-      "name": "generic-array",
-      "version": "0.14.7",
-      "license": "MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583"
-        }
-      ]
-    },
-    {
-      "name": "getrandom",
-      "version": "0.4.3",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "523a42c25d245dde9c015f882cec7f4555aad883382a6cf19b4b7d9b2cd5419b"
-        }
-      ]
-    },
-    {
-      "name": "itoa",
-      "version": "1.0.18",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "js-sys",
-      "version": "0.3.106",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        }
-      ]
-    },
-    {
-      "name": "libc",
-      "version": "0.2.189",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e"
-        }
-      ]
-    },
-    {
-      "name": "linux-raw-sys",
-      "version": "0.12.1",
-      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "COPYRIGHT",
-          "sha256": "3290ae0fbc9ddb77d2239121d710f0bb9d31b3b4744e6d97fe01e652b4c1870b"
-        },
-        {
-          "name": "LICENSE-Apache-2.0_WITH_LLVM-exception",
-          "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "memchr",
-      "version": "2.8.3",
-      "license": "Unlicense OR MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "COPYING",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        }
-      ]
-    },
-    {
-      "name": "once_cell",
-      "version": "1.21.4",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "pin-project-lite",
-      "version": "0.2.17",
-      "license": "Apache-2.0 OR MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "proc-macro2",
-      "version": "1.0.107",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "quote",
-      "version": "1.0.47",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "r-efi",
-      "version": "6.0.0",
-      "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "AUTHORS",
-          "sha256": "d027e91dbc9cdbb2f1190068e498bd6b61cff022b6a032b191021ba658d96111"
-        }
-      ]
-    },
-    {
-      "name": "ref-cast-impl",
-      "version": "1.0.27",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "ref-cast",
-      "version": "1.0.27",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "rustix",
-      "version": "1.1.5",
-      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "COPYRIGHT",
-          "sha256": "377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9"
-        },
-        {
-          "name": "LICENSE-Apache-2.0_WITH_LLVM-exception",
-          "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "rustversion",
-      "version": "1.0.23",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "schemars_derive",
-      "version": "1.2.2",
-      "license": "MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30"
-        }
-      ]
-    },
-    {
-      "name": "schemars",
-      "version": "1.2.2",
-      "license": "MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30"
-        }
-      ]
-    },
-    {
-      "name": "serde_core",
-      "version": "1.0.229",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "serde_derive_internals",
-      "version": "0.30.0",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "serde_derive",
-      "version": "1.0.229",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "serde_json",
-      "version": "1.0.151",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "serde",
-      "version": "1.0.229",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "sha2",
-      "version": "0.10.9",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1"
-        }
-      ]
-    },
-    {
-      "name": "slab",
-      "version": "0.4.12",
-      "license": "MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18"
-        }
-      ]
-    },
-    {
-      "name": "syn",
-      "version": "3.0.6",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "tempfile",
-      "version": "3.27.0",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "8b427f5bc501764575e52ba4f9d95673cf8f6d80a86d0d06599852e1a9a20a36"
-        }
-      ]
-    },
-    {
-      "name": "typenum",
-      "version": "1.20.1",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f"
-        }
-      ]
-    },
-    {
-      "name": "unicode-ident",
-      "version": "1.0.26",
-      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
-      "selectedLicense": "MIT AND Unicode-3.0",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        },
-        {
-          "name": "LICENSE-UNICODE",
-          "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
-        }
-      ]
-    },
-    {
-      "name": "uuid",
-      "version": "1.26.1",
-      "license": "Apache-2.0 OR MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d"
-        }
-      ]
-    },
-    {
-      "name": "version_check",
-      "version": "0.9.5",
-      "license": "MIT/Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e"
-        }
-      ]
-    },
-    {
-      "name": "wasm-bindgen-macro-support",
-      "version": "0.2.129",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        }
-      ]
-    },
-    {
-      "name": "wasm-bindgen-macro",
-      "version": "0.2.129",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        }
-      ]
-    },
-    {
-      "name": "wasm-bindgen-shared",
-      "version": "0.2.129",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        }
-      ]
-    },
-    {
-      "name": "wasm-bindgen",
-      "version": "0.2.129",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": false,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        }
-      ]
-    },
-    {
-      "name": "windows-link",
-      "version": "0.2.1",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "license-apache-2.0",
-          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
-        },
-        {
-          "name": "license-mit",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-        }
-      ]
-    },
-    {
-      "name": "windows-sys",
-      "version": "0.61.2",
-      "license": "MIT OR Apache-2.0",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "license-apache-2.0",
-          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
-        },
-        {
-          "name": "license-mit",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-        }
-      ]
-    },
-    {
-      "name": "zmij",
-      "version": "1.0.23",
-      "license": "MIT",
-      "selectedLicense": "MIT",
-      "licenseSource": "locked crate package",
-      "enabledInBuild": true,
-      "files": [
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    }
-  ],
-  "inactiveLockedRustPackages": [
-    {
-      "name": "bumpalo",
-      "version": "3.20.3",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/fitzgen/bumpalo",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "futures-core",
-      "version": "0.3.34",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/rust-lang/futures-rs",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "futures-task",
-      "version": "0.3.34",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/rust-lang/futures-rs",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "futures-util",
-      "version": "0.3.34",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/rust-lang/futures-rs",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "js-sys",
-      "version": "0.3.106",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "pin-project-lite",
-      "version": "0.2.17",
-      "declaredLicense": "Apache-2.0 OR MIT",
-      "repository": "https://github.com/taiki-e/pin-project-lite",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "rustversion",
-      "version": "1.0.23",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/dtolnay/rustversion",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "slab",
-      "version": "0.4.12",
-      "declaredLicense": "MIT",
-      "repository": "https://github.com/tokio-rs/slab",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "wasm-bindgen",
-      "version": "0.2.129",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/wasm-bindgen/wasm-bindgen",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "wasm-bindgen-macro",
-      "version": "0.2.129",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "wasm-bindgen-macro-support",
-      "version": "0.2.129",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    },
-    {
-      "name": "wasm-bindgen-shared",
-      "version": "0.2.129",
-      "declaredLicense": "MIT OR Apache-2.0",
-      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared",
-      "status": "locked_optional_not_enabled",
-      "noticeVerified": true
-    }
-  ],
   "uninstalledOptionalNodePackages": [
     {
       "name": "@esbuild/aix-ppc64",
@@ -2223,6 +1344,14 @@
       "version": "0.28.2"
     },
     {
+      "name": "@esbuild/darwin-arm64",
+      "version": "0.25.12"
+    },
+    {
+      "name": "@esbuild/darwin-arm64",
+      "version": "0.28.2"
+    },
+    {
       "name": "@esbuild/darwin-x64",
       "version": "0.25.12"
     },
@@ -2311,14 +1440,6 @@
       "version": "0.28.2"
     },
     {
-      "name": "@esbuild/linux-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-x64",
-      "version": "0.28.2"
-    },
-    {
       "name": "@esbuild/netbsd-arm64",
       "version": "0.25.12"
     },
@@ -2389,6 +1510,10 @@
     {
       "name": "@esbuild/win32-x64",
       "version": "0.28.2"
+    },
+    {
+      "name": "fsevents",
+      "version": "2.3.3"
     }
   ]
 }

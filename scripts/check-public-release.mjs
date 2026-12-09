@@ -34,7 +34,7 @@ for (const file of files) {
   if (!content.includes(0)) inspect(file, content.toString('utf8'), 'working tree');
   else if (privatePath.test(file)) issues.push(`working tree: private path ${file}`);
 }
-const markdown = files.filter(file => file.endsWith('.md') && !file.startsWith('core/vendor/'));
+const markdown = files.filter(file => file.endsWith('.md'));
 let checkedLinks = 0;
 for (const file of markdown) {
   for (const match of read(file).matchAll(/\[[^\]\n]*\]\(([^)\n]+)\)/g)) {
@@ -50,12 +50,11 @@ for (const file of markdown) {
 }
 const pkg = JSON.parse(read('package.json'));
 if (pkg.license !== 'MIT' || !read('LICENSE').includes('Permission is hereby granted')) issues.push('root MIT license missing');
-if (!/^license = "MIT"$/m.test(read('core/Cargo.toml'))) issues.push('core license metadata missing');
 const inventory = JSON.parse(read('docs/dependency-licenses.json'));
 for (const [file, digest] of Object.entries(inventory.lockfiles)) {
   if (hash(readFileSync(path.join(root, file))) !== digest) issues.push(`license inventory lock mismatch: ${file}`);
 }
-for (const required of ['licenses/THIRD_PARTY_NOTICES.md', 'licenses/node-dependencies.txt', 'licenses/rust-dependencies.txt']) {
+for (const required of ['licenses/THIRD_PARTY_NOTICES.md', 'licenses/node-dependencies.txt']) {
   if (!existsSync(path.join(root, required))) issues.push(`required notice missing: ${required}`);
 }
 // App-local checkpoints are not publication branches and must not be mirrored.

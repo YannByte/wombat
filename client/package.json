@@ -30,9 +30,15 @@
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "devDependencies": {
+    "@types/js-yaml": "4.0.9",
     "@types/node": "22.20.4",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "js-yaml": "4.3.2",
+    "mdast-util-from-markdown": "2.0.2",
+    "smol-toml": "1.6.0"
+  }
 }

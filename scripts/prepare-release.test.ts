@@ -19,9 +19,6 @@ function fixture(): string {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), `${JSON.stringify({ name: file, version: '0.1.0-dev.1' }, null, 2)}\n`);
   }
-  mkdirSync(path.join(root, 'core'), { recursive: true });
-  writeFileSync(path.join(root, 'core/Cargo.toml'), '[package]\nname = "wombat-core"\nversion = "0.1.0-dev.1"\n');
-  writeFileSync(path.join(root, 'core/Cargo.lock'), '[[package]]\nname = "another-package"\nversion = "0.1.0-dev.1"\n\n[[package]]\nname = "wombat-core"\nversion = "0.1.0-dev.1"\n');
   for (const file of releaseTextFiles) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     const chinese = file === 'README.zh-CN.md';
@@ -37,12 +34,9 @@ test('prepares every release version surface and passes consistency checks', t =
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(prepareVersionFiles(root, '0.1.0-dev.2'), '0.1.0-dev.1');
   assert.deepEqual(consistencyErrors(root), []);
-  for (const file of [...packageFiles, ...releaseTextFiles, 'core/Cargo.toml']) {
+  for (const file of [...packageFiles, ...releaseTextFiles]) {
     assert.doesNotMatch(readFileSync(path.join(root, file), 'utf8'), /0\.1\.0-dev\.1/);
   }
-  const lock = readFileSync(path.join(root, 'core/Cargo.lock'), 'utf8');
-  assert.match(lock, /name = "another-package"\nversion = "0\.1\.0-dev\.1"/);
-  assert.match(lock, /name = "wombat-core"\nversion = "0\.1\.0-dev\.2"/);
 });
 
 test('rejects malformed versions and incomplete release surfaces before writing', t => {
@@ -57,8 +51,8 @@ test('rejects malformed versions and incomplete release surfaces before writing'
 
   const driftedRoot = fixture();
   t.after(() => rmSync(driftedRoot, { recursive: true, force: true }));
-  writeFileSync(path.join(driftedRoot, 'core/Cargo.toml'), '[package]\nname = "wombat-core"\n');
-  assert.throws(() => prepareVersionFiles(driftedRoot, '0.1.0-dev.2'), /core\/Cargo\.toml: cannot locate/);
+  writeFileSync(path.join(driftedRoot, 'cli/package.json'), '{}');
+  assert.throws(() => prepareVersionFiles(driftedRoot, '0.1.0-dev.2'), /cli\/package\.json/);
   assert.equal(JSON.parse(readFileSync(path.join(driftedRoot, 'package.json'), 'utf8')).version, '0.1.0-dev.1');
 });
 
@@ -67,11 +61,10 @@ test('the root manifest repairs partially synchronized mirrors and preparation i
   t.after(() => rmSync(root, {recursive: true, force: true}));
   writeFileSync(path.join(root, 'package.json'), JSON.stringify({name: 'wombat', version: '0.2.0-beta.1'}));
   writeFileSync(path.join(root, 'cli/package.json'), JSON.stringify({name: '@wombat/cli', version: '0.1.1'}));
-  writeFileSync(path.join(root, 'core/Cargo.toml'), '[package]\nname = "wombat-core"\nversion = "0.1.0-dev.0"\n');
   assert.ok(consistencyErrors(root).length);
   prepareVersionFiles(root);
   assert.deepEqual(consistencyErrors(root), []);
-  const files = [...packageFiles, ...releaseTextFiles, 'core/Cargo.toml', 'core/Cargo.lock'];
+  const files = [...packageFiles, ...releaseTextFiles];
   const before = files.map(file => readFileSync(path.join(root, file), 'utf8'));
   prepareVersionFiles(root);
   assert.deepEqual(files.map(file => readFileSync(path.join(root, file), 'utf8')), before);

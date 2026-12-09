@@ -17,4 +17,4 @@ for (const [module, imports] of Object.entries(allowed)) {
   }
 }
 if (issues.length) { console.error(issues.join('\n')); process.exitCode = 1; }
-else console.log('core / client / cli 导入边界检查通过');
+else console.log('client / cli 导入边界检查通过');

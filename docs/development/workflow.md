@@ -26,13 +26,11 @@ corepack pnpm build
 corepack pnpm typecheck
 corepack pnpm contracts:check
 corepack pnpm test
-~/.cargo/bin/cargo fmt --manifest-path core/Cargo.toml -- --check
-~/.cargo/bin/cargo clippy --locked --manifest-path core/Cargo.toml --all-targets -- -D warnings
 ```
 
-按改动选命令，完整链路执行全部。跨语言测试先构建 dist；不重复未受影响的通过检查。用真实装配入口验证产品行为，手工 mock 不能证明交付；可替换外部服务及非确定输入。使用独立检查核实试跑结果。
+按改动选命令，完整链路执行全部。集成测试和端到端测试先构建 dist；不重复未受影响的通过检查。用真实装配入口验证产品行为，手工 mock 不能证明交付；可替换外部服务及非确定输入。使用独立检查核实试跑结果。
 
-分别验证 CLI、真实内核和安装资产；通过组装入口检查取消、失败与恢复。性能用固定语料和 release，记录缓存、启动、耗时、峰值内存及结果一致性；基准见 package.json 的 benchmark 脚本。
+分别验证组装后的 CLI 和安装资产；通过组装入口检查取消、失败与恢复。性能用固定语料和 release，记录缓存、启动、耗时、峰值内存及结果一致性；基准见 package.json 的 benchmark 脚本。
 
 依赖变化运行 `corepack pnpm licenses:generate` 和 `corepack pnpm licenses:check`。按[发行 Skill](../../.agents/skills/wombat-release/SKILL.md)验证目标平台及干净安装。只报告实际验证，构建不替代产品或平台验收。
 
@@ -40,7 +38,7 @@ CI 执行、缓存与时间分析见 [CI](ci.md)。
 
 ### 失败排查
 
-- `test:repo`、`test:prebuild` 不依赖构建产物；CI 在 Linux/macOS/Windows 各运行一次，与五平台原生构建并行。本地发行在 Rust 编译前检查源码，不替代产品或安装验收。
+- `test:repo` 可在构建前运行。CI 在 Linux、macOS 和 Windows 上运行源码工具检查。本地发行在构建前检查源码，另行验证产品与安装。
 - 时间计算保留来源精度；以实例身份判断进程归属，PID/端口可能复用。探测与外层截止时间竞速时用稳定失败代码；未确认不代表清理成功。
 - 区分启动、数据就绪及验收。首次读取可返回扫描预览；最终统计须读取已完成数据并绑定同一版本，不以任意等待证明就绪。
 - 停止重试，保留阶段、日志、源码版本及环境，追查根因。陌生行为先查上游文档；重跑、调参或延长超时不能代替分析。

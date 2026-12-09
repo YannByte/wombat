@@ -10,11 +10,8 @@
   "scripts": {
     "dev": "node --import tsx cli/src/index.ts",
     "build": "node scripts/build.ts",
-    "build:core": "node scripts/build-core.mjs",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.json && node scripts/check-module-boundaries.mjs",
-    "test": "pnpm run test:prebuild && pnpm run test:core && pnpm run test:unit && pnpm run test:integration && pnpm run test:e2e",
-    "test:prebuild": "node --import tsx --test tests/prebuild/*.test.ts",
-    "test:core": "node scripts/build-core.mjs --test",
+    "test": "pnpm run test:unit && pnpm run test:integration && pnpm run test:e2e",
     "test:unit": "pnpm -r test",
     "test:integration": "node --import tsx --test tests/integration/*.test.ts",
     "test:e2e": "node --import tsx --test --test-concurrency=2 tests/e2e/*.test.ts",
@@ -56,8 +53,7 @@
     "installers:check": "node scripts/generate-installers.ts --check",
     "plugin:install": "node scripts/install-plugin-bootstrap.ts",
     "ci:plan": "node scripts/ci-plan.ts",
-    "ci:timings": "node scripts/ci-timings.ts",
-    "licenses:prepare": "node scripts/build-core.mjs --fetch"
+    "ci:timings": "node scripts/ci-timings.ts"
   },
   "devDependencies": {
     "@types/cross-spawn": "6.0.6",

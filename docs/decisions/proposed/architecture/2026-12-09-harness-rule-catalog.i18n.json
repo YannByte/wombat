@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-harness-rule-catalog-domain-model-and-execution": {
+      "zh": "d80c73d90a7e37b91338955cbfdebf0b1bdec4d25b1b97b4caf05c45d17b69aa",
+      "en": "c2a50f22ec2c459b36192688dcc6ffc4271eb1e01e0b451db5fbcbcbd73098f8"
+    },
+    "/decision-note-harness-rule-catalog-domain-model-and-execution/problem": {
+      "zh": "e3994ef7f9a5e449984f43d2d6852c5f7fc4da4fd5174a5c3a5e05f47e83c099",
+      "en": "bc9a8f69f92399e01c4fa7b2bf1416ed44be11524d66575eee6658cbe997aff0"
+    },
+    "/decision-note-harness-rule-catalog-domain-model-and-execution/proposal": {
+      "zh": "74caa7c808cab1f5964843c55931366c4bf2bab0acff9bbcd83bcb0220225990",
+      "en": "ca670d0b231cb64d45a8d74185375da50be9174cbea44ca2b56c384e432ffc07"
+    },
+    "/decision-note-harness-rule-catalog-domain-model-and-execution/proposal/execution-and-recheck": {
+      "zh": "fce77324a55b623f048c54217839f940dc565d2c9b7b1f93c4820929014b9b87",
+      "en": "033766a64edf56ff5feb3bc0961fabca0e56d7b14a480d27364b1b77e688b167"
+    },
+    "/decision-note-harness-rule-catalog-domain-model-and-execution/alternatives-considered": {
+      "zh": "85423586366bf46078863464f98274fed49b0787d34c2599dafb1ac42dfdb8c5",
+      "en": "7bcf67fcc17da7c31bb0e7877e3077400019ba29d54c789cdc13d117366d1c81"
+    },
+    "/decision-note-harness-rule-catalog-domain-model-and-execution/acceptance-criteria": {
+      "zh": "2f6be6b3b39234095cc2da6593b583d94ad943cf7587ff1721098fc322d3cbe2",
+      "en": "47bd1b802cd7d6618acf2ea58f3208b755b7544bf6c7cc6ff7b4946853a69dd5"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Check and recheck the workspace
+
+1. Discover the request and result schemas with `wombat system api harness --output-schema --json`. Send `{"method":"harness","params":{"action":"check","project":"/absolute/workspace","configurationHosts":["codex"]}}` to `wombat system call --json` on standard input. Use `claude-code` for a selected Claude Code configuration. Supply the working directory, known versions, required entries or task-specific observations when the user selected them.
+2. Present issues with source and line, and explain material missing evidence. Treat static declarations as configuration evidence. Use independent host observations for registration, trust, actual loading, and effective permission claims.
+3. If a finding includes a `changeId`, call `change_review` and show the proposed diff and its scope. After user authorization, use `change_apply` with the returned `changeId` and `revision`. Keep the receipt. A conflict requires a fresh check and review.
+4. Use `recheck` with the original `checkId` and, for a focused recheck, its `findingId`. Report the matched outcome or the reason correspondence could not be confirmed. Use `change_undo` with the receipt only when authorized.

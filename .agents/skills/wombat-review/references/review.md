@@ -8,7 +8,7 @@ A review request authorizes inspection and relevant checks, not automatic source
 
 ## Review implementation and evidence
 
-Trace affected behavior from the real CLI entry through generated contracts to the Rust owner and back. Inspect alternate callers, not only the happy path. Use the code conventions as the checklist; prioritize observable consequences over formatting preferences.
+Trace affected behavior from the real CLI entry through generated contracts to the TypeScript domain owner and back. Inspect alternate callers, not only the happy path. Use the code conventions as the checklist; prioritize observable consequences over formatting preferences.
 
 | Changed area | Review focus |
 |---|---|

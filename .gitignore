@@ -5,7 +5,6 @@ coverage/
 __pycache__/
 *.pyc
 *.tgz
-core/target/
 /native-artifacts/
 /terminal-evidence.json
 

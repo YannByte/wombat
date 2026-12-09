@@ -12,7 +12,7 @@ const steps: Array<[string, string, string[]]> = [
   ['Harness runtime entry and removed routes', process.execPath, ['--import', 'tsx', '--test', 'tests/e2e/harness-cli.test.ts']],
   ['Managed installation diagnostics and update regressions', process.execPath, ['--import', 'tsx', '--test',
     'cli/tests/doctor.test.ts', 'cli/tests/update.test.ts']],
-  ['Package, install and upgrade acceptance', 'corepack', ['pnpm', 'github:pack', '--', '--current-platform', '--reuse-build']],
+  ['Package and installation acceptance', 'corepack', ['pnpm', 'github:pack', '--', '--current-platform', '--reuse-build']],
 ];
 for (const [label, program, args] of steps) {
   console.log(`Release installation verification: ${label}`);

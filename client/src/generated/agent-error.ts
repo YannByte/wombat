@@ -1,4 +1,4 @@
-/* Generated from Rust. Run pnpm contracts:generate. */
+/* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
 export type Recovery = "read_schema" | "narrow_query" | "check_setup" | "inspect_state" | "none";
 
@@ -16,12 +16,7 @@ export interface InputErrorDetails {
   /**
    * @maxItems 4
    */
-  fields:
-    | []
-    | [InputErrorField]
-    | [InputErrorField, InputErrorField]
-    | [InputErrorField, InputErrorField, InputErrorField]
-    | [InputErrorField, InputErrorField, InputErrorField, InputErrorField];
+  fields: InputErrorField[];
   schemaCommand: string;
 }
 export interface InputErrorField {

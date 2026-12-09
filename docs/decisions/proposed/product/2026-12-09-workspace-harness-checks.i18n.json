@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-basic-workspace-harness-checks-and-rule-catalog": {
+      "zh": "74cee356175dc30110d8ed31e462d0a00049de57b885eeabe1779f36eb517562",
+      "en": "2a3155abe33abe5c246b2e641b401bcd855f811c4abe3cb1e6128ffea8988ee8"
+    },
+    "/decision-note-basic-workspace-harness-checks-and-rule-catalog/problem": {
+      "zh": "0786ba9a2ebd5acdd2016369d1126e5ec9a0cc12fb5a3ff278531fac71fab817",
+      "en": "9889e0a09ab661eca1f719d9f71db6525d5ad58e3cfdcd15a2aa19ea5567c8ef"
+    },
+    "/decision-note-basic-workspace-harness-checks-and-rule-catalog/proposal": {
+      "zh": "c43a1b166c27090e2a0e8aa4f1eec4c7317d56dca7df03795059d96ae3404970",
+      "en": "6c926164ffc1b6c4aa8a98383f1bfb70a23a153e016463abd5118c9ea6a2ee44"
+    },
+    "/decision-note-basic-workspace-harness-checks-and-rule-catalog/proposal/initial-rule-catalog": {
+      "zh": "193ff38e3eb65c2880c0a61261e38234cdc747f71d530f83c3deb8978e80c11a",
+      "en": "b245a25c7a7e7c6f4855fa8d8b8c1cedb89cafeceabe6564237643ca9a52c067"
+    },
+    "/decision-note-basic-workspace-harness-checks-and-rule-catalog/proposal/first-implementation": {
+      "zh": "6b09a7dc5ce2f51750881ba24479e02c283b45af9c410b5550ec918e6d8a9ae6",
+      "en": "e67aef1590c49bf2d86e0f44b9bf1937397931203b2a1a29234422a52ee5807c"
+    },
+    "/decision-note-basic-workspace-harness-checks-and-rule-catalog/alternatives-considered": {
+      "zh": "a4d1e6f44d4ccf61c672ad15a1a0346646cc133943211c8bffa42afab33e38b1",
+      "en": "362f097b80415a58f50116cc6901a1c792a16f87a73acdce76b461d45bc3975d"
+    },
+    "/decision-note-basic-workspace-harness-checks-and-rule-catalog/acceptance-criteria": {
+      "zh": "bb32f32482fdb63d859b043609e06e5dc80ea3ae04211cae225dc02572a286e6",
+      "en": "8af0d7193596fcb26bc779b546183967cba9782d60fb7eedede8297f4bd1f480"
+    }
+  }
+}

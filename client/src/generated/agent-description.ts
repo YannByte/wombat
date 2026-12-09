@@ -1,4 +1,4 @@
-/* Generated from Rust. Run pnpm contracts:generate. */
+/* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
 export interface Description {
   inputSchema?: unknown;

@@ -22,7 +22,7 @@ function methodOf(branch: Record<string, unknown>): string {
   if (typeof name !== 'string') throw new CoreError('PROTOCOL_ERROR', 'Invalid bundled API method');
   return name;
 }
-/** Keep only definitions reachable from the selected method; the Rust schema is authoritative. */
+/** Keep only definitions reachable from the selected method; the published schema is authoritative. */
 function methodSchema(branch: Record<string, unknown>): Record<string, unknown> {
   const definitions = agentRequestSchema.definitions;
   if (!object(definitions)) throw new CoreError('PROTOCOL_ERROR', 'Missing API definitions');

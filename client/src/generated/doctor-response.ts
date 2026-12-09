@@ -1,4 +1,4 @@
-/* Generated from Rust. Run pnpm contracts:generate. */
+/* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
 export type DiscoveryStatus = "available" | "ambiguous" | "disabled" | "missing" | "unavailable" | "selection_changed";
 export type InstallationStatus = "pass" | "warning" | "fail";

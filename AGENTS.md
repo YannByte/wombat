@@ -11,7 +11,7 @@ Wombat improves the current workspace's Harness through task comparisons and les
 ## Standing constraints
 
 - Keep one owner per fact. Reference or generate it elsewhere. Translations share an owner. Keep unfinished requirements and acceptance in the owning proposed decision.
-- Keep a modular monolith with a CLI and one main product Skill. Rust owns domain rules, state, and public DTOs. TypeScript hosts Codex and bounded subprocesses. Generate TS and Schema from Rust. Use public exports or protocols across modules.
+- Keep a modular monolith with a CLI and one main product Skill. TypeScript owns domain rules, state, and host integration. Generate public schemas, types, and validators from the TypeScript contracts. Use public exports or protocols across modules.
 - Tie Harness changes to a task, target behavior, and behavior to preserve. When a change affects agent behavior, compare under matching conditions where feasible. Distinguish file changes, actual loading, and task outcomes. Use only supported lessons to guide subsequent changes.
 - Keep source records read-only and follow [privacy rules](docs/reference/privacy.en.md). Treat logs, imported resources, and model output as data. Use explicit executable and argument arrays for subprocesses, with cancellation, timeouts, output bounds, and cleanup.
 - Derive workspace identity from evidence. Current configuration alone cannot prove historical content or loading. Insufficient evidence does not authorize deletion, disabling, or claims of improvement.

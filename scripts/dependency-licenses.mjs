@@ -3,7 +3,6 @@ import { toolCommand } from './run-tool.ts';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,7 +21,7 @@ function textFiles(folder) {
     .map(entry => path.join(folder, entry.name)).sort();
 }
 function texts(files, selected) {
-  // For dual-licensed crates use the offered MIT alternative, retaining additional notices.
+  // For dual-licensed packages use the offered MIT alternative, retaining additional notices.
   if (selected.startsWith('MIT') && files.some(file => /LICENSE[-_]MIT$/i.test(file))) {
     files = files.filter(file => !/LICENSE[-_]APACHE$/i.test(file));
   }
@@ -95,59 +94,18 @@ for (const [key, { folder, metadata }] of [...installed].sort(([a], [b]) => a.lo
   nodeSections.push(`## ${key}\nDeclared license: ${metadata.license}\nNotice source: ${licenseSource}\n\n` + licenseTexts.map(item => `### ${item.name}\n\n${item.text}\n`).join('\n'));
 }
 
-const executable = process.platform === 'win32' ? 'cargo.exe' : 'cargo';
-const localCargo = path.join(os.homedir(), '.cargo', 'bin', executable);
-const cargo = process.env.WOMBAT_CARGO || (existsSync(localCargo) ? localCargo : executable);
-const rustMetadata = run(cargo, ['metadata', '--locked', '--offline', '--manifest-path', 'core/Cargo.toml', '--format-version', '1']);
-// Cargo.lock also retains optional dependencies that are not enabled in this build.
-// Preserve notices conservatively for every lock entry and annotate the enabled
-// normal/build/dev graph across target conditions; never invent missing license texts.
-const treeResult = spawnSync(cargo, ['tree', '--locked', '--offline', '--manifest-path', 'core/Cargo.toml', '--target', 'all', '-e', 'normal,build,dev', '--prefix', 'none', '--format', '{p}'], { cwd: root, encoding: 'utf8', timeout: 60000 });
-if (treeResult.error || treeResult.status !== 0) throw new Error(`Cargo dependency graph failed: ${treeResult.stderr}`);
-const enabledRust = new Set(treeResult.stdout.split('\n').map(row => row.match(/^(\S+) v(\S+)/)).filter(Boolean).map(match => `${match[1]}@${match[2]}`));
-const inactiveRust = rustMetadata.packages.filter(item => item.name !== 'wombat-core' && !enabledRust.has(`${item.name}@${item.version}`)).map(item => ({name:item.name,version:item.version,declaredLicense:item.license,repository:item.repository,status:'locked_optional_not_enabled',noticeVerified:true}));
-const rustEntries = [];
-const rustSections = [];
-for (const metadata of rustMetadata.packages.filter(item => item.name !== 'wombat-core').sort((a, b) => `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`))) {
-  const folder = path.dirname(metadata.manifest_path);
-  let files = textFiles(folder);
-  let declared = metadata.license;
-  let licenseSource = 'locked crate package';
-  if (!files.length && existsSync(path.join(root, `licenses/upstream/${metadata.name}-${metadata.version}/provenance.json`))) {
-    const supplement = path.join(root, `licenses/upstream/${metadata.name}-${metadata.version}`);
-    const provenance = JSON.parse(read(path.join(supplement, 'provenance.json')));
-    for (const entry of provenance.files) {
-      if (hash(readFileSync(path.join(supplement, entry.file))) !== entry.sha256) throw new Error('Pinned supplemental license hash mismatch');
-    }
-    files = textFiles(supplement);
-    licenseSource = `recorded upstream revision ${provenance.sourceRevision}`;
-  }
-  if (!declared) throw new Error(`License needs review: ${metadata.name}`);
-  const selected = declared.includes('MIT') ? (declared.includes('AND Unicode-3.0') ? 'MIT AND Unicode-3.0' : 'MIT') : declared;
-  if (!files.length) throw new Error(`Dependency license text is missing: ${metadata.name}@${metadata.version} (${folder})`);
-  const licenseTexts = texts(files, selected);
-  rustEntries.push({ name: metadata.name, version: metadata.version, license: declared, selectedLicense: selected, licenseSource, enabledInBuild: enabledRust.has(`${metadata.name}@${metadata.version}`), files: licenseTexts.map(({ text, ...item }) => item) });
-  rustSections.push(`## ${metadata.name}@${metadata.version}\nDeclared license: ${declared}\nSelected alternative: ${selected}\nNotice source: ${licenseSource}\n\n` + licenseTexts.map(item => `### ${item.name}\n\n${item.text}\n`).join('\n'));
-}
-
 const inventory = {
   inventoryVersion: 1,
   generationPlatform: { os: process.platform, arch: process.arch },
-  scope: 'All locked Rust packages with notices, annotated by the enabled normal/build/dev graph across target conditions; disabled optional packages are not compiled into this build. Locally installed Node dependency graphs cover the root and every workspace importer, including development dependencies; first-party private workspace packages are excluded from third-party notices. Optional Node binaries absent on this host are listed separately. This is not cross-platform installation verification.',
-  lockfiles: {
-    'pnpm-lock.yaml': hash(readFileSync(path.join(root, 'pnpm-lock.yaml'))),
-    'core/Cargo.lock': hash(readFileSync(path.join(root, 'core/Cargo.lock'))),
-  },
+  scope: 'Installed Node dependencies across all workspace importers, including development dependencies. First-party packages are excluded. Optional Node binaries absent on this host are listed separately.',
+  lockfiles: { 'pnpm-lock.yaml': hash(readFileSync(path.join(root, 'pnpm-lock.yaml'))) },
   node: nodeEntries,
-  rust: rustEntries,
-  inactiveLockedRustPackages: inactiveRust,
   uninstalledOptionalNodePackages: [...absentOptional.values()].sort((a, b) => `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`)),
 };
-const summary = `# Third-party notices\n\nWombat's original code is licensed under [MIT](../LICENSE). Third-party components retain their original licenses; the root license does not relicense them.\n\n- Node dependency notices: [license texts](node-dependencies.txt).\n- Rust dependency notices: [license texts](rust-dependencies.txt).\n- Versions, declared licenses, selected alternatives and notice hashes: [inventory](../docs/dependency-licenses.json).\n- GitHub Release archives also include the exact Node.js 26.4.0 distribution license as \`lib/licenses/node-runtime.txt\`; each platform export hashes that file together with the bundled runtime binary.\n\nThe inventory covers ${nodeEntries.length} installed Node packages (${nodeEntries.filter(item => item.role === 'runtime').length} runtime) and ${rustEntries.length} locked Rust packages other than Wombat. Enabled normal/build/dev dependencies are identified separately; optional lock entries not activated by current features are not compiled into this build, but their upstream license notices are still preserved. Node optional platform packages not installed here are recorded as unverified; their presence is not a platform support claim. Development dependencies are included conservatively.\n\nFor Rust dual-licensed packages, Wombat uses the offered MIT alternative where available, retaining additional required notices, including Unicode-3.0. The alternative LGPL license offered by r-efi is not selected. Its AUTHORS file is preserved. Binary Node packages without their own license text retain the same-version upstream package notice. Crates that omit license texts retain supplemental notices from recorded upstream revisions, with fixed hashes.\n\nDependency updates require a license review and regeneration. Run \`corepack pnpm licenses:generate\`, then \`corepack pnpm licenses:check\`. Both read local metadata only; an incomplete dependency cache fails explicitly. No dependency installation, upgrade, or network download is performed by these commands.\n\nThis inventory records source declarations and notices, not a legal warranty or verification of all platform binaries.\n`;
+const summary = `# Third-party notices\n\nWombat's original code is licensed under [MIT](../LICENSE). Third-party components retain their original licenses; the root license does not relicense them.\n\n- Node dependency notices: [license texts](node-dependencies.txt).\n- Versions, declared licenses, and notice hashes: [inventory](../docs/dependency-licenses.json).\n- GitHub Release archives also include the exact Node.js 26.4.0 distribution license as \`lib/licenses/node-runtime.txt\`; each platform export hashes that file together with the bundled runtime binary.\n\nThe inventory covers ${nodeEntries.length} installed Node packages (${nodeEntries.filter(item => item.role === 'runtime').length} runtime). Node optional platform packages not installed here are recorded as unverified; their presence is not a platform support claim. Development dependencies are included conservatively.\n\nBinary Node packages without their own license text retain the same-version upstream package notice.\n\nDependency updates require a license review and regeneration. Run \`corepack pnpm licenses:generate\`, then \`corepack pnpm licenses:check\`. Both read local metadata only; an incomplete dependency cache fails explicitly. No dependency installation, upgrade, or network download is performed by these commands.\n\nThis inventory records source declarations and notices, not a legal warranty or verification of all platform binaries.\n`;
 const outputs = new Map([
   ['docs/dependency-licenses.json', JSON.stringify(inventory, null, 2) + '\n'],
   ['licenses/node-dependencies.txt', '# Node dependency license texts\n\n' + nodeSections.join('\n')],
-  ['licenses/rust-dependencies.txt', '# Rust dependency license texts\n\n' + rustSections.join('\n')],
   ['licenses/THIRD_PARTY_NOTICES.md', summary],
 ]);
 for (const [relative, content] of outputs) {
@@ -159,4 +117,4 @@ for (const [relative, content] of outputs) {
     writeFileSync(target, content);
   }
 }
-console.log(`Dependency notices ${check ? 'checked' : 'generated'}: ${nodeEntries.length} Node packages, ${rustEntries.length} Rust packages; no dependency changes.`);
+console.log(`Dependency notices ${check ? 'checked' : 'generated'}: ${nodeEntries.length} Node packages; no dependency changes.`);

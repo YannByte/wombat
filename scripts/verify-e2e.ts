@@ -49,7 +49,7 @@ interface Report {
   startedAt: string;
   completedAt?: string;
   outputDir: string;
-  effectiveArtifacts: { cliEntry: string; coreBinary: string };
+  effectiveArtifacts: { cliEntry: string };
   preparation?: ReturnType<typeof prepareFirstInstall>;
   stages: StageResult[];
   failure?: { stage: string; message: string };
@@ -118,7 +118,7 @@ async function main(): Promise<number> {
   const previous = options.resume ? loadPrevious(path.join(realOutput, reportName)) : undefined;
   const runId = `${new Date().toISOString().replaceAll(':', '-')}-${process.pid}`;
   const report: Report = { format: 1, runnerVersion: 1, runId, status: 'running', scope: options.scope, platform: `${process.platform}-${process.arch}`,
-    startedAt: timestamp(), outputDir: realOutput,     effectiveArtifacts: { cliEntry: path.join(root, 'dist/wombat.js'), coreBinary: path.join(root, 'dist', process.platform === 'win32' ? 'wombat-core.exe' : 'wombat-core') },
+    startedAt: timestamp(), outputDir: realOutput,     effectiveArtifacts: { cliEntry: path.join(root, 'dist/wombat.js') },
     stages: [], boundaries: ['Integration and E2E suites use isolated source and data homes plus synthetic fixtures; this runner does not inspect real Agent logs.', 'A passing run covers only the selected scope and current platform; it does not replace human review of claims, privacy, or untested platforms.'] };
   const sandbox = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'wombat-verify-e2e-')));
   cleanupSandbox = () => rmSync(sandbox, { recursive: true, force: true });
@@ -127,7 +127,7 @@ async function main(): Promise<number> {
   progress({event: 'first-install-prepared', ...preparation});
   mkdirSync(path.join(sandbox, 'source'), { recursive: true }); mkdirSync(path.join(sandbox, 'data'), { recursive: true });
   const env: NodeJS.ProcessEnv = { ...process.env, CODEX_HOME: path.join(sandbox, 'source'), WOMBAT_DATA_HOME: path.join(sandbox, 'data'),
-    WOMBAT_CORE_BIN: path.join(root, 'dist', process.platform === 'win32' ? 'wombat-core.exe' : 'wombat-core'), WOMBAT_CLI_ENTRY: path.join(root, 'dist', 'wombat.js') };
+    WOMBAT_CLI_ENTRY: path.join(root, 'dist', 'wombat.js') };
   delete env.WOMBAT_CODEX_BIN;
   let activeStage = 'preflight';
   const writeInitial = () => writeReport(realOutput, report);

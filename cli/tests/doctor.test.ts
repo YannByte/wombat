@@ -18,19 +18,17 @@ test('doctor validates a managed installation without scanning sources or using 
   const launcher = path.join(bin, process.platform === 'win32' ? 'wombat.cmd' : 'wombat');
   writeFileSync(launcher, '');
   if (process.platform !== 'win32') chmodSync(launcher, 0o755);
-  const result = collectDoctor({entryFile: entry, env: {PATH: bin, CODEX_HOME: codex}, resolveCore: () => '/synthetic/core',
-    runCore: () => ({status: 0, stdout: `wombat-core ${version}\n`, stderr: ''})});
+  const result = collectDoctor({entryFile: entry, env: {PATH: bin, CODEX_HOME: codex}});
   assert.equal(result.version, version);
   assert.equal(result.status, 'pass'); assert.equal(result.scannedSources, false); assert.equal(result.networkUsed, false);
-  assert.deepEqual(result.checks.map(check => [check.id, check.status]), [['installation','pass'],['path','pass'],['runtime','pass'],['core','pass'],['codex-source','pass']]);
+  assert.deepEqual(result.checks.map(check => [check.id, check.status]), [['installation','pass'],['path','pass'],['runtime','pass'],['codex-source','pass']]);
 });
 
-test('doctor reports repairable source, PATH, core and Codex warnings or failures', t => {
+test('doctor reports repairable source, PATH and Codex warnings or failures', t => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-doctor-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
-  const result = collectDoctor({entryFile: path.join(root, 'dist', 'wombat.js'), env: {PATH: '', CODEX_HOME: path.join(root, 'missing')},
-    resolveCore: () => { throw new Error('missing core'); }});
-  assert.equal(result.status, 'fail'); assert.ok(result.checks.every(check => check.message && (check.status === 'pass' || check.repair)));
+  const result = collectDoctor({entryFile: path.join(root, 'dist', 'wombat.js'), env: {PATH: '', CODEX_HOME: path.join(root, 'missing')}});
+  assert.equal(result.status, 'warning'); assert.ok(result.checks.every(check => check.message && (check.status === 'pass' || check.repair)));
   assert.equal(parseDoctorArgs(['--json']).json,true);
   assert.equal(parseDoctorArgs(['--project','/synthetic']).project,path.resolve('/synthetic'));
   assert.throws(()=>parseDoctorArgs(['--plugin']));

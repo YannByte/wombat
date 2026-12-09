@@ -1,7 +1,7 @@
-# Core state
+# Trial state
 
 [中文](core.md) | English
 
-The core stores trial state in `harness-v1` under the [local data directory](privacy.en.md). It binds the plan to file hashes and accepts application only for a recommended revision in the expected state. Undo checks the applied version before restoring the original. An interrupted apply or undo can reconcile against the original and candidate hashes.
+Trial state is stored in `trials-v3` under the [local data directory](privacy.en.md). Apply and undo verify candidate revisions and file fingerprints. Writes are serialized per workspace. Each write persists its intent first so it can recover or report a conflict after interruption.
 
-The core accepts one bounded JSON operation on stdin and writes one result. The native interface serves the CLI and the [contract generator](../development/contracts.en.md).
+Check records and changes use `checks-v1` and `changes-v1`. The workspace lock serializes verified writes through the shared change module.

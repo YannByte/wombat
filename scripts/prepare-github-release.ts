@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {checkBuild} from './build-identity.ts';
 import {releaseArchive, releaseNodeVersion, type GitHubReleaseMetadata, type GitHubReleaseSet} from './github-release.ts';
-import {checkedSourceRevision, currentNativeTarget, inspectNative, nativeBinary, nativeNotices, nativeTargets, nodeRuntimeBinary, resolveNodeRuntimeLicense, sha256} from './native-platforms.ts';
+import {checkedSourceRevision, currentNativeTarget, inspectNative, nativeNotices, nativeTargets, nodeRuntimeBinary, resolveNodeRuntimeLicense, sha256} from './native-platforms.ts';
 import {toolCommand} from './run-tool.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,7 +67,6 @@ for (const target of targets) {
     writeFileSync(path.join(bundle, 'THIRD_PARTY_NOTICES.md'), notices
       .replace('(../LICENSE)', '(LICENSE)')
       .replace('(node-dependencies.txt)', '(lib/licenses/node-dependencies.txt)')
-      .replace('(rust-dependencies.txt)', '(lib/licenses/rust-dependencies.txt)')
       .replace('(../docs/dependency-licenses.json)', '(lib/licenses/inventory.json)'));
     copyFileSync(path.join(root, 'README.md'), path.join(bundle, 'README.md'));
     copyFileSync(path.join(root, 'README.zh-CN.md'), path.join(bundle, 'README.zh-CN.md'));
@@ -76,11 +75,8 @@ for (const target of targets) {
       .replace('(../LICENSE)', '(wombat-MIT.txt)')
       .replace('(../docs/dependency-licenses.json)', '(inventory.json)'));
 
-    const binary = nativeBinary(target);
     const runtimeBinary = nodeRuntimeBinary(target);
     const nativeRoot = nativeDirectory ? path.join(nativeDirectory, target) : path.join(root, 'dist');
-    copyFileSync(path.join(nativeRoot, binary), path.join(runtime, binary));
-    if (!target.startsWith('win32-')) chmodSync(path.join(runtime, binary), 0o755);
     if (nativeDirectory) {
       copyFileSync(path.join(nativeRoot, 'runtime', runtimeBinary), path.join(bundle, 'runtime', runtimeBinary));
       for (const file of nativeNotices)
@@ -89,7 +85,6 @@ for (const target of targets) {
       if (process.version !== `v${releaseNodeVersion}`) throw new Error(`Release runtime must be Node ${releaseNodeVersion}; found ${process.version}`);
       copyFileSync(process.execPath, path.join(bundle, 'runtime', runtimeBinary));
       copyFileSync(path.join(root, 'licenses', 'node-dependencies.txt'), path.join(licenses, 'node-dependencies.txt'));
-      copyFileSync(path.join(root, 'licenses', 'rust-dependencies.txt'), path.join(licenses, 'rust-dependencies.txt'));
       copyFileSync(path.join(root, 'docs', 'dependency-licenses.json'), path.join(licenses, 'inventory.json'));
       copyFileSync(resolveNodeRuntimeLicense(values['runtime-license']), path.join(licenses, 'node-runtime.txt'));
     }

@@ -7,7 +7,6 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const entry = fileURLToPath(new URL('../../dist/wombat.js', import.meta.url));
-const core = path.join(path.dirname(entry), process.platform === 'win32' ? 'wombat-core.exe' : 'wombat-core');
 
 test('assembled runtime exposes only Harness operations and preserves legacy data', t => {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-harness-entry-')));
@@ -19,7 +18,7 @@ test('assembled runtime exposes only Harness operations and preserves legacy dat
   writeFileSync(path.join(legacy, 'sentinel'), 'existing data');
   writeFileSync(path.join(project, 'AGENTS.md'), 'Original instructions.\n');
   writeFileSync(path.join(project, 'task.txt'), 'Synthetic input.\n');
-  const env = { ...process.env, WOMBAT_DATA_HOME: data, WOMBAT_CORE_BIN: core, CODEX_HOME: codex };
+  const env = { ...process.env, WOMBAT_DATA_HOME: data, CODEX_HOME: codex };
   const cli = (args: string[], status = 0, input?: unknown) => {
     const child = spawnSync(process.execPath, [entry, ...args, '--json'], {
       cwd: project, env, input: input === undefined ? undefined : JSON.stringify(input),
@@ -45,19 +44,17 @@ test('assembled runtime exposes only Harness operations and preserves legacy dat
     assert.equal(call(method, {}, 1).error.code, 'INVALID_ARGUMENT');
   }
   assert.equal(cli(['system', 'hook'], 1).error.code, 'INVALID_ARGUMENT');
-  const native = spawnSync(core, [], { env, encoding: 'utf8', input: JSON.stringify({op:'local_query',args:{}}), timeout: 15_000 });
-  assert.ifError(native.error);
-  assert.equal(JSON.parse(native.stdout).code, 'INVALID_ARGUMENT');
+  assert.equal(call('harness', {action: 'begin', trialId: '01234567-1234-1234-1234-0123456789ab'}, 1).error.code, 'INVALID_ARGUMENT');
   const supported = process.platform === 'darwin' && process.arch === 'arm64';
   const plan = call('harness', {
-    action: 'plan', project, task: 'Write deliverable.md for the supplied task.', files: ['task.txt'],
+    action: 'trial_plan', project, task: 'Write deliverable.md for the supplied task.', files: ['task.txt'],
     checks: [{kind: 'file', id: 'result', path: 'deliverable.md', equals: 'Done.\n'}],
   }, supported ? 0 : 1);
   if (supported) {
     assert.equal(plan.phase, 'planned');
     assert.equal(plan.plan.executions, 4);
-    assert.equal(call('harness', {action:'status',trialId:plan.trialId}).phase, 'planned');
-    assert.equal(call('harness', {action:'apply',trialId:plan.trialId,revision:'unverified'}, 1).error.code, 'TRIAL_CONFLICT');
+    assert.equal(call('harness', {action:'trial_status',trialId:plan.trialId}).phase, 'planned');
+    assert.equal(call('harness', {action:'change_review',changeId:plan.trialId}, 1).error.code, 'CHANGE_NOT_FOUND');
   } else assert.equal(plan.error.code, 'TRIAL_PROBE_PLATFORM');
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), 'Original instructions.\n');
   assert.equal(readFileSync(path.join(legacy, 'sentinel'), 'utf8'), 'existing data');

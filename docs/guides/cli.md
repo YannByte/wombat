@@ -2,9 +2,13 @@
 
 中文 | [English](cli.en.md)
 
-## 比较 Harness 改动
+## 检查和改进 Harness
 
-运行 `wombat system api harness --output-schema --json` 查看生成契约。向 `wombat system call --json` 的标准输入提交一个包含 `method: "harness"` 和 `params` 的 JSON 对象。用 `plan` 选定工作区、任务文件和检查条件，审阅计划后执行 `run`。用 `status` 查看已有试跑。通过 `apply` 应用获准候选，用 `verify` 检查实际加载，用 `undo` 撤销获准的写入。
+运行 `wombat system api harness --output-schema --json` 查看请求与结果契约。向 `wombat system call --json` 的标准输入提交包含 `method: "harness"` 和 `params` 的 JSON 对象。
+
+用 `check` 传入项目绝对路径和选定的 `configurationHosts`（`codex` 或 `claude-code`）。用 `recheck` 传入原 `checkId` 和可选的 `findingId` 复查。发现项提供修复时，用 `change_review` 查看 `changeId` 对应差异，经批准后用 `change_apply` 应用具体修订，或用 `change_undo` 和返回的 `receiptId` 撤销。
+
+用 `trial_plan`、`trial_run` 和 `trial_status` 完成 Codex 受控对照。推荐的候选也通过同一入口审阅和应用。应用后可用 `trial_verify` 检查实际加载。
 
 [插件指南](plugin.md)说明范围及审阅流程。[CLI 参考](../reference/cli.md)说明资源限制和退出状态。
 

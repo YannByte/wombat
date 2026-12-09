@@ -1,22 +1,14 @@
 import { toolCommand } from './run-tool.ts';
 // Source-preview release gate. This script never changes versions, tags, or publishes.
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const executable = process.platform === 'win32' ? 'cargo.exe' : 'cargo';
-const localCargo = path.join(os.homedir(), '.cargo', 'bin', executable);
-const cargo = process.env.WOMBAT_CARGO || (existsSync(localCargo) ? localCargo : executable);
 const steps = [
   ['Whitespace', 'git', ['diff', '--check']],
   // Source-only gates must fail before compiling; repo:check includes the single history scan.
   ['Repository and public-source rules', 'corepack', ['pnpm', 'repo:check']],
-  ['Source-only platform assumptions', 'corepack', ['pnpm', 'test:prebuild']],
-  ['Rust formatting', cargo, ['fmt', '--manifest-path', 'core/Cargo.toml', '--', '--check']],
-  ['Rust lint', cargo, ['clippy', '--locked', '--manifest-path', 'core/Cargo.toml', '--all-targets', '--', '-D', 'warnings']],
   ['Build', 'corepack', ['pnpm', 'build']],
   ['Foreground startup probe', 'corepack', ['pnpm', 'release:probe']],
   ['Types and module boundaries', 'corepack', ['pnpm', 'typecheck']],

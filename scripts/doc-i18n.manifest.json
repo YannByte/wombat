@@ -1,6 +1,16 @@
 {
   "pairs": [
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-09-harness-rsi-application-architecture.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-09-harness-rsi-application-architecture.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-09-harness-rsi-application-architecture.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-09-harness-rule-catalog.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-09-harness-rule-catalog.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-09-harness-rule-catalog.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-09-30-live-usage.md",
       "en": "docs/decisions/proposed/architecture/2026-09-30-live-usage.en.md",
       "record": "docs/decisions/proposed/architecture/2026-09-30-live-usage.i18n.json"
@@ -39,11 +49,6 @@
       "zh": "client/README.zh-CN.md",
       "en": "client/README.md",
       "record": "client/README.i18n.json"
-    },
-    {
-      "zh": "core/README.zh-CN.md",
-      "en": "core/README.md",
-      "record": "core/README.i18n.json"
     },
     {
       "zh": "docs/README.zh-CN.md",
@@ -211,6 +216,11 @@
       "record": "docs/decisions/proposed/product/2026-11-20-harness-improvement.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/product/2026-12-09-workspace-harness-checks.md",
+      "en": "docs/decisions/proposed/product/2026-12-09-workspace-harness-checks.en.md",
+      "record": "docs/decisions/proposed/product/2026-12-09-workspace-harness-checks.i18n.json"
+    },
+    {
       "zh": "docs/decisions/implemented/product/2026-11-01-extension-review.md",
       "en": "docs/decisions/implemented/product/2026-11-01-extension-review.en.md",
       "record": "docs/decisions/implemented/product/2026-11-01-extension-review.i18n.json"
@@ -355,7 +365,6 @@
     "licenses/THIRD_PARTY_NOTICES.md",
     "cli/AGENTS.md",
     "client/AGENTS.md",
-    "core/AGENTS.md",
     "docs/AGENTS.md",
     "docs/i18n/terminology.md",
     ".github/pull_request_template.md"

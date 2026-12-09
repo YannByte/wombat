@@ -27,7 +27,6 @@ export function agentErrorOutput(
         ? "narrow_query"
           : [
                   "CODEX_UNAVAILABLE",
-                  "CORE_UNAVAILABLE",
                   "SKILL_RUNTIME_MISMATCH",
                   "SKILL_RESOURCE_CHANGED",
                 ].includes(code)
@@ -119,7 +118,7 @@ export async function runAgentCli(
     if (Buffer.byteLength(encoded) > OUTPUT_BYTES)
       throw new CoreError("OUTPUT_LIMIT", "Agent output budget exceeded");
     stdout(encoded);
-    return result.phase === 'incomplete' && request.params.action === 'run' ? 2 : 0;
+    return result.kind === 'trial' && result.phase === 'incomplete' && request.params.action === 'trial_run' ? 2 : 0;
   } catch (error) {
     const output = agentErrorOutput(error, signal.aborted);
     stdout(JSON.stringify(output) + "\n");

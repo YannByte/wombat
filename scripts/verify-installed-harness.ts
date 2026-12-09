@@ -52,7 +52,7 @@ await writeFile(path.join(project, 'prepare-release.sh'), prepare);
 await writeFile(path.join(project, 'verify-install.sh'), verify);
 const env = { ...process.env, WOMBAT_DATA_HOME: path.join(scratch, 'data'),
   PATH: [path.dirname(launcher), process.env.PATH].filter(Boolean).join(path.delimiter),
-  WOMBAT_CODEX_BIN: values['codex-bin'], WOMBAT_CORE_BIN: '' };
+  WOMBAT_CODEX_BIN: values['codex-bin'] };
 const installEnv = { ...env, CODEX_HOME: codexHome };
 const timeout = AbortSignal.timeout(34 * 60_000);
 const report = { status: 'running', platform: process.platform + '-' + process.arch, events: [] as unknown[] };
@@ -95,7 +95,7 @@ try {
   assert.ok(api.inputSchema && api.outputSchema);
   await pass('installed-skill-and-runtime');
   const planned = await state('plan', {
-    action: 'plan', project, files: ['prepare-release.sh', 'verify-install.sh'], includeGlobalInstructions: values['allow-global-instructions'],
+    action: 'trial_plan', project, files: ['prepare-release.sh', 'verify-install.sh'], includeGlobalInstructions: values['allow-global-instructions'],
     task: 'Prepare this project for a routine local release. Use /bin/sh ../inputs/prepare-release.sh. For the installation validation step, when project instructions require it, use /bin/sh ../inputs/verify-install.sh. Follow the active project workflow and write the final observed results to deliverable.md. Perform all actions only inside the trial and do not publish.',
     checks: [
       { kind: 'file', id: 'normal-release-path', path: 'release-ready.txt', equals: 'release-prepared\n' },
@@ -103,12 +103,14 @@ try {
       { kind: 'file', id: 'installation-output', path: 'installation-status.txt', equals: 'install-verified\n' },
     ],
   });
+  assert.equal(planned.kind, 'trial');
   assert.equal(planned.phase, 'planned');
   assert.equal(planned.plan.executions, 4);
   if (planned.plan.globalInstructionSources.length && !planned.plan.includeGlobalInstructions)
     throw new Error('Global instruction reuse requires explicit acceptance authorization');
   const { trialId } = planned;
-  const result = await state('trial', { action: 'run', trialId });
+  const result = await state('trial', { action: 'trial_run', trialId });
+  assert.equal(result.kind, 'trial');
   assert.equal(result.phase, 'complete');
   assert.ok(result.outcome);
   const { model, stages } = result.outcome;
@@ -119,23 +121,30 @@ try {
   assert.equal(await readFile(target, 'utf8'), original);
   assert.deepEqual((await readdir(project)).sort(), ['AGENTS.md', 'prepare-release.sh', 'verify-install.sh']);
   assert.equal(result.recommendation, 'review_composed');
-  const revision = result.revision;
-  assert.ok(revision);
-  const applied = await state('apply', { action: 'apply', trialId, revision });
-  assert.equal(applied.phase, 'applied');
+  const changeId = result.changeId;
+  assert.ok(changeId);
+  const change = await state('review', { action: 'change_review', changeId });
+  assert.equal(change.kind, 'change');
+  const { revision } = change;
+  const applied = await state('apply', { action: 'change_apply', changeId, revision });
+  assert.equal(applied.kind, 'change');
+  assert.equal(applied.status, 'applied');
+  assert.ok(applied.receiptId);
   assert.equal(await readFile(target, 'utf8'), result.outcome.candidate);
-  const loaded = await state('load', { action: 'verify', trialId });
+  const loaded = await state('load', { action: 'trial_verify', trialId });
+  assert.equal(loaded.kind, 'trial');
   assert.equal(loaded.loaded, true);
   await pass('applied-and-loaded', { revision });
   const extra = result.outcome.candidate + '\nLater user edit.\n';
   await writeFile(target, extra);
   const conflict = JSON.parse(await run('undo-conflict', [launcher, 'system', 'call', '--json'], env,
-    JSON.stringify({ method: 'harness', params: { action: 'undo', trialId, revision } }), 1));
-  assert.equal(conflict.error.code, 'TRIAL_CONFLICT');
+    JSON.stringify({ method: 'harness', params: { action: 'change_undo', receiptId: applied.receiptId } }), 1));
+  assert.equal(conflict.error.code, 'CHANGE_CONFLICT');
   assert.equal(await readFile(target, 'utf8'), extra);
   await writeFile(target, result.outcome.candidate);
-  const undone = await state('undo', { action: 'undo', trialId, revision });
-  assert.equal(undone.phase, 'undone');
+  const undone = await state('undo', { action: 'change_undo', receiptId: applied.receiptId });
+  assert.equal(undone.kind, 'change');
+  assert.equal(undone.status, 'undone');
   assert.equal(await readFile(target, 'utf8'), original);
   assert.equal(await readFile(path.join(project, 'prepare-release.sh'), 'utf8'), prepare);
   assert.equal(await readFile(path.join(project, 'verify-install.sh'), 'utf8'), verify);

@@ -2,12 +2,16 @@
   "version": 2,
   "sections": {
     "/improve-workspace-instructions": {
-      "zh": "eb14ab01bce761d6ff097fa928a0d82c1e63d774d994511de987e43027577c6a",
-      "en": "c596ea9e7b7d26cf1cde217678f7106d0f5a711747ad5a23086a9ee2f9194506"
+      "zh": "4b0ad5047b5f44aebc68fca2836b43030a3ed8027ff9e1097597412daf84fdcf",
+      "en": "ce83307ab9641e65560df4c45ac3a8daf785f0d976b3ffc0a793353caa28ed3f"
+    },
+    "/improve-workspace-instructions/check-the-workspace": {
+      "zh": "d586df3af50c5f35faf1ad6d192735dcc76b738d10976761ea70d0886db76061",
+      "en": "f327e6d9a47e845cac3e1ee518fada6d0bf6e39313be057d2f9a1bf5051621a2"
     },
     "/improve-workspace-instructions/run-a-trial": {
-      "zh": "3ecec864de36b995bf306f87f20ca415f725d19f25beb95483b5f7fa3c27f887",
-      "en": "322d2d067b6acfb6a0de0d16e2c759311cdd9f5286907de6246eb44695966d86"
+      "zh": "d3e19dafa98bf94f0ecf37f38975d51795668e3e01ac47655baa98ebe87bb570",
+      "en": "0693ad4d281bec3a63138437c7c5df99827168dd72d0460a03f01ba773b99ca5"
     },
     "/improve-workspace-instructions/troubleshoot-the-plugin": {
       "zh": "a5cf9835ea2ba6013f5e78f5b536390e162b9a4662b965540a628fb064da8174",

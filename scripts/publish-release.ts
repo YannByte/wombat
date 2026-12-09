@@ -23,7 +23,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiVersion = '2026-03-10';
 const managedReleaseFiles = new Set([
   'docs/i18n/records/README.i18n.json', 'README.md', 'README.zh-CN.md',
-  'cli/package.json', 'client/package.json', 'core/Cargo.lock', 'core/Cargo.toml',
+  'cli/package.json', 'client/package.json',
   'docs/dependency-licenses.json', 'docs/guides/installation.en.md',
   'docs/guides/installation.i18n.json', 'docs/guides/installation.md',
   'scripts/install/install.sh', 'scripts/install/install.ps1', 'package.json',
