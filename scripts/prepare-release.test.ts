@@ -139,7 +139,7 @@ test('release copy preserves installer fences and plugin update guidance in the 
     const stable=applyReleaseCopy(file,preview,'0.4.0');
     assert.doesNotMatch(stable,/--version|-Version|Old update copy/);
     assert.match(stable,chinese?/仅更新运行时/:/runtime-only updates/);
-    assert.match(stable,chinese?/可以更新 Wombat 与 Codex 插件/:/update Wombat and its Codex plugin/);
+    assert.match(stable,chinese?/可以更新 Wombat 及其插件/:/update Wombat and its plugin/);
     assert.ok(stable.endsWith('Retained scope.\n'));
     assert.equal(applyReleaseCopy(file,stable,'0.4.0'),stable);
     assert.throws(()=>applyReleaseCopy(file,original.replace(/^## (更新|Update)$/m,'Update text'),'0.4.0'),/cannot locate release copy section/);
