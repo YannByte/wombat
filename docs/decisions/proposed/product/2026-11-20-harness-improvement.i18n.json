@@ -6,24 +6,36 @@
       "en": "b7e66531dd83e58980953fe2895f585fb250cd523cb0930c2f5ef995697f0b13"
     },
     "/decision-note-harness-improvement-implementation-plan/problem": {
-      "zh": "9f869b49e7a099d2cde6021d7bbfced2aac4847b6ceddd62c885b11c73b196cb",
-      "en": "b78ad060b9601b0339524e5c1cbfd396ac02c97f711d2409bb2b3caf7022cb0b"
+      "zh": "cae3c9eaec8d761fff4691020c6bbba1f5f8b9b0c5332c8ebebfd1f89894ba1d",
+      "en": "482514230298d113cf14a8f5b26f59b11aecfc46612605f62efaf5062e5da5ea"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal": {
-      "zh": "cc87fc7953f6f83d256c1b9ac2e3234cb2aa5778e3f6248048c62c237ceb950a",
-      "en": "e10536a2170b799fc03bd4f408861aadafe9a1fdac32f946658640a8bedc1acf"
+      "zh": "43b257e2b9b9a067bc8fc65c948bed089c68fc0afed580d6453e8bf4aab037e0",
+      "en": "d38c3c2580fce67897f548454c987327ab62dd69bb06eb43d72cbdd1ac7deb8c"
     },
-    "/decision-note-harness-improvement-implementation-plan/proposal/phase-one-from-a-previous-task-to-a-reversible-change": {
-      "zh": "59007b2d8857be9c2d8cc2ee99b9428edceb541f58575d16e11a53574054d542",
-      "en": "a710e5b336ed45df1b92a71e4990f11a10f9d8430656823fb0bb8bbeb0b8e5f6"
+    "/decision-note-harness-improvement-implementation-plan/proposal/delivery-order": {
+      "zh": "c6dc0c1581236f97ddf13cbe3c8c7f595ffccb2c142400dc892b276b65765a54",
+      "en": "e6aa96e23d7bc11edf6f43a05c5a6c8b5e44dbfface2d8e14abdc47f1ebc38c7"
+    },
+    "/decision-note-harness-improvement-implementation-plan/proposal/basic-workspace-checks": {
+      "zh": "e4f8636cc07ed7114ca923d4ad5d262c27634e8ac5790c88ecea5a5eb2d07838",
+      "en": "e7e85462e9aa9161a869f127ab540723a76d4cb489d7a6bbbb87ee267aa003b5"
+    },
+    "/decision-note-harness-improvement-implementation-plan/proposal/advanced-improvement-compare-changes-on-a-task": {
+      "zh": "986186d6062343f39f40308e9fb351fb24f690cc1f65988857fe045e3d756b5b",
+      "en": "b79c4b4b2b0db905fb1a499d909ca167957d105015df261ce696fb9cc172d619"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/interfaces-and-state": {
       "zh": "b5c7389e82c8fdad12ec720d018ad58f09edc3537eb6a53d62a8819714959cb2",
       "en": "b438674649c436f80918e03399a576ac89c94e29684430fb9e6aa1953cf0e881"
     },
-    "/decision-note-harness-improvement-implementation-plan/proposal/implementation-order": {
-      "zh": "9e1f633b32dfce885be77c6c79061f7da5c407bc0121aa1ce8ae4165bbbaaa7e",
-      "en": "1f588e6127acf9e149a62b426a074f174c715f523bfe21ddc9755ef56bd2d9cc"
+    "/decision-note-harness-improvement-implementation-plan/proposal/existing-codex-runner-and-verification": {
+      "zh": "e35af128a95f30f9b0febe2bbe04b62ad1619f150d54f6f095d3deac4c902765",
+      "en": "e76ba4cb2c5b9057d7749db26a2de4d276e41a4d08f55ddab16a566013a2827d"
+    },
+    "/decision-note-harness-improvement-implementation-plan/proposal/support-multiple-agent-hosts": {
+      "zh": "81bf7aa43253e6db06195deb41f5427263653820fc8d68908c94ba2b99df99fe",
+      "en": "cc23a169b5e82cd013aa20e5209bf7919543fbfe596e5b34a6a9c544a6157e21"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/phase-two-project-harness-versions": {
       "zh": "18c3b8495e481802613c32fb90866ecb74baa203e19dbb68e7d6bbdc86d11263",
@@ -34,12 +46,12 @@
       "en": "4b7399a798166a9d1dab4ad9c737c105c7074d2e38c91adfb38928db3039c891"
     },
     "/decision-note-harness-improvement-implementation-plan/alternatives-considered": {
-      "zh": "70f436a2fea5db111274b1f5b2e2bcc31037c783826ede5451f15a22a9861bbf",
-      "en": "7d40610453893e5ab3923c1c49043d9feb85c71795ce68190e38bbb02570251c"
+      "zh": "cd6a69e19b7865a65e64d74bbdaa0480808778fb1e136035fb39835d478ec058",
+      "en": "df1313253fad9e5b2989de4fde2be7a9f62f3c73c999b353e1f76ef9be3c1228"
     },
     "/decision-note-harness-improvement-implementation-plan/acceptance-criteria": {
-      "zh": "305c5fb4b3c4a1ce2a16401c2a43ef12ed92df5fed2cc3c60c7a017031d120af",
-      "en": "79bcd45de0be8dbebf527489315c10892ac38d2906292d76c631ea49b2366a0b"
+      "zh": "c362bbeb5da5c726eb81bd02921f04e4e2f2a0549baea819529417cd24773cc2",
+      "en": "e5119e48a7561a3c71b4227a61999015cc2734b12b4efa811063e1c921a35be3"
     }
   }
 }
