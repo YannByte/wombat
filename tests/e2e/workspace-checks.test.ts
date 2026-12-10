@@ -270,7 +270,7 @@ test('default workspace check follows a DSH Bundle manifest and reports static f
   assert.equal(patches[0]?.evidence[1]?.source, path.join(project, 'missing.yml'));
   assert.equal(patches[2]?.evidence.length, 1);
   assert.ok(broken.findings.some(item => item.rule === 'skill.reference' && item.status === 'issue' &&
-    item.evidence[1]?.source.endsWith('references/guide.md')));
+    item.evidence[1]?.source === path.join(project, 'skills/verify/references/guide.md')));
   write('missing.yml', '[]');
   const restored = call({ action: 'recheck', checkId: broken.checkId, findingId: patches[0]!.id }) as CheckResult;
   assert.equal(restored.findings[0]?.status, 'pass');
