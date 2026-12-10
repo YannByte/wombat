@@ -5,56 +5,21 @@
   </picture>
 </p>
 
-# Wombat · Continuously Improve Your Agent Harness
+# Wombat · Help your agent work better in your project
 
 English | [中文](README.zh-CN.md)
 
-Wombat is an open-source local plugin for checking and improving an agent harness. Suppose your agent packages every release but needs a reminder to test the installation. Wombat can check whether the verification script referenced by your release instructions still exists. It can also rerun the same task to see whether revised instructions get the agent to perform that check.
+Wombat is an open-source tool for improving your **Agent Harness**. The harness includes the instructions, Skills, tools, and verification steps your agent uses to work in a project.
 
-## What is a harness?
+**Start with Check.** Find broken references, missing verification commands, and configuration problems in your workspace. Each finding shows its source and evidence. When a fix is available, review the diff, apply it, recheck the original finding, or undo the change.
 
-The same model can have different context, tools, rules, and completion criteria in different projects. The **agent harness** is the working environment and set of mechanisms that govern how the model performs a task.
+[Run your first check](#quick-start) · [See an example](#check-example)
 
-| Component | Example in a release task |
-|---|---|
-| Project instructions | Require an installation check before release |
-| Context and memory | Supply project conventions and the cause of the last installation failure |
-| Skills | Define a reusable workflow for packaging, installation, and verification |
-| Tools and MCP | Provide build commands and dependency lookups |
-| Hooks and permissions | Determine when checks run and which actions need approval |
-| Evaluation and feedback | Use installation results and startup tests to assess the deliverable |
-
-## How do you verify an improvement?
-
-First, reproduce the missed check with the current instructions. Then try the proposed instructions with the same project materials. Compare the deliverables and execution records. Did the agent run the installation check? Did packaging still succeed? If the original run already passed, the trial cannot establish that the change fixed the problem.
-
-## Harness RSI
-
-Wombat's long-term goal is recursive self-improvement (RSI) of the harness. Task results and human corrections can guide changes. After verification and review, those changes shape the next run. Its outcome helps the agent decide which lessons to keep and which rules to revise.
-
-```mermaid
-flowchart TD
-    A["Run a task · 执行任务"] --> B["Review evidence · 分析结果"]
-    B --> C["Propose a change · 提出改动"]
-    C --> D{"Trial shows improvement? · 对照试跑有改善吗？"}
-    D -->|Yes · 有| E["Apply after approval · 审阅并批准后应用"]
-    D -->|No or unclear · 无或待确认| B
-    E -->|Next task · 后续任务| A
-```
-
-The design has three independent capabilities. Each addresses a different question about the same release task.
-
-| Capability | Question | Availability |
-|---|---|---|
-| **Check** · Inspect configuration | Does the verification script referenced by the release instructions exist? Does the repair pass a recheck? | Checks and rechecks are available in the stable release |
-| **Learn** · Reuse experience | Can the successful steps and human corrections become a Skill for the next release? | Planned for Skill creation and updates |
-| **Improve** · Compare outcomes | Does the agent now verify installation without a reminder and still complete packaging? | Project instruction trials are available in the stable release |
-
-## Install
+## Quick start
 
 **Stable: [`v0.10.0`](https://github.com/YannByte/wombat/releases/tag/v0.10.0).**
 
-Check the installation guide for the supported agent and local CLI requirements. The commands below install the stable version.
+The plugin requires a supported local agent. See the [installation guide](docs/guides/installation.en.md) for compatibility.
 
 macOS or Linux
 
@@ -68,29 +33,49 @@ Windows PowerShell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
 ```
 
-Open a new agent conversation in the target workspace and invoke `$wombat:wombat`. If the plugin does not appear, run `wombat system doctor --json` to check installation and discovery. [Installation guide](docs/guides/installation.en.md)
+Open a new agent conversation at the repository root and send this request.
 
-## Use Wombat
+> $wombat:wombat Check this workspace for broken references in project instructions and Skills, and for missing verification commands. Show me the evidence and any proposed fixes.
 
-### Check · Inspect the workspace
+If the plugin does not appear, run `wombat system doctor --json`. For structured requests, see the [CLI guide](docs/guides/cli.en.md).
 
-Check a supported agent's configuration in the current workspace. The check is read-only and reports the location, evidence, and a proposed diff when a fix is available.
+## Check example
 
-> $wombat:wombat Check whether the installation scripts referenced by the project instructions and release Skill exist. Show me proposed fixes for broken references.
+A project's release instructions reference `verify:installation`. The package declares `verify:install`. Check locates the broken reference at `AGENTS.md:3` and proposes this change.
 
-Review and authorize the diff, then ask Wombat to recheck the original finding. Use the application receipt to undo the change. Hook execution and effective permissions require evidence from the host. [Plugin guide](docs/guides/plugin.en.md)
+```diff
+-Run `pnpm run verify:installation`.
++Run `pnpm run verify:install`.
+```
 
-### Improve · Test an instruction change on a real task
+After you approve and apply the diff, recheck the same finding to confirm the script reference resolves. The application receipt lets you undo the change. If the reviewed files change before application, Wombat reports a conflict.
 
-Choose a task you can reproduce. Describe what to improve and which steps to preserve. Wombat compares the current instructions and proposed changes under matched conditions, and shows the deliverables, check results, and file diff.
+## What Check covers
 
-> $wombat:wombat Compare the current instructions and proposed changes on the same local release task. Check whether they add installation verification and preserve normal packaging.
+| Area | What it checks |
+|---|---|
+| Project instructions and Skills | Discovers applicable instructions and Skill manifests. Resolves local references from the file that contains them. |
+| Workflow commands | Checks literal script paths, npm and pnpm script references, and Make targets that can be resolved statically. |
+| Agent configuration | Checks supported configuration and Hook declarations. Actual loading, activation, and effective permissions require their own evidence. |
+| DSH bundles | Discovers the declared patch entry point and checks its path and YAML structure. |
 
-Review the results before authorizing a change. Then verify that the instructions load in a fresh session. This workflow requires an Apple silicon Mac, a signed-in, supported local agent, and a root `AGENTS.md` in the workspace. [Trial guide](docs/guides/plugin.en.md#harness-trial)
+The CLI returns a short JSON summary with coverage counts and an exclusion preview. The complete report stays on your machine. An agent can retrieve evidence by file, rule, or finding as needed.
+
+In a check of the [DeepSeek SuperAgent prototype](https://github.com/deepseek-ai/dsh-superagent-prototype), Wombat found the DSH bundle patch, two source Skills, fifteen prompt files, and the `scripts.check` entry from the repository root. Deleting the patch in a disposable copy produced a finding at the manifest declaration.
+
+## Roadmap
+
+| Step | Status | Goal |
+|---|---|---|
+| **Check** | Implemented | Find configuration and reference problems, then verify the repair. |
+| **Learn** | Planned | Turn successful workflows and human corrections into reusable Skills. |
+| **Improve** | Planned | Compare changes on the same task and use the results to guide the next revision. |
+
+The longer-term goal is **Harness RSI** (recursive self-improvement). Each task can reveal a better way to work. Wombat aims to capture that lesson, verify that the change helps, and carry the evidence into the next task. An existing limited trial workflow is described in the [advanced guide](docs/guides/plugin.en.md#harness-trial).
 
 ## Platforms and data
 
-Archives support macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Configuration checks run locally. During a trial, the agent sends the selected materials to its model service. Reports and undo records stay on the machine. [Privacy](docs/reference/privacy.en.md)
+Archives support macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Check reads project files locally. Reports and undo records stay on your machine. [Privacy](docs/reference/privacy.en.md)
 
 ## Update
 
@@ -100,7 +85,7 @@ See the [installation guide](docs/guides/installation.en.md) for update options 
 
 ## Help and contribution
 
-Describe what happened and which tools you used. You can omit private logs. [Report a problem](https://github.com/YannByte/wombat/issues) · [Security policy](.github/SECURITY.md) · [Build from source and contribute](.github/CONTRIBUTING.md) · [CLI guide](docs/guides/cli.en.md)
+[Report a problem](https://github.com/YannByte/wombat/issues) · [Security policy](.github/SECURITY.md) · [Build from source and contribute](.github/CONTRIBUTING.md)
 
 ## License
 

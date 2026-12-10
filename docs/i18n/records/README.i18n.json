@@ -5,51 +5,39 @@
       "zh": "57c39562c0f0f77cc65fa463f23b454371719cbbd2f408731a722d2d6e928562",
       "en": "57c39562c0f0f77cc65fa463f23b454371719cbbd2f408731a722d2d6e928562"
     },
-    "/wombat-continuously-improve-your-agent-harness": {
-      "zh": "88c079e59f54ade0cde9a726816de7e8d1f6c1e0c329b7f83c4b14604c75147f",
-      "en": "70c6053c99581f98fa5ebb87a8612903fdb7b709347fbd5de5db6e6eef5055d8"
+    "/wombat-help-your-agent-work-better-in-your-project": {
+      "zh": "a33e80457cd667e15a2ad09cff5be88ecd9ba5a6f4a6703c02b64e9f64f01d2d",
+      "en": "ff04f3bf03194b4489f7f2782b0c1fec9674ebb3eb334033519f986c560cdbe5"
     },
-    "/wombat-continuously-improve-your-agent-harness/what-is-a-harness": {
-      "zh": "b730449f9cf53de18d6186c798457a4bc29184801bed3d7375b75ceb7643fdc0",
-      "en": "8af70fb6d5be5aa8bc6f9254769a92dd45ba5aba17ed6b337067d184d3681785"
+    "/wombat-help-your-agent-work-better-in-your-project/quick-start": {
+      "zh": "17a9938eda56887a102f4f0fc2828c3267448a622c1468abb0f44c1a057ce7b8",
+      "en": "9713ec5da2b64d3171c3dfcf7c3909dcf1fb179c1bcc128e6248264d69520882"
     },
-    "/wombat-continuously-improve-your-agent-harness/how-do-you-verify-an-improvement": {
-      "zh": "ed1e723ba1d2045f2e3573c16d6867eb39b999dbfa577f32aa6e7df064008268",
-      "en": "cf61274aeb006c65b54685d43bac1c3b92e218c3cb018b27184c9190fa4e28cc"
+    "/wombat-help-your-agent-work-better-in-your-project/check-example": {
+      "zh": "f17f1474bd24b4a46be396c55c2d2ce6c9a8d9d8a415e677059d704c8fd3b8a9",
+      "en": "16d17926f3bcbbeeb332dbcbfcadd3d9c597804be46036ef49eeb8f615a4e656"
     },
-    "/wombat-continuously-improve-your-agent-harness/harness-rsi": {
-      "zh": "05d1c33fae8642b29234c633c717b3ca5156e8a50a1394cf0d1463c61aab346e",
-      "en": "d06f660bc94035351d71c7b964aa83031b4b571564c5e0f7cea51929c8f88ab9"
+    "/wombat-help-your-agent-work-better-in-your-project/what-check-covers": {
+      "zh": "fa854b4b7b6ae4150bd10685ed993fe8cdf740a2ad431d0b64b8539c4fd57a08",
+      "en": "e2ba0eeabfc472d9737b656bec272573bf28ed7ad373b7242e3f2a9a9ad74339"
     },
-    "/wombat-continuously-improve-your-agent-harness/install": {
-      "zh": "4bab8b5a116e84bc674ae9677ed908d84169792eb05b3dd682bef59e4966a7f0",
-      "en": "11203e9a40cff810721e3909ded0960f7ca166fc6a682d97dc00c3124c9b3fee"
+    "/wombat-help-your-agent-work-better-in-your-project/roadmap": {
+      "zh": "ea41c22fc0488ddeb37117d82eed861c6e5b4f4273bc355be40d74e9d7f47e3f",
+      "en": "30f7bb7575dfb70b54b6f2a99e97c6585fa0d9c2d0ad90e0f32ea148ffe97cad"
     },
-    "/wombat-continuously-improve-your-agent-harness/use-wombat": {
-      "zh": "934f5a01c9b22ee27c3e67e8c1112abc5a305e8e1adb99c54e0085805643e5b2",
-      "en": "f5e4594da4b8e63a41d8de3b40a66d0ac5c1b307ce6ed47610a2f75db7eca456"
+    "/wombat-help-your-agent-work-better-in-your-project/platforms-and-data": {
+      "zh": "4dde354eda47f3b2b41f33e853f25b9ae303931221acf90504e2df194fdd7479",
+      "en": "47db2db0e4f828f6aeac3d815a132e076599c61b35a5fab2cc3c5a2aea12244c"
     },
-    "/wombat-continuously-improve-your-agent-harness/use-wombat/check-inspect-the-workspace": {
-      "zh": "1432586ce1557fc0fea74d2aaf4b7b1a202de2db941fb422e5473dea15c03343",
-      "en": "6dbb55e6a2789c1a04edc959341d1c699f2bc35477756b226bf562ae4ffa8af3"
-    },
-    "/wombat-continuously-improve-your-agent-harness/use-wombat/improve-test-an-instruction-change-on-a-real-task": {
-      "zh": "eb80c73a3b6a9de42f0c2f926d4d3af5a43d34011103f6ec695c6b39920b4df8",
-      "en": "e8012e46493743b42ba8bf02cdeb85ff2ef9653975df61488afc45ab4d899dd3"
-    },
-    "/wombat-continuously-improve-your-agent-harness/platforms-and-data": {
-      "zh": "0cc91c98438eaad13991dd3addde7b5f70a4eac182d0bf4f7903c25bed13bf58",
-      "en": "d6c5bd6a009ec42194249be085adbd06f75a9dc2ac850618cbff30e0077d2efe"
-    },
-    "/wombat-continuously-improve-your-agent-harness/update": {
+    "/wombat-help-your-agent-work-better-in-your-project/update": {
       "zh": "510694e0521c1a880e9255dc905518680fae71034a27c8ed5261cceab02eef91",
       "en": "3d13551e528ba972e6948494303ad6669a59e4935c7d2a3ee870ecd98915dd4b"
     },
-    "/wombat-continuously-improve-your-agent-harness/help-and-contribution": {
-      "zh": "7b9a0c30efbe6e4664d59a2511b7054a672d92364fc495c15f0c9c3c0cc9eec5",
-      "en": "917900c195c0fcbffc88f0f1e9a7e63cf6f77b9382f58748fa7115bee33ffb14"
+    "/wombat-help-your-agent-work-better-in-your-project/help-and-contribution": {
+      "zh": "b31818d86aed2850d9ba78539a562e25a576788322e888f0ba0d30766ac4ccdd",
+      "en": "5ff5d88eb6b41363e8f7acbe8761a630b9bee7ec36089cf9652e9bc09e3c9836"
     },
-    "/wombat-continuously-improve-your-agent-harness/license": {
+    "/wombat-help-your-agent-work-better-in-your-project/license": {
       "zh": "59de44cc7be97b580dcb4069c482fe7448fecffa6518323735f805e828f46070",
       "en": "45e419b6e01ee1ebbdd329de9fb8ae3a29eb71c6c6a4e9f7a6dea302ccf7a64d"
     }
