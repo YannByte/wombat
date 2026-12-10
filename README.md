@@ -17,7 +17,7 @@ Wombat is an open-source tool for improving your **Agent Harness**. The harness 
 
 ## Quick start
 
-**Stable: [`v0.10.0`](https://github.com/YannByte/wombat/releases/tag/v0.10.0).**
+**Stable: [`v0.11.0`](https://github.com/YannByte/wombat/releases/tag/v0.11.0).**
 
 The plugin requires a supported local agent. See the [installation guide](docs/guides/installation.en.md) for compatibility.
 

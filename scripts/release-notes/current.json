@@ -1,13 +1,12 @@
 {
-  "summary": "Wombat now checks workspace configuration, shows evidence for broken references, and lets you review a proposed repair before applying it.",
+  "summary": "Wombat expands workspace checks and makes it easier to retrieve the evidence behind each finding.",
   "highlights": [
-    "Inspect Codex and Claude Code instructions, Skills, Hooks, and workflow references in the selected workspace. Findings distinguish confirmed issues from missing evidence.",
-    "Review a suggested repair, apply the reviewed revision, and recheck the original finding. Keep the receipt to undo the change. Wombat reports a conflict if the target has changed.",
-    "Compare project instructions on the same task when a configuration check alone cannot show whether agent behavior improved."
+    "Start with a concise Check summary that shows coverage and previews excluded paths. Query the saved local report by file, rule, or status, or retrieve the evidence for a single finding.",
+    "Check DeepSeek Harness (DSH) workspace declarations, including bundle patch paths and YAML structure, source Skills, prompt files, and the declared check command.",
+    "Resolve more local references in project instructions and Skills, including Make targets. Recheck the whole workspace to see which findings opened, resolved, or remained."
   ],
   "knownLimitations": [
-    "This release removes standalone history, usage, cost, and cleanup workflows. Integrations must use the current request and Harness response schemas. Start new trials instead of resuming trials from earlier storage formats.",
-    "The plugin runs in Codex. Checking Claude Code configuration does not run a Claude Code trial. Actual loading, Hook execution, and effective permissions require host evidence.",
-    "Trials require an Apple silicon Mac, an existing Codex login, a project-root AGENTS.md, and selected UTF-8 inputs. Each trial uses four task runs and two editorial sessions."
+    "The plugin runs in Codex. Claude Code and DSH workspace checks inspect configuration and source files. Effective loading, Hook execution, permissions, and DSH profile composition require runtime evidence.",
+    "Project instruction trials require an Apple silicon Mac, an existing Codex login, a project-root AGENTS.md, and selected UTF-8 inputs."
   ]
 }

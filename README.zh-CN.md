@@ -19,7 +19,7 @@ Wombat 是一个开源工具，用来改进 **Agent Harness**，也就是 Agent 
 
 ## 快速上手
 
-**正式版：[`v0.10.0`](https://github.com/YannByte/wombat/releases/tag/v0.10.0)。**
+**正式版：[`v0.11.0`](https://github.com/YannByte/wombat/releases/tag/v0.11.0)。**
 
 插件需要受支持的本地 Agent。兼容性要求见[安装指南](docs/guides/installation.md)。
 
