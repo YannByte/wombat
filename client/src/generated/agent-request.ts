@@ -13,12 +13,13 @@ export type Request1 =
       project: string;
       cwd?: string;
       /**
-       * @maxItems 2
+       * @maxItems 3
        */
-      configurationHosts?: ("codex" | "claude-code")[];
+      configurationHosts?: ("codex" | "claude-code" | "dsh")[];
       hostVersions?: {
         codex?: string;
         "claude-code"?: string;
+        dsh?: string;
       };
       /**
        * @maxItems 16

@@ -13,12 +13,12 @@ const shape = (fields: Record<string, object>) => ({
   required: Object.entries(fields).filter(([, value]) => !('schema' in value)).map(([name]) => name),
   properties: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, 'schema' in value ? value.schema : value])),
 });
-const host = enumOf('codex', 'claude-code');
+const host = enumOf('codex', 'claude-code', 'dsh');
 const status = enumOf('pass', 'issue', 'unconfirmed', 'not_applicable');
 const count = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
-const versions = shape({ codex: optional(text), 'claude-code': optional(text) });
+const versions = shape({ codex: optional(text), 'claude-code': optional(text), dsh: optional(text) });
 const scope = {
-  project: text, cwd: optional(text), configurationHosts: optional(list(host, 2)), hostVersions: optional(versions),
+  project: text, cwd: optional(text), configurationHosts: optional(list(host, 3)), hostVersions: optional(versions),
   requiredInstructions: optional(list(text, 16)), generatedTargets: optional(list(text, 32)),
   sourceSkillRoots: optional(list(text, 16)),
   rules: optional(list(text, 10)), evidenceFile: optional(text),
@@ -50,8 +50,8 @@ export const workspaceResultDefinitions = {
   }),
   CheckResult: shape({
     outputVersion: { type: 'integer', const: 2 }, kind: property('check'), checkId: text,
-    project: text, cwd: text, configurationHosts: list(host, 2), hostVersions: versions,
-    capabilities: list(shape({ host, discovery: bool, loadObservation: bool, isolatedExecution: bool }), 2),
+    project: text, cwd: text, configurationHosts: list(host, 3), hostVersions: versions,
+    capabilities: list(shape({ host, discovery: bool, loadObservation: bool, isolatedExecution: bool }), 3),
     coverage: optional(shape({
       skillRoots: { type: 'array', items: shape({ host, path: text, origin: enumOf('host', 'source'),
         status: enumOf('scanned', 'absent', 'partial', 'unconfirmed') }) },

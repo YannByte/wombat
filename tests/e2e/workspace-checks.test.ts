@@ -192,12 +192,7 @@ test('source Skill roots report coverage, resolve nested Markdown links, and ign
   ].join('\n'));
   write('skills/tech/references/nested notes.md', 'Nested notes.');
   const input = { action: 'check' as const, project, rules: ['skill.manifest', 'skill.reference', 'workflow.entry'] };
-  const omitted = call(input) as CheckResult;
-  assert.ok(omitted.coverage?.excluded.some(item => item.path === path.join(project, 'skills')));
-  assert.ok(omitted.findings.every(f => f.status === 'not_applicable'));
-
-  const scoped = { ...input, sourceSkillRoots: ['skills'] };
-  const intact = report(call(scoped) as CheckResult);
+  const intact = report(call(input) as CheckResult);
   assert.equal(intact.truncated, false);
   assert.equal(intact.findings.filter(f => f.rule === 'skill.manifest' && f.status === 'pass').length, 15);
   assert.equal(intact.findings.filter(f => f.rule === 'workflow.entry' && f.status !== 'not_applicable').length, 0);
@@ -206,13 +201,13 @@ test('source Skill roots report coverage, resolve nested Markdown links, and ign
   assert.ok(intact.coverage?.documents.includes(path.join(project, 'skills/tech/references/nested notes.md')));
 
   rmSync(path.join(project, 'skills/tech/references/nested notes.md'));
-  const nested = report(call(scoped) as CheckResult);
+  const nested = report(call(input) as CheckResult);
   const chain = nested.findings.find(f => f.status === 'issue')!;
   assert.equal(chain.evidence[0]?.line, 1);
   assert.match(chain.evidence[1]?.source ?? '', /nested notes\.md$/);
   assert.match(chain.evidence[2]?.source ?? '', /SKILL\.md$/);
   rmSync(path.join(project, 'skills/tech/references/agent-source-reading.md'));
-  const direct = report(call(scoped) as CheckResult);
+  const direct = report(call(input) as CheckResult);
   const broken = direct.findings.filter(f => f.status === 'issue');
   assert.equal(broken.length, 1);
   assert.match(broken[0]?.evidence[1]?.source ?? '', /agent-source-reading\.md$/);
@@ -222,6 +217,64 @@ test('source Skill roots report coverage, resolve nested Markdown links, and ign
   assert.equal(restored.findings[0]?.status, 'pass');
   assert.equal(restored.findings[0]?.correspondence, 'matched');
   call({ ...input, sourceSkillRoots: ['../outside'] }, 1);
+});
+
+test('default workspace check finds DSH project instructions and the two native Skill roots', t => {
+  const { project, write, call, report } = setup(t);
+  const manifest = '---\nname: verify\ndescription: Verify the project.\n---\n';
+  write('AGENTS.md', 'Run `make check`.');
+  write('Makefile', 'check:\n\ttouch unexpected\n');
+  write('.dsh/skills/verify.md', manifest);
+  write('.agents/skills/verify/SKILL.md', manifest);
+  const result = report(call({ action: 'check', project }) as CheckResult);
+  assert.deepEqual(result.configurationHosts, ['dsh']);
+  assert.deepEqual(result.capabilities, [{ host: 'dsh', discovery: true, loadObservation: false, isolatedExecution: false }]);
+  assert.ok(result.findings.some(item => item.rule === 'instruction.entry' && item.status === 'pass'));
+  assert.ok(result.findings.some(item => item.rule === 'workflow.entry' && item.status === 'pass'));
+  const shared = result.findings.find(item => item.subject.startsWith(path.join(project, '.agents/skills/verify/SKILL.md')))!;
+  assert.equal(shared.status, 'pass');
+  assert.match(shared.message, /takes precedence/);
+  assert.equal(shared.evidence[1]?.source, path.join(project, '.dsh/skills/verify.md'));
+  assert.equal(existsSync(path.join(project, 'unexpected')), false);
+});
+
+test('default workspace check follows a DSH Bundle manifest and reports static failures with their declarations', t => {
+  const { project, write, call, report } = setup(t);
+  const patch = "- insert:\n    - name: example\n      config: !!js (() => { throw new Error('unevaluated') })()\n";
+  const manifest = (patch: string | string[]) => ({
+    dsh: { bundle: { patch }, manifestVersion: 1 }, files: ['prompts', 'skills'], scripts: { check: 'touch unexpected' },
+  });
+  write('package.json', manifest('./bundle.yml'));
+  write('bundle.yml', patch);
+  write('prompts/team/notes.md', 'Team prompt.');
+  write('skills/verify/SKILL.md', '---\nname: verify\ndescription: Verify the project.\n---\n\n读取[说明](references/guide.md)。');
+  write('skills/verify/references/guide.md', 'Guide.');
+  const input = { action: 'check' as const, project };
+  const baseline = report(call(input) as CheckResult);
+  assert.deepEqual(baseline.configurationHosts, ['dsh']);
+  assert.equal(baseline.findings.filter(item => item.status === 'issue').length, 0);
+  assert.ok(baseline.findings.some(item => item.subject.endsWith('#dsh.bundle.patch') && item.status === 'pass'));
+  assert.ok(baseline.findings.some(item => item.subject.endsWith('#scripts.check') && item.status === 'pass'));
+  assert.ok(baseline.coverage?.documents.includes(path.join(project, 'skills/verify/SKILL.md')));
+  assert.ok(baseline.coverage?.documents.includes(path.join(project, 'prompts/team/notes.md')));
+  assert.equal(existsSync(path.join(project, 'unexpected')), false);
+
+  write('package.json', manifest(['./missing.yml', './bundle.yml', '../outside.yml']));
+  write('bundle.yml', 'insert: []');
+  rmSync(path.join(project, 'skills/verify/references/guide.md'));
+  const broken = report(call(input) as CheckResult);
+  const patches = broken.findings.filter(item => item.subject.includes('#dsh.bundle.patch/'));
+  assert.deepEqual(patches.map(item => item.status), ['issue', 'issue', 'unconfirmed']);
+  assert.equal(patches[0]?.evidence[0]?.source, path.join(project, 'package.json'));
+  assert.equal(patches[0]?.evidence[0]?.line, 4);
+  assert.equal(patches[0]?.evidence[1]?.source, path.join(project, 'missing.yml'));
+  assert.equal(patches[2]?.evidence.length, 1);
+  assert.ok(broken.findings.some(item => item.rule === 'skill.reference' && item.status === 'issue' &&
+    item.evidence[1]?.source.endsWith('references/guide.md')));
+  write('missing.yml', '[]');
+  const restored = call({ action: 'recheck', checkId: broken.checkId, findingId: patches[0]!.id }) as CheckResult;
+  assert.equal(restored.findings[0]?.status, 'pass');
+  assert.equal(restored.findings[0]?.correspondence, 'matched');
 });
 
 test('Make rules are read statically, and missing workflow paths in a nested cwd stay unconfirmed', t => {

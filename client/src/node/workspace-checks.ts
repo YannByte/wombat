@@ -7,11 +7,12 @@ import type { CheckResult, Finding } from '../generated/harness-response.js';
 import { assertDataOutside, within } from './workspace-files.js';
 import { actionable, checkFindings, readCheck, saveCheck } from './checks/records.js';
 import { proposeChange } from './workspace-changes.js';
-import { collectFiles, evidence, lineAt, scopedPath } from './checks/facts.js';
+import { collectFiles, evidence, lineAt, object, scopedPath } from './checks/facts.js';
 import type { Files, Scope, Subject, Host, Source } from './checks/facts.js';
 import { catalog, evaluate, isRule } from './checks/rules.js';
 import { commandSubject, scanDocument } from './checks/references.js';
 import { configuration, definition, instructionSubjects, nativeImports, observedTask, skills } from './checks/host.js';
+import { declaresDsh, dshBundle } from './checks/dsh.js';
 
 type Action = Extract<Request, { method: 'harness' }>['params'];
 type Check = Extract<Action, { action: 'check' }>;
@@ -21,7 +22,7 @@ type Find = Extract<Action, { action: 'check_findings' }>;
 const invalid = (message: string) => new CoreError('INVALID_ARGUMENT', message);
 
 function normalize(query: Check): Check {
-  const { project, cwd: requested, configurationHosts = ['codex'], hostVersions = {} } = query;
+  const { project, cwd: requested, configurationHosts, hostVersions = {} } = query;
   if (!path.isAbsolute(project)) throw invalid('The project must be an absolute directory.');
   let root: string, cwd: string;
   try {
@@ -34,7 +35,7 @@ function normalize(query: Check): Check {
   if (extras.some(value => value !== undefined && (!value || value.length > 256 || /[\x00-\x1f\x7f]/.test(value)))) {
     throw invalid('Invalid workspace check scope or task selector.');
   }
-  if (!configurationHosts.length || new Set(configurationHosts).size !== configurationHosts.length ||
+  if ((configurationHosts && (!configurationHosts.length || new Set(configurationHosts).size !== configurationHosts.length)) ||
       query.rules?.some(rule => !isRule(rule))) throw invalid('Choose known hosts and rules.');
   const selectedFile = query.evidenceFile && scopedPath(root, root, query.evidenceFile);
   if (query.evidenceFile && !selectedFile) throw invalid('The observation file must be inside the selected project.');
@@ -45,6 +46,22 @@ function normalize(query: Check): Check {
 }
 
 type Scan = { roots: Coverage['skillRoots']; documents: Set<string>; navigation: Set<string>; limits: Set<string> };
+function packagedPrompts(files: Files, project: string, data: unknown, scan: Scan): Source[] {
+  if (!object(data) || !Array.isArray(data.files) || !data.files.some(entry => entry === 'prompts' || entry === './prompts')) return [];
+  const directories = [path.join(project, 'prompts')];
+  const documents: Source[] = [];
+  for (const directory of directories) {
+    const inventory = files.list(directory);
+    if (!inventory?.complete) scan.limits.add('A packaged prompt directory could not be listed completely.');
+    for (const entry of inventory?.directories ?? []) directories.push(path.join(directory, entry));
+    for (const entry of (inventory?.files ?? []).filter(name => /\.md$/i.test(name)).sort()) {
+      const prompt = files.file(path.join(directory, entry));
+      if (prompt.text !== undefined) documents.push(prompt);
+    }
+  }
+  return documents;
+}
+
 function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string[], scan: Scan): Subject[] {
   const config = configuration(files, scope);
   const discovery = instructionSubjects(files, scope, query.requiredInstructions ?? [], config);
@@ -53,6 +70,17 @@ function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string
   scan.roots.push(...manifests.roots);
   if (manifests.roots.some(root => root.status === 'partial')) scan.limits.add('A Skill directory could not be listed completely.');
   const findings = [...config.subjects, ...discovery.subjects, ...imports.subjects, ...manifests.subjects];
+  const manifest = files.file(path.join(scope.project, 'package.json'));
+  const packageData = files.json(manifest);
+  if (scope.host === 'dsh') findings.push(...dshBundle(files, scope.project, manifest, packageData));
+  const scripts = object(packageData) ? packageData.scripts : undefined;
+  if (object(scripts) && Object.hasOwn(scripts, 'check')) {
+    const valid = typeof scripts.check === 'string' && Boolean(scripts.check.trim());
+    const offset = manifest.text?.search(/"check"\s*:/) ?? -1;
+    findings.push(definition('workflow.entry', manifest, valid ? 'present' : 'invalid',
+      valid ? 'Package script "check" is declared.' : 'Package script "check" must be a nonempty command.',
+      'scripts.check', offset >= 0 ? lineAt(manifest.text ?? '', offset) : undefined));
+  }
   const generated = new Set(query.generatedTargets ?? []);
   type Document = { file: Source; parent?: Document };
   const ancestorsOf = (document: Document, max?: number): Source[] => {
@@ -115,6 +143,7 @@ function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string
   };
   traverse(manifests.sources, true);
   traverse(imports.sources, false);
+  traverse(packagedPrompts(files, scope.project, packageData, scan), false);
   for (const hook of config.hooks) {
     const line = lineAt(hook.source.text ?? '', hook.offset);
     findings.push(definition('hook.definition', hook.source, !hook.supported ? 'unknown' : hook.valid ? 'present' : 'invalid',
@@ -144,19 +173,23 @@ function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string
 }
 
 function checked(query: Check, signal?: AbortSignal, persistFixes = true): CheckResult {
-  const { project, cwd = project, configurationHosts = ['codex'], hostVersions = {} } = query;
-  const hosts = configurationHosts as Host[];
+  const { project, cwd = project, configurationHosts, hostVersions = {} } = query;
   const requested = new Set(query.rules ?? Object.keys(catalog));
   const files = collectFiles(project, signal);
+  const manifest = files.file(path.join(project, 'package.json'));
+  const dsh = declaresDsh(files.json(manifest)) || files.reference(path.join(project, '.dsh')).directory || Boolean(hostVersions.dsh);
+  const hosts: Host[] = configurationHosts ?? [dsh ? 'dsh' : 'codex'];
   const findings: Finding[] = [];
   const scan: Scan = { roots: [], documents: new Set(), navigation: new Set(), limits: new Set() };
   const sourceRoots = [...new Set((query.sourceSkillRoots ?? []).map(value => path.resolve(project, value)))];
   const conventionalSourceRoot = path.join(project, 'skills');
-  const outsideDiscovery = !sourceRoots.includes(conventionalSourceRoot) && !files.list(conventionalSourceRoot)?.absent;
+  if (!sourceRoots.includes(conventionalSourceRoot) && files.reference(conventionalSourceRoot).state !== 'missing') {
+    sourceRoots.unshift(conventionalSourceRoot);
+  }
   for (const host of hosts) {
     const hostVersion = hostVersions[host];
     const scope = { project, cwd, host, hostVersion };
-    const accepted = !hostVersion || (host === 'codex'
+    const accepted = host === 'dsh' || !hostVersion || (host === 'codex'
       ? /^0\.172\.\d+(?:[-+].+)?$/.test(hostVersion)
       : /^2\.1\.\d+(?:[-+].+)?$/.test(hostVersion));
     const selected = checkHost(files, scope, query, sourceRoots, scan).filter(item => requested.has(item.rule)).map(item => {
@@ -194,7 +227,6 @@ function checked(query: Check, signal?: AbortSignal, persistFixes = true): Check
     }
   }
   const excluded = files.exclusions();
-  if (outsideDiscovery) excluded.unshift({ path: conventionalSourceRoot, reason: 'Source Skill roots are not scanned unless listed in sourceSkillRoots.' });
   for (const location of scan.navigation) {
     if (!scan.documents.has(location)) excluded.push({ path: location,
       reason: 'Link target exists. Its contents were outside the workflow dependency scan.' });
@@ -214,7 +246,8 @@ export function checkWorkspace(request: Check | Recheck | Find, signal?: AbortSi
   if (request.action === 'check') {
     const query = normalize(request);
     assertDataOutside(query.project, 'checks-v1');
-    return saveCheck(query, checked(query, signal), signal);
+    const result = checked(query, signal);
+    return saveCheck({ ...query, configurationHosts: result.configurationHosts }, result, signal);
   }
   const past = readCheck(request.checkId);
   const originals = request.findingId ? past.result.findings.filter(item => item.id === request.findingId) : past.result.findings;

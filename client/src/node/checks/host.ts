@@ -22,7 +22,9 @@ const definition = (rule: string, source: Source, state: FactState, message: str
 export function configuration(files: Files, scope: Scope): {
   records: Configuration[]; subjects: Subject[]; hooks: Hook[];
 } {
-  const names = scope.host === 'codex' ? ['.codex/config.toml', '.codex/hooks.json'] :
+  const { host } = scope;
+  if (host === 'dsh') return { records: [], subjects: [], hooks: [] };
+  const names = host === 'codex' ? ['.codex/config.toml', '.codex/hooks.json'] :
     ['.claude/settings.json', '.claude/settings.local.json'];
   const subjects: Subject[] = [], records: Configuration[] = [], hooks: Hook[] = [];
   for (const name of names) {
@@ -52,7 +54,7 @@ export function configuration(files: Files, scope: Scope): {
       }
       continue;
     }
-    const invalid = Object.entries(fields[scope.host]).find(([key, type]) => {
+    const invalid = Object.entries(fields[host]).find(([key, type]) => {
       if (!Object.hasOwn(value, key)) return false;
       const part = value[key];
       return type === 'object' ? !object(part) : type === 'array' ? !Array.isArray(part) ||
@@ -60,7 +62,7 @@ export function configuration(files: Files, scope: Scope): {
         (key === 'project_doc_max_bytes' && (!Number.isSafeInteger(part) || (part as number) < 0));
     })?.[0];
     records.push({ value, source: file, ...(invalid ? { invalid } : {}) });
-    const unsupported = Object.keys(value).some(key => !Object.hasOwn(fields[scope.host], key) && key !== '$schema');
+    const unsupported = Object.keys(value).some(key => !Object.hasOwn(fields[host], key) && key !== '$schema');
     subjects.push(definition('config.structure', file, invalid ? 'invalid' : unsupported ? 'unknown' : 'present',
       invalid ? `Configuration field "${invalid}" has the wrong type.` :
         unsupported ? 'Recognized fields are valid. Extension fields are unconfirmed.' : 'Recognized configuration fields are valid.'));
@@ -108,12 +110,12 @@ export function instructionSubjects(files: Files, scope: Scope, required: string
   const settings = config.records.find(record => record.source.source.endsWith('config.toml'));
   const budget = settings?.value.project_doc_max_bytes;
   const fallback = settings?.value.project_doc_fallback_filenames;
-  const names = ['AGENTS.override.md', 'AGENTS.md', ...(Array.isArray(fallback) ? fallback.filter((name): name is string =>
-    typeof name === 'string' && /^[\w.-]+\.md$/i.test(name)) : [])];
+  const names = codex ? ['AGENTS.override.md', 'AGENTS.md', ...(Array.isArray(fallback) ? fallback.filter((name): name is string =>
+    typeof name === 'string' && /^[\w.-]+\.md$/i.test(name)) : [])] : scope.host === 'dsh' ?
+    ['AGENTS.md', 'CLAUDE.md', 'AGENTS.local.md', 'CLAUDE.local.md'] : ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'];
   const observed: Source[] = [];
   for (const directory of ancestors(scope.project, scope.cwd)) {
-    const candidates = (codex ? names : ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'])
-      .map(name => files.file(path.join(directory, name)));
+    const candidates = names.map(name => files.file(path.join(directory, name)));
     observed.push(...candidates);
     const selected = candidates.filter(file => file.text?.trim());
     for (const entry of codex ? selected.slice(0, 1) : selected) {
@@ -200,9 +202,20 @@ export function skills(files: Files, scope: Scope, sourceRoots: string[]): {
   const sources: Source[] = [], subjects: Subject[] = [];
   const roots: SkillRoot[] = [];
   const manifests = new Set<string>();
-  const folder = scope.host === 'codex' ? '.agents/skills' : '.claude/skills';
-  const directories = new Map<string, SkillRoot['origin']>(sourceRoots.map(directory => [directory, 'source']));
-  for (const base of ancestors(scope.project, scope.cwd)) directories.set(path.join(base, folder), 'host');
+  const dsh = scope.host === 'dsh';
+  const codex = scope.host === 'codex';
+  const dshRoot = path.join(scope.project, '.dsh/skills');
+  const directories = new Map<string, SkillRoot['origin']>();
+  if (dsh) {
+    // DSH ranks its own project root ahead of the shared project root.
+    directories.set(dshRoot, 'host');
+    directories.set(path.join(scope.project, '.agents/skills'), 'host');
+  } else {
+    const folder = codex ? '.agents/skills' : '.claude/skills';
+    for (const base of ancestors(scope.project, scope.cwd)) directories.set(path.join(base, folder), 'host');
+  }
+  for (const directory of sourceRoots) if (!directories.has(directory)) directories.set(directory, 'source');
+  const nativeDshSkills = new Map<string, Source>();
   for (const [directory, origin] of directories) {
     const inventory = files.list(directory);
     roots.push({ host: scope.host, path: directory, origin, status: !inventory ? 'unconfirmed' :
@@ -211,24 +224,42 @@ export function skills(files: Files, scope: Scope, sourceRoots: string[]): {
       subjects.push(definition('skill.manifest', { source: directory, state: 'unknown', detail: 'Discovery scope is unreadable.' },
         'unknown', 'The Skill root could not be fully scanned.'));
     }
-    for (const name of inventory?.directories ?? []) {
-      const file = files.file(path.join(directory, name, 'SKILL.md'));
+    const bundles = (inventory?.directories ?? []).map(name => ({ name, entry: path.join(name, 'SKILL.md') }));
+    if (dsh && origin === 'host') {
+      for (const name of (inventory?.files ?? []).filter(name => name.endsWith('.md')).sort()) {
+        bundles.push({ name: path.basename(name, '.md'), entry: name });
+      }
+    }
+    for (const { name, entry } of bundles) {
+      const file = files.file(path.join(directory, entry));
       if (file.state === 'missing' || manifests.has(file.source)) continue;
       manifests.add(file.source);
       let fields: unknown;
       const block = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(file.text ?? '');
-      const codex = scope.host === 'codex';
+      const requiredMetadata = codex || dsh;
       try {
         if (block) fields = load(block[1]!, { schema: JSON_SCHEMA });
-        else if (!codex && !file.text?.startsWith('---')) fields = {};
+        else if (!requiredMetadata && !file.text?.startsWith('---')) fields = {};
       } catch { /* Invalid metadata. */ }
-      const valid = object(fields) && (typeof fields.description === 'string' && Boolean(fields.description.trim()) &&
-        fields.description.length <= 1024 || !codex && fields.description === undefined) &&
-        (typeof fields.name === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fields.name) &&
-          fields.name.length <= 64 && (!codex || fields.name === name) || !codex && fields.name === undefined);
-      subjects.push(definition('skill.manifest', file, file.state !== 'present' ? 'unknown' : valid ? 'present' : 'invalid',
+      const metadata = object(fields) ? fields : undefined;
+      const skillName = metadata?.name;
+      const description = metadata?.description;
+      const valid = metadata && (typeof description === 'string' && Boolean(description.trim()) &&
+        (dsh || description.length <= 1024) || !requiredMetadata && description === undefined) &&
+        (typeof skillName === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skillName) &&
+          (dsh || skillName.length <= 64) && (!codex || skillName === name) || !requiredMetadata && skillName === undefined);
+      const subject = definition('skill.manifest', file, file.state !== 'present' ? 'unknown' : valid ? 'present' : 'invalid',
         file.state !== 'present' ? 'The Skill manifest is unreadable.' : valid ? 'The Skill frontmatter is valid.' :
-          'The Skill frontmatter or supported name and description is invalid.'));
+          'The Skill frontmatter or supported name and description is invalid.');
+      if (dsh && origin === 'host' && valid && typeof skillName === 'string') {
+        const previous = nativeDshSkills.get(skillName);
+        if (directory === dshRoot) nativeDshSkills.set(skillName, previous ?? file);
+        else if (previous) {
+          subject.message = 'The Skill frontmatter is valid. The DSH-specific project root takes precedence over this shared Skill.';
+          subject.evidence.push(evidence(previous));
+        }
+      }
+      subjects.push(subject);
       if (file.text) sources.push(file);
     }
   }
@@ -238,7 +269,7 @@ export function skills(files: Files, scope: Scope, sourceRoots: string[]): {
 export function observedTask(files: Files, scope: Scope, hooks: Hook[], config: Configuration[], task: {
   hook?: string; requiredOperation?: string; permissionLimit?: string;
 }, selected?: string): Subject[] {
-  const source = selected ? files.file(selected) : undefined;
+  const source = selected && scope.host !== 'dsh' ? files.file(selected) : undefined;
   const input = source ? files.json(source) : undefined;
   const host = object(input) && object(input.hosts) ? input.hosts[scope.host] : undefined;
   const observed = object(input) && input.project === scope.project && input.cwd === scope.cwd && object(host) &&

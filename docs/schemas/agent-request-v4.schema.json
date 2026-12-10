@@ -80,10 +80,11 @@
                 "type": "string",
                 "enum": [
                   "codex",
-                  "claude-code"
+                  "claude-code",
+                  "dsh"
                 ]
               },
-              "maxItems": 2
+              "maxItems": 3
             },
             "hostVersions": {
               "type": "object",
@@ -94,6 +95,9 @@
                   "type": "string"
                 },
                 "claude-code": {
+                  "type": "string"
+                },
+                "dsh": {
                   "type": "string"
                 }
               }

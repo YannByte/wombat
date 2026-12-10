@@ -74,25 +74,26 @@ export interface CheckResult {
   project: string;
   cwd: string;
   /**
-   * @maxItems 2
+   * @maxItems 3
    */
-  configurationHosts: ("codex" | "claude-code")[];
+  configurationHosts: ("codex" | "claude-code" | "dsh")[];
   hostVersions: {
     codex?: string;
     "claude-code"?: string;
+    dsh?: string;
   };
   /**
-   * @maxItems 2
+   * @maxItems 3
    */
   capabilities: {
-    host: "codex" | "claude-code";
+    host: "codex" | "claude-code" | "dsh";
     discovery: boolean;
     loadObservation: boolean;
     isolatedExecution: boolean;
   }[];
   coverage?: {
     skillRoots: {
-      host: "codex" | "claude-code";
+      host: "codex" | "claude-code" | "dsh";
       path: string;
       origin: "host" | "source";
       status: "scanned" | "absent" | "partial" | "unconfirmed";
@@ -141,7 +142,7 @@ export interface Finding {
   subject: string;
   rule: string;
   revision: string;
-  host: "codex" | "claude-code";
+  host: "codex" | "claude-code" | "dsh";
   hostVersion?: string;
   cwd: string;
   status: "pass" | "issue" | "unconfirmed" | "not_applicable";

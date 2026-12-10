@@ -406,7 +406,8 @@
           "type": "string",
           "enum": [
             "codex",
-            "claude-code"
+            "claude-code",
+            "dsh"
           ]
         },
         "hostVersion": {
@@ -540,10 +541,11 @@
             "type": "string",
             "enum": [
               "codex",
-              "claude-code"
+              "claude-code",
+              "dsh"
             ]
           },
-          "maxItems": 2
+          "maxItems": 3
         },
         "hostVersions": {
           "type": "object",
@@ -554,6 +556,9 @@
               "type": "string"
             },
             "claude-code": {
+              "type": "string"
+            },
+            "dsh": {
               "type": "string"
             }
           }
@@ -574,7 +579,8 @@
                 "type": "string",
                 "enum": [
                   "codex",
-                  "claude-code"
+                  "claude-code",
+                  "dsh"
                 ]
               },
               "discovery": {
@@ -588,7 +594,7 @@
               }
             }
           },
-          "maxItems": 2
+          "maxItems": 3
         },
         "coverage": {
           "type": "object",
@@ -617,7 +623,8 @@
                     "type": "string",
                     "enum": [
                       "codex",
-                      "claude-code"
+                      "claude-code",
+                      "dsh"
                     ]
                   },
                   "path": {
