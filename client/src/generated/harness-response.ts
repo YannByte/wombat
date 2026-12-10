@@ -91,26 +91,14 @@ export interface CheckResult {
     isolatedExecution: boolean;
   }[];
   coverage?: {
-    /**
-     * @maxItems 600
-     */
     skillRoots: {
       host: "codex" | "claude-code";
       path: string;
       origin: "host" | "source";
       status: "scanned" | "absent" | "partial" | "unconfirmed";
     }[];
-    /**
-     * @maxItems 300
-     */
     readFiles: string[];
-    /**
-     * @maxItems 192
-     */
     documents: string[];
-    /**
-     * @maxItems 300
-     */
     excluded: {
       path: string;
       reason: string;
@@ -120,12 +108,33 @@ export interface CheckResult {
      */
     limits: string[];
   };
-  /**
-   * @maxItems 180
-   */
   findings: Finding[];
   truncated: boolean;
   previousCheckId?: string;
+  changes?: {
+    new: number;
+    resolved: number;
+    removed: number;
+    open: number;
+    unmatched: number;
+  };
+  summary?: {
+    reportPath: string;
+    totals: {
+      pass: number;
+      issue: number;
+      unconfirmed: number;
+      not_applicable: number;
+    };
+    matched: number;
+    returned: number;
+    coverage: {
+      skillRoots: number;
+      readFiles: number;
+      documents: number;
+      excluded: number;
+    };
+  };
 }
 export interface Finding {
   id: string;
@@ -148,6 +157,8 @@ export interface Finding {
   changeId?: string;
   approval?: boolean;
   causedBy?: string;
+  evidenceOmitted?: number;
+  previousStatus?: "pass" | "issue" | "unconfirmed" | "not_applicable";
   correspondence?: "matched" | "removed" | "new" | "unmatched" | "revision_changed" | "scope_changed";
 }
 export interface Evidence {

@@ -14,6 +14,8 @@ const shape = (fields: Record<string, object>) => ({
   properties: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, 'schema' in value ? value.schema : value])),
 });
 const host = enumOf('codex', 'claude-code');
+const status = enumOf('pass', 'issue', 'unconfirmed', 'not_applicable');
+const count = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
 const versions = shape({ codex: optional(text), 'claude-code': optional(text) });
 const scope = {
   project: text, cwd: optional(text), configurationHosts: optional(list(host, 2)), hostVersions: optional(versions),
@@ -25,6 +27,8 @@ const scope = {
 export const workspaceActions = [
   shape({ action: property('check'), ...scope }),
   shape({ action: property('recheck'), checkId: text, findingId: optional(text) }),
+  shape({ action: property('check_findings'), checkId: text, findingId: optional(text),
+    path: optional(text), rule: optional(text), status: optional(status) }),
   shape({ action: property('change_review'), changeId: text }),
   shape({ action: property('change_apply'), changeId: text, revision: text }),
   shape({ action: property('change_undo'), receiptId: text }),
@@ -37,10 +41,11 @@ export const workspaceResultDefinitions = {
   }),
   Finding: shape({
     id: text, subject: text, rule: text, revision: text, host, hostVersion: optional(text), cwd: text,
-    status: enumOf('pass', 'issue', 'unconfirmed', 'not_applicable'), effect: enumOf('defect', 'advice', 'policy'),
+    status, effect: enumOf('defect', 'advice', 'policy'),
     severity: enumOf('info', 'warning', 'error'), maturity: enumOf('static', 'documented', 'observed'),
     scope: enumOf('workspace', 'task'), message: text, evidence: list(ref('Evidence'), 12),
-    changeId: optional(text), approval: optional(bool), causedBy: optional(text),
+    changeId: optional(text), approval: optional(bool), causedBy: optional(text), evidenceOmitted: optional(count),
+    previousStatus: optional(status),
     correspondence: optional(enumOf('matched', 'removed', 'new', 'unmatched', 'revision_changed', 'scope_changed')),
   }),
   CheckResult: shape({
@@ -48,12 +53,19 @@ export const workspaceResultDefinitions = {
     project: text, cwd: text, configurationHosts: list(host, 2), hostVersions: versions,
     capabilities: list(shape({ host, discovery: bool, loadObservation: bool, isolatedExecution: bool }), 2),
     coverage: optional(shape({
-      skillRoots: list(shape({ host, path: text, origin: enumOf('host', 'source'),
-        status: enumOf('scanned', 'absent', 'partial', 'unconfirmed') }), 600),
-      readFiles: list(text, 300), documents: list(text, 192),
-      excluded: list(shape({ path: text, reason: text }), 300), limits: list(text, 16),
+      skillRoots: { type: 'array', items: shape({ host, path: text, origin: enumOf('host', 'source'),
+        status: enumOf('scanned', 'absent', 'partial', 'unconfirmed') }) },
+      readFiles: { type: 'array', items: text }, documents: { type: 'array', items: text },
+      excluded: { type: 'array', items: shape({ path: text, reason: text }) }, limits: list(text, 16),
     })),
-    findings: list(ref('Finding'), 180), truncated: bool, previousCheckId: optional(text),
+    findings: { type: 'array', items: ref('Finding') }, truncated: bool, previousCheckId: optional(text),
+    changes: optional(shape({ new: count, resolved: count, removed: count, open: count, unmatched: count })),
+    summary: optional(shape({
+      reportPath: text,
+      totals: shape({ pass: count, issue: count, unconfirmed: count, not_applicable: count }),
+      matched: count, returned: count,
+      coverage: shape({ skillRoots: count, readFiles: count, documents: count, excluded: count }),
+    })),
   }),
   ChangeResult: shape({
     outputVersion: { type: 'integer', const: 2 }, kind: property('change'), changeId: text,

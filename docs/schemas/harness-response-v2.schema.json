@@ -474,6 +474,20 @@
         "causedBy": {
           "type": "string"
         },
+        "evidenceOmitted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previousStatus": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "issue",
+            "unconfirmed",
+            "not_applicable"
+          ]
+        },
         "correspondence": {
           "type": "string",
           "enum": [
@@ -626,22 +640,19 @@
                     ]
                   }
                 }
-              },
-              "maxItems": 600
+              }
             },
             "readFiles": {
               "type": "array",
               "items": {
                 "type": "string"
-              },
-              "maxItems": 300
+              }
             },
             "documents": {
               "type": "array",
               "items": {
                 "type": "string"
-              },
-              "maxItems": 192
+              }
             },
             "excluded": {
               "type": "array",
@@ -660,8 +671,7 @@
                     "type": "string"
                   }
                 }
-              },
-              "maxItems": 300
+              }
             },
             "limits": {
               "type": "array",
@@ -676,14 +686,141 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/Finding"
-          },
-          "maxItems": 180
+          }
         },
         "truncated": {
           "type": "boolean"
         },
         "previousCheckId": {
           "type": "string"
+        },
+        "changes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "new",
+            "resolved",
+            "removed",
+            "open",
+            "unmatched"
+          ],
+          "properties": {
+            "new": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "resolved": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "removed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "open": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "unmatched": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reportPath",
+            "totals",
+            "matched",
+            "returned",
+            "coverage"
+          ],
+          "properties": {
+            "reportPath": {
+              "type": "string"
+            },
+            "totals": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pass",
+                "issue",
+                "unconfirmed",
+                "not_applicable"
+              ],
+              "properties": {
+                "pass": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "issue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "unconfirmed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "not_applicable": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              }
+            },
+            "matched": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "returned": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "coverage": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "skillRoots",
+                "readFiles",
+                "documents",
+                "excluded"
+              ],
+              "properties": {
+                "skillRoots": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "readFiles": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "documents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "excluded": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          }
         }
       }
     },

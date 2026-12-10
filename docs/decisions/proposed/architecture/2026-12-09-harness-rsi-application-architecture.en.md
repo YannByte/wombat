@@ -41,12 +41,12 @@ Organize actions by use case and keep the existing structured entry. Keep one ma
 
 | Command group | Public actions | Subject |
 |---|---|---|
-| Configuration checks | `check`, `recheck` | Workspace scope, original check record or finding |
+| Configuration checks | `check`, `check_findings`, `recheck` | Workspace scope, original check record or finding |
 | Skill creation and updates | `skill_propose`, `skill_verify` | Selected task evidence, Skill candidate revision |
 | Controlled Harness improvement | `trial_plan`, `trial_run`, `trial_status`, `trial_verify` | Task case, baseline, candidate, and execution host |
 | Shared changes | `change_review`, `change_apply`, `change_undo` | Change proposal and specific revision, or application receipt |
 
-`check` returns a report in one call. It requires no trial plan by default. `recheck` checks whether the original issue is resolved. `skill_verify` verifies discovery, triggering, and the independent task deliverable. A trial plan lets users review execution scope, checks, and budget. Codex, Claude Code, and DSH use the same actions. Select the configuration and execution hosts in the request as applicable and report missing capabilities through the contract. Entry adapters use the shared commands and keep invocation separate from host selection.
+`check` returns a report summary in one call. See the [Check output decision](2026-12-10-check-output-contract.en.md) for the complete record and on-demand evidence. It requires no trial plan by default. `recheck` checks whether the original issue is resolved. `skill_verify` verifies discovery, triggering, and the independent task deliverable. A trial plan lets users review execution scope, checks, and budget. Codex, Claude Code, and DSH use the same actions. Select the configuration and execution hosts in the request as applicable and report missing capabilities through the contract. Entry adapters use the shared commands and keep invocation separate from host selection.
 
 Clients discover current actions and result contracts through the structured API. The new release uses a new trial storage namespace and requires a fresh plan.
 
@@ -57,7 +57,7 @@ Keep `wombat system call --json` and the `harness` method. Checks and rechecks, 
 | Record | Contents and ownership |
 |---|---|
 | Workspace and snapshot | Workspace identity, working directory, host and version, and selected Harness files with fingerprints. A snapshot binds a check or task. Actual loading has separate host evidence. |
-| Check record | Scope, rule revisions, subject identities, evidence, and results. A read-only check with no later reference can return its result directly. Keep the records needed for repairs or rechecks. |
+| Check record | Scope, rule revisions, subject identities, evidence, and results. The complete record supports evidence queries, repairs, and rechecks. |
 | Task and trial | Task requirements, selected material, independent checks, behavior to preserve, execution conditions, baseline, candidates, and per-run results. Store large artifacts separately and attach bounded references. |
 | Change proposal and receipt | Workspace, source, expected file versions, diff, evidence references, and revision. A receipt records fingerprints before and after writing and the application or undo state. |
 | Lesson | Applicability, effective practice, counterexamples, evidence references, and invalidation conditions. Record the reference in a later plan and the decision it changed. Distinguish retrieval from use. |
@@ -86,4 +86,4 @@ A trial-centered design reuses its current state and write flow but makes checks
 - Run a baseline and candidate for missed installation verification. Compare evidence of installation verification and normal packaging. A later Skill update or trial plan cites the lesson and shows which candidate or check it changed.
 - Verify that each use case completes independently through the assembled structured CLI and installed plugin. Use a new trial to verify state reads, application, and undo. The product proposals own full rule and host acceptance.
 - Invoke a use case from an entry different from the execution host. Verify that the entry does not change the selected configuration or execution host. Use the same release case to qualify read-only checks, Skill observation, and isolated execution for Claude Code. Simulate a CLI-only entry and verify that it can use a qualified execution host and gets a reason when it requests an unqualified capability.
-- Verify the current contract through the structured entry. Verify that `check` directly returns a report and that change actions use proposal revisions and receipts. Send equivalent requests from different entries and verify consistent host selection and results.
+- Verify the current contract through the structured entry. Verify that `check` directly returns a report summary and that change actions use proposal revisions and receipts. Send equivalent requests from different entries and verify consistent host selection and results.

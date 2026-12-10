@@ -172,6 +172,41 @@
           "additionalProperties": false,
           "required": [
             "action",
+            "checkId"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "check_findings"
+            },
+            "checkId": {
+              "type": "string"
+            },
+            "findingId": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "issue",
+                "unconfirmed",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
             "changeId"
           ],
           "properties": {

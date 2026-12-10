@@ -22,12 +22,12 @@
       "en": "c9c04ec3fa77da0d340ebc79d28fdd984782050e07a78d7d5bdea3e43791bb6d"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/command-layers-and-multiple-host-invocation": {
-      "zh": "eeda2cd7ea7fa553fc643a46579f86ecbc6a7a825ec539129c04dfc451c903e1",
-      "en": "53c75e261d7c056614ab924d4c62d00649eb7fcc53635b3fda307664e775a47f"
+      "zh": "00c8fe7910af79c41fd396ca9f7e2ee819faf1f76c1ca4a04eb2d008d51f0110",
+      "en": "2087337797ed96533efda48273deeee79cbd454e8268da2041880c44fa235fa1"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/interfaces-and-data-ownership": {
-      "zh": "97cf04b670d7f5e259bae01b12ccbe32ea5cb51c253cb6d494adc340b9f07de8",
-      "en": "2762f772c12f7eb5a4dca0452838edc7284a0c315aaf4fdbfe96571b0be83992"
+      "zh": "dcb6e20221c966e94da6e9d7d6b88b648479ae774259ff9569fbaafa1d9c05d9",
+      "en": "061515c96a5012942f5c903fde63239ab07c3abbdfa62dad583171158eba8ff9"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/workflows-and-feedback": {
       "zh": "b636fa5b814716cec3dedf21859261c6af22c6322e6534c229307cc5fc509e33",
@@ -42,8 +42,8 @@
       "en": "7aadacc0422511c4635af2a6fa5df2a935c56df41a5a0aa9f169f604e8894ad0"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/acceptance-criteria": {
-      "zh": "70e352cd3771053d0ebcc4777e04a13782ad85e85af661b08fd3784b614c7c54",
-      "en": "a9b78077ac4fa429ebb752809cf22a39be67c6cc0fad864be0ff69f4c75ee169"
+      "zh": "e1ddb497c15ce4bd654b9c95e31401f7abdaca736339df7029e5205c5e8192c0",
+      "en": "7649b71052e52a2084e614c5b4b0f52661d0cb6f661b9cf49dd7c22357e39f3d"
     }
   }
 }

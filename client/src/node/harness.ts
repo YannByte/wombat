@@ -42,7 +42,7 @@ export async function runHarness(request: HarnessRequest, query: QueryOptions) {
   };
   checkCancellation();
   switch (request.action) {
-    case 'check': case 'recheck': return checkWorkspace(request, options.signal);
+    case 'check': case 'recheck': case 'check_findings': return checkWorkspace(request, options.signal);
     case 'change_review': return changeAction(request.action, request.changeId);
     case 'change_apply': return changeAction(request.action, request.changeId, request.revision);
     case 'change_undo': return changeAction(request.action, request.receiptId);

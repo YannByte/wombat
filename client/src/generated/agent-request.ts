@@ -49,6 +49,14 @@ export type Request1 =
       findingId?: string;
     }
   | {
+      action: "check_findings";
+      checkId: string;
+      findingId?: string;
+      path?: string;
+      rule?: string;
+      status?: "pass" | "issue" | "unconfirmed" | "not_applicable";
+    }
+  | {
       action: "change_review";
       changeId: string;
     }

@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-check-output-and-evidence-queries-for-agents": {
+      "zh": "e701fdc0f2f5623c63ff8c15b4577a4731c6dc4434708b594e0d0a55c67f09ff",
+      "en": "f02aa068744c7de728fc2f58b873776cea23dcffee757b942fa35a0f3af98162"
+    },
+    "/decision-note-check-output-and-evidence-queries-for-agents/problem": {
+      "zh": "4fdf2dfd0ba2ecccc05f80bc884883e8295c01620a721aae83a5117f26b1f7a3",
+      "en": "b949da7b2bc39d289ece7fcb731052010aa7680c92f1a2e207195208564a5844"
+    },
+    "/decision-note-check-output-and-evidence-queries-for-agents/proposal": {
+      "zh": "ad046ddbdf1c6c4f883430d15f36561038ec53162bd067b2a4a438d4b4e98289",
+      "en": "03c6e8df20b8aa11d07b841442a421a984430df3eeeccf90c96b037750f8f09e"
+    },
+    "/decision-note-check-output-and-evidence-queries-for-agents/alternatives-considered": {
+      "zh": "90caba12f0649daefb9dd37480b41ac3117982b1b4a31fa5f287fb5d12565160",
+      "en": "4be567109171d08ddaaf217b6fe0d133b576674bfccfd57b69d1590610e08f1a"
+    },
+    "/decision-note-check-output-and-evidence-queries-for-agents/acceptance-criteria": {
+      "zh": "3bade2f66599ddfea7cd04a850082b62cdcf576ff11e102239a0b4e06b520a16",
+      "en": "d1fa7a0d70b374700138592b1d9bccbc7e4b38215ad2ea2a44bc9b9c10dfd349"
+    }
+  }
+}

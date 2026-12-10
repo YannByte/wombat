@@ -15,11 +15,12 @@ type MarkdownNode = {
   url?: string;
   identifier?: string;
 };
-type Link = { target: string; offset: number; locator: string; conditional: boolean };
+type Link = { target: string; offset: number; locator: string; conditional: boolean; dependency: boolean };
 
 const shell = /^(?:sh|bash|shell|zsh|console|powershell|ps1)$/;
 const executed = /(?:\b(?:run|execute|invoke)\b|运行|执行|调用)\s*[:：]?\s*$/i;
 const reading = /(?:\b(?:read|see|open|consult)\b|读取|阅读|参阅|参见|参考|打开)\s*[:：]?\s*$/i;
+const dependency = /(?:\b(?:read|use|follow|consult|open|load)\b|读取|阅读|使用|查阅|打开|加载|按|遵循)\s*[:：]?\s*$/i;
 const conditional = /\b(?:if|when|optional|may|generated)\b|如果|若|可选|按需|生成后/i;
 const toolCommand = /^(?:(?:corepack\s+pnpm|npm|pnpm)\s+run\b|(?:g?make|bash|sh|node|python3?|pwsh)\s+\S)/;
 
@@ -53,7 +54,8 @@ export function scanDocument(file: Source): { commands: Reference[]; links: Link
   };
   const addLink = (target: string, offset: number, context: string) => {
     if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) return;
-    links.push({ target, offset, locator: locator('link'), conditional: conditional.test(context) });
+    links.push({ target, offset, locator: locator('link'), conditional: conditional.test(context),
+      dependency: dependency.test(context) });
   };
   const visit = (node: MarkdownNode, paragraphStart = 0) => {
     const start = node.position?.start.offset ?? paragraphStart;

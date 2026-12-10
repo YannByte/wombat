@@ -3,12 +3,11 @@ import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { CoreError } from '../errors.js';
 import type { Request } from '../generated/agent-request.js';
-import { validate as validateRequest } from '../generated/validate-agent-request.js';
-import { validate as validateResult } from '../generated/validate-harness-response.js';
 import type { CheckResult, Finding } from '../generated/harness-response.js';
-import { assertDataOutside, atomicWrite, dataRoot, readRegular, within } from './workspace-files.js';
+import { assertDataOutside, within } from './workspace-files.js';
+import { actionable, checkFindings, readCheck, saveCheck } from './checks/records.js';
 import { proposeChange } from './workspace-changes.js';
-import { collectFiles, evidence, object, lineAt, scopedPath } from './checks/facts.js';
+import { collectFiles, evidence, lineAt, scopedPath } from './checks/facts.js';
 import type { Files, Scope, Subject, Host, Source } from './checks/facts.js';
 import { catalog, evaluate, isRule } from './checks/rules.js';
 import { commandSubject, scanDocument } from './checks/references.js';
@@ -18,8 +17,7 @@ type Action = Extract<Request, { method: 'harness' }>['params'];
 type Check = Extract<Action, { action: 'check' }>;
 type Recheck = Extract<Action, { action: 'recheck' }>;
 type Coverage = NonNullable<CheckResult['coverage']>;
-type Saved = { version: 1; query: Check; result: CheckResult };
-const limit = 180;
+type Find = Extract<Action, { action: 'check_findings' }>;
 const invalid = (message: string) => new CoreError('INVALID_ARGUMENT', message);
 
 function normalize(query: Check): Check {
@@ -46,32 +44,44 @@ function normalize(query: Check): Check {
   return { ...query, project: root, cwd, configurationHosts, hostVersions };
 }
 
-type Scan = { roots: Coverage['skillRoots']; documents: Set<string>; limits: Set<string> };
+type Scan = { roots: Coverage['skillRoots']; documents: Set<string>; navigation: Set<string>; limits: Set<string> };
 function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string[], scan: Scan): Subject[] {
   const config = configuration(files, scope);
   const discovery = instructionSubjects(files, scope, query.requiredInstructions ?? [], config);
   const imports = nativeImports(files, scope, discovery.instructions);
   const manifests = skills(files, scope, sourceRoots);
   scan.roots.push(...manifests.roots);
+  if (manifests.roots.some(root => root.status === 'partial')) scan.limits.add('A Skill directory could not be listed completely.');
   const findings = [...config.subjects, ...discovery.subjects, ...imports.subjects, ...manifests.subjects];
   const generated = new Set(query.generatedTargets ?? []);
-  type Document = { file: Source; chain: Source[]; skill: boolean };
+  type Document = { file: Source; parent?: Document };
+  const ancestorsOf = (document: Document, max?: number): Source[] => {
+    const ancestors: Source[] = [];
+    for (let node = document.parent; node; node = node.parent) {
+      if (max !== undefined && ancestors.length === max) break;
+      ancestors.push(node.file);
+    }
+    return ancestors;
+  };
   const visited = new Set<string>();
   const guards = [...config.records.map(record => record.source), ...imports.sources, ...manifests.sources];
   const traverse = (roots: Source[], skill: boolean) => {
-    const queue: Document[] = roots.map(file => ({ file, chain: [], skill }));
+    const queue: Document[] = roots.map(file => ({ file }));
     const discovered = new Set(roots.map(file => file.source));
-    for (const { file, chain, skill } of queue) {
+    for (const document of queue) {
+      const { file } = document;
+      files.checkCancellation();
       if (visited.has(file.source)) continue;
-      if (visited.size >= 96) { scan.limits.add('Markdown document limit reached.'); break; }
       visited.add(file.source);
       scan.documents.add(file.source);
       const parsed = scanDocument(file);
-      if (parsed.commands.length > 64 || parsed.links.length > 48) scan.limits.add('Per-document command or reference limit reached.');
-      for (const command of parsed.commands.slice(0, 64)) {
-        findings.push(commandSubject(files, scope, file, command, { rule: 'workflow.entry', generated, guardFiles: [...chain, ...guards] }));
+      if (parsed.commands.length) {
+        const guardFiles = [...ancestorsOf(document), ...guards];
+        for (const command of parsed.commands) {
+          findings.push(commandSubject(files, scope, file, command, { rule: 'workflow.entry', generated, guardFiles }));
+        }
       }
-      for (const link of parsed.links.slice(0, 48)) {
+      for (const link of parsed.links) {
         const raw = link.target.split('#')[0]!;
         let target: string | undefined;
         let value = raw;
@@ -80,27 +90,25 @@ function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string
           if (!value.includes('\\')) target = scopedPath(scope.project, path.dirname(file.source), value);
         } catch { /* Invalid percent encoding has no safe local target. */ }
         const generatedTarget = generated.has(value) || Boolean(target && generated.has(path.relative(scope.project, target).split(path.sep).join('/')));
-        const observed = target && !generatedTarget ? files.file(target) : undefined;
+        const observed = target && !generatedTarget ? files.reference(target) : undefined;
         const markdown = /\.md$/i.test(value);
-        const expandable = Boolean(markdown && observed?.text !== undefined && !discovered.has(observed.source) && !visited.has(observed.source));
-        const atDepthLimit = expandable && chain.length >= 8;
-        if (atDepthLimit) scan.limits.add('Markdown reference depth limit reached.');
+        if (!link.dependency && markdown && observed?.text !== undefined) scan.navigation.add(observed.source);
+        const expandable = Boolean(link.dependency && markdown && observed?.text !== undefined && !discovered.has(observed.source) && !visited.has(observed.source));
         if (skill) {
-          const state = generatedTarget || !observed || atDepthLimit || (link.conditional && observed.state === 'missing') ? 'unknown' : observed.state;
+          const state = generatedTarget || !observed || (link.conditional && observed.state === 'missing') ? 'unknown' : observed.state;
           const item = definition('skill.reference', file, state,
             generatedTarget ? 'The reference target is expected to be generated.' :
-              atDepthLimit ? 'The reference exists, but its contents were not checked because the depth limit was reached.' :
                 state === 'missing' ? `Local Skill reference "${value}" is absent.` :
-                  state === 'present' ? 'The local Skill reference exists.' :
+                  state === 'present' ? observed?.directory ? 'The local Skill reference points to a directory.' : 'The local Skill reference exists.' :
                     link.conditional && observed?.state === 'missing' ? 'The reference is conditional and its target is absent.' : 'The Skill reference is unconfirmed.',
             link.locator, lineAt(file.text ?? '', link.offset));
           if (observed) item.evidence.push(evidence(observed));
-          item.evidence.push(...chain.map(ancestor => ({ ...evidence(ancestor), detail: 'Ancestor in the Markdown reference chain.' })));
+          item.evidence.push(...ancestorsOf(document, 10).map(ancestor => ({ ...evidence(ancestor), detail: 'Ancestor in the Markdown reference chain.' })));
           findings.push(item);
         }
-        if (expandable && observed && !atDepthLimit) {
+        if (expandable && observed) {
           discovered.add(observed.source);
-          queue.push({ file: observed, chain: [...chain, file], skill });
+          queue.push({ file: observed, parent: document });
         }
       }
     }
@@ -135,24 +143,16 @@ function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string
   return findings;
 }
 
-function findingPriority(subject: Subject): number {
-  if (subject.state === 'irrelevant') return 4;
-  if (subject.state === 'unknown') return 1;
-  if (subject.state !== 'present') return 0;
-  return subject.rule === 'skill.manifest' ? 2 : 3;
-}
-
 function checked(query: Check, signal?: AbortSignal, persistFixes = true): CheckResult {
   const { project, cwd = project, configurationHosts = ['codex'], hostVersions = {} } = query;
   const hosts = configurationHosts as Host[];
   const requested = new Set(query.rules ?? Object.keys(catalog));
   const files = collectFiles(project, signal);
   const findings: Finding[] = [];
-  const scan: Scan = { roots: [], documents: new Set(), limits: new Set() };
+  const scan: Scan = { roots: [], documents: new Set(), navigation: new Set(), limits: new Set() };
   const sourceRoots = [...new Set((query.sourceSkillRoots ?? []).map(value => path.resolve(project, value)))];
   const conventionalSourceRoot = path.join(project, 'skills');
   const outsideDiscovery = !sourceRoots.includes(conventionalSourceRoot) && !files.list(conventionalSourceRoot)?.absent;
-  const batches: { scope: Scope; subjects: Subject[] }[] = [];
   for (const host of hosts) {
     const hostVersion = hostVersions[host];
     const scope = { project, cwd, host, hostVersion };
@@ -168,16 +168,9 @@ function checked(query: Check, signal?: AbortSignal, persistFixes = true): Check
       if (catalog[rule].scope === 'task' && !query.rules?.includes(rule)) continue;
       selected.push({ rule, identity: 'scope', state: 'irrelevant', message: 'The selected scope has no applicable subject.', evidence: [] });
     }
-    batches.push({ scope, subjects: selected });
-  }
-  const subjects = batches.flatMap(batch => batch.subjects);
-  const truncated = subjects.length > limit;
-  const included = new Set(truncated ? subjects.sort((a, b) => findingPriority(a) - findingPriority(b)).slice(0, limit) : subjects);
-  for (const { scope, subjects: batch } of batches) {
     const causeIds = new Map<string, string>();
-    for (const subject of batch) {
+    for (const subject of selected) {
       if (signal?.aborted) throw new CoreError('CANCELLED', 'Cancelled');
-      if (!included.has(subject)) continue;
       const finding = evaluate(scope, subject);
       if (subject.cause) finding.causedBy = causeIds.get(subject.cause) ?? subject.cause;
       if ((subject.rule === 'config.structure' || subject.rule === 'hook.definition') && !causeIds.has(subject.identity)) {
@@ -192,90 +185,97 @@ function checked(query: Check, signal?: AbortSignal, persistFixes = true): Check
         try {
           finding.changeId = proposeChange({ project, path: edit.file.source, before, after, origin: 'check', guards }).changeId;
         } catch (error) {
-          if (!(error instanceof CoreError) || !['WORKSPACE_CONFLICT', 'CHANGE_CONFLICT', 'WORKSPACE_BUSY'].includes(error.code)) throw error;
-          finding.message += ' The workspace changed before a repair could be saved.';
+          if (!(error instanceof CoreError) || !['WORKSPACE_CONFLICT', 'CHANGE_CONFLICT', 'WORKSPACE_BUSY', 'RESOURCE_LIMIT'].includes(error.code)) throw error;
+          finding.message += error.code === 'RESOURCE_LIMIT' ? ' The repair record exceeds its storage limit.' :
+            ' The workspace changed before a repair could be saved.';
         }
       }
       findings.push(finding);
     }
   }
-  if (truncated) scan.limits.add('Finding limit reached.');
-  if (files.exhausted()) scan.limits.add('File or directory observation limit reached.');
-  if (scan.roots.length > 600) scan.limits.add('Skill root reporting limit reached.');
   const excluded = files.exclusions();
   if (outsideDiscovery) excluded.unshift({ path: conventionalSourceRoot, reason: 'Source Skill roots are not scanned unless listed in sourceSkillRoots.' });
-  if (excluded.length > 300) scan.limits.add('Exclusion reporting limit reached.');
+  for (const location of scan.navigation) {
+    if (!scan.documents.has(location)) excluded.push({ path: location,
+      reason: 'Link target exists. Its contents were outside the workflow dependency scan.' });
+  }
   return { outputVersion: 2, kind: 'check', checkId: randomUUID(), project, cwd, configurationHosts: hosts, hostVersions,
     capabilities: hosts.map(host => ({ host, discovery: true,
       loadObservation: host === 'codex' && process.platform === 'darwin' && process.arch === 'arm64',
       isolatedExecution: host === 'codex' && process.platform === 'darwin' && process.arch === 'arm64' })),
-    coverage: { skillRoots: scan.roots.slice(0, 600), readFiles: files.readFiles(), documents: [...scan.documents],
-      excluded: excluded.slice(0, 300), limits: [...scan.limits] },
+    coverage: { skillRoots: scan.roots, readFiles: files.readFiles(), documents: [...scan.documents],
+      excluded, limits: [...scan.limits] },
     truncated: scan.limits.size > 0, findings,
   };
 }
 
-function checkPath(id: string): string {
-  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) throw invalid('Invalid check identifier.');
-  return path.join(dataRoot('checks-v1'), id + '.json');
-}
-function persist(query: Check, result: CheckResult): CheckResult {
-  const file = checkPath(result.checkId);
-  if (within(result.project, file)) throw invalid('Wombat data must be outside the inspected project.');
-  atomicWrite(file, JSON.stringify({ version: 1, query, result } satisfies Saved), 0o600);
-  return result;
-}
-export function checkWorkspace(request: Check | Recheck, signal?: AbortSignal): CheckResult {
+export function checkWorkspace(request: Check | Recheck | Find, signal?: AbortSignal): CheckResult {
+  if (request.action === 'check_findings') return checkFindings(request);
   if (request.action === 'check') {
     const query = normalize(request);
     assertDataOutside(query.project, 'checks-v1');
-    return persist(query, checked(query, signal));
+    return saveCheck(query, checked(query, signal), signal);
   }
-  const file = checkPath(request.checkId);
-  if (!lstatSync(file, { throwIfNoEntry: false })) throw new CoreError('CHECK_NOT_FOUND', 'Check record not found.');
-  const record: unknown = JSON.parse(readRegular(file, 3 * 1024 * 1024).text);
-  const original = object(record) ? { method: 'harness', params: record.query } : null;
-  if (!object(record) || record.version !== 1 || !validateRequest(original) || original.params.action !== 'check' ||
-      !validateResult(record.result) || record.result.kind !== 'check' || record.result.checkId !== request.checkId) {
-    throw new CoreError('CHECK_CONFLICT', 'Unsupported check record.');
-  }
-  const past: Saved = { version: 1, query: original.params, result: record.result };
+  const past = readCheck(request.checkId);
   const originals = request.findingId ? past.result.findings.filter(item => item.id === request.findingId) : past.result.findings;
   if (request.findingId && !originals.length) throw new CoreError('FINDING_NOT_FOUND', 'Finding does not belong to the selected check.');
   let query: Check | undefined;
   try { query = normalize(past.query); }
   catch (error) { if (!(error instanceof CoreError && error.code === 'INVALID_ARGUMENT')) throw error; }
   if (!query || query.project !== past.query.project || query.cwd !== past.query.cwd) {
-    return persist(past.query, { ...past.result, checkId: randomUUID(), previousCheckId: request.checkId,
-      findings: originals.map(prior => ({ ...prior, changeId: undefined, status: 'unconfirmed',
+    return saveCheck(past.query, { ...past.result, checkId: randomUUID(), previousCheckId: request.checkId,
+      truncated: true, coverage: undefined,
+      changes: { new: 0, resolved: 0, removed: 0, open: 0, unmatched: originals.filter(actionable).length },
+      findings: originals.map(prior => ({ ...prior, previousStatus: prior.status, changeId: undefined, status: 'unconfirmed',
         correspondence: 'scope_changed', message: 'The original workspace scope changed.' })),
-    });
+    }, signal, Boolean(request.findingId));
   }
   const next = checked(query, signal);
   const byId = new Map(next.findings.map(item => [item.id, item]));
+  const family = (item: Finding) => JSON.stringify([item.host, item.rule, item.subject.slice(0, item.subject.lastIndexOf('/'))]);
+  const filesFor = (item: Finding) => JSON.stringify([item.host, item.rule, item.subject.split('#')[0]]);
+  const familyCounts = (items: Finding[]) => {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      const key = family(item);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  };
+  const before = familyCounts(past.result.findings);
+  const after = familyCounts(next.findings);
+  const freshSources = new Set(next.findings.filter(item => item.subject !== 'scope').map(filesFor));
   const result = originals.map((prior): Finding => {
     const match = byId.get(prior.id);
     byId.delete(prior.id);
     if (!isRule(prior.rule) || catalog[prior.rule].revision !== prior.revision) {
-      return { ...prior, changeId: undefined, status: 'unconfirmed', correspondence: 'revision_changed', message: 'The original rule revision changed.' };
+      return { ...prior, previousStatus: prior.status, changeId: undefined, status: 'unconfirmed', correspondence: 'revision_changed', message: 'The original rule revision changed.' };
     }
     if (match) {
-      const family = (item: Finding) => JSON.stringify([item.host, item.rule, item.subject.slice(0, item.subject.lastIndexOf('/'))]);
-      const sameFamily = (item: Finding) => family(item) === family(prior);
-      if (past.result.findings.filter(sameFamily).length === next.findings.filter(sameFamily).length) {
-        return { ...match, correspondence: 'matched' };
+      const key = family(prior);
+      if (before.get(key) === after.get(key)) {
+        return { ...match, previousStatus: prior.status, correspondence: 'matched' };
       }
-      return { ...prior, changeId: undefined, status: 'unconfirmed', correspondence: 'unmatched',
+      return { ...prior, previousStatus: prior.status, changeId: undefined, status: 'unconfirmed', correspondence: 'unmatched',
         message: 'The reference set changed. The original subject cannot be identified by its position alone.' };
     }
-    const alternatives = next.findings.filter(item => item.rule === prior.rule && item.host === prior.host &&
-      item.subject !== 'scope' && item.subject.split('#')[0] === prior.subject.split('#')[0]);
-    return { ...prior, changeId: undefined, status: 'unconfirmed',
-      correspondence: alternatives.length || next.truncated ? 'unmatched' : 'removed',
+    return { ...prior, previousStatus: prior.status, changeId: undefined, status: 'unconfirmed',
+      correspondence: freshSources.has(filesFor(prior)) || next.truncated ? 'unmatched' : 'removed',
       message: 'The original subject could not be matched to fresh evidence.',
     };
   });
   if (!request.findingId) for (const item of byId.values()) result.push({ ...item, correspondence: 'new' });
-  return persist(query, { ...next, previousCheckId: request.checkId, findings: result.slice(0, limit),
-    truncated: next.truncated || result.length > limit });
+  const changes = { new: 0, resolved: 0, removed: 0, open: 0, unmatched: 0 };
+  for (const finding of result) {
+    const priorNeedsAttention = finding.previousStatus === 'issue' || finding.previousStatus === 'unconfirmed';
+    if (finding.correspondence === 'new' && actionable(finding)) changes.new++;
+    else if (finding.correspondence === 'matched') {
+      if (actionable(finding)) changes.open++;
+      else if (priorNeedsAttention && finding.status === 'pass') changes.resolved++;
+    } else if (priorNeedsAttention) {
+      if (finding.correspondence === 'removed') changes.removed++;
+      else changes.unmatched++;
+    }
+  }
+  return saveCheck(query, { ...next, previousCheckId: request.checkId, findings: result, changes }, signal, Boolean(request.findingId));
 }
