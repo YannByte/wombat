@@ -112,6 +112,13 @@
               },
               "maxItems": 32
             },
+            "sourceSkillRoots": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 16
+            },
             "rules": {
               "type": "array",
               "items": {

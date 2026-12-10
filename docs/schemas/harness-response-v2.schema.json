@@ -576,6 +576,102 @@
           },
           "maxItems": 2
         },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "skillRoots",
+            "readFiles",
+            "documents",
+            "excluded",
+            "limits"
+          ],
+          "properties": {
+            "skillRoots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "host",
+                  "path",
+                  "origin",
+                  "status"
+                ],
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "enum": [
+                      "codex",
+                      "claude-code"
+                    ]
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "host",
+                      "source"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "scanned",
+                      "absent",
+                      "partial",
+                      "unconfirmed"
+                    ]
+                  }
+                }
+              },
+              "maxItems": 600
+            },
+            "readFiles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 300
+            },
+            "documents": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 192
+            },
+            "excluded": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "reason"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              },
+              "maxItems": 300
+            },
+            "limits": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 16
+            }
+          }
+        },
         "findings": {
           "type": "array",
           "items": {

@@ -2,7 +2,7 @@ import path from 'node:path';
 import { load, JSON_SCHEMA } from 'js-yaml';
 import { parse as parseToml } from 'smol-toml';
 import { ancestors, evidence, lineAt, object, scopedPath } from './facts.js';
-import type { Evidence } from '../../generated/harness-response.js';
+import type { CheckResult, Evidence } from '../../generated/harness-response.js';
 import type { FactState, Files, Scope, Source, Subject } from './facts.js';
 
 const claudeEvents = new Set('PreToolUse PostToolUse PostToolUseFailure PermissionRequest UserPromptSubmit Notification Stop StopFailure SubagentStart SubagentStop SessionStart SessionEnd PreCompact PostCompact ConfigChange InstructionsLoaded TaskCompleted TeammateIdle WorktreeCreate WorktreeRemove Setup Elicitation ElicitationResult FileChanged CwdChanged'.split(' '));
@@ -130,9 +130,15 @@ export function instructionSubjects(files: Files, scope: Scope, required: string
     }
   }
   if (!required.length) {
-    const file = instructions[0] ?? observed[0]!;
-    subjects.push(definition('instruction.entry', file, instructions.length ? 'present' : 'irrelevant',
-      instructions.length ? 'An applicable workspace instruction entry was found.' : 'No workspace instruction entry was required.'));
+    const uncertain = observed.filter(file => file.state === 'unknown');
+    for (const file of uncertain) {
+      subjects.push(definition('instruction.entry', file, 'unknown', 'The discovered instruction entry could not be checked.'));
+    }
+    if (instructions.length || !uncertain.length) {
+      const file = instructions[0] ?? observed[0]!;
+      subjects.push(definition('instruction.entry', file, instructions.length ? 'present' : 'irrelevant',
+        instructions.length ? 'An applicable workspace instruction entry was found.' : 'No workspace instruction entry was required.'));
+    }
   }
   for (const entry of required) {
     const target = scopedPath(scope.project, scope.project, entry);
@@ -187,19 +193,28 @@ export function nativeImports(files: Files, scope: Scope, roots: Source[]): { su
   return { subjects, sources };
 }
 
-export function skills(files: Files, scope: Scope): { subjects: Subject[]; sources: Source[] } {
+type SkillRoot = NonNullable<CheckResult['coverage']>['skillRoots'][number];
+export function skills(files: Files, scope: Scope, sourceRoots: string[]): {
+  subjects: Subject[]; sources: Source[]; roots: SkillRoot[];
+} {
   const sources: Source[] = [], subjects: Subject[] = [];
+  const roots: SkillRoot[] = [];
+  const manifests = new Set<string>();
   const folder = scope.host === 'codex' ? '.agents/skills' : '.claude/skills';
-  for (const base of ancestors(scope.project, scope.cwd)) {
-    const directory = path.join(base, folder);
+  const directories = new Map<string, SkillRoot['origin']>(sourceRoots.map(directory => [directory, 'source']));
+  for (const base of ancestors(scope.project, scope.cwd)) directories.set(path.join(base, folder), 'host');
+  for (const [directory, origin] of directories) {
     const inventory = files.list(directory);
-    if (inventory === undefined) {
+    roots.push({ host: scope.host, path: directory, origin, status: !inventory ? 'unconfirmed' :
+      inventory.absent ? 'absent' : inventory.complete ? 'scanned' : 'partial' });
+    if (!inventory || !inventory.complete || origin === 'source' && inventory.absent) {
       subjects.push(definition('skill.manifest', { source: directory, state: 'unknown', detail: 'Discovery scope is unreadable.' },
-        'unknown', 'Skill discovery scope could not be observed.'));
+        'unknown', 'The Skill root could not be fully scanned.'));
     }
     for (const name of inventory?.directories ?? []) {
       const file = files.file(path.join(directory, name, 'SKILL.md'));
-      if (file.state === 'missing') continue;
+      if (file.state === 'missing' || manifests.has(file.source)) continue;
+      manifests.add(file.source);
       let fields: unknown;
       const block = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(file.text ?? '');
       const codex = scope.host === 'codex';
@@ -214,10 +229,10 @@ export function skills(files: Files, scope: Scope): { subjects: Subject[]; sourc
       subjects.push(definition('skill.manifest', file, file.state !== 'present' ? 'unknown' : valid ? 'present' : 'invalid',
         file.state !== 'present' ? 'The Skill manifest is unreadable.' : valid ? 'The Skill frontmatter is valid.' :
           'The Skill frontmatter or supported name and description is invalid.'));
-      if (valid && file.text) sources.push(file);
+      if (file.text) sources.push(file);
     }
   }
-  return { subjects, sources };
+  return { subjects, sources, roots };
 }
 
 export function observedTask(files: Files, scope: Scope, hooks: Hook[], config: Configuration[], task: {

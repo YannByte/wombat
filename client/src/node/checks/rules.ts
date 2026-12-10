@@ -5,11 +5,11 @@ import type { Scope, Subject } from './facts.js';
 type Definition = { revision: string; effect: Finding['effect']; maturity: Finding['maturity']; scope: Finding['scope']; facts: string };
 export const catalog = {
   'config.structure':    { revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'parsed host settings' },
-  'instruction.entry':   { revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'precedence and workspace file inventory' },
+  'instruction.entry':   { revision: '2', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'precedence and workspace file inventory' },
   'instruction.import':  { revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'native imports and target locations' },
-  'skill.manifest':      { revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'discovery and frontmatter' },
-  'skill.reference':     { revision: '1', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'required materials and target locations' },
-  'workflow.entry':      { revision: '1', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'literal workflow references and package scripts' },
+  'skill.manifest':      { revision: '2', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'discovery and frontmatter' },
+  'skill.reference':     { revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'required materials and target locations' },
+  'workflow.entry':      { revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'literal workflow references and package scripts' },
   'hook.definition':     { revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'parsed hook declarations' },
   'hook.target':          { revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'literal hook references and package scripts' },
   'hook.activation':     { revision: '1', effect: 'policy', maturity: 'observed', scope: 'task', facts: 'read-only host registration observation' },

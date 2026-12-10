@@ -29,7 +29,8 @@ export function evidence(fact: Fact, line?: number, column?: number): Evidence {
 export function collectFiles(project: string, signal?: AbortSignal) {
   const sources = new Map<string, Source>();
   const parsed = new Map<Source, unknown>();
-  const directories = new Map<string, { directories: string[]; files: string[]; complete: boolean } | undefined>();
+  const directories = new Map<string, { directories: string[]; files: string[]; complete: boolean; absent?: boolean } | undefined>();
+  const exclusions = new Map<string, string>();
   let exhausted = false;
   const budget = () => {
     if (signal?.aborted) throw new CoreError('CANCELLED', 'Cancelled');
@@ -49,7 +50,9 @@ export function collectFiles(project: string, signal?: AbortSignal) {
         value = { state: 'unknown', source: name, detail: 'The parent directory is not a readable project directory.' };
       } else {
         const info = lstatSync(name);
-        if (!info.isFile() || realpathSync(name) !== name) {
+        if (info.isSymbolicLink()) {
+          value = { state: 'unknown', source: name, detail: 'Symbolic links are not followed, including links to workspace files.' };
+        } else if (!info.isFile() || realpathSync(name) !== name) {
           value = { state: 'unknown', source: name, detail: 'The path is not a regular file in the readable scope.' };
         } else {
           const { text } = readRegular(name, 128 * 1024);
@@ -62,6 +65,7 @@ export function collectFiles(project: string, signal?: AbortSignal) {
         : { state: 'unknown', source: name, detail: 'File is unreadable, linked, non-text, or exceeds the size limit.' };
     }
     sources.set(name, value);
+    if (value.state === 'unknown') exclusions.set(name, value.detail);
     return value;
   };
   const json = (source: Source): unknown => {
@@ -75,9 +79,9 @@ export function collectFiles(project: string, signal?: AbortSignal) {
   const list = (name: string) => {
     if (directories.has(name)) return directories.get(name);
     if (!budget() || !within(project, name)) return;
-    let names: { directories: string[]; files: string[]; complete: boolean } | undefined;
+    let names: { directories: string[]; files: string[]; complete: boolean; absent?: boolean } | undefined;
     try {
-      if (realpathSync(name) === name) {
+      if (lstatSync(name).isDirectory() && realpathSync(name) === name) {
         names = { directories: [], files: [], complete: true };
         const directory = opendirSync(name);
         try {
@@ -91,11 +95,15 @@ export function collectFiles(project: string, signal?: AbortSignal) {
         } finally { directory.closeSync(); }
         names.directories.sort();
       }
-    } catch (error) { if (isMissing(error)) names = { directories: [], files: [], complete: true }; }
+    } catch (error) { if (isMissing(error)) names = { directories: [], files: [], complete: true, absent: true }; }
+    if (!names) exclusions.set(name, 'Directory could not be listed within the readable scope.');
     directories.set(name, names);
     return names;
   };
-  return { file, json, list, exhausted: () => exhausted };
+  return { file, json, list, exhausted: () => exhausted,
+    readFiles: () => [...sources.values()].filter(source => source.text !== undefined).map(source => source.source),
+    exclusions: () => [...exclusions].map(([path, reason]) => ({ path, reason })),
+  };
 }
 export type Files = ReturnType<typeof collectFiles>;
 export const object = (value: unknown): value is Record<string, unknown> =>

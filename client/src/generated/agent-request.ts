@@ -29,6 +29,10 @@ export type Request1 =
        */
       generatedTargets?: string[];
       /**
+       * @maxItems 16
+       */
+      sourceSkillRoots?: string[];
+      /**
        * @maxItems 10
        */
       rules?: string[];

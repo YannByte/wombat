@@ -90,6 +90,36 @@ export interface CheckResult {
     loadObservation: boolean;
     isolatedExecution: boolean;
   }[];
+  coverage?: {
+    /**
+     * @maxItems 600
+     */
+    skillRoots: {
+      host: "codex" | "claude-code";
+      path: string;
+      origin: "host" | "source";
+      status: "scanned" | "absent" | "partial" | "unconfirmed";
+    }[];
+    /**
+     * @maxItems 300
+     */
+    readFiles: string[];
+    /**
+     * @maxItems 192
+     */
+    documents: string[];
+    /**
+     * @maxItems 300
+     */
+    excluded: {
+      path: string;
+      reason: string;
+    }[];
+    /**
+     * @maxItems 16
+     */
+    limits: string[];
+  };
   /**
    * @maxItems 180
    */

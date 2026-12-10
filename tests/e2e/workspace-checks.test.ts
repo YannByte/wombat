@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -155,4 +155,120 @@ test('read-only checks preserve unknown and inapplicable states and report scope
   assert.equal(invalid.findings.find(f => f.rule === 'config.structure')?.status, 'issue');
   assert.equal(invalid.findings.find(f => f.rule === 'hook.target')?.causedBy,
     invalid.findings.find(f => f.rule === 'config.structure')?.id);
+});
+
+test('source Skill roots report coverage, resolve nested Markdown links, and ignore non-command literals', t => {
+  const { project, write, call } = setup(t);
+  for (const name of ['tech', ...Array.from({ length: 14 }, (_, i) => 'skill-' + i)]) {
+    write(`skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Test fixture\n---\n`);
+  }
+  write('skills/tech/SKILL.md', [
+    '---\nname: tech\ndescription: Test fixture\n---',
+    'Status: `N/A` or `shipped/released`.',
+    'Read `references/design-reference.md`.', '- Read `agents/inspector-context.md`.',
+    'If present, read `.nova/dev-prep.json`.',
+    '剖析 Agent 源码时，读取 [Agent 源码剖析](references/agent-source-reading.md)。',
+    '生成后使用[报告](missing-report.md)。',
+    '',
+  ].join('\n\n'));
+  write('skills/tech/references/design-reference.md', 'Design notes.');
+  write('skills/tech/agents/inspector-context.md', 'Context notes.');
+  write('skills/tech/references/agent-source-reading.md', [
+    'Read [the nested notes][notes].',
+    '',
+    '- [Manifest](../SKILL.md).',
+    '',
+    '[notes]: nested%20notes.md',
+  ].join('\n'));
+  write('skills/tech/references/nested notes.md', 'Nested notes.');
+  const input = { action: 'check' as const, project, rules: ['skill.manifest', 'skill.reference', 'workflow.entry'] };
+  const omitted = call(input) as CheckResult;
+  assert.ok(omitted.coverage?.excluded.some(item => item.path === path.join(project, 'skills')));
+  assert.ok(omitted.findings.every(f => f.status === 'not_applicable'));
+
+  const scoped = { ...input, sourceSkillRoots: ['skills'] };
+  const intact = call(scoped) as CheckResult;
+  assert.equal(intact.truncated, false);
+  assert.equal(intact.findings.filter(f => f.rule === 'skill.manifest' && f.status === 'pass').length, 15);
+  assert.equal(intact.findings.filter(f => f.rule === 'workflow.entry' && f.status !== 'not_applicable').length, 0);
+  assert.equal(intact.findings.filter(f => f.status === 'issue').length, 0);
+  assert.ok(intact.coverage?.skillRoots.some(root => root.origin === 'source' && root.status === 'scanned'));
+  assert.ok(intact.coverage?.documents.includes(path.join(project, 'skills/tech/references/nested notes.md')));
+
+  rmSync(path.join(project, 'skills/tech/references/nested notes.md'));
+  const nested = call(scoped) as CheckResult;
+  const chain = nested.findings.find(f => f.status === 'issue')!;
+  assert.equal(chain.evidence[0]?.line, 1);
+  assert.match(chain.evidence[1]?.source ?? '', /nested notes\.md$/);
+  assert.match(chain.evidence[2]?.source ?? '', /SKILL\.md$/);
+  rmSync(path.join(project, 'skills/tech/references/agent-source-reading.md'));
+  const direct = call(scoped) as CheckResult;
+  const broken = direct.findings.filter(f => f.status === 'issue');
+  assert.equal(broken.length, 1);
+  assert.match(broken[0]?.evidence[1]?.source ?? '', /agent-source-reading\.md$/);
+  assert.ok(broken[0]?.evidence[0]?.line);
+  write('skills/tech/references/agent-source-reading.md', 'Restored.');
+  const restored = call({ action: 'recheck', checkId: direct.checkId, findingId: broken[0]!.id }) as CheckResult;
+  assert.equal(restored.findings[0]?.status, 'pass');
+  assert.equal(restored.findings[0]?.correspondence, 'matched');
+  call({ ...input, sourceSkillRoots: ['../outside'] }, 1);
+});
+
+test('Make rules are read statically, and missing workflow paths in a nested cwd stay unconfirmed', t => {
+  const { project, write, call } = setup(t);
+  write('AGENTS.md', [
+    'Run `make test`.', 'Run `make absent-check`.', 'Run `make smoke-*`.',
+    '执行 `python3 scripts/missing.py`。', 'Run `sh scripts/missing.sh`.',
+    'Run `python3 scripts/verify_skills.py --root .`.',
+  ].join('\n\n'));
+  write('Makefile', 'test:\n\ttouch unexpected\n');
+  write('scripts/verify_skills.py', 'raise RuntimeError("Do not run")');
+  write('skills/tech/file.txt', 'Nested directory');
+  const input = { action: 'check' as const, project, rules: ['workflow.entry'] };
+  const normal = call(input) as CheckResult;
+  assert.deepEqual(normal.findings.map(f => f.status), ['pass', 'issue', 'unconfirmed', 'issue', 'issue', 'pass']);
+  assert.match(normal.findings[1]?.message ?? '', /absent-check/);
+  assert.equal(existsSync(path.join(project, 'unexpected')), false);
+  const nested = call({ ...input, cwd: 'skills/tech' }) as CheckResult;
+  assert.equal(nested.findings[5]?.status, 'unconfirmed');
+  assert.match(nested.findings[5]?.message ?? '', /working directory/);
+  write('Makefile', 'include generated.mk\nsmoke-%:\n\ttouch unexpected\n');
+  const dynamic = call(input) as CheckResult;
+  assert.equal(dynamic.findings[1]?.status, 'unconfirmed');
+  assert.match(dynamic.findings[1]?.message ?? '', /includes, patterns/);
+});
+
+test('skipped links and document depth remain visible in coverage', { skip: process.platform === 'win32' }, t => {
+  const { project, write, call } = setup(t);
+  write('AGENTS.md', 'Project instructions');
+  symlinkSync('AGENTS.md', path.join(project, 'CLAUDE.md'));
+  symlinkSync('../outside.md', path.join(project, '.claude-link'));
+  write('.claude/CLAUDE.local.md', 'Local notes');
+  symlinkSync('../.claude-link', path.join(project, '.claude/CLAUDE.md'));
+  write('.claude/skills/tech/SKILL.md', 'Read [notes](ref-0.md).');
+  for (let i = 0; i < 11; i++) write(`.claude/skills/tech/ref-${i}.md`, `Read [next](ref-${i + 1}.md).`);
+  const result = call({ action: 'check', project, configurationHosts: ['claude-code'] }) as CheckResult;
+  assert.ok(result.findings.some(f => f.rule === 'instruction.entry' && f.status === 'unconfirmed' &&
+    f.evidence[0]?.source === path.join(project, 'CLAUDE.md')));
+  assert.equal(result.coverage?.excluded.filter(item => item.reason.includes('Symbolic links')).length, 2);
+  assert.equal(result.truncated, true);
+  assert.ok(result.coverage?.limits.some(limit => /depth/.test(limit)));
+  assert.ok(result.findings.some(f => f.rule === 'skill.reference' && f.status === 'unconfirmed' && /depth limit/.test(f.message)));
+});
+
+test('the finding limit preserves issues from later host scopes', t => {
+  const { project, write, call } = setup(t);
+  const links = Array.from({ length: 30 }, () => '[Read](reference.md)').join('\n\n');
+  for (let i = 0; i < 8; i++) {
+    const name = 'fixture-' + i;
+    write(`.agents/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Test fixture\n---\n\n${links}`);
+    write(`.agents/skills/${name}/reference.md`, 'Reference.');
+  }
+  write('.claude/skills/tech/SKILL.md', 'Read [required](missing.md).');
+  const result = call({ action: 'check', project, configurationHosts: ['codex', 'claude-code'],
+    rules: ['skill.reference'] }) as CheckResult;
+  assert.equal(result.findings.length, 180);
+  assert.equal(result.truncated, true);
+  assert.ok(result.coverage?.limits.includes('Finding limit reached.'));
+  assert.ok(result.findings.some(f => f.host === 'claude-code' && f.status === 'issue'));
 });

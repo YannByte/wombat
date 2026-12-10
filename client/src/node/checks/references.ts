@@ -1,18 +1,43 @@
 import path from 'node:path';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { evidence, lineAt, object, scopedPath } from './facts.js';
+import { makeTarget } from './make.js';
 import type { Files, Source, Scope, Subject } from './facts.js';
 
 type Reference = { locator: string; offset: number; command: string; relative?: string; knownCwd: boolean };
 const example = /^(examples?|samples?|illustrations?|示例|例子|举例)(?:\b|[：:]|$)/i;
 const workflow = /releas|workflow|verification|checklist|verify|build|install|发布|验收|验证|步骤|构建|安装/i;
-const directive = /^(?:\s*(?:\d+\.\s+|[-*]\s+)?)?(?:run|execute|verify|test|检查|执行|验证|运行)\b|^\s*\d+\.\s+|^\s*[-*]\s+\S/i;
+type MarkdownNode = {
+  type: string;
+  position?: { start: { offset?: number }; end: { offset?: number } };
+  children?: MarkdownNode[];
+  value?: string;
+  url?: string;
+  identifier?: string;
+};
+type Link = { target: string; offset: number; locator: string; conditional: boolean };
 
-export function scanDocument(file: Source): { commands: Reference[]; links: { target: string; offset: number; locator: string }[] } {
+const shell = /^(?:sh|bash|shell|zsh|console|powershell|ps1)$/;
+const executed = /(?:\b(?:run|execute|invoke)\b|运行|执行|调用)\s*[:：]?\s*$/i;
+const reading = /(?:\b(?:read|see|open|consult)\b|读取|阅读|参阅|参见|参考|打开)\s*[:：]?\s*$/i;
+const conditional = /\b(?:if|when|optional|may|generated)\b|如果|若|可选|按需|生成后/i;
+const toolCommand = /^(?:(?:corepack\s+pnpm|npm|pnpm)\s+run\b|(?:g?make|bash|sh|node|python3?|pwsh)\s+\S)/;
+
+export function scanDocument(file: Source): { commands: Reference[]; links: Link[] } {
   const value = file.text ?? '';
-  const tree = fromMarkdown(value);
-  const commands: Reference[] = [], links: { target: string; offset: number; locator: string }[] = [];
-  let skip = false, exampleNext = false, heading = '', knownCwd = true;
+  const content = value.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, block => block.replace(/[^\r\n]/g, ' '));
+  const tree = fromMarkdown(content);
+  const definitions = new Map<string, string>();
+  const collectDefinitions = (node: MarkdownNode) => {
+    if (node.type === 'definition' && node.identifier && node.url && !definitions.has(node.identifier)) {
+      definitions.set(node.identifier, node.url);
+    }
+    node.children?.forEach(collectDefinitions);
+  };
+  collectDefinitions(tree);
+
+  const commands: Reference[] = [], links: Link[] = [];
+  let skip = false, exampleNext = false, heading = '';
   const positions = new Map<string, number>();
   const locator = (kind: string) => {
     const key = heading + '/' + kind;
@@ -20,40 +45,58 @@ export function scanDocument(file: Source): { commands: Reference[]; links: { ta
     positions.set(key, i);
     return key + '/' + i;
   };
-  const add = (line: string, start: number) => {
+  const addCommand = (line: string, start: number, knownCwd: boolean, explicit: boolean) => {
     const command = line.trim().replace(/^\$\s*/, '');
-    if (/^(?:cd|pushd)\b/.test(command)) { knownCwd = false; }
-    if (/^(?:npm|pnpm)\b.*\brun\b|^(?:(?:bash|sh|node|python3?|pwsh)\s+)?(?:\.\/|[\w.-]+\/)[^\s]+|^(?:bash|sh|node|python3?|pwsh)\s+\$/.test(command)) {
+    if (toolCommand.test(command) || (explicit && /^(?:\.{1,2}\/|[^\s]+\/)[^\s]+/.test(command))) {
       commands.push({ command, offset: start + line.indexOf(command), locator: locator('command'), knownCwd });
     }
   };
+  const addLink = (target: string, offset: number, context: string) => {
+    if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) return;
+    links.push({ target, offset, locator: locator('link'), conditional: conditional.test(context) });
+  };
+  const visit = (node: MarkdownNode, paragraphStart = 0) => {
+    const start = node.position?.start.offset ?? paragraphStart;
+    if (node.type === 'blockquote') return;
+    if (node.type === 'paragraph') paragraphStart = start;
+    const before = value.slice(Math.max(paragraphStart, value.lastIndexOf('\n', start - 1) + 1), start);
+    if (node.type === 'link' || node.type === 'linkReference') {
+      addLink(node.url ?? definitions.get(node.identifier ?? '') ?? '', start, before);
+      return;
+    }
+    if (node.type === 'inlineCode' && node.value) {
+      if (reading.test(before) && /^[^\s]+\.[a-z0-9]{1,8}(?:#[^\s]+)?$/i.test(node.value)) addLink(node.value, start, before);
+      else if (!reading.test(before)) addCommand(node.value, start + 1, !/\b(?:cd|pushd)\b/i.test(before), executed.test(before));
+      return;
+    }
+    node.children?.forEach(child => visit(child, paragraphStart));
+  };
   for (const node of tree.children) {
-    const pos = node.position;
-    if (!pos) continue;
-    const start = pos.start.offset ?? 0, raw = value.slice(start, pos.end.offset);
-    if (node.type === 'heading') { heading = raw.replace(/^#+\s*/, '').trim().toLowerCase().slice(0, 100); skip = example.test(heading); }
-    if (skip || node.type === 'heading' || node.type === 'blockquote') continue;
+    const start = node.position?.start.offset ?? 0;
+    const raw = value.slice(start, node.position?.end.offset);
+    if (node.type === 'heading') {
+      heading = raw.replace(/^#+\s*/, '').trim().toLowerCase().slice(0, 100);
+      skip = example.test(heading);
+      exampleNext = false;
+      continue;
+    }
+    if (skip || node.type === 'blockquote') continue;
     if (node.type === 'code') {
-      if (!exampleNext && (!heading || workflow.test(heading)) && /^(?:sh|bash|shell|zsh|console|powershell|ps1)$/.test(node.lang ?? '') &&
+      if (!exampleNext && (!heading || workflow.test(heading)) && shell.test(node.lang ?? '') &&
           !/\b(?:example|sample)\b/i.test(node.meta ?? '')) {
         let offset = value.indexOf('\n', start) + 1;
-        for (const line of node.value.split('\n')) { add(line, offset); offset += line.length + 1; }
+        let knownCwd = true;
+        for (const line of node.value.split('\n')) {
+          if (/^\s*(?:\$\s*)?(?:cd|pushd|popd)\b/.test(line)) knownCwd = false;
+          addCommand(line, offset, knownCwd, true);
+          offset += line.length + 1;
+        }
       }
       exampleNext = false;
       continue;
     }
     exampleNext = /(?:for example|example|sample|示例|例如|比如)[：:]?\s*$/i.test(raw);
-    if (exampleNext) continue;
-    let offset = start;
-    for (const line of raw.split('\n')) {
-      if (directive.test(line) || workflow.test(heading)) {
-        for (const match of line.matchAll(/`([^`\n]+)`/g)) add(match[1]!, offset + match.index! + 1);
-        for (const match of line.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)) {
-          links.push({ target: match[1]!, offset: offset + match.index!, locator: locator('link') });
-        }
-      }
-      offset += line.length + 1;
-    }
+    visit(node, start);
   }
   return { commands, links };
 }
@@ -76,7 +119,10 @@ export function commandSubject(files: Files, scope: Scope, file: Source, referen
   if (!reference.knownCwd) return unknown('The command working directory is unconfirmed.');
   if (/[\x00-\x1f`$;&|<>*?{}\\]/.test(statement)) return unknown('The command depends on dynamic shell syntax or arguments.');
   const base = options.cwd ?? scope.cwd;
-  const pkg = /^((?:npm|pnpm)\s+run\s+)([a-zA-Z0-9_.:-]+)(?:\s|$)/.exec(statement);
+  if (/^(?:g?make)(?:\s|$)/.test(statement)) return makeTarget(files, subject, base, statement, options.generated,
+    rule === 'workflow.entry' && scope.cwd !== scope.project);
+  const ambiguous = rule === 'workflow.entry' && base !== scope.project;
+  const pkg = /^((?:corepack\s+pnpm|npm|pnpm)\s+run\s+)([a-zA-Z0-9_.:-]+)(?:\s|$)/.exec(statement);
   const script = /^(?:(?:bash|sh|node|python3?|pwsh)\s+)?((?:\.\/|[\w.-]+\/)[^ "'\s]+|[\w.-]+\.(?:sh|mjs|js|py|ps1|ts))(?:\s|$)/.exec(statement);
   if (!pkg && !script) return unknown('The command has no supported literal local target.');
   if (pkg) {
@@ -88,6 +134,7 @@ export function commandSubject(files: Files, scope: Scope, file: Source, referen
     if (!object(data) || (!object(data.scripts) && data.scripts !== undefined)) return unknown('The package script inventory could not be parsed.');
     const scripts = object(data.scripts) ? data.scripts : {};
     if (Object.hasOwn(scripts, name) && typeof scripts[name] === 'string') return { ...subject, state: 'present', message: 'Package script is declared.' };
+    if (ambiguous) return unknown('The package script is absent in the selected working directory. The command working directory is unconfirmed.');
     if (options.generated.has(name)) return unknown('The package entry is expected to be generated.');
     const alternatives = Object.keys(scripts).filter(key => plausible(key) && typeof scripts[key] === 'string' && similarity(name, key));
     const replacement = alternatives.length === 1 && options.rule === 'workflow.entry' ? alternatives[0] : undefined;
@@ -102,6 +149,10 @@ export function commandSubject(files: Files, scope: Scope, file: Source, referen
   if (!target) return unknown('The script is outside the readable project scope.');
   if (options.generated.has(path.relative(scope.project, target).split(path.sep).join('/'))) return unknown('The target is expected to be generated.');
   const observed = files.file(target);
+  if (observed.state === 'missing' && ambiguous) {
+    return { ...subject, state: 'unknown', evidence: [...subject.evidence, evidence(observed)],
+      message: 'The script is absent relative to the selected working directory. The command working directory is unconfirmed.' };
+  }
   let edit: Subject['edit'];
   const prefix = statement.indexOf(entry);
   const start = reference.offset + prefix;
