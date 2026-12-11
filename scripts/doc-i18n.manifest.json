@@ -1,6 +1,11 @@
 {
   "pairs": [
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-10-check-output-contract.md",
       "en": "docs/decisions/proposed/architecture/2026-12-10-check-output-contract.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-10-check-output-contract.i18n.json"
