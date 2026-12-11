@@ -41,7 +41,11 @@
   - [statistics implementation](https://github.com/deepseek-ai/deepseek-harness/blob/5badb15009ae1756c3afe0ae0cef1faafc290ccc/packages/session/session-stats/src/projection.ts)
 - **facebook/rocksdb**. [RocksDB overview](https://github.com/facebook/rocksdb/wiki/RocksDB-Overview)
 - **FlorianBruniaux/ctxharness**. [CTX Harness configuration diagnosis](https://github.com/FlorianBruniaux/ctxharness)
-- **google-research/harness2**. [Experiment runner network boundary](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md#web-access)
+- **google-research/harness2**
+  - [Task orchestration and lesson feedback](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py#L523)
+  - [Candidate generation, probing, and composition](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/recursion.py#L354)
+  - [Reflection](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/selection.py#L402) · [Experience library](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/library.py#L58)
+  - [Experiment runner network boundary](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md#web-access)
 - **Inferensys/dr-mcp**. [dr-mcp](https://github.com/Inferensys/dr-mcp/blob/ed6e00d1f8d821e9ee5fa0d2bbb1f877b22f10ca/README.md)
 - **IvanLukianenko/WikiSkill**. [Plugin implementation](https://github.com/IvanLukianenko/WikiSkill)
 - **khendzel/skills-janitor**. [Skills Janitor](https://github.com/khendzel/skills-janitor/blob/4b42f391fd537b791d1c09c7825be0bc641fd41c/README.md)
