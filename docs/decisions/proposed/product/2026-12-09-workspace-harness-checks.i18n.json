@@ -6,27 +6,27 @@
       "en": "2a3155abe33abe5c246b2e641b401bcd855f811c4abe3cb1e6128ffea8988ee8"
     },
     "/decision-note-basic-workspace-harness-checks-and-rule-catalog/problem": {
-      "zh": "0786ba9a2ebd5acdd2016369d1126e5ec9a0cc12fb5a3ff278531fac71fab817",
+      "zh": "c816893c74a3bc52ba30e39caa4fa54c9d37f77c0a5cf988a8ae92e744cc7b6d",
       "en": "9889e0a09ab661eca1f719d9f71db6525d5ad58e3cfdcd15a2aa19ea5567c8ef"
     },
     "/decision-note-basic-workspace-harness-checks-and-rule-catalog/proposal": {
-      "zh": "c43a1b166c27090e2a0e8aa4f1eec4c7317d56dca7df03795059d96ae3404970",
-      "en": "6c926164ffc1b6c4aa8a98383f1bfb70a23a153e016463abd5118c9ea6a2ee44"
+      "zh": "60b5a8dfe52f809cd1f173d3c7d23238a08bd3d58c0cb17d61e3bb713bc906b3",
+      "en": "c49229193557daa723dc94045392281722cb091f47b345a7309c009d37159c65"
     },
     "/decision-note-basic-workspace-harness-checks-and-rule-catalog/proposal/initial-rule-catalog": {
-      "zh": "193ff38e3eb65c2880c0a61261e38234cdc747f71d530f83c3deb8978e80c11a",
+      "zh": "f44da0cf06b8823d5c41efafce2a1a110dae6964d7c44b7637a83915210d7267",
       "en": "b245a25c7a7e7c6f4855fa8d8b8c1cedb89cafeceabe6564237643ca9a52c067"
     },
     "/decision-note-basic-workspace-harness-checks-and-rule-catalog/proposal/first-implementation": {
-      "zh": "6b09a7dc5ce2f51750881ba24479e02c283b45af9c410b5550ec918e6d8a9ae6",
+      "zh": "7c056ab1710f12a8b9905bb368125f33bceb57a0cdb9c20c0419ddbc0c19fa32",
       "en": "e67aef1590c49bf2d86e0f44b9bf1937397931203b2a1a29234422a52ee5807c"
     },
     "/decision-note-basic-workspace-harness-checks-and-rule-catalog/alternatives-considered": {
-      "zh": "a4d1e6f44d4ccf61c672ad15a1a0346646cc133943211c8bffa42afab33e38b1",
-      "en": "362f097b80415a58f50116cc6901a1c792a16f87a73acdce76b461d45bc3975d"
+      "zh": "cd1f188a6384081d5a9576ffd002ddc0cc2f7e8d63b99ee88d79cc91c266431b",
+      "en": "74d4d40b240fe1cc97c64430232743d7dd4954467bcfdf59bdd1431a7edd176c"
     },
     "/decision-note-basic-workspace-harness-checks-and-rule-catalog/acceptance-criteria": {
-      "zh": "bb32f32482fdb63d859b043609e06e5dc80ea3ae04211cae225dc02572a286e6",
+      "zh": "0520c15eea23b8672a22601bf74cdb7ad95d96a6ef5a6753669a34b86ad5cb7b",
       "en": "8af0d7193596fcb26bc779b546183967cba9782d60fb7eedede8297f4bd1f480"
     }
   }

@@ -12,17 +12,17 @@ Wombat needs to turn workspace problems and task experience into changes that us
 
 Wombat uses TypeScript and Node.js for a local modular monolith with one Codex plugin and one CLI. Rules, state, and application orchestration communicate through typed in-process interfaces. The selected host runs model sessions. The CLI bounds the scope, duration, and output of host subprocesses. Keep workspace records and task artifacts local. The first release requires no daemon.
 
-By default, the user invokes Wombat through a plugin or Skill in their current host to improve the Harness that host uses in the current workspace. The workspace, working directory, and target host set the request scope. The user can choose evidence from the current task or selected historical sessions and decide whether to apply a change that meets the use case's acceptance requirements in the current workspace.
+By default, the user invokes Wombat through a plugin or Skill in their current host to improve the Harness that host uses in the current workspace. The workspace, working directory, and target host define the request scope. The user can select evidence from the current task or historical sessions, then decide whether to apply an accepted change to the current workspace.
 
 ### Shared boundaries
 
 1. **Create a candidate before evaluation.** A candidate describes a specific, reviewable workspace change. Use `changeId` and `revision` to identify its content. Check, the Proposer, or a user-supplied edit can produce a candidate. Evaluation, review, and application each reference that revision. Editing the candidate creates a new revision. Existing evidence stays with the original revision.
 2. **Match evidence to the claim.** Rules judge configuration and references. Host observations establish actual loading, triggering, or execution. To compare task behavior, use baseline and candidate deliverables under fixed conditions. Orchestration selects evidence for the claim and reports gaps.
-3. **Apply changes in a separate operation.** Candidate editing and task execution take place in controlled work environments. After the user confirms the specific revision, the shared write entry checks target and dependency versions, writes to the workspace, and returns an undo receipt. Lessons from reflection reference their source evidence. Check applicability when reusing them.
+3. **Apply changes in a separate operation.** Candidate editing and task execution run in isolated or controlled environments. After the user confirms the specific revision, the shared write entry checks target and dependency versions, writes to the workspace, and returns an undo receipt. Lessons extracted by reflection must reference their source evidence and check applicability before reuse.
 
 ### Two levels of improvement
 
-Draw on Harness² for within-task comparisons and lesson feedback across tasks. Wombat's execution Harness consists of the instructions, Skills, scripts, tools, and settings that tasks in the current project use. The Wombat Skill, TypeScript orchestration, and lesson records form the improvement Harness. They coordinate rule checks, candidate generation, trials, and review according to the user's goal. Check, Learn, and Improve can start independently. See the [references](../../REFERENCES.md) for the upstream method and implementation.
+Draw on Harness² for within-task comparisons and cross-task lesson feedback. The execution Harness consists of the instructions, Skills, scripts, tools, and settings that tasks in the current project actually use. The improvement Harness comprises the Wombat Skill, TypeScript orchestration, and lesson records, scheduling rule checks, candidate generation, trials, and review according to the user's goal. Check, Learn, and Improve can start independently. See the [references](../../REFERENCES.md) for the upstream method and implementation.
 
 Within a task, follow Propose–Probe–Compose. Compare a single existing candidate directly with the baseline. With multiple candidates, use trial results to select or combine changes. Verify a composition when it produces a different revision. Across tasks, retain applicability, reasons for acceptance or rejection, and evidence for later proposals and checks. Keep lesson references and acceptance conditions fixed during a comparison, then update lesson records after it completes.
 
@@ -50,7 +50,7 @@ The four Agent roles are responsibilities in the improvement flow. The same host
 
 ### Host capabilities and binding
 
-A plugin or Skill defaults to its current host as the target. A standalone CLI can take an explicit host or a project default. After resolving the target, select adapters for the capabilities the use case requires. Orchestration records the host, version, and working directory in the plan. Multi-host support lets each host use the same workspace improvement flow through its own adapters.
+A plugin or Skill defaults to its current host as the target. Standalone CLI calls can specify an explicit host or fall back to the project default. After resolving the target, orchestration selects adapters for the capabilities the use case requires and records the host, version, and working directory in the plan. Multi-host support lets each host connect to the same workspace improvement flow through its own adapters.
 
 | Integration capability | Boundary |
 |---|---|
@@ -80,7 +80,7 @@ The [detailed framework design](2026-12-11-harness-rsi-framework-design.en.md) d
 
 ## Alternatives considered
 
-Separate write flows can ship independently but give version conflicts, review, and undo multiple owners. The shared change path centralizes those constraints. Each use case keeps its own execution and acceptance state. A local modular monolith allows verification of all three use cases through one installed entry.
+Separate write flows could ship independently, but would split ownership of version conflicts, review, and undo. The shared change path centralizes those constraints while keeping each use case's execution and acceptance state separate. Retaining a local modular monolith lets all three use cases be verified through one installed entry.
 
 ## Acceptance criteria
 

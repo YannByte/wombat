@@ -6,23 +6,23 @@
       "en": "c2a50f22ec2c459b36192688dcc6ffc4271eb1e01e0b451db5fbcbcbd73098f8"
     },
     "/decision-note-harness-rule-catalog-domain-model-and-execution/problem": {
-      "zh": "e3994ef7f9a5e449984f43d2d6852c5f7fc4da4fd5174a5c3a5e05f47e83c099",
-      "en": "bc9a8f69f92399e01c4fa7b2bf1416ed44be11524d66575eee6658cbe997aff0"
+      "zh": "914b5cccb8bbfe926a706060d045099039bc774539ac78ddc2f079c60d2cf4cc",
+      "en": "c36c842af192787e68dd6196323e4db56fcbb2f70335ce26d9f7afadb1faab2d"
     },
     "/decision-note-harness-rule-catalog-domain-model-and-execution/proposal": {
-      "zh": "74caa7c808cab1f5964843c55931366c4bf2bab0acff9bbcd83bcb0220225990",
+      "zh": "7897111529d67cdab3b180f459e6e0138a29a5192ea63bae1306dc9cebfd1829",
       "en": "ca670d0b231cb64d45a8d74185375da50be9174cbea44ca2b56c384e432ffc07"
     },
     "/decision-note-harness-rule-catalog-domain-model-and-execution/proposal/execution-and-recheck": {
-      "zh": "fce77324a55b623f048c54217839f940dc565d2c9b7b1f93c4820929014b9b87",
+      "zh": "1a8da5273fea3a9f3c7ed3d93714d0f19d0d398c916f3c417a656a0796110b6a",
       "en": "033766a64edf56ff5feb3bc0961fabca0e56d7b14a480d27364b1b77e688b167"
     },
     "/decision-note-harness-rule-catalog-domain-model-and-execution/alternatives-considered": {
-      "zh": "85423586366bf46078863464f98274fed49b0787d34c2599dafb1ac42dfdb8c5",
-      "en": "7bcf67fcc17da7c31bb0e7877e3077400019ba29d54c789cdc13d117366d1c81"
+      "zh": "6f0be30baa00986cb5267a4df8305b04db58b0860300de4d2cf60cc297e66216",
+      "en": "33f5edf5fbfc7e13a8f5786245955c18cb0cb2fb10bb22afba80ffbbd49b0ddc"
     },
     "/decision-note-harness-rule-catalog-domain-model-and-execution/acceptance-criteria": {
-      "zh": "2f6be6b3b39234095cc2da6593b583d94ad943cf7587ff1721098fc322d3cbe2",
+      "zh": "6cb41ef21236ad97c4630049d88774744960ee231893b2423dde11b1e9646831",
       "en": "47bd1b802cd7d6618acf2ea58f3208b755b7544bf6c7cc6ff7b4946853a69dd5"
     }
   }

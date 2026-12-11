@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-Check formerly stopped traversal at 96 Markdown documents and cut off results at 180 findings. A Wombat repository check hit both limits. Its returned findings could not establish whether the remaining documents had been inspected. The CLI also has a hard 2 MiB JSON output limit. Even results that fit the transport can consume a large part of an agent's context. Scan completion, the amount shown on stdout, and access to the complete evidence need separate signals.
+Check previously stopped traversal at 96 Markdown documents and cut off results at 180 findings. A check of the Wombat repository hit both limits, leaving returned findings unable to show whether the remaining documents had been inspected. Meanwhile, the CLI enforces a hard 2 MiB JSON output limit, and even results within that transport limit can consume a large share of an agent's context. Scan completion, stdout display size, and access to full evidence therefore need separate signals.
 
 ## Proposal
 
@@ -26,9 +26,9 @@ The complete record, summary, evidence queries, and recheck share the check iden
 
 ## Alternatives considered
 
-- A single response with every finding is easy for downstream tools to consume. Results can grow past the transport limit or consume much of an agent's context.
-- Pagination caps each response. Finding a specific issue can require reading multiple pages in sequence. Queries by criteria or ID fit the agent's evidence gathering.
-- Raising the hard limit can accommodate larger responses, while the agent still has to process the full content. Returning only a report path reduces output, but an agent may have to read the full report to locate an issue.
+- Returning every finding in one response is easy for downstream tools to consume, but output grows with workspace size and can exceed transport limits or exhaust an agent's context.
+- Pagination caps each response, yet locating a specific issue may require reading multiple pages sequentially; querying saved records by criteria or ID fits how agents gather evidence.
+- Raising the hard limit accommodates larger responses while still forcing the agent to process all findings; returning only a report path shrinks stdout, but can force the agent to read the entire report to locate one issue.
 
 ## Acceptance criteria
 

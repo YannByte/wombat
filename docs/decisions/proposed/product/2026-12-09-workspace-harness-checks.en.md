@@ -10,7 +10,7 @@ The same workspace files can produce different results across hosts, versions, a
 
 ## Proposal
 
-Start with read-only checks that help users fix configuration problems with clear evidence. Check the current workspace for the selected Agent by default. The user can select multiple hosts. Checks make no model calls and execute no hooks or scripts declared by the workspace. Obtain effective host state only from supported read-only sources. When startup can trigger user hooks, leave the relevant state unverified. Scope checks to the Harness that affects the current workspace.
+Start with read-only checks that help users fix configuration issues backed by clear evidence. By default, checks target the current workspace for the selected Agent, and users can also specify multiple hosts. Checks make no model calls and execute no hooks or scripts declared by the workspace, obtaining effective host state only from supported read-only sources. When startup could trigger user hooks, leave the affected state unverified. Keep checks scoped to the Harness that affects the current workspace rather than reintroducing general diagnostics.
 
 The workspace Harness includes the files and settings that determine what an Agent can see and call, how it executes tasks, and how it verifies completion. Scope discovery to the workspace task and the host's actual references. Use user and organizational settings only as read-only evidence when they affect the current workspace. Use the Harness² component model and add workspace environment and acceptance checks.
 
@@ -49,7 +49,7 @@ On-demand checks can read a user-selected `evidenceFile` within the workspace. I
 
 ## Alternatives considered
 
-Per-file format checks can find parser errors. Instruction-to-package-script, hook-to-local-file, and task-to-permission checks also require cross-file references or host evidence. The catalog therefore supports single-file and cross-file checks and keeps results unconfirmed when evidence is missing.
+Per-file format checks can catch parser errors, but instruction-to-package-script, hook-to-local-file, and task-to-permission checks require cross-file references or host evidence. The catalog therefore supports both single-file and cross-file checks and leaves conclusions unconfirmed when evidence is missing.
 
 ## Acceptance criteria
 

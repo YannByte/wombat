@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-A check can require cross-file references, host versions, or session observations. If each rule discovers files, reads configuration, and starts the host, rules collect the same evidence repeatedly. Tests and rechecks can also use different conditions. [Basic workspace Harness checks](../product/2026-12-09-workspace-harness-checks.en.md) owns the initial checks. This proposal defines the domain objects and how they work together.
+A check often requires cross-file references, host versions, or session observations. If each rule discovers files, reads configuration, and starts the host on its own, rules collect the same evidence repeatedly, and tests and rechecks struggle to reproduce identical conditions. [Basic workspace Harness checks](../product/2026-12-09-workspace-harness-checks.en.md) owns the initial checks, while this proposal defines the supporting domain objects and execution model.
 
 ## Proposal
 
@@ -33,7 +33,7 @@ Following the harness-eval rule model, record effect, validation maturity, and e
 
 ## Alternatives considered
 
-A rule that reads files and calls the host can collect its own evidence. This repeats collection of shared facts and makes it harder to reproduce a result from the same evidence. Shared facts let tests supply fixture facts directly. Start with a built-in registry and a static diagnostic model based on ESLint rules and diagnostics. Use the Specification pattern for applicability. Diagnostics also carry evidence and an unconfirmed state. Evaluate rule scheduling and declarative configuration when real cases require them.
+A rule that reads files and calls the host can collect its own evidence, but repeats collection of shared facts and makes it harder to reproduce a verdict from the same evidence. Shared facts let tests supply fixture facts directly. Start with a built-in registry and a static diagnostic model inspired by ESLint rules and diagnostics, using the Specification pattern for applicability and adding provenance and an unconfirmed state to diagnostics. Evaluate rule scheduling and declarative configuration once real cases require them.
 
 ## Acceptance criteria
 

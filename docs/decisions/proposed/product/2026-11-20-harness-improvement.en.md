@@ -6,11 +6,11 @@ Status: proposed
 
 ## Problem
 
-Wombat can compare project instructions with Codex today. It still needs basic workspace checks for multiple Agents. Rule checks can identify broken references and unusable entry points directly. To determine whether a change improves task behavior, users need runs under matching conditions, actual deliverables, and regression evidence. Users need to review, apply, and undo changes and reuse verified lessons in later tasks.
+Wombat can already compare project instructions with Codex, but still lacks basic workspace checks across multiple Agents. Rule checks can identify broken references and unusable entry points directly, while determining whether a change improves task behavior requires matched trials, actual deliverables, and regression checks. Users need to review, apply, and undo changes and reuse verified lessons in later tasks.
 
 ## Proposal
 
-Wombat supports recursive self-improvement (RSI) of the current workspace Harness. Users can check configuration, turn task experience into Skills, or verify Harness changes in a controlled trial. Users can start each layer independently. The layers share relevant files, tasks, and verification evidence.
+Wombat enables recursive self-improvement (RSI) of the current workspace Harness. Users can enter configuration checks, Skill creation from task experience, or controlled trials independently, with all three layers sharing relevant files, tasks, and verification evidence.
 
 Remove standalone token and cost analysis, price updates, account allowance tracking, budget alerts, general history and work reports, project diagnosis, and local artifact cleanup. Use selected history excerpts and relevant configuration only as inputs to the improvement case. Keep usage and duration for the current trial. Keep installation, updates, startup troubleshooting, and structured interfaces for the improvement workflow.
 
@@ -107,7 +107,7 @@ Reflect on the base run, rejected candidates, and the composed version. Keep onl
 
 ## Alternatives considered
 
-Basic checks are inexpensive for issues with a deterministic rule. Task behavior still needs controlled comparison. Controlled trials add behavior and regression evidence. Use the original conditions that apply to each check. Porting the official benchmark runner would reuse the research flow and bring in benchmark data, runner permissions, and experiment directory conventions. Reuse the stage and evidence boundaries with the installed Codex execution capabilities so the product can control authorized materials, execution settings, and application scope.
+Basic checks are inexpensive for issues with a deterministic rule, while task behavior still requires controlled comparison for behavior and regression evidence; each verification mode keeps its applicable original conditions. Porting the official benchmark runner would reuse the research flow, but would also bring in benchmark data, runner permissions, and experiment directory conventions. Reusing the stage and evidence boundaries with the installed Codex execution capabilities lets the product control authorized materials, execution settings, and application scope.
 
 On delivery, this proposal supersedes the general product scope of [on-demand checks and one plugin](../../implemented/architecture/2026-10-31-on-demand-checks.en.md). Keep the decisions on evidence collected on request, authorized edits, and one plugin. General observation, cleanup, and usage reconciliation in the [optimization lifecycle proposal](2026-10-03-optimization-lifecycle.en.md) no longer define product acceptance. This proposal owns evidence of later Harness adoption and effects.
 

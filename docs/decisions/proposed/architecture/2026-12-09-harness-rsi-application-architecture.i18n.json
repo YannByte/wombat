@@ -6,35 +6,35 @@
       "en": "a8c41a6fbf7373c6ac7aa9afbad0d48756e32733e50ef676846c520befa26347"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/problem": {
-      "zh": "8963ae675c1721a4eb63bf927c39df79575c17e45e6044cb724c6271a12f0ac8",
+      "zh": "ee79ff146e43d9622ab9c6e111d402db322b936810af4d79e6a5b8200f5b6ef2",
       "en": "770728d50d190ed3824a6c98f7167505103a097b3b6a012a0271c25bb7fd0066"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal": {
-      "zh": "75f0952fe66c2e681113411bbfe73af967e6b60a4bea505db6363f54110a5dc5",
-      "en": "20ccb7bf8d6b1992d9ed15670231178ef3f12022f25aab55edec2704c528033d"
+      "zh": "1e24d4ec03781832d776ff0aca541a4298da0560ae27ca95f3a8aa281e668860",
+      "en": "13e069c61077a29119fd5bc0367a368542447943eced767cc6edc7d6d53c28e0"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/shared-boundaries": {
-      "zh": "e862e7143608e82afeda21cf87a2a80eb8c0dd299272be062e9aff7ec98f7565",
-      "en": "de8adf8aae2ab115eafc5bdc724ad567f42359e90f6a27655d3b328eb1e80bb4"
+      "zh": "c4e2a617652cd6d85d2a14a1d4a17dfaf1c19a52e09bb6d41c8b8409ca6098b2",
+      "en": "071c868917301c0f5268f2eeff33f50dc7d8b6f49ca68fea814ce9e8568c01fe"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/two-levels-of-improvement": {
-      "zh": "31c6be51b00859545dfbc8ae07831ba18df41f502a2358edc5137cb5fe724b71",
-      "en": "4593c3d0aadeabf78974602e8a20409f4740243b70bb9615663a20fa095b8a44"
+      "zh": "c245cf23fb861950cee2f744d12a9f3ddee41efb38ff836d0b0c1a3900192cb9",
+      "en": "1f34fe0ab2c89ce00efccc2d39cbb927a9ceebaf5c0f89be3af66e12ca71cd7f"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/module-boundaries": {
-      "zh": "97f64f56a539acfc793a97f33c31781717fb4fb421a2810dda5421fca1ebbcd6",
+      "zh": "6b30d26841fbe717f610f00f9db23fabd95231f06348889232865054defc1fcd",
       "en": "8931b7c8eca9acfc1340205f4206cb5443d86dda6a3507b6c787271241441bbc"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/agent-responsibilities-and-invocation": {
-      "zh": "dbe0fc3af5ed96f464ce1e19b9fb4d824fd23b40219b2def30d1cbdcced32eca",
+      "zh": "7ba45b375d25a06e88cf3d6c492f9fbebe7f20f284454f73ccdbfea5111e1a75",
       "en": "0355b04e7a99442705d13ad260e7b2e82f21e548a1263884ee51f1037ec5d25f"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/host-capabilities-and-binding": {
-      "zh": "0402834d15d181b0f15bdbe50ff0a593f81504d7ae5696c69493231bd30877c4",
-      "en": "69cbbe357168139650b1958bcd91d7cbc6e980939c476c1afa0c0877633f611b"
+      "zh": "74bbcfed72099b130fecbda48b136a037f4528901ba1ef534641870d5029a15f",
+      "en": "53084607de93898f2dbe2e2c62534686be03e319d5ae0c0458659862fca26f82"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/entry-points-and-domain-operations": {
-      "zh": "2ae6976b95552cc53132da724bdd82175092fc818ee7fb395845f97f2eb92924",
+      "zh": "933d08a03d169d7a2e67cdeecb57f7981b35b2bf9f9b968ffbed0ff8b3032491",
       "en": "ae60105310e5c58a9b907cd925c7df4b6031767438c6fbd1895e8cb1c73069fe"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/detailed-design": {
@@ -42,11 +42,11 @@
       "en": "d558be9fea6285d78133ef75c3713e0c7c4d9d5dde8090df3e9cf8951036955a"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/alternatives-considered": {
-      "zh": "3bfae9170ae8fe2a09068e4cb8d7b8663ec9a7dcf5a539cde9e1ba3702dfc793",
-      "en": "a0f2ebf2422a69d39417516a28739fa2700771212bc3d1624779b0d87fe75e38"
+      "zh": "28218192542a78ebeb966b6d2e45016a9bd4cc7e265292261a91f4e2395ba0a2",
+      "en": "9532c6509a6e03d081245fbff67d02ca49e252d2234fe525345300caf84d0190"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/acceptance-criteria": {
-      "zh": "c42a9129ed3c08a0d36ae44709d9ba035e93038a36f9d7504263a63bd317e64e",
+      "zh": "9007d94530cdc80fa34c8b1e5222edbc789301c3b3540e0f7531c8445e5d0ee8",
       "en": "2911320dde85395a8efb3f5a77c7d0a673e0539bcbd1f422d7cc9d766951a394"
     }
   }
