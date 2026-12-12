@@ -1,3 +1,4 @@
+import { workspacePackages } from './workspace-packages.ts';
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
@@ -15,7 +16,10 @@ export function buildContext(): string {
   return hash(JSON.stringify({ node: process.version, platform: process.platform, arch: process.arch }));
 }
 export function moduleOutputs(directory:string):unknown {
-  return ['client/dist','cli/dist'].map(p=>({path:p,files:inventory(path.join(directory,p))}));
+  return workspacePackages.map(name => {
+    const output = name + '/dist';
+    return { path: output, files: inventory(path.join(directory, output)) };
+  });
 }
 export function reusableBuild(directory:string,context=buildContext()):boolean {
   try {
@@ -27,8 +31,7 @@ export function reusableBuild(directory:string,context=buildContext()):boolean {
 export function build(directory=root):void {
   if(reusableBuild(directory)){console.log('Build unchanged; verified bundled and module outputs reused.');return;}
   const stages:[string,string[]][]=[
-    ['corepack',['pnpm','--filter','@wombat/client','build']],
-    ['corepack',['pnpm','--filter','@wombat/cli','build']],
+    ['corepack',['pnpm','-r','build']],
     [process.execPath,['scripts/build-cli.mjs']],
     [process.execPath,['scripts/build-skill.ts']],
     [process.execPath,['scripts/record-build.ts']],

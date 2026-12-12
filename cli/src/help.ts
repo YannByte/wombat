@@ -1,5 +1,5 @@
-import type { CliHelp } from '@wombat/client';
-import { t } from '@wombat/client/locale';
+import type { CliHelp } from '@wombat/protocol';
+import { t } from '@wombat/protocol/locale';
 
 export function writeHelp(topic: 'root' | 'system', argv: readonly string[]): void {
   const command = topic === 'root' ? 'wombat' : 'wombat system';

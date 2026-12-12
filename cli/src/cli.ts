@@ -1,5 +1,5 @@
-import { CoreError } from '@wombat/client';
-import { t } from '@wombat/client/locale';
+import { CoreError } from '@wombat/protocol';
+import { t } from '@wombat/protocol/locale';
 import metadata from '../package.json' with { type: 'json' };
 import { configureLanguage } from './locale.js';
 import { parseOptions } from './human-input.js';

@@ -181,10 +181,10 @@ export function translationKeyErrors(program: ts.Program, dictionary: Record<str
     const ownedCall = (call: ts.CallExpression) => {
       let root: ts.Expression = call.expression;
       while (ts.isPropertyAccessExpression(root)) root = root.expression;
-      return ts.isIdentifier(root) && importedFrom(checker.getSymbolAtLocation(root), '@wombat/client/locale');
+      return ts.isIdentifier(root) && importedFrom(checker.getSymbolAtLocation(root), '@wombat/protocol/locale');
     };
     for (const statement of source.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== '@wombat/client/locale') continue;
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== '@wombat/protocol/locale') continue;
       const module = checker.getSymbolAtLocation(statement.moduleSpecifier);
       if (!module) { errors.push(`${location(source, statement)}: locale module could not be resolved`); continue; }
       const exports = new Set(checker.getExportsOfModule(module).map(symbol => symbol.name));
@@ -226,7 +226,7 @@ export function translationKeyErrors(program: ts.Program, dictionary: Record<str
   return errors;
 }
 export function checkProject(root: string): string[] {
-  const localeFile = path.join(root, 'client/src/locale/index.ts');
+  const localeFile = path.join(root, 'protocol/src/locale/index.ts');
   const localeDir = path.dirname(localeFile);
   const zhFile = path.join(localeDir, 'zh.ts'), enFile = path.join(localeDir, 'en.ts');
   const zh = readDictionary(zhFile, readFileSync(zhFile, 'utf8')), en = readDictionary(enFile, readFileSync(enFile, 'utf8'));
@@ -235,9 +235,10 @@ export function checkProject(root: string): string[] {
     target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
     strict: true, skipLibCheck: true, noEmit: true,
     paths: {
-      '@wombat/client': [path.join(root, 'client/src/index.ts')],
-      '@wombat/client/locale': [localeFile],
-      '@wombat/client/node': [path.join(root, 'client/src/node/index.ts')],
+      '@wombat/protocol': [path.join(root, 'protocol/src/index.ts')],
+      '@wombat/protocol/locale': [localeFile],
+      '@wombat/engine': [path.join(root, 'engine/src/index.ts')],
+      '@wombat/engine/runtime': [path.join(root, 'engine/src/infra/runtime.ts')],
     },
   });
   const syntaxErrors = program.getSyntacticDiagnostics().map(diagnostic => {

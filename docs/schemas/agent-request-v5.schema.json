@@ -353,6 +353,97 @@
               "type": "string"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "changeId",
+            "revision",
+            "host"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "skill_evaluate"
+            },
+            "changeId": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "host": {
+              "type": "string",
+              "enum": [
+                "codex",
+                "claude-code",
+                "dsh"
+              ]
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 32
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "cases": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "prompt",
+                  "kind"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "positive",
+                      "negative",
+                      "explicit"
+                    ]
+                  },
+                  "split": {
+                    "type": "string",
+                    "enum": [
+                      "development",
+                      "holdout"
+                    ]
+                  }
+                }
+              },
+              "maxItems": 8
+            },
+            "descriptionOnly": {
+              "type": "boolean"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 240000
+            }
+          }
         }
       ]
     }

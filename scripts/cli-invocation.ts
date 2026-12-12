@@ -1,6 +1,6 @@
 /** Verification transport: human arguments or a generated request, never legacy command aliases. */
 import { spawnSync, type SpawnSyncOptionsWithStringEncoding, type SpawnSyncReturns } from 'node:child_process';
-import type { AgentRequest } from '@wombat/client';
+import type { AgentRequest } from '@wombat/protocol';
 
 export type CliInput = string[] | AgentRequest;
 export function cliInvocation(input: CliInput): { args: string[]; input?: string } {

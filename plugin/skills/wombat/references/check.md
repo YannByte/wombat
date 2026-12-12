@@ -10,3 +10,10 @@
 Use `propose` for a user-selected workspace `SKILL.md` with the project path, relative target, original SHA-256 or null for an absent file, full proposed content, and the goal. To revise a saved candidate, send its `changeId`, the active `activationVersion`, and the revised content to `propose`. Use `change_review` to show the new diff.
 
 When the user confirms a return to an earlier revision supported by Check evidence, send `change_reselect` with the candidate's `changeId`, target `revision`, current `activationVersion`, reason, and a request ID. Review and confirm application for the current activation. Keep the returned receipt for any authorized undo.
+
+
+## Verify discovery and activation
+
+Use `skill_evaluate` for a reviewed workspace Skill candidate. Supply its `changeId`, exact `revision`, and `host`. Use `files` for the task's relevant workspace instructions, competing Skills, and resources in native locations. Omit `cases` for discovery alone.
+
+Before starting model sessions, agree on the prompts, expected activation, selected files, and fixed model. Use natural `positive` and `negative` cases and a separate `explicit` case. For description tuning, keep `descriptionOnly` enabled, start with `development` cases, and reserve independent `holdout` cases for the selected revision. Compare the baseline and candidate outcomes by case. Report missing native evidence as unconfirmed and review task outputs separately.

@@ -1,3 +1,4 @@
+import { workspacePackages } from './workspace-packages.ts';
 import { spawnSync, type ChildProcess } from 'node:child_process';
 import spawn from 'cross-spawn';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
@@ -179,7 +180,7 @@ export async function runBoundedCommand(options: {
 
 export function workspaceArtifactFiles(root: string): PayloadFile[] {
   const rootFiles = builtFiles(root).map(file => ({ ...file, path: `dist/${file.path}` }));
-  const packageFiles = (['client', 'cli'] as const).flatMap(directory =>
+  const packageFiles = workspacePackages.flatMap(directory =>
     inventory(path.join(root, directory, 'dist')).map(file => ({ ...file, path: `${directory}/dist/${file.path}` })));
   return [...rootFiles, ...packageFiles];
 }

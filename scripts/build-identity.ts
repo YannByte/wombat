@@ -1,9 +1,10 @@
+import { workspacePackages } from './workspace-packages.ts';
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {hash, hashFile, inventory, type PayloadFile} from './artifact-files.ts';
 export function sourceIdentity(root: string): string {
-  const paths = ['plugin', 'client', 'cli', 'scripts', 'licenses', 'LICENSE', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json'];
+  const paths = ['plugin', ...workspacePackages, 'scripts', 'licenses', 'LICENSE', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json'];
   const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...paths], {cwd: root, encoding: 'utf8'}).split('\0').filter(f => f && existsSync(path.join(root, f)));
   return hash([...new Set(files)].sort().map(f => f+'\0'+hashFile(path.join(root, f))).join('\n'));
 }

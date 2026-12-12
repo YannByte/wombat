@@ -24,8 +24,3 @@ __pycache__/
 /docs/benchmarks/*real-smoke-*.json
 /docs/benchmarks/machine-install-selftest-*.json
 /docs/benchmarks/rust-kernel-2026-09-28.json
-
-# Workspace module build output
-client/dist/
-tui/dist/
-cli/dist/

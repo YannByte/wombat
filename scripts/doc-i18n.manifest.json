@@ -66,9 +66,14 @@
       "record": "cli/README.i18n.json"
     },
     {
-      "zh": "client/README.zh-CN.md",
-      "en": "client/README.md",
-      "record": "client/README.i18n.json"
+      "zh": "protocol/README.zh-CN.md",
+      "en": "protocol/README.md",
+      "record": "protocol/README.i18n.json"
+    },
+    {
+      "zh": "engine/README.zh-CN.md",
+      "en": "engine/README.md",
+      "record": "engine/README.i18n.json"
     },
     {
       "zh": "docs/README.zh-CN.md",
@@ -306,9 +311,9 @@
       "record": "docs/reference/core.i18n.json"
     },
     {
-      "zh": "docs/reference/client.md",
-      "en": "docs/reference/client.en.md",
-      "record": "docs/reference/client.i18n.json"
+      "zh": "docs/reference/engine.md",
+      "en": "docs/reference/engine.en.md",
+      "record": "docs/reference/engine.i18n.json"
     },
     {
       "zh": "docs/reference/cli.md",
@@ -384,7 +389,8 @@
     "scripts/AGENTS.md",
     "licenses/THIRD_PARTY_NOTICES.md",
     "cli/AGENTS.md",
-    "client/AGENTS.md",
+    "engine/AGENTS.md",
+    "protocol/AGENTS.md",
     "docs/AGENTS.md",
     "docs/i18n/terminology.md",
     ".github/pull_request_template.md"

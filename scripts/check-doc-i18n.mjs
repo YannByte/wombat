@@ -1,3 +1,4 @@
+import { workspacePackages } from './workspace-packages.ts';
 import { inspectPair, recordDifferences } from './doc-pairing.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -49,7 +50,7 @@ function walk(directory) {
   return found;
 }
 
-for (const directory of ['docs', 'client', 'cli']) {
+for (const directory of ['docs', ...workspacePackages]) {
   for (const file of walk(directory)) {
     if (!known.has(file)) errors.push(`${file}: add a complete bilingual pair to the manifest or justify an exclusion`);
   }

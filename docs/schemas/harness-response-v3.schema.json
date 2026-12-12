@@ -7,6 +7,9 @@
     },
     {
       "$ref": "#/definitions/ChangeResult"
+    },
+    {
+      "$ref": "#/definitions/SkillEvaluation"
     }
   ],
   "definitions": {
@@ -505,6 +508,229 @@
               }
             }
           }
+        }
+      }
+    },
+    "SkillEvaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "evaluationId",
+        "changeId",
+        "revision",
+        "host",
+        "reportPath",
+        "target",
+        "staticOnly",
+        "descriptionOnly",
+        "inputs",
+        "baseline",
+        "candidate",
+        "cases"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "skill_evaluation"
+        },
+        "evaluationId": {
+          "type": "string"
+        },
+        "changeId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "host": {
+          "type": "string",
+          "enum": [
+            "codex",
+            "claude-code",
+            "dsh"
+          ]
+        },
+        "hostVersion": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "reportPath": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "staticOnly": {
+          "type": "boolean"
+        },
+        "descriptionOnly": {
+          "type": "boolean"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "maxItems": 32
+        },
+        "baseline": {
+          "$ref": "#/definitions/SkillDiscoveryResult"
+        },
+        "candidate": {
+          "$ref": "#/definitions/SkillDiscoveryResult"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "promptSha256",
+              "kind",
+              "baseline",
+              "candidate"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "promptSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "explicit"
+                ]
+              },
+              "split": {
+                "type": "string",
+                "enum": [
+                  "development",
+                  "holdout"
+                ]
+              },
+              "baseline": {
+                "$ref": "#/definitions/SkillCaseResult"
+              },
+              "candidate": {
+                "$ref": "#/definitions/SkillCaseResult"
+              }
+            }
+          },
+          "maxItems": 8
+        }
+      }
+    },
+    "SkillDiscoveryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "static",
+        "native",
+        "sha256",
+        "relatedPaths"
+      ],
+      "properties": {
+        "static": {
+          "type": "string",
+          "enum": [
+            "present",
+            "absent",
+            "unconfirmed"
+          ]
+        },
+        "native": {
+          "type": "string",
+          "enum": [
+            "present",
+            "absent",
+            "unconfirmed"
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relatedPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "SkillCaseResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "evidence"
+      ],
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "correct_trigger",
+            "correct_non_trigger",
+            "missed_trigger",
+            "false_trigger",
+            "explicit_load",
+            "unconfirmed"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "enum": [
+            "native_read",
+            "complete_observation",
+            "unavailable"
+          ]
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
         }
       }
     },

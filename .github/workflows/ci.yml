@@ -142,7 +142,7 @@ jobs:
           compression-level: 1
       - name: Retain the tested Linux build for archive assembly
         if: matrix.target == 'linux-x64'
-        run: tar -czf tested-build.tar.gz dist/build.json dist/modules-build.json dist/wombat* dist/skill client/dist cli/dist licenses docs/dependency-licenses.json
+        run: tar -czf tested-build.tar.gz dist/build.json dist/modules-build.json dist/wombat* dist/skill protocol/dist engine/dist cli/dist licenses docs/dependency-licenses.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: matrix.target == 'linux-x64'
         with:

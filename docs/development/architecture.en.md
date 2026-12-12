@@ -2,14 +2,15 @@
 
 [中文](architecture.md) | English
 
-Wombat serves one workspace Harness improvement workflow through a CLI and one Codex Skill.
+Wombat improves the current workspace Harness through a modular TypeScript application with one CLI and one Codex Skill.
 
 | Module | Responsibility |
 |---|---|
-| `client/` | Rule evaluation, candidate revisions, application and undo, public contracts, and host discovery |
-| `cli/` | Help, input limits, JSON, exit status, and installation operations |
-| `plugin/` | Guide checks and candidate review, and initiate authorized actions |
+| `protocol/` | Owns public request and response contracts, generated types, schemas and validators, errors and shared display messages. Its runtime code has no package or Node dependencies. |
+| `engine/` | Coordinates checks, candidate revisions, writes and Skill evaluations. Hosts and infrastructure provide native observations, local storage, workspace locking and subprocess handling. |
+| `cli/` | Owns help, input limits, JSON, exit status and installation commands. It uses public engine and protocol entries. |
+| `plugin/` | Ships one main Skill that guides checks, evaluation and review, then initiates authorized operations. |
 
-TypeScript stores Check evidence, candidate revisions, and application receipts. Application checks the active revision and file preconditions. Undo checks the content written by the application receipt.
+The application layer exchanges public commands and stable references with Check, Change and Evaluation. It provides Check with a candidate creation callback, provides Change with a Check evidence lookup, and supplies Evaluation with the exact candidate revision and host capabilities. The domains use host ports and shared infrastructure. Codex native observations and the static layouts for Codex, Claude Code and DSH live under the host adapters.
 
-See the [delivery workflow](workflow.en.md) for engineering checks and the [proposal](../decisions/proposed/product/2026-11-20-harness-improvement.en.md) for remaining acceptance.
+Check evidence, revisions, evaluation reports and receipts remain in local Wombat storage. Application checks the active revision and file preconditions. Undo checks the content written by the receipt. See the [delivery workflow](workflow.en.md) for source and delivery checks and the [RSI framework design](../decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.en.md) for pending evaluation and lesson flows.

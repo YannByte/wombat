@@ -19,8 +19,8 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CoreError } from '@wombat/client';
-import { t } from '@wombat/client/locale';
+import { CoreError } from '@wombat/protocol';
+import { t } from '@wombat/protocol/locale';
 
 const repository = 'YannByte/wombat';
 const maximumArchiveBytes = 400 * 1024 * 1024;

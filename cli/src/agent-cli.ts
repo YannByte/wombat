@@ -4,9 +4,9 @@ import {
   validateAgentRequest,
   requestValidationError,
   type AgentErrorOutput,
-} from "@wombat/client";
-import { requestHarness } from "@wombat/client/node";
-import { t } from "@wombat/client/locale";
+} from "@wombat/protocol";
+import { requestHarness } from "@wombat/engine";
+import { t } from "@wombat/protocol/locale";
 import { OUTPUT_BYTES } from "./agent-limits.js";
 import { readJsonInput } from "./json-input.js";
 const invalid = () =>

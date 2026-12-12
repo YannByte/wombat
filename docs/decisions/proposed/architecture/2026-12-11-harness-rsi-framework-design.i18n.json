@@ -18,8 +18,8 @@
       "en": "3ce52b9460564895edfe3f4210c2f583123db7e26754f02cb1925c5135cbba8d"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/subdomains-and-bounded-contexts": {
-      "zh": "32e998e044e440281e478f36344a32f395da8733b1b6ae24438d5cc62fa10837",
-      "en": "5624a2cf558bf5cf1371596d4798f05c6e68a390a530b2c96137c31ddc67a14b"
+      "zh": "0998c07319d450d1f86a28a637e52108078921db7102bd735e0003084a2f5bf9",
+      "en": "f847a689f5d5f2fe92faf5bd2caa70c7e418a08bd7a50b76e41f171aa6d801b3"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/aggregates-and-consistency-boundaries": {
       "zh": "e4400b94a9816fe478a54d5571718fb790a02a20910f618c53bd4b0726d89242",
@@ -30,8 +30,8 @@
       "en": "b401d034645e4ac145590e9869703b8a3022918471d12d7b5de9d4be9d5f331e"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/execution-records-evidence-and-aggregate-handoffs": {
-      "zh": "1d1f807a69ec217c5e6d3f7ab87badae383f474e5a36305224268d63a57e7822",
-      "en": "137104a48d5e8bb09e56a558bb52ab1640e9d0cf6c4b263a2f8c4e3e295ec202"
+      "zh": "b331a1f842c904016f46d65aae84131cfb20bcca3ac7c7d6a5a414e2bf83077c",
+      "en": "b42199841cd8fcba211eb68f90b9a4bb1f8d1096f41e935d8d9db55f143f37d2"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/candidate-lifecycle-and-application": {
       "zh": "c18f521c2292cd92bd245b2c5e74dd9d8273c19a8441d4aec9786d575102efd1",
@@ -58,8 +58,8 @@
       "en": "e35404d0d2e11640c4452a3a19d4b84d9586aa337007b8929a96e6784a4a39c0"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/delivery-order-and-companion-designs": {
-      "zh": "a332206f869b6741b8ae87593a88dc44e21898ed936c36ace3e13772005d6ae0",
-      "en": "1e27ee2c608f4ab6d165fda2fa21deb4ea5fd42eefa53535c556417c2cf27885"
+      "zh": "e70ed47868cde4f05b936abbc7729177df0d974a115653509e3bb4db719fbc45",
+      "en": "4d632c57a9fb358af91584bb54e9c791097a14fb81abf141b41010898ee3f5f2"
     },
     "/decision-note-detailed-harness-rsi-framework-design/alternatives-considered": {
       "zh": "7853a4660c9e24e396ac336551dfaaae158f9f4a64c6c4d36b5b8ca6c76ce683",

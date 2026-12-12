@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const scopes = {
   repository: ['repo:check'],
-  client: ['build', 'typecheck'],
+  packages: ['build', 'typecheck'],
   full: ['build', 'typecheck', 'test', 'repo:check'],
 };
 type Scope = keyof typeof scopes;
@@ -15,7 +15,7 @@ type Stage = { program: string; args: string[] };
 
 /** Expand prerequisites before running; invalid scope never executes a stage. */
 export function verificationPlan(scope: string): Stage[] {
-  if (!Object.hasOwn(scopes, scope)) throw new Error('Expected --scope repository, client, or full');
+  if (!Object.hasOwn(scopes, scope)) throw new Error('Expected --scope repository, packages, or full');
   return [...scopes[scope as Scope].map(script => ({ program: 'corepack', args: ['pnpm', 'run', script] })),
     { program: 'git', args: ['diff', '--check'] }];
 }

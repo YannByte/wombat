@@ -5,7 +5,7 @@ import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
-import {checkInstallation} from '@wombat/client/node';
+import {checkInstallation} from '@wombat/engine';
 import {checkBuild,sourceIdentity} from './build-identity.ts';
 import {assertExternalOutputDir,runBoundedCommand} from './verify-e2e-helpers.ts';
 import {stdoutFromLog} from './verify-e2e-helpers.ts';

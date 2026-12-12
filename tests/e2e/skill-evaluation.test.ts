@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test, { type TestContext } from 'node:test';
+import type { AgentRequest as Request } from '@wombat/protocol';
+import type { ChangeResult, SkillEvaluation } from '@wombat/protocol';
+import { validateHarnessResult as validate } from '@wombat/protocol';
+
+const target = '.agents/skills/monthly-report/SKILL.md';
+const original = '---\nname: monthly-report\ndescription: Summarize last month.\n---\n\nUse [sources](references/source.md).\n';
+const improved = original.replace('Summarize last month.', 'Prepare a monthly report with a source appendix.');
+
+function fixture(t: TestContext) {
+  const directory = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-skill-eval-test-')));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const project = path.join(directory, 'workspace');
+  const host = path.join(directory, 'host.cjs');
+  mkdirSync(project);
+  const write = (name: string, contents: string) => {
+    const file = path.join(project, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, contents);
+  };
+  writeFileSync(host, [
+    'const fs = require("node:fs");',
+    'const path = require("node:path");',
+    'const readline = require("node:readline");',
+    'if (process.argv[2] === "--version") { console.log("codex-cli 0.177.0"); process.exit(0); }',
+    'const cwd = process.cwd();',
+    'const target = path.join(cwd, ".agents/skills/monthly-report/SKILL.md");',
+    'const instructions = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : null;',
+    'const config = fs.readFileSync(path.join(process.env.CODEX_HOME, "config.toml"), "utf8");',
+    'if (!config.includes("enabled = false") || !config.includes("wombat_skill_read") || process.env.HOME !== process.env.CODEX_HOME) process.exit(1);',
+    'if (!config.includes("shell_environment_policy.inherit = " + JSON.stringify("none")) || !config.includes("set = { PATH = ")) process.exit(1);',
+    'const emit = (message) => process.stdout.write(JSON.stringify(message) + "\\n");',
+    'const events = (method, params) => emit({ jsonrpc: "2.0", method, params });',
+    'const input = readline.createInterface({ input: process.stdin });',
+    'input.on("line", line => {',
+    '  const { id, method, params } = JSON.parse(line);',
+    '  const reply = (result) => emit({ jsonrpc: "2.0", id, result });',
+    '  if (method === "initialize") reply({});',
+    '  else if (method === "skills/list") {',
+    '    reply({ data: [{ cwd, errors: [], skills: instructions ? [{ name: "monthly-report", path: target, enabled: true }] : [] }] });',
+    '  } else if (method === "thread/start") {',
+    '    reply({ thread: { id: "thread", ephemeral: true }, cwd, model: params.model, instructionSources: [],',
+    '      approvalPolicy: "never", sandbox: { type: "readOnly", networkAccess: false }, activePermissionProfile: { id: "wombat_skill_read" } });',
+    '  } else if (method === "turn/start") {',
+    '    const hasSource = fs.existsSync(path.join(path.dirname(target), "references", "source.md"));',
+    '    if (!hasSource) process.exit(1);',
+    '    const text = params.input[0].text;',
+    '    const improved = instructions?.includes("source appendix");',
+    '    const explicit = params.input[1]?.type === "skill" && params.input[1].path === target;',
+    '    const shouldRead = instructions && (explicit || (text.includes("Monthly task") && improved) || text.includes("Near miss with false trigger"));',
+    '    reply({ turn: { id: "turn" } });',
+    '    const scoped = { threadId: "thread", turnId: "turn" };',
+    '    if (shouldRead) {',
+    '      const item = { id: "read", type: "commandExecution", status: "completed", exitCode: 0, aggregatedOutput: instructions, commandActions: [{ type: "read", path: target }] };',
+    '      events("item/started", { ...scoped, item }); events("item/completed", { ...scoped, item });',
+    '    }',
+    '    if (text.includes("Unobservable")) events("item/completed", { ...scoped, item: { id: "opaque", type: "commandExecution" } });',
+    '    events("item/completed", { ...scoped, item: { id: "answer", type: "agentMessage", text: "The Skill was used." } });',
+    '    events("turn/completed", { threadId: "thread", turn: { id: "turn", status: "completed" } });',
+    '  }',
+    '});',
+  ].join('\n'));
+  const call = (params: Request['params'], status = 0): unknown => {
+    const child = spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
+      cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: path.join(directory, 'data'), WOMBAT_CODEX_BIN: host },
+      input: JSON.stringify({ method: 'harness', params }), timeout: 35000, encoding: 'utf8',
+    });
+    assert.ifError(child.error);
+    assert.equal(child.status, status, child.stderr + child.stdout);
+    const result: unknown = JSON.parse(child.stdout);
+    if (status === 0) assert.ok(validate(result), JSON.stringify(validate.errors));
+    return result;
+  };
+  return { project, write, call };
+}
+
+test('new Skill uses its native layout and tests natural hits, false triggers, and explicit loading separately', t => {
+  const { project, write, call } = fixture(t);
+  const source = '.agents/skills/monthly-report/references/source.md';
+  write(source, 'Synthetic source only.');
+  const change = call({ action: 'propose', project, path: target, expectedSha256: null,
+    content: improved, goal: 'Evaluate the monthly report Skill.' }) as ChangeResult;
+  const report = call({ action: 'skill_evaluate', changeId: change.changeId, revision: change.revision,
+    host: 'codex', model: 'test-model', files: [source], cases: [
+      { id: 'hit', kind: 'positive', prompt: 'Monthly task with a source appendix.' },
+      { id: 'safe', kind: 'negative', prompt: 'Edit just this paragraph.' },
+      { id: 'wrong', kind: 'negative', prompt: 'Near miss with false trigger.' },
+      { id: 'unknown', kind: 'negative', prompt: 'Unobservable command.' },
+      { id: 'force', kind: 'explicit', prompt: 'Apply the selected Skill.' },
+    ] }) as SkillEvaluation;
+  assert.equal(report.hostVersion, '0.177.0');
+  assert.equal(report.baseline.static, 'absent');
+  assert.equal(report.baseline.native, 'absent');
+  assert.equal(report.candidate.static, 'present');
+  assert.equal(report.candidate.native, 'present');
+  assert.deepEqual(report.cases.map(item => [item.baseline.outcome, item.candidate.outcome]), [
+    ['missed_trigger', 'correct_trigger'], ['correct_non_trigger', 'correct_non_trigger'],
+    ['correct_non_trigger', 'false_trigger'], ['unconfirmed', 'unconfirmed'], ['unconfirmed', 'explicit_load'],
+  ]);
+  assert.equal(report.cases[0].candidate.itemId, 'read');
+  assert.equal(report.cases[1].candidate.evidence, 'complete_observation');
+  assert.ok(!existsSync(path.join(project, target)));
+  const reportText = readFileSync(report.reportPath, 'utf8');
+  assert.ok(!reportText.includes('Monthly task with a source appendix.'));
+});
+
+test('description evaluation uses the existing Skill baseline and rejects other edits', t => {
+  const { project, write, call } = fixture(t);
+  const file = '.agents/skills/monthly-report/references/source.md';
+  write(file, 'A synthetic source.');
+  write(target, original);
+  const expectedSha256 = createHash('sha256').update(original).digest('hex');
+  const change = call({ action: 'propose', project, path: target, expectedSha256, content: improved, goal: 'Refine Skill routing.' }) as ChangeResult;
+  const run = { action: 'skill_evaluate' as const, changeId: change.changeId, revision: change.revision,
+    host: 'codex' as const, descriptionOnly: true, files: [file], model: 'test-model',
+    cases: [{ id: 'held-out', kind: 'positive' as const, split: 'holdout' as const, prompt: 'Monthly task for June.' }] };
+  const report = call(run) as SkillEvaluation;
+  assert.equal(report.baseline.native, 'present');
+  assert.equal(report.candidate.native, 'present');
+  assert.equal(report.cases[0].split, 'holdout');
+  assert.equal(report.cases[0].baseline.outcome, 'missed_trigger');
+  assert.equal(report.cases[0].candidate.outcome, 'correct_trigger');
+  assert.equal(readFileSync(path.join(project, target), 'utf8'), original);
+  const bodyEdit = call({ action: 'propose', changeId: change.changeId, activationVersion: change.activationVersion,
+    content: improved + '\nAn extra behavior change.\n' }) as ChangeResult;
+  assert.equal((call({ ...run, revision: bodyEdit.revision }, 1) as { error: { code: string } }).error.code, 'INVALID_ARGUMENT');
+});
+
+test('Claude Code and DSH report native-layout static findings without claiming runtime evidence', t => {
+  const { project, call } = fixture(t);
+  const contents = improved.replace('Use [sources](references/source.md).', 'Include a source appendix.');
+  for (const [host, root] of [['claude-code', '.claude/skills'], ['dsh', '.dsh/skills']] as const) {
+    const file = root + '/monthly-report/SKILL.md';
+    const change = call({ action: 'propose', project, path: file, expectedSha256: null, content: contents,
+      goal: 'Verify static host discovery.' }) as ChangeResult;
+    const report = call({ action: 'skill_evaluate', changeId: change.changeId, revision: change.revision, host }) as SkillEvaluation;
+    assert.equal(report.baseline.static, 'absent');
+    assert.equal(report.candidate.static, 'present');
+    assert.equal(report.candidate.native, 'unconfirmed');
+    assert.equal(report.staticOnly, true);
+    assert.ok(!existsSync(path.join(project, file)));
+  }
+});

@@ -99,14 +99,14 @@ test('workspace package build outputs participate in the artifact resume identit
   const temp = mkdtempSync(path.join(os.tmpdir(), 'wombat-e2e-artifacts-'));
   try {
     mkdirSync(path.join(temp, 'dist'), { recursive: true }); writeFileSync(path.join(temp, 'dist/wombat.js'), 'root-cli');
-    for (const packageName of ['client', 'cli']) {
+    for (const packageName of ['protocol', 'engine', 'cli']) {
       mkdirSync(path.join(temp, packageName, 'dist'), { recursive: true });
       writeFileSync(path.join(temp, packageName, 'dist/index.js'), `${packageName}-v1`);
     }
     const first = currentArtifactIdentity(temp);
     const priorKey = runFingerprint({ sourceSha256: 'source', artifactSha256: first, acceptanceInputsSha256: 'tests', scope: 'e2e' });
     const prior = { runKey: priorKey, stages: [{ name: 'integration', status: 'passed' }] };
-    writeFileSync(path.join(temp, 'client/dist/index.js'), 'client-v2');
+    writeFileSync(path.join(temp, 'engine/dist/index.js'), 'engine-v2');
     const changed = currentArtifactIdentity(temp);
     assert.notEqual(changed, first);
     assert.equal(reusableStage(prior, 'integration', runFingerprint({ sourceSha256: 'source', artifactSha256: changed, acceptanceInputsSha256: 'tests', scope: 'e2e' })), false);

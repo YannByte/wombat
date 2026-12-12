@@ -6,9 +6,9 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import type { CheckResult, ChangeResult } from '../../client/src/generated/harness-response.js';
-import type { Request } from '../../client/src/generated/agent-request.js';
-import { validate } from '../../client/src/generated/validate-harness-response.js';
+import type { CheckResult, ChangeResult } from '@wombat/protocol';
+import type { AgentRequest as Request } from '@wombat/protocol';
+import { validateHarnessResult as validate } from '@wombat/protocol';
 
 function setup(t: TestContext) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-checks-')));

@@ -28,6 +28,14 @@ Use `propose` for a single workspace `SKILL.md`. Supply the absolute `project`, 
 
 After confirmation, use `change_reselect` to select an earlier revision within the same change that has Check evidence. Supply `changeId`, the target `revision`, current `activationVersion`, `reason`, and `requestId`. Confirm application again and use the new activation version. Resending the same reselection request returns its switch result.
 
+## Verify Skill candidate discovery and activation
+
+Use `skill_evaluate` with the candidate's `changeId`, `revision`, and target `host`. Place the candidate in the host's native layout, such as `.agents/skills/<name>/SKILL.md` for Codex. Use project-relative `files` to include relevant instructions, competing Skills, and resources from the selected task. Both copies use the same selected snapshot. The baseline omits a new Skill or uses the original content of an existing Skill.
+
+Omit `cases` to verify discovery alone. To run isolated Codex sessions, supply a fixed `model` and task cases. Use `positive` for expected matches, `negative` for similar requests outside the Skill's scope, and `explicit` to check direct selection. Set `descriptionOnly` to `true` to compare descriptions with the Skill body unchanged. Set `split` to `development` or `holdout`. Keep independent requests for holdout validation after you select a revision.
+
+Results show static discovery, host discovery, and activation outcomes separately. Claude Code and DSH currently provide static discovery. Codex runtime checks require a usable model and native events. Cases with insufficient evidence return `unconfirmed`. See `reportPath` for the local report tied to the candidate revision. Reuse the development cases to compare a new revision and evaluate task outputs separately. See [privacy and local data](../reference/privacy.en.md) for the model session data scope.
+
 ## Installation and updates
 
 Use `wombat --version`, `wombat system doctor --project PATH --json`, and `wombat system update --check` to check the installation. See the [installation guide](installation.en.md) for updates and recovery.

@@ -1,5 +1,5 @@
 import type { Readable } from "node:stream";
-import { CoreError } from "@wombat/client";
+import { CoreError } from "@wombat/protocol";
 import { INPUT_BYTES, INPUT_TIMEOUT_MS } from "./agent-limits.js";
 
 export function readJsonInput(input: Readable, signal: AbortSignal, limit = INPUT_BYTES): Promise<unknown> {

@@ -15,14 +15,14 @@
 | Generate Release notes | `corepack pnpm release:notes -- --set <release-set.json> --output <notes.md>` | Produces the canonical English body from reviewed user impact plus verified version, source, targets, and comparison facts |
 | Pre-tag remote preflight | `corepack pnpm release:preflight -- --version <version>` | Requires current root READMEs, a clean `main`, exact `origin/main`, no existing tag/Release, a public unarchived repository, and successful CI for the exact commit; no mutation |
 | Publish end to end | `corepack pnpm release:publish` | Uses root version; synchronizes/checks/commits/pushes, waits exact-source CI, reuses its verified archives, tags/publishes and verifies public install/update |
-| Local build | `corepack pnpm build` | Compiles core, client and CLI |
+| Local build | `corepack pnpm build` | Builds protocol, engine, CLI and the bundled Skill |
 | Source-only checks | `corepack pnpm test:repo` | Script tests without dist; CI requires Linux, macOS, and Windows success before compilation |
 | Startup probe without scanning | `corepack pnpm release:probe` | Checks Harness contract discovery from the bundled CLI without creating product data; requires built dist/ |
 | Full release gate | `corepack pnpm release:check` | Source rules and platform assumptions first; then build, types, contracts, product tests, and licenses |
 | Focused install candidate | `corepack pnpm release:verify-install` | Builds the current target, checks types/repository rules/update regressions, and packages/tests installation and upgrade; no publication or full release signoff |
 | Local candidate | `corepack pnpm github:pack -- --current-platform` | Packs and extracts the local archive, checksums, and release-set; no upload |
-| Five-platform candidate | `corepack pnpm github:pack -- --native-dir <artifacts>` | Validates matching version/commit, cores, runtimes, and notices before packing; no upload |
-| Native export | `corepack pnpm native:export` | Exports local core, Node runtime, licenses, version, commit, and hashes |
+| Five-platform candidate | `corepack pnpm github:pack -- --native-dir <artifacts>` | Validates matching versions, commits, runtimes and notices before packing; no upload |
+| Native export | `corepack pnpm native:export` | Exports the Node runtime, licenses, version, commit and hashes |
 
 Packing runs release:check by default. Use --reuse-build only after gates passed on exactly the same source; fingerprint validation still applies. The focused install entry uses it after its scoped checks for candidate diagnosis, while public releases still require the full gate. Rebuild after source, lockfile, release-script, or manifest changes. If local Node lacks its distributed LICENSE, pass --runtime-license with the official license for the bundled runtime; CI setup-node should provide it. The project MIT license cannot replace Node's license.
 

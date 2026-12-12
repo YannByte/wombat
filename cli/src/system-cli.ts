@@ -1,6 +1,6 @@
 import {writeHelp} from './help.js';
-import {CoreError} from '@wombat/client';
-import {t} from '@wombat/client/locale';
+import {CoreError} from '@wombat/protocol';
+import {t} from '@wombat/protocol/locale';
 /** Local host operations only; product queries use generated calls. */
 export async function runSystemCli(argv:string[]):Promise<number>{
   argv=argv.filter(a=>a!=='--no-input');

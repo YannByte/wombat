@@ -3,7 +3,7 @@ import {
   agentRequestSchema,
   agentResultSchemas,
   type AgentDescription,
-} from '@wombat/client';
+} from '@wombat/protocol';
 import metadata from '../package.json' with { type: 'json' };
 import { INPUT_BYTES, INPUT_TIMEOUT_MS, OUTPUT_BYTES } from './agent-limits.js';
 const object = (v: unknown): v is Record<string, unknown> =>

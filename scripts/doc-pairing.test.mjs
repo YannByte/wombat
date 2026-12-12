@@ -52,9 +52,10 @@ test('the shipped pairing check includes GitHub community pages and narrow templ
   const {fileURLToPath} = await import('node:url');
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-community-pairing-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
-  for (const directory of ['scripts', 'docs/i18n/records', 'core', 'client', 'cli', 'ui', 'web', '.github']) mkdirSync(path.join(root, directory), {recursive: true});
+  for (const directory of ['scripts', 'docs/i18n/records', 'engine', 'protocol', 'cli', 'ui', 'web', '.github']) mkdirSync(path.join(root, directory), {recursive: true});
+  writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
   symlinkSync(fileURLToPath(new URL('../node_modules', import.meta.url)), path.join(root, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
-  for (const file of ['check-doc-i18n.mjs', 'doc-pairing.mjs']) copyFileSync(new URL(file, import.meta.url), path.join(root, 'scripts', file));
+  for (const file of ['check-doc-i18n.mjs', 'doc-pairing.mjs', 'workspace-packages.ts']) copyFileSync(new URL(file, import.meta.url), path.join(root, 'scripts', file));
   const community = {zh: '.github/CONTRIBUTING.zh-CN.md', en: '.github/CONTRIBUTING.md', record: 'docs/i18n/records/CONTRIBUTING.i18n.json'};
   const chinese = '# 贡献\n\n中文 | [English](CONTRIBUTING.md)\n\n使用合成数据。\n';
   const english = '# Contributing\n\nEnglish | [中文](CONTRIBUTING.zh-CN.md)\n\nUse synthetic data.\n';

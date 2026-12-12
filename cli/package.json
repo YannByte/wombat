@@ -18,7 +18,8 @@
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@wombat/client": "workspace:*"
+    "@wombat/engine": "workspace:*",
+    "@wombat/protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.4",

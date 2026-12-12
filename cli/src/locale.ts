@@ -1,5 +1,5 @@
-import { CoreError } from '@wombat/client';
-import { locale, resolveLocale, type Locale } from '@wombat/client/locale';
+import { CoreError } from '@wombat/protocol';
+import { locale, resolveLocale, type Locale } from '@wombat/protocol/locale';
 /** Resolve language before dispatch. */
 export function parseLanguageArgs(argv: readonly string[], environment: NodeJS.ProcessEnv = process.env): { argv: string[]; locale: Locale } {
   const rest: string[] = [];

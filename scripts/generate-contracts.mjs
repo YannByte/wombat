@@ -1,4 +1,4 @@
-import { contracts } from "../client/contracts/schemas.ts";
+import { contracts } from "../protocol/contracts/schemas.ts";
 import { readFile, writeFile } from "node:fs/promises";
 import { compile } from "json-schema-to-typescript";
 import Ajv from "ajv";
@@ -26,19 +26,19 @@ for (const [name, schema] of Object.entries(contracts)) {
   const outputs = {
     [`docs/schemas/${name}-v${contractVersion(name,schema)}.schema.json`]:
       JSON.stringify(schema, null, 2) + "\n",
-    [`client/src/generated/${name}.ts`]: await compile(schema, rootType, {
+    [`protocol/src/generated/${name}.ts`]: await compile(schema, rootType, {
       bannerComment: "/* Generated from TypeScript contracts. Run pnpm contracts:generate. */",
       additionalProperties: false, ignoreMinAndMaxItems: true,
     }),
-    [`client/src/generated/validate-${name}.js`]: standalone.default
+    [`protocol/src/generated/validate-${name}.js`]: standalone.default
       ? standalone.default(ajv, validate)
       : standalone(ajv, validate),
   };
   if(name === 'agent-request') {
-    outputs[`client/src/generated/schema-${name}.js`] = '/* Generated from TypeScript contracts. Run pnpm contracts:generate. */\nexport const schema = '+JSON.stringify(schema)+';\n';
-    outputs[`client/src/generated/schema-${name}.d.ts`] = 'export const schema: Readonly<Record<string, unknown>>;\n';
+    outputs[`protocol/src/generated/schema-${name}.js`] = '/* Generated from TypeScript contracts. Run pnpm contracts:generate. */\nexport const schema = '+JSON.stringify(schema)+';\n';
+    outputs[`protocol/src/generated/schema-${name}.d.ts`] = 'export const schema: Readonly<Record<string, unknown>>;\n';
   }
-  outputs[`client/src/generated/validate-${name}.d.ts`] = `import type { ${rootType} } from './${name}.js';\nexport function validate(value: unknown): value is ${rootType};\nexport namespace validate { let errors: readonly {instancePath:string;schemaPath:string;keyword:string;params:Record<string,unknown>;message?:string}[] | null; }\n`;
+  outputs[`protocol/src/generated/validate-${name}.d.ts`] = `import type { ${rootType} } from './${name}.js';\nexport function validate(value: unknown): value is ${rootType};\nexport namespace validate { let errors: readonly {instancePath:string;schemaPath:string;keyword:string;params:Record<string,unknown>;message?:string}[] | null; }\n`;
   for (const [file, content] of Object.entries(outputs)) {
     if (process.argv.includes("--check")) {
       if ((await readFile(file, "utf8")) !== content)
@@ -48,8 +48,8 @@ for (const [name, schema] of Object.entries(contracts)) {
 }
 
 for(const [file,content] of Object.entries({
- 'client/src/generated/schema-agent-results.js':'/* Generated from TypeScript contracts. Run pnpm contracts:generate. */\nexport const schemas = '+JSON.stringify(agentResultSchemas)+';\n',
- 'client/src/generated/schema-agent-results.d.ts':'export const schemas: Readonly<Record<string, Readonly<Record<string, unknown>>>>;\n',
+ 'protocol/src/generated/schema-agent-results.js':'/* Generated from TypeScript contracts. Run pnpm contracts:generate. */\nexport const schemas = '+JSON.stringify(agentResultSchemas)+';\n',
+ 'protocol/src/generated/schema-agent-results.d.ts':'export const schemas: Readonly<Record<string, Readonly<Record<string, unknown>>>>;\n',
 })) {
  if(process.argv.includes('--check')){if(await readFile(file,'utf8')!==content)throw new Error(`Contract drift: ${file}`);}
  else await writeFile(file,content);

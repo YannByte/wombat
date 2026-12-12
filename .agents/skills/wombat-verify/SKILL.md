@@ -12,7 +12,7 @@ Use `corepack pnpm skills:verify -- --scope <scope>` as the primary runner:
 | Scope | Checks |
 |---|---|
 | `repository` | Source repository rules and whitespace; no build prerequisite |
-| `client` | Build, types, and whitespace; add relevant focused behavior tests separately |
+| `packages` | Build, types, and whitespace; add relevant focused behavior tests separately |
 | `full` | Build, types, complete product tests, repository rules, and whitespace |
 
 The runner stops on the first failure and reports completed stages. It resolves its repository from its own location rather than the caller's directory. Do not reload script source for ordinary execution. Dependency, performance, and platform-specific work still needs the focused checks in the owning workflow; these scopes do not replace them.

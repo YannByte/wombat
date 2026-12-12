@@ -1,5 +1,5 @@
-import {CoreError} from '@wombat/client';
-import {t} from '@wombat/client/locale';
+import {CoreError} from '@wombat/protocol';
+import {t} from '@wombat/protocol/locale';
 
 export function invalidInput(value: string): never {
   throw new CoreError('INVALID_ARGUMENT', t('cli.invalidArgument', {value}));

@@ -1,12 +1,12 @@
 import {parseOptions,withCancellation} from './human-input.js';
 import {writeHelp} from './help.js';
-import {checkInstallation} from '@wombat/client/node';
-import type {DoctorResult as InstallationResult} from '@wombat/client';
+import {checkInstallation} from '@wombat/engine';
+import type {DoctorResult as InstallationResult} from '@wombat/protocol';
 import {accessSync, constants, existsSync, readFileSync, statSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {CoreError} from '@wombat/client';
-import {t} from '@wombat/client/locale';
+import {CoreError} from '@wombat/protocol';
+import {t} from '@wombat/protocol/locale';
 import packageMetadata from '../package.json' with {type: 'json'};
 
 export type DoctorStatus = 'pass' | 'warning' | 'fail';

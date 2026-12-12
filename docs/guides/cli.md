@@ -28,6 +28,14 @@ Markdown 本地引用以包含它的文件为基准，检查会继续追踪工�
 
 经用户确认，可以用 `change_reselect` 回选同一改动内有 Check 证据的旧修订。提交 `changeId`、目标 `revision`、当前 `activationVersion`、`reason` 和 `requestId`。回选后重新确认写入，提交新活跃版本。重复发送相同回选请求会返回对应的切换结果。
 
+## 验证 Skill 候选的发现与触发
+
+用 `skill_evaluate` 传入候选的 `changeId`、`revision` 和目标 `host`。候选路径使用宿主原生布局，例如 Codex 的 `.agents/skills/<name>/SKILL.md`。如需复现选定任务的上下文，用 `files` 提供工作区内的相对路径，纳入有关指令、其他可见 Skills 和依赖资源。基线和候选使用同一份已选快照。新建基线缺少目标 Skill，更新基线使用原内容。
+
+省略 `cases` 时只验证发现。对 Codex 补充固定的 `model` 和任务用例，即可运行隔离会话。用 `positive` 测应命中的请求，用 `negative` 测相似但不适用的请求，用 `explicit` 单独检查显式指定。只比较描述时设 `descriptionOnly` 为 `true`，用 `split` 区分开发样例 `development` 和留出样例 `holdout`。调优期间保留独立请求，选定修订后再运行留出样例。
+
+结果分别记录静态发现、宿主发现与每条请求的触发判定。Claude Code 和 DSH 当前提供静态发现。Codex 的运行时探测依赖可用的模型和原生事件，证据不足的用例返回 `unconfirmed`。本地报告按候选修订保存，见 `reportPath`。提交新修订后可用同一批开发样例比较；任务产物仍需独立验收。模型会话的数据范围见[隐私说明](../reference/privacy.md)。
+
 ## 安装与更新
 
 使用 `wombat --version`、`wombat system doctor --project PATH --json` 和 `wombat system update --check` 检查安装。更新和恢复见[安装指南](installation.md)。

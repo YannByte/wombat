@@ -1,3 +1,4 @@
+import { workspaceManifests } from './workspace-packages.ts';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,8 +15,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const packageFiles = [
   'package.json',
-  'client/package.json',
-  'cli/package.json',
+  ...workspaceManifests,
 ] as const;
 
 export const releaseTextFiles = [

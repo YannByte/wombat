@@ -10,7 +10,7 @@ Wombat needs to turn workspace problems and task experience into changes that us
 
 ## Proposal
 
-Wombat uses TypeScript and Node.js for a local modular monolith with one Codex plugin and one CLI. Rules, state, and application orchestration communicate through typed in-process interfaces. The selected host runs model sessions. The CLI bounds the scope, duration, and output of host subprocesses. Keep workspace records and task artifacts local. The first release requires no daemon.
+Wombat uses TypeScript and Node.js for a local modular monolith organized across four top-level directories—`protocol/`, `engine/`, `cli/`, and `plugin/`—with one Codex plugin and one CLI. Rules, state, and application orchestration collaborate through typed in-process interfaces inside `engine/`. The selected host runs model sessions, while bounded subprocess infrastructure enforces timeouts, output caps, and scope limits. Workspace records and task artifacts stay local, and the first release requires no daemon.
 
 By default, the user invokes Wombat through a plugin or Skill in their current host to improve the Harness that host uses in the current workspace. The workspace, working directory, and target host define the request scope. The user can select evidence from the current task or historical sessions, then decide whether to apply an accepted change to the current workspace.
 
@@ -30,12 +30,13 @@ Within a task, follow Propose–Probe–Compose. Compare a single existing candi
 
 | Module | Location and responsibility |
 |---|---|
-| Plugin and CLI | `plugin/` provides one main Skill, routes user intent to the three use cases, and presents review results. `cli/` owns structured access, protocol discovery, rendering, and exit status. |
-| Application orchestration | `client/src/node/` receives requests from each entry point and calls rules and agents according to the problem and the evidence needed. It owns call order, cancellation, budget, and process lifetime. |
-| Host adapters and task execution | TypeScript owns file discovery, host capability detection, configuration and session observations, and isolated execution. Declare read-only discovery, load observation, and isolated execution as separate capabilities. Report missing capabilities or evidence for unqualified versions or platforms. |
-| Rules and evaluation | Check uses a shared set of on-demand TypeScript rules. Orchestration supplies the scope and subject. Rules return facts with provenance, findings, or an optional repair. Follow the [rule catalog domain model](2026-12-09-harness-rule-catalog.en.md). TypeScript checks execution events and deliverables against conditions fixed before the trial. |
-| Changes and local state | TypeScript owns proposal revisions, workspace writes and undo, persistence, and recovery. The three use cases write to the real workspace through the same module. |
-| Evidence and lessons | TypeScript collects evidence, manages record versions and references, and extracts lessons through the host. Later use cases select lessons by workspace and task conditions and record which candidate, verdict, or check each lesson influenced. |
+| Protocol and contracts | `protocol/` (`@wombat/protocol`) owns public contracts, generated TypeScript types, JSON Schema, runtime validators, error codes, and localized copy; it remains free of Node dependencies and is shared by `engine/` and `cli/`. |
+| Plugin and CLI | `plugin/` provides the single main Skill that routes user intent and presents review results; `cli/` (`@wombat/cli`) owns structured access, protocol discovery, rendering, installation diagnostics, and exit status. |
+| Application orchestration | `engine/src/application/` receives requests from each entry point, coordinates domain contexts and the six Agent roles according to evidence needs, and owns call order, cancellation, budget, and process lifetime. |
+| Domain contexts | `engine/src/domains/` separates `check/` (supporting subdomain following the [rule catalog domain model](2026-12-09-harness-rule-catalog.en.md)), `change/` (candidate revisions, rollback selection, application, and undo), `evaluation/` (task snapshots, plans, trials, and independent verdicts), and `lesson/` (extraction, filtering, and retirement). Contexts collaborate only through public contracts and stable references without coupling to concrete host protocols. |
+| Host adapters and infrastructure | `engine/src/hosts/` implements host adapters for Codex, Claude Code, DSH, and others behind standard ports (static discovery, evidence reading, role sessions, and isolated execution), reporting capability gaps for unqualified versions or platforms; `engine/src/infra/` owns SQLite workspace locks, versioned JSON storage, safe file operations, bounded subprocesses, and local installation diagnostics. |
+
+Static boundary checks enforce dependency direction: `cli/` imports only `protocol/` and `engine/`, `engine/` imports `protocol/`, and `protocol/` forbids Node runtime modules; contexts under `engine/src/domains/` do not import one another's internals and invert host dependencies through `engine/src/hosts/ports.ts` instead of calling host or subprocess implementations directly.
 
 ### Agent responsibilities and invocation
 

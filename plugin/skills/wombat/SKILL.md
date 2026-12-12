@@ -5,7 +5,7 @@ description: Check a workspace Harness, repair confirmed configuration reference
 
 # Wombat
 
-Use the selected workspace and host. For configuration, broken references, Skills, and hooks, use [the check and candidate workflow](references/check.md). For a selected workspace Skill edit, use the candidate steps in the same workflow.
+Use the selected workspace and host. For configuration, broken references, Skills, and hooks, use [the check and candidate workflow](references/check.md). For a selected workspace Skill edit, follow the candidate and verification steps in that workflow.
 
 Use the structured CLI to review edits and collect evidence. Apply or undo a reviewed change within the user's authorization. Report confirmed issues, unconfirmed evidence, file writes, actual loading, and observed task outcomes separately.
 

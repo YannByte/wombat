@@ -45,7 +45,7 @@ The core domain uses evidence to improve the current workspace's Harness and con
 | Task evaluation | Own task snapshots, plans, trials, independent verdicts, and comparability checks. Read the exact candidate revision and relevant evidence, freeze conditions, execute through host ports, and publish revision- and run-bound verdicts and evidence references. |
 | Lessons | Own lesson extraction, filtering, reuse, and retirement. Read user corrections, run outcomes, and adoption or rejection reasons, supplying applicable lessons and their sources to later proposals and evaluation plans. |
 
-The application layer orchestrates each context by use case, exchanging only public commands, results, and stable references across boundaries. Host adapters translate host-specific directory layouts, session events, and artifacts into domain facts or observations. Files, processes, clocks, and local storage are provided through ports and adapters, with all contexts running as in-process modules.
+The application layer in `engine/src/application/` orchestrates the four in-process domain modules—`check/`, `change/`, `evaluation/`, and `lesson/`—under `engine/src/domains/`, exchanging only public commands, results, and stable references across boundaries. Host adapters under `engine/src/hosts/` implement `ports.ts` to translate host-specific directory layouts, session events, and artifacts into domain facts or observations; files, processes, clocks, and local storage live under `engine/src/infra/`, while public contracts, generated types, and validators live in `protocol/` (`@wombat/protocol`, free of Node dependencies).
 
 ### Aggregates and consistency boundaries
 
@@ -105,7 +105,7 @@ An `EvidenceRef` locates an event, excerpt, or artifact in an execution record, 
 | Check or evaluation → lesson → later task | A lesson revision cites check findings, trial evidence, or user corrections; a later candidate or plan pins the lesson revision and records which practice or criterion it changed. |
 | Change → recheck or post-application observation | The receipt identifies the applied revision and file fingerprint; a recheck reads the current workspace and produces a new observation record. |
 
-The application service reads evidence and invokes aggregates following these relationships. Durable write intent enables recovery across workspace file updates and change records, and references are returned only after their records are readable on disk. TypeScript contracts generate public types, JSON Schema, and validators; the CLI returns byte-bounded summaries and evidence references following the [Check output decision](2026-12-10-check-output-contract.en.md).
+The application service reads evidence and invokes aggregates following these relationships. Durable write intent enables recovery across workspace file updates and change records, and references are returned only after their records are readable on disk. TypeScript contracts in `protocol/` generate public types, JSON Schema, and validators; the CLI returns byte-bounded summaries and evidence references following the [Check output decision](2026-12-10-check-output-contract.en.md).
 
 ### Candidate lifecycle and application
 
@@ -213,7 +213,7 @@ This proposal starts with a single interface and versioned record format, supers
 4. **Slice 4: Dual-direction proposals, six-role review, and successive trials.** Deliver baseline, dual-direction independent proposals, and composition across four runs with grading, blind comparison, final selection, rollback, and multi-round exploration; see [multi-role orchestration, review isolation, and lesson feedback](2026-12-12-harness-rsi-orchestration-and-reflection.en.md) for detailed design and acceptance.
 5. **Slice 5: Edit-level reflection, lesson feedback, and component reuse.** Deliver edit-level attribution, lesson confirmation and retirement, and component fingerprint reuse verified on held-out non-coding tasks; see [multi-role orchestration, review isolation, and lesson feedback](2026-12-12-harness-rsi-orchestration-and-reflection.en.md) for detailed design and acceptance.
 
-TypeScript defines all public action contracts and generates their validators, exposed through the single main Skill in `plugin/` and `wombat system call --json`. Persistent records use versioned JSON formats, rejecting unsupported storage versions with a clear error without deleting user data.
+Public action contracts and generated validators live in `protocol/` (`@wombat/protocol`), core implementation lives in `engine/` (`@wombat/engine`), and user entry points are exposed through `wombat system call --json` in `cli/` (`@wombat/cli`) and the single main Skill in `plugin/`. Persistent records use versioned JSON formats, rejecting unsupported storage versions with a clear error without deleting user data.
 
 ## Alternatives considered
 

@@ -26,9 +26,12 @@ importers:
       '@wombat/cli':
         specifier: workspace:*
         version: link:cli
-      '@wombat/client':
+      '@wombat/engine':
         specifier: workspace:*
-        version: link:client
+        version: link:engine
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:protocol
       ajv:
         specifier: 8.18.0
         version: 8.18.0
@@ -65,9 +68,12 @@ importers:
 
   cli:
     dependencies:
-      '@wombat/client':
+      '@wombat/engine':
         specifier: workspace:*
-        version: link:../client
+        version: link:../engine
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
       '@types/node':
         specifier: 22.20.4
@@ -79,8 +85,11 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  client:
+  engine:
     dependencies:
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       js-yaml:
         specifier: 4.3.2
         version: 4.3.2
@@ -100,6 +109,12 @@ importers:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  protocol:
+    devDependencies:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
