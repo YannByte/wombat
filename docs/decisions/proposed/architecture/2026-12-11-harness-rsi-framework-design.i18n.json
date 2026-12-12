@@ -13,6 +13,10 @@
       "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
       "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
     },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/two-loops-for-execution-and-improvement": {
+      "zh": "a6d8b180c961d1ca0ebc2bca326014c39ed9242f0854c302fcd27b578c257458",
+      "en": "591e5c1732505e321d8286ebe794f5cc140693486457cf0958eae17eb4c7fb36"
+    },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/subdomains-and-bounded-contexts": {
       "zh": "9e645f41d828b56f9f67002c20c711c943993d0172d74b94f857fc50100c73fd",
       "en": "213ec3dde2064867ecd4261769338a81e141e9ac356cc526156559720c8bafbb"
@@ -33,21 +37,61 @@
       "zh": "836e93f839d0bc4b09bbe772639f57b69d58ec864e6f9aa202c7f26fc274387e",
       "en": "4aa1bbc2d17c27e230bcdc7c3c64de58227cd6b169ad4d0859ef3bae01d90c5d"
     },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/skill-authoring-and-the-artifact-under-test": {
+      "zh": "e939c01b9c6336aa7359dd7160f6fed7e5c0c0f57b2296fed0cdd22b0037c04b",
+      "en": "ab075ebea4988d8e4ed08e6231a766ad7dfe2ed9da400b2492ad556612db1222"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/skill-authoring-and-the-artifact-under-test/iterate-on-a-skill-using-artifact-feedback": {
+      "zh": "9cb17c103e003f94cca0d65f9aa171d142cc91b09197c9968bb9d371d76bf8da",
+      "en": "f380e23669486fe75bead24ffdd6cf8fd30350b409e136f2b95f765b6b7970c0"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/skill-authoring-and-the-artifact-under-test/verify-the-trigger-description-separately": {
+      "zh": "23395354acdb43f6508de4e62320018a848aa17acde81685c51996a980e62676",
+      "en": "41e7f427572b7d59a23906620e2658f768db79f15e1aec42a5a9393337cc4764"
+    },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts": {
-      "zh": "8d684f4a43927d2e12283221621853744253394c765ea15a6f27177b44ecdcc3",
-      "en": "9c3a5547e3ba2cddbd2862283864f188ea6838b11219a670db53c0111a0566b6"
+      "zh": "1e6227cfa452acd1f74adc0d44b3c0eec042806514ddf87c7cdecd732d1478e0",
+      "en": "9d13a00504c1f1a5f125cb67818730ea1a966ef9b9e73ffc2ed5920de8f9f20d"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts/partial-artifacts-and-recovery": {
+      "zh": "eac4e7d41357697504e989d7e2f6fa1898eb8ae3acc7584d6b9d6fe9848190a6",
+      "en": "383690cc855f9f6b44a3fa55d161431a0ef4c3ea79f29ed7dd8117d3619e22ba"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts/cases-evidence-and-stopping-conditions": {
+      "zh": "12375c294e67b9656ce7f4e00bb7a3eed3becc3a7d8dc37d0116829ec19ccd64",
+      "en": "29a15f2b71a8c0b269896019a9e956805600481e32d712f01eb7191eddc35fd7"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback": {
       "zh": "947d89bc42cda5771ce168397de44036b3488e3120c4fa0b56715a3d2424f9ac",
       "en": "722541b1254a88777c44ecd3c2b9ab5df2976601d1e93bf5e956602ba746a972"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback/agent-invocation-contracts": {
-      "zh": "9a4a9628a888c718bdb0be6965926a6e0e5bce6dbf75528d116d83eb53b3941b",
-      "en": "fd0804eadbae3a9016403dbb230ff13021c5975abfab4f9869d1245edce4f128"
+      "zh": "7790836b5ee989f7c4756edebf18cd049f6ccf17328ea0ea626b8bd72609ded7",
+      "en": "9c3ae389d5a2e7de669474feca9515d8e63db3369a6b5207dd972e8232f266a7"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback/two-candidate-directions": {
+      "zh": "b0fcbb0ed4e06d99d583b512746fec40df362fcb04fab417c68d593f2bd92c9d",
+      "en": "1f25e83e8412e3a14a08b3d9e2d7929be151438543f4c03f848d14e7068659e7"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback/subagents-grading-and-context-isolation": {
+      "zh": "1a185ecdc6cfc8d4fb3d8ad18a4609868db98f8a32309fc49fdee08cf9008f26",
+      "en": "48b85d6b22fb18c1742251ec44ef0b7fb432787ef34dfa8dbcb40d0fa29ca0e3"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback/final-selection-and-successive-trials": {
+      "zh": "d157f4001d14ff741754aab23bb58c7901985f5d7d998b8dbd04a25fbcfcfaea",
+      "en": "34ba9b9a6724dc39948bc085695762ed037b4e5e9097f9687c6f98b5c02dd628"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback/orchestration-by-use-case": {
-      "zh": "eda48616a91585dfd98caf50ce4ea6333296b723d61b9c55cedc592d54c17806",
-      "en": "4f8ff2da3f33164371e45566e5dbc73149e9ce445706a827cd9b826cf8692555"
+      "zh": "9735515536f5f1433ed60cec5e158ee59ddeb7301b7a62f8b7e0a8f44196629c",
+      "en": "bdde76eb0ac2a4373e447b313224678d527775b415ced17cb0752265eb79ea7a"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback/attribute-observations-to-edits": {
+      "zh": "ea46318b1a42938c01a250d187a47b45e5496db6c44f772629708115185baeef",
+      "en": "06b892c40c46a95ba55cdd2a6e21bc36ef303821bcc4f83588db62fb2f3f6965"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/orchestration-and-lesson-feedback/confirm-use-and-retire-lessons": {
+      "zh": "0b99bc5f29dc313ad5af9cf825cacf443044c9e22137733d0b9bde173a299689",
+      "en": "ff04e72ca15e7e7bc7511c05f845bb63419505658c7166cfbf8efd3af354f079"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/multi-host-integration": {
       "zh": "1a36fda9f3567bfa846adc1a89345fef0dbfef7949db5b24b8a9988561569903",
@@ -58,24 +102,28 @@
       "en": "57a506c5caac5822f2ff5030937b9131430b97acb9cf05e5f3b0a687196632dc"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/multi-host-integration/adapter-ports-and-capabilities": {
-      "zh": "337532b812317c860c3f408cccf61027065b26e3b7f2a13f99b4af5d950c1bc6",
-      "en": "2b892c133874a66ceea8dd74c06367fd2f5b1fc992b224332ef6c65e37d9908f"
+      "zh": "015a44b6ba957df8a761171af9f42fc27be8cbb8abc39bf6ad0d8deaff01b58f",
+      "en": "79e45260983ac58d9105969aadb6dd235496cc3fd5dd6dbc82364762aa003a35"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/multi-host-integration/selection-and-verification-order": {
       "zh": "a5b750388365faf4ee058e534fb90e900a8fcd57f84a8e66a2de22445ddff911",
       "en": "e30679be1977c0692e7d35ac4f0cd5e0a50a738339e20bb65878bdef90329d3d"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/migration-and-delivery-order": {
-      "zh": "31d33f30ec0bf3b3c4bbe36a4628c25bfe09abfc524e5363dd10c484c1b7f2a9",
-      "en": "4bd5d3f5dba24b2a8d9003c66b8ac720d82f04cd689b1d6363b0551108fce6cf"
+      "zh": "f787b62fe4e8ecf0c90ed9f53cd1f85e847dd41551aeb31c187c9525c964f9f2",
+      "en": "529e018e7658387a7ef04c786c4bd9f3b0abc670f178a56b0581a1c2dc804ac8"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/migration-and-delivery-order/transition-from-current-entry-points": {
+      "zh": "6c113b7fee30d8d6894499a39ff64e84b7c2cf07bb8d8a4107a99610d4b9ee2d",
+      "en": "4b7148733a4ec93b5d6566b4bc4fdd98bff23a0a65268ddd25b1968abbd89585"
     },
     "/decision-note-detailed-harness-rsi-framework-design/alternatives-considered": {
       "zh": "05c8f50f03da5c278e46893a201b7778258b7fc231b42b5ec7ae268e9767564e",
       "en": "d37729559777ed8f5660e7c3c337aa8be41802905da344509b74b3db9fcc02f6"
     },
     "/decision-note-detailed-harness-rsi-framework-design/acceptance-criteria": {
-      "zh": "6ab0f567f4c9f594dc6a7c5fdac0888c5a92c7e1436a4351194e4672e809ce51",
-      "en": "837d8bbfdde1b6705893ce63f4c324680a3a23bd4544c3c993d37f5a755ae4c2"
+      "zh": "5a8c2524082e975195a5c520ddae0acb42cddc539e5173ce284106ea15e0f92d",
+      "en": "a9ab2abb0a184140b4d1ea39cee821e3f0f4f4175a9d0bbf484fc74e07196bf9"
     }
   }
 }

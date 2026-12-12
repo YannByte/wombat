@@ -22,6 +22,7 @@
 
 - **agent-sh/agnix**. [agnix rule evaluation](https://github.com/agent-sh/agnix/tree/main/crates/agnix-cli)
 - **anthropics/skills**. [Repository overview](https://github.com/anthropics/skills/blob/main/README.md) · [skill-creator](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md)
+  - [Grader](https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md) · [Blind comparator](https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/comparator.md) · [Analyzer](https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/analyzer.md)
 - **awslabs/deequ**. [Deequ](https://github.com/awslabs/deequ/blob/master/src/main/scala/com/amazon/deequ/VerificationSuite.scala)
 - **ccusage/ccusage**. [common types](https://github.com/ccusage/ccusage/blob/ecb676cce27cb5dd0090c7804a5cecc35e8ba805/rust/crates/ccusage-core/src/types.rs) · [static source loading](https://github.com/ccusage/ccusage/blob/ecb676cce27cb5dd0090c7804a5cecc35e8ba805/rust/crates/ccusage-adapter-all/src/loader.rs)
 - **cot-intelligence/cot**
@@ -43,8 +44,10 @@
 - **FlorianBruniaux/ctxharness**. [CTX Harness configuration diagnosis](https://github.com/FlorianBruniaux/ctxharness)
 - **google-research/harness2**
   - [Task orchestration and lesson feedback](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py#L523)
-  - [Candidate generation, probing, and composition](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/recursion.py#L354)
+  - [Candidate generation, probing, and composition](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/recursion.py#L354) · [INV and DOM proposal prompts](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/prompts.py#L347-L400)
   - [Reflection](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/selection.py#L402) · [Experience library](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/library.py#L58)
+  - [Successive trial rounds](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/recursion.py#L463-L575) · [Final selection pool](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/selection.py#L93-L152) · [Attribution by edit](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/prompts.py#L1105-L1160)
+  - [Component reuse](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/prompts.py#L320-L330) · [Resume checks](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py#L380-L459) · [Partial artifact tests](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/tests/test_jobbench_killed_rollout.py#L99-L133)
   - [Experiment runner network boundary](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md#web-access)
 - **Inferensys/dr-mcp**. [dr-mcp](https://github.com/Inferensys/dr-mcp/blob/ed6e00d1f8d821e9ee5fa0d2bbb1f877b22f10ca/README.md)
 - **IvanLukianenko/WikiSkill**. [Plugin implementation](https://github.com/IvanLukianenko/WikiSkill)
