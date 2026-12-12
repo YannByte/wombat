@@ -6,7 +6,7 @@
 
 Run `wombat system api harness --output-schema --json` for the request and result contracts. Send a JSON object with `method: "harness"` and `params` to `wombat system call --json` on standard input.
 
-Use `check` with the absolute project path. Check selects DSH when the project has a `.dsh` directory or declares DSH in `package.json`. Otherwise, Check defaults to Codex. Use `configurationHosts` to select `codex`, `claude-code`, or `dsh`. To revisit a finding, use `recheck` with the original `checkId` and optional `findingId`. For an offered fix, use `change_review` with `changeId`, apply the approved revision with `change_apply`, or undo using the returned `receiptId` and `change_undo`.
+Use `check` with the absolute project path. Check selects DSH when the project has a `.dsh` directory or declares DSH in `package.json`. Otherwise, Check defaults to Codex. Use `configurationHosts` to select `codex`, `claude-code`, or `dsh`. To revisit a finding, use `recheck` with the original `checkId` and optional `findingId`. For an offered fix, use the returned `changeId` to review the candidate.
 
 Check returns a single bounded JSON summary. `summary.totals` covers the complete saved check. `summary.matched` and `summary.returned` describe the selected findings in this response. `truncated` refers to scan limits and `summary.coverage` gives counts for the complete coverage record. The local file at `summary.reportPath` contains the full findings and coverage, including files read and documents inspected.
 
@@ -18,9 +18,15 @@ Check follows `package.json` `dsh.bundle.patch` to each declared patch file and 
 
 The checker resolves local Markdown references from the file that contains them, and follows links to materials that an explicit workflow step uses. Make checks inspect a single literal target in the configured working directory. Dynamic targets and uncertain working directories may be reported as `unconfirmed`. Checks read files without executing workflows.
 
-For a controlled Codex comparison, use `trial_plan`, `trial_run`, and `trial_status`. The recommended candidate provides a change identifier for the same review and application flow. Use `trial_verify` to check loading after application.
-
 [Plugin guide](plugin.en.md) describes scope and review. [CLI reference](../reference/cli.en.md) owns limits and exit status.
+
+## Review and apply a candidate
+
+Use `change_review` with `changeId` to view the active revision. Supply a `revision` to view a historical diff. After confirmation, pass the reviewed `changeId`, `revision`, and `activationVersion` to `change_apply`. To undo, use `change_undo` with the `receiptId` from application. Writes check target and dependency versions. Undo checks the applied content to preserve later user edits.
+
+Use `propose` for a single workspace `SKILL.md`. Supply the absolute `project`, relative `path`, original file SHA-256 as `expectedSha256`, full `content`, and the `goal`. For a new file, use `expectedSha256: null`. To revise an existing candidate, supply `changeId`, the current `activationVersion`, and new `content` to `propose`. Review the saved diff. Discovery, loading, and task outcomes each require applicable evidence.
+
+After confirmation, use `change_reselect` to select an earlier revision within the same change that has Check evidence. Supply `changeId`, the target `revision`, current `activationVersion`, `reason`, and `requestId`. Confirm application again and use the new activation version. Resending the same reselection request returns its switch result.
 
 ## Installation and updates
 

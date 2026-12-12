@@ -118,7 +118,7 @@ export async function runAgentCli(
     if (Buffer.byteLength(encoded) > OUTPUT_BYTES)
       throw new CoreError("OUTPUT_LIMIT", "Agent output budget exceeded");
     stdout(encoded);
-    return result.kind === 'trial' && result.phase === 'incomplete' && request.params.action === 'trial_run' ? 2 : 0;
+    return 0;
   } catch (error) {
     const output = agentErrorOutput(error, signal.aborted);
     stdout(JSON.stringify(output) + "\n");

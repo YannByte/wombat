@@ -23,7 +23,7 @@ Install a compatible local Codex first. The installer installs Wombat, registers
 If the plugin stage fails, Wombat and its data remain installed. The error identifies the stage, error code, recovery action and private diagnostic summary path. For discovery permission errors, disconnects or timeouts, correct the reported condition and run only `wombat system doctor --project PATH --json`; do not reinstall. For a disabled or conflicting Skill, check the project's plugin settings in Codex before the same read-only check. Only a failed plugin installation or confirmed version/content mismatch needs `--plugin-only` on macOS/Linux or `-PluginOnly` on PowerShell. Keep any custom prefix option. This reuses the current runtime without downloading it or changing PATH; omit version and download-source options. Review the diagnostic summary before attaching it to an [issue](https://github.com/YannByte/wombat/issues): it includes local project and Skill paths, but excludes raw command output and Hook configuration.
 
 
-Installation provides the CLI and Skill. A Harness trial uses selected task and workspace materials without initialization. If you enabled automatic startup in an older version, use that version to disable it before upgrading.
+Installation provides the CLI and Skill. Start a check from your workspace. If you enabled automatic startup in an older version, use that version to disable it before upgrading.
 
 ## Update
 

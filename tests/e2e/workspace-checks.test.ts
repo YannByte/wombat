@@ -52,25 +52,53 @@ test('workspace check reviews, applies and rechecks the same release instruction
   const [broken] = check.findings;
   assert.equal(broken?.status, 'issue');
   assert.ok(broken.changeId);
-  const change = call({ action: 'change_review', changeId: broken.changeId }) as ChangeResult;
+  const first = call({ action: 'change_review', changeId: broken.changeId }) as ChangeResult;
+  const alternative = call({ action: 'propose', changeId: first.changeId, activationVersion: first.activationVersion,
+    content: before.replace('verify:installation', 'custom-check') }) as ChangeResult;
+  assert.equal(alternative.activationVersion, first.activationVersion + 1);
+  assert.notEqual(alternative.revision, first.revision);
+  assert.equal(alternative.checkEvidence, undefined);
+  const historical = call({ action: 'change_review', changeId: first.changeId, revision: first.revision }) as ChangeResult;
+  assert.equal(historical.activeRevision, alternative.revision);
+  assert.deepEqual(historical.checkEvidence, { checkId: check.checkId, findingId: broken.id });
+  const rollback = { action: 'change_reselect' as const, changeId: first.changeId, revision: first.revision,
+    activationVersion: alternative.activationVersion, reason: 'Use the repair supported by the original Check.', requestId: 'release-rollback-1' };
+  const change = call(rollback) as ChangeResult;
+  assert.equal(change.activeRevision, first.revision);
+  assert.equal(change.activationVersion, alternative.activationVersion + 1);
+  assert.deepEqual(call(rollback), change);
+  assert.equal((call({ ...rollback, revision: alternative.revision, activationVersion: change.activationVersion,
+    requestId: 'unverified-reselection' }, 1) as { error: { code: string } }).error.code, 'CHANGE_UNVERIFIED');
+  assert.equal((call({ ...rollback, reason: 'Different retry input.' }, 1) as { error: { code: string } }).error.code, 'CHANGE_CONFLICT');
+  assert.equal((call({ action: 'change_apply', changeId: first.changeId, revision: first.revision,
+    activationVersion: first.activationVersion }, 1) as { error: { code: string } }).error.code, 'CHANGE_CONFLICT');
   assert.match(change.diff, /\+1\. Run `pnpm run verify:install`/);
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
   assert.equal(existsSync(path.join(project, 'unexpected')), false);
+  const journal = path.join(data, 'changes-v2', change.changeId + '.json');
+  const stored = readFileSync(journal, 'utf8');
+  const unsupported = JSON.stringify({ ...JSON.parse(stored), version: 99 });
+  writeFileSync(journal, unsupported);
+  assert.equal((call({ action: 'change_review', changeId: change.changeId }, 1) as { error: { code: string } }).error.code,
+    'CHANGE_STORAGE_UNSUPPORTED');
+  assert.equal(readFileSync(journal, 'utf8'), unsupported);
+  assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
+  writeFileSync(journal, stored);
 
   write('package.json', { scripts: { 'verify:install': 'touch unexpected', prepare: 'echo changed' } });
-  assert.deepEqual((call({ action: 'change_apply', changeId: change.changeId, revision: change.revision }, 1) as {error:{code:string}}).error.code, 'CHANGE_CONFLICT');
+  assert.deepEqual((call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion }, 1) as {error:{code:string}}).error.code, 'CHANGE_CONFLICT');
   write('package.json', { scripts: { 'verify:install': 'touch unexpected', prepare: 'touch unexpected' } });
   const key = createHash('sha256').update(project).digest('hex');
   const lease = new DatabaseSync(path.join(data, 'workspace-locks-v1', key + '.sqlite'));
   try {
     lease.exec('BEGIN IMMEDIATE');
-    const busy = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision }, 1) as {error:{code:string}};
+    const busy = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion }, 1) as {error:{code:string}};
     assert.equal(busy.error.code, 'WORKSPACE_BUSY');
   } finally { lease.close(); }
-  const applied = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision }) as ChangeResult;
+  const applied = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion }) as ChangeResult;
   assert.ok(applied.receiptId);
   assert.equal(applied.status, 'applied');
-  const again = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision }) as ChangeResult;
+  const again = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion }) as ChangeResult;
   assert.equal(again.receiptId, applied.receiptId);
 
   const after = before.replace('verify:installation', 'verify:install');
@@ -82,12 +110,59 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.deepEqual((call({ action: 'change_undo', receiptId: applied.receiptId }, 1) as {error:{code:string}}).error.code, 'CHANGE_CONFLICT');
 
   write('AGENTS.md', after);
-  const journal = path.join(data, 'changes-v1', change.changeId + '.json');
   const pending = JSON.parse(readFileSync(journal, 'utf8'));
-  writeFileSync(journal, JSON.stringify({ ...pending, phase: 'applying' }));
+  pending.applications[0].phase = 'applying';
+  writeFileSync(journal, JSON.stringify(pending));
   assert.equal((call({ action: 'change_review', changeId: change.changeId }) as ChangeResult).status, 'applied');
   assert.equal((call({ action: 'change_undo', receiptId: applied.receiptId }) as ChangeResult).status, 'undone');
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
+});
+
+test('new Skill candidates create one reviewed file and undo only their own additions', t => {
+  const { project, data, write, call } = setup(t);
+  const skill = '.agents/skills/monthly-report/SKILL.md';
+  const full = path.join(project, skill);
+  const content = '---\nname: monthly-report\ndescription: Build a monthly report.\n---\n\nKeep the source appendix.\n';
+  const proposed = call({ action: 'propose', project, path: skill, expectedSha256: null,
+    goal: 'Review a monthly report workflow.', content }) as ChangeResult;
+  const suggestion = call({ action: 'change_review', changeId: proposed.changeId }) as ChangeResult;
+  assert.equal(suggestion.beforeHash, null);
+  assert.equal(suggestion.activationVersion, 1);
+  assert.match(suggestion.diff, /^--- \/dev\/null/m);
+  assert.equal(existsSync(path.join(project, '.agents')), false);
+
+  const apply = { action: 'change_apply' as const, changeId: suggestion.changeId,
+    revision: suggestion.revision, activationVersion: suggestion.activationVersion };
+  write(skill, 'Another editor created a file.');
+  assert.equal((call(apply, 1) as { error: { code: string } }).error.code, 'CHANGE_CONFLICT');
+  assert.equal(readFileSync(full, 'utf8'), 'Another editor created a file.');
+  rmSync(path.join(project, '.agents'), { recursive: true });
+
+  const applied = call(apply) as ChangeResult;
+  assert.ok(applied.receiptId);
+  assert.notEqual(applied.receiptId, suggestion.changeId);
+  assert.equal(readFileSync(full, 'utf8'), content);
+  write('.agents/skills/monthly-report/notes.md', 'A later user file.');
+  const undone = call({ action: 'change_undo', receiptId: applied.receiptId }) as ChangeResult;
+  assert.equal(undone.status, 'undone');
+  assert.equal(existsSync(full), false);
+  assert.equal(readFileSync(path.join(path.dirname(full), 'notes.md'), 'utf8'), 'A later user file.');
+  assert.equal((call(apply, 1) as { error: { code: string } }).error.code, 'CHANGE_CONFLICT');
+  assert.equal((call({ action: 'change_undo', receiptId: proposed.changeId }, 1) as { error: { code: string } }).error.code, 'CHANGE_NOT_FOUND');
+
+  const other = call({ action: 'propose', project, path: '.claude/skills/monthly-report/SKILL.md', expectedSha256: null,
+    goal: 'Review the same workflow for Claude Code.', content }) as ChangeResult;
+  const otherApplied = call({ action: 'change_apply', changeId: other.changeId, revision: other.revision,
+    activationVersion: other.activationVersion }) as ChangeResult;
+  assert.ok(otherApplied.receiptId);
+  const journal = path.join(data, 'changes-v2', other.changeId + '.json');
+  const pending = JSON.parse(readFileSync(journal, 'utf8'));
+  pending.applications[0].phase = 'undoing';
+  writeFileSync(journal, JSON.stringify(pending));
+  rmSync(path.join(project, '.claude/skills/monthly-report/SKILL.md'));
+  const recovered = call({ action: 'change_undo', receiptId: otherApplied.receiptId }) as ChangeResult;
+  assert.equal(recovered.status, 'undone');
+  assert.equal(existsSync(path.join(project, '.claude')), false);
 });
 
 test('both host scopes report independent facts, and explicit observations stay separate from declarations', t => {

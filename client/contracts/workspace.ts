@@ -4,6 +4,11 @@ const integer = { type: 'integer', minimum: 1, maximum: 1000000 };
 const bool = { type: 'boolean' };
 const optional = (schema: object) => ({ schema });
 const list = (items: object, maxItems = 64) => ({ type: 'array', items, maxItems });
+const digest = { type: 'string', pattern: '^[a-f0-9]{64}$' };
+const nullableDigest = { anyOf: [digest, { type: 'null' }] };
+const content = { type: 'string', maxLength: 131072 };
+const note = { type: 'string', minLength: 1, maxLength: 512 };
+const activationVersion = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
 const enumOf = (...values: string[]) => ({ type: 'string', enum: values });
 const property = (value: string) => ({ type: 'string', const: value });
 const ref = (name: string) => ({ $ref: '#/definitions/' + name });
@@ -29,8 +34,11 @@ export const workspaceActions = [
   shape({ action: property('recheck'), checkId: text, findingId: optional(text) }),
   shape({ action: property('check_findings'), checkId: text, findingId: optional(text),
     path: optional(text), rule: optional(text), status: optional(status) }),
-  shape({ action: property('change_review'), changeId: text }),
-  shape({ action: property('change_apply'), changeId: text, revision: text }),
+  shape({ action: property('propose'), project: text, path: text, expectedSha256: nullableDigest, content, goal: note }),
+  shape({ action: property('propose'), changeId: text, activationVersion, content }),
+  shape({ action: property('change_review'), changeId: text, revision: optional(digest) }),
+  shape({ action: property('change_reselect'), changeId: text, revision: digest, activationVersion, reason: note, requestId: note }),
+  shape({ action: property('change_apply'), changeId: text, revision: digest, activationVersion }),
   shape({ action: property('change_undo'), receiptId: text }),
 ];
 
@@ -68,9 +76,11 @@ export const workspaceResultDefinitions = {
     })),
   }),
   ChangeResult: shape({
-    outputVersion: { type: 'integer', const: 2 }, kind: property('change'), changeId: text,
-    revision: text, project: text, path: text, origin: enumOf('check', 'trial', 'skill'),
-    beforeHash: text, afterHash: text, diff: text,
+    outputVersion: { type: 'integer', const: 3 }, kind: property('change'), changeId: text,
+    revision: digest, activeRevision: digest, activationVersion, project: text, path: text,
+    origin: enumOf('check', 'skill'), goal: note,
+    beforeHash: nullableDigest, afterHash: digest, diff: text,
+    checkEvidence: optional(shape({ checkId: text, findingId: text })),
     status: enumOf('proposed', 'applied', 'undone'), receiptId: optional(text),
   }),
 };

@@ -1,10 +1,10 @@
 {
   "name": "wombat",
-  "description": "Improve your Codex harness with real-task trials and verified project changes",
+  "description": "Check and improve the workspace Harness with reviewable changes",
   "license": "MIT",
   "homepage": "https://github.com/YannByte/wombat",
   "requiredCapabilities": [
-    "harness-trial-v1"
+    "harness-changes-v1"
   ],
   "skills": [
     "wombat"

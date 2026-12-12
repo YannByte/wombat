@@ -4,15 +4,12 @@ import type {QueryOptions} from '../../client.js';
 import {NativeDiagnostics} from '../local-access.js';
 
 export interface CodexOptions { codexBinaryPath?: string; codexTimeoutMs?: number; codexHome?: string }
-export interface CodexInvocation { cwd?: string; env?: NodeJS.ProcessEnv; appServerConfig?: readonly string[] }
 
-export function spawnCodex(args: string[], options: CodexOptions, invocation: CodexInvocation = {}): ChildProcessWithoutNullStreams {
+export function spawnCodex(args: string[], options: CodexOptions): ChildProcessWithoutNullStreams {
   const binary=options.codexBinaryPath ?? process.env.WOMBAT_CODEX_BIN ?? 'codex';
   const script=/\.[cm]?[jt]s$/.test(binary);
-  const env=invocation.env ?? process.env;
   return spawn(script?process.execPath:binary, script?[binary,...args]:args, {
-    cwd:invocation.cwd,
-    env:options.codexHome?{...env,CODEX_HOME:options.codexHome}:env,
+    env:options.codexHome?{...process.env,CODEX_HOME:options.codexHome}:process.env,
     stdio:['pipe','pipe','pipe'], windowsHide:true, detached:process.platform!=='win32',
   });
 }
@@ -42,10 +39,10 @@ export function stopCodex(child: ChildProcessWithoutNullStreams): void {
   if (child.stdout.closed && child.stderr.closed) force();
   else child.once('close', force);
 }
-export async function runCodex(args: string[], query: QueryOptions, config: CodexOptions, invocation?: CodexInvocation): Promise<string> {
+export async function runCodex(args: string[], query: QueryOptions, config: CodexOptions): Promise<string> {
   if(query.signal?.aborted)throw new CoreError('CANCELLED','Cancelled');
   return new Promise((resolve,reject)=>{
-    const child=spawnCodex(args,config,invocation);const diagnostics=new NativeDiagnostics();let output='',size=0,failure:Error|undefined,done=false;
+    const child=spawnCodex(args,config);const diagnostics=new NativeDiagnostics();let output='',size=0,failure:Error|undefined,done=false;
     const fail=(error:Error)=>{if(!failure){failure=error;stopCodex(child);}};
     const abort=()=>fail(new CoreError('CANCELLED','Cancelled'));
     const stop=()=>{stopCodex(child);};
@@ -61,8 +58,8 @@ export async function runCodex(args: string[], query: QueryOptions, config: Code
     if(query.signal?.aborted)abort();
   });
 }
-export async function nativeVersion(query: QueryOptions, config: CodexOptions, invocation?: CodexInvocation): Promise<string> {
-  const text=(await runCodex(['--version'],query,config,invocation)).trim();
+export async function nativeVersion(query: QueryOptions, config: CodexOptions): Promise<string> {
+  const text=(await runCodex(['--version'],query,config)).trim();
   // Preserve the complete host identity; recognizing a version grants no capabilities.
   const version=text.length<=256?text.match(/^codex-cli (\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)$/)?.[1]:undefined;
   if(!version)throw new CoreError('NATIVE_PROTOCOL_ERROR','Unrecognized Codex version');

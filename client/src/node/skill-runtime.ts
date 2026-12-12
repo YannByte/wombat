@@ -8,7 +8,7 @@ import type {QueryOptions} from '../client.js';
 import type {Discovery} from '../generated/skill-discovery.js';
 import type {RuntimeCheck} from '../generated/doctor-response.js';
 
-export const skillCapabilities=['harness-trial-v1'];
+export const skillCapabilities=['harness-changes-v1'];
 interface File {path:string;size:number;sha256:string;executable:boolean}
 async function readResource(file:string,limit:number):Promise<Buffer>{
   const handle=await open(file,constants.O_RDONLY|(constants.O_NOFOLLOW??0));

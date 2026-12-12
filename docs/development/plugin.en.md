@@ -18,4 +18,4 @@ Build produces only `dist/skill/plugin` and one local marketplace entry. Archive
 
 `corepack pnpm verify:skill-native -- --output-dir /tmp/wombat-native --codex-bin /absolute/path/to/codex` verifies plugin installation, discovery and compatibility in an isolated profile.
 
-Use `corepack pnpm verify:harness-installed` to verify the installed trial entry and real model execution.
+After building, use `corepack pnpm test:integration` to verify check, review, apply, recheck, and undo through the assembled installation.

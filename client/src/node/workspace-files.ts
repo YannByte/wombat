@@ -51,10 +51,12 @@ export function assertDataOutside(project: string, area: string): void {
   }
 }
 
-export function dataRoot(area: string): string {
+export function dataRoot(area: string, create = true): string {
   const directory = dataDirectory(area);
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  if (!lstatSync(directory).isDirectory()) throw conflict();
+  if (create) mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const info = lstatSync(directory, { throwIfNoEntry: false });
+  if (!info) return directory;
+  if (!info.isDirectory()) throw conflict();
   return realpathSync(directory);
 }
 
@@ -78,19 +80,30 @@ export function atomicWrite(file: string, contents: string, mode: number, verify
     }
     verify?.();
     renameSync(staged, file);
-    if (process.platform !== 'win32') {
-      const fd = openSync(parent, 'r');
-      try {
-        fsyncSync(fd);
-      } finally {
-        closeSync(fd);
-      }
-    }
+    syncDirectory(parent);
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
 }
 
+export function syncDirectory(directory: string): void {
+  if (process.platform === 'win32') return;
+  const fd = openSync(directory, 'r');
+  try { fsyncSync(fd); }
+  finally { closeSync(fd); }
+}
+
+export function writeNewFile(file: string, contents: string): void {
+  // Exclusive creation preserves a file that appears after precondition checks.
+  const fd = openSync(file, 'wx', 0o600);
+  try {
+    writeFileSync(fd, contents);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  syncDirectory(path.dirname(file));
+}
 
 export function withWorkspaceLock<T>(project: string, work: () => T): T {
   const root = dataRoot('workspace-locks-v1');

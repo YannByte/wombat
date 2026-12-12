@@ -45,9 +45,6 @@
     "skills:verify": "node .agents/skills/wombat-verify/scripts/verify.ts",
     "release:source-check": "node scripts/check-release-source.ts",
     "verify:skill-native": "node --import tsx scripts/verify-skill-native.ts",
-    "verify:harness-installed": "node --import tsx scripts/verify-installed-harness.ts",
-    "verify:harness-trial": "node --import tsx scripts/verify-harness-trial.ts",
-    "harness:trial": "node --import tsx scripts/run-harness-task.ts",
     "skill:build": "node scripts/build-skill.ts",
     "installers:generate": "node scripts/generate-installers.ts",
     "installers:check": "node scripts/generate-installers.ts --check",
@@ -80,7 +77,7 @@
     }
   },
   "license": "MIT",
-  "description": "Improve your Codex harness. Diagnose real tasks, compare project instructions in isolated trials, and apply or undo verified changes.",
+  "description": "Improve the workspace Harness. Check configuration, review candidate revisions, and apply or undo approved changes.",
   "keywords": [
     "codex",
     "openai-codex",

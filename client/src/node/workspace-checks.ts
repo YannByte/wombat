@@ -174,6 +174,7 @@ function checkHost(files: Files, scope: Scope, query: Check, sourceRoots: string
 
 function checked(query: Check, signal?: AbortSignal, persistFixes = true): CheckResult {
   const { project, cwd = project, configurationHosts, hostVersions = {} } = query;
+  const checkId = randomUUID();
   const requested = new Set(query.rules ?? Object.keys(catalog));
   const files = collectFiles(project, signal);
   const manifest = files.file(path.join(project, 'package.json'));
@@ -216,7 +217,10 @@ function checked(query: Check, signal?: AbortSignal, persistFixes = true): Check
         const guards = [...new Map(edit.guards.filter(source => source.fingerprint && source.source !== edit.file.source)
           .map(source => [source.source, { path: source.source, sha256: source.fingerprint! }])).values()];
         try {
-          finding.changeId = proposeChange({ project, path: edit.file.source, before, after, origin: 'check', guards }).changeId;
+          finding.changeId = proposeChange({
+            project, path: edit.file.source, before, after, origin: 'check', guards, goal: finding.message.slice(0, 512),
+            checkEvidence: { checkId, findingId: finding.id },
+          }).changeId;
         } catch (error) {
           if (!(error instanceof CoreError) || !['WORKSPACE_CONFLICT', 'CHANGE_CONFLICT', 'WORKSPACE_BUSY', 'RESOURCE_LIMIT'].includes(error.code)) throw error;
           finding.message += error.code === 'RESOURCE_LIMIT' ? ' The repair record exceeds its storage limit.' :
@@ -231,10 +235,8 @@ function checked(query: Check, signal?: AbortSignal, persistFixes = true): Check
     if (!scan.documents.has(location)) excluded.push({ path: location,
       reason: 'Link target exists. Its contents were outside the workflow dependency scan.' });
   }
-  return { outputVersion: 2, kind: 'check', checkId: randomUUID(), project, cwd, configurationHosts: hosts, hostVersions,
-    capabilities: hosts.map(host => ({ host, discovery: true,
-      loadObservation: host === 'codex' && process.platform === 'darwin' && process.arch === 'arm64',
-      isolatedExecution: host === 'codex' && process.platform === 'darwin' && process.arch === 'arm64' })),
+  return { outputVersion: 2, kind: 'check', checkId, project, cwd, configurationHosts: hosts, hostVersions,
+    capabilities: hosts.map(host => ({ host, discovery: true, loadObservation: false, isolatedExecution: false })),
     coverage: { skillRoots: scan.roots, readFiles: files.readFiles(), documents: [...scan.documents],
       excluded, limits: [...scan.limits] },
     truncated: scan.limits.size > 0, findings,

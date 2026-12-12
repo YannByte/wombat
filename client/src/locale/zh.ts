@@ -58,6 +58,6 @@ export const zh = {
   "cli.update.available": "可升级到 Wombat {available}；当前版本为 {current}",
   "cli.root.help": "Wombat 用同一任务比较工作区 Harness 版本。运行 wombat system --help 查看命令。",
   "cli.system.help": "Harness 命令\nwombat system api [harness] [--output-schema] --json\nwombat system call --json\nwombat system doctor [--project PATH] [--json]\nwombat system update [--check | --version VERSION]",
-  "cli.harness.schema": "查看 Harness 试跑契约",
+  "cli.harness.schema": "查看 Harness 契约",
   "cli.invalidArgument": "无效参数：{value}",
 } as const;

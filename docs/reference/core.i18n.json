@@ -1,9 +1,9 @@
 {
   "version": 2,
   "sections": {
-    "/trial-state": {
-      "zh": "9917af4a5c1720dcefa92886a6053837d70c3da507899540a0bdecff3887d9ae",
-      "en": "134590c90cbfe05177c5513a7b7032d2f9bcf5a88fb2e7686b01302389e8f786"
+    "/change-state": {
+      "zh": "761f007c09bcb4671093c370d26907ce3e174dfdbe60d6916c926809e243f152",
+      "en": "b63d6fa39cddb7aa68845859411c0a57312d8b278353a66e430cb68570d33c4f"
     }
   }
 }

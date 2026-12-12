@@ -1,59 +1,29 @@
 {
-  "$comment": "Wombat request protocol 4",
+  "$comment": "Wombat request protocol 5",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "definitions": {
-    "Check": {
-      "oneOf": [
-        {
-          "additionalProperties": false,
-          "description": "Exact observed shell invocation. Wombat compares evidence and never runs this string.",
-          "properties": {
-            "command": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "kind": {
-              "const": "command",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "id",
-            "command"
-          ],
-          "type": "object"
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "description": "Check workspace configuration, compare a task, or review and apply a change.",
+      "properties": {
+        "method": {
+          "const": "harness",
+          "type": "string"
         },
-        {
-          "additionalProperties": false,
-          "description": "Exact content of a named output within the isolated workspace.",
-          "properties": {
-            "equals": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "kind": {
-              "const": "file",
-              "type": "string"
-            },
-            "path": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "id",
-            "path",
-            "equals"
-          ],
-          "type": "object"
+        "params": {
+          "$ref": "#/definitions/Request"
         }
-      ]
-    },
+      },
+      "required": [
+        "method",
+        "params"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "Request",
+  "description": "Check workspace configuration, compare a task, or review and apply a change.",
+  "definitions": {
     "Request": {
       "oneOf": [
         {
@@ -211,15 +181,42 @@
           "additionalProperties": false,
           "required": [
             "action",
-            "changeId"
+            "project",
+            "path",
+            "expectedSha256",
+            "content",
+            "goal"
           ],
           "properties": {
             "action": {
               "type": "string",
-              "const": "change_review"
+              "const": "propose"
             },
-            "changeId": {
+            "project": {
               "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "expectedSha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 131072
+            },
+            "goal": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
             }
           }
         },
@@ -229,7 +226,97 @@
           "required": [
             "action",
             "changeId",
-            "revision"
+            "activationVersion",
+            "content"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "propose"
+            },
+            "changeId": {
+              "type": "string"
+            },
+            "activationVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 131072
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "changeId"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "change_review"
+            },
+            "changeId": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "changeId",
+            "revision",
+            "activationVersion",
+            "reason",
+            "requestId"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "change_reselect"
+            },
+            "changeId": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "activationVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "changeId",
+            "revision",
+            "activationVersion"
           ],
           "properties": {
             "action": {
@@ -240,7 +327,13 @@
               "type": "string"
             },
             "revision": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "activationVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           }
         },
@@ -260,135 +353,8 @@
               "type": "string"
             }
           }
-        },
-        {
-          "additionalProperties": false,
-          "description": "Freeze project files and checks for explicit review before starting model calls.",
-          "properties": {
-            "action": {
-              "const": "trial_plan",
-              "type": "string"
-            },
-            "checks": {
-              "items": {
-                "$ref": "#/definitions/Check"
-              },
-              "type": "array"
-            },
-            "files": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "includeGlobalInstructions": {
-              "default": false,
-              "type": "boolean"
-            },
-            "project": {
-              "type": "string"
-            },
-            "task": {
-              "type": "string"
-            },
-            "configurationHost": {
-              "type": "string",
-              "enum": [
-                "codex",
-                "claude-code"
-              ]
-            },
-            "executionHost": {
-              "type": "string",
-              "enum": [
-                "codex",
-                "claude-code"
-              ]
-            }
-          },
-          "required": [
-            "action",
-            "project",
-            "task",
-            "files",
-            "checks"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "properties": {
-            "action": {
-              "const": "trial_run",
-              "type": "string"
-            },
-            "trialId": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "action",
-            "trialId"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "properties": {
-            "action": {
-              "const": "trial_status",
-              "type": "string"
-            },
-            "trialId": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "action",
-            "trialId"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "properties": {
-            "action": {
-              "const": "trial_verify",
-              "type": "string"
-            },
-            "trialId": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "action",
-            "trialId"
-          ],
-          "type": "object"
         }
       ]
     }
-  },
-  "oneOf": [
-    {
-      "additionalProperties": false,
-      "description": "Check workspace configuration, compare a task, or review and apply a change.",
-      "properties": {
-        "method": {
-          "const": "harness",
-          "type": "string"
-        },
-        "params": {
-          "$ref": "#/definitions/Request"
-        }
-      },
-      "required": [
-        "method",
-        "params"
-      ],
-      "type": "object"
-    }
-  ],
-  "title": "Request",
-  "description": "Check workspace configuration, compare a task, or review and apply a change."
+  }
 }

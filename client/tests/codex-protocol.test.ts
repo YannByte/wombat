@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, realpath, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { connectCodex } from '../src/node/codex/rpc.js';
@@ -58,11 +58,11 @@ test('native initialization identifies the current packaged product version', as
 
 test('native responses preserve split UTF-8 and sanitize rejected requests', async () => {
   await fixture(
-    String.raw`if(message.method==='initialize'){console.log(JSON.stringify({id:message.id,result:{}}));continue;}if(message.method==='config/read'){const bytes=Buffer.from(JSON.stringify({id:message.id,result:{label:'合成🙂'}})+'\n');const split=bytes.indexOf(Buffer.from('成'))+1;process.stdout.write(bytes.subarray(0,split));setImmediate(()=>process.stdout.write(bytes.subarray(split)));}else console.log(JSON.stringify({id:message.id,error:{message:'Synthetic private native output'}}));`,
+    String.raw`if(message.method==='initialize'){console.log(JSON.stringify({id:message.id,result:{}}));continue;}if(message.method==='skills/list'){const bytes=Buffer.from(JSON.stringify({id:message.id,result:{label:'合成🙂'}})+'\n');const split=bytes.indexOf(Buffer.from('成'))+1;process.stdout.write(bytes.subarray(0,split));setImmediate(()=>process.stdout.write(bytes.subarray(split)));}else console.log(JSON.stringify({id:message.id,error:{message:'Synthetic private native output'}}));`,
     async (binary) => {
       const rpc = await connectCodex({}, { codexBinaryPath: binary, codexTimeoutMs: 1000 });
       try {
-        assert.deepEqual(await rpc.request('config/read', {}), { label: '合成🙂' });
+        assert.deepEqual(await rpc.request('skills/list', {}), { label: '合成🙂' });
         await assert.rejects(rpc.request('model/list', {}), (error) => {
           assert.equal((error as { code: string }).code, 'CODEX_REQUEST_REJECTED');
           assert.ok(!String(error).includes('Synthetic private'));
@@ -137,18 +137,13 @@ test('diagnostics preserve bounded lines and distinguish recovered warnings from
   assert.equal(diagnostics.error('CODEX_UNAVAILABLE','Unavailable').code,'LOCAL_ACCESS_DENIED');
 });
 
-test('native command invocation uses only the explicit directory and environment when supplied', async () => {
+test('native version invocation uses the selected Codex home and supports cancellation and timeout', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'wombat-native-invocation-'));
   const binary = path.join(dir, 'codex.cjs');
   try {
-    await writeFile(binary, `console.log(JSON.stringify([process.cwd(), process.env.CODEX_HOME, process.env.WOMBAT_CANARY]));`);
+    await writeFile(binary, `console.log(process.env.CODEX_HOME);`);
     const codexHome = path.join(dir, 'codex-home');
-    const [cwd, activeCodexHome, canary] = JSON.parse(await runCodex([], {}, { codexBinaryPath: binary, codexHome }, {
-      cwd: dir, env: { WOMBAT_CANARY: 'synthetic' },
-    }));
-    assert.equal(await realpath(cwd), await realpath(dir));
-    assert.equal(activeCodexHome, codexHome);
-    assert.equal(canary, 'synthetic');
+    assert.equal((await runCodex([], {}, { codexBinaryPath: binary, codexHome })).trim(), codexHome);
 
     await writeFile(binary, `setInterval(() => {}, 50);`);
     await assert.rejects(runCodex([], {}, { codexBinaryPath: binary, codexTimeoutMs: 35 }), { code: 'CODEX_TIMEOUT' });

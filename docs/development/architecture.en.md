@@ -6,10 +6,10 @@ Wombat serves one workspace Harness improvement workflow through a CLI and one C
 
 | Module | Responsibility |
 |---|---|
-| `client/` | Trial state, rule evaluation, application and undo, public contracts, and the isolated Codex host |
+| `client/` | Rule evaluation, candidate revisions, application and undo, public contracts, and host discovery |
 | `cli/` | Help, input limits, JSON, exit status, and installation operations |
-| `plugin/` | Select task materials, guide trial review, and initiate authorized actions |
+| `plugin/` | Guide checks and candidate review, and initiate authorized actions |
 
-A trial freezes selected inputs and check conditions. The host runs isolated sessions and collects evidence. The TypeScript state module validates and persists results. A reviewed change can be applied or undone against its version. Loading and task behavior have separate evidence.
+TypeScript stores Check evidence, candidate revisions, and application receipts. Application checks the active revision and file preconditions. Undo checks the content written by the application receipt.
 
 See the [delivery workflow](workflow.en.md) for engineering checks and the [proposal](../decisions/proposed/product/2026-11-20-harness-improvement.en.md) for remaining acceptance.

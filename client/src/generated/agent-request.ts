@@ -58,49 +58,39 @@ export type Request1 =
       status?: "pass" | "issue" | "unconfirmed" | "not_applicable";
     }
   | {
+      action: "propose";
+      project: string;
+      path: string;
+      expectedSha256: string | null;
+      content: string;
+      goal: string;
+    }
+  | {
+      action: "propose";
+      changeId: string;
+      activationVersion: number;
+      content: string;
+    }
+  | {
       action: "change_review";
       changeId: string;
+      revision?: string;
+    }
+  | {
+      action: "change_reselect";
+      changeId: string;
+      revision: string;
+      activationVersion: number;
+      reason: string;
+      requestId: string;
     }
   | {
       action: "change_apply";
       changeId: string;
       revision: string;
+      activationVersion: number;
     }
   | {
       action: "change_undo";
       receiptId: string;
-    }
-  | {
-      action: "trial_plan";
-      checks: Check[];
-      files: string[];
-      includeGlobalInstructions?: boolean;
-      project: string;
-      task: string;
-      configurationHost?: "codex" | "claude-code";
-      executionHost?: "codex" | "claude-code";
-    }
-  | {
-      action: "trial_run";
-      trialId: string;
-    }
-  | {
-      action: "trial_status";
-      trialId: string;
-    }
-  | {
-      action: "trial_verify";
-      trialId: string;
-    };
-export type Check =
-  | {
-      command: string;
-      id: string;
-      kind: "command";
-    }
-  | {
-      equals: string;
-      id: string;
-      kind: "file";
-      path: string;
     };

@@ -58,6 +58,6 @@ export const en = {
   "cli.update.available": "Wombat {available} is available; current version is {current}",
   "cli.root.help": "Wombat compares workspace Harness versions on the same task. Run wombat system --help for commands.",
   "cli.system.help": "Harness commands\nwombat system api [harness] [--output-schema] --json\nwombat system call --json\nwombat system doctor [--project PATH] [--json]\nwombat system update [--check | --version VERSION]",
-  "cli.harness.schema": "Inspect the Harness trial contract",
+  "cli.harness.schema": "Inspect the Harness contract",
   "cli.invalidArgument": "Invalid argument: {value}",
 } as const;

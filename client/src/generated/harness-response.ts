@@ -1,72 +1,7 @@
 /* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
-export type Response = TrialResult | CheckResult | ChangeResult;
-export type Phase = "planned" | "running" | "incomplete" | "complete";
-export type Check =
-  | {
-      command: string;
-      id: string;
-      kind: "command";
-    }
-  | {
-      equals: string;
-      id: string;
-      kind: "file";
-      path: string;
-    };
-export type Recommendation = "review_composed" | "keep_baseline";
+export type Response = CheckResult | ChangeResult;
 
-export interface TrialResult {
-  directory: string;
-  failedStage?: string | null;
-  failure?: string | null;
-  loaded: boolean;
-  original: string;
-  outcome?: Outcome | null;
-  outputVersion: 2;
-  phase: Phase;
-  plan: Plan;
-  recommendation?: Recommendation | null;
-  revision?: string | null;
-  trialId: string;
-  changeId?: string;
-  kind: "trial";
-}
-export interface Outcome {
-  candidate: string;
-  model: string;
-  rationale: string;
-  report: string;
-  stages: Stage[];
-}
-export interface Stage {
-  checks: Observation[];
-  stage: string;
-}
-export interface Observation {
-  id: string;
-  passed: boolean;
-}
-export interface Plan {
-  checks: Check[];
-  editorialSessions: number;
-  executions: number;
-  globalInstructionSources: Input[];
-  includeGlobalInstructions: boolean;
-  inputs: Input[];
-  originalSha256: string;
-  project: string;
-  target: string;
-  task: string;
-  turnTimeoutSeconds: number;
-  configurationHost: "codex" | "claude-code";
-  executionHost: "codex" | "claude-code";
-  hostVersion: string;
-}
-export interface Input {
-  path: string;
-  sha256: string;
-}
 export interface CheckResult {
   outputVersion: 2;
   kind: "check";
@@ -171,16 +106,23 @@ export interface Evidence {
   column?: number;
 }
 export interface ChangeResult {
-  outputVersion: 2;
+  outputVersion: 3;
   kind: "change";
   changeId: string;
   revision: string;
+  activeRevision: string;
+  activationVersion: number;
   project: string;
   path: string;
-  origin: "check" | "trial" | "skill";
-  beforeHash: string;
+  origin: "check" | "skill";
+  goal: string;
+  beforeHash: string | null;
   afterHash: string;
   diff: string;
+  checkEvidence?: {
+    checkId: string;
+    findingId: string;
+  };
   status: "proposed" | "applied" | "undone";
   receiptId?: string;
 }

@@ -2,15 +2,10 @@ import { StringDecoder } from 'node:string_decoder';
 import packageMetadata from '../../../package.json' with { type: 'json' };
 import { CoreError } from '../../errors.js';
 import type { QueryOptions } from '../../client.js';
-import { spawnCodex, stopCodex, type CodexInvocation, type CodexOptions } from './process.js';
+import { spawnCodex, stopCodex, type CodexOptions } from './process.js';
 import { NativeDiagnostics } from '../local-access.js';
 
-type Method =
-  | 'skills/list'
-  | 'config/read'
-  | 'thread/start'
-  | 'turn/start'
-  | 'model/list';
+type Method = 'skills/list';
 type Pending = {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
@@ -19,14 +14,10 @@ type Pending = {
 const MAX_BYTES = 8 * 1024 * 1024;
 
 /** Native JSON-RPC only. No generic RPC method crosses the product boundary. */
-type TrialNotification = 'turn/completed' | 'item/completed';
-
-export async function connectCodex(query: QueryOptions, options: CodexOptions, invocation?: CodexInvocation, onTrialEvent?: (method: TrialNotification, params: unknown) => void) {
+export async function connectCodex(query: QueryOptions, options: CodexOptions) {
   if (query.signal?.aborted) throw new CoreError('CANCELLED', 'Cancelled');
-  const child = spawnCodex(['app-server', ...(invocation?.appServerConfig ?? []).flatMap(value => ['--config', value])], options, invocation);
+  const child = spawnCodex(['app-server'], options);
   const exited = new Promise<void>(resolve => child.once('close', () => resolve()));
-  let recordDisconnection!: (error: Error) => void;
-  const disconnectedWith = new Promise<Error>(resolve => { recordDisconnection = resolve; });
   const pending = new Map<number, Pending>();
   const diagnostics = new NativeDiagnostics();
   let terminalError: Error | undefined;
@@ -37,7 +28,6 @@ export async function connectCodex(query: QueryOptions, options: CodexOptions, i
     if (closed) return;
     closed = true;
     terminalError = error;
-    recordDisconnection(error);
     for (const w of pending.values()) {
       clearTimeout(w.timer);
       w.reject(error);
@@ -68,12 +58,7 @@ export async function connectCodex(query: QueryOptions, options: CodexOptions, i
       return;
     }
     if (!message || typeof message !== 'object') return;
-    if (!('id' in message)) {
-      if ('method' in message && (message.method === 'turn/completed' || message.method === 'item/completed') && 'params' in message)
-        onTrialEvent?.(message.method, message.params);
-      return;
-    }
-    if (typeof message.id !== 'number') return;
+    if (!('id' in message) || typeof message.id !== 'number') return;
     const w = pending.get(message.id);
     if (!w) return;
     pending.delete(message.id);
@@ -146,7 +131,7 @@ export async function connectCodex(query: QueryOptions, options: CodexOptions, i
       capabilities: { experimentalApi: true },
     });
     send({ jsonrpc: '2.0', method: 'initialized' });
-    return { request: (method: Method, params: unknown) => request(method, params), close, disconnectedWith };
+    return { request: (method: Method, params: unknown) => request(method, params), close };
   } catch (error) {
     await close();
     throw error;

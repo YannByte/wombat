@@ -102,7 +102,7 @@ try {
   const harness = query(['system', 'api', 'harness', '--output-schema']);
   assert.ok(harness.inputSchema && harness.outputSchema);
   assert.equal(query(['usage'], 1).error.code, 'INVALID_ARGUMENT');
-  assert.equal(query({method:'harness',params:{action:'trial_status',trialId:'invalid'}},1).error.code, 'INVALID_ARGUMENT');
+  assert.equal(query({method:'harness',params:{action:'change_review',changeId:'invalid'}},1).error.code, 'INVALID_ARGUMENT');
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Read-only commands changed product data');
 
   const workspace = path.join(realpathSync(scratch), 'workspace');
@@ -113,7 +113,7 @@ try {
   const check = query({ method: 'harness', params: { action: 'check', project: workspace, rules: ['workflow.entry'] } });
   assert.equal(check.findings[0].status, 'issue');
   const change = query({ method: 'harness', params: { action: 'change_review', changeId: check.findings[0].changeId } });
-  const applied = query({ method: 'harness', params: { action: 'change_apply', changeId: change.changeId, revision: change.revision } });
+  const applied = query({ method: 'harness', params: { action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion } });
   assert.equal(applied.status, 'applied');
   const recheck = query({ method: 'harness', params: { action: 'recheck', checkId: check.checkId, findingId: check.findings[0].id } });
   assert.equal(recheck.findings[0].status, 'pass');

@@ -18,4 +18,4 @@ codex plugin add wombat@wombat-local
 
 `corepack pnpm verify:skill-native -- --output-dir /tmp/wombat-native --codex-bin /absolute/path/to/codex` 在隔离配置中验证插件安装、发现和兼容性。
 
-使用 `corepack pnpm verify:harness-installed` 验证已安装试跑入口和真实模型执行。
+构建后使用 `corepack pnpm test:integration` 验证已装配入口的检查、审阅、应用、复查与撤销。

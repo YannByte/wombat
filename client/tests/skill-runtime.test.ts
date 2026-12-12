@@ -12,7 +12,7 @@ test('runtime checks bind the discovered copy to capabilities and content rather
   const original=JSON.parse(await readFile(file,'utf8'));
   const read=async()=>(await skillRuntimeChecks(discovery))[0];
   assert.equal((await read()).status,'compatible');
-  const task=path.join(plugin,'skills/wombat/references/verify.md');
+  const task=path.join(plugin,'skills/wombat/references/check.md');
   const taskBody=await readFile(task,'utf8');await writeFile(task,'Synthetic task customization');
   assert.equal((await read()).status,'modified','Changes to a task flow must invalidate the bundle');
   await writeFile(task,taskBody);assert.equal((await read()).status,'compatible');
