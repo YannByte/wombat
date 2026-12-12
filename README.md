@@ -5,98 +5,19 @@
   </picture>
 </p>
 
-# Wombat · Know whether your Agent Harness change actually helped
+# Wombat · Use what you learn from one task to improve the next
 
 English | [中文](README.zh-CN.md)
 
-> After a model upgrade, which rules in your project still matter? After simplifying a Skill or editing `AGENTS.md`, did your agent actually get better—or quietly break an existing workflow?
+**Stable: [`v0.11.0`](https://github.com/YannByte/wombat/releases/tag/v0.11.0).**
 
-**Wombat** runs inside your coding agent to evaluate, simplify, and evolve your workspace's **Agent Harness**—the instructions, Skills, Hooks, scripts, and settings your agent relies on. Turn task issues, human corrections, and manual edits into changes you can verify, review, apply, and undo.
+**Wombat** helps you improve your workspace's **Agent Harness**, the instructions, Skills, Hooks, scripts, and settings your AI agent relies on. Check the setup for problems and test whether changes to project instructions help on a task you can reproduce.
 
-[Get started](#quick-start) · [See an evaluation](#see-it-in-action) · [How it works](#how-it-works)
-
-## Why stop guessing with your Harness
-
-Application code has tests and CI, while the instructions and Skills guiding your agent usually rely on guesswork. Wombat gives you evidence whenever your project, workflow, or model moves forward.
-
-| Question you face | How Wombat answers with evidence |
-|---|---|
-| **Did simplifying a Skill or instruction actually help?** | Compare your simplified candidate against the baseline on the same task snapshot, host, model, and permissions—checking both target gains and regressions before you adopt it. |
-| **After a model upgrade, what should stay or go?** | Bind the target host and new model, rerun representative tasks against fixed acceptance criteria, and use execution evidence to decide which legacy rules to keep, trim, or rewrite. |
-| **What changed after editing the project Harness?** | Verify target improvements and preserved behaviors separately, check cross-file references and actual loading, and never rely on an agent's self-report alone. |
-| **How do repeated corrections become durable Skills?** | Extract a Skill candidate from a selected task or human correction, verify discovery, triggering, and deliverables in an isolated new session, and apply it only after review. |
-
-## See it in action
-
-Suppose you simplified your project's release Skill and moved to a newer model, and you want to be sure the shorter Skill still enforces installation verification without breaking package builds. Ask directly inside your agent:
-
-> $wombat:wombat Compare my simplified release Skill against the current version on the last release task under the new model. Confirm installation verification runs before delivery and packaging still succeeds.
-
-Wombat freezes the task snapshot, target host and model binding, and acceptance criteria, runs the baseline and candidate in isolated copies, and returns an evidence-backed verdict for review.
-
-```text
-Evaluation · release-task (isolated, same snapshot & host binding)
----------------------------------------------------------------------------
-Criterion                                 Baseline        Candidate (rev-2)
----------------------------------------------------------------------------
-[Improve] Installation check ran          FAIL (omitted)  PASS (exit 0)
-[Preserve] Release archive built          PASS            PASS (verified)
-[Observe] Skill discovered & triggered    LOADED          LOADED & USED
----------------------------------------------------------------------------
-Verdict:  Recommend candidate@rev-2 (target improved, no regression)
-Evidence: Static checks passed · 2 independent checks · local traces saved
-```
-
-Review the exact diff and apply it only when you approve. If the target file changed after review, Wombat reports a conflict instead of overwriting your edits. Every write returns an undo receipt, and the verified outcome feeds back as a sourced lesson for later tasks.
-
-When an issue is purely structural—such as a broken script reference at `AGENTS.md:3` or a missing Hook target—Wombat skips model trials and resolves it with static rules, a minimal diff, post-apply recheck, and undo.
-
-```diff
--Run `pnpm run verify:installation`.
-+Run `pnpm run verify:install`.
-```
-
-## How it works
-
-Every entry point—evaluating a simplification, assessing a model upgrade, turning a correction into a Skill, exploring better edits, or checking workspace references—shares one evidence-driven loop.
-
-```text
-  Task issue / human correction / manual edit / config drift
-                              |
-                              v
-                 [ Versioned candidate revision ]
-                              |
-             +----------------+----------------+
-             v                                 v
-   Static rule checks                 Isolated evaluation
-   config, references, hooks          same snapshot, host & model
-             +----------------+----------------+
-                              v
-            [ Review exact diff -> Apply or Undo ]
-                              |
-                              v
-     [ Verify loading & feed sourced lessons into next tasks ]
-```
-
-- **Candidate before evaluation.** Every rule repair, agent proposal, or hand-edited simplification carries a fixed revision. Changing the candidate creates a new revision so old evidence never carries over blindly.
-- **Evidence matches the claim.** Static rules verify files and references, host observations verify actual loading and triggering, and controlled trials verify task behavior. When evidence is missing, Wombat reports it as unconfirmed.
-- **Isolated runs, reviewable writes, safe undo.** Checks stay read-only and trials run in isolated copies. Workspace writes happen only after you confirm the exact diff, check file preconditions, and return an undo receipt.
-- **Lessons compound across tasks (Harness RSI).** Accepted changes, rejected candidates, and user conventions are stored with applicability, evidence references, and counterexamples to guide future checks, proposals, and acceptance criteria.
-
-## Four ways to enter
-
-Start directly from the problem in front of you. Each workflow runs independently and shares the same candidate review, write, and undo path.
-
-| Entry point | Ask your agent | What you get |
-|---|---|---|
-| **Evaluate an edit or simplification** | "Compare my trimmed Skill against the baseline on the release task." | Matched baseline vs. candidate comparison, independent improvement and regression verdicts, reviewable diff, and undo receipt. |
-| **Assess a model upgrade** | "Rerun our core task on the new model to see which rules are now redundant." | Execution evidence bound to the target model, regression checks on preserved behavior, and safe cleanup candidates. |
-| **Turn experience into a Skill** | "Turn the release flow and my correction into a reusable Skill." | Deduplicated Skill candidate with provenance, isolated new-session verification of discovery, triggering, and deliverables, and safe write. |
-| **Check workspace configuration** | "Check instructions, Skills, Hooks, and workflow scripts for broken references." | Zero-model static check across Codex, Claude Code, and DSH configs, low-context JSON summary with local full report, minimal diff, and recheck. |
+[Quick start](#quick-start) · [See it in action](#see-it-in-action) · [How it works](#how-it-works)
 
 ## Quick start
 
-Install Wombat and its agent plugin with one command.
+Install Wombat and its plugin with one command. Plugin installation requires a compatible local Codex installation; CLI workspace checks cover Codex, Claude Code, and DeepSeek Harness setups.
 
 macOS or Linux
 
@@ -110,22 +31,82 @@ Windows PowerShell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
 ```
 
-Open a new conversation at your repository root and start from what you need right now:
+Open a new Codex conversation in your workspace and choose the task you want to run.
 
-- **Test a simplification or edit:** `$wombat:wombat Compare my simplified AGENTS.md against the current version on our release task and check for regressions.`
-- **Check a model upgrade:** `$wombat:wombat Evaluate our current Harness on the new model with our core task and identify rules we can safely trim.`
-- **Capture a Skill:** `$wombat:wombat Turn the workflow and correction from this task into a Skill, then verify it loads and triggers in a fresh session.`
-- **Run a static check:** `$wombat:wombat Check this workspace for broken references in instructions, Skills, Hooks, and verification commands.`
+- **Check workspace configuration:** Run Wombat via the CLI (or ask `$wombat:wombat Check this workspace for broken references in instructions, Skills, Hooks, and scripts.` in a new Codex conversation) to inspect Codex, Claude Code, and DeepSeek Harness configurations with no model calls or hook/script execution.
+- **Run a matched `AGENTS.md` trial (macOS arm64 with an existing Codex login):** Open a new Codex conversation and ask `$wombat:wombat Our last task missed a required check. Propose a revision to project-root AGENTS.md, run matched executions against the current instructions.`
 
-If the plugin does not appear, run `wombat system doctor --json`. For structured automation and CLI usage, see the [CLI guide](docs/guides/cli.en.md) and [installation guide](docs/guides/installation.en.md).
+If the plugin does not appear, run `wombat system doctor --json`. See the [CLI guide](docs/guides/cli.en.md), [installation guide](docs/guides/installation.en.md), and [plugin guide](docs/guides/plugin.en.md) for commands and setup details.
 
-## Multi-host, local-first, and updates
+## See it in action
 
-Wombat brings one workspace improvement flow across coding agent hosts such as Codex, Claude Code, and DSH. Each host reports its observed capabilities and gaps separately, and shared instructions or Skills can be verified per target host.
+Suppose your AI agent skipped a required verification step on a task, and you want to update project-root `AGENTS.md` without breaking the expected deliverable. Ask inside Codex:
 
-Wombat runs locally with no background daemon on macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Task snapshots, execution traces, full reports, lessons, and undo receipts stay on your machine. See [Privacy](docs/reference/privacy.en.md).
+> $wombat:wombat Propose a revision to project-root AGENTS.md for our delivery task, compare it against the current instructions, confirm the verification command runs and the expected file is still produced.
 
-Rerun the installation command above to update Wombat and its plugin, keeping any custom version or directory options. See the [installation guide](docs/guides/installation.en.md) for update options and the [plugin guide](docs/guides/plugin.en.md) for workflow details.
+Illustrative example of a matched trial summary:
+
+```text
+Trial · delivery-task (matched runs, project-root AGENTS.md)
+---------------------------------------------------------------------------
+Check                                     Current         Generated rev-1
+---------------------------------------------------------------------------
+[Improve] Verification command event      FAIL (omitted)  PASS (exit 0)
+[Preserve] Expected output file           PASS            PASS (verified)
+---------------------------------------------------------------------------
+Result:   Review AGENTS.md diff (target improved, preserved check passed)
+Records:  Local report saved · undo record created on apply
+```
+
+Review the exact diff and approve it before Wombat writes to the workspace. After applying a trial change, verify loading in a fresh Codex session. If the file changed after review, Wombat reports a conflict. Use the local receipt to undo an applied change.
+
+A static check can identify a broken script reference at `AGENTS.md:3`. When the evidence supports a repair, Wombat can show a minimal diff like this.
+
+```diff
+-Run `pnpm run verify:installation`.
++Run `pnpm run verify:install`.
+```
+
+## How it works
+
+Wombat separates static configuration checks from matched instruction trials, while routing every change through the same review and undo path.
+
+```text
+  Task issue or workspace configuration drift
+                    |
+       +------------+------------+
+       v                         v
+  Static config check       Matched trial (Codex, macOS arm64)
+  no model calls,           current AGENTS.md vs. generated revision
+  no hook/script execution  command events and output files
+       +------------+------------+
+                    v
+  [ Review exact diff -> Approve & apply -> Recheck or Undo ]
+```
+
+- **Static workspace checks:** Through the CLI, Wombat checks Codex, Claude Code, and DeepSeek Harness configurations without making model calls or executing workspace hooks or scripts.
+- **Matched instruction trials:** On macOS arm64 with an existing Codex login, Wombat compares current project-root `AGENTS.md` instructions against revisions it generates, checking command events or resulting files and supporting a loading check in a fresh Codex session after application.
+- **Approval, recheck, and undo:** Suggested fixes are reviewed before any file is modified, applied only on approval, rechecked after static edits, and paired with undo records.
+- **Data boundaries:** Static checks make no model calls. Trials send selected materials to the Codex model service, while reports and undo records stay local. See [Privacy](docs/reference/privacy.en.md).
+
+## Work in progress
+
+Wombat draws on **Harness²** for recursive self-improvement (RSI) of the Agent Harness. The goal is to use evidence from completed tasks to guide later workspace changes. Planned work includes the following capabilities.
+
+- Evaluating user-supplied edited Skills and model upgrades
+- Generating reusable Skills
+- Supporting additional execution hosts for trials
+- Reusing lessons across tasks
+
+## Platforms
+
+Release archives support macOS arm64/x64, Linux glibc arm64/x64, and Windows x64.
+
+## Update
+
+Rerun the installation command above to update Wombat and its plugin. Keep any options for a specific version or custom installation directory.
+
+See the [installation guide](docs/guides/installation.en.md) for update options and runtime-only updates.
 
 ## Help, contribution, and license
 

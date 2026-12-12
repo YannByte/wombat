@@ -5,104 +5,21 @@
   </picture>
 </p>
 
-# Wombat · 让每一次 Agent Harness 改动，都有证据可依
+# Wombat · 把一次任务的经验，变成下一次任务的改进
 
 中文 | [English](README.md)
 
-> 模型升级后，项目里原有的规则哪些该留、哪些该删？精简一个 Skill 或改完 `AGENTS.md` 后，Agent 到底变好了，还是悄悄把原本正常的流程改坏了？
+**正式版：[`v0.11.0`](https://github.com/YannByte/wombat/releases/tag/v0.11.0)。**
 
-**Wombat** 运行在你当前的编码 Agent 中，用来验证、精简并持续进化当前工作区的 **Agent Harness**（指令、Skills、Hooks、脚本与配置）。它把任务问题、人工纠正和手动编辑转化为可验证、可审阅、可应用、可撤销的改动。
+**Wombat** 帮助你改进工作区的 **Agent Harness**，也就是 AI Agent 依赖的指令、Skills、Hooks、脚本和配置。先检查这些配置，再用能复现的任务验证调整项目指令是否有效。
 
-[快速上手](#quick-start) · [查看对照案例](#see-it-in-action) · [工作机制](#how-it-works)
-
-## 为什么不再靠体感改 Harness
-
-业务代码有单测和 CI，指挥 Agent 干活的指令和 Skills 却往往只能靠手改和盲猜。每当项目演进、流程调整或模型升级时，Wombat 用证据回答最关键的问题。
-
-| 你正在面对的问题 | Wombat 如何用证据回答 |
-|---|---|
-| **精简后的 Skill 或指令，真的变好了吗？** | 把精简版作为候选，与原版在**同一任务快照、同一宿主、模型与权限**下对照运行，采纳前同时核对目标改善与原有流程回归。 |
-| **模型升级后，哪些旧规则该留或该删？** | 绑定目标宿主与新模型，按固定验收条件重跑代表任务，用真实执行证据决定哪些旧约束可以安全精简、保留或重写。 |
-| **改完项目 Harness，真实影响是什么？** | 分别核对目标改善与保留项是否回归，同时校验跨文件引用与实际加载，绝不依赖 Agent 的单方面自述。 |
-| **反复人工纠正的经验，如何沉淀为可靠的 Skill？** | 从选定任务或人工纠正生成候选 Skill，在隔离新会话按真实目录布局验证发现、触发与产物，审阅通过后再写入工作区。 |
-
-<a id="see-it-in-action"></a>
-
-## 眼见为实
-
-假设你精简了项目的发布 Skill 并准备切换到新模型，想确认更短的 Skill 依然会在交付前跑通安装验证，同时不破坏原有打包流程。直接在当前 Agent 对话里发起请求：
-
-> $wombat:wombat 用上次的发布任务在新模型下对照验证我精简后的 release Skill：确认交付前完成安装验证，且打包产物照常生成。
-
-Wombat 冻结任务快照、目标宿主与模型绑定以及验收条件，在隔离副本中分别运行基线与候选，并返回一份带证据的对照结论供你审阅。
-
-```text
-Evaluation · release-task (isolated, same snapshot & host binding)
----------------------------------------------------------------------------
-Criterion                                 Baseline        Candidate (rev-2)
----------------------------------------------------------------------------
-[Improve] Installation check ran          FAIL (omitted)  PASS (exit 0)
-[Preserve] Release archive built          PASS            PASS (verified)
-[Observe] Skill discovered & triggered    LOADED          LOADED & USED
----------------------------------------------------------------------------
-Verdict:  Recommend candidate@rev-2 (target improved, no regression)
-Evidence: Static checks passed · 2 independent checks · local traces saved
-```
-
-审阅确切 diff 并批准后才会写入工作区。如果目标文件在审阅后发生变化，Wombat 会报告冲突，不会覆盖你的编辑。每次写入都会返回撤销回执，验证结果也会带着出处沉淀为后续任务的经验。
-
-遇到纯结构性问题（例如 `AGENTS.md:3` 引用了失效脚本或 Hook 指向缺失文件）时，Wombat 跳过模型试跑，直接用静态规则定位问题、给出最小修复 diff，并在应用后复查或按回执撤销。
-
-```diff
--Run `pnpm run verify:installation`.
-+Run `pnpm run verify:install`.
-```
-
-<a id="how-it-works"></a>
-
-## 工作机制
-
-无论你是验证精简、评估模型升级、把纠正沉淀成 Skill、探索更好的改法，还是排查工作区引用，所有入口都共享同一套循证闭环。
-
-```text
-  Task issue / human correction / manual edit / config drift
-                              |
-                              v
-                 [ Versioned candidate revision ]
-                              |
-             +----------------+----------------+
-             v                                 v
-   Static rule checks                 Isolated evaluation
-   config, references, hooks          same snapshot, host & model
-             +----------------+----------------+
-                              v
-            [ Review exact diff -> Apply or Undo ]
-                              |
-                              v
-     [ Verify loading & feed sourced lessons into next tasks ]
-```
-
-- **先候选，后验证。** 规则修复、Agent 提案和手写精简都绑定唯一修订号；改动内容一变即生成新修订，旧证据绝不张冠李戴。
-- **证据匹配主张。** 静态规则判定文件与引用，宿主观察证明实际加载与触发，受控试跑验证任务表现；缺少证据时明确报告为未确认。
-- **隔离试跑，审阅落盘，安全撤销。** 检查全程只读，试跑在隔离副本运行；只有确认确切 diff 后才写入工作区，核对文件前提并返回撤销回执。
-- **经验跨任务复利（Harness RSI）。** 采纳的改动、落选的候选和人工约定都会连同适用条件、证据出处与反例保存下来，指导后续的检查、提案和验收条件。
-
-## 四种独立入口
-
-直接从你此刻面对的问题切入。每个场景都可以独立启动，底层共用同一套候选审阅、写入与撤销路径。
-
-| 入口场景 | 对你的 Agent 说 | 你会得到什么 |
-|---|---|---|
-| **验证改动与精简** | “拿发布任务把精简后的 Skill 和原版对照一下。” | 同条件基线与候选对照、独立的目标改善与回归判定、可审阅 diff 和撤销回执。 |
-| **评估模型升级** | “在新模型上重跑核心任务，看看哪些旧规则已经多余。” | 绑定目标模型的执行证据、保留项回归报告，以及可安全精简的候选修订。 |
-| **经验沉淀为 Skill** | “把刚才的发布流程和我的纠正做成可复用 Skill。” | 带出处的去重候选 Skill、隔离新会话中的发现/触发/产物验证与安全写入。 |
-| **排查工作区配置** | “检查指令、Skills、Hooks 和脚本入口有没有失效引用。” | 零模型静态检查（支持 Codex、Claude Code、DSH），低上下文 JSON 摘要加本机完整报告、最小修复 diff 与复查。 |
+[快速上手](#quick-start) · [查看示例](#see-it-in-action) · [工作机制](#how-it-works)
 
 <a id="quick-start"></a>
 
 ## 快速上手
 
-一条命令安装 Wombat 及其 Agent 插件。
+一条命令安装 Wombat 及其插件。安装插件需要本机已安装兼容版本的 Codex；通过 CLI 进行的工作区配置检查支持 Codex、Claude Code 和 DeepSeek Harness。
 
 macOS 或 Linux
 
@@ -116,22 +33,86 @@ Windows PowerShell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
 ```
 
-在仓库根目录打开新对话，按你此刻最关心的问题直接开始：
+在工作区打开新的 Codex 对话，选择要执行的操作。
 
-- **验证精简或改动：**`$wombat:wombat 用发布任务对照验证我精简后的 AGENTS.md 和当前版本，检查是否存在回归。`
-- **评估模型升级：**`$wombat:wombat 用核心任务在新模型下评估当前 Harness，找出可以安全精简的规则。`
-- **沉淀为 Skill：**`$wombat:wombat 把本次任务的流程和我的纠正沉淀为 Skill，并在新会话验证它能被加载和触发。`
-- **运行静态检查：**`$wombat:wombat 检查当前工作区的项目指令、Skills、Hooks 和验证入口，找出失效引用。`
+- **检查工作区配置：**通过 CLI 运行检查（或在新的 Codex 对话中输入 `$wombat:wombat 检查当前工作区的指令、Skills、Hooks 和脚本中是否存在失效引用。`），不调用模型也不执行工作区 Hooks 或脚本，即可检查 Codex、Claude Code 和 DeepSeek Harness 配置。
+- **运行 `AGENTS.md` 对照试跑（macOS arm64，使用已有 Codex 登录）：**打开新的 Codex 对话，输入 `$wombat:wombat 上次任务漏掉了一项必要检查。请为项目根目录 AGENTS.md 生成修订版，并与当前指令对照运行。`
 
-插件未出现时，可运行 `wombat system doctor --json`。结构化调用和更多选项见 [CLI 指南](docs/guides/cli.md)与[安装指南](docs/guides/installation.md)。
+如果插件未出现，可运行 `wombat system doctor --json`。具体命令与配置方式见 [CLI 指南](docs/guides/cli.md)、[安装指南](docs/guides/installation.md)与[插件指南](docs/guides/plugin.md)。
 
-## 多宿主、本机隐私与更新
+<a id="see-it-in-action"></a>
 
-Wombat 将同一套工作区改进流程接入 Codex、Claude Code、DSH 等编码 Agent 宿主。各宿主分别报告可观测能力与缺口，共享的指令或 Skill 也可按目标宿主独立验证。
+## 对照试跑示例
 
-Wombat 在本机运行，无需常驻后台服务，支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。任务快照、执行轨迹、完整报告、经验和撤销回执全部留在本机。详见[隐私说明](docs/reference/privacy.md)。
+假设你的 AI Agent 在一次任务中漏掉了必要的验证步骤，你希望调整项目根目录的 `AGENTS.md`，同时不破坏原本正常的交付产出。直接在 Codex 对话中发起请求：
 
-重新执行上面的安装命令即可更新 Wombat 及其插件，并保留自定义版本或安装目录选项。更新选项见[安装指南](docs/guides/installation.md)，详细流程见[插件指南](docs/guides/plugin.md)。
+> $wombat:wombat 针对交付任务为项目根目录 AGENTS.md 生成修订版并与当前指令对照：确认验证命令实际执行、预期产出文件正常生成。
+
+下面是一次对照试跑的示意结果。
+
+```text
+Trial · delivery-task (matched runs, project-root AGENTS.md)
+---------------------------------------------------------------------------
+Check                                     Current         Generated rev-1
+---------------------------------------------------------------------------
+[Improve] Verification command event      FAIL (omitted)  PASS (exit 0)
+[Preserve] Expected output file           PASS            PASS (verified)
+---------------------------------------------------------------------------
+Result:   Review AGENTS.md diff (target improved, preserved check passed)
+Records:  Local report saved · undo record created on apply
+```
+
+审阅并批准差异后，Wombat 才会写入工作区。应用试跑改动后，在新的 Codex 会话中验证指令加载。如果目标文件在审阅后发生变化，Wombat 会报告冲突。需要撤销时，使用本地回执。
+
+静态检查可以定位 `AGENTS.md:3` 引用的失效脚本。证据足够时，Wombat 会给出如下修复差异。
+
+```diff
+-Run `pnpm run verify:installation`.
++Run `pnpm run verify:install`.
+```
+
+<a id="how-it-works"></a>
+
+## 工作机制
+
+Wombat 将静态配置检查与对照指令试跑区分处理，并让所有改动共用同一套审阅、应用与撤销流程。
+
+```text
+  Task issue or workspace configuration drift
+                    |
+       +------------+------------+
+       v                         v
+  Static config check       Matched trial (Codex, macOS arm64)
+  no model calls,           current AGENTS.md vs. generated revision
+  no hook/script execution  command events and output files
+       +------------+------------+
+                    v
+  [ Review exact diff -> Approve & apply -> Recheck or Undo ]
+```
+
+- **静态工作区检查：**通过 CLI 检查 Codex、Claude Code 和 DeepSeek Harness 配置，全程不调用模型，也不执行工作区中的 Hooks 或脚本。
+- **对照指令试跑：**在 macOS arm64 上使用已有 Codex 登录，将项目根目录的当前 `AGENTS.md` 与 Wombat 生成的修订版进行对照执行，核对命令事件或产出文件，应用改动后，可以在新的 Codex 会话中验证指令加载。
+- **审阅、复查与撤销：**建议修复在写入前均需人工审阅并在批准后应用；静态修复支持应用后复查，所有写入均支持撤销。
+- **数据边界：**静态检查不发起任何模型调用；试跑会将选定材料发送至 Codex 模型服务，而报告与撤销记录保存在本地。详见[隐私说明](docs/reference/privacy.md)。
+
+## 进行中的工作
+
+Wombat 受 **Harness²** 启发，正在探索如何让 Agent Harness 递归自我改进（RSI）。目标是让已完成任务的证据指导下一次工作区改动。下面是计划中的能力。
+
+- 评估用户自行编辑的 Skills 或模型升级
+- 生成可复用的 Skills
+- 为试跑支持更多执行宿主
+- 跨任务复用经验
+
+## 平台
+
+发行包支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。
+
+## 更新
+
+重新执行上面的安装命令，可以更新 Wombat 及其插件。保留指定版本或自定义安装目录的选项。
+
+更新选项和仅更新运行时的方式见[安装指南](docs/guides/installation.md)。
 
 ## 帮助、贡献与许可证
 

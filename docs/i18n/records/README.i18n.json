@@ -5,35 +5,35 @@
       "zh": "57c39562c0f0f77cc65fa463f23b454371719cbbd2f408731a722d2d6e928562",
       "en": "57c39562c0f0f77cc65fa463f23b454371719cbbd2f408731a722d2d6e928562"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped": {
-      "zh": "bc401b86a5cd3add13dcd688ca4a2c92e623664e09e8c82974b070d0c53c5081",
-      "en": "17776c003ce41f90b4ebf56e9f69acde8ba33ecc6bf0486879d2f16e46904122"
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next": {
+      "zh": "336b16e04ff2edc26c0c5b30c0458019db1bdde8d4a638e270d4b2101e2f0157",
+      "en": "b69a5317718ef158d655ccb4b2f19a2595b6175c12836be3ee01f22ccf2f9a6c"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped/why-stop-guessing-with-your-harness": {
-      "zh": "805c199225d9c5ffec5d69daaf54a06881686a65f939d944a437fd29fe3083a0",
-      "en": "6c56e06fc5efc2ea7af8e93c75de93ddd63a4f4e51ff590ad0b7c474ce00704b"
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next/quick-start": {
+      "zh": "febd600f67b3b4eb261764a8d3da5e09bd0bfa8c1dfbadfd0d0d56bfcf934533",
+      "en": "2e08f83e3b4ec81a2feb39afa9cde53245ac607bc8c706b98867bd71c6b41116"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped/see-it-in-action": {
-      "zh": "1e4558cebef2f1ea0ec083955b15eb7be419213fa0c0c85ac6f978e92404c505",
-      "en": "2cd0dfcbc41cce15b444663daf77e060c2a3984cd1ceffd8ce8ab395779b9830"
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next/see-it-in-action": {
+      "zh": "895564617e1991f32b0107ba7af593a690837f7a7b0d0d49f4fd7c5d85b910bd",
+      "en": "d8506306b2a084b369bd69aef135dad64c8cef220909b46b26a3faf627b27ec8"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped/how-it-works": {
-      "zh": "4c4029ef8f074e52d5963b6afa5bdbb354ac12c696fa19a5909fcded63719092",
-      "en": "a08dd964dbb32c02422412b154423c2202f73d1e15912ff57360e7877ad37646"
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next/how-it-works": {
+      "zh": "db71884a5e69c972efa9a4f41fe3a151eb2c3b8b0a280724d9505a93cb0e5ae7",
+      "en": "f2243c777d408d68814632182b381e5a86eed78983d7c22c9eec84e0c22f2af3"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped/four-ways-to-enter": {
-      "zh": "fe2d835ff41a206e833ef31be2ce9ca3278c77e30a67f6ca7125d410726bc632",
-      "en": "cc499f51d85c80879a9f58979e6e5486e6e5c5784261830be043039b9ead0a6d"
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next/work-in-progress": {
+      "zh": "3ead2ec22787b6fbff96a6e3735f49fe75396e8cfcebe9b283f9feb94a3b4b37",
+      "en": "7819dd3d75b66d92e4173341d672fffd0658854d5287a674da86aee76c034d27"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped/quick-start": {
-      "zh": "9173e92816ed0251e4f684ead89d03d317b6ba23248ccb79ff0d536c86f60319",
-      "en": "f1b2e10a1aa4ad462865cdf18ef84cb3a57a1e0cc87cdada846d9ba9d9476a88"
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next/platforms": {
+      "zh": "91ff64c7a0ac202cabd02ee60dedd488abcdd909129e1bcabc6f512fc38d6b9d",
+      "en": "c41e24c7968fb3293f76f71a4811927063e17f51f5bab261ac2c636d269941e8"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped/multi-host-local-first-and-updates": {
-      "zh": "f01a60ec75a6b17b4d9df7b650249d75ded8bf31e3c247a57ea6283220872a80",
-      "en": "7b145250b8d1dee0acd40d3ba11f338164940347d44db27f05e06a06292f6f89"
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next/update": {
+      "zh": "510694e0521c1a880e9255dc905518680fae71034a27c8ed5261cceab02eef91",
+      "en": "3d13551e528ba972e6948494303ad6669a59e4935c7d2a3ee870ecd98915dd4b"
     },
-    "/wombat-know-whether-your-agent-harness-change-actually-helped/help-contribution-and-license": {
+    "/wombat-use-what-you-learn-from-one-task-to-improve-the-next/help-contribution-and-license": {
       "zh": "c9306ea098106ce193bf0d1e206f400afd891a69cd2462708f976231fb16ae97",
       "en": "589da73f31121dcaa6a8d2585ef53fcae713a040c196ea35fe44ec3d550b9fc6"
     }
