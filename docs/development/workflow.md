@@ -30,7 +30,7 @@ corepack pnpm test
 
 按改动选命令，完整链路执行全部。集成测试和端到端测试先构建 dist；不重复未受影响的通过检查。用真实装配入口验证产品行为，手工 mock 不能证明交付；可替换外部服务及非确定输入。使用独立检查核实试跑结果。
 
-分别验证组装后的 CLI 和安装资产；通过组装入口检查取消、失败与恢复。性能用固定语料和 release，记录缓存、启动、耗时、峰值内存及结果一致性；基准见 package.json 的 benchmark 脚本。
+分别验证组装后的 CLI 和安装资产；通过组装入口检查取消、失败与恢复。性能评估使用固定语料和 release 构建，分别记录缓存、启动、耗时、峰值内存及结果一致性。
 
 依赖变化运行 `corepack pnpm licenses:generate` 和 `corepack pnpm licenses:check`。按[发行 Skill](../../.agents/skills/wombat-release/SKILL.md)验证目标平台及干净安装。只报告实际验证，构建不替代产品或平台验收。
 

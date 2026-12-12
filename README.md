@@ -34,7 +34,7 @@ Windows PowerShell
 Open a new Codex conversation in your workspace and choose the task you want to run.
 
 - **Check workspace configuration:** Run Wombat via the CLI (or ask `$wombat:wombat Check this workspace for broken references in instructions, Skills, Hooks, and scripts.` in a new Codex conversation) to inspect Codex, Claude Code, and DeepSeek Harness configurations with no model calls or hook/script execution.
-- **Review a Skill edit.** In a conversation, provide the workspace `SKILL.md` and the desired change. Review the diff before deciding whether to apply it.
+- **Review and verify a Skill edit.** In a conversation, provide the workspace `SKILL.md` and the desired change, review the diff, and verify discovery and activation before deciding whether to apply it.
 
 If the plugin does not appear, run `wombat system doctor --json`. See the [CLI guide](docs/guides/cli.en.md), [installation guide](docs/guides/installation.en.md), and [plugin guide](docs/guides/plugin.en.md) for commands and setup details.
 
@@ -55,14 +55,14 @@ Approve the edit to apply it, then recheck the original finding. Wombat reports 
 - **Shared candidates.** Rule repairs and single-file Skill edits share revision review, application, and undo.
 - **Local records.** Check evidence, candidates, and receipts stay on the machine. See [Privacy](docs/reference/privacy.en.md).
 
-## Work in progress
+## Improve the next task
 
-Wombat draws on **Harness²** for recursive self-improvement (RSI) of the Agent Harness. The goal is to use evidence from completed tasks to guide later workspace changes. Planned work includes the following capabilities.
+Inspired by **Harness²**, Wombat uses task comparisons for recursive self-improvement (RSI). For example, if a monthly report omits its sources, test a Skill change against the same ledger. Check whether the new report cites the sources and keeps the figures correct.
 
-- Evaluating user-supplied edited Skills and model upgrades
-- Generating reusable Skills
-- Supporting additional execution hosts for trials
-- Reusing lessons across tasks
+- **Compare results.** Run the original and revised instructions in separate sessions with the same model and materials. Codex can check commands and files. Claude Code supports text comparisons only.
+- **Reuse a lesson.** Review the evidence and confirm the lesson separately. Use a new ledger to check whether the change helps next month. You decide which edits to apply.
+
+See the [CLI guide](docs/guides/cli.en.md) for the workflow in this source tree. Save a task as a Case, compare two models with the same Harness, and review the results offline. Automatic generation of reusable Skills remains planned.
 
 ## Platforms
 

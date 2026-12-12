@@ -80,6 +80,35 @@ function fixture(t: TestContext) {
   return { project, write, call };
 }
 
+test('Skill-only Suite reports holdout triggers, actual host and zero grading calls',t=>{
+  const {project,write,call}=fixture(t);
+  const source='.agents/skills/monthly-report/references/source.md';
+  write(source,'Synthetic source only.');
+  write(target,improved);
+  const prompt='Monthly task private text';
+  call({action:'case_save',project,target,title:'Activation',caseType:'skill_trigger',files:[source],
+    probes:[{kind:'positive',prompt,id:'monthly',split:'holdout'}]});
+  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'test-model'}) as import('@wombat/protocol').SuiteResult;
+  const suite=call({action:'suite_run',project,suiteRunId,requestId:'activate'}) as import('@wombat/protocol').SuiteResult;
+  assert.equal(suite.rows[0].status,'completed',JSON.stringify(suite));
+  assert.equal(suite.usage?.overhead.total,0);
+  const page=call({action:'report_render',project,suiteRunId}) as import('@wombat/protocol').ReportResult;
+  const html=readFileSync(page.reportPath!,'utf8');
+  assert.match(html,/>1\/1<\/text>/);
+  assert.match(html,/data-split="holdout"/);
+  assert.ok(html.includes('codex')&&!html.includes(prompt));
+  const change=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(improved).digest('hex'),
+    content:improved.replace('Prepare a monthly report with a','Monthly'),goal:'Shorten description'}) as ChangeResult;
+  const pruning=call({action:'suite_plan',project,host:'codex',mode:'harness_pruning',model:'test-model',
+    changeId:change.changeId,revision:change.revision}) as import('@wombat/protocol').SuiteResult;
+  const key={project,suiteRunId:pruning.suiteRunId};
+  call({action:'suite_run',...key,requestId:'compare'});
+  const review=()=>readFileSync((call({action:'report_render',...key}) as import('@wombat/protocol').ReportResult).reportPath!,'utf8');
+  assert.match(review(),/change_apply/);
+  write(source,'Revised source');
+  assert.doesNotMatch(review(),/change_apply/);
+});
+
 test('new Skill uses its native layout and tests natural hits, false triggers, and explicit loading separately', t => {
   const { project, write, call } = fixture(t);
   const source = '.agents/skills/monthly-report/references/source.md';

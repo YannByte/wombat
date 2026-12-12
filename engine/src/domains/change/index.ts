@@ -1,3 +1,4 @@
+import { skillTarget } from '../../infra/workspace-target.js';
 import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, realpathSync, rmdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
@@ -11,21 +12,26 @@ import {
 
 type Action = Extract<Request, { method: 'harness' }>['params'];
 type Propose = Extract<Action, { action: 'propose' }>;
-type ChangeAction = Extract<Action, { action: 'change_review' | 'change_reselect' | 'change_apply' | 'change_undo' }>;
+type ChangeAction = Extract<Action, { action: 'change_review' | 'change_reselect' | 'change_apply' | 'change_undo' | 'change_recheck' }>;
 type Guard = { path: string; sha256: string | null };
 type Evidence = NonNullable<ChangeResult['checkEvidence']>;
+type ApplyRequest = Extract<ChangeAction, { action: 'change_apply' }>;
+type TrialReference = NonNullable<ApplyRequest['verification']>;
+type Lineage = { lessonUses?: ChangeResult['lessonUses']; baseline: TrialReference; parents: NonNullable<ChangeResult['parents']> };
+type VerifyEvaluation = (reference: TrialReference,
+  change: { changeId: string; project: string; revision: string; activationVersion?: number; baseline?: TrialReference }) => void;
 type VerifyEvidence = (project: string, changeId: string, evidence: Evidence) => boolean;
 type Edit = {
   project: string; path: string; before: string | null; after: string; origin: ChangeResult['origin'];
-  goal: string; guards: Guard[]; checkEvidence?: Evidence;
+  goal: string; guards: Guard[]; checkEvidence?: Evidence; lineage?: Lineage;
 };
 type Candidate = Omit<Edit, 'project' | 'path'> & { revision: string };
 type Directory = { path: string; dev: number; ino: number };
 type Phase = 'applying' | 'applied' | 'undoing' | 'undone';
 type Application = {
-  receiptId: string; revision: string; activationVersion: number; phase: Phase; directories: Directory[];
+  receiptId: string; revision: string; activationVersion: number; phase: Phase; directories: Directory[]; verification?: TrialReference;
 };
-type Selection = { requestId: string; expected: number; revision: string; reason: string };
+type Selection = { requestId: string; expected: number; revision: string; reason: string; verification?: TrialReference };
 type Change = {
   version: 2; id: string; project: string; path: string; activeRevision: string; activationVersion: number;
   revisions: Candidate[]; applications: Application[]; selections: Selection[];
@@ -60,7 +66,7 @@ function revisionOf(project: string, target: string, candidate: Omit<Candidate, 
   const { before, after, origin, goal, guards, checkEvidence } = candidate;
   return digest(JSON.stringify([
     project, path.relative(project, target), digestOrAbsent(before), digest(after), origin, goal,
-    guards.map(guard => [guard.path, guard.sha256]), checkEvidence?.checkId, checkEvidence?.findingId,
+    guards.map(guard => [guard.path, guard.sha256]), checkEvidence?.checkId, checkEvidence?.findingId, ...(candidate.lineage ? [candidate.lineage] : []),
   ]));
 }
 
@@ -72,6 +78,21 @@ function isEvidence(value: unknown): value is Evidence {
   return object(value) && typeof value.checkId === 'string' && uuid.test(value.checkId) && validText(value.findingId, 256);
 }
 
+function trialRef(value: unknown): value is TrialReference {
+  return object(value) && ['evaluationId', 'runId', 'trialId'].every(key => typeof value[key] === 'string' && uuid.test(value[key]));
+}
+
+function validLineage(value: unknown): value is Lineage {
+  return object(value) && trialRef(value.baseline) &&
+    (value.lessonUses === undefined || (Array.isArray(value.lessonUses) && value.lessonUses.length <= 8 &&
+      value.lessonUses.every(use => object(use) && typeof use.lessonId === 'string' && uuid.test(use.lessonId) &&
+        validDigest(use.revision) && ['observation','convention','holdout'].some(kind => kind === use.basis) &&
+        (use.effect === 'criterion' ? validText(use.criterionId, 512) :
+          ((use.effect === 'practice' || use.effect === 'component') && validDigest(use.sha256)))))) &&
+    Array.isArray(value.parents) && value.parents.length <= 2 &&
+    value.parents.every(item => object(item) && typeof item.changeId === 'string' && uuid.test(item.changeId) && validDigest(item.revision));
+}
+
 function isCandidate(project: string, target: string, value: unknown): value is Candidate {
   if (!object(value) || !validDigest(value.revision) ||
       (value.before !== null && typeof value.before !== 'string') || typeof value.after !== 'string' ||
@@ -79,10 +100,13 @@ function isCandidate(project: string, target: string, value: unknown): value is 
       !Array.isArray(value.guards) || !value.guards.every(guard => isGuard(project, guard)) ||
       (value.checkEvidence !== undefined && !isEvidence(value.checkEvidence))) return false;
   const { before, after, origin, goal, guards, checkEvidence } = value;
-  if (origin !== 'check' && origin !== 'skill') return false;
+  if (origin !== 'check' && origin !== 'skill' && origin !== 'exploration') return false;
+  const lineage = value.lineage;
+  if (lineage !== undefined && !validLineage(lineage)) return false;
+  if ((origin === 'exploration') !== (lineage !== undefined)) return false;
   return (checkEvidence === undefined || origin === 'check') && Buffer.from(after).toString('utf8') === after &&
     before !== after && Buffer.byteLength(after) <= maxFile && (before === null || Buffer.byteLength(before) <= maxFile) &&
-    revisionOf(project, target, { before, after, origin, goal, guards, checkEvidence }) === value.revision;
+    revisionOf(project, target, { before, after, origin, goal, guards, checkEvidence, lineage }) === value.revision;
 }
 
 function isDirectory(project: string, target: string, value: unknown): value is Directory {
@@ -91,13 +115,13 @@ function isDirectory(project: string, target: string, value: unknown): value is 
 }
 
 function isApplication(id: string, project: string, target: string, value: unknown): value is Application {
-  return object(value) && receiptSuffix(id, value.receiptId) && validDigest(value.revision) &&
+  return object(value) && (value.verification === undefined || trialRef(value.verification)) && receiptSuffix(id, value.receiptId) && validDigest(value.revision) &&
     validVersion(value.activationVersion) && ['applying', 'applied', 'undoing', 'undone'].some(phase => phase === value.phase) &&
     Array.isArray(value.directories) && value.directories.every(dir => isDirectory(project, target, dir));
 }
 
 function isSelection(value: unknown): value is Selection {
-  return object(value) && validText(value.requestId, 128) && validVersion(value.expected) &&
+  return object(value) && (value.verification === undefined || trialRef(value.verification)) && validText(value.requestId, 128) && validVersion(value.expected) &&
     validDigest(value.revision) && validText(value.reason, 512);
 }
 
@@ -194,7 +218,8 @@ function result(change: Change, candidate = candidateOf(change), supplied?: Appl
     activationVersion: change.activationVersion, project: change.project, path: change.path, origin, goal,
     beforeHash: digestOrAbsent(before), afterHash: digest(after), diff: diff(change.path, change.project, candidate), status,
     ...(checkEvidence ? { checkEvidence } : {}),
-    ...(application ? { receiptId: application.receiptId } : {}),
+    ...(candidate.lineage ? { parents: candidate.lineage.parents, lessonUses: candidate.lineage.lessonUses } : {}),
+    ...(application ? { receiptId: application.receiptId, verification: application.verification } : {}),
   };
 }
 
@@ -253,10 +278,10 @@ function update(id: string, work: (change: Change, file: string) => ChangeResult
 
 export function proposeChange(edit: Omit<Edit, 'guards'> & { guards?: Guard[] }): ChangeResult {
   const id = randomUUID();
-  const { project, path: target, before, after, origin, goal, guards = [], checkEvidence } = edit;
+  const { project, path: target, before, after, origin, goal, guards = [], checkEvidence, lineage } = edit;
   if (before === after || [before ?? '', after].some(content => Buffer.byteLength(content) > maxFile)) throw conflict();
-  const candidate = { before, after, origin, goal, guards, checkEvidence,
-    revision: revisionOf(project, target, { before, after, origin, goal, guards, checkEvidence }) };
+  const candidate = { before, after, origin, goal, guards, checkEvidence, lineage,
+    revision: revisionOf(project, target, { before, after, origin, goal, guards, checkEvidence, lineage }) };
   if (!isCandidate(project, target, candidate)) throw invalid('Invalid candidate details.');
   verifyLocation(project);
   const file = diskPath(id, true);
@@ -271,6 +296,12 @@ export function proposeChange(edit: Omit<Edit, 'guards'> & { guards?: Guard[] })
   });
 }
 
+export function proposeExploration(project: string, target: string, before: string | null, after: string,
+  goal: string, lineage: Lineage): ChangeResult {
+  if (!validLineage(lineage) || !targetIn(project, target)) throw invalid('Invalid exploration target or provenance.');
+  return proposeChange({ project, path: target, before, after, origin: 'exploration', goal, lineage });
+}
+
 export function proposeWorkspaceEdit(request: Propose): ChangeResult {
   if ('changeId' in request) {
     return update(request.changeId, (change, file) => {
@@ -281,7 +312,9 @@ export function proposeWorkspaceEdit(request: Propose): ChangeResult {
       if (request.content === current.before) throw invalid('The proposal must change the workspace file.');
       if (Buffer.byteLength(request.content) > maxFile) throw new CoreError('RESOURCE_LIMIT', 'The candidate file is too large.');
       if (Buffer.from(request.content).toString('utf8') !== request.content) throw invalid('The candidate must be valid UTF-8 text.');
-      const edit = { before: current.before, after: request.content, origin: 'skill' as const,
+      const edit = { before: current.before, after: request.content,
+        origin: current.lineage ? 'exploration' as const : 'skill' as const,
+        lineage: current.lineage ? { baseline: current.lineage.baseline, parents: [{ changeId: change.id, revision: current.revision }] } : undefined,
         goal: current.goal, guards: current.guards };
       const next = { ...edit, revision: revisionOf(change.project, change.path, edit) };
       if (!change.revisions.some(item => item.revision === next.revision)) change.revisions.push(next);
@@ -295,7 +328,7 @@ export function proposeWorkspaceEdit(request: Propose): ChangeResult {
   let project: string;
   try { project = realpathSync(request.project); }
   catch { throw invalid('The selected workspace is inaccessible.'); }
-  if (path.isAbsolute(request.path) || !/^(?:\.agents\/skills|\.claude\/skills|\.dsh\/skills)\/[a-z0-9]+(?:-[a-z0-9]+)*\/SKILL\.md$/.test(request.path)) {
+  if (!skillTarget.test(request.path)) {
     throw invalid('Choose one SKILL.md in a workspace Skill directory.');
   }
   const target = path.resolve(project, request.path);
@@ -312,23 +345,33 @@ function verifyCheckEvidence(change: Change, candidate: Candidate, verifyEvidenc
   }
 }
 
-function reselect(change: Change, file: string, request: Extract<ChangeAction, { action: 'change_reselect' }>, verifyEvidence: VerifyEvidence): ChangeResult {
+function sameReference(a?: TrialReference, b?: TrialReference): boolean {
+  return a?.evaluationId === b?.evaluationId && a?.runId === b?.runId && a?.trialId === b?.trialId;
+}
+
+function reselect(change: Change, file: string, request: Extract<ChangeAction, { action: 'change_reselect' }>, verifyEvidence: VerifyEvidence, verifyEvaluation: VerifyEvaluation): ChangeResult {
   if (!validText(request.requestId, 128) || !validText(request.reason, 512)) throw invalid('Provide a request ID and a selection reason.');
   const replay = change.selections.find(item => item.requestId === request.requestId);
   if (replay) {
-    if (replay.expected !== request.activationVersion || replay.revision !== request.revision || replay.reason !== request.reason) throw conflict();
+    if (replay.expected !== request.activationVersion || replay.revision !== request.revision || replay.reason !== request.reason ||
+        !sameReference(replay.verification, request.verification)) throw conflict();
     return result({ ...change, activeRevision: replay.revision, activationVersion: replay.expected + 1, applications: [] },
       candidateOf(change, replay.revision));
   }
   if (change.activationVersion !== request.activationVersion || change.activeRevision === request.revision ||
       change.applications.some(item => item.phase === 'applied')) throw conflict();
   const candidate = candidateOf(change, request.revision);
-  verifyCheckEvidence(change, candidate, verifyEvidence);
+  if (candidate.checkEvidence && !request.verification) verifyCheckEvidence(change, candidate, verifyEvidence);
+  else {
+    if (!request.verification) throw new CoreError('CHANGE_UNVERIFIED', 'Select a verified candidate trial.');
+    verifyEvaluation(request.verification, { changeId: change.id, project: change.project, revision: candidate.revision,
+      baseline: candidate.lineage?.baseline });
+  }
   verifyBefore(change, candidate);
   change.activeRevision = candidate.revision;
   change.activationVersion++;
   change.selections.push({ requestId: request.requestId, expected: request.activationVersion,
-    revision: request.revision, reason: request.reason });
+    revision: request.revision, reason: request.reason, verification: request.verification });
   save(file, change);
   return result(change, candidate);
 }
@@ -350,7 +393,9 @@ function createDirectories(change: Change, application: Application, file: strin
   }
 }
 
-function apply(change: Change, file: string, revision: string, activationVersion: number, verifyEvidence: VerifyEvidence): ChangeResult {
+function apply(change: Change, file: string, request: ApplyRequest, verifyEvidence: VerifyEvidence,
+  verifyEvaluation: VerifyEvaluation): ChangeResult {
+  const { revision, activationVersion, verification } = request;
   if (change.activeRevision !== revision || change.activationVersion !== activationVersion) throw conflict();
   const candidate = candidateOf(change);
   const currentApplication = change.applications.find(item => item.phase === 'applied');
@@ -359,9 +404,16 @@ function apply(change: Change, file: string, revision: string, activationVersion
     return result(change, candidate, currentApplication);
   }
   if (candidate.origin === 'check') verifyCheckEvidence(change, candidate, verifyEvidence);
+  if (candidate.lineage && !verification) throw new CoreError('CHANGE_UNVERIFIED', 'An exploration requires verified improvement.');
+  if (verification) {
+    const selected = change.selections.some(item => item.expected + 1 === activationVersion &&
+      item.revision === revision && sameReference(verification, item.verification));
+    verifyEvaluation(verification, { changeId: change.id, project: change.project, revision,
+      activationVersion: selected ? undefined : activationVersion, baseline: candidate.lineage?.baseline });
+  }
   const before = verifyBefore(change, candidate);
   const application: Application = { receiptId: change.id + '.' + randomUUID(), revision, activationVersion,
-    phase: 'applying', directories: [] };
+    phase: 'applying', directories: [], verification };
   change.applications.push(application);
   save(file, change);
   if (before === null) {
@@ -399,11 +451,17 @@ function undo(change: Change, file: string, receiptId: string): ChangeResult {
   return result(change, candidate, application);
 }
 
-export function changeAction(request: ChangeAction, verifyEvidence: VerifyEvidence): ChangeResult {
-  if (request.action === 'change_undo') {
+export function changeAction(request: ChangeAction, verifyEvidence: VerifyEvidence, verifyEvaluation: VerifyEvaluation): ChangeResult {
+  if (request.action === 'change_undo' || request.action === 'change_recheck') {
     const id = request.receiptId.split('.')[0];
     if (!uuid.test(id) || !receiptSuffix(id, request.receiptId)) throw missing();
-    return update(id, (change, file) => undo(change, file, request.receiptId), request.receiptId);
+    return update(id, (change, file) => {
+      if (request.action === 'change_undo') return undo(change, file, request.receiptId);
+      const receipt = change.applications.find(item => item.receiptId === request.receiptId)!;
+      const candidate = candidateOf(change, receipt.revision);
+      if (receipt.phase !== 'applied' || readTarget(change)?.text !== candidate.after) throw conflict();
+      return result(change, candidate, receipt);
+    }, request.receiptId);
   }
   return update(request.changeId, (change, file) => {
     switch (request.action) {
@@ -412,14 +470,14 @@ export function changeAction(request: ChangeAction, verifyEvidence: VerifyEviden
         const last = [...change.applications].reverse().find(item => item.revision === candidate.revision);
         return result(change, candidate, last);
       }
-      case 'change_reselect': return reselect(change, file, request, verifyEvidence);
-      case 'change_apply': return apply(change, file, request.revision, request.activationVersion, verifyEvidence);
+      case 'change_reselect': return reselect(change, file, request, verifyEvidence, verifyEvaluation);
+      case 'change_apply': return apply(change, file, request, verifyEvidence, verifyEvaluation);
     }
   });
 }
 
-export function skillCandidateForEvaluation(changeId: string, revision: string):
-  { project: string; target: string; baseline: string | null; candidate: string; dependencies: Guard[] } {
+export function candidateForEvaluation(changeId: string, revision: string, skillOnly = false):
+  { project: string; target: string; activationVersion: number; baseline: string | null; candidate: string; dependencies: Guard[] } {
   const file = diskPath(changeId);
   const initial = readChange(file, changeId);
   verifyLocation(initial.project);
@@ -428,11 +486,22 @@ export function skillCandidateForEvaluation(changeId: string, revision: string):
     const change = readChange(file, changeId);
     if (change.project !== initial.project) throw conflict();
     const candidate = candidateOf(change, revision);
-    if (candidate.origin !== 'skill' || path.basename(change.path) !== 'SKILL.md') {
+    if (skillOnly && ((candidate.origin !== 'skill' && candidate.origin !== 'exploration') || path.basename(change.path) !== 'SKILL.md')) {
       throw invalid('Select a single-file Skill candidate revision.');
     }
     verifyBefore(change, candidate);
-    return { project: change.project, target: path.relative(change.project, change.path),
+    return { project: change.project, target: path.relative(change.project, change.path), activationVersion: change.activationVersion,
       baseline: candidate.before, candidate: candidate.after, dependencies: candidate.guards };
   });
+}
+
+// An archived revision remains readable after application or undo. Never use this read to authorize writes.
+export function archivedRevision(changeId: string, revision: string) {
+  const change = readChange(diskPath(changeId), changeId);
+  verifyLocation(change.project);
+  const candidate = candidateOf(change, revision);
+  const receipt = change.applications.filter(item => item.revision === revision).at(-1);
+  const target = path.relative(change.project, change.path).split(path.sep).join('/');
+  return { project: change.project, target, before: candidate.before, after: candidate.after,
+    parents: candidate.lineage?.parents ?? [], phase: receipt?.phase, guards: candidate.guards };
 }

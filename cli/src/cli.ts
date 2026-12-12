@@ -8,6 +8,7 @@ import { writeHelp } from './help.js';
 export async function runCli(args: string[]): Promise<number> {
   try {
     const argv = configureLanguage(args);
+    if (argv[0]==='view'||argv[0]==='agent') return await (await import('./workspace-cli.js')).workspaceCli(argv[0],argv.slice(1));
     if (argv[0] === 'system') return await (await import('./system-cli.js')).runSystemCli(argv.slice(1));
     const parsed = parseOptions(argv, [], ['--version']);
     if (parsed.positionals.length)

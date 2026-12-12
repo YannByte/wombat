@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-dedicated-per-project-wombat-workspace": {
+      "zh": "b6bc6990d09770812d364af19b407b51518324b6105576d8166b843477c90c73",
+      "en": "3b4949bfcbf49fdd8eac78e08eb1ef3e928adc726f60c5fba446440f16be2e85"
+    },
+    "/decision-note-dedicated-per-project-wombat-workspace/problem": {
+      "zh": "87a26bd3d418c2c5ddc54bd65bf133e1921c6ddb28f76c916f524603b284f7d3",
+      "en": "0660fea1d8f023e1b06547a6ee4e437e2ab9554421a0c7b4e6ba184af9d4ea69"
+    },
+    "/decision-note-dedicated-per-project-wombat-workspace/proposal": {
+      "zh": "3a0f57d42a134326d46a65a5ade928c47195571f86fbf11584dc6126ae3c1f00",
+      "en": "517087d3f6f14ca58cac7a794f523b5070f46718adbab2945cf78b7672d0fedf"
+    },
+    "/decision-note-dedicated-per-project-wombat-workspace/proposal/path-mapping-and-directory-layout": {
+      "zh": "fd10df7aaae70b667f64896bbbeeff8c47516e25e29ee4be3c69730ffd5b0890",
+      "en": "e48374e05f0d8ac04306ab411af8de7193916cab1d032c0db74a30fc3cb72e2d"
+    },
+    "/decision-note-dedicated-per-project-wombat-workspace/proposal/incremental-compatibility-with-existing-local-stores": {
+      "zh": "15716c66d5abfef430c67226fe2a6836505fab2fa96d5b2a8864757d23aa4dd7",
+      "en": "09d83f5e6f5f57923eb5b3f10eeb371c9309cc0fc37336c20d780d5bb5e2f072"
+    },
+    "/decision-note-dedicated-per-project-wombat-workspace/proposal/privacy-boundary-and-explicit-sharing": {
+      "zh": "a026a973e451a65cb7f822da810d23d0379c0f6cc6045766e23200ed9ccde955",
+      "en": "227488caa5dc05153f718640ef8f0030ab19a9c479a43d7ac95eab0365684784"
+    },
+    "/decision-note-dedicated-per-project-wombat-workspace/alternatives-considered": {
+      "zh": "8425b0796c952ee63de5a03b4eacf23a56dce06c5f87f5403937d3a029c8648a",
+      "en": "3604f65110a5edc2cca0a687549c7b27de067e18f5980d3643f54aaee0b4a787"
+    },
+    "/decision-note-dedicated-per-project-wombat-workspace/acceptance-criteria": {
+      "zh": "d1d27ff305b0b04e96af7091d7fc9406c916f1647078dcdf091f80004d8ca66b",
+      "en": "6f6646280e437672b458dae71996853fa92de7f18f01470a3abeef524e1f7996"
+    }
+  }
+}

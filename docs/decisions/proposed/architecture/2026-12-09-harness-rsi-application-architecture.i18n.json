@@ -10,8 +10,8 @@
       "en": "da0bf059705b8c84a30fe8cd5322bbd1c28e612b616543b98883b572717b2eb8"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal": {
-      "zh": "78e2fa84d6257a93dc6c7d4aca5f0ae22c95dcf3a2c2ac7f71522f0690f9fb30",
-      "en": "9311e42628a777aa123e478d67960528b381ccb8c66c128f3f8801f71c1dbe3e"
+      "zh": "942e552ab1ace7390d87f7b5a673946ae5a8b89086777513f0d71291a83b3c12",
+      "en": "0e597d08b8efc247ab12107d56af3d2c101f2d12bf07a3a859ea96ee9b889356"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/shared-boundaries": {
       "zh": "e7cfb66395e99fbcd9df8a809b41768cc04654376b6e2ea5a12b1c4bb502078e",
@@ -22,8 +22,8 @@
       "en": "1f34fe0ab2c89ce00efccc2d39cbb927a9ceebaf5c0f89be3af66e12ca71cd7f"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/module-boundaries": {
-      "zh": "0c10f5d9b963dac2c5a105ceebd9b85f048f5050682ed099bcab9c3211674020",
-      "en": "5f8d2d347e9c087e824f5b63087742d8f957ecfcf052152c2fbb4911730ae1d9"
+      "zh": "ba1096874f194f499e36478cca826934b394e7ae71af79d957d0b0be4eb924d4",
+      "en": "d606d5c68697e2a8b2ec18c359d74be09090225e0e1d0ef49d2abed459eb7135"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/agent-responsibilities-and-invocation": {
       "zh": "fcc7171c87b5184858ef2801f735c716d6689cdde277a1cd56b9c1e570f4bd9d",
@@ -34,12 +34,12 @@
       "en": "5f7e501cb8fb098b35d86816f4240f0a4418ddedd1806dd3c65d7c88f173587c"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/entry-points-and-domain-operations": {
-      "zh": "7eeb54d52cef21b62c55212bb4e3e3da5b0d642991ac11f780567bab7ec71f14",
-      "en": "419133fe1dddba2eb3cfb2eaee4c8c4b06bf5073bbfceb2e7410521697719496"
+      "zh": "c2f88c573e287285d52a770f847bf3863d466033e503a6c6c5e26d4a6034e973",
+      "en": "31ab94bd3d26b5d721d2425533618e5142c2d1c923653becd9e13216fd5213d0"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/detailed-design": {
-      "zh": "7dc32d6ba704623a60489f2f679c14e37373895167da4925b5394771420ebb3b",
-      "en": "5ef6cd23b62454f3939ac5480573ed21beba744d1e36e87b368fed79835959eb"
+      "zh": "bea83498a814d16f44720d7f5e3bddd42412881d21b5fa746df3a4a263a1713e",
+      "en": "5f0d2d1d9ae2bc38222297a85aa03b003e6f50ee7522b66d8cc647a52d18ed88"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/alternatives-considered": {
       "zh": "28218192542a78ebeb966b6d2e45016a9bd4cc7e265292261a91f4e2395ba0a2",

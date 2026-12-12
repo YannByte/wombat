@@ -1,3 +1,4 @@
+import { renderReport } from './report-html.js';
 import { Readable } from "node:stream";
 import {
   CoreError,
@@ -112,7 +113,7 @@ export async function runAgentCli(
     if (!validateAgentRequest(request)) {
       throw requestValidationError("harness",validateAgentRequest.errors);
     }
-    const result = await requestHarness(request.params, { signal });
+    const result = await requestHarness(request.params, { signal,render:renderReport });
     if (signal.aborted) throw new CoreError("CANCELLED", "Cancelled");
     const encoded = JSON.stringify(result) + "\n";
     if (Buffer.byteLength(encoded) > OUTPUT_BYTES)

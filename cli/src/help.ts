@@ -7,7 +7,7 @@ export function writeHelp(topic: 'root' | 'system', argv: readonly string[]): vo
   const result: CliHelp = {
     outputVersion: 1,
     command,
-    commands: topic === 'root' ? ['system'] : ['api', 'call', 'doctor', 'update'],
+    commands: topic === 'root' ? ['system','view','agent'] : ['api', 'call', 'doctor', 'update'],
     help: t(topic === 'root' ? 'cli.root.help' : 'cli.system.help'),
     examples: [{ task: t('cli.harness.schema'), command: schema }],
     next: [schema],

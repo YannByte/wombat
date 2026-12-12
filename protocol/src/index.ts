@@ -1,7 +1,9 @@
 export { CoreError } from './errors.js';
 export type { Request as AgentRequest } from './generated/agent-request.js';
 export type { Response as HarnessResult, CheckResult, ChangeResult, Finding, Evidence,
-  SkillEvaluation, SkillDiscoveryResult, SkillCaseResult } from './generated/harness-response.js';
+  SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
+  EvaluationArtifact, EvaluationCriterionResult, EvaluationComparison, TrialSpec, ExplorationResult, ExplorationRound, ReflectionResult,
+  LessonRevision, LessonResult, LessonUse, Attribution, CaseResult, EvaluationCase, SuiteResult, SuiteRow, ReportResult, AgentStepResult } from './generated/harness-response.js';
 export type { Description as AgentDescription } from './generated/agent-description.js';
 export type { ErrorOutput as AgentErrorOutput } from './generated/agent-error.js';
 export type { Help as CliHelp } from './generated/cli-help.js';

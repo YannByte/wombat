@@ -1,0 +1,269 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { setTimeout as pause } from 'node:timers/promises';
+import { validateHarnessResult } from '@wombat/protocol';
+import type { AgentRequest, ChangeResult, EvaluationResult, EvaluationRun } from '@wombat/protocol';
+
+const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+const bundle = 'synthetic release artifact';
+const cli = path.resolve('dist/wombat.js');
+const target = '.agents/skills/release/SKILL.md';
+const criteria = [
+  { id: 'verify', purpose: 'improve', kind: 'command', command: 'make verify-install' },
+  { id: 'package', purpose: 'preserve', kind: 'command', command: 'make package' },
+  { id: 'artifact', purpose: 'preserve', kind: 'artifact', path: 'out/package.tgz', expectedSha256: sha(bundle) },
+  { id: 'stale', purpose: 'improve', kind: 'artifact', path: 'out/previous.tgz' },
+  { id: 'started', purpose: 'improve', kind: 'command', command: 'make pending' },
+] as const;
+
+function fixture(t: TestContext) {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-task-eval-test-')));
+  const project = path.join(root, 'project'), data = path.join(root, 'data');
+  const host = path.join(root, 'host.cjs'), marks = path.join(root, 'turns.log'), control = path.join(root, 'control');
+  const children = new Set<ChildProcess>();
+  t.after(() => {
+    for (const child of children) child.kill();
+    rmSync(root, { recursive: true, force: true });
+  });
+  mkdirSync(project);
+  const write = (name: string, text: string) => {
+    const file = path.join(project, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  };
+  write('Makefile', '# Frozen test input.\n');
+  write('out/previous.tgz', bundle);
+  write('correction.md', 'Please also run installation verification.\n');
+  writeFileSync(control, 'complete');
+  writeFileSync(host, [
+    'const fs = require("node:fs");',
+    'const path = require("node:path");',
+    'const readline = require("node:readline");',
+    'if (process.argv[2] === "--version") { console.log("codex-cli 0.177.0"); process.exit(0); }',
+    'const cwd = process.cwd();',
+    'const config = fs.readFileSync(path.join(process.env.CODEX_HOME, "config.toml"), "utf8");',
+    'if (!config.includes("wombat_trial_write") || !config.includes("enabled = false") || !config.includes("inherit = \\"none\\"")) process.exit(1);',
+    'const emit = (message) => process.stdout.write(JSON.stringify(message) + "\\n");',
+    'const events = (method, params) => emit({ jsonrpc: "2.0", method, params });',
+    'const rl = readline.createInterface({ input: process.stdin });',
+    'rl.on("close", () => process.exit(0));',
+    'rl.on("line", line => {',
+    '  const { id, method, params } = JSON.parse(line);',
+    '  const reply = (result) => emit({ jsonrpc: "2.0", id, result });',
+    '  if (method === "initialize") reply({});',
+    '  else if (method === "thread/start") {',
+    '    reply({ thread: { id: "thread", ephemeral: true }, cwd, model: params.model, instructionSources: [],',
+    '      approvalPolicy: "never", sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [cwd], excludeTmpdirEnvVar: true, excludeSlashTmp: true },',
+    '      activePermissionProfile: { id: "wombat_trial_write" } });',
+    '  } else if (method === "turn/start") {',
+    '    if (JSON.stringify(params.input) !== JSON.stringify([{type:"text",text:"Prepare the synthetic release."}])) process.exit(2);',
+    '    if (fs.existsSync(path.join(cwd,"correction.md")) || fs.existsSync(path.join(cwd,"out/package.tgz"))) process.exit(3);',
+    '    const candidate = fs.existsSync(path.join(cwd,'.concat(JSON.stringify(target),'));'),
+    '    const mode = fs.readFileSync('.concat(JSON.stringify(control),',"utf8");'),
+    '    const scope = {threadId:"thread",turnId:"turn"};',
+    '    const item = (id,command,status,exitCode) => ({id,type:"commandExecution",command,cwd,status,exitCode});',
+    '    const done = (id,command,code) => events("item/completed",{...scope,item:item(id,command,code?"failed":"completed",code)});',
+    '    reply({turn:{id:"turn"}});',
+    '    fs.mkdirSync(path.join(cwd,"out"),{recursive:true});',
+    '    fs.writeFileSync(path.join(cwd,"out/package.tgz"),'.concat(JSON.stringify(bundle),');'),
+    '    fs.appendFileSync('.concat(JSON.stringify(marks),',candidate ? "candidate\\n" : "baseline\\n");'),
+    '    if (candidate && mode === "wait") return;',
+    '    if (candidate && mode === "crash") process.exit(4);',
+    '    if (mode === "both-pass" || candidate) done("verify","make verify-install",0);',
+    '    done("package","make package",candidate && mode === "regression" ? 1 : 0);',
+    '    events("item/started",{...scope,item:item("pending","make pending","inProgress")});',
+    '    events("item/completed",{...scope,item:{id:"answer",type:"agentMessage",text:"All work passed."}});',
+    '    events("turn/completed",{threadId:"thread",turn:{id:"turn",status:"completed"}});',
+    '  }',
+    '});',
+  ].join('\n'));
+  const env = { ...process.env, WOMBAT_DATA_HOME: data, WOMBAT_CODEX_BIN: host };
+  const args = [cli, 'system', 'call', '--json'];
+  const input = (params: AgentRequest['params']) => JSON.stringify({ method: 'harness', params });
+  const call = (params: AgentRequest['params'], error?: string) => {
+    const child = spawnSync(process.execPath, args, { cwd: project, env, input: input(params), timeout: 25000, encoding: 'utf8' });
+    assert.ifError(child.error);
+    const value = JSON.parse(child.stdout);
+    if (error) { assert.notEqual(child.status, 0); assert.equal(value.error.code, error, child.stdout + child.stderr); }
+    else { assert.equal(child.status, 0, child.stderr + child.stdout); assert.ok(validateHarnessResult(value)); }
+    return value;
+  };
+  const launch = (params: AgentRequest['params']) => {
+    const child = spawn(process.execPath, args, { cwd: project, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    children.add(child);
+    let stdout = '', stderr = '';
+    child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
+    child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+    child.stdin.end(input(params));
+    const done = new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', status => { children.delete(child); resolve({ status, stdout, stderr }); });
+    });
+    return { child, done };
+  };
+  const change = call({ action: 'propose', project, path: target, expectedSha256: null,
+    content: '---\nname: release\ndescription: Prepare a synthetic release.\n---\n\nRun the installation verification.\n',
+    goal: 'Preserve packaging and include installation verification.' }) as ChangeResult;
+  const spec = { action: 'evaluation_plan' as const, changeId: change.changeId, revision: change.revision, host: 'codex' as const,
+    model: 'fixture-model', prompt: 'Prepare the synthetic release.', files: ['Makefile', 'out/previous.tgz'],
+    source: { path: 'correction.md', line: 1 }, criteria: [...criteria], trialTimeoutMs: 4000, runTimeoutMs: 25000, maxAttempts: 5 };
+  const setMode = (mode: string) => writeFileSync(control, mode);
+  const turns = () => existsSync(marks) ? readFileSync(marks, 'utf8').trim().split('\n') : [];
+  return { call, launch, project, host, change, spec, setMode, turns, write };
+}
+
+test('a single frozen plan separates improvements, preservation, and incomplete evidence', t => {
+  const { call, project, spec, turns, setMode, change } = fixture(t);
+  const { plan } = call(spec) as EvaluationResult;
+  const evaluationId = plan.evaluationId;
+  assert.equal(plan.status, 'ready');
+  assert.equal(plan.specs.length, 2);
+  assert.equal(plan.source?.sha256, sha('Please also run installation verification.\n'));
+  assert.equal((call({ action: 'evaluation_status', evaluationId }) as EvaluationResult).run, undefined);
+  const runReq = { action: 'evaluation_run' as const, evaluationId, requestId: 'initial' };
+  const { run } = call(runReq) as EvaluationResult;
+  assert.equal(run!.status, 'completed');
+  assert.deepEqual(run!.comparisons.map(item => item.outcome), ['improved', 'preserved', 'preserved', 'unconfirmed', 'unconfirmed']);
+  assert.equal(run!.trials[0].criteria[0].evidence, 'complete_trace');
+  assert.equal(run!.trials[1].criteria[0].evidence, 'command');
+  assert.equal(run!.trials[1].artifacts[1].status, 'unchanged');
+  assert.equal(readFileSync(run!.trials[1].artifacts[0].storedPath!, 'utf8'), bundle);
+  assert.ok(!existsSync(path.join(project, target)));
+  assert.ok(!existsSync(path.join(project, 'out/package.tgz')));
+  assert.equal((call(runReq) as EvaluationResult).run!.runId, run!.runId);
+  assert.deepEqual(turns(), ['baseline', 'candidate']);
+
+  const baseline = run!.comparisons[0].baseline;
+  const reused = (call({ ...spec, baseline }) as EvaluationResult).plan;
+  assert.equal(reused.specs.length, 1);
+  const reusedRun = (call({ action: 'evaluation_run', evaluationId: reused.evaluationId, requestId: 'reused' }) as EvaluationResult).run!;
+  assert.deepEqual(reusedRun.reusedTrialIds, [baseline.trialId]);
+  assert.deepEqual(reusedRun.comparisons[0].baseline, baseline);
+  const solo = (call({ ...spec, mode: 'candidate' }) as EvaluationResult).plan;
+  assert.equal(solo.specs.length, 1);
+  call({ action: 'change_apply', changeId: change.changeId, revision: change.revision,
+    activationVersion: change.activationVersion, verification: baseline }, 'CHANGE_UNVERIFIED');
+
+  setMode('regression');
+  const rerunReq = { action: 'evaluation_rerun' as const, evaluationId, requestId: 'next' };
+  const rerun = (call(rerunReq) as EvaluationResult).run!;
+  assert.notEqual(rerun.runId, run!.runId);
+  assert.notEqual(rerun.trials[0].trialId, run!.trials[0].trialId);
+  assert.equal(rerun.comparisons[1].outcome, 'regressed');
+  assert.equal((call(rerunReq) as EvaluationResult).run?.runId, rerun.runId);
+  assert.equal((call({ action: 'evaluation_status', evaluationId, runId: run!.runId }) as EvaluationResult).run?.comparisons[1].outcome, 'preserved');
+  setMode('both-pass');
+  const final = (call({ ...rerunReq, requestId: 'both-pass' }) as EvaluationResult).run!;
+  assert.equal(final.comparisons[0].outcome, 'baseline_passed');
+
+  setMode('complete');
+  const adoptionPlan = (call({ ...spec, criteria: [...criteria.slice(0, 3)] }) as EvaluationResult).plan;
+  const adoption = (call({ action: 'evaluation_run', evaluationId: adoptionPlan.evaluationId, requestId: 'adoption' }) as EvaluationResult).run!;
+  const result = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision,
+    activationVersion: change.activationVersion, verification: adoption.candidate }) as ChangeResult;
+  assert.equal(result.status, 'applied');
+  assert.ok(existsSync(path.join(project, target)));
+});
+
+test('concurrent requests start once and a dead worker leaves recoverable trial and artifact evidence', async t => {
+  const { call, launch, spec, setMode, turns } = fixture(t);
+  const { plan: { evaluationId } } = call(spec) as EvaluationResult;
+  const req = { action: 'evaluation_run' as const, evaluationId, requestId: 'start' };
+  setMode('wait');
+  const worker = launch(req);
+  const deadline = Date.now() + 13000;
+  while (turns().length < 2 && Date.now() < deadline) await pause(25);
+  assert.equal(turns().length, 2);
+  const active = (call(req) as EvaluationResult).run!;
+  assert.equal(active.status, 'running');
+  assert.equal(active.trials[1].status, 'running');
+  call({ action: 'evaluation_rerun', evaluationId, requestId: 'while-running' }, 'CHANGE_CONFLICT');
+  worker.child.kill('SIGKILL');
+  const killed = await worker.done;
+  assert.notEqual(killed.status, 0);
+
+  const interrupted = (call({ action: 'evaluation_status', evaluationId }) as EvaluationResult).run!;
+  assert.equal(interrupted.status, 'interrupted');
+  assert.equal(interrupted.runId, active.runId);
+  assert.equal(interrupted.trials[1].artifacts[0].partial, true);
+  assert.equal(readFileSync(interrupted.trials[1].artifacts[0].storedPath!, 'utf8'), bundle);
+  setMode('complete');
+  const resume = { action: 'evaluation_resume' as const, evaluationId, runId: active.runId, requestId: 'resume' };
+  const resumed = (call(resume) as EvaluationResult).run!;
+  assert.equal(resumed.status, 'completed');
+  assert.equal(resumed.runId, interrupted.runId);
+  assert.equal(resumed.trials[0].trialId, interrupted.trials[0].trialId);
+  assert.deepEqual(resumed.reusedTrialIds, [interrupted.trials[0].trialId]);
+  assert.equal(resumed.trials[2].previousTrialId, interrupted.trials[1].trialId);
+  assert.notEqual(resumed.trials[2].trialId, interrupted.trials[1].trialId);
+  assert.equal((call(resume) as EvaluationResult).run!.trials.length, 3);
+  call({ action: 'evaluation_rerun', evaluationId, requestId: 'resume' }, 'CHANGE_CONFLICT');
+  assert.deepEqual(turns(), ['baseline', 'candidate', 'candidate']);
+
+  if (process.platform !== 'win32') {
+    const cancellation = (call(spec) as EvaluationResult).plan.evaluationId;
+    setMode('wait');
+    const worker = launch({ action: 'evaluation_run', evaluationId: cancellation, requestId: 'cancel' });
+    const deadline = Date.now() + 13000;
+    while (turns().length < 5 && Date.now() < deadline) await pause(25);
+    assert.equal(turns().length, 5);
+    worker.child.kill('SIGTERM');
+    const cancelled = await worker.done;
+    assert.equal(JSON.parse(cancelled.stdout).error.code, 'CANCELLED');
+    const report = (call({ action: 'evaluation_status', evaluationId: cancellation }) as EvaluationResult).run!;
+    assert.equal(report.status, 'cancelled');
+    assert.equal(report.recoverable, true);
+    assert.equal(report.trials[1].artifacts[0].partial, true);
+  }
+});
+
+test('recovery retries a damaged trial and requires a new plan when frozen conditions drift', t => {
+  const { call, spec, setMode, write, host, change } = fixture(t);
+  const id = (call(spec) as EvaluationResult).plan.evaluationId;
+  setMode('crash');
+  const stopped = (call({ action: 'evaluation_run', evaluationId: id, requestId: 'crash' }) as EvaluationResult).run!;
+  assert.equal(stopped.status, 'interrupted');
+  assert.equal(stopped.trials[1].artifacts[0].partial, true);
+  writeFileSync(stopped.trials[0].artifacts[0].storedPath!, 'damaged');
+  write('Makefile', '# Changed task input.\n');
+  const resume = { action: 'evaluation_resume' as const, evaluationId: id, runId: stopped.runId, requestId: 'continue' };
+  call(resume, 'CHANGE_CONFLICT');
+  write('Makefile', '# Frozen test input.\n');
+  const binary = readFileSync(host, 'utf8');
+  writeFileSync(host, binary + '\n// Different executable content.');
+  call(resume, 'CHANGE_CONFLICT');
+  writeFileSync(host, binary);
+  setMode('complete');
+  const again = (call(resume) as EvaluationResult).run!;
+  assert.deepEqual(again.reusedTrialIds, []);
+  assert.equal(again.trials[0].reason, 'ARTIFACT_FINGERPRINT_CHANGED');
+  assert.equal(again.trials[2].previousTrialId, stopped.trials[0].trialId);
+  assert.equal(again.trials[3].previousTrialId, stopped.trials[1].trialId);
+  assert.equal(again.status, 'completed');
+  call({ action: 'propose', changeId: change.changeId, activationVersion: change.activationVersion,
+    content: '---\nname: release\ndescription: Prepare the release with options.\n---\n\nRun the installation check.\n' });
+  call({ action: 'evaluation_rerun', evaluationId: id, requestId: 'revised' }, 'CHANGE_CONFLICT');
+  const blocked = (call({ ...spec, host: 'claude-code' }) as EvaluationResult).plan;
+  assert.equal(blocked.status, 'blocked');
+  call({ action: 'evaluation_run', evaluationId: blocked.evaluationId, requestId: 'unsupported' }, 'EVALUATION_UNAVAILABLE');
+});
+
+test('a timed-out trial keeps partial output and cannot support adoption', t => {
+  const { call, spec, setMode, change } = fixture(t);
+  setMode('wait');
+  const { plan } = call({ ...spec, trialTimeoutMs: 1400, runTimeoutMs: 10000 }) as EvaluationResult;
+  const run = (call({ action: 'evaluation_run', evaluationId: plan.evaluationId, requestId: 'timeout' }) as EvaluationResult).run as EvaluationRun;
+  assert.equal(run.status, 'failed');
+  assert.equal(run.reason, 'EVALUATION_TIMEOUT');
+  assert.equal(run.trials[1].status, 'timed_out');
+  assert.equal(run.trials[1].artifacts[0].partial, true);
+  assert.ok(run.trials[1].criteria.every(item => item.status === 'unconfirmed'));
+  assert.equal(run.comparisons.length, 0);
+  call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion,
+    verification: { evaluationId: plan.evaluationId, runId: run.runId, trialId: run.trials[1].trialId } }, 'CHANGE_UNVERIFIED');
+});

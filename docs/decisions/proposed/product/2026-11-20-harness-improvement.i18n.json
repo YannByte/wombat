@@ -14,8 +14,8 @@
       "en": "1fd9277bae1e28471f7a0ee759af07cc14282773d1e4c8d6c3f83f19ab8264b8"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/product-form-and-entry": {
-      "zh": "d5e0cda5cf0913b7df0e4079a5ad0aaee661c1721fb72c39b0e357614fc36f30",
-      "en": "7cc753e75f5e0f0e6e2d6d5606010194fbe52bfefe4b0f31152e9348324c96d1"
+      "zh": "860764d9fdad2e3e49d1e0768580b38d24b474bc50f2978b13c65cbeecc9d5ad",
+      "en": "779a5fe64f22a280a0549a7aa3b483467a1ed0e7f649e3fd75e0aba8a51a13e2"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/handoffs-between-layers": {
       "zh": "3b6af7358745edce40ee884393fa2b55837646f7a0d6972241728a720ee95efb",
@@ -38,8 +38,8 @@
       "en": "425b005f6e2bcaff089bc112a70df782312c329998cb338ee40b7c750300ec9b"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/interfaces-and-state": {
-      "zh": "85f6e5ba03b63bd6de5fae1e98494c8c97e46b32467c3994e90b3d9711a1e2e8",
-      "en": "3567bad78a5b027a83af0368d52d2cefed91e3074f3990edcfc5e11a6c93db4a"
+      "zh": "3e8deae4a424a54d340134df34cec3bc26e3a30057bf143f2b80b4276a7463e3",
+      "en": "8666b9ef1a23d8b24e26156e9fbde40fdcfa32d85c7a1211d58cb502dbe1ed40"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/existing-codex-runner-and-verification": {
       "zh": "b446acd4a48f79f7c2665438405957665df51d75943a36fa9af58e707488befe",
@@ -54,8 +54,8 @@
       "en": "adfae4d15a0fe38f6265b58f4a83904ec95cbbeaa9cf2afc757aacf5009e58d2"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/use-experience-in-later-improvements": {
-      "zh": "e79692334f12ad55c9e77e517bf6e73aba2faecb3668f9e3361efea66255f514",
-      "en": "bc6eb5edeb472996ba97739d7eee9be125d3bebccdc32b98b443b563f5d2d29d"
+      "zh": "dd13cc30c0fbef30e6581798c0b3ea5a1ed23951760b625f28088483bcb2fdf4",
+      "en": "57aad45286c2f56bcdd0fe54e80be1ed803e7ffd41003dce40b9ec87b7b22044"
     },
     "/decision-note-harness-improvement-implementation-plan/alternatives-considered": {
       "zh": "f23becca6b88bd54fbe2c5dd486150aa036094cd8460982ac320531fd711a0c0",

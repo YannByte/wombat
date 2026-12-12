@@ -1,3 +1,4 @@
+import type {Usage} from '../infra/trial-usage.js';
 import type { CheckResult, SkillCaseResult } from '@wombat/protocol';
 import type { Files, Host, Scope, Source, Subject } from '../infra/workspace-inventory.js';
 
@@ -41,4 +42,24 @@ export interface SkillEvaluationHost {
   list(home: string, cwd: string, signal: AbortSignal): Promise<{ skills: NativeSkill[]; parseErrors: boolean }>;
   observe(home: string, cwd: string, model: string, skill: NativeSkill | undefined, contents: string | null,
     task: SkillProbeCase, signal: AbortSignal): Promise<SkillObservation>;
+}
+
+export type TaskHostBinding = { binary: string; version: string; isolation: string; effectiveScope?: string; userFiles?: {path:string;sha256:string}[] };
+export type NativeCommand = { itemId: string; commandSha256: string; phase: 'started' | 'finished'; exitCode?: number };
+export interface TaskExecution {
+  status: 'completed' | 'failed' | 'aborted' | 'interrupted';
+  threadId?: string;
+  turnId?: string;
+  reason?: string;
+  usage?: Usage;
+  traceComplete: boolean;
+  commands: NativeCommand[];
+}
+
+export interface TaskEvaluationHost {
+  acceptsInput?(prompt: string, files: readonly { path: string; bytes: Buffer }[]): boolean;
+  prepare(home: string): void;
+  advise(home: string, cwd: string, model: string, binding: TaskHostBinding, prompt: string, signal: AbortSignal): Promise<{text:string;usage:Usage}>;
+  bind(home: string, cwd: string, model: string, signal: AbortSignal): Promise<TaskHostBinding>;
+  execute(home: string, cwd: string, model: string, binding: TaskHostBinding, prompt: string, signal: AbortSignal): Promise<TaskExecution>;
 }

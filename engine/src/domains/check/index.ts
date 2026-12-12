@@ -13,7 +13,7 @@ import { commandSubject } from './commands.js';
 import { scanDocument } from '../../infra/markdown.js';
 import type { StaticWorkspaceHost } from '../../hosts/ports.js';
 
-export { supportsRepair } from './records.js';
+export { supportsRepair,readCheck } from './records.js';
 
 type Action = Extract<Request, { method: 'harness' }>['params'];
 type Check = Extract<Action, { action: 'check' }>;

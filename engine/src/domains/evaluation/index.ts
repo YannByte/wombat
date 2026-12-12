@@ -166,7 +166,7 @@ function classify(kind: 'positive' | 'negative' | 'explicit', observation: Skill
 }
 
 export async function evaluateSkill(request: EvaluationRequest, spec: Candidate, staticHost: StaticWorkspaceHost,
-  nativeHost: SkillEvaluationHost | undefined, callerSignal?: AbortSignal): Promise<SkillEvaluation> {
+  nativeHost: SkillEvaluationHost | undefined, callerSignal?: AbortSignal,single = false): Promise<SkillEvaluation> {
   const target = portable(spec.target);
   if (!staticHost.directories(request.host).some(root => target.startsWith(root + '/'))) {
     throw invalid('The candidate is not in the selected host’s native Skill layout.');
@@ -211,7 +211,7 @@ export async function evaluateSkill(request: EvaluationRequest, spec: Candidate,
       baseline.discovery.reason ??= 'Native runtime discovery is unavailable for this host.';
       candidate.discovery.reason ??= 'Native runtime discovery is unavailable for this host.';
     }
-    const result: SkillEvaluation = { kind: 'skill_evaluation', evaluationId, changeId: request.changeId, revision: request.revision,
+    const result: SkillEvaluation = { kind: 'skill_evaluation',project:spec.project, evaluationId, changeId: request.changeId, revision: request.revision,
       host: request.host, ...(hostVersion ? { hostVersion } : {}), ...(request.model ? { model: request.model } : {}),
       reportPath, target, staticOnly: cases.length === 0 || !hostVersion ||
         [baseline, candidate].every(side => side.discovery.native === 'unconfirmed'),
@@ -243,9 +243,41 @@ export async function evaluateSkill(request: EvaluationRequest, spec: Candidate,
       persist();
       pair.baseline = await observe(baseline, spec.baseline);
       persist();
-      pair.candidate = await observe(candidate, spec.candidate);
+      pair.candidate = single ? pair.baseline : await observe(candidate, spec.candidate);
       persist();
     }
+    result.stats=skillStats(result.cases);
+    result.completed=true;
+    persist();
     return result;
   } finally { rmSync(directory, { recursive: true, force: true, maxRetries: 3 }); }
 }
+
+export { evaluationAction, requireVerifiedChange, recordedRun } from './task-run.js';
+export { openExploration } from './exploration-record.js';
+export { advise, exact, note } from './roles.js';
+export { correctionText, reflect, reviewReflection } from './reflection.js';
+export { verifyHost, verifyWorkspace, referencedBaseline, type EvaluationPorts } from './task-plan.js';
+export { baselineSnapshot, validateCriterion, sourceIdentity, baselineKey } from './task-plan.js';
+export { trialEvidence, contrastTrials } from './evidence.js';
+export { collectInputs,safeFile,withProbeDirectory } from './task-files.js';
+export { caseAction, caseSnapshot, caseHealth, skillRecord } from './case-store.js';
+export { draftCase } from './case-draft.js';
+export { compare } from './judgement.js';
+export { readEvaluation, alive, validLease, uuid, type Lease } from './records.js';
+export { overlay, fingerprints, verifiedOverlay } from './overlay.js';
+export { artifactsIntact, reviewText, outsideProject } from './task-files.js';
+
+export function skillStats(cases:SkillEvaluation['cases']):NonNullable<SkillEvaluation['stats']> {
+  const stats:NonNullable<SkillEvaluation['stats']>=[];
+  for (const split of ['development','holdout'] as const) {
+    for (const side of ['baseline','candidate'] as const) {
+      const outcomes=cases.filter(c=>(c.split??'development')===split).map(c=>c[side].outcome);
+      const count=(value:string)=>outcomes.filter(o=>o===value).length;
+      stats.push({split,side,hits:count('correct_trigger'),misses:count('missed_trigger'),falseTriggers:count('false_trigger'),
+        correctNegatives:count('correct_non_trigger'),explicitLoads:count('explicit_load'),unconfirmed:count('unconfirmed')});
+    }
+  }
+  return stats;
+}
+export { openSuite, saveSuite } from './suite-record.js';

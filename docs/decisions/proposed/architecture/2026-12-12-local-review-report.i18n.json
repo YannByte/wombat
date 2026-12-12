@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-local-static-review-report-generation-and-data-contract": {
+      "zh": "5f735b7c9230534bdf725003fd860c89c8007059d76f3063f4f1bd464d03df5b",
+      "en": "ddb289da7981180a88c44c519885a60b3abc4e5bfafb598609ce27dd3532b29d"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/problem": {
+      "zh": "ade36e2d555626c77e76ace3f383e320777efe5295316182ac56af791179410e",
+      "en": "a01691a01ca2f4a0423b72c2fcf93d60d0f73f89df25333d388de7f943b52540"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal": {
+      "zh": "b33e9c5bdd98c948192d04c04e4a57032aaf3a821212db8bafd22b4bce4aaf18",
+      "en": "eef5714f0c3a5d7686ad419c74af2b7735478ea5edbd25b3d4546138787c8260"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal/trigger-timing-and-module-ownership": {
+      "zh": "f12b3d320b1f65f40cb9d9fe82a72c26f9e812bba57180b09047817acb2d6962",
+      "en": "220ed2728e5a6e27dbc1abeaf62fcfce84facacb32f11b7bfc60dac523d16517"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal/visual-layout-and-real-data-boundaries": {
+      "zh": "88eb084a1e6b272deda7caf9090bd7bb9bc9cbd60c13ac2fc51f12bde33d4339",
+      "en": "6e3d86567d807d83936d41fe8fdc1702b62feca034303ee004dfb10e825c943e"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal/security-and-size-bounds": {
+      "zh": "89022ecc4e3537f954e477346886dc6c77af542f86a308bc8299607e27d40878",
+      "en": "e93dbf15ec63315d5a1a63f63b1d481621745ef89372fd547aa520b2e632892a"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/alternatives-considered": {
+      "zh": "7adbc2709db4257d380de614c658491a09b549953a8080199f87bd9140c91d1a",
+      "en": "f366096522e8a1d9f50654e79a9219c3dd15a839c776ec435b34a4dcae89c3fc"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/acceptance-criteria": {
+      "zh": "7134588de1d3d70487b147b3bed27e3ebb4cc434a7a0042dc397d99b7ccbc724",
+      "en": "31d2b60247ea605bf883214192d0058407e211f16205441f279a480f8167a041"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+export type {ReportRendererPort,ReviewReportModel} from "./application/report.js";
 export { discoverWombatSkill } from './hosts/codex/index.js';
 export { skillCapabilities, skillRuntimeChecks } from './infra/skill-runtime.js';
 export { checkInstallation } from './application/installation.js';

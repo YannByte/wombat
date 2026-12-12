@@ -30,7 +30,7 @@ corepack pnpm test
 
 Select commands by changed scope; run all for full-chain changes. Integration and end-to-end tests use dist, so build first. Do not repeat unaffected passing checks. Product behavior changes require observable results through a real assembled entry; manually composed mocks alone cannot establish delivery. External services and nondeterministic inputs may be replaced. Use independent checks for trial outcomes.
 
-Verify the assembled CLI and installed assets separately. Check cancellation, failures and recovery through the assembled entry. Performance uses fixed fixtures and release builds, recording cache state, startup, elapsed time, peak memory, and result consistency separately; benchmark entry points are the package.json benchmark scripts.
+Verify the assembled CLI and installed assets separately. Check cancellation, failures and recovery through the assembled entry. Performance evaluation uses fixed fixtures and release builds, recording cache state, startup, elapsed time, peak memory, and result consistency separately.
 
 For dependency changes run `corepack pnpm licenses:generate` and `corepack pnpm licenses:check`. Verify target platforms and clean installation under the [release Skill](../../.agents/skills/wombat-release/SKILL.md). Report actual verification only; builds do not establish product or platform acceptance.
 

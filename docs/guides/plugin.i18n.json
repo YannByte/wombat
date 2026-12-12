@@ -6,12 +6,16 @@
       "en": "ce83307ab9641e65560df4c45ac3a8daf785f0d976b3ffc0a793353caa28ed3f"
     },
     "/improve-workspace-instructions/check-the-workspace": {
-      "zh": "03c1114abfc5f5c63be2de2ed10004b6ad0632aedece94df6e325dd4c3c45b7b",
-      "en": "5d86e971fcc7a11562047fd552abcee3b2a3406c7b27ed482ec3f78573a788d1"
+      "zh": "b47d7fc534589941a0f8f1e7c6b2332eeb49860a704ce292f4b2b1389ea4cf7f",
+      "en": "c7019f7c7870f8147bd97833e185cbf8b108cf81ecea4ac5bf90207fee1ad4c7"
     },
     "/improve-workspace-instructions/review-and-apply-a-revision": {
       "zh": "c4e448cd8071b39ca5d46d7ae716be3fe0d901b8ff00f479f5a0527d60b3727d",
       "en": "67dea1b6f003d15a4e7fad0b87a2b5387c8ab9ea02d1d597e327683932505420"
+    },
+    "/improve-workspace-instructions/verify-skill-discovery-and-activation": {
+      "zh": "87c8b6779952ef5a4690c5a061fb2eb64afb4a1f37e38d8633dad3d13fc5ff49",
+      "en": "1683a5135ae7a87f1eecac43f91dbc7e3b23c1095bde04e12298cf4ecf07ed82"
     },
     "/improve-workspace-instructions/troubleshoot-the-plugin": {
       "zh": "62ca587a459020a5efd2aa02b8c8b547df41b72c163970c80e6a9e4b6462bc52",

@@ -36,7 +36,7 @@ Windows PowerShell
 在工作区打开新的 Codex 对话，选择要执行的操作。
 
 - **检查工作区配置：**通过 CLI 运行检查（或在新的 Codex 对话中输入 `$wombat:wombat 检查当前工作区的指令、Skills、Hooks 和脚本中是否存在失效引用。`），不调用模型也不执行工作区 Hooks 或脚本，即可检查 Codex、Claude Code 和 DeepSeek Harness 配置。
-- **审阅 Skill 改动。** 在对话中提供要修改的工作区 `SKILL.md` 和目标，审阅差异后确认是否应用。
+- **审阅并验证 Skill 改动。** 在对话中提供要修改的工作区 `SKILL.md` 和目标，审阅差异、验证发现与触发后再确认是否应用。
 
 如果插件未出现，可运行 `wombat system doctor --json`。具体命令与配置方式见 [CLI 指南](docs/guides/cli.md)、[安装指南](docs/guides/installation.md)与[插件指南](docs/guides/plugin.md)。
 
@@ -61,14 +61,14 @@ Windows PowerShell
 - **共用候选。** 规则修复和单文件 Skill 改动复用同一套修订审阅、应用和撤销流程。
 - **本地记录。** 检查证据、候选和回执保存在本机。详见[隐私说明](docs/reference/privacy.md)。
 
-## 进行中的工作
+## 改进下一次任务
 
-Wombat 受 **Harness²** 启发，正在探索如何让 Agent Harness 递归自我改进（RSI）。目标是让已完成任务的证据指导下一次工作区改动。下面是计划中的能力。
+受 **Harness²** 启发，Wombat 通过任务对照实现递归自我改进（RSI）。例如，月报漏了来源，可以用同一份台账试验一处 Skill 改动，检查新月报能否补上来源，同时保留正确的数字。
 
-- 评估用户自行编辑的 Skills 或模型升级
-- 生成可复用的 Skills
-- 为试跑支持更多执行宿主
-- 跨任务复用经验
+- **对照结果。** 固定模型和材料，在隔离会话中分别试跑原版和修订版指令。Codex 可以核对命令和文件，Claude Code 仅支持文本对照。
+- **复用经验。** 审阅证据，单独确认经验。换用下个月的台账，检查同一改法是否仍然有效。由你决定应用哪些改动。
+
+当前源码的操作流程见 [CLI 指南](docs/guides/cli.md)。可以将任务收藏为 Case，固定 Harness 对比两个模型，并离线审阅结果。自动生成可复用的 Skill 仍在计划中。
 
 ## 平台
 

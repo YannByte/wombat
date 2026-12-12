@@ -1,5 +1,7 @@
 import type { Host } from '../infra/workspace-inventory.js';
-import type { SkillEvaluationHost, StaticWorkspaceHost } from './ports.js';
+import type { SkillEvaluationHost, StaticWorkspaceHost, TaskEvaluationHost } from './ports.js';
+import { claudeTaskEvaluation } from './claude-code/task-trial.js';
+import { codexTaskEvaluation } from './codex/task-trial.js';
 import { codexSkillEvaluation } from './codex/skill-probe.js';
 import { declaresDsh, dshBundle } from './dsh/static.js';
 import { nativeImports } from './claude-code/static.js';
@@ -24,3 +26,5 @@ export const staticWorkspaceHost: StaticWorkspaceHost = {
 };
 
 export const skillEvaluationHosts: Partial<Record<Host, SkillEvaluationHost>> = { codex: codexSkillEvaluation };
+
+export const taskEvaluationHosts: Partial<Record<Host, TaskEvaluationHost>> = { codex: codexTaskEvaluation, 'claude-code': claudeTaskEvaluation };

@@ -30,7 +30,7 @@ test('assembled runtime exposes only Harness operations and preserves legacy dat
   };
   const call = (method: string, params: object, status = 0) =>
     cli(['system', 'call'], status, {method, params});
-  assert.deepEqual(cli(['--help']).commands, ['system']);
+  assert.deepEqual(cli(['--help']).commands, ['system','view','agent']);
   const api = cli(['system', 'api', 'harness', '--output-schema']);
   assert.deepEqual(api.methods, ['harness']);
   assert.equal(api.inputSchema.properties.method.const, 'harness');

@@ -50,16 +50,28 @@
       "en": "125746ec9377858a3deadfbc01e2bfb375c64f248611dcea13add6984c7e7fe0"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts/partial-artifacts-recovery-and-evidence-tiers": {
-      "zh": "1bb25f78dd18359e1cd4cc08b4cafd13d31ed608bafee4e9efbd57f49d28ac33",
-      "en": "90aa3979e638672ffd50f71c2070d94a62b968a473d99081ba984377192872c0"
+      "zh": "24205f76a0810851bd442abc644f7277f970c10588948e9e7bd16838a2b8e704",
+      "en": "4d9d8dd4dcc4147078c06b48ae7151b875d1bf312a9167eb3ee1b606814b2cc8"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/multi-host-integration": {
-      "zh": "0c2fa99a07f6f4dcaed8b8cc6d3d506050126d72b684e228a45b203e4cb0922f",
-      "en": "e35404d0d2e11640c4452a3a19d4b84d9586aa337007b8929a96e6784a4a39c0"
+      "zh": "18158c2e57e51a308666abee87602be7b9f565e7e3c8faa0c336cf32334a3189",
+      "en": "5252e02d2e30fefad6d976171a7b1426f4d7341c7d57e7d5808ff0e0e1ee0cb9"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/delivery-order-and-companion-designs": {
-      "zh": "e70ed47868cde4f05b936abbc7729177df0d974a115653509e3bb4db719fbc45",
-      "en": "4d632c57a9fb358af91584bb54e9c791097a14fb81abf141b41010898ee3f5f2"
+      "zh": "19478c1b283a888d265925c894770224fe6a4a307370df1812518b6cfaa608a5",
+      "en": "94b186b17014707f4c5447da47f0b4b356a236c298b9062235e4d9af83daf2d8"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/implementation-and-acceptance-for-slices-6-13": {
+      "zh": "74c5d06c8affeb1fcdb4c1afe171baa8ea50ef879f8c87bbfda1f759ba7e9be0",
+      "en": "bd91b4beca49c1d736f7a5f4f7a9f6db6457015aa469ab4f926bffa8f299108f"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/interfaces-that-must-change-together": {
+      "zh": "7b39c4eafaf74bb1750f0f6d2779de9c9c40f425566eb481a3e65d107437e9d6",
+      "en": "7ef8c72b5ce57b1de49596becbd535600376cf75910fe1f4cf35b8943f00bcdc"
+    },
+    "/decision-note-detailed-harness-rsi-framework-design/proposal/integration-checks-and-delivery-boundaries": {
+      "zh": "299e082783f28b0eef0543acf78c5ab57fe1464f460a9d3d5554201ac0567822",
+      "en": "50c8aec549622db66bab125280fb198520700d4f0705bff2b12ae85eec656a21"
     },
     "/decision-note-detailed-harness-rsi-framework-design/alternatives-considered": {
       "zh": "7853a4660c9e24e396ac336551dfaaae158f9f4a64c6c4d36b5b8ca6c76ce683",

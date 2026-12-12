@@ -7,7 +7,7 @@ import { CoreError } from '@wombat/protocol';
 import type {QueryOptions} from '../query-options.js';
 import type { SkillDiscovery as Discovery, RuntimeCheck } from '@wombat/protocol';
 
-export const skillCapabilities=['harness-changes-v1','harness-skill-evaluation-v1'];
+export const skillCapabilities=['harness-changes-v1','harness-skill-evaluation-v1','harness-task-evaluation-v1','harness-exploration-v1','harness-lessons-v1','harness-claude-text-v1','harness-evaluation-cases-v1','harness-agent-runtime-v1','harness-report-v1'];
 interface File {path:string;size:number;sha256:string;executable:boolean}
 async function readResource(file:string,limit:number):Promise<Buffer>{
   const handle=await open(file,constants.O_RDONLY|(constants.O_NOFOLLOW??0));

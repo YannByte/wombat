@@ -5,3 +5,11 @@
 Workspace checks read the selected files locally. Check records, proposed diffs, and original content for undo stay under the local Wombat data directory. `WOMBAT_DATA_HOME` overrides the platform default. Software installation and updates use separate software downloads.
 
 Skill discovery checks run locally. Before submitting activation cases, confirm that the task prompts, candidate, and selected workspace files are suitable for the selected host's model service. The isolated session can read those copies. The saved local report contains file digests, outcomes, and event IDs. It excludes case prompts and raw tool output.
+
+Frozen plans store the request and selected file fingerprints locally for recovery. Executors receive only the task prompt and the approved workspace copy. Reports can include selected artifacts, evidence excerpts, fingerprints, event IDs, and review results.
+
+Before exploration, content review, blind comparison, or reflection, confirm that the selected model service can receive the material. Proposers and composers can receive the target file content and related evidence. Graders can receive artifact text and criteria. Comparators receive only the task, quality dimensions, and text with neutral labels. Check the text for identifying information first. Reflectors can receive a selected correction or trial judgments and feedback.
+
+Reflections, feedback, lesson revisions, conditions, and evidence references stay in local storage. Proposal sessions can receive selected practices, counterexamples, and invalidation conditions. Claude Code text comparisons send the selected file contents to the model service. Check the service at `ANTHROPIC_BASE_URL` and the selected material before execution.
+
+Wombat uses the real project path to separate Case text, frozen copies, batch plans, sessions, and offline reports under `workspaces/` in the data directory. Sessions can include user input, pending parameters, and diffs. Guided improvement sends the input and summaries of recent turns and actions to the selected host's model service. Case drafts also use approved evidence. Treat the directory and HTML files as private. Inspect and redact each item before you share it.

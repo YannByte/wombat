@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites": {
+      "zh": "9930114ab10160ae29c207d5e9e02ff2ce8470a420d271f150b93c6b3940b4ae",
+      "en": "84ba7298817481b0bd26a2372ff3568605147918b264c10da550b4efdcbe916f"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/problem": {
+      "zh": "fe0a8be8f1f45d51222e72e857df3aba39aa3b8e8f548d5eaab5be6d0d65a784",
+      "en": "febc71bfb9017d8d10329a83f1370a30789efb74e4b27ffa230f9ab70d250095"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/proposal": {
+      "zh": "e6d6d2f7e3e572fe79004f56a022bfe1c68d1060edee129169ee3f1e815f7cd2",
+      "en": "b9b22e1bc57a5836d2a4283efaf64e18172efa5a4a3d3ad6cfa6d9a3b1058469"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/proposal/dedicated-wombat-workspace-and-privacy-boundary": {
+      "zh": "695c712b838d470c98fc7e0577913364b4bea10b2dcb80c4f78c979c9a69f869",
+      "en": "ac231209b980c423a3ca84ae806825d7b31b0c0b5653d67535eb2c09d8118727"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/proposal/three-low-friction-case-sources": {
+      "zh": "2a96036846485807ea8c90b3968f214969d3997b1eb7753112c8571a0c9a1c0a",
+      "en": "88da8d19501faff71099d5e331e90e01a6cda15e7de4f061eb4e313692322d8d"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/proposal/tiered-execution-and-comparison-modes": {
+      "zh": "a707b6501643b094c63213fb638911255d3135895163c45c7495e0620c44f56f",
+      "en": "1c1f8359511e8e46a8af2a7183a3b854893c2e5d85e1842d26336081e36cb47d"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/proposal/incremental-delivery-stages": {
+      "zh": "b282dc5048a46c7ec4a9909e29177ea4a5ff8ecabe0ded124d8673249aad7d76",
+      "en": "57faa9b217a5db452799e6c03704cefd90b1a1362104f3f7ea6146f37ad31a3d"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/alternatives-considered": {
+      "zh": "9e720e8c9f8f7dd8292446f81684875fd058ec0109defc52dae5e0059409227e",
+      "en": "ede912057cc17cfea10c9836047c539397017ebeea0c3d3ada9dd31952a3d4dc"
+    },
+    "/decision-note-lightweight-evaluation-case-assets-and-regression-suites/acceptance-criteria": {
+      "zh": "7d06da00108452f64846554404c55a756102fcce2a677971fb10615aa879e788",
+      "en": "9de2a8bd2b45d56e8e4c75592a9aa8421da07afc9cecce68fc45fdc766046e55"
+    }
+  }
+}
