@@ -1,6 +1,16 @@
 {
   "pairs": [
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-12-harness-rsi-orchestration-and-reflection.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-12-harness-rsi-orchestration-and-reflection.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-12-harness-rsi-orchestration-and-reflection.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-12-skill-candidate-and-trigger-evaluation.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-12-skill-candidate-and-trigger-evaluation.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-12-skill-candidate-and-trigger-evaluation.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.md",
       "en": "docs/decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.i18n.json"

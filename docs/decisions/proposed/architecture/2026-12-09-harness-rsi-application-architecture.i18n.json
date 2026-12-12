@@ -6,16 +6,16 @@
       "en": "a8c41a6fbf7373c6ac7aa9afbad0d48756e32733e50ef676846c520befa26347"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/problem": {
-      "zh": "ee79ff146e43d9622ab9c6e111d402db322b936810af4d79e6a5b8200f5b6ef2",
-      "en": "770728d50d190ed3824a6c98f7167505103a097b3b6a012a0271c25bb7fd0066"
+      "zh": "56dffecc1f32ee2e6da54a81e6c0651f936641b5cde43fe17ea273d4a3a40078",
+      "en": "da0bf059705b8c84a30fe8cd5322bbd1c28e612b616543b98883b572717b2eb8"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal": {
       "zh": "1e24d4ec03781832d776ff0aca541a4298da0560ae27ca95f3a8aa281e668860",
       "en": "13e069c61077a29119fd5bc0367a368542447943eced767cc6edc7d6d53c28e0"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/shared-boundaries": {
-      "zh": "c4e2a617652cd6d85d2a14a1d4a17dfaf1c19a52e09bb6d41c8b8409ca6098b2",
-      "en": "071c868917301c0f5268f2eeff33f50dc7d8b6f49ca68fea814ce9e8568c01fe"
+      "zh": "e7cfb66395e99fbcd9df8a809b41768cc04654376b6e2ea5a12b1c4bb502078e",
+      "en": "92ff890f051fb3f5e3199751e1bc594385abe50525658affb3a33ab031650ce2"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/two-levels-of-improvement": {
       "zh": "c245cf23fb861950cee2f744d12a9f3ddee41efb38ff836d0b0c1a3900192cb9",
@@ -26,20 +26,20 @@
       "en": "8931b7c8eca9acfc1340205f4206cb5443d86dda6a3507b6c787271241441bbc"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/agent-responsibilities-and-invocation": {
-      "zh": "7ba45b375d25a06e88cf3d6c492f9fbebe7f20f284454f73ccdbfea5111e1a75",
-      "en": "0355b04e7a99442705d13ad260e7b2e82f21e548a1263884ee51f1037ec5d25f"
+      "zh": "fcc7171c87b5184858ef2801f735c716d6689cdde277a1cd56b9c1e570f4bd9d",
+      "en": "62e3acddfc6acf867bd9a7ce5c836a2d453df832e409e58bcebfdb677e0f04d6"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/host-capabilities-and-binding": {
-      "zh": "74bbcfed72099b130fecbda48b136a037f4528901ba1ef534641870d5029a15f",
-      "en": "53084607de93898f2dbe2e2c62534686be03e319d5ae0c0458659862fca26f82"
+      "zh": "9e871cbd7aada2f0fe4ad40633efbf0ef7d8fe9c4e8f6f9af73a703d00ec10d4",
+      "en": "5f7e501cb8fb098b35d86816f4240f0a4418ddedd1806dd3c65d7c88f173587c"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/entry-points-and-domain-operations": {
-      "zh": "933d08a03d169d7a2e67cdeecb57f7981b35b2bf9f9b968ffbed0ff8b3032491",
-      "en": "ae60105310e5c58a9b907cd925c7df4b6031767438c6fbd1895e8cb1c73069fe"
+      "zh": "7eeb54d52cef21b62c55212bb4e3e3da5b0d642991ac11f780567bab7ec71f14",
+      "en": "419133fe1dddba2eb3cfb2eaee4c8c4b06bf5073bbfceb2e7410521697719496"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/detailed-design": {
-      "zh": "cf434add9cd89dae80b6f18317c4dad201ae1f98ea2bc20ac9d4ba304346fc4d",
-      "en": "d558be9fea6285d78133ef75c3713e0c7c4d9d5dde8090df3e9cf8951036955a"
+      "zh": "7dc32d6ba704623a60489f2f679c14e37373895167da4925b5394771420ebb3b",
+      "en": "5ef6cd23b62454f3939ac5480573ed21beba744d1e36e87b368fed79835959eb"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/alternatives-considered": {
       "zh": "28218192542a78ebeb966b6d2e45016a9bd4cc7e265292261a91f4e2395ba0a2",

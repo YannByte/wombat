@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback": {
+      "zh": "8a0f5959536529c04f7892bf89a5cb1ad8834d290a6c5ff9ac66ae93fdfb989f",
+      "en": "7db38a29808db1c722330532244bf18dd07909aeaa61db33e696516f6551d74e"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/problem": {
+      "zh": "819eed0c42e83a6e831b818b56c79e4c3837d2f871cd564237d432c6efaf91f9",
+      "en": "afd9405149fc9d45548850c50409ec681f7ded1627d897780e8ffbcda554755d"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/six-agent-invocation-contracts": {
+      "zh": "3f829b64fb3d5b185e80c90538557d405ae76b5fbec8fb299274f4d66d643579",
+      "en": "1c1f3210eb88424dab2b779767ef8094f05b6a6d9f627eb758dac9959dc92ac1"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/dual-direction-proposals-and-context-isolation": {
+      "zh": "bbc465e12a8f14ac2d87c235e326e15270a6bb066c8f4b2fc14e09bcddde95c2",
+      "en": "175a2eb7cc9f9f36efa0379035682060121e76afb08fc8fbc5c2e094f12967bf"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/final-selection-and-successive-trials": {
+      "zh": "c01b0570e081b0b2a4c671c576e990a8bfe94b6c006ad99e50e5aed93e56ae6b",
+      "en": "080cbffc7dfdf6b4933b42d2fed22a5e5bbad60f324d4b79d781a3a7b49c1f40"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/orchestration-by-use-case": {
+      "zh": "17e8fc5a90ae010f3ec9bef76dc744afe84a6f9e79045f67ec98e07fe7890f6e",
+      "en": "254e2a06215a2f10c76ec63e844a5258515c7fe18b801426a09d86f379aaa130"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/reflection-and-lesson-feedback": {
+      "zh": "786271c5cc3af56c1d4f039241a257cf3467667c6e45e4233e4d451ef102be56",
+      "en": "4aa94b77214c3a9d6e11963b538f0d9cd693cca59587d49e7cd3bfa2f4527dbc"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/alternatives-considered": {
+      "zh": "44a9107647b5da4888e9f6bc415cccb630870e4e343a3f8dceae6622e3aa1f2f",
+      "en": "9adfdc706e62bf0d9333c5bc4a09f2e5060c8d8c83c91715d8bb373d1373ebfd"
+    },
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/acceptance-criteria": {
+      "zh": "29c7a86893a04fb3344713bbede32a25313cf9a225390f5c4ba74c3325bc482a",
+      "en": "9c055b52a2bfffad6240bd1e785173d87e564ef43ef88929599d57055565d247"
+    }
+  }
+}

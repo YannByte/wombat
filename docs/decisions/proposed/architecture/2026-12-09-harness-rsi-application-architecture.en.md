@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-Wombat needs to turn workspace problems and task experience into changes that users can review, verify, and undo. Workspace checks and Codex trials already produce changes with evidence. The current trial record binds candidate content to fixed execution stages and acceptance results. A candidate from Skill generation or an external edit needs to enter evaluation independently and use the same revision for review and application.
+Wombat needs to turn workspace problems and task experience into changes that users can review, verify, and undo. Coupling candidate content, execution stages, and acceptance verdicts inside a single trial record prevents candidates from Check, Skill generation, or user edits from sharing uniform review and write semantics. The architecture decouples candidate revisions from evaluation runs so candidates from any source can enter evaluation independently and complete review and application under the same revision.
 
 ## Proposal
 
@@ -16,7 +16,7 @@ By default, the user invokes Wombat through a plugin or Skill in their current h
 
 ### Shared boundaries
 
-1. **Create a candidate before evaluation.** A candidate describes a specific, reviewable workspace change. Use `changeId` and `revision` to identify its content. Check, the Proposer, or a user-supplied edit can produce a candidate. Evaluation, review, and application each reference that revision. Editing the candidate creates a new revision. Existing evidence stays with the original revision.
+1. **Create a candidate before evaluation.** A candidate describes a specific, reviewable workspace change identified by `changeId` and `revision`. Check, the Proposer, or a user-supplied edit can produce a candidate; evaluation, review, and application each reference that revision. Iterating on one candidate creates a new revision while existing evidence stays with the original revision; combining distinct candidates creates a new change that cites its parent revisions without overwriting the originals.
 2. **Match evidence to the claim.** Rules judge configuration and references. Host observations establish actual loading, triggering, or execution. To compare task behavior, use baseline and candidate deliverables under fixed conditions. Orchestration selects evidence for the claim and reports gaps.
 3. **Apply changes in a separate operation.** Candidate editing and task execution run in isolated or controlled environments. After the user confirms the specific revision, the shared write entry checks target and dependency versions, writes to the workspace, and returns an undo receipt. Lessons extracted by reflection must reference their source evidence and check applicability before reuse.
 
@@ -39,14 +39,16 @@ Within a task, follow Propose–Probe–Compose. Compare a single existing candi
 
 ### Agent responsibilities and invocation
 
-The four Agent roles are responsibilities in the improvement flow. The same host can perform multiple roles as needed. The current session can provide task material or submit a structured suggestion. Behavior verification uses fresh isolated sessions. TypeScript runs rules, fixes the acceptance conditions, checks evidence, records state, and applies changes after user confirmation. Rules alone can complete a configuration check and recheck.
+The six Agent roles below define responsibilities in the improvement flow, and the same host can perform multiple roles as needed. TypeScript executes deterministic rules, command-event and structured-artifact checks, freezes criteria, and applies confirmed changes, so configuration checks and rechecks require no model calls. The current session can submit structured proposals, compositions, and reflections, while task execution, semantic grading, and blind comparison each run in fresh isolated sessions.
 
 | Role | Inputs and outputs |
 |---|---|
-| Proposer | Reads the user's goal, current Harness, relevant rule results, selected task evidence, and applicable lessons. Returns candidate diffs with provenance, expected behavior, and behavior to preserve. It can recommend keeping the current Harness. WikiSkill is one method for turning lessons into a Skill candidate. |
-| Executor | Uses the fixed task, inputs, and Harness for the run. Completes the task in an independent session and produces execution events and deliverables. The baseline and candidates use the same host, model, and permissions. |
-| Composer | For multiple candidates, reads diffs, execution records, deliverables, and check results. Recommends keeping the baseline, selecting a candidate, or combining changes, with evidence for its choice. |
-| Reflector | Reads verification results, human corrections, and reasons for acceptance or rejection. Extracts a lesson with applicability, evidence, and counterexamples. Identifies whether the lesson is based on an explicit user requirement or on observed behavior. |
+| Proposer | Reads the user's goal, current Harness, relevant rule results, selected task evidence, and applicable lessons; returns candidate diffs with provenance, expected behavior, and behavior to preserve, or recommends keeping the current Harness. WikiSkill is one method for turning lessons into a Skill candidate. |
+| Executor | Uses the fixed task, inputs, and Harness for the run; completes the task in an independent session and produces execution events and deliverables. The baseline and candidates use the same host, model, and permissions. |
+| Grader | Invoked only when a frozen criterion requires semantic or content judgment; reads task requirements, grading instructions, artifacts, and authorized trace excerpts for a single trial, returning itemized verdict suggestions with evidence locations. |
+| Comparator | Invoked only when the plan specifies an open-ended quality comparison; compares neutrally labeled artifacts with identities and prior verdicts isolated, returning per-dimension quality preferences to supplement comparison verdicts. |
+| Composer | Reads diffs, execution records, deliverables, comparison verdicts (and unblinded blind-review results when used) across multiple candidates, recommending whether to keep the baseline, select a candidate, or combine changes with supporting evidence. |
+| Reflector | Reads verification results, human corrections, and adoption or rejection reasons; separates observed facts from testable hypotheses, extracts lessons with applicability, evidence, and counterexamples, and distinguishes user conventions from observed runs. |
 
 ### Host capabilities and binding
 
@@ -55,7 +57,7 @@ A plugin or Skill defaults to its current host as the target. Standalone CLI cal
 | Integration capability | Boundary |
 |---|---|
 | Static interpretation | A file adapter recognizes project instructions, Skills, hooks, and workflow entries for a configuration format. It returns facts with provenance from workspace files. |
-| Candidate editing | An editing adapter takes selected material and an editable scope and returns structured suggestions or a candidate diff. |
+| Role suggestions and reviews | A session adapter takes the role task, authorized materials, edit scope, and output contract from the application service and returns proposals, grading, blind comparison, composition, or suggested lessons for domain validation. |
 | Load observation | An observation adapter collects evidence of actual discovery, loading, or triggering for the selected host and version. Bind the evidence to the session and file revision. |
 | Isolated task execution | An execution adapter runs the fixed task, returns execution events and deliverables, and handles cancellation and cleanup. A comparison fixes the host, version, model, configuration, and permissions. |
 
@@ -69,14 +71,14 @@ Check, Learn, and Improve express user intent. Conversation and automation map t
 |---|---|---|
 | Checks and evidence | `check`, `check_findings`, `recheck` | Check a workspace or candidate revision, retrieve evidence from a check record, and recheck the original subject. |
 | Candidate creation | `propose` | Read the goal, scope, and evidence selected by the user. Return a candidate revision or a reason to keep the current state. Static rules can produce the same kind of candidate. |
-| Verification and comparison | `evaluation_plan`, `evaluation_run`, `evaluation_status` | Bind the baseline, candidates, or both according to the use case, and fix the goal, conditions, and budget. Baseline observation, single-candidate verification, and comparison share the evidence record model. Results can be retrieved after execution. |
-| Review and application | `change_review`, `change_apply`, `change_undo` | Review a specific revision and its evidence, apply after confirmation, or undo by receipt. |
+| Verification and comparison | `evaluation_plan`, `evaluation_run`, `evaluation_resume`, `evaluation_rerun`, `evaluation_status` | Create a frozen plan, start, resume, rerun, and query it. The detailed framework defines trial specifications, run identities, and retry behavior. |
+| Review and application | `change_review`, `change_reselect`, `change_apply`, `change_undo` | Review an exact revision and its evidence. Reselect or apply after confirmation, and undo by a receipt issued by this system. The detailed framework defines identity checks for reselection and application approval. |
 
 `check` returns a report summary in one call. See the [Check output decision](2026-12-10-check-output-contract.en.md) for the complete record and on-demand evidence. A configuration repair can go through check, review, application, and recheck. Create an evaluation plan when a candidate needs runtime verification or behavior comparison. Clients discover available actions and result contracts through the structured API.
 
 ### Detailed design
 
-The [detailed framework design](2026-12-11-harness-rsi-framework-design.en.md) defines handoffs for candidate revisions, evidence, evaluation runs, workspace writes, and lesson feedback. It also defines the first end-to-end delivery scope.
+Detailed design is split across three companion proposals by responsibility: the [detailed framework design](2026-12-11-harness-rsi-framework-design.en.md) owns the core domain model, candidate writes and rollback, evaluation state machine, multi-host ports, and five-slice delivery order; [Skill candidate structure and trigger verification](2026-12-12-skill-candidate-and-trigger-evaluation.en.md) owns Skill baselines, artifact-feedback iteration, and trigger-description verification; and [multi-role orchestration, review isolation, and lesson feedback](2026-12-12-harness-rsi-orchestration-and-reflection.en.md) owns six-agent contracts, context isolation, successive trials, and lesson feedback.
 
 ## Alternatives considered
 

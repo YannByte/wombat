@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-skill-candidate-structure-and-trigger-verification": {
+      "zh": "4a9e85f1b1f41ee1312ab178f63ae8adbef5228b104d7083071d389d7755e381",
+      "en": "f9308fa643ecc3c54e6b0514188c1ce045a6dc156afb0c1d21d43d2bd6ece1d4"
+    },
+    "/decision-note-skill-candidate-structure-and-trigger-verification/problem": {
+      "zh": "e3e9454511f7f4d965378f2931edfac36ee1dd6283bd10b545d86784087e2c5a",
+      "en": "9a3cb2342d1d1cd8a78673a58f1c8e3f7329528cf172ce3912abdbcca03e05af"
+    },
+    "/decision-note-skill-candidate-structure-and-trigger-verification/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-skill-candidate-structure-and-trigger-verification/proposal/skill-candidate-structure-and-baseline-boundaries": {
+      "zh": "d48ce076e25d899502734742db56d0b434e235c11a15d8d70d369dcbee34c2db",
+      "en": "65fd78ac32ebfb7289e750c327c0f45303abb14018c08f55b2388381f5384bc1"
+    },
+    "/decision-note-skill-candidate-structure-and-trigger-verification/proposal/iteration-driven-by-artifact-feedback": {
+      "zh": "6384ad78d27c279f7705d8f3993b4c361d61a5f4a453334b02540e501a925b80",
+      "en": "36f396890c3a4508667cf82e138da31d9185b7a120af8b2c13a5970509fe12bb"
+    },
+    "/decision-note-skill-candidate-structure-and-trigger-verification/proposal/isolated-verification-of-trigger-descriptions": {
+      "zh": "3aa22870b503662c9a05271da3abe8808a8e267ece832452701f87f2e9747e59",
+      "en": "7d275abcf2708b25d8a0d44e1838cb1a936bc5a2f298b693ef8013fdb3870da6"
+    },
+    "/decision-note-skill-candidate-structure-and-trigger-verification/alternatives-considered": {
+      "zh": "19d20955fa00be344c6785f8256a110ac1ea45d65b3d5af4702567b71911f82e",
+      "en": "13a46cb1dbdec411fc06dcbbf71e0b6419180411615f142e0232264dd870a036"
+    },
+    "/decision-note-skill-candidate-structure-and-trigger-verification/acceptance-criteria": {
+      "zh": "0afb37544c3b8f438b705e5b47394ff89ee58e90ededf6b43fd4b8f9cbd6011b",
+      "en": "b1e3e7ff299fe0a1f31dd9f32e7ec30105f4e6343dec3cb333898651e4b1d67c"
+    }
+  }
+}
