@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core": {
+      "zh": "070ad254a6a5dd1bf444f6cecfdc9ed78cfa66b028ea2fdfda680b50c3d3a8c4",
+      "en": "367b704953efca064cef2491f2941e844f34600477fc3175fb64a0dca5becf11"
+    },
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core/problem": {
+      "zh": "59cccd62d82b3f5bfb0820469bed8e0b04975b4ca5d15aeba041f1075ce1ba6f",
+      "en": "427cc74318813e1fae05476987066452b542c8db42208a53a0079da5e7308c3f"
+    },
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core/proposal": {
+      "zh": "b28edb4a11e96277cdb312c5f2841c67d4d0b83ce445de3084baa17ec38238d4",
+      "en": "9e4893e82dfe62753dab08394fe773a753a5391f9709f224062e597347a5e76c"
+    },
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core/proposal/three-framework-responsibilities": {
+      "zh": "037729245ca647f32a5608a2223c1fcfdac0503504f52557ff8ada626fb4349c",
+      "en": "c8ee7b0f9eb8ca21a4bf020ced0e423a9ce5f2c3b336ca94401131530a372f84"
+    },
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core/proposal/hosts-are-plugins": {
+      "zh": "7d99ce2a31cb79e578b7b50f50e18e8733c6148f88fa2497688e84a4fd88d375",
+      "en": "25cee4c6bbcd6ffb79ea74071227301f632c587b41078666ba59bc569902c96e"
+    },
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core/proposal/state-and-authority": {
+      "zh": "c37d0d7f408face7b84a0b7250f826945bffae4038c5f27f4dc385219e5b7d76",
+      "en": "2957914c77d4dace72576e5a704f4cd4a1fa740eb75047592f4455e2cb7e3b33"
+    },
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core/alternatives-considered": {
+      "zh": "5409945bf43a5681be177633ea0da01e18c4de6e469cf65833b7b0e6305fc7b0",
+      "en": "93a3573b7ff6a99250fbc8c5f7f50fea0922b1194237c02eb13fa68784bdd72c"
+    },
+    "/decision-note-compose-improvement-strategies-and-host-plugins-with-cordis-core/acceptance-criteria": {
+      "zh": "62596fe18f94e44b6542e0894891b346ca9bd86823289de24e9f85e164d6413a",
+      "en": "25c78c0c3d40959c7e2cfc9bdb3bf3045da4a59c5fa226bce03a1f7e0ce33594"
+    }
+  }
+}

@@ -4,6 +4,8 @@ Inspect the branch, HEAD, staged and unstaged diffs, untracked files, and recent
 
 Group by independently understandable purpose and dependency order, not by extension, directory, author, or target commit size. Keep implementation with its tests, generated contracts, dependency/lockfile changes, locale pairs, and necessary documentation. Moves/deletions stay with incoming-link and manifest repairs. Decision lifecycle changes belong with the behavior that justifies them. Do not split a bilingual pair or leave an intermediate commit with broken imports, missing generated files, or dangling references.
 
+For a design-only commit, keep the decision, affected architecture sections, bilingual records, and required links together. Inspect mixed files for implementation or dependency edits outside the requested scope.
+
 Separate independent fixes from features or mechanical cleanup when they can stand alone. Keep tightly coupled changes together; one commit is valid when splitting would create artificial dependencies. Inspect mixed-purpose files at hunk level. Identify prerequisites before dependents and reconsider groups after fixes rather than preserving an obsolete plan.
 
 Briefly state proposed commit purposes, order, and review coverage. If the user requested commits, continue without an extra approval round. A request only to plan, stage, or create this Skill does not authorize committing the current checkout. Local commit authorization does not imply pushing, tagging, publishing, or rewriting history.

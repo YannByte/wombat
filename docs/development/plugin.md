@@ -4,6 +4,8 @@
 
 `plugin/skills/wombat/` 是唯一用户主 Skill，按任务加载参考；开发工作流位于 `.agents/skills/`。元数据由 `plugin/package.json` 与 `agents/openai.yaml` 维护，根清单独占版本号。主 Skill 的[共用规则](../../plugin/skills/wombat/SKILL.md)使用清楚、简洁的中英文，不要求严格词典匹配。
 
+这里的用户插件负责交互。新增执行宿主、评阅能力或编排策略时，请先按[架构](architecture.md)定位 Engine 内部的职责。主 Skill 只通过公开入口使用已交付能力。
+
 ## 构建与安装
 
 ```sh

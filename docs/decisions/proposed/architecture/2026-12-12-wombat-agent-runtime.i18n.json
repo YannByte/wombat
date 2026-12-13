@@ -10,16 +10,16 @@
       "en": "dfbae210c07b93ab44cd2d54865a461fed0c964fcc152b471f634e98e0e65d26"
     },
     "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal": {
-      "zh": "152008cf139547894a21e668e47cd76a4d68a95b1a80f6b4839f7f9295acfb13",
-      "en": "012581cd951c6e6daa5be4e6f882d6cf8ac9c4eb21f65a9ff740eb4ed081db51"
+      "zh": "a25ea4861868b813c1327940ab7e10de5758caa061dba50a352710f7f6f06617",
+      "en": "a137f2f504f670bf8dfc50daf8bc6ec5be705a9371bdbefa24f92cc5438cb30c"
     },
     "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/layered-architecture-and-module-boundaries": {
       "zh": "505b0a6f854a01b61d18d46ec2111675cd09df4c6a48ff359076b35e940bd358",
       "en": "47edf18b53ffd93dc13ca5bbc5afd211ca5cc867c0c5fd5db5c3dc1aa79f1993"
     },
-    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/zero-dependency-thin-loop-and-deterministic-gates": {
-      "zh": "c69cc1e243ef18b91a1c3865a1af74a2d711134ac8407ac94940270bff12ed64",
-      "en": "161ffd8815af83849d4cc195b5a76470d563c49f9e01375f9c47b636ebf37ce0"
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/lightweight-loop-and-deterministic-gates": {
+      "zh": "517eed933f5fac626b8e9758ac86fd0ca555ba036e4b1c3f8697daa8246e8a1f",
+      "en": "53fab2c72ca7911d9640ddfca9c7b767fd872212ee09087c32284005bea1b0ea"
     },
     "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/branching-jsonl-session-persistence-and-dual-entry-reuse": {
       "zh": "7a2173d7da4d59470f70eaedf3eef95534febd43e17561c35898c63b52636b7a",

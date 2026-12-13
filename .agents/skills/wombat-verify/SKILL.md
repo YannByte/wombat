@@ -17,6 +17,10 @@ Use `corepack pnpm skills:verify -- --scope <scope>` as the primary runner:
 
 The runner stops on the first failure and reports completed stages. It resolves its repository from its own location rather than the caller's directory. Do not reload script source for ordinary execution. Dependency, performance, and platform-specific work still needs the focused checks in the owning workflow; these scopes do not replace them.
 
+For design-only changes, check the affected instructions, links, paired records, and decision ownership with the repository scope. Identify the scenarios still awaiting implementation. Report document checks separately from product acceptance.
+
+For an implemented loop or host change, use the [architecture guide](../../../docs/development/architecture.en.md) to find the relevant decision. Exercise the changed boundary with a supported configuration and a missing capability. Include cancellation or recovery when lifetimes change. Check that replacing a strategy or host preserves unrelated behavior.
+
 Use isolated valid and invalid fixtures for changed checks. Verify assembled CLI entries, task flows, and installed assets separately.
 
 - For a change to this workspace's instructions or Skills, select a task that exercises the changed guidance and an ordinary task whose behavior must be preserved. Compare the same task and conditions when testing agent behavior. Report source checks and observed session behavior independently.

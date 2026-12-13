@@ -2,9 +2,15 @@
 
 Wombat improves the current workspace's Harness through task comparisons and lessons that can guide later improvements. Use the [Harness improvement decision](docs/decisions/proposed/product/2026-11-20-harness-improvement.en.md) for the refactor scope, removal decisions, and acceptance. Preserve existing user changes.
 
+## Scope and decisions
+
+- For design work, record the choice, tradeoffs and acceptance in the owning decision. Keep implementation, dependency changes, CI configuration and live experiments outside a design-only task. Approval of a design alone does not start implementation.
+- For Harness orchestration, read the [improvement loop](docs/decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md). For host capabilities, injection or lifetime changes, also read [Cordis and host plugins](docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md). These proposals guide new work. Verify shipped behavior against the current source and tests.
+- Before changing a boundary, identify its owner and the behavior to preserve. Keep the CLI and main Skill thin. Separate exploration policy from execution authority. Keep host-specific behavior behind capabilities. Use the [decision workflow](docs/development/decision-maintenance.en.md) for reversals.
+
 ## Read by task
 
-- Code: read [architecture](docs/development/architecture.en.md), [delivery workflow](docs/development/workflow.en.md), scoped instructions, and the affected module README. Use these to understand the current implementation.
+- Design and implementation follow [wombat-dev](.agents/skills/wombat-dev/SKILL.md). Start with [Wombat architecture](docs/development/architecture.en.md) for agreed responsibilities, dependencies, and data flow. For code, read [delivery workflow](docs/development/workflow.en.md), scoped instructions, and the affected module README.
 - Documentation: follow [docs/AGENTS.md](docs/AGENTS.md) and use [wombat-docs](.agents/skills/wombat-docs/SKILL.md) for restructuring.
 - Workflows: [review](.agents/skills/wombat-review/SKILL.md), [commit](.agents/skills/wombat-commit/SKILL.md), [verify](.agents/skills/wombat-verify/SKILL.md), [release](.agents/skills/wombat-release/SKILL.md), and [scripts](scripts/AGENTS.md).
 

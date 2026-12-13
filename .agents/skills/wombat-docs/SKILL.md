@@ -13,6 +13,8 @@ For restructuring, read [maintenance procedure](references/maintenance.md). For 
 - Decision lifecycle or consolidation: read [decision maintenance](references/decisions.md).
 - Chinese/English paired edits: read [bilingual maintenance](references/translation.md).
 
+When a decision changes module boundaries or data flow, update [Wombat architecture](../../../docs/development/architecture.en.md) in both languages. Explain how the agreed design works there. Keep tradeoffs and outstanding acceptance in the decision. Verify current behavior before changing a user guide or reference.
+
 Preserve unique rationale, limitations, unfinished acceptance, and untouched translations.
 
 Use `corepack pnpm docs:check` for documentation and `corepack pnpm skills:verify -- --scope repository` for rules/tools; the latter includes whitespace checks. Record only named, semantically reviewed language pairs with `corepack pnpm docs:i18n:record -- <Chinese file>`. Do not re-record blindly or start translation agents automatically.

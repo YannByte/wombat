@@ -10,7 +10,7 @@ Status: proposed
 
 ## 方案
 
-在现有 `protocol/`、`engine/` 与[项目专属 Wombat 工作区](2026-12-12-wombat-workspace.md)之上，增加一层零外部框架依赖的 **Wombat Agent Runtime**（轻量确定性状态机 + 有界微循环），并把宿主插件收口为薄桥接壳，使独立命令行与嵌入宿主共用完全一致的大脑、会话持久化与安全门禁。
+在现有 `protocol/`、`engine/` 与[项目专属 Wombat 工作区](2026-12-12-wombat-workspace.md)之上，领域 Agent 运行时以有界循环处理用户请求。CLI 和宿主 Skill 共用会话与门禁。[Cordis 与宿主插件装配](2026-12-13-cordis-host-plugins.md)只负责服务装配，决策循环独立于框架。
 
 ### 分层架构与模块归属
 
@@ -34,7 +34,7 @@ flowchart LR
     Kernel --> Reports["workspaces/.../reports/*.html"]
 ```
 
-### 零依赖轻量循环与确定性门禁
+### 轻量循环与确定性门禁
 
 Wombat Agent 的核心不是自由漫游的 Coding Agent，而是受封闭动作白名单和硬门禁约束的领域状态机，单次 `agent_step` 按以下有界微循环执行：
 

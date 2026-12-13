@@ -10,7 +10,7 @@ Wombat currently places multi-step workflow orchestration inside the main Skill 
 
 ## Proposal
 
-Layer a zero-framework **Wombat Agent Runtime** (a lightweight deterministic state machine and bounded micro-loop) on top of existing `protocol/`, `engine/`, and the [dedicated per-project Wombat workspace](2026-12-12-wombat-workspace.en.md), while shrinking host plugins into thin bridge shells so standalone CLI and embedded host usage share the exact same brain, session persistence, and safety gates.
+The domain Agent runtime uses a bounded loop to handle requests on top of `protocol/`, `engine/`, and the [dedicated per-project Wombat workspace](2026-12-12-wombat-workspace.en.md). The CLI and host Skill share sessions and gates. [Cordis and host plugin composition](2026-12-13-cordis-host-plugins.en.md) covers service assembly only. The decision loop stays independent of the framework.
 
 ### Layered architecture and module boundaries
 
@@ -34,7 +34,7 @@ flowchart LR
     Kernel --> Reports["workspaces/.../reports/*.html"]
 ```
 
-### Zero-dependency thin loop and deterministic gates
+### Lightweight loop and deterministic gates
 
 Wombat Agent is a disciplined domain state machine over a closed allowlist of `engine/` actions, not an open-ended coding agent. Each `agent_step` runs a bounded micro-loop:
 

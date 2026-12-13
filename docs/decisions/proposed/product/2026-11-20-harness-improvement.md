@@ -16,6 +16,8 @@ Wombat 的目标是推动当前工作区的 Harness 持续自我改进（RSI）�
 
 三层能力的运行进程、模块边界及共用改动路径见[工作区 Harness RSI 技术应用架构](../architecture/2026-12-09-harness-rsi-application-architecture.md)。
 
+研发团队拟采用 [WorkBuddy-Bench 外部评测方案](../process/2026-12-12-workbuddy-benchmark.md)比较 Wombat 在固定任务上的改进效果。用户在自己的项目中通过[工作区用例与回归集](2026-12-12-evaluation-cases.md)验证具体改动。
+
 ### 产品形态与入口
 
 首版保留一个 Codex 插件和一个主 Skill。用户在当前工作区的对话调用 `$wombat:wombat`，用自然语言提出需求。Skill 从对话和用户选定的材料准备操作，CLI 通过结构化接口执行检查、管理 Skill 候选和试跑、应用与撤销。对话提供结果摘要、差异和报告链接。

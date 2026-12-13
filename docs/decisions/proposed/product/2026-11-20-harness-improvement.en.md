@@ -16,6 +16,8 @@ Remove standalone token and cost analysis, price updates, account allowance trac
 
 See the [workspace Harness RSI application architecture](../architecture/2026-12-09-harness-rsi-application-architecture.en.md) for processes, module boundaries, and the shared change path.
 
+The development team plans to use the [WorkBuddy-Bench evaluation](../process/2026-12-12-workbuddy-benchmark.en.md) to compare Wombat improvements on fixed tasks. Users verify individual changes in their projects with [workspace Cases and Suites](2026-12-12-evaluation-cases.en.md).
+
 ### Product form and entry
 
 The first release of this design uses one Codex plugin and one main Skill. Users call `$wombat:wombat` in a conversation for the current workspace and describe what they need. The Skill prepares the operation from the conversation and user-selected materials. The CLI uses structured interfaces to run checks, manage Skill candidates and trials, apply changes, and undo them. The conversation shows a summary, diffs, and links to reports.

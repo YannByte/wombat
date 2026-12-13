@@ -32,7 +32,7 @@ Wombat 采用 TypeScript 和 Node.js 构建本地模块化单体，按 `protocol
 |---|---|
 | 协议与契约 | `protocol/`（`@wombat/protocol`）定义公开契约、生成 TypeScript 类型、JSON Schema、运行时校验器、错误码与展示文案；保持零 Node 依赖，供 `engine/` 与 `cli/` 共用。 |
 | 插件与 CLI | `plugin/` 提供唯一主 Skill（向[薄宿主桥接壳](2026-12-12-wombat-agent-runtime.md)演进），采集工作区、宿主与纠偏上下文并呈现审阅与门禁确认；`cli/`（`@wombat/cli`）提供结构化入口、独立交互命令行 `wombat agent`、协议发现、渲染、安装排障和退出状态。 |
-| 应用编排与领域 Agent 运行时 | `engine/src/application/` 接收各入口请求，按问题和证据需求调度领域上下文与六类 Agent，并通过轻量状态机循环（`agent-loop`）与批量回归编排（`suites`）管理调用顺序、确定性门禁、取消、预算和进程生命周期。 |
+| 应用编排与领域 Agent 运行时 | `engine/src/application/` 接收各入口请求，按问题和证据需求调度领域上下文与所需角色，并通过轻量状态机循环（`agent-loop`）与批量回归编排（`suites`）管理调用顺序、确定性门禁、取消、预算和进程生命周期。 |
 | 领域上下文 | `engine/src/domains/` 按限界上下文拆分为 `check/`（支撑域，沿用[规则库领域模型](2026-12-09-harness-rule-catalog.md)）、`change/`（候选修订、回选、应用与撤销）、`evaluation/`（任务快照、验证计划、试跑、轻量 Case 资产与独立判定）和 `lesson/`（经验提炼、筛选与失效）。各上下文只通过公开契约与稳定引用协作，不直接依赖具体宿主协议。 |
 | 宿主适配与基础设施 | `engine/src/hosts/` 通过标准端口分别实现 Codex、Claude Code、DSH 等宿主适配（静态发现、证据读取、角色会话、默认 `AgentModelPort` 推理与隔离执行），未验收的版本或平台如实返回能力缺口；`engine/src/infra/` 提供项目专属 [Wombat 工作区](2026-12-12-wombat-workspace.md)解析、SQLite 工作区锁、版本化 JSON 存储、安全文件操作、受限子进程与本机安装诊断。 |
 
@@ -40,7 +40,7 @@ Wombat 采用 TypeScript 和 Node.js 构建本地模块化单体，按 `protocol
 
 ### Agent 职责和调度
 
-以下六个 Agent 代表改进流程中的职责分工，同一宿主可按需承担多个角色。确定性规则、命令事件与结构化产物核验由 TypeScript 直接执行，纯配置检查与复查无需调用模型；提案、组合和反思可由当前会话提交结构化建议，行为执行、语义逐项评阅和匿名盲比则各自使用独立隔离会话。
+[改进循环](2026-12-13-harness-improvement-loop.md)按提案、执行和评测调度。下表细分各节点和循环后复盘的职责，同一宿主可按需承担多个角色。确定性规则、命令事件与结构化产物核验由 TypeScript 直接执行，纯配置检查与复查无需调用模型；提案、组合和反思可由当前会话提交结构化建议，行为执行、语义逐项评阅和匿名盲比则各自使用独立隔离会话。
 
 | 角色 | 所需材料与输出 |
 |---|---|
@@ -52,6 +52,8 @@ Wombat 采用 TypeScript 和 Node.js 构建本地模块化单体，按 `protocol
 | 反思 Agent（Reflector） | 读取验证结果、用户纠正及采用或落选理由；区分观察事实与待检验假设，提炼带适用条件、证据和反例的经验，并标明依据来自用户工作约定还是运行观察。 |
 
 ### 宿主能力与绑定
+
+每个 Host 都作为内部插件提供能力。注册、依赖注入和生命周期见[Cordis 与宿主插件装配](2026-12-13-cordis-host-plugins.md)。下表定义操作需要的能力。
 
 插件或 Skill 默认以所在宿主为目标；独立 CLI 可显式指定宿主参数，或使用项目默认值。确定目标后，按本次用例所需能力获取适配器，编排在计划中记录宿主、版本和工作目录。多宿主支持通过各宿主分别接入同一套工作区改进流程来实现。
 
@@ -82,7 +84,7 @@ Check、Learn 和 Improve 对应三种用户意图。对话入口和自动化将
 
 ### 详细设计
 
-详细设计按职责拆分为七份配套子决策：[整体框架详细设计](2026-12-11-harness-rsi-framework-design.md)定义核心领域模型、候选写入与回选、验证状态机、多宿主端口及内核与后续切片的交付顺序；[Skill 候选结构与触发验证设计](2026-12-12-skill-candidate-and-trigger-evaluation.md)定义 Skill 基线布局、产物反馈迭代与触发描述验证；[多角色协同、评阅隔离与经验回流设计](2026-12-12-harness-rsi-orchestration-and-reflection.md)定义六类 Agent 契约、上下文隔离、连续探查及经验回流；[项目专属 Wombat 工作区](2026-12-12-wombat-workspace.md)定义项目外一对一工作区布局与旧目录渐进兼容；[轻量评测 Case 与回归集技术方案](2026-12-12-evaluation-cases-design.md)定义可复用 Case 资产、漂移检测与跨模型/精简批量回归；[Wombat 领域 Agent 运行时与薄宿主插件架构](2026-12-12-wombat-agent-runtime.md)定义零依赖轻量循环、确定性门禁、长任务分段、独立命令行入口与宿主薄桥接壳；[本地静态审阅页生成与数据契约](2026-12-12-local-review-report.md)定义离线单文件审阅页的触发时机、图形化视图契约与安全边界。
+各项设计分别由以下决策维护。[整体框架详细设计](2026-12-11-harness-rsi-framework-design.md)定义核心领域模型、候选写入与回选、验证状态机、多宿主端口及内核与后续切片的交付顺序；[Skill 候选结构与触发验证设计](2026-12-12-skill-candidate-and-trigger-evaluation.md)定义 Skill 基线布局、产物反馈迭代与触发描述验证；[多角色协同、评阅隔离与经验回流设计](2026-12-12-harness-rsi-orchestration-and-reflection.md)定义角色契约、上下文隔离、回选及经验回流；[项目专属 Wombat 工作区](2026-12-12-wombat-workspace.md)定义项目外一对一工作区布局与旧目录渐进兼容；[轻量评测 Case 与回归集技术方案](2026-12-12-evaluation-cases-design.md)定义可复用 Case 资产、漂移检测与跨模型/精简批量回归；[Wombat 领域 Agent 运行时与薄宿主插件架构](2026-12-12-wombat-agent-runtime.md)定义与框架解耦的轻量循环、确定性门禁、长任务分段、独立命令行入口与宿主薄桥接壳；[本地静态审阅页生成与数据契约](2026-12-12-local-review-report.md)定义离线单文件审阅页的触发时机、图形化视图契约与安全边界。
 
 ## 考虑过的方案
 
