@@ -1,6 +1,7 @@
-export type ReleaseStage = 'development-preview' | 'beta' | 'release-candidate' | 'stable';
+export type ReleaseStage = 'alpha' | 'development-preview' | 'beta' | 'release-candidate' | 'stable';
 
 export function releaseStage(version: string): ReleaseStage {
+  if (version.includes('-alpha.')) return 'alpha';
   if (version.includes('-dev.')) return 'development-preview';
   if (version.includes('-beta.')) return 'beta';
   if (version.includes('-rc.')) return 'release-candidate';
@@ -18,20 +19,24 @@ function replaceSection(content: string, start: RegExp, endHeading: RegExp, repl
   return content.slice(0, match.index) + replacement.trimEnd() + '\n\n' + content.slice(end);
 }
 
-function releaseReadme(content: string, version: string, chinese: boolean, file: string): string {
-  const stage = releaseStage(version);
+export function releaseLabels(version: string): [string, string] {
   const labels: Record<ReleaseStage, [string, string]> = {
+    alpha: ['Alpha:', 'Alpha 开发者预览版：'],
     'development-preview': ['Development Preview:', '开发者预览版：'],
     beta: ['Beta:', 'Beta 测试版：'],
     'release-candidate': ['Release Candidate:', 'RC 候选版：'],
     stable: ['Stable:', '正式版：'],
   };
-  const label = labels[stage][chinese ? 1 : 0];
+  return labels[releaseStage(version)];
+}
+
+function releaseReadme(content: string, version: string, chinese: boolean, file: string): string {
+  const label = releaseLabels(version)[chinese ? 1 : 0];
   const preview = version.includes('-');
   const status = chinese
     ? `**${label}[\`v${version}\`](https://github.com/YannByte/wombat/releases/tag/v${version})。**`
     : `**${label} [\`v${version}\`](https://github.com/YannByte/wombat/releases/tag/v${version}).**`;
-  const statusPattern = /\*\*(?:Beta:|Development Preview:|Release Candidate:|Stable:|Beta 测试版：|开发者预览版：|RC 候选版：|正式版：)[^\n]+/;
+  const statusPattern = /\*\*(?:Alpha:|Alpha 开发者预览版：|Beta:|Development Preview:|Release Candidate:|Stable:|Beta 测试版：|开发者预览版：|RC 候选版：|正式版：)[^\n]+/;
   if (!statusPattern.test(content)) throw new Error(`${file}: cannot locate release status`);
   let next = content.replace(statusPattern, status);
   next = next

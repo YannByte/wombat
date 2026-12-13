@@ -1,3 +1,4 @@
+import {releaseLabels} from './release-copy.ts';
 import {readFileSync,readdirSync} from 'node:fs';
 import path from 'node:path';
 
@@ -32,10 +33,7 @@ export function rootReadmeReleaseErrors(
 ): string[] {
   const releaseUrl = `https://github.com/${repository}/releases/tag/v${version}`;
   const raw = `https://raw.githubusercontent.com/${repository}/main`;
-  const stage = version.includes('-dev.') ? ['Development Preview:', '开发者预览版：']
-    : version.includes('-beta.') ? ['Beta:', 'Beta 测试版：']
-      : version.includes('-rc.') ? ['Release Candidate:', 'RC 候选版：']
-        : ['Stable:', '正式版：'];
+  const stage = releaseLabels(version);
   const preview = version.includes('-');
   const installers = [
     `curl -fsSL ${raw}/scripts/install/install.sh | sh -s --${preview ? ` --version ${version}` : ''} --plugin`,

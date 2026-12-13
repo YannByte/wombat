@@ -39,6 +39,23 @@ test('prepares every release version surface and passes consistency checks', t =
   }
 });
 
+test('Alpha previews pin both installers and advance without changing the stable channel', t => {
+  const root = fixture();
+  t.after(() => rmSync(root, {recursive:true,force:true}));
+  for (const version of ['1.0.0-alpha.1','1.0.0-alpha.2']) {
+    prepareVersionFiles(root,version);
+    assert.deepEqual(consistencyErrors(root),[]);
+    for (const [file,label] of [['README.md','Alpha:'],['README.zh-CN.md','Alpha 开发者预览版：']]) {
+      const copy=readFileSync(path.join(root,file),'utf8');
+      assert.ok(copy.includes('**'+label));
+      assert.ok(copy.includes('--version '+version+' --plugin'));
+      assert.ok(copy.includes('-Version '+version+' -Plugin'));
+    }
+  }
+  prepareVersionFiles(root,'1.0.0-rc.1');
+  assert.match(readFileSync(path.join(root,'README.md'),'utf8'),/\*\*Release Candidate:/);
+});
+
 test('rejects malformed versions and incomplete release surfaces before writing', t => {
   for (const version of ['v0.1.0', '01.0.0', '0.1', '0.1.0+build']) {
     assert.throws(() => validateVersion(version), /Invalid release version/);

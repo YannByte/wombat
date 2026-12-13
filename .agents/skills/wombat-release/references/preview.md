@@ -1,6 +1,6 @@
 ## Development Preview
 
-Preview candidates increment dev.N. Moving to beta, RC, or stable requires the user's explicit decision. Use GitHub Pre-release without occupying stable latest; pass explicit versions in README and installation/update acceptance.
+Development previews increment `alpha.N` for the target release. Moving to beta, RC, or stable requires the user's explicit decision. Use GitHub Pre-release without occupying stable latest; pass explicit versions in README and installation/update acceptance.
 
 1. Establish local and remote baselines and one candidate version/tag. Root package.json is the only release-version owner. Run release:prepare to synchronize module manifests, lockfiles, current README/installation copy, named pairing records, and licenses, including drift left by interrupted preparation. Use --version only to set the root version. Missing or malformed surfaces stop preparation before writes; it does not commit, tag, or publish.
 2. Review the generated diff, especially stage, status, platform limits, and bilingual meaning, then run release:prepare --check. Tests read the current version from the root manifest rather than duplicate literals. The workflow derives Pre-release from the tag version.
