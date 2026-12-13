@@ -810,17 +810,31 @@ async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, para
   });
   t.after(() => { if (worker.exitCode === null && !worker.killed) worker.kill(); });
   worker.stdin.end(JSON.stringify({method:'harness',params}));
-  const deadline = Date.now() + 10000;
-  const reached=()=>role==='validation'?events().at(-1)?.text==='Verify totals.':role==='parallel'?events().slice(offset).filter(item=>item.role==='executor').length===2:
-    role==='preserve'?events().at(-1)?.role==='proposer':role==='second-grader'?events().slice(offset).filter(item=>item.role==='grader').length===2:
-    role==='second'?events().at(-1)?.data?.direction==='domain-specific':events().at(-1)?.role===role;
-  while (!reached() || events().length <= offset) {
-    assert.ok(Date.now() < deadline,'Timed out waiting for ' + role);
+  worker.stdout.resume();
+  worker.stderr.resume();
+  // A comparison may run two executors and two graders before its comparator.
+  // Bound inactivity between events separately from the worker's total timeout.
+  let count=0, lastProgress=performance.now();
+  for (;;) {
+    const seen=events().slice(offset);
+    const last=seen.at(-1);
+    const reached=role==='validation'?last?.text==='Verify totals.':
+      role==='parallel'?seen.filter(item=>item.role==='executor').length===2:
+      role==='preserve'?last?.role==='proposer':
+      role==='second-grader'?seen.filter(item=>item.role==='grader').length===2:
+      role==='second'?last?.data?.direction==='domain-specific':last?.role===role;
+    const stage='waiting for '+role+' after '+(seen.map(item=>item.role).join(', ')||'startup');
+    assert.ok(worker.exitCode===null && worker.signalCode===null,'Worker exited while '+stage);
+    if (reached) break;
+    if (seen.length>count) {
+      count=seen.length;
+      lastProgress=performance.now();
+    }
+    assert.ok(performance.now()-lastProgress<10000,'No progress while '+stage);
     await pause(25);
   }
   beforeInterrupt?.();
   if (signal!=='cancel') worker.kill(signal);
-  worker.stdout.resume();
   await done;
   if (signal==='cancel') assert.equal(worker.exitCode,0);
   mode('ok');
