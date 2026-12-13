@@ -9,7 +9,7 @@
 
 中文 | [English](README.md)
 
-**正式版：[`v0.11.0`](https://github.com/YannByte/wombat/releases/tag/v0.11.0)。**
+**Alpha 开发者预览版：[`v1.0.0-alpha.1`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.1)。**
 
 **Wombat** 帮助你改进工作区的 **Agent Harness**，也就是 AI Agent 依赖的指令、Skills、Hooks、脚本和配置。检查配置问题，审阅候选修订，并按回执撤销已应用的改动。
 
@@ -24,13 +24,13 @@
 macOS 或 Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --plugin
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.1 --plugin
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.1 -Plugin
 ```
 
 在工作区打开新的 Codex 对话，选择要执行的操作。
@@ -65,7 +65,7 @@ Windows PowerShell
 
 受 **Harness²** 启发，Wombat 通过任务对照实现递归自我改进（RSI）。例如，月报漏了来源，可以用同一份台账试验一处 Skill 改动，检查新月报能否补上来源，同时保留正确的数字。
 
-- **对照结果。** 在 Codex 隔离会话中用同一模型和材料试跑原版与修订版，核对命令和文件。Claude Code 和 DSH 仅支持静态检查。
+- **对照结果。** 在 Codex 隔离会话中用同一模型和材料试跑原版与修订版，核对命令和文件。用 `wombat agents` 和 `wombat models --agent codex` 查看可用选项。可以另选模型或用当前对话提出改进。Claude Code 和 DSH 支持静态检查和读取指定轨迹。仅 Codex 支持隔离试跑。
 - **复用经验。** 审阅证据，单独确认经验。换用下个月的台账，检查同一改法是否仍然有效。由你决定应用哪些改动。
 
 当前源码的操作流程见 [CLI 指南](docs/guides/cli.md)。可以将任务收藏为 Case，固定 Harness 对比两个模型，并离线审阅结果。自动生成可复用的 Skill 仍在计划中。

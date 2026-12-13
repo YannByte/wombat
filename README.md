@@ -9,7 +9,7 @@
 
 English | [中文](README.zh-CN.md)
 
-**Stable: [`v0.11.0`](https://github.com/YannByte/wombat/releases/tag/v0.11.0).**
+**Alpha: [`v1.0.0-alpha.1`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.1).**
 
 **Wombat** helps you improve your workspace's **Agent Harness**, the instructions, Skills, Hooks, scripts, and settings your AI agent relies on. Check the setup for problems, review candidate revisions, and undo applied changes by receipt.
 
@@ -22,13 +22,13 @@ Install Wombat and its plugin with one command. Plugin installation requires a c
 macOS or Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --plugin
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.1 --plugin
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.1 -Plugin
 ```
 
 Open a new Codex conversation in your workspace and choose the task you want to run.
@@ -59,7 +59,7 @@ Approve the edit to apply it, then recheck the original finding. Wombat reports 
 
 Inspired by **Harness²**, Wombat uses task comparisons for recursive self-improvement (RSI). For example, if a monthly report omits its sources, test a Skill change against the same ledger. Check whether the new report cites the sources and keeps the figures correct.
 
-- **Compare results.** Run both versions in separate Codex sessions with the same model and materials. Check commands and files. Claude Code and DSH support static checks only.
+- **Compare results.** Run both versions in separate Codex sessions with the same model and materials. Check commands and files. Use `wombat agents` and `wombat models --agent codex` to check available options. You can use a different model or the current conversation to propose changes. Claude Code and DSH support static checks and reading selected traces. Only Codex runs isolated trials.
 - **Reuse a lesson.** Review the evidence and confirm the lesson separately. Use a new ledger to check whether the change helps next month. You decide which edits to apply.
 
 See the [CLI guide](docs/guides/cli.en.md) for the workflow in this source tree. Save a task as a Case, compare two models with the same Harness, and review the results offline. Automatic generation of reusable Skills remains planned.

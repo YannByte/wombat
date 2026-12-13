@@ -2,9 +2,11 @@
 
 [中文](installation.md) | English
 
-Wombat `v0.11.0` supports macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Installation includes everything needed to run Wombat. No development tools or API key are required.
+Wombat `v1.0.0-alpha.1` supports macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Installation includes everything needed to run Wombat. No development tools or API key are required.
 
 ## Install the runtime and plugin
+
+The commands below install the latest stable release. For the development preview, use the [versioned installation commands](../../README.md#quick-start).
 
 On macOS or Linux, run:
 

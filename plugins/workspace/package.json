@@ -1,6 +1,6 @@
 {
   "name": "@wombat/workspace",
-  "version": "0.11.0",
+  "version": "1.0.0-alpha.1",
   "private": true,
   "type": "module",
   "exports": {

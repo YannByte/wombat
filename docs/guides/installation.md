@@ -2,9 +2,11 @@
 
 中文 | [English](installation.en.md)
 
-Wombat `v0.11.0` 支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。安装内容已包含运行所需组件，无需开发工具或 API Key。
+Wombat `v1.0.0-alpha.1` 支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。安装内容已包含运行所需组件，无需开发工具或 API Key。
 
 ## 安装运行时与插件
+
+以下命令安装最新稳定版。要试用开发者预览版，请使用[指定版本的安装命令](../../README.zh-CN.md#quick-start)。
 
 在 macOS 或 Linux 中执行：
 

@@ -1,12 +1,14 @@
 {
-  "summary": "Wombat expands workspace checks and makes it easier to retrieve the evidence behind each finding.",
+  "summary": "This Alpha development preview is for people who want to test whether a change to their workspace instructions or Skills improves the next task. Compare the original and revised Harness on the same inputs before deciding what to keep.",
   "highlights": [
-    "Start with a concise Check summary that shows coverage and previews excluded paths. Query the saved local report by file, rule, or status, or retrieve the evidence for a single finding.",
-    "Check DeepSeek Harness (DSH) workspace declarations, including bundle patch paths and YAML structure, source Skills, prompt files, and the declared check command.",
-    "Resolve more local references in project instructions and Skills, including Make targets. Recheck the whole workspace to see which findings opened, resolved, or remained."
+    "Run `wombat agents` and `wombat models --agent codex` to see available capabilities, models, reasoning levels and Fast support.",
+    "Keep the execution model fixed while a different model proposes improvements. Use `--improver current` to propose changes in your current conversation. Reviewers use a separate session.",
+    "Save a task as a Case, group related Cases into a Suite and check for regressions. Inspect the evidence offline with `wombat view` before applying a revision.",
+    "Confirm useful lessons for later tasks and test them on fresh material. Pause and resume a run with its original settings and budget."
   ],
   "knownLimitations": [
-    "The plugin runs in Codex. Claude Code and DSH workspace checks inspect configuration and source files. Effective loading, Hook execution, permissions, and DSH profile composition require runtime evidence.",
-    "Project instruction trials require an Apple silicon Mac, an existing Codex login, a project-root AGENTS.md, and selected UTF-8 inputs."
+    "Only Codex supports isolated trials and model sessions in this preview. Claude Code and DeepSeek Harness support static checks and reading selected traces.",
+    "The CLI and JSON contracts have breaking changes. Replace `--host` with `--agent` and use `--improver-model` for the proposal model. Check `wombat system api harness --json` before updating automation.",
+    "Trials and model reviews can consume your model allowance. Review the proposed inputs, permissions and budget before approval."
   ]
 }
