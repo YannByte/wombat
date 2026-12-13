@@ -1,7 +1,7 @@
 import {createWorkspaceService} from './service.js';
 import type {TaskSource} from './ports/task-source.js';
-import type {Host} from './domain/workspace-inventory.js';
-import type {StaticWorkspaceHost} from './ports/host.js';
+import type {Agent} from './domain/workspace-inventory.js';
+import type {StaticWorkspaceAgent} from './ports/agent.js';
 import type {ChangeEvidence} from './domain/change/index.js';
 import type {LessonEvidence} from './domain/lesson/index.js';
 import {caseAction} from './services/cases.js';
@@ -36,9 +36,9 @@ export const workspaceOperations = {
 export type WorkspaceRequest = Extract<Command, {action: keyof typeof workspaceOperations}>;
 
 
-export interface WorkspaceHost {
-  static: StaticWorkspaceHost;
-  source?(host:Host):TaskSource|undefined;
+export interface WorkspaceAgent {
+  static: StaticWorkspaceAgent;
+  source?(agent:Agent):TaskSource|undefined;
 }
 
 export function workspaceOperationsFor(storage:WorkspaceStorage,approvalFor:ApprovalProvider,

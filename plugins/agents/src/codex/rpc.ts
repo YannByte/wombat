@@ -63,7 +63,7 @@ export async function connectCodex(query: QueryOptions, options: CodexOptions, o
     }
     if (!message || typeof message !== 'object') return;
     if ('method' in message && typeof message.method === 'string' && observe) {
-      if ('id' in message) { fail(new CoreError('CODEX_REQUEST_REJECTED', 'An isolated Skill evaluation cannot grant host approval.')); return; }
+      if ('id' in message) { fail(new CoreError('CODEX_REQUEST_REJECTED', 'An isolated Skill evaluation cannot grant agent approval.')); return; }
       try { observe(message.method, 'params' in message ? message.params : undefined); }
       catch (error) { fail(error instanceof Error ? error : new CoreError('NATIVE_PROTOCOL_ERROR', 'Invalid native event.')); }
       return;

@@ -6,7 +6,7 @@ export function safeFile(name: string, directories:readonly string[]=[]): string
   if (name.length > 256 || parts.some((piece, i) => !piece || piece === '.' || piece === '..' ||
       /[\x00-\x1f\x7f\\:*?"<>|]/.test(piece) || /[ .]$/.test(piece) || reserved.test(piece) || piece === 'node_modules' ||
       (piece.startsWith('.') && !(i===0 && directories.includes(piece+'/'+parts[i+1]))))) {
-    throw new CoreError('INVALID_ARGUMENT','Use bounded workspace-relative paths without host settings, hidden files or traversal.');
+    throw new CoreError('INVALID_ARGUMENT','Use bounded workspace-relative paths without agent settings, hidden files or traversal.');
   }
   return name;
 }

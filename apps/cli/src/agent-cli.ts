@@ -53,7 +53,7 @@ export function agentErrorOutput(
   }
   return { outputVersion: 1, error: { code, message:message+(details?.fields[0]?' '+details.fields[0].path+': '+details.fields[0].reason:''), recovery,...(details?{details}:{}) } };
 }
-interface AgentHost {
+interface CliStreams {
   stdin?: Readable;
   stdout?: (text: string) => void;
   signal?: AbortSignal;
@@ -62,17 +62,17 @@ interface AgentHost {
 export async function runAgentCli(
   command: "api" | "call",
   argv: string[],
-  host: AgentHost = {},
+  streams: CliStreams = {},
 ): Promise<number> {
   const stdout =
-    host.stdout ??
+    streams.stdout ??
     ((text) => {
       process.stdout.write(text);
     });
   const controller = new AbortController(),
     stop = () => controller.abort();
-  const signal = host.signal
-    ? AbortSignal.any([host.signal, controller.signal])
+  const signal = streams.signal
+    ? AbortSignal.any([streams.signal, controller.signal])
     : controller.signal;
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
@@ -107,8 +107,8 @@ export async function runAgentCli(
       );
       return 0;
     }
-    if (!host.stdin && process.stdin.isTTY) throw invalid();
-    const request = await readJsonInput(host.stdin ?? process.stdin, signal);
+    if (!streams.stdin && process.stdin.isTTY) throw invalid();
+    const request = await readJsonInput(streams.stdin ?? process.stdin, signal);
     if (!validateAgentRequest(request)) {
       throw requestValidationError("harness",validateAgentRequest.errors);
     }

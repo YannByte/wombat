@@ -70,7 +70,7 @@ export function report(io:ReportFiles,request:Request,
     if (ref.runId && !run) throw invalid();
     model.subject='task';
     model.title=plan.target;
-    model.scope=[plan.host,plan.model,plan.effectiveScope??'workspace',...plan.userFiles?.map(f=>f.path)??[]].join(' · ');
+    model.scope=[plan.agent,plan.model,plan.effectiveScope??'workspace',...plan.userFiles?.map(f=>f.path)??[]].join(' · ');
     model.usage=run?.usage;
     const trials=run?.trials.filter(t=>!run.trials.some(other=>other.previousTrialId===t.trialId))??[];
     if (plan.baseline) {
@@ -97,7 +97,7 @@ export function report(io:ReportFiles,request:Request,
     const s=openSuite(project,ref.suiteRunId).result;
     model.mode=s.mode;
     model.title=s.models.join(' → ');
-    model.scope=[s.host,s.effectiveScope,...s.userFiles.map(f=>f.path)].join(' · ');
+    model.scope=[s.agent,s.effectiveScope,...s.userFiles.map(f=>f.path)].join(' · ');
     model.usage=s.usage;
     const review=reviewSuite(s,{candidate:candidateForEvaluation,assets:workspaceService.assets});
     Object.assign(model,review.counts);
@@ -126,7 +126,7 @@ export function report(io:ReportFiles,request:Request,
     const r=skillRecord(ref.skillEvaluationId);
     if ((r.project??archivedRevision(r.changeId,r.revision).project)!==project) throw invalid();
     model.title='Skill · '+r.target;
-    model.scope=[r.host,r.model,'workspace'].filter(Boolean).join(' · ');
+    model.scope=[r.agent,r.model,'workspace'].filter(Boolean).join(' · ');
     model.stats=r.stats??skillStats(r.cases);
     for(const c of r.cases) {
       count(['correct_trigger','explicit_load','correct_non_trigger'].includes(c.candidate.outcome));
@@ -139,7 +139,7 @@ export function report(io:ReportFiles,request:Request,
     model.subject='exploration';
     model.title=e.status;
     const plan=readPlan(ref.baseline.evaluationId);
-    model.scope=[plan.host,plan.model,plan.effectiveScope??'workspace',...plan.userFiles?.map(f=>f.path)??[]].join(' · ');
+    model.scope=[plan.agent,plan.model,plan.effectiveScope??'workspace',...plan.userFiles?.map(f=>f.path)??[]].join(' · ');
     for (const [i,round] of e.rounds.entries()) for(const option of round.candidates) {
       const c=change(option.changeId,option.revision);
       if(c.project!==project) throw invalid();

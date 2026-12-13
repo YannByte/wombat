@@ -449,7 +449,7 @@
     "plugins/inspection/AGENTS.md",
     "plugins/evaluation/AGENTS.md",
     "plugins/improvement/AGENTS.md",
-    "plugins/hosts/AGENTS.md",
+    "plugins/agents/AGENTS.md",
     "plugins/storage/AGENTS.md",
     "plugins/inspectors/AGENTS.md",
     "plugins/executors/AGENTS.md",

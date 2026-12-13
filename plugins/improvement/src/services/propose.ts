@@ -62,7 +62,7 @@ interface ProposalContext extends RoundContext {
 export function prepareProposals(input:ProposalContext) {
   const {evaluation,plan,task,ports,report,signal,original,parent,registration,checkpoint,
     context,strategy,propose,registerRevision,branchCost,proposerCost,protect,progress}=input;
-  const bundle=context?.host.bundleReview;
+  const bundle=context?.session.bundleReview;
   const {baseline,budget:{goal,preserve,directions,maxRounds,maxSessions}}=report;
   const originalTrial=evaluation.referencedBaseline({...plan,baseline})!;
   const inherited=parent && evaluation.trialEvidence(parent.verification!);
@@ -84,7 +84,7 @@ export function prepareProposals(input:ProposalContext) {
   const constraints=base.criteria.filter(row=>plan.criteria.some(rule=>rule.id===row.criterionId &&
     rule.purpose==='preserve') && row.status!=='unconfirmed').map(({criterionId,status,reason,quote,artifactPath,itemIds,gap})=>
     ({criterionId,status,reason,quote,path:artifactPath,items:itemIds,gap}));
-  const common = { goal, preserve, target: plan.target, current: start, task:task.prompt,trace:startEvidence.trace,
+  const common = { goal, preserve, targetAgent:plan.agent, target: plan.target, current: start, task:task.prompt,trace:startEvidence.trace,
     startFrom:parent?.verification??baseline,
     ...(originalEvidence ? {baseline:{reference:baseline,trace:originalEvidence.trace},
       comparisons:inherited?.run.comparisons,quality:inherited?.run.blind} : {}),
@@ -103,7 +103,7 @@ export function prepareProposals(input:ProposalContext) {
       const change = registerRevision(plan.project, path.join(plan.project, plan.target), original, content, goal,
         { baseline, parents, ...(uses.length ? { lessonUses: uses } : {}) },proposalId);
       const choice: Choice = { proposalId,
-        source:(direction==='combined'?report.budget.composerSource:report.budget.proposerSource)??'isolated',
+        source:(direction==='combined'?report.budget.composerSource:report.budget.improverSource)??'isolated',
         method,changeId: change.changeId, revision: change.revision, direction, ...reasoning, parents,references,
         eligible: false, reason: 'PENDING_EXECUTION' };
       round.candidates.push(choice);

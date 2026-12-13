@@ -11,7 +11,7 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { validateHarnessResult, type AgentRequest, type ExplorationResult, type EvaluationResult } from '@wombat/protocol';
 
-const hostScript = String.raw`const fs = require('node:fs');
+const agentScript = String.raw`const fs = require('node:fs');
 const path = require('node:path');
 const root = __dirname;
 const mode = fs.readFileSync(path.join(root,'mode'),'utf8');
@@ -32,7 +32,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
   if (method === 'model/list') {
     const supportedReasoningEfforts=['low','medium','high'].map(reasoningEffort=>({reasoningEffort}));
     const page=params.cursor?['advisor','reviewer']:['fixture'];
-    return reply({data:page.map(model=>({model,supportedReasoningEfforts})),nextCursor:params.cursor?null:'second'});
+    return reply({data:page.map(model=>({model,supportedReasoningEfforts,serviceTiers:[{id:'priority'}]})),nextCursor:params.cursor?null:'second'});
   }
   if (method === 'thread/start') {
     configured={model:params.model,effort:params.config?.model_reasoning_effort,serviceTier:params.serviceTier};
@@ -117,13 +117,13 @@ function setup(t: TestContext) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-explore-')));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
   const installed = path.join(root,'installed'), project = path.join(root,'project'), data = path.join(root,'data');
-  const host = path.join(root, 'agent.cjs');
+  const agent = path.join(root, 'agent.cjs');
   mkdirSync(installed);
   mkdirSync(project);
   for (const file of readdirSync('dist').filter(name => /^wombat(?:-.*)?\.js$/.test(name) || name === 'skill')) {
     cpSync(path.join('dist',file),path.join(installed,file),{ recursive:true });
   }
-  writeFileSync(host, hostScript);
+  writeFileSync(agent, agentScript);
   const mode = (value: string) => writeFileSync(path.join(root,'mode'),value);
   mode('ok');
   const target = path.join(project,'AGENTS.md');
@@ -133,7 +133,7 @@ function setup(t: TestContext) {
   const log = path.join(root, 'events');
   const events = () => existsSync(log) ? readFileSync(log,'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
   const cli = [path.join(installed,'wombat.js'),'system','call','--json'];
-  const env = { ...process.env, HOME:root, USERPROFILE:root, WOMBAT_CODEX_BIN: host, WOMBAT_DATA_HOME: data };
+  const env = { ...process.env, HOME:root, USERPROFILE:root, WOMBAT_CODEX_BIN: agent, WOMBAT_DATA_HOME: data };
   const call = (params: AgentRequest['params'], error?: string) => {
     const child = confirmed(data,()=>spawnSync(process.execPath,cli,{
       cwd: project, env,
@@ -146,7 +146,7 @@ function setup(t: TestContext) {
     return result;
   };
   const spec: Extract<AgentRequest['params'], { action:'improvement_plan'; mode:'baseline' }> = {
-    action: 'improvement_plan', mode:'baseline', project, target:'AGENTS.md', model:'fixture', host:'codex',
+    action: 'improvement_plan', mode:'baseline', project, target:'AGENTS.md', model:'fixture', agent:'codex',
     source:{path:'correction.md',line:2}, prompt:'Prepare a monthly report.', files:['ledger.txt'],
     trialTimeoutMs:4000, runTimeoutMs:25000,
     criteria:[
@@ -263,7 +263,7 @@ test('current session advice uses exact local evidence without spending a model 
   spec.exploration!.directions=['invariant'];
   spec.exploration!.maxRounds=1;
   spec.exploration!.maxSessions=5;
-  spec.exploration!.proposerSource='current';
+  spec.exploration!.improverSource='current';
   const baseline=observe().baseline!;
   const start={action:'exploration_run' as const,baseline,requestId:'with-user'};
   const waiting=call(start);
@@ -350,7 +350,7 @@ test('a targeted improvement cannot override a frozen regression or authorize a 
     {kind:'artifact',id:'format',purpose:'preserve',path:'report.txt',
       expectedSha256:createHash('sha256').update('Monthly figures').digest('hex')},
   ]});
-  const request={action:'improvement_plan' as const,caseId:item.caseId,revision:item.revision,host:spec.host,
+  const request={action:'improvement_plan' as const,caseId:item.caseId,revision:item.revision,agent:spec.agent,
     model:spec.model,goal:'Cite sources',project};
   const start=(purpose:'preserve'|'observe',maxSessions:number)=>{
     const {plan,improvement}=call({...request,caseSettings:[{caseId:guard.caseId,purpose}],maxSessions});
@@ -392,9 +392,17 @@ test('a targeted improvement cannot override a frozen regression or authorize a 
 test('unavailable or unconfirmed Codex settings stop before dispatch and cannot change across a baseline',t=>{
   const {spec,call,events,mode}=setup(t);
   const profile={...spec,effort:'medium',speed:'fast' as const,reviewerModel:'reviewer',reviewerEffort:'high'};
-  const exploration={...spec.exploration!,proposerModel:'advisor',proposerEffort:'unsupported'};
+  const exploration={...spec.exploration!,improverModel:'advisor',improverEffort:'unsupported'};
+  const cross={...spec.exploration!,improverAgent:'dsh' as const};
+  call({...profile,exploration:cross},'INVALID_ARGUMENT');
+  const blocked=call({...profile,exploration:{...cross,improverModel:'other'}});
+  assert.equal(blocked.plan.status,'blocked');
+  assert.equal(blocked.plan.agent,'codex');
+  assert.equal(blocked.improvement.improverGap,'CAPABILITY_UNAVAILABLE');
+  assert.equal(blocked.improvement.budget.improverEffort,undefined);
+  assert.equal(call({...profile,reviewerAgent:'dsh'}).plan.capabilityGap,'REVIEW_SESSION_UNAVAILABLE');
   assert.equal(call({...profile,exploration}).plan.capabilityGap,'MODEL_PROFILE_UNSUPPORTED');
-  call({...profile,exploration:{...exploration,proposerModel:undefined,proposerSource:'current',directions:['invariant']}},'INVALID_ARGUMENT');
+  call({...profile,exploration:{...exploration,improverModel:undefined,improverSource:'current',directions:['invariant']}},'INVALID_ARGUMENT');
   for (const fault of ['wrong-model','wrong-effort','wrong-speed']) {
     mode(fault);
     assert.equal(call(profile).plan.capabilityGap,'MODEL_PROFILE_UNCONFIRMED');
@@ -427,9 +435,9 @@ test('full validation resumes the same repetition and application rechecks every
   const {item:guard}=call({...save,title:'Totals',prompt:'Verify totals.',criteria:[
     {kind:'artifact',id:'totals',purpose:'preserve',path:'report.txt'},
   ]});
-  const {plan}=call({action:'improvement_plan',caseId:item.caseId,revision:item.revision,host:spec.host,
+  const {plan}=call({action:'improvement_plan',caseId:item.caseId,revision:item.revision,agent:spec.agent,
     model:spec.model,effort:'medium',speed:'fast',reviewerModel:'reviewer',reviewerEffort:'low',
-    proposerModel:'advisor',proposerEffort:'high',goal:'Cite sources',project,
+    improverAgent:'codex',improverModel:'advisor',improverEffort:'high',reviewerSpeed:'fast',goal:'Cite sources',project,
     caseSettings:[{caseId:guard.caseId,repetitions:3}],maxSessions:11});
   const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
   const state=()=>call({action:'exploration_status',baseline});
@@ -457,13 +465,16 @@ test('full validation resumes the same repetition and application rechecks every
   assert.equal(done.sessions,11);
   assert.equal(events().length,11);
   for (const e of events()) {
-    assert.equal(e.serviceTier,'priority');
+    assert.equal(e.serviceTier,e.role==='proposer'?undefined:'priority');
     assert.deepEqual([e.model,e.effort],e.role==='proposer'?['advisor','high']:e.role==='grader'?['reviewer','low']:['fixture','medium']);
   }
   const candidate=call({action:'evaluation_status',evaluationId:choice.evaluationId});
   assert.equal(candidate.plan.effort,'medium');
   assert.equal(candidate.run.trials[0].attempts[0].effort,'low');
   assert.equal(done.rounds[0].attempts[0].effort,'high');
+  assert.equal(done.rounds[0].attempts[0].agent,'codex');
+  assert.equal(done.rounds[0].attempts[0].speed,undefined);
+  assert.equal(candidate.run.trials[0].attempts[0].agent,'codex');
   assert.equal(done.runState.usage.reserved,0);
   const pair=call({action:'evaluation_status',evaluationId:choice.samples[2].evaluationId});
   writeFileSync(pair.run.trials[1].artifacts[0].storedPath,'changed');
@@ -486,7 +497,15 @@ test('short commands select one Case and stop at the same approval boundary', t 
     assert.equal(child.status,0,child.stdout+child.stderr);
     return JSON.parse(child.stdout);
   };
-  const models=['--host','codex','--model','fixture'];
+  const models=['--agent','codex','--model','fixture'];
+  const catalog=command('agents').data;
+  assert.deepEqual(catalog,call({action:'agent_list'}));
+  assert.equal(catalog.agents[0].version,'0.177.1');
+  assert.deepEqual(catalog.agents.map((row:{capabilities:{execution:boolean}})=>row.capabilities.execution),[true,false,false]);
+  const available=command('models','--agent','codex').data;
+  assert.deepEqual(available,call({action:'model_list',agent:'codex'}));
+  assert.deepEqual(available.models[1],{model:'advisor',efforts:['low','medium','high'],fast:'supported'});
+  assert.equal(command('models','--agent','dsh').data.gap,'MODEL_DISCOVERY_UNAVAILABLE');
   assert.equal(command('eval','Monthly report',...models).status,'waiting');
   const {item,workspace}=call({action:'case_save',project,title:'Monthly report',prompt:spec.prompt,
     criteria:spec.criteria,target:spec.target,files:['ledger.txt']});
@@ -499,13 +518,19 @@ test('short commands select one Case and stop at the same approval boundary', t 
   assert.deepEqual(preview.data.improvement.validation.cases.map((row:{purpose:string})=>row.purpose),['improve','preserve']);
   assert.equal(preview.data.improvement.validation.suite.id,'checks');
   assert.equal(suite.data.status,'planned');
-  const improvement=command('improve','Include sources','--case',item.caseId,...models,'--proposer-model','advisor',
-    '--effort','medium','--proposer-effort','high','--reviewer-effort','low','--speed','fast');
+  const improvement=command('improve','Include sources','--case',item.caseId,...models,'--improver-agent','codex','--improver-model','advisor','--improver-speed','fast','--reviewer-agent','codex',
+    '--effort','medium','--improver-effort','high','--reviewer-effort','low','--speed','fast');
   assert.match(improvement.summary,/fixture · medium · fast/);
-  assert.match(improvement.summary,/advisor · high · fast/);
-  assert.match(improvement.summary,/fixture · low · fast/);
+  assert.match(improvement.summary,/codex · advisor · high · fast/);
+  assert.match(improvement.summary,/codex · fixture · low · fast/);
   assert.equal(improvement.data.plan.status,'ready');
-  assert.equal(improvement.data.improvement.budget.proposerModel,'advisor');
+  assert.equal(improvement.data.improvement.budget.improverModel,'advisor');
+  assert.equal(improvement.data.improvement.budget.improverAgent,'codex');
+  assert.equal(improvement.data.plan.reviewerAgent,'codex');
+  const current=command('improve','Include sources','--case',item.caseId,...models,'--improver','current');
+  assert.equal(current.data.improvement.budget.improverSource,'current');
+  assert.equal(current.data.improvement.proposerBinding,undefined);
+  assert.equal(command('improve','Goal','--case',item.caseId,...models,'--improver-agent','dsh').status,'waiting');
   for (const id of [suite.data.suiteRunId,improvement.data.plan.evaluationId]) {
     assert.deepEqual(command('status',id).next,{operation:'resume',id});
     const approval=command('resume',id);
@@ -560,7 +585,7 @@ test('a suite owns the continuation and settles a resumed grader once',t=>{
   const {call,project,spec,events,mode}=setup(t);
   mode('slice');
   const {item}=call({action:'case_save',project,title:'Monthly',target:spec.target,prompt:spec.prompt,criteria:spec.criteria});
-  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',model:'fixture',caseIds:[item.caseId],mode:'regression'});
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',caseIds:[item.caseId],mode:'regression'});
   const paused=call({action:'suite_run',project,suiteRunId,requestId:'first',stepBudgetMs:31000});
   assert.equal(paused.runState.reason,'yielded',JSON.stringify(paused));
   assert.equal(paused.rows[0].status,'pending');
@@ -585,7 +610,7 @@ test('a paired suite freezes repetitions and keeps incomplete pairs out of its i
   const {call,project,spec,events}=setup(t);
   const selected=call({action:'case_save',project,title:'Deliver the report',target:spec.target,prompt:spec.prompt,
     criteria:[{kind:'artifact',purpose:'improve',id:'delivery',path:'report.txt'}]}).item;
-  const request={action:'suite_plan' as const,project,mode:'model_upgrade' as const,host:'codex' as const,
+  const request={action:'suite_plan' as const,project,mode:'model_upgrade' as const,agent:'codex' as const,
     baselineModel:'before',candidateModel:'after',repetitions:3 as const};
   call({...request,caseSettings:[{caseId:'other'}]},'INVALID_ARGUMENT');
   const plan=call(request);
@@ -639,7 +664,7 @@ test('rescore seals a new assessment of the same evidence without repeating the 
 test('a correction alone invokes only reflection and a single supported direction skips composition', async t => {
   const {call,observe,spec,events,mode,project,data,cli,env} = setup(t);
   call({...spec,files:['correction.md']},'INVALID_ARGUMENT');
-  const reflected = call({action:'reflection',project,model:spec.model,host:spec.host,source:spec.source!});
+  const reflected = call({action:'reflection',project,model:spec.model,agent:spec.agent,source:spec.source!});
   assert.equal(reflected.proposal.evidence,'correction');
   assert.equal(reflected.source.line,2);
   assert.deepEqual(events().map(item => item.role),['reflector']);
@@ -821,7 +846,7 @@ test('a killed final round resumes only the unfinished grader and settles both b
   const fixture=setup(t);
   const {spec,call,observe,events,cli,env,project}=fixture;
   spec.trialTimeoutMs=10000;
-  Object.assign(spec.exploration!,{maxRounds:1,maxConcurrency:1,maxSessions:11});
+  Object.assign(spec.exploration!,{maxRounds:1,maxConcurrency:1,maxSessions:12});
   const baseline=observe().baseline!;
   const start={action:'exploration_run' as const,baseline,requestId:'last-round'};
   await interrupt(t,fixture,start,'second-grader','SIGKILL');
@@ -899,7 +924,7 @@ test('inspection can explain a missing revision dependency before evaluation',t=
     expectedSha256:createHash('sha256').update('original').digest('hex'),content:'Read [policy](missing.md).'});
   const candidate={changeId,revision};
   assert.equal(call({action:'check',project,candidate}).kind,'check');
-  call({action:'evaluation_plan',...candidate,host:spec.host,model:spec.model,prompt:spec.prompt,criteria:spec.criteria},
+  call({action:'evaluation_plan',...candidate,agent:spec.agent,model:spec.model,prompt:spec.prompt,criteria:spec.criteria},
     'CHANGE_UNVERIFIED');
   assert.equal(events().length,0);
 });
@@ -911,7 +936,7 @@ test('the executor receives the whole reviewed revision on the candidate side on
     expectedSha256:createHash('sha256').update('original').digest('hex'),content:'Use monthly.',
     additionalFiles:[{path:skill,expectedSha256:null,content:'---\nname: monthly\ndescription: Monthly reports\n---\nReport totals.'}]});
   const request={action:'evaluation_plan' as const,changeId:proposal.changeId,revision:proposal.revision,
-    host:spec.host,model:spec.model,prompt:spec.prompt,criteria:spec.criteria,files:spec.files};
+    agent:spec.agent,model:spec.model,prompt:spec.prompt,criteria:spec.criteria,files:spec.files};
   call({...request,files:[skill]},'INVALID_ARGUMENT');
   const {plan}=call(request);
   const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'paired'});
@@ -927,7 +952,7 @@ test('the executor receives the whole reviewed revision on the candidate side on
 
 test('workspace conventions need independent confirmation, preserve frozen revisions and suspend on dependency drift', t => {
   const { call, project, spec } = setup(t);
-  const scope = { project, host: spec.host, target:spec.target, taskKey:'monthly' };
+  const scope = { project, agent: spec.agent, target:spec.target, taskKey:'monthly' };
   const draft = { action:'lesson_propose' as const, ...scope, topic:'body', practice:'Keep totals',
     counterexample:'Formatting only', invalidWhen:'Policy changes', dependencies:['ledger.txt'], source:spec.source!,
     criterion:{ kind:'artifact' as const, path:'report.txt', purpose:'preserve' as const, id:'delivered' } };
@@ -950,7 +975,7 @@ test('workspace conventions need independent confirmation, preserve frozen revis
   assert.deepEqual(call(query).lessons.map(ref),[lesson]);
   assert.deepEqual(call({...spec,taskKey:scope.taskKey}).plan.lessons,[lesson]);
   assert.equal(call({...query,taskKey:'format'}).lessons.length,0);
-  assert.equal(call({...query,host:'dsh'}).lessons.length,0);
+  assert.equal(call({...query,agent:'dsh'}).lessons.length,0);
   call({...next,taskKey:'format'},'LESSON_UNAVAILABLE');
   const other = path.join(project,'subproject');
   mkdirSync(other);
@@ -993,7 +1018,7 @@ test('workspace conventions need independent confirmation, preserve frozen revis
 
 test('editing lesson text or front matter needs a new confirmation, even after a rename',t=>{
   const {call,project,spec}=setup(t);
-  const scope={project,host:spec.host,target:spec.target,taskKey:'monthly'};
+  const scope={project,agent:spec.agent,target:spec.target,taskKey:'monthly'};
   const proposed=call({action:'lesson_propose',...scope,topic:'totals',practice:'Show totals',counterexample:'Draft',
     invalidWhen:'Format changes',source:spec.source!}).lessons[0];
   const {lessonId,revision}=proposed;
@@ -1031,8 +1056,9 @@ test('monthly Skill component flows into a separate holdout, stays out of unrela
   writeFileSync(skill,original);
   spec.taskKey = 'monthly';
   spec.prompt = 'Prepare January report.';
+  spec.exploration!.maxRounds = 1;
   spec.exploration!.directions = ['domain-specific'];
-  const scope = {project,host:spec.host,target:spec.target,taskKey:spec.taskKey};
+  const scope = {project,agent:spec.agent,target:spec.target,taskKey:spec.taskKey};
   const query = {action:'lesson_query' as const,...scope};
   const common = {action:'lesson_propose' as const,...scope,counterexample:'Formatting only',invalidWhen:'Ledger is unavailable'};
   const confirm = (lesson:{lessonId:string;revision:string}) => call({action:'lesson_confirm',project,lesson});
@@ -1053,16 +1079,17 @@ test('monthly Skill component flows into a separate holdout, stays out of unrela
   assert.equal(observed.basis,'observation');
   assert.equal(observed.component.line,6);
   const lesson = ref(observed);
+  // Freeze the control before automatic discovery can select the lesson.
+  spec.prompt = 'Prepare February report.';
+  writeFileSync(path.join(project,'ledger.txt'),'Independent February figures');
+  const control = explore();
+  assert.equal(control.eligible,false);
   confirm(lesson);
   const convention = ref(call({...common,practice:'Include the appendix.',topic:'policy',source:spec.source!,
     criterion:{kind:'artifact',purpose:'preserve',id:'written',path:'report.txt'}}).lessons[0]);
   confirm(convention);
   assert.deepEqual(call({...query,basis:'observation'}).lessons.map(ref),[lesson]);
   assert.deepEqual(call({...query,basis:'convention'}).lessons.map(ref),[convention]);
-  spec.prompt = 'Prepare February report.';
-  writeFileSync(path.join(project,'ledger.txt'),'Independent February figures');
-  const control = explore();
-  assert.equal(control.eligible,false);
   spec.lessons = [lesson];
   call({...spec,model:'another-model'},'LESSON_UNAVAILABLE');
   const treatment = explore();
@@ -1115,7 +1142,7 @@ test('direct plans track exact practice and component use, including a holdout a
   const original = '---\nname: monthly\ndescription: Monthly reports\n---\nKeep figures.\n';
   mkdirSync(path.dirname(path.join(project,target)),{recursive:true});
   writeFileSync(path.join(project,target),original);
-  const scope = {project,host:spec.host,target,taskKey:'monthly'};
+  const scope = {project,agent:spec.agent,target,taskKey:'monthly'};
   const fields = comparisonFields(spec);
   const evaluate = (extra:string,lessons?:{lessonId:string;revision:string}[]) => {
     const change = call({action:'propose',project,path:target,content:original+extra,goal:'Sources',
@@ -1167,7 +1194,7 @@ test('a winning combination supports joint observations while a rejected isolate
   assert.equal(reflection.proposal,undefined);
   assert.deepEqual(reflection.attribution.components.map((row:{effect:string}) => row.effect),['unattributed','unattributed']);
   assert.equal(reflection.alternatives[0].components[0].effect,'helpful');
-  const params = {action:'lesson_propose' as const,project,target:spec.target,host:spec.host,taskKey:'monthly',topic:'appendix',
+  const params = {action:'lesson_propose' as const,project,target:spec.target,agent:spec.agent,taskKey:'monthly',topic:'appendix',
     practice:'Include an appendix',counterexample:'Formatting',invalidWhen:'Inputs unavailable',criterionId:'appendix',
     reflectionId:reflection.reflectionId};
   assert.equal(call({...params,verification:combined.verification}).gap,'NO_ISOLATED_IMPROVEMENT');
@@ -1240,7 +1267,7 @@ test('operation IDs recover committed revisions, plans and lesson drafts without
   const frozen=call(plan).plan;
   assert.deepEqual(call({...plan,source:{line:2,path:'correction.md'}}).plan,frozen);
   call({...plan,model:'another'},'CHANGE_CONFLICT');
-  const lesson={action:'lesson_propose' as const,operationId,project,host:spec.host,target:spec.target,taskKey:'monthly',
+  const lesson={action:'lesson_propose' as const,operationId,project,agent:spec.agent,target:spec.target,taskKey:'monthly',
     topic:'sources',practice:'Cite the ledger',counterexample:'Draft',invalidWhen:'No ledger',source:spec.source!};
   const draft=call(lesson).lessons[0];
   assert.deepEqual(call(lesson).lessons[0],draft);
@@ -1256,32 +1283,32 @@ test('operation IDs recover committed revisions, plans and lesson drafts without
   assert.deepEqual(events(),[]);
 });
 
-test('static hosts never start a task or silently switch to Codex',t=>{
+test('static agents never start a task or silently switch to Codex',t=>{
   const {call,project,spec,events,cli,env}=setup(t);
-  for (const host of ['claude-code','dsh'] as const) {
-    const target=host==='claude-code'?'CLAUDE.md':'AGENTS.md';
-    const {plan}=call({...standalone(spec),host,target,blind:undefined,
+  for (const agent of ['claude-code','dsh'] as const) {
+    const target=agent==='claude-code'?'CLAUDE.md':'AGENTS.md';
+    const {plan}=call({...standalone(spec),agent,target,blind:undefined,
       criteria:[{id:'answer',purpose:'improve',kind:'artifact',path:'answer.txt'}]});
     assert.equal(plan.status,'blocked');
     assert.equal(plan.capabilityGap,'ISOLATED_EXECUTION_UNAVAILABLE');
     call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'blocked'},'EVALUATION_UNAVAILABLE');
-    const {item}=call({action:'case_save',project,target,title:host,prompt:spec.prompt,criteria:spec.criteria});
-    const suite=call({action:'suite_plan',project,host,model:'fixture',mode:'regression',caseIds:[item.caseId]});
+    const {item}=call({action:'case_save',project,target,title:agent,prompt:spec.prompt,criteria:spec.criteria});
+    const suite=call({action:'suite_plan',project,agent,model:'fixture',mode:'regression',caseIds:[item.caseId]});
     assert.equal(suite.status,'stopped');
     assert.equal(suite.estimatedSessions,0);
     call({action:'suite_run',project,suiteRunId:suite.suiteRunId,requestId:'blocked'},'EVALUATION_UNAVAILABLE');
-    const reflection=call({action:'reflection',project,host,model:'fixture',source:spec.source!});
+    const reflection=call({action:'reflection',project,agent,model:'fixture',source:spec.source!});
     assert.equal(reflection.gap,'ISOLATED_EXECUTION_UNAVAILABLE');
     assert.deepEqual(reflection.attempts,[]);
     assert.equal(suite.rows[0].status,'skipped');
     assert.equal(suite.rows[0].reason,'ISOLATED_EXECUTION_UNAVAILABLE');
     for (const command of ['eval','improve']) {
-      const child=spawnSync(process.execPath,[cli[0],command,'report','--host',host,'--json'],
+      const child=spawnSync(process.execPath,[cli[0],command,'report','--agent',agent,'--json'],
         {cwd:project,env,encoding:'utf8',timeout:10000});
       assert.equal(child.status,0,child.stdout+child.stderr);
       const result=JSON.parse(child.stdout);
       assert.equal(result.status,'waiting');
-      assert.ok(result.summary.includes('wombat check --host '+host)&&result.summary.includes('--host codex'));
+      assert.ok(result.summary.includes('wombat check --agent '+agent)&&result.summary.includes('--agent codex'));
       assert.equal(result.data,undefined);
     }
   }
@@ -1321,7 +1348,7 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   assert.equal(readFileSync(path.join(fixtureDir,frozen.inputs[0].sha256),'utf8'),'Frozen values');
   const trace=path.join(workspace,'artifacts','trials',run.baseline!.trialId+'-execution.json');
   const originalTrace=readFileSync(trace);
-  const draft={action:'case_draft' as const,project,target:spec.target,host:spec.host,model:spec.model,
+  const draft={action:'case_draft' as const,project,target:spec.target,agent:spec.agent,model:spec.model,
     mode:'from_correction' as const,fromEvaluationId:save.fromEvaluationId};
   const calls=events().length;
   call({...draft,target:'CLAUDE.md'},'INVALID_ARGUMENT');
@@ -1339,7 +1366,7 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   assert.equal(list.length,2);
   assert.deepEqual(list[0].stalePaths,['ledger.txt']);
   assert.equal(list[1].health,'ready');
-  const preview=call({action:'suite_plan',project,mode:'regression',host:'codex',model:'fixture'});
+  const preview=call({action:'suite_plan',project,mode:'regression',agent:'codex',model:'fixture'});
   assert.equal(preview.rows[0].reason,'CASE_STALE');
   const batch=call({action:'suite_run',project,suiteRunId:preview.suiteRunId,requestId:'run'});
   assert.equal(batch.rows[1].caseId,frozen.caseId);
@@ -1417,7 +1444,7 @@ test('real task material is immutable when retained, verified on reference and s
   assert.equal(saved.item.inputs[0].sha256,input.sha256);
   assert.equal(saved.cases[0].health,'ready');
   assert.equal(events().length,0);
-  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'fixture'});
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'fixture'});
   const run=call({action:'suite_run',project,suiteRunId,requestId:'replay'});
   assert.equal(run.rows[0].status,'completed',JSON.stringify(run));
   assert.deepEqual(events().find(row=>row.role==='executor').files,['AGENTS.md','ledger.txt']);
@@ -1432,7 +1459,7 @@ test('named Suites pin editable cases and inputs, reject damaged snapshots and n
   const file=path.join(workspace,'suites','monthly.yaml');
   const text='id: monthly\ncaseIds:\n  - '+item.caseId+'\n';
   writeFileSync(file,text);
-  const request={action:'suite_plan' as const,project,host:'codex' as const,mode:'regression' as const,model:'fixture',suiteId:'monthly'};
+  const request={action:'suite_plan' as const,project,agent:'codex' as const,mode:'regression' as const,model:'fixture',suiteId:'monthly'};
   const plan=call(request);
   assert.equal(plan.suite.revision,createHash('sha256').update(text).digest('hex'));
   const run=(suiteRunId:string)=>call({action:'suite_run',project,suiteRunId,requestId:'start'});
@@ -1452,14 +1479,14 @@ test('named Suites pin editable cases and inputs, reject damaged snapshots and n
 test('project Cases draft separately and resume a killed Suite, keeping task and reviewer usage separate',async t=>{
   const fixture=setup(t);
   const {call,project,spec,events,data}=fixture;
-  const result=call({action:'case_draft',project,host:'codex',model:'fixture',mode:'from_correction',target:'AGENTS.md',source:spec.source});
+  const result=call({action:'case_draft',project,agent:'codex',model:'fixture',mode:'from_correction',target:'AGENTS.md',source:spec.source});
   assert.equal(call({action:'case_list',project}).cases.length,0);
   assert.deepEqual(result.draft.files,['ledger.txt']);
   assert.equal(events()[0].role,'drafter');
   assert.ok(!JSON.stringify(events()).includes('unrelated'));
   call({action:'case_save',project,...result.draft,origin:'draft',files:['../outside']},'INVALID_ARGUMENT');
   call({action:'case_save',project,...result.draft,origin:'draft',criteria:spec.criteria});
-  const plan=call({action:'suite_plan',project,host:'codex',mode:'model_upgrade',baselineModel:'before',candidateModel:'after'});
+  const plan=call({action:'suite_plan',project,agent:'codex',mode:'model_upgrade',baselineModel:'before',candidateModel:'after'});
   assert.equal(plan.estimatedSessions,6);
   assert.equal(events().length,1);
   const key={project,suiteRunId:plan.suiteRunId};
@@ -1529,7 +1556,7 @@ test('project Skill Cases require exact probe evidence and keep raw prompts out 
   const target='.claude/skills/monthly/SKILL.md';
   const {changeId,revision}=call({action:'propose',project,path:target,content:'---\nname: monthly\ndescription: Prepare monthly reports\n---\nWrite monthly reports.',expectedSha256:null,goal:'Compare reports'});
   const probes=Array.from({length:24},(_,i)=>({id:'test'+i,kind:'positive' as const,prompt:'Private trigger '+i,split:i<12?'development' as const:'holdout' as const}));
-  const req={action:'skill_evaluate',host:'claude-code',changeId,revision,model:'fixture',cases:probes} as const;
+  const req={action:'skill_evaluate',agent:'claude-code',changeId,revision,model:'fixture',cases:probes} as const;
   call({...req,cases:[...probes,probes[0]]},'INVALID_ARGUMENT');
   const record=call(req);
   assert.equal(record.cases.length,24);
@@ -1551,7 +1578,7 @@ test('project pruning compares one revision under the same model and flags the r
   writeFileSync(path.join(project,target),before);
   const {changeId,revision}=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(before).digest('hex'),content,goal:'Shorten'});
   call({action:'case_save',project,title:'Monthly task',target,prompt:spec.prompt,criteria:spec.criteria});
-  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',model:'fixture',mode:'harness_pruning',changeId,revision});
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',mode:'harness_pruning',changeId,revision});
   const {rows}=call({action:'suite_run',project,suiteRunId,requestId:'compare'});
   assert.equal(rows[0].comparisons?.[0].outcome,'regressed',JSON.stringify(rows));
   assert.equal(readFileSync(path.join(project,target),'utf8'),before);
@@ -1561,7 +1588,7 @@ test('project pruning compares one revision under the same model and flags the r
   assert.doesNotMatch(html,/change_apply/);
   writeFileSync(path.join(project,target),content);
   const better=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(content).digest('hex'),content:before,goal:'Add sources'});
-  const plan=call({action:'suite_plan',project,host:'codex',model:'fixture',mode:'harness_pruning',changeId:better.changeId,revision:better.revision});
+  const plan=call({action:'suite_plan',project,agent:'codex',model:'fixture',mode:'harness_pruning',changeId:better.changeId,revision:better.revision});
   const key={project,suiteRunId:plan.suiteRunId};
   const improved=call({action:'suite_run',...key,requestId:'improve'});
   assert.equal(improved.rows[0].comparisons[0].outcome,'improved');
@@ -1604,7 +1631,7 @@ test('project Skill drafting is separate from saving the selected probes',t=>{
     mkdirSync(path.dirname(path.join(project,file)),{recursive:true});
     writeFileSync(path.join(project,file),'Synthetic Skill instructions');
   }
-  const {draft}=call({action:'case_draft',host:'codex',model:'fixture',mode:'from_skill',project,target,neighbors:[neighbor]});
+  const {draft}=call({action:'case_draft',agent:'codex',model:'fixture',mode:'from_skill',project,target,neighbors:[neighbor]});
   assert.equal(events().filter(e=>e.role==='drafter').length,1);
   assert.equal(draft.probes.length,3);
   assert.equal(call({action:'case_list',project}).cases.length,0);
@@ -1617,7 +1644,7 @@ test('mixed Suite keeps measured review usage separate from missing and zero cal
   call({...base,title:'File',criteria:[{kind:'artifact',purpose:'preserve',id:'exists',path:'report.txt'}]});
   call({...base,title:'Content',criteria:spec.criteria});
   const run=()=>{
-    const {suiteRunId}=call({action:'suite_plan',project,host:'codex',model:'fixture',mode:'regression'});
+    const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',mode:'regression'});
     return call({action:'suite_run',project,suiteRunId,requestId:'compare'});
   };
   const measured=run();
@@ -1635,7 +1662,7 @@ test('apply verifies the personal overlay bound to a completed run',t=>{
   writeFileSync(file,'Original personal instructions');
   const target='.agents/skills/monthly/SKILL.md';
   const {changeId,revision,activationVersion}=call({action:'propose',project,path:target,content:'Report monthly figures',expectedSha256:null,goal:'Reports'});
-  const {plan}=call({action:'evaluation_plan',changeId,revision,host:'codex',model:'fixture',prompt:spec.prompt,
+  const {plan}=call({action:'evaluation_plan',changeId,revision,agent:'codex',model:'fixture',prompt:spec.prompt,
     effectiveScope:'workspace+user',userFiles:['.codex/AGENTS.md'],files:['AGENTS.md'],
     criteria:[{kind:'artifact',id:'file',purpose:'preserve',path:'report.txt'}]});
   const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'personal'});
@@ -1653,7 +1680,7 @@ test('DSH drafts save with strict slugs and skip only incompatible Suite rows',t
   const target='.dsh/skills/monthly-report/SKILL.md';
   mkdirSync(path.dirname(path.join(project,target)),{recursive:true});
   writeFileSync(path.join(project,target),'Monthly reports');
-  const request={action:'case_draft',project,target,host:'codex',model:'fixture',mode:'from_skill'} as const;
+  const request={action:'case_draft',project,target,agent:'codex',model:'fixture',mode:'from_skill'} as const;
   const {draft}=call(request);
   const save={action:'case_save',project,...draft,origin:'draft'};
   const bad=target.replace('monthly-report','monthly--report');
@@ -1662,8 +1689,8 @@ test('DSH drafts save with strict slugs and skip only incompatible Suite rows',t
   const {item}=call(save);
   assert.equal(item.target,target);
   call({action:'case_save',project,title:'Task',target:'AGENTS.md',prompt:spec.prompt,criteria:spec.criteria});
-  const {rows}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'fixture'});
-  assert.equal(rows.find((r:{target:string})=>r.target===target).reason,'HOST_LAYOUT_MISMATCH');
+  const {rows}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'fixture'});
+  assert.equal(rows.find((r:{target:string})=>r.target===target).reason,'AGENT_LAYOUT_MISMATCH');
   assert.equal(rows.find((r:{target:string})=>r.target==='AGENTS.md').status,'pending');
 });
 
@@ -1703,7 +1730,7 @@ test('a graceful pause drains each parallel executor without interrupting its si
   const fixture=setup(t);
   const {call,observe,events,mode,spec}=fixture;
   spec.trialTimeoutMs=12000;
-  Object.assign(spec.exploration!,{maxConcurrency:2,maxRounds:1,maxSessions:10});
+  Object.assign(spec.exploration!,{maxConcurrency:2,maxRounds:1,maxSessions:11});
   const baseline=observe().baseline!;
   const status=()=>call({action:'exploration_status',baseline});
   await interrupt(t,fixture,{action:'exploration_run',baseline,requestId:'both'},'parallel','cancel',()=>{
@@ -1795,7 +1822,7 @@ test('evaluation and suite cancellation cannot restart an old segment or skip gr
   assert.equal(completed.sessions,3);
   call({action:'evaluation_cancel',evaluationId,runId:run.runId,segmentId:run.segmentId},'CHANGE_CONFLICT');
   const {item}=call({action:'case_save',project,target:spec.target,title:'Report',prompt:spec.prompt,criteria:spec.criteria});
-  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'fixture',caseIds:[item.caseId]});
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'fixture',caseIds:[item.caseId]});
   const key={project,suiteRunId};
   await interrupt(t,fixture,{action:'suite_run',...key,requestId:'start'},'grader','cancel',()=>{
     const {segmentId}=call({action:'suite_status',...key});

@@ -35,7 +35,7 @@
     "@wombat/workspace": "workspace:*",
     "@wombat/evaluation": "workspace:*",
     "@wombat/improvement": "workspace:*",
-    "@wombat/hosts": "workspace:*",
+    "@wombat/agents": "workspace:*",
     "@wombat/storage": "workspace:*",
     "@wombat/inspectors": "workspace:*",
     "@wombat/executors": "workspace:*",

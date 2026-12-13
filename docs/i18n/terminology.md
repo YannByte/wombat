@@ -28,12 +28,12 @@ A user wants the monthly report to cite its sources and keep the total correct. 
 |---|---|---|---|
 | 工作区 | workspace | Agent 完成任务的项目环境。工作目录影响哪些指令生效。 | Project environment where the Agent works. The working directory affects which instructions apply. |
 | 项目专属 Wombat 工作区 | Wombat workspace | 与项目一一对应的本机私有目录，位于项目外。[工作区存储](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)管理其中的文件和数据库。 | Private local directory outside a single project. [Workspace storage](../decisions/proposed/architecture/2026-12-13-workspace-storage.en.md) manages its files and database. |
-| Agent | Agent | 借助模型、工具和 Harness 完成任务的执行主体。 | The actor that uses a model, tools, and a Harness to perform a task. |
-| Agent Harness | Agent Harness | 在特定工作区和宿主下引导、支持和约束 Agent 的资产集合，简称 Harness。 | The assets that guide, support, and constrain an Agent in a given workspace and host. Use Harness as the short form. |
+| Agent | Agent | Wombat 接入的产品，如 Codex、Claude Code 或 DSH。用 `AgentId` 标识产品，同一产品可以承担不同角色。 | A product Wombat integrates with, such as Codex, Claude Code or DSH. `AgentId` identifies the product. One product can serve several roles. |
+| Agent Harness | Agent Harness | 在特定工作区中引导、支持和约束目标 Agent 的资产集合，简称 Harness。 | The assets that guide, support and constrain the target Agent in a workspace. Use Harness as the short form. |
 | 资产 | asset | 可以独立维护和复用的对象。运行引用资产的确定版本。 | An independently maintained, reusable object. A run references a specific version. |
 | 任务 | task | 要完成的工作及其约束，如根据台账生成月报。 | Work to perform and its constraints, such as preparing a report from a ledger. |
 | 真实任务 | real task | 用户在实际工作区中完成或尝试的任务。Workspace 仅处理用户选定的材料。 | Work attempted or completed in the real workspace. Workspace handles only selected materials. |
-| 任务来源端口 | TaskSource | Host 按获准的来源引用只读解析会话或片段，报告可观察范围和缺口。 | A Host port that reads a session or excerpt by authorized source reference and reports coverage and gaps. |
+| 任务来源端口 | TaskSource | Agent 插件按获准的来源引用只读解析会话或片段，报告可观察范围和缺口。 | An Agent plugin port that reads a session or excerpt by authorized source reference and reports coverage and gaps. |
 | 执行记录 | ExecutionRecord | 保存一次可观察执行的来源、上下文、材料引用和缺口。Workspace 管真实任务记录，Evaluation 管受控试跑记录。 | Captures provenance, context, material references, and gaps for one observed execution. Workspace owns real task records. Evaluation owns controlled trial records. |
 | 用户纠正 | UserCorrection | 用户明确提出的期望、适用范围和原话出处。可形成验收要求，改进效果须另行验证。 | A user’s stated expectation, scope, and original source. It can define a criterion. Effectiveness requires separate verification. |
 | 用例 | case | 可复跑的任务定义，包含输入引用、执行条件和验收项。 | A repeatable task definition with input references, conditions, and criteria. |
@@ -58,15 +58,15 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
-| Harness 资产 | HarnessAsset | Harness 中可独立识别的一项内容或能力。可关联多个文件，也可由宿主动态提供。“组件”是对其组成部分的泛称。 | An identifiable item or capability in a Harness. It can span files or come from a host at runtime. Component is a general descriptive term. |
+| Harness 资产 | HarnessAsset | Harness 中可独立识别的一项内容或能力。可关联多个文件，也可由 Agent 动态提供。“组件”是对其组成部分的泛称。 | An identifiable item or capability in a Harness. It can span files or come from an Agent at runtime. Component is a general descriptive term. |
 | 行为职责 | behavioral responsibility | 分析资产如何影响上下文构建、工具接口、任务编排或运行控制。一项资产可承担多种职责。 | How an asset affects context construction, tool interfaces, orchestration, or runtime control. One asset can serve several purposes. |
 | 来源 / 提供者 | source / provider | 来源说明资产从哪里来，提供者负责提供定义或能力。同名资产可来自不同提供者。 | Source identifies origin. A provider supplies the definition or capability. Different providers can supply the same name. |
-| 适用范围 | asset scope | 一项资产声明适用的宿主、工作区、目录或 Agent。各项操作再按下列范围选择材料。 | The hosts, workspaces, directories, or Agents an asset applies to. Each operation selects material using the scopes below. |
-| 激活条件 | activation conditions | 规定用户、模型或宿主何时能使用资产，如常驻、按需、显式调用、事件触发或满足特定条件。 | Who can use an asset and when. A user, model, or host may activate it explicitly, on demand, on an event, or under a condition. Some assets stay active. |
-| 宿主规则 | HarnessSurface | 宿主插件声明的布局、解析、校验和装配规则，带版本。编辑还需授权。 | Versioned rules a host plugin supplies for layout, resolution, validation, and installation. Edits also require authorization. |
+| 适用范围 | asset scope | 一项资产声明适用的目标 Agent、工作区、目录或子 Agent。各项操作再按下列范围选择材料。 | The target Agents, workspaces, directories, or subagents an asset applies to. Each operation selects material using the scopes below. |
+| 激活条件 | activation conditions | 规定用户、模型或 Agent 何时能使用资产，如常驻、按需、显式调用、事件触发或满足特定条件。 | Who can use an asset and when. A user, model, or Agent may activate it explicitly, on demand, on an event, or under a condition. Some assets stay active. |
+| Agent 原生规则 | HarnessSurface | Agent 插件声明的布局、解析、校验和装配规则，带版本。编辑还需授权。 | Versioned rules an Agent plugin supplies for layout, resolution, validation, and installation. Edits also require authorization. |
 | 文件树 | Tree | 按来源根和相对路径组织文件的技术结构，供快照、差异比较和装配使用。 | Files organized by source root and relative path for snapshots, diffs, and installation. |
 | 发现范围 | discovery scope | 获准查找资产的位置和提供者。发现不完整时不能确认某项资产缺失。 | Permitted locations and providers. Incomplete discovery cannot establish absence. |
-| 生效范围 | effective scope | `workspace` 仅选工作区，`workspace+user` 还选入指定用户材料。宿主规则、目录、Agent 和信任条件决定预期适用性，实际加载另行取证。 | `workspace` selects the workspace alone. `workspace+user` adds selected user material. Host rules, directory, Agent, and trust determine expected applicability. Loading needs separate evidence. |
+| 生效范围 | effective scope | `workspace` 仅选工作区，`workspace+user` 还选入指定用户材料。目标 Agent 的规则、目录、子 Agent 和信任条件决定预期适用性，实际加载另行取证。 | `workspace` selects the workspace alone. `workspace+user` adds selected user material. The target Agent’s rules, directory, subagent, and trust determine expected applicability. Loading needs separate evidence. |
 | 编辑范围 | edit scope | 本轮获准提议修改或新增的目标。写回真实文件须另行批准。 | Targets authorized for proposed edits or additions in this round. Real writes need separate approval. |
 | 评测范围 | evaluation scope | 评测计划为各版本固定的装配材料、依赖、输入和执行条件。 | Material, dependencies, inputs, and execution conditions the plan fixes for each version. |
 
@@ -76,12 +76,12 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 |---|---|---|---|
 | 指令 | Instruction | 引导 Agent 工作的要求或提示词模板，可包含行为约束和工具指导。 | Requirements or prompt templates that guide the Agent. They can include guardrails and tool guidance. |
 | 记忆 | Memory | 供执行 Agent 使用的持久事实。经验供改进方参考。 | Persistent facts for the executing Agent. Lessons guide future proposals. |
-| Skill | Skill | 宿主可按任务选用的可复用流程，通常以 `SKILL.md` 为入口。 | A reusable workflow the host can select for a task. |
-| 工具 | Tool | Agent 可以调用的能力，可由宿主或外部服务提供。 | A capability the Agent can invoke through a host or external service. |
-| Agent 定义 | Agent definition | 资产类型为 `Agent`，描述可复用的角色、委派条件和执行上下文。 | An asset of type `Agent` that defines a reusable role, delegation conditions, and execution context. |
+| Skill | Skill | Agent 可按任务选用的可复用流程，通常以 `SKILL.md` 为入口。 | A reusable workflow the Agent can select for a task. |
+| 工具 | Tool | Agent 可以调用的原生能力或外部服务。 | A native capability or external service that an Agent can invoke. |
+| Agent 定义 | Agent definition | 类型为 `Agent` 的 Harness 资产，描述产品内可委派的子 Agent 的角色、调用条件和执行上下文。 | A Harness asset of type `Agent` that defines a subagent’s role, delegation conditions and execution context within a product. |
 | Hook | Hook | 绑定到特定事件的动作。配置存在、事件发生和动作成功需要分别核实。 | An action bound to an event. Configuration, event occurrence, and success need separate checks. |
-| 扩展 | Extension | 为被测宿主提供 Skill、工具或其他能力的扩展包。Wombat 自身的服务通过 Cordis 插件接入。 | A package that supplies Skills, tools, or other capabilities to the host under evaluation. Wombat integrates its own services through Cordis plugins. |
-| 配置 | Configuration | 决定宿主如何加载、启用或限制能力的设置。 | Settings that control how a host loads, enables, or limits capabilities. |
+| 扩展 | Extension | 为被测 Agent 提供 Skill、工具或其他能力的扩展包。Wombat 自身的服务通过 Cordis 插件接入。 | A package that supplies Skills, tools, or other capabilities to the Agent under evaluation. Wombat integrates its own services through Cordis plugins. |
+| 配置 | Configuration | 决定 Agent 如何加载、启用或限制能力的设置。 | Settings that control how an Agent loads, enables, or limits capabilities. |
 
 ### 相关概念 / Related terms
 
@@ -91,7 +91,7 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 | 工具指导 | tool guidance | 说明何时选用工具、如何调用和核对结果。 | Instructions for selecting a tool, invoking it, and checking results. |
 | 脚本 | script | 随资产维护的可执行文件。独立暴露为可调用能力时按工具识别。 | An executable file maintained with an asset. Classify it as a tool when exposed for independent invocation. |
 | 子 Agent | subagent | 接受委派，在独立上下文执行子任务并返回结果的 Agent。 | An Agent that performs delegated work in a separate context and returns a result. |
-| 权限 | permission | 宿主对操作的授权或限制。指令要求某个动作不代表允许执行。 | Host authorization or restriction for an action. An instruction alone grants no permission. |
+| 权限 | permission | Agent 对操作的授权或限制。指令要求某个动作不代表允许执行。 | Agent authorization or restriction for an action. An instruction alone grants no permission. |
 | 授权范围 | authorization scope | 允许操作的对象、材料、角色、服务、权限和预算边界。子运行不能扩大范围。 | The permitted subjects, materials, roles, services, permissions, and budget for an operation. Child runs cannot expand it. |
 | 用户批准 | Approval | 用户针对确切操作、对象和范围作出的决定。计划批准可覆盖范围内的多个步骤。应用与撤销各须单独批准。 | A user decision tied to an exact operation, subject, and scope. Plan approval can cover multiple steps. Apply and undo each need separate approval. |
 
@@ -116,16 +116,16 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 | 检查规则 | Rule | 定义适用条件、所需事实和确定性判定。以规则标识和修订号引用。 | Defines applicability, required facts, and a deterministic check. Refer to it by rule ID and revision. |
 | 检查发现 | Finding | 一条规则对一个对象的判定，含位置、证据和可选建议。`FindingRef` 定位原结果中的发现。 | One rule's verdict for one subject, with location, evidence, and optional advice. `FindingRef` locates it in the original result. |
 | 检查结果 | InspectionResult | 一次检查的完整记录，含目标版本、范围、规则版本、事实指纹、覆盖情况和发现。读取原记录用 `InspectionResultRef`，复查生成新记录。 | A record of the target version, scope, rule revisions, fact fingerprints, coverage, and findings. Use `InspectionResultRef` to read it. Recheck creates a new record. |
-| 静态发现 / 宿主发现 | static discovery / host discovery | 前者从文件布局识别资源，后者由宿主原生记录证明宿主能找到该资源。 | Static discovery identifies resources by layout. Host discovery requires native evidence that the host found them. |
+| 静态发现 / 原生发现 | static discovery / native discovery | 静态发现依据文件布局识别资源。原生发现需要产品记录证明 Agent 找到了资源。 | Static discovery identifies resources by layout. Native discovery requires evidence from the product that the Agent found the resource. |
 | 可用性 | availability | 给定调用者在当前条件下能否使用资产。仅用户可用的 Skill 不要求模型自动触发。 | Whether a caller can use an asset under current conditions. A user-only Skill need not activate automatically. |
-| 加载 | loading | 运行证据表明宿主读入了哪些内容。区分完整加载、部分加载、未加载和证据不足。 | Runtime evidence of what the host read. Distinguish complete loading, partial loading, no loading, and insufficient evidence. |
-| 触发 / 误触发 | activation / false activation | 请求使宿主选用某项 Skill。对本应排除的请求也选用它，属于误触发。 | A request causes the host to select a Skill. Selection for a request that should be excluded is a false activation. |
-| 行为验证 | behavior verification | 用宿主观察或执行记录核实预期动作是否发生。 | Uses host observations or execution records to check whether the expected action occurred. |
+| 加载 | loading | 运行证据表明 Agent 读入了哪些内容。区分完整加载、部分加载、未加载和证据不足。 | Runtime evidence of what the Agent read. Distinguish complete loading, partial loading, no loading, and insufficient evidence. |
+| 触发 / 误触发 | activation / false activation | 请求使 Agent 选用某项 Skill。对本应排除的请求也选用它，属于误触发。 | A request causes the Agent to select a Skill. Selection for a request that should be excluded is a false activation. |
+| 行为验证 | behavior verification | 用 Agent 观察或执行记录核实预期动作是否发生。 | Uses Agent observations or execution records to check whether the expected action occurred. |
 | 效果评测 | outcome evaluation | 根据验收项判断交付质量，对照基线衡量变化。 | Assesses deliverable quality against criteria and measures change from a baseline. |
 
-写入 Skill 文件只能证明文件改变。要声称宿主选用了它，需要触发证据。要声称月报质量提高，还要核对实际交付物。
+写入 Skill 文件只能证明文件改变。要声称 Agent 选用了它，需要触发证据。要声称月报质量提高，还要核对实际交付物。
 
-A file write proves a file change. A claim that the host used a Skill needs activation evidence. A claim of better report quality also needs evidence from the deliverable.
+A file write proves a file change. A claim that the Agent used a Skill needs activation evidence. A claim of better report quality also needs evidence from the deliverable.
 
 <a id="evaluation"></a>
 
@@ -262,18 +262,23 @@ These terms follow the [target architecture](../development/architecture.en.md) 
 | 插件 | Plugin | 用 Cordis 注册服务和声明依赖的单元。Wombat 为它标明身份、行为修订号和能力。 | A unit that registers services and declares dependencies through Cordis. Wombat specifies its ID, behavior revision, and capabilities. |
 | 核心插件 | core plugin | 拥有领域规则和记录。Workspace 管资产，Inspection 管静态检查，Evaluation 管评测运行，Improvement 管探索。 | Owns rules and records. Workspace manages assets, Inspection owns static checks, Evaluation manages runs, and Improvement manages exploration. |
 | 能力插件 | capability plugin | 提供可替换的具体能力，如配置检查、模型执行、评阅、存储或报告渲染。 | Supplies a replaceable implementation for checks, execution, grading, storage, or rendering. |
-| 宿主 / 宿主插件 | host / host plugin | 宿主是运行 Agent 的环境，如 Codex。每个 Agent 产品由独立的宿主插件接入 Wombat，声明原生规则和支持的能力。 | A host runs an Agent. Each Agent product has its own host plugin that declares its native rules and supported capabilities. |
-| 宿主 Agent | host Agent | 在宿主中理解请求、与用户对话的 Agent。业务运行由 Wombat 核心插件管理。 | The Agent that interprets requests and interacts with the user in the host. Wombat core plugins manage business runs. |
-| 主 Skill | main Skill | 引导宿主 Agent 通过 CLI 调用公开操作，展示计划与结果，转交用户决定。 | Guides the host Agent to call public operations through the CLI, present plans and results, and relay user decisions. |
-| 改进方 | Improver | 根据获准证据提出修订，可使用当前对话或隔离会话。 | Proposes revisions from approved evidence in the current conversation or an isolated session. |
-| 执行方 / 执行器 | executing Agent / Executor | 执行方完成任务。执行器插件管理一次任务的隔离环境、会话和证据。 | The Agent performs the task. The Executor plugin manages isolation, the session and evidence for one execution. |
+| Agent 插件 | Agent plugin | 一个插件适配一个产品，声明可用状态、模型选项以及支持的 Harness、轨迹和会话能力。 | Adapts one product and declares availability, model options and supported Harness, trace and session capabilities. |
+| 目标 Agent | target Agent | 用户希望改善其表现的产品。它决定 Harness 的原生布局和加载规则，试跑时默认为执行方选用的产品。 | The product whose performance the user wants to improve. It determines native Harness layout and loading rules. Trials default to the executing Agent. |
+| Agent 选择 | AgentSelection | 某一角色选用的产品 `agent`、模型 `model` 和可选的推理强度 `effort`、速度 `speed`。Runtime 核验后生成绑定。 | A role’s choice of product `agent`, model `model` and optional `effort` and `speed`. Runtime verifies the selection before binding. |
+| 当前 Agent | current Agent | 接收用户请求、调用主 Skill 的产品。它可以与目标 Agent 不同。 | The product that receives the user request and invokes the main Skill. It can differ from the target Agent. |
+| 主 Skill | main Skill | 引导当前 Agent 通过 CLI 调用公开操作，展示计划与结果，转交用户决定。 | Guides the current Agent to call public operations through the CLI, present plans and results, and relay user decisions. |
+| 改进方 | Improver | 依据获准证据提出修订或复盘。可独立选择 Agent 和模型，也可直接使用当前对话。 | Proposes revisions or reflects on approved evidence. Can use a separate Agent and model or the current conversation. |
+| 执行方 | executing Agent | 用冻结的模型和设置完成试跑任务的 Agent。 | The Agent that runs the task with the model and settings fixed in the plan. |
+| 评阅方 | reviewer | 依据获准材料独立评阅结果。需要模型时使用单独的只读会话。 | Assesses results independently from approved evidence. Uses a separate read-only session when a model is needed. |
+| 执行器 | Executor | 为一次执行准备隔离环境，调用执行方的会话并收集证据的插件。 | A plugin that prepares isolation, uses the executing Agent’s session and collects evidence for one execution. |
 | 执行规格 / 执行结果 | ExecutionSpec / ExecutionResult | Evaluation 为一次执行冻结条件。Executor 返回运行事实和证据引用，判定另存。 | Evaluation fixes the conditions for one execution. Executor returns observations and evidence references. Assessment is separate. |
-| 会话提供者 | SessionProvider | Runtime 定义接口，Host 实现。按选定的模型和权限打开会话，调用方决定角色。 | Runtime defines the interface. Host opens a session with the selected model and permissions. The caller assigns the role. |
+| 会话提供者 | SessionProvider | Runtime 定义接口，Agent 插件实现。按选定的模型和权限打开会话，调用方决定角色。 | Runtime defines the interface. The Agent plugin opens a session with the selected model and permissions. The caller assigns the role. |
 | 结构化调用 | StructuredCall | Runtime 通过只读会话请求结构化结果。角色定义材料与验收方式。 | Runtime requests a structured result through a read-only session. The role defines the materials and validation. |
 | 角色调用记录 | RoleAttempt | 标识一次调用及其输入摘要、结果和消耗。提案、评阅与反思各自保存。 | Identifies an attempt, input digest, result and usage. Proposal, review and reflection keep separate records. |
-| 会话轮次结果 | SessionTurn | Host 返回一次交互的响应与可观察事实。Executor 据此采集执行证据并返回 ExecutionResult。 | The response and observations from one host interaction. Executor uses them to collect evidence and return an ExecutionResult. |
+| 会话轮次结果 | SessionTurn | Agent 插件返回一次交互的响应与可观察事实。Executor 据此采集执行证据并返回 ExecutionResult。 | The response and observations from one Agent interaction. Executor uses them to collect evidence and return an ExecutionResult. |
 | 角色 | role | 一次调用的职责与可见材料范围。提案方建议修改，执行方完成任务，评阅方独立判断。 | A responsibility and a view of the evidence. The proposer suggests edits, the executor performs the task, and the grader assesses it independently. |
-| 模型 / 推理强度 | model / reasoning effort | 宿主为某个角色调用的模型及其推理设置。同一宿主可为不同角色分别配置。 | The model and reasoning setting a host uses for a role. Roles can use different settings on one host. |
+| 模型 | model | 某个 Agent 提供的模型，按产品核实其标识和可用性。 | A model offered through an Agent. Verify its ID and availability for that product. |
+| 推理强度与速度 | reasoning effort and speed | 每个角色按所选 Agent 和模型支持的选项分别设置，如中等推理强度和 Fast 模式。 | Settings selected per role from the options supported by the Agent and model, such as medium effort and Fast mode. |
 | 会话 / 对话轮次 | session / turn | 会话承载交互或角色调用。turn 是一次对话推进。一个改进轮次可以包含多个会话。 | A session holds an interaction or a role call. A turn advances a conversation. One improvement round can use several sessions. |
 | 运行时 | Runtime | 按操作装配服务，管理请求、进程和资源回收。业务模块各自管理运行历史。 | Composes services for an operation and manages requests, processes, and cleanup. Business modules own their run histories. |
 | 运行上下文 | RunContext | 当前执行使用的取消信号、截止时间、进度出口和预算端口。恢复时重新创建。 | Cancellation signal, deadline, progress sink, and budget port for the current execution. Rebuilt on resume. |
@@ -292,8 +297,9 @@ A role describes a responsibility in a call. A plugin name identifies a capabili
 
 | 消费方 / Consumer | 能力插件 / Provider | 职责 | Responsibility |
 |---|---|---|---|
+| Workspace、Executor、Improvement、Evaluator | Agent 插件 / Agent plugin | 各消费方分别取得获准的原生规则、轨迹读取或会话能力。 | Each consumer receives only the authorized native rules, trace access or session capabilities it needs. |
 | Inspection | Inspector | 提供一组只读规则。Inspection 选取规则，按对象检查并汇总结果。 | Provides a read-only rule group. Inspection selects rules, checks each subject and collects results. |
-| Evaluation | Executor | 按计划准备隔离副本，调用选定的宿主插件执行任务，交回实际条件、轨迹和产物。 | Prepares an isolated copy from the plan, calls the selected host plugin to run the task and returns actual conditions, traces and artifacts. |
+| Evaluation | Executor | 按计划准备隔离副本，调用选定的 Agent 插件执行任务，交回实际条件、轨迹和产物。 | Prepares an isolated copy from the plan, calls the selected Agent plugin to run the task and returns actual conditions, traces and artifacts. |
 | Evaluation | Evaluator | 根据获准证据评阅单次试跑或直接比较多份结果。Evaluation 核验判定。 | Assesses one trial or compares results directly using permitted evidence. Evaluation verifies the verdicts. |
 | Improvement | Strategy | 建议一批提案请求或停止，不能指定胜者。 | Suggests a batch of proposal requests or a stop. Cannot designate a winner. |
 | Improvement | Proposer | 提交可验证的改法，或说明为何没有可行改法。组合也由提案方完成。 | Offers a testable proposal or explains why no change is viable. Also handles composition. |

@@ -8,4 +8,4 @@ Writes to the same workspace are serialized. Before apply or undo, Workspace ver
 
 Wombat stores lessons per workspace and records proposal and confirmation separately. It identifies components by line. Reuse requires a single added or replaced line with an isolated effect. Before evaluation, Workspace reads the original revision again and checks dependencies and artifact fingerprints. Undo, suspension, or invalid evidence prevents subsequent reuse.
 
-Host adapters provide static facts and native observations. See the [CLI guide](../../docs/guides/cli.en.md) for host coverage, the [protocol](../../protocol/README.md) for public fields, and [module instructions](AGENTS.md) for development.
+Agent adapters provide static facts and native observations. See the [CLI guide](../../docs/guides/cli.en.md) for Agent coverage, the [protocol](../../protocol/README.md) for public fields, and [module instructions](AGENTS.md) for development.

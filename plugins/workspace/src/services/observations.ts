@@ -1,7 +1,7 @@
 import path from 'node:path';
 import {CoreError,type Command} from '@wombat/protocol/contracts';
 import {within} from '@wombat/runtime';
-import type {StaticWorkspaceHost} from '../ports/host.js';
+import type {StaticWorkspaceAgent} from '../ports/agent.js';
 import type {WorkspaceStorage} from '../domain/workspace-target.js';
 import {object,scopedPath,type Files,type Scope,type Source} from '../domain/workspace-inventory.js';
 import {inspectionFiles} from '../domain/change/index.js';
@@ -29,10 +29,10 @@ function freezeFacts<T extends object>(facts:T):Readonly<T> {
   return facts;
 }
 
-export function observeHost(files:Files,scope:Scope,host:StaticWorkspaceHost,query:Query,
+export function observeAgent(files:Files,scope:Scope,agent:StaticWorkspaceAgent,query:Query,
     roots:string[],needs:ReadonlySet<FactSource>) {
   const {project}=scope;
-  const view=staticHarness(files,scope,host,roots,new Set(query.generatedTargets),needs);
+  const view=staticHarness(files,scope,agent,roots,new Set(query.generatedTargets),needs);
   const {config,discovery,imports,manifests,dependencies}=view;
   const required=(needs.has('instructions')?query.requiredInstructions??[]:[]).map(entry=>{
     const target=scopedPath(project,project,entry);
@@ -47,12 +47,12 @@ export function observeHost(files:Files,scope:Scope,host:StaticWorkspaceHost,que
   const hook=needs.has('activation')?task?.hook:undefined;
   const operations=needs.has('permissions')?
     [...new Set([task?.requiredOperation,task?.permissionLimit].filter((name):name is string=>!!name))]:[];
-  const observations=hook||operations.length?host.observe(files,scope,config.hooks,config.records,{hook,operations},
+  const observations=hook||operations.length?agent.observe(files,scope,config.hooks,config.records,{hook,operations},
     query.evidenceFile?scopedPath(project,project,query.evidenceFile):undefined):[];
   const hooks={hooks:config.hooks,facts:config.facts,
     records:config.records.map(({source,invalid})=>({source,invalid}))};
   const inputs=freezeFacts({
-    configuration:[...config.facts,...manifest && needs.has('configuration')?host.bundle(files,scope,manifest):[]],
+    configuration:[...config.facts,...manifest && needs.has('configuration')?agent.bundle(files,scope,manifest):[]],
     instructions:{observed:discovery.observed,instructions:discovery.instructions,uncertain:discovery.uncertain,required},
     imports:imports.facts,
     manifests:manifests.facts,
@@ -69,18 +69,18 @@ export function observeHost(files:Files,scope:Scope,host:StaticWorkspaceHost,que
     navigation:view.navigation,limits:view.limits,roots:manifests.roots};
 }
 
-export type WorkspaceFacts=ReturnType<typeof observeHost>['inputs'];
+export type WorkspaceFacts=ReturnType<typeof observeAgent>['inputs'];
 
-// One inventory for all selected hosts. Neither rule groups nor callers receive a file reader.
-export function observeWorkspace(storage:WorkspaceStorage,host:StaticWorkspaceHost,query:Query,
+// One inventory for all selected agents. Neither rule groups nor callers receive a file reader.
+export function observeWorkspace(storage:WorkspaceStorage,agent:StaticWorkspaceAgent,query:Query,
     needs:ReadonlySet<FactSource>,signal?:AbortSignal) {
-  const {project,cwd=project,configurationHosts,hostVersions={}}=query;
+  const {project,cwd=project,configurationAgents,agentVersions={}}=query;
   const files=inspectionFiles(storage,project,signal,query.candidate);
-  const hosts=configurationHosts??[host.defaultHost(files,project,hostVersions)];
+  const agents=configurationAgents??[agent.defaultAgent(files,project,agentVersions)];
   const roots=[...new Set((query.sourceSkillRoots??[]).map(value=>path.resolve(project,value)))];
   const conventional=path.join(project,'skills');
   if ((needs.has('manifests')||needs.has('references')||needs.has('workflows')) &&
       !roots.includes(conventional) && files.reference(conventional).state!=='missing') roots.unshift(conventional);
-  const views=hosts.map(id=>observeHost(files,{project,cwd,host:id,hostVersion:hostVersions[id]},host,query,roots,needs));
-  return {hosts,views,excluded:files.exclusions(),readFiles:files.readFiles()};
+  const views=agents.map(id=>observeAgent(files,{project,cwd,agent:id,agentVersion:agentVersions[id]},agent,query,roots,needs));
+  return {agents,views,excluded:files.exclusions(),readFiles:files.readFiles()};
 }

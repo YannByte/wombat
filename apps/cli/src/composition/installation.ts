@@ -1,7 +1,7 @@
 import { CoreError, type DoctorResult as Response } from '@wombat/protocol';
 import path from 'node:path';
 import type { QueryOptions } from './query-options.js';
-import { discoverWombatSkill, nativeVersion, type CodexOptions } from '@wombat/hosts';
+import { discoverWombatSkill, nativeVersion, type CodexOptions } from '@wombat/agents';
 import { skillCapabilities, skillMarketplace, skillRuntimeChecks } from '../infra/skill-runtime.js';
 import packageMetadata from '../../package.json' with {type:'json'};
 /** Read-only checks, bounded independently; failures never hide usable stages. */

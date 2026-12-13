@@ -26,8 +26,8 @@ test('repair registration only adds a link to the exact immutable inspection and
       projectRoot:denied,assertDataOutside:denied,workspaceRecordId:denied,locate:denied,lock:denied},
     leases:{live:denied,acquire:denied,release:denied}});
   const result:CheckResult={kind:'check',outputVersion:2,project,cwd:project,checkId,
-    assemblySha256:revision,factsSha256:revision,configurationHosts:['codex'],hostVersions:{},capabilities:[],
-    truncated:false,findings:[{id:findingId,host:'codex',cwd:project,subject:'file',rule:'workflow.entry',
+    assemblySha256:revision,factsSha256:revision,configurationAgents:['codex'],agentVersions:{},capabilities:[],
+    truncated:false,findings:[{id:findingId,agent:'codex',cwd:project,subject:'file',rule:'workflow.entry',
       revision:'2',scope:'workspace',effect:'defect',maturity:'static',severity:'error',message:'Missing script',
       status:'issue',evidence:[]}]};
   saveCheck(storage,{action:'check',project},result);

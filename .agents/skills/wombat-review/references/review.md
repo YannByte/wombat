@@ -14,10 +14,10 @@ Trace affected behavior from the real CLI entry through generated contracts to t
 |---|---|
 | Module or API boundaries | Correct business owner, public imports, current consumer, generated DTO changes and all consumers, CLI/non-TTY delivery |
 | Improvement loop | Follow a proposal through execution, evaluation and selection. Check that a failed composition can retain a prior winner, official scores stay isolated, and replay cannot spend the same budget twice. |
-| Host and strategy plugins | Trace registration to the consuming port. Check required capabilities, host identity, request isolation and cleanup on partial setup, cancellation and resume. Check for alternate paths that bypass authorization. |
+| Agent and strategy plugins | Trace registration to the consuming port. Check required capabilities, Agent identity, request isolation and cleanup on partial setup, cancellation and resume. Check for alternate paths that bypass authorization. |
 | Trial evidence and usage | Separate observed loads, behavior, task outcomes and costs. Check missing versus zero, partial failures, historical inputs, and execution versus improvement usage. |
 | State, storage, or async work | Atomic publication, failure recovery, user-record preservation, cancellation ownership, late responses, version isolation, bounded cleanup |
-| Host or untrusted input | Authorization and version enforcement at execution, path scope, explicit process arguments, complete output/resource limits, sensitive-data handling |
+| Agent or untrusted input | Authorization and version enforcement at execution, path scope, explicit process arguments, complete output/resource limits, sensitive-data handling |
 | Skill or user operations | Shared business semantics, locale ownership, scope/selection retention, visible unknown/failure states, real interaction evidence |
 | Developer or release tools | Actual aggregate/CI invocation, source-versus-build prerequisites, valid and invalid fixtures, nonzero failures, platform and artifact evidence |
 

@@ -6,16 +6,16 @@
       "en": "1c551ec1fe9019b6930cd90044bc415b0ef1485f5d9f8c2a9f9eaf65d13e45f9"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/problem": {
-      "zh": "879d2241ed107d9138c1a8186e835111026a59c08891b832dc6afae2a530d978",
-      "en": "ed279295edd49ff7f7edb8012e41cd1780a846ef3b139da40057216a11641d32"
+      "zh": "dccddbb70803a56d10a5105b279206f2a0728c8d9445a847eb5387edc0d07705",
+      "en": "c95ab1d7a7edcba0d1fbf84eea896b5f8ded76ab2c0924600847205f70c3d26f"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal": {
       "zh": "1078b4942da785441efb8fefea52bce574b91116c6d4cd177a822468759012d1",
       "en": "77decbd01ffcaf2fefc8d5e5fa9e47bf3071a62098d6952448a6d4092a273e6f"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/business-dependencies-and-record-ownership": {
-      "zh": "22b0ba82a6390686423cd3bf633e894a830132da63e4dc01e82860747f1d2d57",
-      "en": "08aea4233b0f61d0a0a32444860fe8792f2082357a910870d8e3b87ec55eb710"
+      "zh": "0e7132f72cbd25c410934ce654f1f35b7f9c8b294cc0f0a63c23cfab522dcd43",
+      "en": "bd9aeac241d3cf4b27faba8e117a2db5c0564e46e1594dded84eb82d3c3e8f99"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/object-identity-and-references": {
       "zh": "3b6baef34224b8bf8360501531556b2d7cd5e998d669aa2b741a882c666af297",
@@ -30,36 +30,36 @@
       "en": "d3e1f7daaff5b812022f11e3b250eb60bfc46f11534f587f7d4b50aefb1a177e"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/user-approval-and-operation-scope": {
-      "zh": "b2a43f7d51266bcdbdcb19158231885389e1d89de0810ef4402dc7cd6422337f",
-      "en": "e22ff7d2574fc3c88a705b64a321affe58fe5de0b176dbc98aa6823eef3320d1"
+      "zh": "3245449a2f7618fbb30f1578e3c408e013bf67566f81762f6b8b8266f44349ff",
+      "en": "840e42933fbe7b37fc033e85b0f16829c936f4059238efcb405b32e6d85eedb2"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/persistent-runs-and-checkpoints": {
       "zh": "ff4bed5200f4de20ef9bfbf45b29b97e65be31c4f5c97a811c6e68427d35fccd",
       "en": "e367aeca3e2cd8859613659c0ae43b3a1a4e87cdfad3ffc7f2e6d32d09608ed6"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/allocate-budget-on-demand": {
-      "zh": "e90bff57af007c919801d5b93b902db9c777a473851a696d67b9480e2f8e2268",
-      "en": "f910fdd2a4548f387da9633786aff1e854f22eba2dd80482ec6238f5087f1622"
+      "zh": "2bbfa63c77439d1a4e8d04231302b841d2c3078c16e0c7fa5792d916fc8025b6",
+      "en": "d441f84ff005d3405048386cd875a06e4974fafd41f3db6f733fbff395256050"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/commit-and-retry": {
       "zh": "5a25ae0503d06b138639389a3e5fda8a28c7150457df7e8470cab5c54605dc19",
       "en": "8adc58cbb5db5e4c73b1b1ed4fb9b0908d76d13fa6e07c3e2fad19c76b93ef0d"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/plugin-registration-and-source-dependencies": {
-      "zh": "a5c40a4d0c21304c8f9bc9fb48bba705447eb3cc57419372794906394484abf7",
-      "en": "43fa0536a48f8151c0145bf7eeff0fb20d122e033927e4023a1e04d21d62d971"
+      "zh": "09951784fcddb93de03ddf1140423adfa92ca0a4dc471b073a9985e6009a4e27",
+      "en": "976ae3461ad87e64695c99bad6ec3714c8883f9165a9a1c427cfc5376da3a7fe"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/proposal/scope-of-supersession": {
-      "zh": "b2e25854fc5caeeb0d2611c8fb3da1d01e8d70d7022f678aa739dfad53b9d964",
-      "en": "1b6e3db18fc4272b1acaab4a21fd88ec0087dfc7ce3953c977131176020bcf91"
+      "zh": "84e8d07ff8bb628bfe4b0c0ca6978f63e8dcb6b73429605fcc6426cac84d8faf",
+      "en": "f12f6e683c8c82404ac3f684e3044e4df0c7a153a867efae78d23c00c539200e"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/alternatives-considered": {
       "zh": "19a03e7f2996377564f1c0454af6636638fdfeb4ac4aee16eb5e09aaee271fc8",
       "en": "43e69e43eedcf28aeba33e1e924b847c6c2e6e912a76480719914c76a8206a83"
     },
     "/decision-note-organize-wombat-around-four-core-plugins/acceptance-criteria": {
-      "zh": "5cb420afd63103207d77474d302da1bdbea29b0fcd20f05e72b43e911e7fc7cd",
-      "en": "0595b762bb0ff82ade81000761b95cddba00b18341fe846eb6335969e863aa51"
+      "zh": "e49be7619943e80890c923c894853d1b64b56512c8e7af4038965a1d163a9997",
+      "en": "3280268f9bf514717e381579ceb10923ef9954e67d946b12f5a09b50846b3ad0"
     }
   }
 }

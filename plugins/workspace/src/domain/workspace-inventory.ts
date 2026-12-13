@@ -1,14 +1,14 @@
 import type { Inventory } from '@wombat/runtime';
-import { CoreError, type Evidence, type HostId } from '@wombat/protocol/contracts';
+import { CoreError, type Evidence, type AgentId } from '@wombat/protocol/contracts';
 import { digest, isMissing, within } from '@wombat/runtime';
 export {object} from '@wombat/runtime';
 import path from 'node:path';
 
-export type Host = HostId;
+export type Agent = AgentId;
 export type FactState = 'present' | 'missing' | 'unknown' | 'invalid' | 'irrelevant' | 'blocked' | 'shadowed';
 export type Fact = { state: FactState; detail: string; source: string; fingerprint?: string };
 export type Source = Fact & { text?: string; directory?: true };
-export type Scope = { project: string; cwd: string; host: Host; hostVersion?: string };
+export type Scope = { project: string; cwd: string; agent: Agent; agentVersion?: string };
 export type NativeFact = {identity:string; state:FactState; detail:string; evidence:Evidence[]};
 
 export function scopedPath(root: string, base: string, value: string): string | undefined {

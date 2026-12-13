@@ -6,7 +6,7 @@ See the [plugin guide](../docs/guides/plugin.en.md) for trial planning, review, 
 
 `plugin/skills/wombat/` is the single user Skill, with task references loaded as needed. Development workflows stay in `.agents/skills/`. `plugin/package.json` and `agents/openai.yaml` own metadata; the root manifest alone owns the version. The main Skill’s [shared rules](skills/wombat/SKILL.md) favor clear, concise Chinese and English without strict dictionary matching.
 
-The user plugin handles interaction. The [architecture guide](../docs/development/architecture.en.md) explains how execution hosts, review capabilities, and orchestration strategies interact. The main Skill uses delivered capabilities through public entry points only.
+The user plugin handles interaction. The [architecture guide](../docs/development/architecture.en.md) explains how executing Agents, review capabilities, and orchestration strategies interact. The main Skill uses delivered capabilities through public entry points only.
 
 ## Build and install
 

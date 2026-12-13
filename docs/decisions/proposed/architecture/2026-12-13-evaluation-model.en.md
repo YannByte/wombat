@@ -25,7 +25,7 @@ Start with how well the Agent completes a task. Execution records facts, assessm
 
 A single check can examine one report. Several comparisons can reuse that report as a reference. Each comparison designates its own baseline. When execution is necessary, schedule trials by task, version, and repetition number. A retry keeps the original repetition number. Reassessment or comparison alone can proceed without new trials.
 
-The plan references specific versions of a task or case, inputs, and Harness from Workspace. Execution conditions include host, model, reasoning effort, permissions, and dependencies. Assessment rules include reviewer methods, versions, thresholds, and evidence requirements. Check these groups separately to determine whether a different review method can reuse the deliverables.
+The plan references specific versions of a task or case, inputs, and Harness from Workspace. Execution conditions include the executing Agent, model, reasoning effort, speed, permissions, and dependencies. Assessment rules include reviewer methods, versions, thresholds, and evidence requirements. Check these groups separately to determine whether a different review method can reuse the deliverables.
 
 Run management handles progress, cancellation, retries, and recovery. Batches maintain checkpoints by case. A plan can compare several versions. Run records do not determine domain object identity.
 
@@ -57,7 +57,7 @@ Specify the expectation, method, required evidence, improvement or preservation 
 
 Evaluation checks commands, status, trace and artifacts against the receipt for this execution. Content review receives unresolved criteria, sample copies and access to evidence for the selected executions. Blind review receives the task, dimensions and two anonymous texts. Each Evaluator returns verdicts and new attempts. Evaluation checks count, order, evidence type, blind quotations and call identity before merging results. Duplicate call IDs, out-of-scope verdicts and missing rows block the update. Reassessment uses the same path.
 
-- **Executor** registers independently under the [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md). It prepares an isolated copy from the specification, calls the selected Host to run the task, checks the actual installation and permissions, and returns an execution record. Keep authorized original material locally. Callers use references to read it on demand.
+- **Executor** registers independently under the [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md). It prepares an isolated copy from the specification, calls the selected Agent plugin to run the task, checks the actual installation and permissions, and returns an execution record. Keep authorized original material locally. Callers use references to read it on demand.
 - **Evaluator** receives criteria and permitted evidence. It can assess one result or compare several directly. Implementations can use rules, models including vision models, Agents, human review, or benchmark adapters. Evaluation checks evidence, applies fixed rules, and aggregates results. Evidence extraction, comparison, and statistics need no separate plugin types.
 
 ### How to compare
@@ -80,7 +80,7 @@ Workspace evaluations can guide the next round. External benchmarks retain their
 
 ### Resume, rerun, and reassess
 
-Preflight execution and review sessions separately, even on the same Host. Reassessment checks the selected scoring methods and any required read-only binding. A replacement Executor leaves archived evidence available for reassessment. A change to the selected method or review binding prevents reuse of the original rules. Evaluation summarizes suite outcomes and evidence. Applying a candidate still requires checks of selection eligibility and the current revision.
+Preflight execution and review sessions separately, even on the same Agent. Reassessment checks the selected scoring methods and any required read-only binding. A replacement Executor leaves archived evidence available for reassessment. A change to the selected method or review binding prevents reuse of the original rules. Evaluation summarizes suite outcomes and evidence. Applying a candidate still requires checks of selection eligibility and the current revision.
 
 Evaluation owns the budget of a standalone EvaluationRun or SuiteRun. For a run started by an exploration or suite, retain the parent reference, operation ID, and allowance. SuiteRun can allocate slots to cases. Each level manages only its immediate children. Return progress, result references, cumulative usage, and shortfalls under the [run contract](2026-12-13-core-plugins.en.md). Querying a child does not start its parent. Direct resume requires the entry point to verify the original parent’s active authorization, balance, and time limits. A child cannot dispatch independently while its parent is paused or after it ends.
 
@@ -102,7 +102,7 @@ The [core plugin decision](2026-12-13-core-plugins.en.md) defines service bounda
 
 ## Acceptance criteria
 
-1. Without Improvement, verify a single result, compare a monthly report across three versions, and run a regression suite. Report missing required capabilities before invocation. Never silently switch hosts or models.
+1. Without Improvement, verify a single result, compare a monthly report across three versions, and run a regression suite. Report missing required capabilities before invocation. Never silently switch Agents or models.
 2. Exercise a multi-turn monthly report, incorrect totals, an unused optional Skill, an omitted mandatory step, and missing usage. Verify outcome, behavior, and efficiency separately.
 3. Simulate a judge timeout, human review, changed rules, and artifact drift. Resume and reassessment preserve eligible trials without repeating execution. Previous verdicts and comparisons remain traceable. Reject reuse of invalid material.
 4. Complete blind comparison without absolute scores. A preference cannot override a failed mandatory criterion. Condition drift prevents claims of improvement. The improver cannot read official scores before final selection.

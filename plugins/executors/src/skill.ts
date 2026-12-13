@@ -1,22 +1,22 @@
-import {digest,type ExecutionScope,type HostSessions} from '@wombat/runtime';
+import {digest,type ExecutionScope,type AgentSessions} from '@wombat/runtime';
 import {CoreError} from '@wombat/protocol/shared';
 import type {SkillExecutor} from '@wombat/evaluation';
 
-export const openSkill=(providers:HostSessions,execute:ExecutionScope):SkillExecutor=>(create,id,reserve)=>{
+export const openSkill=(providers:AgentSessions,execute:ExecutionScope):SkillExecutor=>(create,id,reserve)=>{
   const sessions=providers.session(id);
   const discovery=providers.discovery(id);
-  const host=sessions && discovery?{sessions,discovery}:undefined;
+  const agent=sessions && discovery?{sessions,discovery}:undefined;
   const sandbox=create();
   function native(signal:AbortSignal) {
     signal.throwIfAborted();
-    if (!host) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','Missing native Skill host.');
-    return host;
+    if (!agent) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','Missing native Skill agent.');
+    return agent;
   }
   return {
     close:()=>sandbox.close(),
     side(label,contents) {
       const {home,root}=sandbox.side(label,contents);
-      host?.discovery.prepare(home);
+      agent?.discovery.prepare(home);
       return {
         root,
         version:signal=>native(signal).discovery.version(home,root,signal),
@@ -40,7 +40,7 @@ export const openSkill=(providers:HostSessions,execute:ExecutionScope):SkillExec
           const read=skill && expected && result.reads?.find(item=>item.path===skill.path && item.sha256===expected);
           if (read) return {...scope,evidence:'native_read',itemId:read.itemId};
           if (result.observationComplete && task.kind!=='explicit') return {...scope,evidence:'complete_observation'};
-          return {...scope,evidence:'unavailable',reason:'The host could not establish a Skill read or a complete negative observation.'};
+          return {...scope,evidence:'unavailable',reason:'The agent could not establish a Skill read or a complete negative observation.'};
         },
       };
     },

@@ -1,4 +1,5 @@
-import {bindReadSession,type ReadHost} from '@wombat/runtime';
+import {selectAgent} from '@wombat/runtime';
+import {bindReadSession,type ReadAgent} from '@wombat/runtime';
 import { isReflectionResult } from '@wombat/protocol/records';
 import {openExploration} from './exploration-record.js';
 import type {Reflector} from '../ports/reflector.js';
@@ -14,7 +15,7 @@ import path from 'node:path';
 
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 
-type ReflectionPorts=Pick<import('./plan-exploration.js').ImprovementContext,'assets'|'authorize'> & {readHost?:ReadHost};
+type ReflectionPorts=Pick<import('./plan-exploration.js').ImprovementContext,'assets'|'authorize'> & {readAgent?:ReadAgent};
 type Request = Extract<Command, { action: 'reflection' }>;
 
 const size = 1024 * 1024;
@@ -61,7 +62,7 @@ async function analyze(io:ImprovementStorage['files'], evaluation: EvaluationEvi
   let result: ReflectionResult;
   if ('verification' in request) {
     const { verification } = request;
-    if (request.suggestion && (request.reflectorHost || request.reflectorModel || request.reflectorEffort))
+    if (request.suggestion && (request.reflectorAgent || request.reflectorModel || request.reflectorEffort || request.reflectorSpeed))
       throw invalid('Choose a submitted reflection or a reflector session.');
     const { plan, run, trial } = evaluation.trialEvidence(verification);
     const attribution = attribute(verification, request.feedback);
@@ -74,19 +75,19 @@ async function analyze(io:ImprovementStorage['files'], evaluation: EvaluationEvi
       seen.add(ref.trialId);
       return other;
     });
-    result = { kind: 'reflection', outputVersion: 1, host: plan.host, project: plan.project, verification, attribution, alternatives, attempts: [] };
+    result = { kind: 'reflection', outputVersion: 1, agent: plan.agent, project: plan.project, verification, attribution, alternatives, attempts: [] };
     if (attribution.reason) return { ...result, gap: attribution.reason };
     if (!request.suggestion) {
-      const profile={model:request.reflectorModel??plan.model,effort:request.reflectorEffort??plan.effort,speed:plan.speed};
+      const profile=selectAgent(plan,{agent:request.reflectorAgent,model:request.reflectorModel,effort:request.reflectorEffort,speed:request.reflectorSpeed});
       if (!note(profile.model)) throw invalid('Select a reflector model.');
-      const reader=ports.readHost?.(request.reflectorHost??plan.host);
+      const reader=ports.readAgent?.(request.reflectorAgent??plan.agent);
       const verified=await bindReadSession(io.probe,reader,profile,signal);
       context={...verified,...profile,timeoutMs:plan.trialTimeoutMs,signal};
     }
     evidence = trial.criteria.filter(item => item.status !== 'unconfirmed').map(item => ({
       id: item.criterionId, observation: JSON.stringify({ result: item, outcome: run.comparisons.find(row => row.criterionId === item.criterionId)?.outcome }),
     }));
-    if (context) execution = evaluation.reviewEvidence(trial,'trial',context.host.bundleReview);
+    if (context) execution = evaluation.reviewEvidence(trial,'trial',context.session.bundleReview);
     feedback = request.feedback;
 
   } else {
@@ -95,11 +96,11 @@ async function analyze(io:ImprovementStorage['files'], evaluation: EvaluationEvi
     outsideProject(io, project);
     const source = ports.assets.sourceIdentity(request, project)!;
     evidence = [{ id: 'correction', observation: ports.assets.correctionText(project, source) }];
-    result = { kind: 'reflection', outputVersion: 1, host: request.host, project, source, attempts: [] };
+    result = { kind: 'reflection', outputVersion: 1, agent: request.agent, project, source, attempts: [] };
     if (!request.suggestion) {
-      const host = ports.readHost?.(request.host);
-      if (!host) return { ...result, gap: 'ISOLATED_EXECUTION_UNAVAILABLE' };
-      const verified=await bindReadSession(io.probe,host,request,signal);
+      const agent = ports.readAgent?.(request.agent);
+      if (!agent) return { ...result, gap: 'ISOLATED_EXECUTION_UNAVAILABLE' };
+      const verified=await bindReadSession(io.probe,agent,request,signal);
       context={...verified,model:request.model,...settings(request),timeoutMs:30000,signal};
     }
   }
@@ -121,9 +122,9 @@ async function analyze(io:ImprovementStorage['files'], evaluation: EvaluationEvi
   }
   if (!context || !reflector) throw invalid('Select a reflection source.');
   result.origin='isolated';
-  result.reflectorHost='verification' in request?request.reflectorHost??result.host:request.host;
+  result.reflectorAgent='verification' in request?request.reflectorAgent??result.agent:request.agent;
   ports.authorize?.({effects:['model'],project:result.project,operation:'reflection.create',details:{
-    request,host:result.reflectorHost,role:'reflector',model:context.model,...settings(context),isolation:context.binding.isolation,hostVersion:context.binding.version,
+    request,agent:result.reflectorAgent,role:'reflector',model:context.model,...settings(context),isolation:context.binding.isolation,agentVersion:context.binding.version,
     timeoutMs:90000,sessions:2,evidence,materials:execution?digest(JSON.stringify(execution)):undefined,
   }});
   const suggestion=await reflector({...context,materials:execution?.files},result.attempts,{

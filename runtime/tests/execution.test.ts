@@ -43,9 +43,9 @@ test('concurrent child fibers isolate cancellation and release each resource onc
 });
 
 test('binding identity preserves role, selected port and ordered model choices',()=>{
-  const selected:Binding={consumer:'reader',port:'read',role:'review',provider:'host',models:['a','b']};
+  const selected:Binding={consumer:'reader',port:'read',role:'review',provider:'agent',models:['a','b']};
   const id=(binding:Binding)=>assemblyFingerprint([{
-    name:'adapter',revision:1,inject:['host'],bindings:[binding],apply(){},
+    name:'adapter',revision:1,inject:['agent'],bindings:[binding],apply(){},
   }]);
   assert.equal(id(selected),id({...selected}));
   assert.notEqual(id(selected),id({...selected,role:'proposal'}));

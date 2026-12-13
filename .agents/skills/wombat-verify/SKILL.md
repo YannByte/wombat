@@ -19,7 +19,7 @@ The runner stops on the first failure and reports completed stages. It resolves 
 
 For design-only changes, check the affected instructions, links, paired records, and decision ownership with the repository scope. Identify the scenarios still awaiting implementation. Report document checks separately from product acceptance.
 
-For an implemented loop or host change, use the [architecture guide](../../../docs/development/architecture.en.md) to find the relevant decision. Exercise the changed boundary with a supported configuration and a missing capability. Include cancellation or recovery when lifetimes change. Check that replacing a strategy or host preserves unrelated behavior.
+For an implemented loop or Agent change, use the [architecture guide](../../../docs/development/architecture.en.md) to find the relevant decision. Exercise the changed boundary with a supported configuration and a missing capability. Include cancellation or recovery when lifetimes change. Check that replacing a strategy or Agent preserves unrelated behavior.
 
 Use isolated valid and invalid fixtures for changed checks. Verify assembled CLI entries, task flows, and installed assets separately.
 

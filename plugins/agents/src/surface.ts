@@ -1,7 +1,7 @@
-import type {Files,Hook,Host,Scope,Source,StaticHostProfile,ImportResolver,NativeFact,TaskSource} from '@wombat/workspace';
+import type {Files,Hook,Agent,Scope,Source,StaticAgentProfile,ImportResolver,NativeFact,TaskSource} from '@wombat/workspace';
 import type {SkillDiscovery,SessionProvider} from '@wombat/runtime';
 
-export interface Surface extends StaticHostProfile {
+export interface Surface extends StaticAgentProfile {
   instructionTarget:string;
   firstInstruction?:boolean;
   projectRoots?:boolean;
@@ -15,10 +15,13 @@ export interface Surface extends StaticHostProfile {
   hookTarget(command:string,scope:Scope,event:string):Hook['target'];
 }
 
-export interface HostCapabilities {
-  id:Host;
+export interface AgentCapabilities {
+  id:Agent;
   surface:Surface;
   source?:TaskSource;
+  version?(home:string,cwd:string,signal:AbortSignal):Promise<string>;
+  models?(home:string,cwd:string,signal:AbortSignal):Promise<import('@wombat/protocol/contracts').ModelList['models']>;
+  readOnly?:import('@wombat/runtime').ReadProvider;
   sessions?:SessionProvider;
   skill?:SkillDiscovery;
 }

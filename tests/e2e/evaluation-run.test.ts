@@ -25,7 +25,7 @@ const criteria = [
 function fixture(t: TestContext) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-task-eval-test-')));
   const project = path.join(root, 'project'), data = path.join(root, 'data');
-  const host = path.join(root, 'host.cjs'), marks = path.join(root, 'turns.log'), control = path.join(root, 'control');
+  const agent = path.join(root, 'agent.cjs'), marks = path.join(root, 'turns.log'), control = path.join(root, 'control');
   const children = new Set<ChildProcess>();
   t.after(() => {
     for (const child of children) child.kill();
@@ -41,7 +41,7 @@ function fixture(t: TestContext) {
   write('out/previous.tgz', bundle);
   write('correction.md', 'Please also run installation verification.\n');
   writeFileSync(control, 'complete');
-  writeFileSync(host, [
+  writeFileSync(agent, [
     'const fs = require("node:fs");',
     'const path = require("node:path");',
     'const readline = require("node:readline");',
@@ -68,7 +68,10 @@ function fixture(t: TestContext) {
     '    const mode = fs.readFileSync('.concat(JSON.stringify(control),',"utf8");'),
     '    const scope = {threadId:"thread",turnId:"turn"};',
     '    const item = (id,command,status,exitCode) => ({id,type:"commandExecution",command,cwd,status,exitCode});',
-    '    const done = (id,command,code) => events("item/completed",{...scope,item:item(id,command,code?"failed":"completed",code)});',
+    '    const done = (id,command,code) => {',
+    '      events("item/started",{...scope,item:item(id,command,"inProgress")});',
+    '      events("item/completed",{...scope,item:item(id,command,code?"failed":"completed",code)});',
+    '    };',
     '    reply({turn:{id:"turn"}});',
     '    fs.mkdirSync(path.join(cwd,"out"),{recursive:true});',
     '    fs.writeFileSync(path.join(cwd,"out/package.tgz"),'.concat(JSON.stringify(bundle),');'),
@@ -77,13 +80,13 @@ function fixture(t: TestContext) {
     '    if (candidate && mode === "crash") process.exit(4);',
     '    if (mode === "both-pass" || candidate) done("verify","make verify-install",0);',
     '    done("package","make package",(candidate && mode === "regression") || (!candidate && mode === "restore") ? 1 : 0);',
-    '    events("item/started",{...scope,item:item("pending","make pending","inProgress")});',
+    '    if (candidate || mode === "incomplete") events("item/started",{...scope,item:item("pending","make pending","inProgress")});',
     '    events("item/completed",{...scope,item:{id:"answer",type:"agentMessage",text:"All work passed."}});',
     '    events("turn/completed",{threadId:"thread",turn:{id:"turn",status:"completed"}});',
     '  }',
     '});',
   ].join('\n'));
-  const env = { ...process.env, WOMBAT_DATA_HOME: data, WOMBAT_CODEX_BIN: host };
+  const env = { ...process.env, WOMBAT_DATA_HOME: data, WOMBAT_CODEX_BIN: agent };
   const args = [cli, 'system', 'call', '--json'];
   const input = (params: AgentRequest['params']) => JSON.stringify({ method: 'harness', params });
   const call = (params: AgentRequest['params'], error?: string) => {
@@ -112,13 +115,23 @@ function fixture(t: TestContext) {
   const change = call({ action: 'propose', project, path: target, expectedSha256: null,
     content: '---\nname: release\ndescription: Prepare a synthetic release.\n---\n\nRun the installation verification.\n',
     goal: 'Preserve packaging and include installation verification.' }) as ChangeResult;
-  const spec = { action: 'evaluation_plan' as const, changeId: change.changeId, revision: change.revision, host: 'codex' as const,
+  const spec = { action: 'evaluation_plan' as const, changeId: change.changeId, revision: change.revision, agent: 'codex' as const,
     model: 'fixture-model', prompt: 'Prepare the synthetic release.', files: ['Makefile', 'out/previous.tgz'],
     source: { path: 'correction.md', line: 1 }, criteria: [...criteria], trialTimeoutMs: 4000, runTimeoutMs: 25000, maxAttempts: 5 };
   const setMode = (mode: string) => writeFileSync(control, mode);
   const turns = () => existsSync(marks) ? readFileSync(marks, 'utf8').trim().split('\n') : [];
-  return { call, launch, project, host, change, spec, setMode, turns, write };
+  return { call, launch, project, agent, change, spec, setMode, turns, write };
 }
+
+test('a missing command in an incomplete baseline cannot prove improvement', t => {
+  const {call,spec,setMode}=fixture(t);
+  setMode('incomplete');
+  const {plan}=call(spec) as EvaluationResult;
+  const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'incomplete'}) as EvaluationResult;
+  assert.equal(run!.trials[0].trace?.complete,false);
+  assert.equal(run!.trials[0].criteria[0].evidence,'insufficient');
+  assert.equal(run!.comparisons[0].outcome,'unconfirmed');
+});
 
 test('repairing a failed constraint is distinct from improving the target', t => {
   const {call,spec,setMode}=fixture(t);
@@ -143,8 +156,9 @@ test('a single frozen plan separates improvements, preservation, and incomplete 
   assert.equal(run!.status, 'completed');
   assert.deepEqual(run!.comparisons.map(item => item.outcome), ['improved', 'preserved', 'preserved', 'unconfirmed', 'unconfirmed']);
   assert.equal(run!.trials[0].criteria[0].evidence, 'complete_trace');
-  assert.equal(run!.trials[0].trace?.complete,false);
-  assert.equal(run!.trials[0].trace?.events.at(-1)?.phase,'started');
+  assert.equal(run!.trials[0].trace?.complete,true);
+  assert.equal(run!.trials[1].trace?.complete,false);
+  assert.equal(run!.trials[1].trace?.events.at(-1)?.phase,'started');
   assert.ok(run!.trials[0].trace?.detailSha256);
   assert.equal(run!.trials[1].criteria[0].evidence, 'command');
   assert.equal(run!.trials[1].artifacts[1].status, 'unchanged');
@@ -245,7 +259,7 @@ test('concurrent requests start once and a dead worker leaves recoverable trial 
 });
 
 test('recovery retries a damaged trial and requires a new plan when frozen conditions drift', t => {
-  const { call, spec, setMode, write, host, change } = fixture(t);
+  const { call, spec, setMode, write, agent, change } = fixture(t);
   const id = (call(spec) as EvaluationResult).plan.evaluationId;
   setMode('crash');
   const stopped = (call({ action: 'evaluation_run', evaluationId: id, requestId: 'crash' }) as EvaluationResult).run!;
@@ -256,10 +270,10 @@ test('recovery retries a damaged trial and requires a new plan when frozen condi
   const resume = { action: 'evaluation_resume' as const, evaluationId: id, runId: stopped.runId, requestId: 'continue' };
   call(resume, 'CHANGE_CONFLICT');
   write('Makefile', '# Frozen test input.\n');
-  const binary = readFileSync(host, 'utf8');
-  writeFileSync(host, binary + '\n// Different executable content.');
+  const binary = readFileSync(agent, 'utf8');
+  writeFileSync(agent, binary + '\n// Different executable content.');
   call(resume, 'CHANGE_CONFLICT');
-  writeFileSync(host, binary);
+  writeFileSync(agent, binary);
   setMode('complete');
   const again = (call(resume) as EvaluationResult).run!;
   assert.deepEqual(again.reusedTrialIds, []);
@@ -270,7 +284,7 @@ test('recovery retries a damaged trial and requires a new plan when frozen condi
   call({ action: 'propose', changeId: change.changeId, activationVersion: change.activationVersion,
     content: '---\nname: release\ndescription: Prepare the release with options.\n---\n\nRun the installation check.\n' });
   call({ action: 'evaluation_rerun', evaluationId: id, requestId: 'revised' }, 'CHANGE_CONFLICT');
-  const blocked = (call({ ...spec, host: 'claude-code' }) as EvaluationResult).plan;
+  const blocked = (call({ ...spec, agent: 'claude-code' }) as EvaluationResult).plan;
   assert.equal(blocked.status, 'blocked');
   call({ action: 'evaluation_run', evaluationId: blocked.evaluationId, requestId: 'unsupported' }, 'EVALUATION_UNAVAILABLE');
 });

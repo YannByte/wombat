@@ -4,7 +4,7 @@ import type {EvaluationStorage} from './storage.js';
 import {compareBlind,readComparison} from './services/direct-comparison.js';
 import { reviewEvidence } from './services/review-files.js';
 import { reviewText } from './services/task-files.js';
-import { verifyWorkspace, verifyHost } from './services/task-plan.js';
+import { verifyWorkspace, verifyAgent } from './services/task-plan.js';
 import { trialEvidence } from './services/evidence.js';
 import { evaluateSkill } from './services/skill.js';
 import { evaluationAction, requireVerifiedChange } from './services/task-run.js';
@@ -62,7 +62,7 @@ export function createEvaluationService(transaction: EvaluationStorage) {
     verifyWorkspace(id:string,ports:Parameters<typeof verifyWorkspace>[2]) {
       return verifyWorkspace(transaction.files,readEvaluation(transaction,id),ports).candidate.baseline;
     },
-    verifyHost,
+    verifyAgent,
     evaluateSkill: evaluateSkill.bind(null, transaction),
     evaluationAction: evaluationAction.bind(null, transaction),
     referencedBaseline: referencedBaseline.bind(null, transaction),

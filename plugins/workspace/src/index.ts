@@ -1,16 +1,16 @@
 export type {Repair} from './services/repairs.js';
 export {workspacePlugin,workspaceFactsPlugin} from './plugin.js';
-export {workspaceOperations,type WorkspaceRequest,type WorkspaceHost} from './operations.js';
+export {workspaceOperations,type WorkspaceRequest,type WorkspaceAgent} from './operations.js';
 export { resolveHarness, affectedAssets, checkDependencies, treeFingerprint, type Tree } from './harness.js';
 export type { ChangeEvidence } from './domain/change/index.js';
-export { type FactState, type Files, type Host, type Scope, type Source, type NativeFact, ancestors, collectFiles, nativeFact, evidence, lineAt, object, scopedPath } from './domain/workspace-inventory.js';
+export { type FactState, type Files, type Agent, type Scope, type Source, type NativeFact, ancestors, collectFiles, nativeFact, evidence, lineAt, object, scopedPath } from './domain/workspace-inventory.js';
 export { type CandidateSnapshot, type SnapshotInput, collectInputs, inputIdentities, safeCandidate, outsideProject, safeFile, validateCriterion } from './services/snapshot.js';
 export { type CaseSource, validateDraft } from './services/cases.js';
 
 export { type LessonEvidence, attribute } from './domain/lesson/index.js';
 export {snapshotPath} from './domain/material-path.js';
 export { skillTarget, type Layout } from './domain/workspace-target.js';
-export type { ImportFact, ImportResolver, TaskObservation, InstructionDiscovery, Hook, HostConfiguration, SkillRoot, StaticHostProfile, StaticWorkspaceHost } from './ports/host.js';
+export type { ImportFact, ImportResolver, TaskObservation, InstructionDiscovery, Hook, AgentConfiguration, SkillRoot, StaticAgentProfile, StaticWorkspaceAgent } from './ports/agent.js';
 export { scanDocument, type Reference } from './domain/markdown.js';
 export type {WorkspaceFacts} from './services/observations.js';
 export {commandFact,equivalentName,type CommandFact} from './domain/command.js';

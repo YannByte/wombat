@@ -3,7 +3,7 @@ export type { Request as AgentRequest } from './generated/agent-request.js';
 export type { Response as HarnessResult, Harness, HarnessAsset, CheckResult, ApprovalResult, AssessmentResult, ChangeResult, Finding, Evidence,
   SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, ComparisonRef, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
   EvaluationArtifact, EvaluationCriterionResult, EvaluationComparison, TrialSpec, ExplorationResult, ExplorationRound, ReflectionResult,
-  LessonRevision, LessonResult, LessonUse, Attribution, TaskResult, CaseResult, EvaluationCase, HostId, RoleAttempt, RunState, SuiteResult, SuiteRow, ReportResult } from './generated/harness-response.js';
+  LessonRevision, LessonResult, LessonUse, Attribution, TaskResult, CaseResult, EvaluationCase, AgentId, AgentList, ModelList, RoleAttempt, RunState, SuiteResult, SuiteRow, ReportResult } from './generated/harness-response.js';
 export type { Description as AgentDescription } from './generated/agent-description.js';
 export type { ErrorOutput as AgentErrorOutput } from './generated/agent-error.js';
 export type { Help as CliHelp } from './generated/cli-help.js';

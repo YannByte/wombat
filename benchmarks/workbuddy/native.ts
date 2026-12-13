@@ -66,7 +66,7 @@ export async function inspectLocal(profiles:Profile[],signal:AbortSignal,suite?:
 export function localAdapter(env:Local, folder:string, id:string):Adapter {
   return async (request,signal)=>{
     const reply = await invoke(request,signal,path.join(folder,'tasks',id),path.basename(folder)==='wb-bench-code-v1.0'?'code':undefined);
-    if (request.action !== 'judge') check(reply.version === env.codex,'host drift');
+    if (request.action !== 'judge') check(reply.version === env.codex,'agent drift');
     return reply;
   };
 }

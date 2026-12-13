@@ -1,7 +1,7 @@
 export const workspacePackages = [
   'protocol', 'runtime', 'plugins/workspace', 'plugins/inspection', 'plugins/evaluation',
   'plugins/improvement',
-  'plugins/hosts',
+  'plugins/agents',
   'plugins/storage',
   'plugins/inspectors',
   'plugins/executors',

@@ -1,6 +1,7 @@
 import type {EvaluationFiles} from '../storage.js';
 import {reviewUsage,sumUsage} from './trial-usage.js';
 import type {EvaluationStorage} from '../storage.js';
+import {reviewer} from './model-settings.js';
 import {settings} from '@wombat/runtime';
 import { allocate, available, digest, heartbeat, requestControl, settle, watchCancellation } from '@wombat/runtime';
 import {
@@ -8,7 +9,7 @@ import {
   type SuiteResult, type SuiteRow,
 } from '@wombat/protocol/contracts';
 import {
-  outsideProject, type StaticWorkspaceHost, validateCriterion,
+  outsideProject, type StaticWorkspaceAgent, validateCriterion,
 } from '@wombat/workspace';
 import { blindOutcome, taskScore, summarizePairs } from '../summary.js';
 import { randomUUID } from 'node:crypto';
@@ -25,8 +26,8 @@ import { skillRecord } from './case-source.js';
 
 type SuitePorts=EvaluationPorts & {
   openSkill:import('../ports/skill-executor.js').SkillExecutor;
-  staticHost:StaticWorkspaceHost;
-  skill(host:SuiteResult['host']):boolean;
+  staticAgent:StaticWorkspaceAgent;
+  skill(agent:SuiteResult['agent']):boolean;
 };
 type Request=Extract<Command,{action:`suite_${string}`}>;
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
@@ -36,7 +37,7 @@ function binding(io:EvaluationFiles, s:SuiteResult,target:string,ports:Pick<Eval
   return {candidate,hash:digest(JSON.stringify([target,candidate.baseline,candidate.activationVersion,s.revision]))};
 }
 function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_plan'}>,project:string,ports:SuitePorts) {
-  const {host,mode,model,changeId,revision}=r;
+  const {agent,mode,model,changeId,revision}=r;
   const models=mode==='model_upgrade'?[r.baselineModel??'',r.candidateModel??'']:[model??''];
   if (r.reviewerModel!==undefined && (!r.reviewerModel.trim()||/[\x00-\x1f\x7f]/.test(r.reviewerModel))) throw invalid('Choose a fixed reviewer model.');
   if (models.some(m=>!m.trim()) || models[0]===models[1] || !!changeId!==!!revision ||
@@ -55,21 +56,22 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   if (overrides.size!==(r.caseSettings?.length??0) || [...overrides.keys()].some(id=>!items.some(item=>item.caseId===id)))
     throw invalid('Each Case override must refer to one distinct selected Case.');
   const effectiveScope=r.effectiveScope??'workspace';
-  const supported=!r.userFiles?.length || ports.staticHost.supportsOverlay(host);
-  const userFiles=supported?fingerprints(overlay(transaction.files, ports.staticHost,host,effectiveScope,r.userFiles)):[];
-  const s:SuiteResult={kind:'suite',...settings(r),reviewerHost:r.reviewerHost,reviewerEffort:r.reviewerEffort,reviewerModel:r.reviewerModel,assemblySha256:ports.assemblySha256,project,suiteRunId:randomUUID(),host,mode,models,changeId,revision,effectiveScope,userFiles,
+  const supported=!r.userFiles?.length || ports.staticAgent.supportsOverlay(agent);
+  const userFiles=supported?fingerprints(overlay(transaction.files, ports.staticAgent,agent,effectiveScope,r.userFiles)):[];
+  const review=reviewer({...r,model:models[0]});
+  const s:SuiteResult={kind:'suite',...settings(r),reviewerAgent:review.agent,reviewerEffort:review.effort,reviewerSpeed:review.speed,reviewerModel:review.model,assemblySha256:ports.assemblySha256,project,suiteRunId:randomUUID(),agent,mode,models,changeId,revision,effectiveScope,userFiles,
     suite:definition?{id:definition.id,revision:definition.revision}:undefined,
     status:'planned',rows:[],estimatedSessions:0,maxSessions:r.maxSessions??100,sessions:0,timeoutMs:r.timeoutMs??300000,elapsedMs:0};
   for (const item of items) {
-    const target=item.target==='*'?selected??(ports.staticHost.instructionTarget(host)):item.target;
+    const target=item.target==='*'?selected??(ports.staticAgent.instructionTarget(agent)):item.target;
     const {caseId,title,caseType}=item;
     const {stalePaths}=ports.assets.caseHealth(item);
     const skill=caseType==='skill_trigger';
     let reason:string|undefined;
     if (stalePaths.length) reason='CASE_STALE';
     else if (!supported || userFiles.length && skill) reason='OVERLAY_UNAVAILABLE';
-    else if (!ports.staticHost.matchesLayout(host,target)) reason='HOST_LAYOUT_MISMATCH';
-    else if (skill && !ports.skill(host) || !skill && !ports.host(host)) reason='ISOLATED_EXECUTION_UNAVAILABLE';
+    else if (!ports.staticAgent.matchesLayout(agent,target)) reason='AGENT_LAYOUT_MISMATCH';
+    else if (skill && !ports.skill(agent) || !skill && !ports.agent(agent)) reason='ISOLATED_EXECUTION_UNAVAILABLE';
     for (const rule of item.criteria??[]) validateCriterion(rule,target);
     const bound=reason?undefined:binding(transaction.files, s,target,ports);
     const scopeSha256=bound?.hash??digest(target);
@@ -84,7 +86,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
         purpose,repetition,repetitions,threshold,reason,stalePaths:stalePaths.length?stalePaths:undefined});
     if (!reason) s.estimatedSessions+=sessions*repetitions;
   }
-  if (!ports.host(host) && !ports.skill(host)) {
+  if (!ports.agent(agent) && !ports.skill(agent)) {
     s.status='stopped';
     s.reason='ISOLATED_EXECUTION_UNAVAILABLE';
   }
@@ -92,7 +94,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   s.needs={task:included.some(i=>i.caseType!=='skill_trigger'),skill:included.some(i=>i.caseType==='skill_trigger'),
     content:included.some(i=>i.criteria?.some(c=>c.kind==='content')),blind:!!changeId && included.some(i=>!!i.blind)};
   if (s.needs.content||s.needs.blind) {
-    if (!ports.role(r.reviewerHost??host)) throw invalid('Unavailable review host.');
+    if (!ports.role(r.reviewerAgent??agent)) throw invalid('Unavailable review agent.');
   }
   s.assemblySha256=ports.plannedAssembly?.(s.needs)??ports.assemblySha256;
   ports.assets.freezeCases(project,s.rows,s.suite);
@@ -107,7 +109,7 @@ export function currentSkillComparison(transaction: EvaluationStorage, s:SuiteRe
     const evidence=skillRecord(transaction, row.skillEvaluationIds[0]);
     const item=ports.assets.caseSnapshot(s.project).find(c=>c.caseId===row.caseId);
     return !!item && item.status==='active' && item.revision===row.revision && ports.assets.caseHealth(item).health==='ready' &&
-      evidence.completed && !evidence.staticOnly && evidence.project===s.project && evidence.host===s.host &&
+      evidence.completed && !evidence.staticOnly && evidence.project===s.project && evidence.agent===s.agent &&
       evidence.model===s.models[0] && evidence.effort===s.effort && evidence.speed===s.speed && evidence.changeId===s.changeId && evidence.revision===s.revision &&
       evidence.target===row.target && binding(transaction.files, s,row.target,ports).hash===row.scopeSha256 &&
       evidence.cases.length===item.probes?.length && evidence.cases.every((c,i)=>{
@@ -131,19 +133,19 @@ function intact(transaction: EvaluationStorage, row:SuiteRow) {
   } catch {return false;}
 }
 async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRow,item:EvaluationCase,ports:SuitePorts,signal:AbortSignal,checkpoint:()=>void) {
-  const {project,host,changeId,revision}=s;
+  const {project,agent,changeId,revision}=s;
   const {candidate,hash}=binding(transaction.files, s,row.target,ports);
   if (hash!==row.scopeSha256) throw new CoreError('CHANGE_CONFLICT','Frozen target changed.');
   const files=item.inputs.map(i=>i.path);
   if (item.caseType==='skill_trigger') {
-    const native=ports.skill(host);
-    if (!native) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','No isolated Skill host.');
+    const native=ports.skill(agent);
+    if (!native) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','No isolated Skill agent.');
     const results:SkillEvaluation[]=[];
     for (const [index,model] of s.models.entries()) {
       const operationId=digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index]));
-      const request={action:'skill_evaluate' as const,changeId:changeId??item.caseId,revision:revision??item.revision,host,model,...settings(s),files,cases:item.probes};
+      const request={action:'skill_evaluate' as const,changeId:changeId??item.caseId,revision:revision??item.revision,agent,model,...settings(s),files,cases:item.probes};
       const result=await evaluateSkill(transaction, request,changeId?candidate:{...candidate,candidate:candidate.baseline??''},
-        ports.staticHost,ports.openSkill,native,signal,!changeId,item,undefined,operationId,ports.reserveSession);
+        ports.staticAgent,ports.openSkill,native,signal,!changeId,item,undefined,operationId,ports.reserveSession);
       results.push(result);
       row.skillEvaluationIds=results.map(r=>r.evaluationId);
       checkpoint();
@@ -153,13 +155,13 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     if (changeId || s.models.length===2) {
       const pass=(value:string)=>['correct_trigger','correct_non_trigger','explicit_load'].includes(value);
       const complete=results.every(r=>r.completed&&!r.staticOnly&&r.cases.length===item.probes?.length);
-      const changed=results.some(r=>r.hostVersion!==results[0].hostVersion);
+      const changed=results.some(r=>r.agentVersion!==results[0].agentVersion);
       const gap=!complete||cases.some(c=>[c.baseline.outcome,c.candidate.outcome].includes('unconfirmed'));
       const score=(side:'baseline'|'candidate')=>cases.filter(c=>pass(c[side].outcome)).length/cases.length;
       row.pair={before:gap?undefined:score('baseline'),after:gap?undefined:score('candidate'),
         failure:cases.some(c=>!pass(c.candidate.outcome)&&c.candidate.outcome!=='unconfirmed'),
         regression:cases.some(c=>pass(c.baseline.outcome)&&!pass(c.candidate.outcome)&&c.candidate.outcome!=='unconfirmed'),
-        incomparable:changed,gap:changed?'HOST_DRIFT':gap?'PROBE_UNCONFIRMED':undefined};
+        incomparable:changed,gap:changed?'AGENT_DRIFT':gap?'PROBE_UNCONFIRMED':undefined};
     }
     const left=cases.map(c=>c.baseline.usage),right=s.models.length===2||changeId?cases.map(c=>c.candidate.usage):[];
     row.usage={execution:sumUsage([...left,...right]),baseline:sumUsage(left),candidate:sumUsage(right),overhead:reviewUsage([])};
@@ -177,7 +179,7 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     let child=children[index];
     const {plan,run:existing}=child
       ?await evaluationAction(transaction, {action:'evaluation_status',evaluationId:child.evaluationId},scoped,signal)
-      :await evaluationAction(transaction, {action:'evaluation_plan',operationId:digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index])),host,model,...settings(s),reviewerHost:s.reviewerHost,reviewerEffort:s.reviewerEffort,files,prompt:item.prompt!,criteria:item.criteria!,
+      :await evaluationAction(transaction, {action:'evaluation_plan',operationId:digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index])),agent,model,...settings(s),reviewerAgent:s.reviewerAgent,reviewerEffort:s.reviewerEffort,reviewerSpeed:s.reviewerSpeed,files,prompt:item.prompt!,criteria:item.criteria!,
       blind:item.blind,effectiveScope:s.effectiveScope,userFiles:s.userFiles.map(f=>f.path),
       ...changeId&&revision?{changeId,revision}:{mode:'baseline' as const,project,target:row.target}},scoped,signal);
     if (plan.status!=='ready') throw new CoreError(plan.capabilityGap??'EVALUATION_UNAVAILABLE','Blocked trial.');
@@ -186,7 +188,7 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
       throw new CoreError('CASE_STALE','The frozen material changed.');
     }
     if (plan.parentRun?.kind!=='suite'||plan.parentRun.id!==s.suiteRunId||plan.model!==model||plan.effort!==s.effort||plan.speed!==s.speed||
-        plan.reviewerHost!==s.reviewerHost||plan.reviewerModel!==(s.reviewerModel??s.models[0])||plan.reviewerEffort!==s.reviewerEffort||
+        plan.reviewerAgent!==s.reviewerAgent||plan.reviewerModel!==(s.reviewerModel??s.models[0])||plan.reviewerEffort!==s.reviewerEffort||plan.reviewerSpeed!==s.reviewerSpeed||
         plan.fixture?.revision!==item.revision||plan.fixture.caseId!==item.caseId) throw new CoreError('CHANGE_CONFLICT','Wrong child plan.');
     conditions.push(baselineKey({...plan,model:s.models[0]}));
     const evaluationId=plan.evaluationId;
@@ -264,17 +266,17 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
   if (ports.authorize) {
     const {result:plan,requests}=openSuite(transaction, project,r.suiteRunId);
     if (r.action==='suite_resume' && r.continueToken && r.continueToken!==plan.runState?.continueToken) return plan;
-    if (!ports.host(plan.host) && !ports.skill(plan.host))
-      throw new CoreError('EVALUATION_UNAVAILABLE','This host only supports static checks.');
+    if (!ports.agent(plan.agent) && !ports.skill(plan.agent))
+      throw new CoreError('EVALUATION_UNAVAILABLE','This agent only supports static checks.');
     if (plan.assemblySha256!==ports.assemblySha256) throw new CoreError('CHANGE_CONFLICT','The suite bindings changed. Create a new plan.');
     const prior=requests?.find(row=>row.id===r.requestId);
     if (!prior && plan.status===(r.action==='suite_run'?'planned':'interrupted')) {
-      const {suiteRunId,suite,mode,host,models,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs}=plan;
+      const {suiteRunId,suite,mode,agent,models,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs}=plan;
       const cases=plan.rows.map(({caseId,title,revision,target,scopeSha256,caseType,sessions,repetition,repetitions,purpose,threshold})=>
         ({caseId,title,revision,target,scopeSha256,caseType,sessions,repetition,repetitions,purpose,threshold}));
       if (r.action==='suite_resume' && !plan.approvalId) throw invalid('No approval for this suite.');
       approvalId=ports.authorize({effects:['model','execute'],project,operation:'suite.run',details:{
-        suiteRunId,suite,mode,host,models,...settings(plan),reviewerHost:plan.reviewerHost,reviewerModel:plan.reviewerModel??models[0],reviewerEffort:plan.reviewerEffort??plan.effort,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs,cases,
+        suiteRunId,suite,mode,agent,models,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerModel:plan.reviewerModel??models[0],reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs,cases,
         permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
       }},plan.approvalId);
     }
@@ -296,7 +298,7 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
     checkpoint();
   };
   try {
-    verifiedOverlay(transaction.files, ports.staticHost,s.host,s.effectiveScope,s.userFiles);
+    verifiedOverlay(transaction.files, ports.staticAgent,s.agent,s.effectiveScope,s.userFiles);
     for (const row of s.rows) {
       if (row.status==='skipped'||row.status==='completed'&&intact(transaction, row)) continue;
       control.check();

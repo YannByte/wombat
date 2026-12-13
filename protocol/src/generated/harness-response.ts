@@ -1,6 +1,8 @@
 /* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
 export type Response =
+  | AgentList
+  | ModelList
   | CheckResult
   | AssessmentResult
   | ApprovalResult
@@ -14,8 +16,44 @@ export type Response =
   | CaseResult
   | SuiteResult
   | ReportResult;
-export type HostId = "codex" | "claude-code" | "dsh";
+export type AgentId = "codex" | "claude-code" | "dsh";
 
+export interface AgentList {
+  kind: "agents";
+  /**
+   * @maxItems 3
+   */
+  agents: {
+    agent: AgentId;
+    availability: "available" | "unavailable" | "unknown";
+    version?: string;
+    gap?: string;
+    capabilities: {
+      harness: boolean;
+      trace: boolean;
+      models: boolean;
+      execution: boolean;
+      readOnly: boolean;
+      skill: boolean;
+    };
+  }[];
+}
+export interface ModelList {
+  kind: "models";
+  agent: AgentId;
+  gap?: string;
+  /**
+   * @maxItems 1024
+   */
+  models: {
+    model: string;
+    /**
+     * @maxItems 32
+     */
+    efforts: string[];
+    fast: "supported" | "unsupported" | "unknown";
+  }[];
+}
 export interface CheckResult {
   candidate?: {
     changeId: string;
@@ -35,8 +73,8 @@ export interface CheckResult {
   /**
    * @maxItems 3
    */
-  configurationHosts: HostId[];
-  hostVersions: {
+  configurationAgents: AgentId[];
+  agentVersions: {
     codex?: string;
     "claude-code"?: string;
     dsh?: string;
@@ -45,16 +83,16 @@ export interface CheckResult {
    * @maxItems 3
    */
   capabilities: {
-    host: HostId;
+    agent: AgentId;
     discovery: boolean;
     loadObservation: boolean;
     isolatedExecution: boolean;
   }[];
   coverage?: {
     skillRoots: {
-      host: HostId;
+      agent: AgentId;
       path: string;
-      origin: "host" | "source";
+      origin: "agent" | "source";
       status: "scanned" | "absent" | "partial" | "unconfirmed";
     }[];
     readFiles: string[];
@@ -97,7 +135,7 @@ export interface CheckResult {
   };
 }
 export interface Harness {
-  host: HostId;
+  agent: AgentId;
   surface: string;
   fingerprint: string;
   assets: HarnessAsset[];
@@ -130,8 +168,8 @@ export interface Finding {
   subject: string;
   rule: string;
   revision: string;
-  host: HostId;
-  hostVersion?: string;
+  agent: AgentId;
+  agentVersion?: string;
   cwd: string;
   status: "passed" | "issue" | "unconfirmed" | "not_applicable";
   effect: "defect" | "advice" | "policy";
@@ -152,7 +190,7 @@ export interface Finding {
 }
 export interface Evidence {
   source: string;
-  basis: "static" | "host_observation" | "execution";
+  basis: "static" | "agent_observation" | "execution";
   fingerprint?: string;
   detail: string;
   line?: number;
@@ -214,6 +252,7 @@ export interface EvaluationCriterionResult {
   reason: string;
 }
 export interface RoleAttempt {
+  agent?: AgentId;
   model?: string;
   effort?: string;
   speed?: "fast";
@@ -342,8 +381,8 @@ export interface SkillEvaluation {
   evaluationId: string;
   changeId: string;
   revision: string;
-  host: HostId;
-  hostVersion?: string;
+  agent: AgentId;
+  agentVersion?: string;
   model?: string;
   effort?: string;
   speed?: "fast";
@@ -414,12 +453,13 @@ export interface EvaluationResult {
         checkId: string;
         findingId: string;
       }[];
-      proposerHost?: HostId;
-      proposerEffort?: string;
-      proposerSource?: "current" | "isolated";
+      improverAgent?: AgentId;
+      improverEffort?: string;
+      improverSpeed?: "fast";
+      improverSource?: "current" | "isolated";
       composerSource?: "current" | "isolated";
       maxConcurrency?: number;
-      proposerModel?: string;
+      improverModel?: string;
       goal: string;
       preserve: string;
       /**
@@ -432,6 +472,7 @@ export interface EvaluationResult {
       timeoutMs: number;
     };
     proposerBinding?: string;
+    improverGap?: string;
     validation?: {
       suite?: {
         id: string;
@@ -482,8 +523,9 @@ export interface EvaluationPlan {
   };
   effort?: string;
   speed?: "fast";
-  reviewerHost?: HostId;
+  reviewerAgent?: AgentId;
   reviewerEffort?: string;
+  reviewerSpeed?: "fast";
   reviewerModel?: string;
   reviewerBinding?: string;
   scoringSha256?: string;
@@ -542,9 +584,9 @@ export interface EvaluationPlan {
    * @maxItems 8
    */
   lessonUses?: LessonUse[];
-  host: HostId;
+  agent: AgentId;
   model: string;
-  hostVersion?: string;
+  agentVersion?: string;
   isolation?: string;
   promptSha256: string;
   snapshotSha256: string;
@@ -832,12 +874,13 @@ export interface ExplorationResult {
       checkId: string;
       findingId: string;
     }[];
-    proposerHost?: HostId;
-    proposerEffort?: string;
-    proposerSource?: "current" | "isolated";
+    improverAgent?: AgentId;
+    improverEffort?: string;
+    improverSpeed?: "fast";
+    improverSource?: "current" | "isolated";
     composerSource?: "current" | "isolated";
     maxConcurrency?: number;
-    proposerModel?: string;
+    improverModel?: string;
     goal: string;
     preserve: string;
     /**
@@ -1070,8 +1113,8 @@ export interface ReflectionResult {
   outputVersion: 1;
   project: string;
   reflectionId?: string;
-  host: HostId;
-  reflectorHost?: HostId;
+  agent: AgentId;
+  reflectorAgent?: AgentId;
   /**
    * @maxItems 14
    */
@@ -1177,7 +1220,7 @@ export interface LessonRevision {
   basis: "convention" | "observation" | "holdout";
   project: string;
   target: string;
-  host: HostId;
+  agent: AgentId;
   taskKey: string;
   topic: string;
   practice: string;
@@ -1252,8 +1295,8 @@ export interface TaskResult {
   project: string;
   taskId: string;
   prompt: string;
-  host?: HostId;
-  origin: "manual" | "host";
+  agent?: AgentId;
+  origin: "manual" | "agent";
   sourceRef?: string;
   recordedAt: string;
   /**
@@ -1458,8 +1501,9 @@ export interface SuiteResult {
   runState?: RunState;
   effort?: string;
   speed?: "fast";
-  reviewerHost?: HostId;
+  reviewerAgent?: AgentId;
   reviewerEffort?: string;
+  reviewerSpeed?: "fast";
   reviewerModel?: string;
   needs?: {
     task: boolean;
@@ -1478,7 +1522,7 @@ export interface SuiteResult {
     revision: string;
   };
   mode: "regression" | "model_upgrade" | "harness_pruning";
-  host: HostId;
+  agent: AgentId;
   /**
    * @maxItems 2
    */

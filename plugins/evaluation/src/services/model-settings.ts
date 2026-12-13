@@ -1,7 +1,9 @@
 import type { EvaluationPlan } from '@wombat/protocol/contracts';
+import { selectAgent, type AgentSelection } from '@wombat/runtime';
 
-type Plan=Pick<EvaluationPlan,'model'|'effort'|'speed'|'reviewerModel'|'reviewerEffort'>;
+type Plan=AgentSelection & Pick<EvaluationPlan,'reviewerAgent'|'reviewerModel'|'reviewerEffort'|'reviewerSpeed'>;
 
 export function reviewer(plan:Plan) {
-  return {model:plan.reviewerModel??plan.model,effort:plan.reviewerEffort??plan.effort,speed:plan.speed};
+  return selectAgent(plan,{agent:plan.reviewerAgent,model:plan.reviewerModel,
+    effort:plan.reviewerEffort,speed:plan.reviewerSpeed});
 }

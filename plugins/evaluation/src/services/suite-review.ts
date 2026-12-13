@@ -46,7 +46,7 @@ export function reviewSuite(storage:EvaluationStorage,s:SuiteResult,assets:Param
             const {plan,runs}=readEvaluation(storage,reference.evaluationId);
             const run=runs.find(r=>r.runId===reference.runId);
             const trial=run?.trials.find(t=>t.trialId===reference.trialId);
-            if (plan.project!==s.project || plan.target!==row.target || plan.host!==s.host ||
+            if (plan.project!==s.project || plan.target!==row.target || plan.agent!==s.agent ||
                 run?.status!=='completed'||trial?.status!=='completed'||!artifactsIntact(storage.files,trial)) throw new CoreError("CHANGE_UNVERIFIED","Incomplete suite evidence.");
             sides.push({trial,label:s.mode==='model_upgrade'?s.models[i]:trial.specId});
             if (s.mode==='harness_pruning' && s.changeId && s.revision && trial.specId==='candidate') {

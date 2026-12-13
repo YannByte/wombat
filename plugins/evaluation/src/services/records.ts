@@ -27,7 +27,7 @@ export type EvaluationRecord = {
 export const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export const invalid = (message: string) => new CoreError('INVALID_ARGUMENT', message);
 export const conflict = (message: string) => new CoreError('CHANGE_CONFLICT', message);
-export const replan = () => conflict('Frozen workspace, candidate or host conditions changed. Create a new evaluation plan.');
+export const replan = () => conflict('Frozen workspace, candidate or agent conditions changed. Create a new evaluation plan.');
 
 export function result(plan: EvaluationPlan, record?: RunRecord): EvaluationResult {
   if (!record) return { kind: 'evaluation', outputVersion: 1, plan };

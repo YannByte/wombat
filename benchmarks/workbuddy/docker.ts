@@ -6,7 +6,7 @@ import { check, type Environment, type Profile } from './plan.ts';
 export type Delivery = Record<string,string>;
 export type Request =
   | { action:'execute'; profile:Profile; prompt:string; harness:string }
-  | { action:'advise'; profile:Profile | {host:'current'}; prompt:string; evidence?:Delivery }
+  | { action:'advise'; profile:Profile | {agent:'current'}; prompt:string; evidence?:Delivery }
   | { action:'probe'; profile:Profile }
   | { action:'judge'; files:Delivery };
 type Execution = import('@wombat/runtime').SessionTurn;
@@ -75,7 +75,7 @@ export function container(env:Extract<Environment,{image:string}>, folder:string
       finished = true;
       const result:Response = JSON.parse(out);
       check(!result.error, result.error ?? 'invalid');
-      if (!judge && env.codex) check(result.version === env.codex, 'host drift');
+      if (!judge && env.codex) check(result.version === env.codex, 'agent drift');
       return result;
     } finally {
       // --rm handles normal exits. An interrupted Docker client can leave a running container.

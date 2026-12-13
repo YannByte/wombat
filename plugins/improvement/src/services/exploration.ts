@@ -49,7 +49,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const frozen=evaluation.readPlan(baseline.evaluationId);
   const source=evaluation.taskInputs(frozen.evaluationId);
   const policy=readImprovement(transaction,frozen);
-  const findings=proposalFindings(ports,frozen.project,frozen.host,policy.budget);
+  const findings=proposalFindings(ports,frozen.project,frozen.agent,policy.budget);
   const submission=request.action==='exploration_submit'?request:undefined;
   if (submission && submitted(previous,submission)) return previous;
   if (request.action==='exploration_resume' && request.continueToken && request.continueToken!==previous.runState?.continueToken) return previous;
@@ -103,8 +103,8 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     return report;
   };
   const propose=proposer(plan.project,{baseline:structuredClone(baseline),
-    budget:{proposerSource:report.budget.proposerSource,composerSource:report.budget.composerSource}},submission);
-  const proposerCost=report.budget.proposerSource==='current'?0:1;
+    budget:{improverSource:report.budget.improverSource,composerSource:report.budget.composerSource}},submission);
+  const proposerCost=report.budget.improverSource==='current'?0:1;
   const composerCost=report.budget.composerSource==='current'?0:1;
   const branchCost=1+Number(plan.criteria.some(rule=>rule.kind==='content'))+Number(!!plan.blind);
   let protectedSessions=0;
@@ -118,14 +118,14 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     checkpoint();
     if (report.status !== 'running') throw new CoreError('EXPLORATION_EXPIRED', 'The exploration time budget is exhausted.');
   };
-  const {readHost,inspectCandidate}=ports;
+  const {readAgent,inspectCandidate}=ports;
   const scoped = { ...ports.trial,reviews:plan.reviews,checkCancellation:control.childBoundary,fixture:plan.fixture && {...plan.fixture,inputs:plan.inputs}, reviewerModel:plan.reviewerModel, parentRun:{kind:'exploration' as const,id:baseline.runId} };
   const stop = (reason: string) => { report.status = 'stopped'; report.reason = reason; };
   try {
     const profile={...plan,exploration:policy.budget};
-    await evaluation.verifyHost(plan,scoped,signal);
-    const role=await bindProposer(transaction,readHost,profile,signal);
-    if (role?.fingerprint!==policy.proposerBinding) throw new CoreError('CHANGE_CONFLICT','Proposal host changed.');
+    await evaluation.verifyAgent(plan,scoped,signal);
+    const role=await bindProposer(transaction,readAgent,profile,signal);
+    if (role?.fingerprint!==policy.proposerBinding) throw new CoreError('CHANGE_CONFLICT','Proposal agent changed.');
     const context=role && {...role,...proposalProfile(profile),timeoutMs:plan.trialTimeoutMs,signal,reserveSession};
     const original = evaluation.verifyWorkspace(plan.evaluationId, scoped);
     const repetitions=policy.validation?.cases.find(item=>item.caseId===plan.fixture?.caseId)?.repetitions??1;

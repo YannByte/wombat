@@ -6,7 +6,7 @@
   "plugins/inspection/AGENTS.md": 950,
   "plugins/evaluation/AGENTS.md": 950,
   "plugins/improvement/AGENTS.md": 950,
-  "plugins/hosts/AGENTS.md": 700,
+  "plugins/agents/AGENTS.md": 700,
   "plugins/storage/AGENTS.md": 700,
   "plugins/inspectors/AGENTS.md": 700,
   "plugins/executors/AGENTS.md": 700,

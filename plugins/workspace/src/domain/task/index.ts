@@ -32,7 +32,7 @@ function readTask(transaction: WorkspaceStorage, ws:Workspace,id:string) {
   const record=transaction(ws,db=>db.read('task',id)?.value);
   if (!record) throw invalid('Select a task recorded for this project.');
   if (!isTaskResult(record) || record.kind!=='task' || record.project!==ws.project ||
-      (record.origin==='host' ? !record.sourceRef || !record.host : record.sourceRef!==undefined) ||
+      (record.origin==='agent' ? !record.sourceRef || !record.agent : record.sourceRef!==undefined) ||
       record.taskId!==id || record.selected!==undefined) throw storageError();
   return record;
 }
@@ -57,7 +57,7 @@ export async function taskAction(transaction: WorkspaceStorage, request:TaskRequ
     return task;
   }
   if ('sourceRef' in request) {
-    if (!source || !request.sourceRef.trim()) throw invalid('The host cannot resolve this reference. Supply manual materials.');
+    if (!source || !request.sourceRef.trim()) throw invalid('The agent cannot resolve this reference. Supply manual materials.');
   } else if (!request.prompt.trim()) throw invalid('Supply a task prompt.');
   const seen=new Set<string>();
   for (const {path:name} of request.materials) {
@@ -68,18 +68,18 @@ export async function taskAction(transaction: WorkspaceStorage, request:TaskRequ
   authorize({effects:['read','asset'],operation:'task.resolve',project:ws.project,details:'sourceRef' in request?{...request,retainNativeTrace:true}:request});
   let nativeTrace:Uint8Array|undefined;
   const task:TaskResult={kind:'task',origin:'manual',project:ws.project,taskId:transaction.files.workspaceRecordId(ws.project),
-    host:request.host,prompt:'prompt' in request?request.prompt:'',recordedAt:new Date().toISOString(),
+    agent:request.agent,prompt:'prompt' in request?request.prompt:'',recordedAt:new Date().toISOString(),
     materials:[],gaps:['LOADING_UNCONFIRMED']};
   if ('sourceRef' in request) {
     const record=await source!.resolve(ws.project,request.sourceRef,signal);
     if (signal.aborted) throw new CoreError('CANCELLED','Task resolution cancelled.');
-    if (record.project!==ws.project || record.host!==request.host || record.reference!==request.sourceRef ||
+    if (record.project!==ws.project || record.agent!==request.agent || record.reference!==request.sourceRef ||
         !record.prompt.trim() || request.materials.length) throw unavailable();
     nativeTrace=record.trace;
     if (!nativeTrace.length || nativeTrace.length>96*limit) throw unavailable();
     task.materials.push({artifactId:randomUUID(),path:'native-trace.json',role:'trace',sha256:digest(nativeTrace),
       bytes:nativeTrace.length,retained:true,available:true,executable:false});
-    task.origin='host';
+    task.origin='agent';
     task.prompt=record.prompt;
     task.sourceRef=record.reference;
     task.gaps.push(...record.gaps);

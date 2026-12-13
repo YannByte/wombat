@@ -1,4 +1,4 @@
-import type { StaticHostProfile } from '@wombat/workspace';
+import type { StaticAgentProfile } from '@wombat/workspace';
 export const codexStatic = {
   skillDirectories: ['.agents/skills'],
   instructionFiles: ['AGENTS.override.md', 'AGENTS.md'],
@@ -10,4 +10,4 @@ export const codexStatic = {
     hookEvents: new Set('SessionStart SessionEnd UserPromptSubmit PreToolUse PostToolUse PermissionRequest PreCompact PostCompact SubagentStart SubagentStop Stop Interrupt'.split(' ')),
     extraHook: 'mcp_tool',
   },
-} satisfies StaticHostProfile;
+} satisfies StaticAgentProfile;

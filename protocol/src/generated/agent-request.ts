@@ -9,10 +9,17 @@ export type Request = {
 };
 export type Request1 =
   | {
+      action: "agent_list";
+    }
+  | {
+      action: "model_list";
+      agent: "codex" | "claude-code" | "dsh";
+    }
+  | {
       action: "task_resolve";
       project: string;
       prompt: string;
-      host?: "codex" | "claude-code" | "dsh";
+      agent?: "codex" | "claude-code" | "dsh";
       /**
        * @maxItems 32
        */
@@ -27,7 +34,7 @@ export type Request1 =
       action: "task_resolve";
       project: string;
       sourceRef: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       /**
        * @maxItems 0
        */
@@ -270,7 +277,7 @@ export type Request1 =
   | {
       action: "case_draft";
       project: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       model: string;
       effort?: string;
       speed?: "fast";
@@ -289,12 +296,13 @@ export type Request1 =
   | {
       action: "suite_plan";
       project: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       mode: "regression" | "model_upgrade" | "harness_pruning";
       effort?: string;
       speed?: "fast";
-      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh";
       reviewerEffort?: string;
+      reviewerSpeed?: "fast";
       reviewerModel?: string;
       repetitions?: 1 | 3 | 5;
       /**
@@ -390,8 +398,8 @@ export type Request1 =
       /**
        * @maxItems 3
        */
-      configurationHosts?: ("codex" | "claude-code" | "dsh")[];
-      hostVersions?: {
+      configurationAgents?: ("codex" | "claude-code" | "dsh")[];
+      agentVersions?: {
         codex?: string;
         "claude-code"?: string;
         dsh?: string;
@@ -505,7 +513,7 @@ export type Request1 =
       action: "lesson_propose";
       operationId?: string;
       project: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       target: string;
       taskKey: string;
       reflectionId?: string;
@@ -551,7 +559,7 @@ export type Request1 =
       action: "lesson_propose";
       operationId?: string;
       project: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       target: string;
       taskKey: string;
       reflectionId?: string;
@@ -624,7 +632,7 @@ export type Request1 =
   | {
       action: "lesson_query";
       project: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       target: string;
       taskKey: string;
       basis?: "convention" | "observation" | "holdout";
@@ -655,7 +663,7 @@ export type Request1 =
       speed?: "fast";
       changeId: string;
       revision: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       /**
        * @maxItems 32
        */
@@ -702,10 +710,11 @@ export type Request1 =
       }[];
       effort?: string;
       speed?: "fast";
-      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh";
       reviewerEffort?: string;
+      reviewerSpeed?: "fast";
       reviewerModel?: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       model: string;
       prompt: string;
       /**
@@ -792,10 +801,11 @@ export type Request1 =
       }[];
       effort?: string;
       speed?: "fast";
-      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh";
       reviewerEffort?: string;
+      reviewerSpeed?: "fast";
       reviewerModel?: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       model: string;
       prompt: string;
       /**
@@ -875,10 +885,11 @@ export type Request1 =
       }[];
       effort?: string;
       speed?: "fast";
-      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh";
       reviewerEffort?: string;
+      reviewerSpeed?: "fast";
       reviewerModel?: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       model: string;
       prompt: string;
       /**
@@ -936,12 +947,13 @@ export type Request1 =
           checkId: string;
           findingId: string;
         }[];
-        proposerHost?: "codex" | "claude-code" | "dsh";
-        proposerEffort?: string;
-        proposerSource?: "current" | "isolated";
+        improverAgent?: "codex" | "claude-code" | "dsh";
+        improverEffort?: string;
+        improverSpeed?: "fast";
+        improverSource?: "current" | "isolated";
         composerSource?: "current" | "isolated";
         maxConcurrency?: number;
-        proposerModel?: string;
+        improverModel?: string;
         goal: string;
         preserve: string;
         /**
@@ -976,12 +988,13 @@ export type Request1 =
         rules: string[];
       };
       goal: string;
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       model: string;
       effort?: string;
       speed?: "fast";
-      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh";
       reviewerEffort?: string;
+      reviewerSpeed?: "fast";
       reviewerModel?: string;
       target?: string;
       taskKey?: string;
@@ -1008,10 +1021,11 @@ export type Request1 =
        * @maxItems 64
        */
       priority?: string[];
-      proposerHost?: "codex" | "claude-code" | "dsh";
-      proposerEffort?: string;
-      proposerSource?: "current" | "isolated";
-      proposerModel?: string;
+      improverAgent?: "codex" | "claude-code" | "dsh";
+      improverEffort?: string;
+      improverSpeed?: "fast";
+      improverSource?: "current" | "isolated";
+      improverModel?: string;
       maxRounds?: number;
       maxSessions?: number;
       timeoutMs?: number;
@@ -1146,9 +1160,10 @@ export type Request1 =
         trialId: string;
         assessmentId: string;
       };
-      reflectorHost?: "codex" | "claude-code" | "dsh";
+      reflectorAgent?: "codex" | "claude-code" | "dsh";
       reflectorModel?: string;
       reflectorEffort?: string;
+      reflectorSpeed?: "fast";
       feedback?: string;
       /**
        * @maxItems 14
@@ -1178,7 +1193,7 @@ export type Request1 =
         path: string;
         line?: number;
       };
-      host: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh";
       model: string;
       effort?: string;
       speed?: "fast";

@@ -22,8 +22,8 @@ test('package exports, portable protocol and plugin ownership enforce import bou
       write(owner + '/src/index.ts', '');
     }
     write('apps/cli/src/index.ts', "import { run } from './composition/index.js';");
-    write('apps/cli/src/composition/index.ts', "import '@wombat/hosts'; export { run } from '@wombat/workspace';");
-    write('plugins/hosts/src/session.ts', "import type {SessionProvider} from '@wombat/runtime';");
+    write('apps/cli/src/composition/index.ts', "import '@wombat/agents'; export { run } from '@wombat/workspace';");
+    write('plugins/agents/src/session.ts', "import type {SessionProvider} from '@wombat/runtime';");
     write('plugins/storage/src/index.ts', "import {DatabaseSync} from 'node:sqlite';");
     write('plugins/workspace/src/domain/check.ts', "import type {StoragePort} from '@wombat/runtime';");
     write('plugins/proposers/src/call.ts', "import type {StructuredCall} from '@wombat/runtime';");
@@ -39,7 +39,7 @@ test('package exports, portable protocol and plugin ownership enforce import bou
     const invalid = [
       ['runtime/src/storage.ts', 'interface EvaluationFiles {}', /domain contracts/],
       ['plugins/improvement/src/leak.ts', "type Ports=Omit<EvaluationPorts,'execute'>;", /evaluation client/],
-      ['plugins/hosts/src/rule.ts', "const name='hook.activation';", /inspection rule/],
+      ['plugins/agents/src/rule.ts', "const name='hook.activation';", /inspection rule/],
       ['plugins/workspace/src/rule.ts', "const name='permission.task';", /inspection rule/],
       ['plugins/workspace/src/lessons.ts','type EvidenceResolver=()=>void;', /verified lesson evidence/],
       ['plugins/evaluation/src/role.ts','interface RoleContext {}', /common call contracts/],
@@ -51,7 +51,7 @@ test('package exports, portable protocol and plugin ownership enforce import bou
       ['plugins/workspace/src/reverse.ts', "import '@wombat/inspection';", /non-public package import/],
       ['plugins/inspection/src/reverse.ts', "import '@wombat/evaluation';", /non-public package import/],
       ['plugins/evaluation/src/reverse.ts', "import '@wombat/inspection';", /non-public package import/],
-      ['plugins/hosts/src/plugin.ts', "import type {Context} from 'cordis';", /register services directly/],
+      ['plugins/agents/src/plugin.ts', "import type {Context} from 'cordis';", /register services directly/],
       ['plugins/storage/src/nested/plugin.ts', "import 'cordis';", /Cordis outside composition/],
       ['runtime/src/command.ts', "import type {AgentRequest} from '@wombat/protocol';", /public transport belongs at the entry/],
       ['plugins/evaluation/src/record.ts', "import {validateHarnessResult} from '@wombat/protocol';", /public transport belongs at the entry/],
@@ -67,12 +67,12 @@ test('package exports, portable protocol and plugin ownership enforce import bou
       ['apps/cli/src/absolute.ts', "import 'file:///outside/index.js';", /absolute source import/],
       ['apps/cli/src/bypass.ts', "import '@wombat/improvement';", /CLI must use public operations/],
       ['apps/cli/src/direct.ts', "import './composition/approval.js';", /CLI must use public operations/],
-      ['plugins/evaluation/src/host.ts', "const load = () => import('@wombat/hosts');", /non-public package import/],
+      ['plugins/evaluation/src/agent.ts', "const load = () => import('@wombat/agents');", /non-public package import/],
       ['plugins/evaluation/src/db.ts', "import 'node:sqlite';", /use an injected capability/],
       ['plugins/workspace/src/db.ts', "export * from '@wombat/runtime/database';", /non-public package import/],
       ['plugins/improvement/src/spawn.ts', "import process = require('node:child_process');", /use an injected capability/],
-      ['plugins/hosts/src/session.ts', "import type {SessionProvider} from '@wombat/evaluation';", /non-public package import/],
-      ['plugins/hosts/src/link.ts', "export * from '@wombat/executors';", /non-public package import/],
+      ['plugins/agents/src/session.ts', "import type {SessionProvider} from '@wombat/evaluation';", /non-public package import/],
+      ['plugins/agents/src/link.ts', "export * from '@wombat/executors';", /non-public package import/],
       ['plugins/renderers/src/write.ts', "import '@wombat/workspace';", /non-public package import/],
       ['plugins/inspectors/src/domain.ts', "import 'cordis';", /Cordis outside composition/],
     ] as const;

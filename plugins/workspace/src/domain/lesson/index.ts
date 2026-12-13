@@ -14,8 +14,8 @@ import { append, find, invalid, journal, result, unavailable, type Draft, type R
 export { attribute } from './attribution.js';
 export type { Evidence } from './attribution.js';
 type Request = Extract<Command, { action: `lesson_${string}` }>;
-type Scope = Pick<LessonRevision, 'project' | 'target' | 'host' | 'taskKey'>;
-type Resolved = { item: LessonRevision; text: string; binding?: Pick<EvaluationPlan, 'model' | 'hostVersion' | 'isolation'> };
+type Scope = Pick<LessonRevision, 'project' | 'target' | 'agent' | 'taskKey'>;
+type Resolved = { item: LessonRevision; text: string; binding?: Pick<EvaluationPlan, 'model' | 'agentVersion' | 'isolation'> };
 type Requirement = Pick<LessonRevision,'verification'|'reflectionId'|'holdout'>;
 export type LessonEvidence = {
   trials:ReadonlyMap<string,Omit<Evidence,'edit'>|CoreError>;
@@ -68,7 +68,7 @@ export function lessonRequirements(transaction: WorkspaceStorage, request:Reques
 }
 
 const same = (a: Reference, b: Reference) => a.lessonId === b.lessonId && a.revision === b.revision;
-const matches = (item: Scope, scope: Scope) => item.project === scope.project && item.host === scope.host &&
+const matches = (item: Scope, scope: Scope) => item.project === scope.project && item.agent === scope.agent &&
   item.target === scope.target && item.taskKey === scope.taskKey;
 const clean = (value: string) => value.trim() === value && value.length > 0 && !/[\x00-\x1f\x7f]/.test(value);
 
@@ -78,7 +78,7 @@ function dependency(io:AssetFiles, project: string, name: string) {
 
 function checkTrial(item: LessonRevision, evidence: Evidence) {
   const { plan, edit } = evidence;
-  if (plan.project !== item.project || edit.project !== item.project || plan.target !== item.target || plan.host !== item.host ||
+  if (plan.project !== item.project || edit.project !== item.project || plan.target !== item.target || plan.agent !== item.agent ||
       (plan.taskKey && plan.taskKey !== item.taskKey) || (edit.phase && edit.phase !== 'applied')) {
     throw unavailable('The supporting trial is outside the requested scope or its change was undone.');
   }
@@ -134,14 +134,14 @@ function active(transaction: WorkspaceStorage, item: LessonRevision, proof: Less
 
 function propose(transaction: WorkspaceStorage, request: Extract<Request, { action: 'lesson_propose' }>, project: string,
   items: LessonRevision[], proof: LessonEvidence, reservedId?:string) {
-  const { taskKey, host, target, topic, practice, invalidWhen, counterexample, previous, criterion } = request;
+  const { taskKey, agent, target, topic, practice, invalidWhen, counterexample, previous, criterion } = request;
   if (![taskKey, topic, practice, invalidWhen, counterexample].every(clean)) throw invalid('Supply precise lesson conditions and a practice.');
   inspectTarget(transaction.files, project, target);
   if (criterion) validateCriterion(criterion, target);
   const dependencies = [...new Set(request.dependencies ?? [])].map(name => ({
     path: name, sha256: dependency(transaction.files, project, name),
   }));
-  const draft: Draft = { project, target, host, taskKey, topic, practice, invalidWhen, counterexample,
+  const draft: Draft = { project, target, agent, taskKey, topic, practice, invalidWhen, counterexample,
     previous, criterion, dependencies, basis: 'source' in request ? 'convention' : 'observation' };
   if ('source' in request) {
     draft.source = correction(transaction.files, project, request.source);
@@ -150,7 +150,7 @@ function propose(transaction: WorkspaceStorage, request: Extract<Request, { acti
     draft.criterionId = request.criterionId;
     const evidence = trial(transaction, proof,request.verification);
     if (!matches(draft, {
-      project: evidence.plan.project, target: evidence.plan.target, host: evidence.plan.host, taskKey: evidence.plan.taskKey ?? taskKey,
+      project: evidence.plan.project, target: evidence.plan.target, agent: evidence.plan.agent, taskKey: evidence.plan.taskKey ?? taskKey,
     })) throw invalid('The trial does not support this lesson scope.');
     draft.component = supportedComponent(evidence, request.criterionId);
     if (!draft.component) return { ...result(project), gap: 'NO_ISOLATED_IMPROVEMENT' };
@@ -161,7 +161,7 @@ function propose(transaction: WorkspaceStorage, request: Extract<Request, { acti
     const cited = citedTrial ? [report.attribution, ...(report.alternatives ?? [])].some(value =>
       value?.candidate.evaluationId === citedTrial.evaluationId && value.candidate.runId === citedTrial.runId &&
       value.candidate.trialId === citedTrial.trialId && value.candidate.assessmentId===citedTrial.assessmentId) : JSON.stringify(draft.source) === JSON.stringify(report.source);
-    if (report.project !== project || report.host !== host || !cited) throw invalid('The reflection has different evidence.');
+    if (report.project !== project || report.agent !== agent || !cited) throw invalid('The reflection has different evidence.');
     draft.reflectionId = request.reflectionId;
   }
   return result(project, [append(items, draft, reservedId)]);
@@ -178,8 +178,8 @@ function holdout(transaction: WorkspaceStorage, item: LessonRevision, items: Les
   checkTrial(item, right);
   const original = trial(transaction, proof,item.verification);
   const comparisons = verified(proof.comparisons,fingerprint({control,treatment}));
-  if (right.plan.hostVersion !== original.plan.hostVersion || right.plan.isolation !== original.plan.isolation ||
-      right.plan.model !== original.plan.model) throw invalid('A holdout requires the original provider, host and model.');
+  if (right.plan.agentVersion !== original.plan.agentVersion || right.plan.isolation !== original.plan.isolation ||
+      right.plan.model !== original.plan.model) throw invalid('A holdout requires the original provider, agent and model.');
   const objective = (plan: EvaluationPlan) => {
     const rule = plan.criteria.find(row => row.id === item.criterionId);
     if (!rule) return;
@@ -304,8 +304,8 @@ function incorporate(selected: Resolved[], criteria: EvaluationPlan['criteria'],
   return { criteria: next, uses };
 }
 
-type LessonScope=Pick<EvaluationPlan, 'project' | 'host' | 'target' | 'taskKey' | 'lessons' | 'criteria'> &
-    Partial<Pick<EvaluationPlan, 'model' | 'hostVersion' | 'isolation'>>;
+type LessonScope=Pick<EvaluationPlan, 'project' | 'agent' | 'target' | 'taskKey' | 'lessons' | 'criteria'> &
+    Partial<Pick<EvaluationPlan, 'model' | 'agentVersion' | 'isolation'>>;
 
 export type LessonResolver=(scope:LessonScope,frozen:boolean,edit?:{before:string|null;after:string})=>ReturnType<typeof prepareLessons>;
 
@@ -319,8 +319,8 @@ export function prepareLessons(transaction:WorkspaceStorage,verified:LessonEvide
   const selected=selectedLessons(transaction,selection,scope.lessons,verified,frozen);
   if (selected.some(({ binding }) => binding &&
     (scope.model && binding.model !== scope.model || scope.isolation &&
-      (binding.hostVersion !== scope.hostVersion || binding.isolation !== scope.isolation)))) {
-    throw new CoreError('LESSON_UNAVAILABLE', 'The selected lesson was observed under different host or model conditions.');
+      (binding.agentVersion !== scope.agentVersion || binding.isolation !== scope.isolation)))) {
+    throw new CoreError('LESSON_UNAVAILABLE', 'The selected lesson was observed under different agent or model conditions.');
   }
   return { ...incorporate(selected, scope.criteria, edit?.before ?? null, edit?.after),
     advice: selected.map(({ item, text }) => ({

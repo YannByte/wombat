@@ -45,7 +45,7 @@ function renderDiff(diff:string){
 
 type UsageEntry=NonNullable<NonNullable<ReviewReportModel['usage']>['execution']>;
 function usageCount(row?:UsageEntry):number|undefined{
-  // Hosts can include cache hits in input. Compare only explicit totals.
+  // Agents can include cache hits in input. Compare only explicit totals.
   return row?.status==='observed'?row.total:undefined;
 }
 

@@ -36,12 +36,12 @@ workspaces/<slug>-<hash>/
 |---|---|---|
 | Current assets | One YAML file per Case or Suite and one Markdown file with YAML front matter per Lesson. Fixture files live in `fixtures/`. | Users and Agents can edit them. Workspace scans, parses, and validates on demand. The database keeps no copy of current definitions. |
 | Frozen content | `artifacts/snapshots/` and `artifacts/revisions/` | Preserve the definitions and inputs used by runs, complete candidates, and original content required for undo. Never modify published files in place. |
-| Real task materials | `artifacts/tasks/` | Workspace captures selected content authorized for reproduction or retention. Stable host originals can be referenced read-only on demand. Report missing references or changed digests without substituting current files. |
+| Real task materials | `artifacts/tasks/` | Workspace captures selected content authorized for reproduction or retention. Stable Agent originals can be referenced read-only on demand. Report missing references or changed digests without substituting current files. |
 | Trial materials | `artifacts/trials/` | Evaluation retains complete observable traces, commands, tool outputs, and deliverables per trial. The proposer reads authorized materials on demand. Display and transport budgets limit previews only. |
 | Structured records | `workspace.db` | Store identities, references, state, approvals, and business decisions. Each module uses only its own storage ports. |
 | Display and temporary files | `reports/` and `tmp/` | Generate reports from committed records. The execution scope releases temporary copies after archiving required materials. |
 
-Workspace resolves Harness assets from the project and host on demand. It preserves materials for rechecks, reproduction, or undo without continuously mirroring the target Harness. The first version needs no file watcher, two-way synchronization, or persistent asset index. Any future query index must be rebuildable from files.
+Workspace resolves Harness assets from the project and Agent on demand. It preserves materials for rechecks, reproduction, or undo without continuously mirroring the target Harness. The first version needs no file watcher, two-way synchronization, or persistent asset index. Any future query index must be rebuildable from files.
 
 ### Asset identity and freezing
 
@@ -62,17 +62,17 @@ Runtime uses Cordis to load the Local Storage plugin. It supplies each of the [f
 | [Inspection](2026-12-13-inspection.en.md) | Immutable results with targets, rules, fact fingerprints, coverage, findings and recheck references. |
 | Evaluation | Plans, evaluation and suite runs, allocations, usage and checkpoints, trials, assessments, comparisons, and execution material references. |
 | Improvement | Explorations, proposals, selections, reflections, budgets, and checkpoints. |
-| Trusted entry point | Pending operations and their references, user decisions, and Approval records. Business records reference the applicable approvals. The host manages conversations. Runtime retains no separate business history. |
+| Trusted entry point | Pending operations and their references, user decisions, and Approval records. Business records reference the applicable approvals. The Agent manages conversations. Runtime retains no separate business history. |
 
-Use short transactions for related state within a module. Keep model calls, host processes, and large file copies outside transactions. Cross-module calls use operation IDs and return references only after commit. Services pass an ArtifactRef with a material ID, content digest, and byte count. The owning module resolves the location and checks authorization, ownership, and integrity.
+Use short transactions for related state within a module. Keep model calls, Agent processes, and large file copies outside transactions. Cross-module calls use operation IDs and return references only after commit. Services pass an ArtifactRef with a material ID, content digest, and byte count. The owning module resolves the location and checks authorization, ownership, and integrity.
 
 ### Run leases and concurrent updates
 
 Evaluation and Improvement manage their own [run state](2026-12-13-core-plugins.en.md) through storage ports. On start or resume, acquire an exclusive Lease for the run in a short transaction. Store the lease ID, process ID, process start evidence, and expiry. The holder renews periodically and commits final progress and releases the lease on pause or termination. Lease expiry uses wall time. [Runtime timing rules](2026-12-13-cordis-host-plugins.en.md) govern cumulative active time separately.
 
-After confirmed process exit or lease expiry, reconcile the interrupted interval, child runs, and in-flight operations before taking over with a fresh lease. PID aids liveness checks but cannot establish process identity. Takeover does not automatically repeat host calls. Verify a valid lease ID and expected state version before advancing, renewing, or committing results. Reload on version conflict. Reject late results from previous holders. A cancellation request can be recorded independently and grants no right to advance the run.
+After confirmed process exit or lease expiry, reconcile the interrupted interval, child runs, and in-flight operations before taking over with a fresh lease. PID aids liveness checks but cannot establish process identity. Takeover does not automatically repeat Agent calls. Verify a valid lease ID and expected state version before advancing, renewing, or committing results. Reload on version conflict. Reject late results from previous holders. A cancellation request can be recorded independently and grants no right to advance the run.
 
-Update reservations, allocations, and settlements in short transactions with their owning run. Before dispatch, record the operation ID, input fingerprint, and reserved slots. Record actual consumption once the host confirms startup. Hold slots when dispatch cannot be verified. Commit child results and parent receipt separately. Recover results by original operation ID and settle idempotently. The database cannot guarantee exactly one external model invocation.
+Update reservations, allocations, and settlements in short transactions with their owning run. Before dispatch, record the operation ID, input fingerprint, and reserved slots. Record actual consumption once the Agent confirms startup. Hold slots when dispatch cannot be verified. Commit child results and parent receipt separately. Recover results by original operation ID and settle idempotently. The database cannot guarantee exactly one external model invocation.
 
 ### Publication, recovery, and retention
 
@@ -100,5 +100,5 @@ Retain user assets and required business records for the long term. Keep full ex
 3. Edit a Lesson's body and front matter before and after confirmation. Reject stale approvals and self-approval in files. Preserve earlier approvals and prevent reuse of unapproved versions.
 4. Interrupt before and after material publication and database commit. Verify partial outputs, unreferenced files, and idempotent recovery. Concurrent executions keep materials isolated. Short summaries preserve authorized access to full traces.
 5. Initialize an empty directory and complete inspection, evaluation, improvement, and undo. Verify port isolation, continuation across requests, backup recovery, and reference protection. Report unsupported storage versions and leave original files unchanged.
-6. Let two processes resume the same run concurrently. Only one may advance. Exercise process exit, PID reuse, lease expiry, and late commits by the old holder. Interrupt before dispatch, after host acceptance, and before parent settlement. Check slots, elapsed time, references, and unresolved operations.
+6. Let two processes resume the same run concurrently. Only one may advance. Exercise process exit, PID reuse, lease expiry, and late commits by the old holder. Interrupt before dispatch, after Agent acceptance, and before parent settlement. Check slots, elapsed time, references, and unresolved operations.
 7. Archive selected real tasks separately from controlled trials and leave source sessions read-only. After source removal, verify captured snapshots and report gaps for reference-only materials. On resume, resolve approval references and verify again without trusting a previous success flag.

@@ -8,7 +8,7 @@ export const hooks=group(
     definitions),
   rule('hook.target','hookTargets',{ revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'literal hook references and package scripts' },
     targetsForHooks),
-  rule('hook.activation','activation',{ revision: '1', effect: 'policy', maturity: 'observed', scope: 'task', facts: 'read-only host registration observation' },
+  rule('hook.activation','activation',{ revision: '1', effect: 'policy', maturity: 'observed', scope: 'task', facts: 'read-only agent registration observation' },
     activation),
 );
 
@@ -29,7 +29,7 @@ function definitions(config:InspectionFacts['hooks']) {
   for (const hook of config.hooks) {
     const line = lineAt(hook.source.text ?? '', hook.offset);
     findings.push(definition('hook.definition', hook.source, !hook.supported ? 'unknown' : hook.valid ? 'present' : 'invalid',
-      !hook.supported ? 'This hook event is unconfirmed for the selected host.' :
+      !hook.supported ? 'This hook event is unconfirmed for the selected agent.' :
         hook.valid ? 'The hook event, matcher and handler are structurally valid.' :
         'The hook event, matcher or handler has an invalid declaration.', hook.name, line));
   }

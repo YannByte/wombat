@@ -1,6 +1,6 @@
 import {
   ancestors, nativeFact, evidence, lineAt, object, scopedPath, type Files, type Hook,
-  type HostConfiguration as Configuration, type Scope, type SkillRoot, type Source, type NativeFact, type TaskObservation, type InstructionDiscovery,
+  type AgentConfiguration as Configuration, type Scope, type SkillRoot, type Source, type NativeFact, type TaskObservation, type InstructionDiscovery,
 } from '@wombat/workspace';
 import type { Evidence } from '@wombat/protocol/contracts';
 import path from 'node:path';
@@ -35,7 +35,7 @@ export function configuration(profile:Surface,files: Files, scope: Scope): {
     if (!object(value) || duplicateHandlingUnconfirmed) {
       const status = file.state === 'present' && !duplicateHandlingUnconfirmed ? 'invalid' : 'unknown';
       facts.push(nativeFact(file, status, status === 'invalid'
-        ? 'Host configuration has invalid syntax.' : duplicateHandlingUnconfirmed ? 'The host interpretation of repeated JSON keys is unconfirmed.' : 'Host configuration could not be observed.'));
+        ? 'Agent configuration has invalid syntax.' : duplicateHandlingUnconfirmed ? 'The agent interpretation of repeated JSON keys is unconfirmed.' : 'Agent configuration could not be observed.'));
       continue;
     }
     const invalid = Object.entries(fields).find(([key, type]) => {
@@ -124,22 +124,22 @@ export function skills(profile:Surface,files: Files, scope: Scope, sourceRoots: 
   const preferredRoot = path.join(scope.project, folders[0]);
   const directories = new Map<string, SkillRoot['origin']>();
   if (projectRoots) {
-    for (const folder of folders) directories.set(path.join(scope.project, folder), 'host');
+    for (const folder of folders) directories.set(path.join(scope.project, folder), 'agent');
   } else {
-    for (const base of ancestors(scope.project, scope.cwd)) directories.set(path.join(base, folders[0]), 'host');
+    for (const base of ancestors(scope.project, scope.cwd)) directories.set(path.join(base, folders[0]), 'agent');
   }
   for (const directory of sourceRoots) if (!directories.has(directory)) directories.set(directory, 'source');
   const nativeDshSkills = new Map<string, Source>();
   for (const [directory, origin] of directories) {
     const inventory = files.list(directory);
-    roots.push({ host: scope.host, path: directory, origin, status: !inventory ? 'unconfirmed' :
+    roots.push({ agent: scope.agent, path: directory, origin, status: !inventory ? 'unconfirmed' :
       inventory.absent ? 'absent' : inventory.complete ? 'scanned' : 'partial' });
     if (!inventory || !inventory.complete || origin === 'source' && inventory.absent) {
       facts.push(nativeFact({ source: directory, state: 'unknown', detail: 'Discovery scope is unreadable.' },
         'unknown', 'The Skill root could not be fully scanned.'));
     }
     const bundles = (inventory?.directories ?? []).map(name => ({ name, entry: path.join(name, 'SKILL.md') }));
-    if (projectRoots && origin === 'host') {
+    if (projectRoots && origin === 'agent') {
       for (const name of (inventory?.files ?? []).filter(name => name.endsWith('.md')).sort()) {
         bundles.push({ name: path.basename(name, '.md'), entry: name });
       }
@@ -165,7 +165,7 @@ export function skills(profile:Surface,files: Files, scope: Scope, sourceRoots: 
       const subject = nativeFact(file, file.state !== 'present' ? 'unknown' : valid ? 'present' : 'invalid',
         file.state !== 'present' ? 'The Skill manifest is unreadable.' : valid ? 'The Skill frontmatter is valid.' :
           'The Skill frontmatter or supported name and description is invalid.');
-      if (projectRoots && origin === 'host' && valid && typeof skillName === 'string') {
+      if (projectRoots && origin === 'agent' && valid && typeof skillName === 'string') {
         const previous = nativeDshSkills.get(skillName);
         if (directory === preferredRoot) nativeDshSkills.set(skillName, previous ?? file);
         else if (previous) {
@@ -185,10 +185,10 @@ export function observedTask(profile:Surface,files: Files, scope: Scope, hooks: 
 }, selected?: string): TaskObservation[] {
   const source = selected && profile.observations ? files.file(selected) : undefined;
   const input = source ? files.json(source) : undefined;
-  const host = object(input) && object(input.hosts) ? input.hosts[scope.host] : undefined;
-  const observed = object(input) && input.project === scope.project && input.cwd === scope.cwd && object(host) &&
-    Boolean(scope.hostVersion) && host.version === scope.hostVersion ? host : undefined;
-  const receipt = (detail: string) => source && observed ? [{ ...evidence(source), basis: 'host_observation' as const, detail }] : [];
+  const agent = object(input) && object(input.agents) ? input.agents[scope.agent] : undefined;
+  const observed = object(input) && input.project === scope.project && input.cwd === scope.cwd && object(agent) &&
+    Boolean(scope.agentVersion) && agent.version === scope.agentVersion ? agent : undefined;
+  const receipt = (detail: string) => source && observed ? [{ ...evidence(source), basis: 'agent_observation' as const, detail }] : [];
   const result: TaskObservation[] = [];
   if (task.hook) {
     const target = hooks.find(hook => hook.name === task.hook || hook.name.split('/')[0] === task.hook);

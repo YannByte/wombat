@@ -1,4 +1,4 @@
-# Decision record: Resolve Harness assets by host and manage changes as complete revisions
+# Decision record: Resolve Harness assets by Agent and manage changes as complete revisions
 
 [中文](2026-12-13-harness-assets.md) | English
 
@@ -12,19 +12,19 @@ One instruction file can contain procedures, constraints, and tool guidance. An 
 
 ## Proposal
 
-Keep the responsibilities of the [four core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, host resolution, and runtime evidence. This design draws on complete revisions in Harness², resource loading in Pi, and providers in dsh. See the [decision references](../../REFERENCES.md) for the implementations.
+Keep the responsibilities of the [four core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, Agent resolution, and runtime evidence. This design draws on complete revisions in Harness², resource loading in Pi, and providers in dsh. See the [decision references](../../REFERENCES.md) for the implementations.
 
 ### Three domain objects
 
 | Object | Question | What Workspace manages |
 |---|---|---|
-| Harness | What environment does the Agent work in? | The assets for a workspace, host, and selected configuration layers. Keep applicability conditions, reasons for resolving name conflicts, and gaps in discovery. |
+| Harness | What environment does the Agent work in? | The assets for a workspace, Agent, and selected configuration layers. Keep applicability conditions, reasons for resolving name conflicts, and gaps in discovery. |
 | HarnessAsset | What influences the Agent's behavior? | An identifiable asset with an ID, type, name, source, and scope. It can have activation conditions, files, and relationships to other assets. |
 | Revision | What will change? | A fixed set of edits, parent versions, diff, resulting tree fingerprint, dependency conditions, and improvement hypothesis. Refer to it by `changeId` and `revision` together. |
 
-Asset identity must distinguish items with the same name from different providers. Sources include projects, users, managed settings, built-in capabilities, extensions, and runtime registrations. Locate files by source root and relative path. For assets without files, use the provider and native host ID. Record a verifiable version or fingerprint. Without a stable ID, retain only the current observation. A matching name alone cannot justify reuse of earlier evidence.
+Asset identity must distinguish items with the same name from different providers. Sources include projects, users, managed settings, built-in capabilities, extensions, and runtime registrations. Locate files by source root and relative path. For assets without files, use the provider and native product ID. Record a verifiable version or fingerprint. Without a stable ID, retain only the current observation. A matching name alone cannot justify reuse of earlier evidence.
 
-The host plugin supplies versioned `HarnessSurface` rules for layout, naming, format, precedence, triggers, content limits, validation, and installation. A `Tree` stores files by source root and normalized relative path. Each entry records a fingerprint and the permitted content or a snapshot reference. Unchanged files can reuse snapshots. Verify external capabilities against dependency conditions. Keep credentials out of the tree.
+The Agent plugin supplies versioned `HarnessSurface` rules for layout, naming, format, precedence, triggers, content limits, validation, and installation. A `Tree` stores files by source root and normalized relative path. Each entry records a fingerprint and the permitted content or a snapshot reference. Unchanged files can reuse snapshots. Verify external capabilities against dependency conditions. Keep credentials out of the tree.
 
 ### Eight asset types and four behavioral responsibilities
 
@@ -33,36 +33,36 @@ The host plugin supplies versioned `HarnessSurface` rules for layout, naming, fo
 | Instruction | System prompts, project instructions, and prompt templates. A single instruction can include guardrails and tool guidance. |
 | Memory | Persistent knowledge for the executing Agent. Manage lessons for the proposer separately. Turning a lesson into an instruction still requires a revision. |
 | Skill | A reusable procedure and its resources. A report template can belong to a Skill. This month's ledger is a task input or fixture. |
-| Tool | A capability that the Agent can call independently through the host, an extension, or MCP. Keep a script with its owner unless it is exposed as a separate tool. |
+| Tool | A capability that the Agent can call independently through the Agent, an extension, or MCP. Keep a script with its owner unless it is exposed as a separate tool. |
 | Agent definition (Agent) | A reusable role, delegation conditions, and execution context. A subagent invocation belongs to the run record. |
-| Hook | An action the host runs for a specified event and matching conditions. |
-| Extension | A package that provides capabilities to the host under evaluation. Runtime manages Wombat's internal Cordis plugins. |
+| Hook | An action the Agent runs for a specified event and matching conditions. |
+| Extension | A package that provides capabilities to the Agent under evaluation. Runtime manages Wombat's internal Cordis plugins. |
 | Configuration | Permissions, trust, loading rules, and service settings. An instruction to check totals grants no permission to run a script. |
 
 Classify each independently identifiable asset. Then analyze how it affects **context construction, tool interfaces, orchestration, and runtime control**. One asset can serve several purposes. For example, an extension can provide tools and change the prompt before execution. These responsibilities need no separate component records.
 
 ### Applicability and activation
 
-An asset specifies the hosts, workspaces, directories, or Agents where it applies. Activation conditions identify the caller and timing. A user, model, or host can activate an asset. An asset can stay active, load on demand, require an explicit call, respond to an event, or depend on a condition. The host plugin interprets the conditions and execution context. For a Skill restricted to user invocation, test the explicit entry point. A positive test for automatic model activation is inapplicable. Still check for false activation.
+An asset specifies the target Agents, workspaces, directories, or subagents where it applies. Activation conditions identify the caller and timing. A user, model, or Agent can activate an asset. An asset can stay active, load on demand, require an explicit call, respond to an event, or depend on a condition. The Agent plugin interprets the conditions and execution context. For a Skill restricted to user invocation, test the explicit entry point. A positive test for automatic model activation is inapplicable. Still check for false activation.
 
 ### Four operational scopes
 
 | Scope | How to determine it | Monthly report example |
 |---|---|---|
 | Discovery scope | Workspace searches permitted file locations and providers and records whether discovery completed. | A project and an extension each supply a report Skill with the same name. |
-| Effective scope | Workspace resolves expected availability from configuration layers, directory, Agent, trust, and host precedence. | Explain which Skill wins and which instructions apply only when the Agent accesses the finance directory. |
-| Edit scope | Workspace intersects host edit support, targets for this round, and authorization. This can include permitted new paths. | A proposal can change the project Skill. User instructions remain read-only. |
+| Effective scope | Workspace resolves expected availability from configuration layers, directory, subagent, trust, and the target Agent’s precedence rules. | Explain which Skill wins and which instructions apply only when the Agent accesses the finance directory. |
+| Edit scope | Workspace intersects Agent edit support, targets for this round, and authorization. This can include permitted new paths. | A proposal can change the project Skill. User instructions remain read-only. |
 | Evaluation scope | Evaluation freezes the versions to install on each side, read-only dependencies, task inputs, and execution conditions. | Both sides use the same ledger and permissions. Only the candidate receives the proposed changes. |
 
 `workspace` selects only the project layer. `workspace+user` also includes explicitly selected user material. Inclusion grants no additional edit rights. A new entry point can be absent from the baseline. Capabilities without files are read-only by default. To change their activation, review the proposed edit to an authorized source configuration.
 
-Evaluation fixes the host rules, provider versions, and required capabilities for both sides. It records discovery, availability, loading, activation, execution, and task outcomes separately. Loading by directory or on demand can be part of task behavior. If an external tool list changes a required capability outside the plan, stop the affected comparison and verify the conditions again. Stop the trial if instructions outside scope enter the isolated copy or if isolation cannot be verified.
+Evaluation fixes the native Agent rules, provider versions, and required capabilities for both sides. It records discovery, availability, loading, activation, execution, and task outcomes separately. Loading by directory or on demand can be part of task behavior. If an external tool list changes a required capability outside the plan, stop the affected comparison and verify the conditions again. Stop the trial if instructions outside scope enter the isolated copy or if isolation cannot be verified.
 
 When discovery is incomplete, a missing entry remains unconfirmed. Record which portion of a truncated instruction loaded. Record the reason when a trust policy disables a Hook. Link each observation to its execution, revision, and context at that time. Keep asset definitions unchanged.
 
 ### Relationships and impact analysis
 
-Workspace derives relationships on demand from the file tree, provider declarations, and host rules. It retains the source, conditions, and basis for each relationship. Identical inputs, rule versions, and resolution conditions must reproduce the same static relationships. Evaluation records capabilities added or withdrawn at runtime for each execution.
+Workspace derives relationships on demand from the file tree, provider declarations, and native Agent rules. It retains the source, conditions, and basis for each relationship. Identical inputs, rule versions, and resolution conditions must reproduce the same static relationships. Evaluation records capabilities added or withdrawn at runtime for each execution.
 
 | Relationship | Direction | Inspection use |
 |---|---|---|
@@ -78,7 +78,7 @@ When a provider changes, follow `provides` to find affected capabilities. Trace 
 ### Improve one revision at a time
 
 1. **Propose.** Improvement proposes edits in an isolated copy and specifies the task, target behavior, and behavior to preserve. Workspace checks the entire diff and its dependencies. Unchanged content comes from the parent. Include automatic trigger edits in the review. Omission does not authorize deletion.
-2. **Execute and evaluate.** Evaluation installs each complete version in the native host layout. When a revision changes instructions, a Skill, a script, and a Hook together, the comparison applies to the set. Attribution to one edit requires a separate controlled comparison. Selection advances only the current version in the improvement loop.
+2. **Execute and evaluate.** Evaluation installs each complete version in the native Agent layout. When a revision changes instructions, a Skill, a script, and a Hook together, the comparison applies to the set. Attribution to one edit requires a separate controlled comparison. Selection advances only the current version in the improvement loop.
 3. **Apply and undo.** The diff from a parent to a revision explains that round's change. Workspace computes the cumulative diff from the original snapshot to the complete revision for user review and approval. Include inherited and merged edits even when the parents were never applied. Before the first write, check all targets, expected absent paths, and dependency versions. Stop the entire operation on conflict. Record progress and the states before and after each write. Verify the approved targets against the revision's result fingerprints after writing. After interruption, resume only verifiable operations. Undo checks all actual writes against the original receipt and preserves subsequent edits. Report partial completion explicitly.
 
 This decision details the multi-file design reserved by the [revision framework](2026-12-11-harness-rsi-framework-design.en.md) and [Skill candidates](2026-12-12-skill-candidate-and-trigger-evaluation.en.md). The first single-file slice retains its original acceptance boundary. Script execution, writes to the real workspace, and permission changes require separate authorization.
@@ -90,7 +90,7 @@ This decision details the multi-file design reserved by the [revision framework]
 
 ## Acceptance criteria
 
-1. Represent the same responsibilities in two host layouts. Cover one file with multiple responsibilities and a Skill with multiple files. Repeated resolution gives identical results for identical inputs. Changes after a rule version switch are explainable. Inspection works without an executor.
+1. Represent the same responsibilities in two Agent layouts. Cover one file with multiple responsibilities and a Skill with multiple files. Repeated resolution gives identical results for identical inputs. Changes after a rule version switch are explainable. Inspection works without an executor.
 2. Vary the working directory and both layer selections. Verify duplicate names, merges, overrides, and read-only sources. New targets are reviewable. Reject edits outside scope. Unexpected instructions from outside scope block the trial.
 3. Exercise all six relationships with an extension, a report Skill, a Hook, and a shared script. Disabling the extension identifies the Skill that needs its tool. Changing the script identifies both callers. Test missing dependencies, cycles, dynamic references, and insufficient permissions. Static inspection runs no scripts.
 4. Test a Skill without files, incomplete discovery, user-only invocation, directory triggers, partial instruction loading, and trust restrictions. Simulate external tool drift. Exclude affected results from selection.

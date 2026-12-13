@@ -7,7 +7,7 @@ import { container } from './docker.ts';
 import { pairKey, recordUnavailable, runPair, type Answer } from './run.ts';
 
 type Job={fingerprint:string;folder:string;seed:string;task:string};
-const fatal=['unconfirmed','unsupported','mismatch','isolation','loading','host drift','invalid seal','invalid checkpoint'];
+const fatal=['unconfirmed','unsupported','mismatch','isolation','loading','agent drift','invalid seal','invalid checkpoint'];
 
 export async function executeJob(job:Job,plan:Plan,signal:AbortSignal,answer?:Answer) {
   const {folder,seed,task,fingerprint}=job;
@@ -38,7 +38,7 @@ if (!isMainThread && workerData?.kind==='wombat-pair') {
   try {
     const job:Job=workerData.job;
     const plan=read<Plan>(path.join(home,job.fingerprint,'plan.json'));
-    check(digest(plan.revision)===digest(revision()) && plan.improver.host==='codex','Conditions changed');
+    check(digest(plan.revision)===digest(revision()) && plan.improver.agent==='codex','Conditions changed');
     const outcome=await executeJob(job,plan,stop.signal);
     parentPort!.postMessage({failed:Boolean(outcome.failure)});
   } finally {

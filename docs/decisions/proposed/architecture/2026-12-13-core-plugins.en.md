@@ -8,7 +8,7 @@ Status: proposed
 
 The same monthly report case can support a single check, a model upgrade regression, and automatic improvement. The first two tasks need no proposal. All three require consistent execution conditions and verdicts. If evaluation depends on the improvement loop, even checking a known revision starts exploration. If a case and its runs share a mutable record, editing the case makes earlier results hard to reproduce.
 
-Hosts, exploration strategies, and evaluation methods must be independently replaceable. If only extensions use plugin registration, each entry point must still connect the core modules and manage dependencies and cleanup separately for the CLI, host Skill, and benchmark runner.
+Agents, exploration strategies, and evaluation methods must be independently replaceable. If only extensions use plugin registration, each entry point must still connect the core modules and manage dependencies and cleanup separately for the CLI, main Skill, and benchmark runner.
 
 ## Proposal
 
@@ -28,7 +28,7 @@ Improvement → Workspace
 
 | Core plugin | State and decisions it owns | Services it can use |
 |---|---|---|
-| Workspace | Assets and their scope, including Harness, Revision, Task, Case, Suite, Fixture, and Lesson. Handles revisions, lesson confirmation, writes, and undo. | Uses Host and Storage without other core plugins. |
+| Workspace | Assets and their scope, including Harness, Revision, Task, Case, Suite, Fixture, and Lesson. Handles revisions, lesson confirmation, writes, and undo. | Uses Agent plugins and Storage without other core plugins. |
 | Inspection | Owns inspection plans, coverage, findings, repair suggestions and rechecks. | Reads versioned facts from Workspace and applies Inspector rule groups. |
 | Evaluation | Owns plans, trials, assessments, and comparisons under the [evaluation model](2026-12-13-evaluation-model.en.md). Verifies evidence and manages recovery. | Reads exact versions and authorized materials from Workspace. Single evaluations and regressions can run independently. |
 | Improvement | Owns explorations, proposals, and selections under the [improvement loop model](2026-12-13-harness-improvement-loop.en.md). Manages budgets, rounds, stopping, and recovery. | Reads findings from Inspection as needed. Reads assets and registers candidates and lesson drafts through Workspace. Uses Evaluation to execute, evaluate, and compare. |
@@ -74,12 +74,12 @@ Workspace checks the handoff against the actual target, version, and authorizati
 
 ### User approval and operation scope
 
-Approval records a user decision for a specific operation. Store its ID, workspace, operation, subject reference, digest of reviewed content and scope, and approval time. The CLI, host Skill, and automation share verification rules. A trusted entry displays the actual scope and records the user’s decision. Automation may use only authorized scope. Runtime passes restricted authority. Business modules check approval through injected ports and verify current preconditions. User consent cannot establish evidence, and passing evaluation grants no write permission.
+Approval records a user decision for a specific operation. Store its ID, workspace, operation, subject reference, digest of reviewed content and scope, and approval time. The CLI, main Skill, and automation share verification rules. A trusted entry displays the actual scope and records the user’s decision. Automation may use only authorized scope. Runtime passes restricted authority. Business modules check approval through injected ports and verify current preconditions. User consent cannot establish evidence, and passing evaluation grants no write permission.
 
 | Operation | Scope of approval |
 |---|---|
 | Read and analyze | Static inspection, status queries, reading authorized evidence, and local drafts without model calls can proceed within scope. Confirm additional private material access. Local read access grants no permission to send content to a model service. |
-| Evaluate and explore | Bind the plan or exploration, goal and cases, input and derived material scope, roles, hosts and model services, tools, permissions, isolation, and budget. One approval can cover proposals, composition, trials, review, retries, and allocation within scope. Include reflection explicitly if authorized. |
+| Evaluate and explore | Bind the plan or exploration, goal and cases, input and derived material scope, roles, Agents and model services, tools, permissions, isolation, and budget. One approval can cover proposals, composition, trials, review, retries, and allocation within scope. Include reflection explicitly if authorized. |
 | Persist assets and export | Require approval for saving, changing assets, confirming lessons, or exporting. Verify asset content versions. Also verify selected material and destination for export. |
 | Apply and undo | Exploration approval always excludes real writes. Bind separate apply approval to targets, exact revision, activation version, cumulative diff, write scope, and required evidence references. Undo requires separate approval bound to the original receipt and actual affected scope. |
 
@@ -107,8 +107,8 @@ Each module’s committed business state and references form its checkpoint. Par
 An independent evaluation, suite, or exploration owns its root Budget. It limits model sessions with `maxSessions` and cumulative active time with `timeoutMs`. An exploration also limits rounds with `maxRounds`. The concurrency limit `maxConcurrency` controls only simultaneous work. [Runtime](2026-12-13-cordis-host-plugins.en.md) enforces timing and cancellation.
 
 1. **Reserve.** The parent atomically reserves slots by stage from `available = maxSessions - spent - reserved`. Child allocations remain committed at the parent. A child can spend only its allowance. It reports a shortfall to the parent, which can allocate free slots or end the branch. Resuming a child retains the original parent authorization.
-2. **Use.** Usage distinguishes spent and reserved slots. Each independent model session actually started converts one reservation into a spent slot, including model retries. Tool turns within a host session add no slots. Deterministic checks, record reads, reused results, human input, and direct submissions from the current session start no new model sessions. Report observed token counts separately and leave missing counts unknown.
-3. **Settle.** For each allocation ID, the parent converts only the increase in cumulative child usage from reserved to spent. Release unused slots once further dispatch is ruled out. Count child usage only once. A started session counts even after cancellation. If dispatch is uncertain, hold the slot and check host evidence. Report unresolved gaps without automatically retrying or releasing the slot.
+2. **Use.** Usage distinguishes spent and reserved slots. Each independent model session actually started converts one reservation into a spent slot, including model retries. Tool turns within an Agent session add no slots. Deterministic checks, record reads, reused results, human input, and direct submissions from the current session start no new model sessions. Report observed token counts separately and leave missing counts unknown.
+3. **Settle.** For each allocation ID, the parent converts only the increase in cumulative child usage from reserved to spent. Release unused slots once further dispatch is ruled out. Count child usage only once. A started session counts even after cancellation. If dispatch is uncertain, hold the slot and check Agent evidence. Report unresolved gaps without automatically retrying or releasing the slot.
 
 The design draws on LangGraph’s preservation of parallel results, Temporal’s idempotent operations, and Pydantic AI’s parent and child usage accounting. See the [decision references](../../REFERENCES.md). Local runs use public services and persistent records.
 
@@ -126,13 +126,13 @@ Runtime is the composition root. It validates configuration, resolves capability
 
 Each core plugin keeps domain rules in `domain/`, use cases in `services/`, and the narrow interfaces its consumers need in `ports/`. The public entry is `index.ts`. Each `plugin.ts` declares dependencies and registers services. Only Runtime composition code and plugin registration entries may import Cordis. Business code uses injected public services and ports. Imports of another plugin's implementation, direct access to its storage, global service lookup, and event callbacks that bypass dependency rules are forbidden.
 
-The [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md) defines which capabilities register independently and how each operation selects them. For example, one Host plugin can provide configuration interpretation, execution, and role sessions. Each consumer gets only the ports it needs. Providers depend on port contracts and cannot require a live instance of their consumer. The composition root knows the implementations selected for a request and checks dependencies before dispatch.
+The [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md) defines which capabilities register independently and how each operation selects them. For example, one Agent plugin can provide configuration interpretation, trace access and sessions. Each consumer gets only the ports it needs. Providers depend on port contracts and cannot require a live instance of their consumer. The composition root knows the implementations selected for a request and checks dependencies before dispatch.
 
 ### Scope of supersession
 
 This decision replaces the top-level module split and dependency graph in [state ownership and module boundaries](2026-12-13-module-boundaries.en.md). The four core plugins and their internal services retain single-writer ownership, authorization boundaries, recovery, and conflict protection. Earlier directory assignments provide historical context.
 
-The [improvement loop](2026-12-13-harness-improvement-loop.en.md) still defines the three nodes, strategies, selection, and budgets. [Cordis and host plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. The [host and CLI](2026-12-13-host-operations.en.md) share operation contracts and approval procedures. Services can be released when a request ends. Durable runs resume from their own checkpoints.
+The [improvement loop](2026-12-13-harness-improvement-loop.en.md) still defines the three nodes, strategies, selection, and budgets. [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. The [main Skill and CLI](2026-12-13-host-operations.en.md) share operation contracts and approval procedures. Services can be released when a request ends. Durable runs resume from their own checkpoints.
 
 ## Alternatives considered
 
@@ -143,7 +143,7 @@ The [improvement loop](2026-12-13-harness-improvement-loop.en.md) still defines 
 
 ## Acceptance criteria
 
-1. Load Workspace alone to resolve assets. Add Inspection and rule groups to report findings on a static host. Requests with missing execution capabilities stop before any model call and never switch hosts.
+1. Load Workspace alone to resolve assets. Add Inspection and rule groups to report findings on a static-only Agent. Requests with missing execution capabilities stop before any model call and never switch Agents.
 2. With Workspace and Evaluation, complete a single evaluation, a model comparison, and suite recovery without Improvement or a conversational Agent. After a Case edit, an earlier SuiteRun still resolves the original version.
 3. Load all four core plugins. Direct evaluation, suites, and improvement return consistent verdicts for the same frozen conditions and evidence. Changing strategies preserves required checks. Benchmark judge results remain hidden from proposers.
 4. Boundary checks reject reverse core dependencies, imports of other plugin implementations, and Cordis imports in business code. Test all four core services with substitute ports and no Cordis, then use real registration to check missing, duplicate, and cyclic dependencies.
@@ -153,5 +153,5 @@ The [improvement loop](2026-12-13-harness-improvement-loop.en.md) still defines 
 8. Interrupt after the owner commits a revision, trial, or lesson draft but before the caller saves the reference. Resume returns the original reference without duplicate records or execution. Reusing the operation ID with different input causes a conflict.
 9. Complete one branch and interrupt another. Exit after the child commits but before the parent records the reference. Resume only missing steps. Repeated result retrieval must settle usage once. Cancelling one branch leaves its sibling unaffected. Stopping the parent prevents further child dispatch.
 10. Exercise waiting, yielding, cancellation, unrecoverable failure, and deliberate termination. Only paused runs can resume. If all tasks fail but evaluation finishes normally, preserve both the failed verdicts and the `completed` run status.
-11. Through the CLI, host Skill, and automation, try fabricated approvals and verdicts, substituted evidence versions, and unauthorized reads. Reject them through every entry. One approval covers retries and cross-process recovery within scope. Pause on expanded materials or a switch to an unapproved model service.
+11. Through the CLI, main Skill, and automation, try fabricated approvals and verdicts, substituted evidence versions, and unauthorized reads. Reject them through every entry. One approval covers retries and cross-process recovery within scope. Pause on expanded materials or a switch to an unapproved model service.
 12. Verify that an approved exploration still needs separate approval to write. Changing the target or activation version after review blocks the write. Replaying the same completed request retrieves the original receipt. A new write or undo cannot reuse the approval.

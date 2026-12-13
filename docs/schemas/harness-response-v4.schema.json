@@ -1,7 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$comment": "Wombat result protocol 3",
+  "$comment": "Wombat result protocol 4",
   "oneOf": [
+    {
+      "$ref": "#/definitions/AgentList"
+    },
+    {
+      "$ref": "#/definitions/ModelList"
+    },
     {
       "$ref": "#/definitions/CheckResult"
     },
@@ -43,7 +49,159 @@
     }
   ],
   "definitions": {
-    "HostId": {
+    "AgentList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "agents"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "agents"
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "agent",
+              "availability",
+              "capabilities"
+            ],
+            "properties": {
+              "agent": {
+                "type": "string",
+                "enum": [
+                  "codex",
+                  "claude-code",
+                  "dsh"
+                ]
+              },
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "gap": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "capabilities": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "harness",
+                  "trace",
+                  "models",
+                  "execution",
+                  "readOnly",
+                  "skill"
+                ],
+                "properties": {
+                  "harness": {
+                    "type": "boolean"
+                  },
+                  "trace": {
+                    "type": "boolean"
+                  },
+                  "models": {
+                    "type": "boolean"
+                  },
+                  "execution": {
+                    "type": "boolean"
+                  },
+                  "readOnly": {
+                    "type": "boolean"
+                  },
+                  "skill": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "maxItems": 3
+        }
+      }
+    },
+    "ModelList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "agent",
+        "models"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "models"
+        },
+        "agent": {
+          "type": "string",
+          "enum": [
+            "codex",
+            "claude-code",
+            "dsh"
+          ]
+        },
+        "gap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "efforts",
+              "fast"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "efforts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "maxItems": 32
+              },
+              "fast": {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "unsupported",
+                  "unknown"
+                ]
+              }
+            }
+          },
+          "maxItems": 1024
+        }
+      }
+    },
+    "AgentId": {
       "type": "string",
       "enum": [
         "codex",
@@ -61,6 +219,14 @@
         "status"
       ],
       "properties": {
+        "agent": {
+          "type": "string",
+          "enum": [
+            "codex",
+            "claude-code",
+            "dsh"
+          ]
+        },
         "model": {
           "type": "string",
           "minLength": 1,
@@ -314,7 +480,7 @@
           "minLength": 1,
           "maxLength": 8192
         },
-        "host": {
+        "agent": {
           "type": "string",
           "enum": [
             "codex",
@@ -326,7 +492,7 @@
           "type": "string",
           "enum": [
             "manual",
-            "host"
+            "agent"
           ]
         },
         "sourceRef": {
@@ -1653,7 +1819,7 @@
         "project",
         "suiteRunId",
         "mode",
-        "host",
+        "agent",
         "models",
         "effectiveScope",
         "userFiles",
@@ -1677,7 +1843,7 @@
           "type": "string",
           "const": "fast"
         },
-        "reviewerHost": {
+        "reviewerAgent": {
           "type": "string",
           "enum": [
             "codex",
@@ -1688,6 +1854,10 @@
         "reviewerEffort": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "reviewerSpeed": {
+          "type": "string",
+          "const": "fast"
         },
         "reviewerModel": {
           "type": "string",
@@ -1770,7 +1940,7 @@
             "harness_pruning"
           ]
         },
-        "host": {
+        "agent": {
           "type": "string",
           "enum": [
             "codex",
@@ -2406,7 +2576,7 @@
           "type": "string",
           "enum": [
             "static",
-            "host_observation",
+            "agent_observation",
             "execution"
           ]
         },
@@ -2436,7 +2606,7 @@
         "subject",
         "rule",
         "revision",
-        "host",
+        "agent",
         "cwd",
         "status",
         "effect",
@@ -2459,10 +2629,10 @@
         "revision": {
           "type": "string"
         },
-        "host": {
-          "$ref": "#/definitions/HostId"
+        "agent": {
+          "$ref": "#/definitions/AgentId"
         },
-        "hostVersion": {
+        "agentVersion": {
           "type": "string"
         },
         "cwd": {
@@ -2639,7 +2809,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "host",
+        "agent",
         "surface",
         "fingerprint",
         "assets",
@@ -2647,7 +2817,7 @@
         "gaps"
       ],
       "properties": {
-        "host": {
+        "agent": {
           "type": "string",
           "enum": [
             "codex",
@@ -2739,8 +2909,8 @@
         "checkId",
         "project",
         "cwd",
-        "configurationHosts",
-        "hostVersions",
+        "configurationAgents",
+        "agentVersions",
         "capabilities",
         "findings",
         "truncated"
@@ -2795,7 +2965,7 @@
         "cwd": {
           "type": "string"
         },
-        "configurationHosts": {
+        "configurationAgents": {
           "type": "array",
           "items": {
             "type": "string",
@@ -2807,7 +2977,7 @@
           },
           "maxItems": 3
         },
-        "hostVersions": {
+        "agentVersions": {
           "type": "object",
           "additionalProperties": false,
           "required": [],
@@ -2829,13 +2999,13 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "host",
+              "agent",
               "discovery",
               "loadObservation",
               "isolatedExecution"
             ],
             "properties": {
-              "host": {
+              "agent": {
                 "type": "string",
                 "enum": [
                   "codex",
@@ -2873,13 +3043,13 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                  "host",
+                  "agent",
                   "path",
                   "origin",
                   "status"
                 ],
                 "properties": {
-                  "host": {
+                  "agent": {
                     "type": "string",
                     "enum": [
                       "codex",
@@ -2893,7 +3063,7 @@
                   "origin": {
                     "type": "string",
                     "enum": [
-                      "host",
+                      "agent",
                       "source"
                     ]
                   },
@@ -3337,7 +3507,7 @@
               "maxItems": 8,
               "minItems": 1
             },
-            "proposerHost": {
+            "improverAgent": {
               "type": "string",
               "enum": [
                 "codex",
@@ -3345,11 +3515,15 @@
                 "dsh"
               ]
             },
-            "proposerEffort": {
+            "improverEffort": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_-]{0,31}$"
             },
-            "proposerSource": {
+            "improverSpeed": {
+              "type": "string",
+              "const": "fast"
+            },
+            "improverSource": {
               "type": "string",
               "enum": [
                 "current",
@@ -3368,7 +3542,7 @@
               "minimum": 1,
               "maximum": 2
             },
-            "proposerModel": {
+            "improverModel": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512
@@ -4568,7 +4742,7 @@
         "basis",
         "project",
         "target",
-        "host",
+        "agent",
         "taskKey",
         "topic",
         "practice",
@@ -4627,7 +4801,7 @@
           "minLength": 1,
           "maxLength": 512
         },
-        "host": {
+        "agent": {
           "type": "string",
           "enum": [
             "codex",
@@ -5025,7 +5199,7 @@
         "kind",
         "outputVersion",
         "project",
-        "host",
+        "agent",
         "attempts"
       ],
       "properties": {
@@ -5052,7 +5226,7 @@
           "minLength": 1,
           "maxLength": 512
         },
-        "host": {
+        "agent": {
           "type": "string",
           "enum": [
             "codex",
@@ -5060,7 +5234,7 @@
             "dsh"
           ]
         },
-        "reflectorHost": {
+        "reflectorAgent": {
           "type": "string",
           "enum": [
             "codex",
@@ -5395,7 +5569,7 @@
                   "maxItems": 8,
                   "minItems": 1
                 },
-                "proposerHost": {
+                "improverAgent": {
                   "type": "string",
                   "enum": [
                     "codex",
@@ -5403,11 +5577,15 @@
                     "dsh"
                   ]
                 },
-                "proposerEffort": {
+                "improverEffort": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_-]{0,31}$"
                 },
-                "proposerSource": {
+                "improverSpeed": {
+                  "type": "string",
+                  "const": "fast"
+                },
+                "improverSource": {
                   "type": "string",
                   "enum": [
                     "current",
@@ -5426,7 +5604,7 @@
                   "minimum": 1,
                   "maximum": 2
                 },
-                "proposerModel": {
+                "improverModel": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 512
@@ -5474,6 +5652,11 @@
             "proposerBinding": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
+            },
+            "improverGap": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
             },
             "validation": {
               "type": "object",
@@ -5583,7 +5766,7 @@
         "status",
         "createdAt",
         "mode",
-        "host",
+        "agent",
         "model",
         "promptSha256",
         "snapshotSha256",
@@ -5690,7 +5873,7 @@
           "type": "string",
           "const": "fast"
         },
-        "reviewerHost": {
+        "reviewerAgent": {
           "type": "string",
           "enum": [
             "codex",
@@ -5701,6 +5884,10 @@
         "reviewerEffort": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "reviewerSpeed": {
+          "type": "string",
+          "const": "fast"
         },
         "reviewerModel": {
           "type": "string",
@@ -5923,7 +6110,7 @@
           },
           "maxItems": 8
         },
-        "host": {
+        "agent": {
           "type": "string",
           "enum": [
             "codex",
@@ -5934,7 +6121,7 @@
         "model": {
           "type": "string"
         },
-        "hostVersion": {
+        "agentVersion": {
           "type": "string"
         },
         "isolation": {
@@ -6926,7 +7113,7 @@
         "evaluationId",
         "changeId",
         "revision",
-        "host",
+        "agent",
         "reportPath",
         "target",
         "staticOnly",
@@ -7021,7 +7208,7 @@
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
         },
-        "host": {
+        "agent": {
           "type": "string",
           "enum": [
             "codex",
@@ -7029,7 +7216,7 @@
             "dsh"
           ]
         },
-        "hostVersion": {
+        "agentVersion": {
           "type": "string"
         },
         "model": {

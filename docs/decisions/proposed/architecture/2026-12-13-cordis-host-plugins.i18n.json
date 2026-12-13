@@ -6,44 +6,48 @@
       "en": "67c285065b184db52e435eca1f183f5e6570914eceed0228d9366da7f690d7bd"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/problem": {
-      "zh": "59cccd62d82b3f5bfb0820469bed8e0b04975b4ca5d15aeba041f1075ce1ba6f",
-      "en": "427cc74318813e1fae05476987066452b542c8db42208a53a0079da5e7308c3f"
+      "zh": "2b8aa39f037183497c7ab8867af74ca8083bf17799f20987d531cd4e5952bbf9",
+      "en": "e1ffe8f5d59a5d461fbe544f5b810de8e6a4b568809cab5fe02f4283328e2ae8"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal": {
-      "zh": "b4503f7b9616bed2a09734e830f7c3c0f8e8332580000845d633aee4456514cc",
-      "en": "ce8dc0836cd2ede49a2530cbe837d0e0fa14f80253a6f9dc697d756eed138027"
+      "zh": "536720b57d3f1d694aed6e7b98f4796b644000d54d374d3da7bb33b8fd0302e4",
+      "en": "ff793dffe742d27ff3521eca0b7a7992be268b6b2e2270be9701dda7176fb82e"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/three-core-concepts": {
-      "zh": "ff1a3e56668c18aa5d2d4f600a2df44de95606018a6759c6e97758e6ccb7f4c3",
-      "en": "c6434e299b29f0826dc8055fbb5546fc9a6d338f0aa5da797a6fe64bda54674c"
+      "zh": "74f8fbb176d2e297a899dc99eafdd37a3383efd7ae54925148a98580d6a3d138",
+      "en": "2710842f9e4e6f168080642ce90303f303e4606faf9542e764b7598f03eb1040"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/how-runtime-resolves-bindings": {
-      "zh": "600fe3773bb218f777850ae018302dd3b8467c3ea57a64bfd3eb7315e74f4067",
-      "en": "32ac023e0f0393deaba740166c3b67d3f62540cbeb3bfae05077042ad15dec9e"
+      "zh": "a22542677226b6f0b05b6ba51df9c8baedabf9a83c748ca67be4eeb1fd98bd71",
+      "en": "d407745473f845c8741efd0865bfdda6dc60117e7f3c3983910d60cecf6f7ac2"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/request-lifecycle": {
-      "zh": "59d20e49e4f14317ade55e81d32e0cc74dd1243407cfd63dd12331e6f4e0c0cc",
-      "en": "e1111f8c10bc4a3991245c4d429f1d34376a5d609c7e385aad42af14c54545df"
+      "zh": "1edd4041aa127cf6f44f1a5c8b56458ce9418ab44a20b232c2f06d44d52dc71c",
+      "en": "cadab1df79c7ecf659e0c6680ead78e8861f82ad8d408a7e2ae1df4e05f88a07"
     },
-    "/decision-note-runtime-plugins-bindings-and-scopes/proposal/hosts-are-plugins": {
-      "zh": "5de9e00181d7949913df59581a8a094012bb31c50b79340f5b010d22e9b130cd",
-      "en": "a4bc3afd79d803bc23ed4ab9acf9bc0bb56515a4fcba3ea8d96817779710a026"
+    "/decision-note-runtime-plugins-bindings-and-scopes/proposal/agent-plugins-and-native-capabilities": {
+      "zh": "038e293f99f5074e2a1dd2feb2c531a075358430023a944be088168b0513c9af",
+      "en": "3f18cacbdeb78e99c2079f51f8444068e1df37bc1c0873da94e5deb0ddd97f97"
+    },
+    "/decision-note-runtime-plugins-bindings-and-scopes/proposal/resolve-agentselection-by-role": {
+      "zh": "e18ee7dea05288d61707f808b06199c246b90b6243873699719be9ff51af1e41",
+      "en": "bc0c524a9f3c284486ee112d197b110d18103b45835ba156667488aace46d694"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/request-context-and-active-time": {
-      "zh": "c654f5ed33264de7c0cf48cd150473b1c8d67ff00717bb77ffdd5e73a6fb28ca",
-      "en": "8d671c75bcf818c8ba5c5596b58be2c48320bd615c2ecbfe16814a1db13f5bf6"
+      "zh": "32591a924b5e01b523be25989e767b56f95676e68a5e7a089205a71cf0b3bc72",
+      "en": "4c7e91b906bb8e3cc91aae32a8a42f50d9a20e4754fd422a910d8724d47bcc96"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/state-authority-and-recovery": {
       "zh": "9030d6c8c381d84cbe97a86b671036df358a21ca97fb8aefd493b507e58d2117",
       "en": "be7c6637bf2201f898adb131fb95c4b0e6a330448ba11a9558caf35c8234f9b6"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/alternatives-considered": {
-      "zh": "59348e4547bf077c9cad307d8f708a86ef582805f9e5386eca0782ec9dc72c2a",
-      "en": "b5cfbdbd3ef61fc5e1252495fbcdb46b2ac15e04c81a9aa07bde22325b20e546"
+      "zh": "4802b3145e9bdddce8aae5fb2063d0361c67617e2c1e6fa77ae88f0ae5943c05",
+      "en": "72d0e61f56d676129a5fec77d4ad8038433075475fffd06ee49b831492925235"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/acceptance-criteria": {
-      "zh": "b1b7d661d8bff3dae35da8b787d47156f98edddf863fa22914185bd00786cf54",
-      "en": "8fef3bbe4aadfce81b2d87c4a84b499b103b6dde61ad8a70c99fb5f3e8923a8b"
+      "zh": "a13d45cd86d94e64d159c5c8b7aa03dd65f37ffeb6de2043e0b33f2389c28ecb",
+      "en": "37822d6d54a24aa0ee6785bb74d8f436bd6c1f558d67bc61ad2635c1124006a1"
     }
   }
 }

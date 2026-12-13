@@ -18,6 +18,6 @@ Approval of a design alone does not authorize implementation, dependency changes
 ## Trace changed boundaries
 
 - When changing exploration, use the [loop decision](../../../docs/decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md). Trace a candidate from proposal to selection. Identify who checks authorization, reserves budget, validates evidence, and records progress on interruption.
-- When changing host capabilities or service lifetimes, use the [composition decision](../../../docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md). Trace a supported operation and one missing capability through the same entry. Check which operations remain available and who releases request resources.
+- When changing Agent capabilities or service lifetimes, use the [composition decision](../../../docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md). Trace a supported operation and one missing capability through the same entry. Check which operations remain available and who releases request resources.
 
 Use [wombat-verify](../wombat-verify/SKILL.md) for the actual changes. Report decisions, edits, observed behavior, and outstanding acceptance separately as applicable.

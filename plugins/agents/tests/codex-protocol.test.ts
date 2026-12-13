@@ -122,7 +122,7 @@ test('local access denials have a recoverable code without leaking native diagno
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test('diagnostics preserve bounded lines and distinguish recovered warnings from host denials', () => {
+test('diagnostics preserve bounded lines and distinguish recovered warnings from agent denials', () => {
   assert.equal(isLocalAccessDenied({code:'EACCES'}), true);
   assert.equal(isLocalAccessDenied({code:'EPERM'}), true);
   assert.equal(isLocalAccessDenied({code:'ECONNREFUSED'}), false);

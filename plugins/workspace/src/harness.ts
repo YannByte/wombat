@@ -25,15 +25,15 @@ export function treeFingerprint(tree:Tree) {
   return hash([...entries.values()].sort(([a],[b])=>order(a,b)));
 }
 
-// A static Harness describes what the host should make available. Only trial evidence can prove activation.
-export function resolveHarness(host:Harness['host'],surface:string,context:string) {
+// A static Harness describes what the agent should make available. Only trial evidence can prove activation.
+export function resolveHarness(agent:Harness['agent'],surface:string,context:string) {
   const assets=new Map<string,HarnessAsset>();
   const gaps=new Set<string>();
   const relations=new Map<string,Relation>();
   function asset(input:Asset) {
     const {kind,layer,provider,nativeId}=input;
     if (!provider.trim() || (!input.path && !nativeId?.trim())) throw invalid('An asset needs a stable provider and locator.');
-    const id=hash([host,provider,layer,kind,input.path && filePath(input.path),nativeId]);
+    const id=hash([agent,provider,layer,kind,input.path && filePath(input.path),nativeId]);
     const value={...input,id};
     const previous=assets.get(id);
     if (previous && hash(previous)!==hash(value)) throw invalid('Conflicting asset definitions.');
@@ -51,7 +51,7 @@ export function resolveHarness(host:Harness['host'],surface:string,context:strin
   }
   function finish():Harness {
     const body={
-      host,surface,assets:[...assets.values()].sort((a,b)=>order(a.id,b.id)),
+      agent,surface,assets:[...assets.values()].sort((a,b)=>order(a.id,b.id)),
       relations:[...relations].sort(([a],[b])=>order(a,b)).map(([,edge])=>edge),gaps:[...gaps].sort(),
     };
     return {...body,fingerprint:hash([context,body])};

@@ -78,6 +78,6 @@ export function localStorage() {
     evaluation:bind('evaluation',{...reader,userHome:()=>realpathSync(homedir()),
       probe,skillSandbox,trialFile,trialSandbox,publishTrial,clearTrial,saveSkillReport}),
     improvement:bind('improvement',{...access,probe}),
-    entry:bind('entry',{...access,saveReport}),
+    entry:bind('entry',{...access,probe,saveReport}),
   });
 }

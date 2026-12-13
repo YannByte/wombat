@@ -3,11 +3,11 @@ import {defineComponent} from 'cordis';
 import type {ApprovalProvider} from '@wombat/runtime';
 import type {WorkspaceFactReader} from './service.js';
 import type {WorkspacePersistence} from './storage.js';
-import {workspaceOperationsFor,type WorkspaceHost} from './operations.js';
+import {workspaceOperationsFor,type WorkspaceAgent} from './operations.js';
 
 declare module 'cordis' {
   interface Context {
-    workspaceHost:WorkspaceHost;
+    workspaceAgent:WorkspaceAgent;
     workspaceFacts:WorkspaceFactReader;
     workspaceStorage:WorkspacePersistence;
     workspace:ReturnType<typeof workspaceOperationsFor>;
@@ -16,9 +16,9 @@ declare module 'cordis' {
 
 // Bind discovery only for operations that need current workspace facts.
 export const workspaceFactsPlugin=defineComponent({
-  name:'workspace.facts',revision:1,inject:['workspace','workspaceHost'],
+  name:'workspace.facts',revision:1,inject:['workspace','workspaceAgent'],
   apply(ctx) {
-    ctx.provide('workspaceFacts',ctx.workspace.service.facts.forHost(ctx.workspaceHost.static));
+    ctx.provide('workspaceFacts',ctx.workspace.service.facts.forAgent(ctx.workspaceAgent.static));
   },
 });
 

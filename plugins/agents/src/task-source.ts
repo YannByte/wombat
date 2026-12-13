@@ -5,7 +5,7 @@ import {homedir} from 'node:os';
 import {isUtf8} from 'node:buffer';
 import {object,within} from '@wombat/runtime';
 import {CoreError} from '@wombat/protocol/shared';
-import type {Host,TaskSource} from '@wombat/workspace';
+import type {Agent,TaskSource} from '@wombat/workspace';
 
 export type Row=Record<string,unknown>;
 type Turn={prompt:string;events:Row[]};
@@ -37,7 +37,7 @@ export function turns() {
 }
 
 // An explicit file under a native session root. Never search history or infer the current session.
-export function taskSource(host:Host,root:()=>string,parse:(rows:Row[],project:string)=>Turn[],
+export function taskSource(agent:Agent,root:()=>string,parse:(rows:Row[],project:string)=>Turn[],
     decode?:(bytes:Buffer,max:number)=>Buffer):TaskSource {
   return {async resolve(project,reference,signal) {
     try {
@@ -77,9 +77,9 @@ export function taskSource(host:Host,root:()=>string,parse:(rows:Row[],project:s
       const chosen=tasks[turn-1];
       if (!chosen || chosen.prompt.length>8192) invalid();
       signal.throwIfAborted();
-      const trace=Buffer.from(JSON.stringify({host,turn,events:chosen.events}));
+      const trace=Buffer.from(JSON.stringify({agent,turn,events:chosen.events}));
       if (trace.length>max) invalid();
-      return {host,project,reference,prompt:chosen.prompt,trace,gaps:['NATIVE_COVERAGE_UNCONFIRMED']};
+      return {agent,project,reference,prompt:chosen.prompt,trace,gaps:['NATIVE_COVERAGE_UNCONFIRMED']};
     } catch (error) {
       if (signal.aborted) throw new CoreError('CANCELLED','Native task read cancelled.');
       if (error instanceof CoreError) throw error;

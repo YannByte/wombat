@@ -34,12 +34,12 @@ function assemble(spec:ExecutionSpec,location:ExecutionContext['location'],signa
   signal.throwIfAborted();
 }
 
-type Sessions=(id:ExecutionSpec['host'])=>Pick<SessionProvider,'open'>|undefined;
+type Sessions=(id:ExecutionSpec['agent'])=>Pick<SessionProvider,'open'>|undefined;
 
 async function run(resolve:Sessions,spec:ExecutionSpec,context:ExecutionContext,signal:AbortSignal):Promise<SessionTurn> {
   const {location}=context;
-  const sessions=resolve(spec.host);
-  if (!sessions) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing execution host.');
+  const sessions=resolve(spec.agent);
+  if (!sessions) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing execution agent.');
   assemble(spec,location,signal);
   const session=await sessions.open({access:'workspace-write',home:location.home,cwd:location.workspace,
     model:spec.model,binding:spec.binding,settings:spec.settings,signal});

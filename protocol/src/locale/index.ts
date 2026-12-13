@@ -44,6 +44,6 @@ export class LocaleRuntime {
     return template.replace(/\{(\w+)\}/g, (match, name: string) => params && Object.hasOwn(params, name) ? String(params[name]) : match);
   };
 }
-/** One presentation session per CLI process; independent runtimes are available to other hosts. */
+/** One presentation session per CLI process; independent runtimes are available to other agents. */
 export const locale = new LocaleRuntime();
 export const t = locale.t;

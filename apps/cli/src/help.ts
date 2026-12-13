@@ -7,7 +7,7 @@ export function writeHelp(topic: 'root' | 'system', argv: readonly string[]): vo
   const result: CliHelp = {
     outputVersion: 1,
     command,
-    commands: topic === 'root' ? ['check','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','system'] : ['api','call','approve','review','doctor','update'],
+    commands: topic === 'root' ? ['agents','models','check','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','system'] : ['api','call','approve','review','doctor','update'],
     help: t(topic === 'root' ? 'cli.root.help' : 'cli.system.help'),
     examples: topic==='root'?[
       {task:t('cli.task.check'),command:'wombat check'},

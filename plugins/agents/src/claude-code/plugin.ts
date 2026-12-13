@@ -1,6 +1,6 @@
 import {claudeSource} from './source.js';
 import {defineComponent} from 'cordis';
-import type {HostCapabilities} from '../surface.js';
+import type {AgentCapabilities} from '../surface.js';
 import {claudeStatic,nativeImports} from './static.js';
 
 const claude={
@@ -14,11 +14,11 @@ const claude={
         knownCwd:true,cwd:scope.project};
     },
   },
-} satisfies HostCapabilities;
+} satisfies AgentCapabilities;
 export const claudeCodePlugin=defineComponent({
-  name:'host.claude-code',revision:6,product:claude.id,layout:{
+  name:'agent.claude-code',isCurrent:()=>!!process.env.CLAUDECODE,revision:6,product:claude.id,layout:{
     instructionTarget:claude.surface.instructionTarget,skillDirectories:claude.surface.skillDirectories,
     imports:{entries:claude.surface.instructionFiles,revision:1,resolve:claude.surface.imports},
   },canExecute:false,
-  apply(ctx){ctx.provide('host.claude-code',claude);},
+  apply(ctx){ctx.provide('agent.claude-code',claude);},
 });

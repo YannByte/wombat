@@ -13,7 +13,7 @@ import {evaluationEvidence} from './service.js';
 import {readEvaluation} from './services/records.js';
 import {evaluationState} from './services/task-run.js';
 import {suiteState} from './services/suites.js';
-import {suiteHost} from './services/suite-record.js';
+import {suiteAgent} from './services/suite-record.js';
 import {reviewInput,saveHumanReview} from './services/human-review.js';
 
 
@@ -41,12 +41,12 @@ function lookup(storage:EvaluationStorage) {
     suiteState:suiteState.bind(null,storage),
     plan(id:string) {
       const {plan,runs}=readEvaluation(storage,id);
-      return {project:plan.project,inspection:plan.inspection?.reference,host:plan.host,runCount:runs.length,content:plan.criteria.some(c=>c.kind==='content'),blind:!!plan.blind,
+      return {project:plan.project,inspection:plan.inspection?.reference,agent:plan.agent,runCount:runs.length,content:plan.criteria.some(c=>c.kind==='content'),blind:!!plan.blind,
         reviews:plan.reviews,lessons:!!plan.lessons?.length,models:[plan.model],effort:plan.effort,speed:plan.speed,
-        reviewerModel:plan.reviewerModel,reviewerEffort:plan.reviewerEffort,reviewerHost:plan.reviewerHost};
+        reviewerModel:plan.reviewerModel,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,reviewerAgent:plan.reviewerAgent};
     },
-    suite(project:string,id:string) { return suiteHost(storage,project,id).host; },
-    suitePlan(project:string,id:string) { return suiteHost(storage,project,id); },
+    suite(project:string,id:string) { return suiteAgent(storage,project,id).agent; },
+    suitePlan(project:string,id:string) { return suiteAgent(storage,project,id); },
   };
 }
 
@@ -79,10 +79,10 @@ function unavailable():never {
 export function caseDraftPlugin(approvalFor:ApprovalProvider) {
   return defineComponent({
     name:'evaluation.case-draft',revision:2,
-    inject:['evaluationStorage','workspace','requestSignal','readHost','structuredCall'],
+    inject:['evaluationStorage','workspace','requestSignal','readAgent','structuredCall'],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
-      const {evaluationStorage:storage,workspace,requestSignal,readHost,structuredCall}=ctx;
-      const ports={assets:workspace.service.assets,role:readHost,advise:structuredCall,
+      const {evaluationStorage:storage,workspace,requestSignal,readAgent,structuredCall}=ctx;
+      const ports={assets:workspace.service.assets,role:readAgent,advise:structuredCall,
         authorize:approvalFor(workspaceOperations.case_draft,fingerprint)};
       ctx.provide('caseDraft',(request:Parameters<typeof draftCase>[1])=>draftCase(storage.files,request,ports,requestSignal,
         request.fromEvaluationId?verifiedFailures(storage,request):undefined));
@@ -93,12 +93,12 @@ export function caseDraftPlugin(approvalFor:ApprovalProvider) {
 export function rescorePlugin(approvalFor:ApprovalProvider,content:boolean,scoring:NonNullable<EvaluationPorts['scoring']>) {
   return defineComponent({
     name:'evaluation.rescore',revision:3,
-    inject:['evaluationStorage','requestSignal','judge',...content?['reviewHost','grade']:[]],
+    inject:['evaluationStorage','requestSignal','judge',...content?['reviewAgent','grade']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {evaluationStorage:storage,requestSignal,judge}=ctx;
       const ports={
         evaluator:{judge,grade:content?ctx.grade:unavailable},probe:storage.files.probe,
-        role:content?ctx.reviewHost:unavailable,scoring,
+        role:content?ctx.reviewAgent:unavailable,scoring,
         authorize:approvalFor(evaluationOperations.evaluation_rescore,fingerprint),
       };
       ctx.provide('rescore',(request:Parameters<typeof rescore>[1])=>rescore(storage,request,ports,requestSignal));
@@ -108,17 +108,17 @@ export function rescorePlugin(approvalFor:ApprovalProvider,content:boolean,scori
 
 type TrialRequirements={content:boolean;blind:boolean;task:boolean;skill:boolean};
 export function trialNeeds(n:TrialRequirements):EvaluationNeeds {
-  return {host:true,execute:n.task||n.skill,judge:n.task,grade:n.content,blind:n.blind};
+  return {agent:true,execute:n.task||n.skill,judge:n.task,grade:n.content,blind:n.blind};
 }
 
 export function evaluationNeeds(operation:'plan'|'skill'|TrialRequirements):EvaluationNeeds {
   return typeof operation==='string'
-    ?{host:true,execute:operation==='skill',judge:false,grade:false,blind:false}
+    ?{agent:true,execute:operation==='skill',judge:false,grade:false,blind:false}
     :trialNeeds(operation);
 }
 
 export type EvaluationNeeds={
-  host:boolean;
+  agent:boolean;
   execute:boolean;
   judge:boolean;
   grade:boolean;
@@ -128,18 +128,18 @@ export type EvaluationNeeds={
 export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'>={}) {
   const review=needs.grade || needs.blind || !!bindings.plannedAssembly;
   return defineComponent({
-    name:'core.evaluation', revision:10,
-    inject:['workspace','workspaceHost','evaluationStorage','requestSignal',
-      ...needs.host?['sessionChecks']:[],...review?['reviewHost']:[],
+    name:'core.evaluation', revision:11,
+    inject:['workspace','workspaceAgent','evaluationStorage','requestSignal',
+      ...needs.agent?['sessionChecks']:[],...review?['reviewAgent']:[],
       ...needs.execute?['executor','openSkill']:[],
       ...needs.judge?['judge']:[],
       ...needs.grade?['grade']:[],
       ...needs.blind?['blindReview']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
-      const sessions=needs.host?ctx.sessionChecks:undefined;
+      const sessions=needs.agent?ctx.sessionChecks:undefined;
       const execution:Execution={
         task:id=>sessions?.binding(id),
-        role:review?ctx.reviewHost:()=>undefined,
+        role:review?ctx.reviewAgent:()=>undefined,
         skill:id=>sessions?.canProbeSkill(id)??false,
         openSkill:needs.execute?ctx.openSkill:unavailable,
         execute:needs.execute?ctx.executor.execute.bind(ctx.executor):unavailable,
@@ -149,7 +149,7 @@ export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:Pre
         grade:needs.grade?ctx.grade:unavailable,
         blindReview:needs.blind?ctx.blindReview:unavailable,
       };
-      ctx.provide('evaluation',evaluationOperationsFor({service:ctx.workspace.service,host:ctx.workspaceHost.static},
+      ctx.provide('evaluation',evaluationOperationsFor({service:ctx.workspace.service,agent:ctx.workspaceAgent.static},
         execution,evaluator,ctx.evaluationStorage,approvalFor,prepareLessons,ctx.requestSignal,fingerprint,bindings));
     },
   });

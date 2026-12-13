@@ -1,4 +1,4 @@
-import { nativeFact, evidence, scopedPath, type ImportResolver, type ImportFact, type Source, type StaticHostProfile } from '@wombat/workspace';
+import { nativeFact, evidence, scopedPath, type ImportResolver, type ImportFact, type Source, type StaticAgentProfile } from '@wombat/workspace';
 import path from 'node:path';
 
 
@@ -13,7 +13,7 @@ export const claudeStatic = {
     hookEvents: new Set('PreToolUse PostToolUse PostToolUseFailure PermissionRequest UserPromptSubmit Notification Stop StopFailure SubagentStart SubagentStop SessionStart SessionEnd PreCompact PostCompact ConfigChange InstructionsLoaded TaskCompleted TeammateIdle WorktreeCreate WorktreeRemove Setup Elicitation ElicitationResult FileChanged CwdChanged'.split(' ')),
     extraHook: 'http',
   },
-} satisfies StaticHostProfile;
+} satisfies StaticAgentProfile;
 
 export const nativeImports:ImportResolver=(files,project,roots)=>{
   const facts: ImportFact[] = [], sources = [...roots], visited = new Set<string>();

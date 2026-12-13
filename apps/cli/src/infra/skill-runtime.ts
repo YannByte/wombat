@@ -54,7 +54,7 @@ export async function skillMarketplace():Promise<string>{
   }
   throw new CoreError('SKILL_RESOURCES_MISSING','Build or install Wombat with plugin resources');
 }
-/** Verify the discovered copy, not just the current bundled marketplace. No host mutations. */
+/** Verify the discovered copy, not just the current bundled marketplace. No agent mutations. */
 export async function skillRuntimeChecks(discovery:Discovery,query:QueryOptions={}):Promise<RuntimeCheck[]> {
   const enabled=discovery.instances.filter(instance=>instance.enabled);
   if(enabled.length>32)throw new CoreError('SKILL_UNSAFE_RESOURCE','Too many discovered Wombat instances');

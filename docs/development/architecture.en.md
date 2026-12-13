@@ -21,19 +21,19 @@ Improvement → Workspace
 | Evaluation | How well the Agent completed the task, which results are comparable, and how quality, behavior, and efficiency changed | Plan, Trial, Assessment, Comparison, execution evidence, and run progress |
 | Improvement | Which batch to try, whether the budget is sufficient, which version to retain, and when to stop | Exploration, Proposal, Selection |
 
-Workspace reads selected real tasks through the Host on demand. Evaluation manages controlled trials. Each owns its ExecutionRecords. The entry passes references and the source plugin verifies the evidence. Reassessment preserves the verdicts cited by earlier selections.
+Workspace reads selected tasks through the source Agent plugin. Evaluation manages trials. Each owns its execution records. The entry passes references for the source to verify. Reassessment preserves prior verdicts.
 
 ## Composition by task
 
-The host Agent interprets requests. The [main Skill](../../plugin/README.md) calls [public operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) through the CLI. Users and scripts can call the CLI directly. Plugins declare operations and effects. Runtime binds handlers. A trusted entry records Approval. Business modules verify it on each operation. Apply and undo each require separate approval.
+The current Agent uses the [main Skill](../../plugin/README.md) to call [public operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) through the CLI. Users and scripts can invoke it directly. Plugins declare operations and effects. Runtime binds handlers. A trusted entry records approval. Business modules verify it per operation. Apply and undo each require separate approval.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
-| Read configuration | Workspace | Host, Storage |
-| Inspect or recheck | Workspace, Inspection | Host, Inspector, Storage |
+| Read configuration | Workspace | Agent plugin, Storage |
+| Inspect or recheck | Workspace, Inspection | Agent plugin, Inspector, Storage |
 | Review, apply, and undo | Workspace | Storage, locks, and controlled file operations. As needed, the entry point retrieves the selection from Improvement and asks Evaluation to verify evidence. Workspace checks approval of the cumulative diff or the receipt for undo |
 | Query status or generate reports | Read services of the record owners | Storage, plus Renderer for reports |
-| Rescore archived evidence | Evaluation | Storage, selected Evaluators and a review host if needed |
+| Rescore archived evidence | Evaluation | Storage, selected Evaluators and a review Agent if needed |
 | Verify activation, compare versions, or run a regression suite | Workspace, Evaluation and optional Inspection | Executor for new trials. Evaluator for assessment |
 | Improve iteratively or compare before and after with WorkBuddy | Workspace, Evaluation, Improvement and optional Inspection | Use Strategy and Proposer. Use Reflector with approval |
 
@@ -41,15 +41,19 @@ Renderer generates reports from committed results. External benchmarks score ind
 
 ## Runtime and plugins
 
-[Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md) uses Cordis Core to register plugins, inject services and manage scopes. A Binding records the selected plugin, behavior revision, and effective configuration for each consumer port.
+[Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md) uses Cordis for composition. A Binding fixes the plugin, behavior revision and effective settings.
 
-[Plugin responsibilities](../decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md) follow what must be selectable independently. Register one Host per Agent product, one Inspector per rule group, one Evaluator per assessment method and one Strategy per exploration policy. A source package can contain several plugins.
+[Plugins](../decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md) can share a source package. Register an Agent plugin per product, an Inspector per rule group, an Evaluator per assessment method and a Strategy per exploration policy.
 
-Plugins use native Cordis APIs to declare dependencies and expose services. Runtime creates a Cordis Context for each request and registers selected components with `ctx.use`. Dispatch waits for the required Fibers. Cordis activates and releases services in dependency order. Nested calls reuse them. Child scopes isolate sessions, processes and copies. RunContext carries a cancellation signal, deadline, progress sink and budget port.
+Register components with `ctx.use` per request. Cordis activates and releases services by dependency. Dispatch when the required Fibers are ready. Child scopes reuse services and isolate sessions, processes and copies. RunContext carries cancellation, deadlines, progress and budget.
 
-Runtime defines Session and StructuredCall. Host implements native sessions. Cordis injects read-only sessions into Improvement and execution sessions into Executor. Reviewers use separate read-only sessions. Proposals and reflections can come from the current conversation. Each role selects a host, model and reasoning effort.
+### Choosing Agents and models
 
-Host also supplies discovery and transcript access. Workspace uses host rules to resolve [assets, scopes and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md). Assets can include files or capabilities. A revision fixes edits and dependencies. Evaluation records assembly, loading and outcomes without changing asset definitions.
+Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals and reflections from the current conversation.
+
+Runtime defines Session and StructuredCall interfaces and verifies each role’s AgentSelection without silent substitution. Cordis injects execution session access into Executor and independent read-only session access into the improver and reviewer.
+
+Workspace resolves [assets and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md) using the target Agent’s rules. Revisions fix edits and dependencies. Evaluation records assembly, loading and outcomes separately.
 
 ## Static inspection
 
@@ -59,14 +63,14 @@ Host also supplies discovery and transcript access. Workspace uses host rules to
 
 The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md) focuses on task quality. A Plan fixes the task, case purposes, repetitions, versions, variables and rules. Each Trial has one ExecutionSpec. The local Executor runs the task in an isolated copy, seals evidence from the SessionTurn and deliverables, and cleans up. Evaluation checks the ExecutionResult against sealed evidence and validates each Evaluator verdict before it saves an Assessment.
 
-A Comparison aligns verdicts or directly compares anonymous deliverables in a blind review. Pair by case and repetition number. Aggregate within each case first, then weight cases equally when they share a scoring scale. Report coverage gaps separately. Outcome measures quality, Behavior explains the process, and Efficiency measures resource use. Reassessment and comparison can reuse verified material. Single and batch runs share progress, cancellation, and checkpoint management and can run independently of Improvement.
+Comparison aligns verdicts or compares anonymous deliverables blindly. Pair by case and repetition. Aggregate within each case, then weight comparable cases equally. List coverage gaps separately. Measure quality, behavior and efficiency separately. Reassessment and comparisons can reuse verified materials. Individual and batch runs share progress, cancellation and checkpoint handling.
 
 ## One improvement round
 
 [An Exploration](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) pursues one goal and can span several cases. Improvement freezes the edit scope, behavior to preserve, evaluation requirements, available lessons, strategy, and budget. The baseline references the original and its evaluation evidence throughout. The current version starts at the original. Each round has three nodes.
 
 1. **Propose.** Strategy suggests a batch based on history and budget. Improvement checks scope and reserves budget. A Proposer or the current session submits a Proposal with a hypothesis, supporting evidence, change, and verification method. Workspace registers the exact revision.
-2. **Execute.** Evaluation assembles revisions in isolated copies using the host's native layout. It runs the task with matching inputs, models, tools, and permissions and saves traces and deliverables.
+2. **Execute.** Executor prepares isolated copies in the target layout, runs with identical inputs, settings, tools and permissions and saves traces and deliverables.
 3. **Evaluate.** Evaluation runs deterministic checks, then independent review or blind comparison as needed. It assesses loading, behavior changes, and output quality separately and determines eligibility for comparison.
 
 Targeted verification can eliminate candidates. After full verification, Improvement checks gains against the baseline, mandatory criteria, and protected behavior before considering a replacement for the current version. It commits one Selection per round. The proposal cites inspiration. The revision records parents whose content it merged. A new composition requires independent verification in the next round.
@@ -83,14 +87,16 @@ Record the operation ID and input fingerprint before cross-module calls. The own
 
 ## Source layout and dependencies
 
-`runtime/` uses interfaces for external capabilities. Storage implements local file access, transactions and leases.
+`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The proposed layout groups product adapters under `plugins/agents/`.
 
 ```text
 runtime/
 protocol/
 plugins/
   workspace/      inspection/   evaluation/    improvement/
-  hosts/          inspectors/   storage/
+  agents/
+    codex/        claude-code/  dsh/
+  inspectors/     storage/
   executors/      evaluators/   renderers/
   strategies/     proposers/    reflectors/
 apps/
@@ -99,7 +105,7 @@ plugin/skills/wombat/
 benchmarks/workbuddy/
 ```
 
-The portable contracts live in `protocol/`. The entry validates complete host requests and responses. Plugins use operation parameters and individual object contracts, validating stored records separately. Runtime imports only the shared error and run state. Improvement stores the improvement budget and validation scope. Evaluation keeps only their fingerprint in the baseline plan. The entry verifies the link and attaches the improvement plan.
+`protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Improvement owns its budget and validation scope. The baseline plan stores only their fingerprint. The entry checks it before attaching the improvement plan.
 
 Each core plugin exposes public interfaces through `index.ts`. Code in `services/` calls rules in `domain/` and uses narrow interfaces in `ports/`. Capability plugins implement these ports. Plugins use public contracts and cannot import each other’s implementations or read each other’s storage directly.
 

@@ -56,7 +56,7 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
     if (transaction.leases.live(plan.project,pending.lease)) throw conflict('The rescore request is in use.');
   }
   const needsReview=plan.criteria.some(rule=>rule.kind==='content');
-  if (!plan.scoringSha256 || plan.scoringSha256!==ports.scoring?.(needsReview,plan.reviewerHost??plan.host))
+  if (!plan.scoringSha256 || plan.scoringSha256!==ports.scoring?.(needsReview,plan.reviewerAgent??plan.agent))
     throw conflict('The selected scoring rules changed. Create a new plan.');
   const events=trialDetails(transaction.files, trial)?.events??trial.trace?.events??[];
   const commands=events.flatMap(event=>event.kind==='command'&&event.commandSha256?
@@ -66,7 +66,7 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
   const reviewer=needsReview?await verifyReviewer(plan,ports,signal):undefined;
   const profile=reviewProfile(plan);
   const approvalId=reviewer?ports.authorize?.({effects:['model'],project:plan.project,operation:'evaluation.rescore',details:{
-    request,...profile,host:plan.reviewerHost??plan.host,isolation:reviewer.binding.isolation,criteria:plan.criteria,baseline:baseRef,
+    request,...profile,agent:plan.reviewerAgent??plan.agent,isolation:reviewer.binding.isolation,criteria:plan.criteria,baseline:baseRef,
     role:'grader',evidence:original.evidenceSha256,permissions:'read-only evidence',sessions:4,timeoutMs:plan.runTimeoutMs,
   }}):undefined;
   const source=reference.assessmentId;

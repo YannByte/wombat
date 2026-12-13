@@ -3,7 +3,7 @@ import type {EvaluationFiles} from '../storage.js';
 import type {EvaluationStorage} from '../storage.js';
 import {settings} from '@wombat/runtime';
 import { digest, fingerprint, lookup, recordOperation as operation, remember, type Authorize, within } from '@wombat/runtime';
-import { collectFiles, safeFile, object, scanDocument, scopedPath, type StaticWorkspaceHost } from '@wombat/workspace';
+import { collectFiles, safeFile, object, scanDocument, scopedPath, type StaticWorkspaceAgent } from '@wombat/workspace';
 import {
   CoreError, type Command, type EvaluationCase, type SkillCaseResult,
   type SkillDiscoveryResult, type SkillEvaluation,
@@ -68,8 +68,8 @@ function snapshot(directories:readonly string[],io:EvaluationFiles, spec: Candid
   return files;
 }
 
-function makeSide(io:EvaluationFiles, sandbox:ReturnType<SkillExecutor>, label: string, project: string, host: EvaluationRequest['host'], target: string,
-  frozen: Map<string, string>, content: string | null, staticHost: StaticWorkspaceHost): Side {
+function makeSide(io:EvaluationFiles, sandbox:ReturnType<SkillExecutor>, label: string, project: string, agent: EvaluationRequest['agent'], target: string,
+  frozen: Map<string, string>, content: string | null, staticAgent: StaticWorkspaceAgent): Side {
   const contents=new Map(frozen);
   if (content!==null) {
     if (contents.has(target)) throw invalid('The Skill target overlaps another input.');
@@ -78,9 +78,9 @@ function makeSide(io:EvaluationFiles, sandbox:ReturnType<SkillExecutor>, label: 
   const side=sandbox.side(label,contents);
   const {root}=side;
 
-  const scope = { host, project: root, cwd: root };
+  const scope = { agent, project: root, cwd: root };
   const inventory = collectFiles(io, root);
-  const { facts, sources, roots } = staticHost.skills(inventory, scope, []);
+  const { facts, sources, roots } = staticAgent.skills(inventory, scope, []);
   const file = path.join(root, target);
   const targetSubject = facts.find(subject => subject.evidence[0]?.source === file);
   const expectedName = path.basename(path.dirname(file));
@@ -97,14 +97,14 @@ function makeSide(io:EvaluationFiles, sandbox:ReturnType<SkillExecutor>, label: 
   let state: SkillDiscoveryResult['static'] = content === null ? 'absent' :
     targetSubject?.state === 'present' ? 'present' : 'unconfirmed';
   let reason: string | undefined;
-  if (staticHost.skillConflict(host,target,relatedPaths)) {
+  if (staticAgent.skillConflict(agent,target,relatedPaths)) {
     state = 'unconfirmed';
     reason = 'Another visible Skill has the same name.';
   } else if (roots.some(item => item.status === 'partial' || item.status === 'unconfirmed')) {
     state = 'unconfirmed';
     reason = 'Static Skill discovery did not cover the complete selected snapshot.';
   } else if (state === 'unconfirmed') {
-    reason = targetSubject?.detail ?? 'The target did not have a valid host-native manifest.';
+    reason = targetSubject?.detail ?? 'The target did not have a valid agent-native manifest.';
   }
   if (content !== null) {
     const parsed = scanDocument({ source: file, state: 'present', detail: 'Frozen Skill candidate.', text: content });
@@ -138,7 +138,7 @@ async function nativeDiscovery(side: Side, target: string, signal: AbortSignal):
     } else if (supported && !matches.length && side.discovery.static !== 'unconfirmed') {
       side.discovery.native = 'absent';
     } else {
-      side.discovery.reason ??= 'The host did not uniquely confirm the expected Skill discovery.';
+      side.discovery.reason ??= 'The agent did not uniquely confirm the expected Skill discovery.';
       for (const item of shadowed) {
         if (side.discovery.relatedPaths.length >= 32) break;
         if (within(side.root, item.path)) side.discovery.relatedPaths.push(portable(path.relative(side.root, item.path)));
@@ -158,12 +158,12 @@ function classify(kind: 'positive' | 'negative' | 'explicit', observation: Skill
   return { outcome, ...observation };
 }
 
-export async function evaluateSkill(transaction: EvaluationStorage, request: EvaluationRequest, spec: Candidate, staticHost: StaticWorkspaceHost,
-  openSkill:SkillExecutor,nativeHost: boolean, callerSignal?: AbortSignal,single = false,archived?:EvaluationCase,authorize?:Authorize,
+export async function evaluateSkill(transaction: EvaluationStorage, request: EvaluationRequest, spec: Candidate, staticAgent: StaticWorkspaceAgent,
+  openSkill:SkillExecutor,nativeAgent: boolean, callerSignal?: AbortSignal,single = false,archived?:EvaluationCase,authorize?:Authorize,
   operationId?:string,reserve?:()=>void): Promise<SkillEvaluation> {
   const target = portable(spec.target);
-  if (!staticHost.directories(request.host).some(root => target.startsWith(root + '/'))) {
-    throw invalid('The candidate is not in the selected host’s native Skill layout.');
+  if (!staticAgent.directories(request.agent).some(root => target.startsWith(root + '/'))) {
+    throw invalid('The candidate is not in the selected agent’s native Skill layout.');
   }
   const cases = request.cases ?? [];
   if (new Set(cases.map(item => item.id)).size !== cases.length || cases.some(item => !item.id.trim() || !item.prompt.trim())) {
@@ -181,18 +181,18 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
   }
 
   const ws=transaction.files.open(spec.project);
-  const frozen = snapshot(staticHost.directories(request.host),transaction.files, spec, request.files ?? [], callerSignal, archived);
+  const frozen = snapshot(staticAgent.directories(request.agent),transaction.files, spec, request.files ?? [], callerSignal, archived);
   function sideFiles(baseline:boolean) {
     const files=new Map(frozen);
     for (const item of spec.additionalFiles??[]) {
-      if (!staticHost.matchesLayout(request.host,item.path) || [...files.keys()].some(key=>key.toLowerCase()===item.path.toLowerCase()))
+      if (!staticAgent.matchesLayout(request.agent,item.path) || [...files.keys()].some(key=>key.toLowerCase()===item.path.toLowerCase()))
         throw invalid('The additional file conflicts with the native layout or a task input.');
       const text=baseline?item.before:item.after;
       if (text!==null) files.set(item.path,text);
     }
     return files;
   }
-  if (cases.length && nativeHost) authorize?.({effects:['model','execute'],project:spec.project,operation:'skill.evaluate',details:{
+  if (cases.length && nativeAgent) authorize?.({effects:['model','execute'],project:spec.project,operation:'skill.evaluate',details:{
     request,target,inputs:Array.from(frozen,([path,text])=>({path,sha256:digest(text)})),
     sessions:cases.length*2,timeoutMs:request.timeoutMs??120000,permissions:'isolated Skill activation probes',
   }});
@@ -216,16 +216,16 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
   if (prior?.result.completed) return prior.result;
   const evaluationId=prior?.result.evaluationId??transaction.files.workspaceRecordId(spec.project);
   const reportPath=path.join(ws.root,'reports','skill-'+evaluationId+'.json');
-  const sandbox = openSkill(transaction.files.skillSandbox,request.host,reserve);
+  const sandbox = openSkill(transaction.files.skillSandbox,request.agent,reserve);
   const deadline = AbortSignal.timeout(request.timeoutMs ?? 120000);
   const signal = callerSignal ? AbortSignal.any([callerSignal, deadline]) : deadline;
   try {
-    const baseline = makeSide(transaction.files, sandbox, 'baseline', spec.project, request.host, target, sideFiles(true), spec.baseline, staticHost);
-    const candidate = makeSide(transaction.files, sandbox, 'candidate', spec.project, request.host, target, sideFiles(false), spec.candidate, staticHost);
-    let hostVersion: string | undefined;
-    if (nativeHost) {
+    const baseline = makeSide(transaction.files, sandbox, 'baseline', spec.project, request.agent, target, sideFiles(true), spec.baseline, staticAgent);
+    const candidate = makeSide(transaction.files, sandbox, 'candidate', spec.project, request.agent, target, sideFiles(false), spec.candidate, staticAgent);
+    let agentVersion: string | undefined;
+    if (nativeAgent) {
       try {
-        hostVersion = await candidate.version(signal);
+        agentVersion = await candidate.version(signal);
         await nativeDiscovery(baseline, target, signal);
         await nativeDiscovery(candidate, target, signal);
       } catch (error) {
@@ -234,12 +234,12 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
         candidate.discovery.reason ??= baseline.discovery.reason;
       }
     } else {
-      baseline.discovery.reason ??= 'Native runtime discovery is unavailable for this host.';
-      candidate.discovery.reason ??= 'Native runtime discovery is unavailable for this host.';
+      baseline.discovery.reason ??= 'Native runtime discovery is unavailable for this agent.';
+      candidate.discovery.reason ??= 'Native runtime discovery is unavailable for this agent.';
     }
     const result: SkillEvaluation = { kind: 'skill_evaluation',project:spec.project, evaluationId, changeId: request.changeId, revision: request.revision,
-      host: request.host, ...(hostVersion ? { hostVersion } : {}), ...(request.model ? { model: request.model,...settings(request) } : {}),
-      reportPath, target, staticOnly: cases.length === 0 || !hostVersion ||
+      agent: request.agent, ...(agentVersion ? { agentVersion } : {}), ...(request.model ? { model: request.model,...settings(request) } : {}),
+      reportPath, target, staticOnly: cases.length === 0 || !agentVersion ||
         [baseline, candidate].every(side => side.discovery.native === 'unconfirmed'),
       descriptionOnly: request.descriptionOnly ?? false,
       inputs: Array.from(frozen, ([name, text]) => ({ path: name, sha256: digest(text) })),
@@ -247,7 +247,7 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
     if (prior) {
       const {cases:observed,...identity}=prior.result;
       if (fingerprint({...identity,cases:[]})!==fingerprint(result))
-        throw new CoreError('CHANGE_CONFLICT','Skill discovery or the host changed during recovery.');
+        throw new CoreError('CHANGE_CONFLICT','Skill discovery or the agent changed during recovery.');
       result.cases=observed;
     }
     let version=prior?.version??0;
@@ -270,7 +270,7 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
       if (callerSignal?.aborted) throw new CoreError('CANCELLED', 'Skill verification was cancelled.');
       const observe = async (side: Side, text: string | null): Promise<SkillCaseResult> => {
         let observation: SkillObservation;
-        if (deadline.aborted || !hostVersion || !nativeHost || side.discovery.native === 'unconfirmed') {
+        if (deadline.aborted || !agentVersion || !nativeAgent || side.discovery.native === 'unconfirmed') {
           observation = { evidence: 'unavailable', reason: deadline.aborted ? 'Evaluation deadline exceeded.' :
             side.discovery.reason ?? 'Native trigger observation is unavailable.' };
         } else {

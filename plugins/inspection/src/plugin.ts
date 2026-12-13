@@ -2,7 +2,7 @@ import type {Repair} from '@wombat/workspace';
 import {defineComponent} from 'cordis';
 import type {InspectionStorage} from './storage.js';
 import type {InspectionRequest} from './operations.js';
-import type {Host} from '@wombat/workspace';
+import type {Agent} from '@wombat/workspace';
 import {checkWorkspace,verifyInspection} from './services/check.js';
 import {linkRepairs,checkFindings,findingForProposal,readCheck,supportsRepair} from './services/records.js';
 import {ruleIndex,type Inspector} from './ports/inspector.js';
@@ -36,7 +36,7 @@ export const inspectionReaderPlugin=defineComponent({
 
 export type FindingReader=ReturnType<typeof reader>['findingForProposal'];
 
-export function inspectionPlugin(groups:readonly `inspector.${string}`[],assembly:(hosts:Host[])=>string) {
+export function inspectionPlugin(groups:readonly `inspector.${string}`[],assembly:(agents:Agent[])=>string) {
   return defineComponent({
     name:'core.inspection',revision:6,
     inject:['workspaceFacts','inspectionStorage','requestSignal',...groups],

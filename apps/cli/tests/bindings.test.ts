@@ -9,7 +9,7 @@ test('scoring fingerprints use the mounted review adapter and exclude unrelated 
   const b=assessmentComponents('codex',{models:['other'],effort:'high'});
   assert.equal(a.scoring(true,'codex'),assemblyFingerprint(a.components(true)));
   assert.ok(a.components(true).includes(a.reader));
-  assert.equal(a.reader.bindings[0].port,'reviewHost');
+  assert.equal(a.reader.bindings[0].port,'reviewAgent');
   assert.notEqual(a.scoring(true,'codex'),b.scoring(true,'codex'));
   assert.equal(a.scoring(false,'codex'),b.scoring(false,'codex'));
   assert.throws(()=>a.scoring(true,'dsh'),{code:'CHANGE_CONFLICT'});

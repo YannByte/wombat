@@ -6,9 +6,9 @@ type Action = EvaluationService['evaluationAction'];
 
 // Callers can request a frozen evaluation. Only Evaluation can dispatch a trial or judge its output.
 export function evaluationClient(service: EvaluationService, providers: EvaluationPorts) {
-  const bind=({inspectionProof,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,parentRun,reserveSession,reviewerModel,fixture,edit,step}:EvaluationOptions):EvaluationPorts=>({
+  const bind=({inspectionProof,prerequisiteGap,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,parentRun,reserveSession,reviewerModel,fixture,edit,step}:EvaluationOptions):EvaluationPorts=>({
     ...providers,
-    inspectionProof,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,
+    inspectionProof,prerequisiteGap,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,
     parentRun,reserveSession,reviewerModel,fixture,edit,step,
   });
   const {reviewEvidence, readPlan, taskInputs, baselineUsage, childSessions, trialEvidence, referencedBaseline, requireVerifiedChange} = service;
@@ -22,8 +22,8 @@ export function evaluationClient(service: EvaluationService, providers: Evaluati
     verifyWorkspace(id:string, context: EvaluationOptions) {
       return service.verifyWorkspace(id,bind(context));
     },
-    async verifyHost(plan: Parameters<EvaluationService['verifyHost']>[0], context: EvaluationOptions, signal?: AbortSignal) {
-      await service.verifyHost(plan, bind(context), signal);
+    async verifyAgent(plan: Parameters<EvaluationService['verifyAgent']>[0], context: EvaluationOptions, signal?: AbortSignal) {
+      await service.verifyAgent(plan, bind(context), signal);
     },
     evaluationAction(request: Parameters<Action>[0], context: EvaluationOptions, signal?: AbortSignal) {
       return service.evaluationAction(request, bind(context), signal);

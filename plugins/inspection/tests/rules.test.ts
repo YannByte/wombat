@@ -7,7 +7,7 @@ const rule:Rule={
   input:'instructions',inspect:()=>[],
   judge:fact=>fact.state==='unknown'?'unconfirmed':fact.state==='present'?'passed':'issue',
 };
-const scope={project:'/project',cwd:'/project',host:'codex'} as const;
+const scope={project:'/project',cwd:'/project',agent:'codex'} as const;
 const subject={identity:'entry',rule:rule.id,state:'unknown',message:'Entry',evidence:[]} as const;
 
 test('inspection rejects ambiguous or incomplete rule definitions',()=>{
@@ -16,12 +16,12 @@ test('inspection rejects ambiguous or incomplete rule definitions',()=>{
   assert.throws(()=>ruleIndex([{...group,rules:[{...rule,revision:''}]}]),/Invalid/);
 });
 
-test('rechecking preserves subject identity across revisions and distinguishes hosts and unknown facts',()=>{
+test('rechecking preserves subject identity across revisions and distinguishes agents and unknown facts',()=>{
   const prior=evaluate(scope,{...subject,evidence:[]},rule);
   assert.equal(prior.status,'unconfirmed');
   const next=evaluate(scope,{...subject,state:'missing',evidence:[]},{...rule,revision:'2'});
   assert.equal(next.status,'issue');
   assert.equal(next.id,prior.id);
   assert.equal(next.revision,'2');
-  assert.notEqual(evaluate({...scope,host:'dsh'},{...subject,evidence:[]},rule).id,prior.id);
+  assert.notEqual(evaluate({...scope,agent:'dsh'},{...subject,evidence:[]},rule).id,prior.id);
 });

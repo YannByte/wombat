@@ -49,12 +49,12 @@ async function reviewContent(advise:StructuredCall,context:CallContext,
   const reference=baseline && materials && checks.some(check=>check.preserve)
     ? priorOutputs() : undefined;
   // Apply the same evidence rule to standalone and reused baselines.
-  const discovery=trial.specId==='baseline' && !!context.host.bundleReview;
+  const discovery=trial.specId==='baseline' && !!context.session.bundleReview;
   const review=async (pending:typeof checks, followup=false) => {
     const supported = new Map<string, EvaluationCriterionResult>();
     const prior=pending.some(check=>check.preserve) ? reference : undefined;
     const needsPair=(check:typeof checks[number])=>check.preserve && prior?.texts.some(doc=>
-      (doc.name===check.path || context.host.bundleReview) && doc.text.trim());
+      (doc.name===check.path || context.session.bundleReview) && doc.text.trim());
     const retry=followup ? pending.map(check=>{
       const row=trial.criteria.find(item=>item.criterionId===check.id)!;
       return {id:check.id,missing:row.gap ?? row.reason,...(check.preserve || discovery ? {finding:row.reason,quote:row.quote} : {})};
@@ -73,7 +73,7 @@ async function reviewContent(advise:StructuredCall,context:CallContext,
       'The previous response did not validate. '+citationHint+'Check every field and use one verbatim quote per check. Open the indexed current output or its extracted text. Copy an exact line or substring, including original spacing, from that source. A command you ran as reviewer is not in the execution trace and cannot be quoted. Put your computations only in reason. '},attempts,'grader',
       {task:prompt,checks:pending,trace:materials?.trace,retry},
       'Inspect relevant evidence before judging each check. Recheck any listed missing evidence directly. '+
-      (context.host.bundleReview ?
+      (context.session.bundleReview ?
         'Derive acceptance checks from the public task and supplied specifications. Look for a counterexample before passing. Independently trace a boundary case or a high-risk omission from input to delivered output. Check the deliverable as a downstream user would read it. Do not treat file presence, self-reported success, or cosmetic preferences as proof. Separate observed errors from mere risks. ' : '')+
       (discovery ?
         'For this baseline, identify what demonstrably works under the preserve rubric. Put defects in required behavior, including damage to original working behavior, under improve. For a follow-up, challenge the earlier conclusion against the public contract. Trace a relevant failing input to the saved result. A gap or unsuccessful exploratory command alone is not a defect. If only a risk remains, leave it in gap. ' : '')+
@@ -103,12 +103,12 @@ async function reviewContent(advise:StructuredCall,context:CallContext,
           const quote=row.quote;
           const before=row.beforeQuote;
           const file=materials?.texts.find(doc=>doc.kind==='output' &&
-            (doc.name===check.path || context.host.bundleReview) && contains(doc,quote) &&
+            (doc.name===check.path || context.session.bundleReview) && contains(doc,quote) &&
             (!supplied || (note(before) && prior?.texts.some(source=>source.name===doc.name && contains(source,before)))));
           const event=materials?.commands.find(item=>row.status==='pass'
             ? item.exitCode===0 && item.output.includes(quote)
             : item.output.includes(quote) || item.command.includes(quote));
-          const summary=check.text?.includes(quote) && (!context.host.bundleReview || row.status!=='pass');
+          const summary=check.text?.includes(quote) && (!context.session.bundleReview || row.status!=='pass');
           if (!file && !event && !summary) {
             citationHint+=supplied
               ? `Check ${index+1} has no matched quote and beforeQuote in the same output path. `

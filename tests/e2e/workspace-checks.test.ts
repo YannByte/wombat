@@ -183,7 +183,7 @@ test('a complete revision checks every target and resumes only a verified prefix
   assert.equal(existsSync(path.join(project,skill)),false);
 });
 
-test('a host resolves static assets consistently and keeps execution evidence separate',t=>{
+test('an agent resolves static assets consistently and keeps execution evidence separate',t=>{
   const {project,write,call,report}=setup(t);
   write('AGENTS.md','Lower priority');
   write('AGENTS.override.md','Use [monthly](.agents/skills/monthly/SKILL.md).');
@@ -191,7 +191,7 @@ test('a host resolves static assets consistently and keeps execution evidence se
   write('.agents/skills/monthly/guide.md','Keep formulas.');
   write('.codex/hooks.json',{hooks:{SessionStart:[{hooks:[{type:'command',command:'node scripts/start.js'}]}]}});
   write('scripts/start.js','throw Error("Do not execute")');
-  const read=()=>report(call({action:'check',project,configurationHosts:['codex']}) as CheckResult).harnesses![0];
+  const read=()=>report(call({action:'check',project,configurationAgents:['codex']}) as CheckResult).harnesses![0];
   const first=read();
   assert.deepEqual(first,read());
   assert.equal(first.assets.find(a=>a.path==='AGENTS.md')?.availability,'shadowed');
@@ -249,7 +249,7 @@ test('new Skill candidates create one reviewed file and undo only their own addi
   assert.equal(existsSync(path.join(project, '.claude')), false);
 });
 
-test('both host scopes report independent facts, and explicit observations stay separate from declarations', t => {
+test('both agent scopes report independent facts, and explicit observations stay separate from declarations', t => {
   const { project, write, call, report } = setup(t);
   write('AGENTS.md', '# Release\n\n1. Run `npm run verify:install`.\n');
   write('AGENTS.override.md', readFileSync(path.join(project, 'AGENTS.md'), 'utf8'));
@@ -261,32 +261,32 @@ test('both host scopes report independent facts, and explicit observations stay 
     hooks: { SessionStart: [{ hooks: [{ type: 'command', command: './missing.sh' }, { type: 'command', command: './$BOOTSTRAP.sh' }] }] },
   });
   write('.codex/config.toml', 'project_doc_max_bytes = 32768\n');
-  const scope = { project, configurationHosts: ['codex', 'claude-code'] as ('codex'|'claude-code')[],
-    hostVersions: { codex: '0.172.0', 'claude-code': '2.1.0' } };
+  const scope = { project, configurationAgents: ['codex', 'claude-code'] as ('codex'|'claude-code')[],
+    agentVersions: { codex: '0.172.0', 'claude-code': '2.1.0' } };
   const task = { hook: 'SessionStart/1/1', requiredOperation: 'Bash' };
   const requested = ['instruction.entry', 'instruction.import', 'skill.manifest', 'skill.reference', 'hook.definition', 'hook.target', 'hook.activation', 'permission.task'];
   const check = report(call({ action: 'check', ...scope, requiredInstructions: ['AGENTS.md', 'CLAUDE.md'], task, rules: requested }) as CheckResult);
-  assert.ok(check.findings.some(f => f.rule === 'instruction.entry' && f.host === 'codex' && f.subject.endsWith('#AGENTS.md') && f.status === 'passed'));
+  assert.ok(check.findings.some(f => f.rule === 'instruction.entry' && f.agent === 'codex' && f.subject.endsWith('#AGENTS.md') && f.status === 'passed'));
   assert.ok(check.findings.some(f => f.rule === 'instruction.import' && f.message.includes('cycle') && f.status === 'issue'));
   assert.ok(check.findings.some(f => f.rule === 'instruction.import' && f.message.includes('absent') && f.status === 'issue'));
   assert.ok(check.findings.some(f => f.rule === 'skill.manifest' && f.status === 'passed'));
   assert.ok(check.findings.some(f => f.rule === 'skill.reference' && f.status === 'issue'));
   assert.ok(check.findings.some(f => f.rule === 'hook.definition' && f.status === 'passed'));
-  const hook = check.findings.find(f => f.rule === 'hook.target' && f.host === 'claude-code' && f.subject.endsWith('SessionStart/1/1'))!;
+  const hook = check.findings.find(f => f.rule === 'hook.target' && f.agent === 'claude-code' && f.subject.endsWith('SessionStart/1/1'))!;
   assert.equal(hook.status, 'issue');
   assert.ok(check.findings.some(f => f.rule === 'hook.target' && f.status === 'unconfirmed'));
   assert.ok(check.findings.some(f => f.rule === 'hook.activation' && f.status === 'unconfirmed'));
   assert.ok(check.findings.some(f => f.rule === 'permission.task' && f.status === 'unconfirmed'));
 
-  write('host.json', { project, cwd: project, hosts: {
+  write('agent.json', { project, cwd: project, agents: {
     'claude-code': { version: '2.1.0', hooks: { [task.hook]: 'unregistered' },
       permissions: { Bash: { decision: 'deny', source: 'managed-settings.json' } } },
   } });
-  const observed = report(call({ action: 'check', ...scope, task, evidenceFile: 'host.json' }) as CheckResult);
-  const permission = observed.findings.find(f => f.rule === 'permission.task' && f.host === 'claude-code');
+  const observed = report(call({ action: 'check', ...scope, task, evidenceFile: 'agent.json' }) as CheckResult);
+  const permission = observed.findings.find(f => f.rule === 'permission.task' && f.agent === 'claude-code');
   assert.equal(permission?.status, 'issue');
-  assert.deepEqual(permission?.evidence.map(e => e.basis), ['static', 'host_observation']);
-  assert.ok(observed.findings.some(f => f.rule === 'hook.activation' && f.host === 'claude-code' && f.status === 'issue'));
+  assert.deepEqual(permission?.evidence.map(e => e.basis), ['static', 'agent_observation']);
+  assert.ok(observed.findings.some(f => f.rule === 'hook.activation' && f.agent === 'claude-code' && f.status === 'issue'));
 
   write('fixed.sh', 'touch unexpected\n');
   const settings = path.join(project, '.claude/settings.json');
@@ -322,7 +322,7 @@ test('read-only checks preserve unknown and inapplicable states and report scope
   assert.equal(scope.findings[0]?.correspondence, 'scope_changed');
 
   write('.claude/settings.json', '{"hooks": }');
-  const invalid = call({ action: 'check', project, configurationHosts: ['claude-code'] }) as CheckResult;
+  const invalid = call({ action: 'check', project, configurationAgents: ['claude-code'] }) as CheckResult;
   assert.equal(invalid.findings.find(f => f.rule === 'config.structure')?.status, 'issue');
   assert.equal(invalid.findings.find(f => f.rule === 'hook.target')?.causedBy,
     invalid.findings.find(f => f.rule === 'config.structure')?.id);
@@ -388,8 +388,8 @@ test('default workspace check finds DSH project instructions and the two native 
   write('.dsh/skills/verify.md', manifest);
   write('.agents/skills/verify/SKILL.md', manifest);
   const result = report(call({ action: 'check', project }) as CheckResult);
-  assert.deepEqual(result.configurationHosts, ['dsh']);
-  assert.deepEqual(result.capabilities, [{ host: 'dsh', discovery: true, loadObservation: false, isolatedExecution: false }]);
+  assert.deepEqual(result.configurationAgents, ['dsh']);
+  assert.deepEqual(result.capabilities, [{ agent: 'dsh', discovery: true, loadObservation: false, isolatedExecution: false }]);
   assert.ok(result.findings.some(item => item.rule === 'instruction.entry' && item.status === 'passed'));
   assert.ok(result.findings.some(item => item.rule === 'workflow.entry' && item.status === 'passed'));
   const shared = result.findings.find(item => item.subject.startsWith(path.join(project, '.agents/skills/verify/SKILL.md')))!;
@@ -412,7 +412,7 @@ test('default workspace check follows a DSH Bundle manifest and reports static f
   write('skills/verify/references/guide.md', 'Guide.');
   const input = { action: 'check' as const, project };
   const baseline = report(call(input) as CheckResult);
-  assert.deepEqual(baseline.configurationHosts, ['dsh']);
+  assert.deepEqual(baseline.configurationAgents, ['dsh']);
   assert.equal(baseline.findings.filter(item => item.status === 'issue').length, 0);
   assert.ok(baseline.findings.some(item => item.subject.endsWith('#dsh.bundle.patch') && item.status === 'passed'));
   assert.ok(baseline.findings.some(item => item.subject.endsWith('#scripts.check') && item.status === 'passed'));
@@ -471,7 +471,7 @@ test('skipped links are visible and deep documents are still checked', { skip: p
   symlinkSync('../.claude-link', path.join(project, '.claude/CLAUDE.md'));
   write('.claude/skills/tech/SKILL.md', 'Read [notes](ref-0.md).');
   for (let i = 0; i < 11; i++) write(`.claude/skills/tech/ref-${i}.md`, `Read [next](ref-${i + 1}.md).`);
-  const result = call({ action: 'check', project, configurationHosts: ['claude-code'] }) as CheckResult;
+  const result = call({ action: 'check', project, configurationAgents: ['claude-code'] }) as CheckResult;
   assert.ok(result.findings.some(f => f.rule === 'instruction.entry' && f.status === 'unconfirmed' &&
     f.evidence[0]?.source === path.join(project, 'CLAUDE.md')));
   assert.equal(result.coverage?.excluded.filter(item => item.reason.includes('Symbolic links')).length, 2);
@@ -493,7 +493,7 @@ test('large checks return a bounded summary and keep a queryable snapshot above 
   const failures = Array.from({ length: 1000 }, (_, i) => `Read [材料 ${i}](missing-${i}.md).`).join('\n\n');
   write(file, `[Return to the Skill](SKILL.md).\n\n[Browse the docs](navigation.md).\n\n${failures}`);
   write('.claude/skills/tech/navigation.md', 'Read [not a workflow dependency](unrelated-missing.md).');
-  const result = call({ action: 'check', project, configurationHosts: ['codex', 'claude-code'],
+  const result = call({ action: 'check', project, configurationAgents: ['codex', 'claude-code'],
     rules: ['skill.manifest', 'skill.reference'] }) as CheckResult;
   const full = report(result);
   assert.equal(result.truncated, false);
@@ -502,7 +502,7 @@ test('large checks return a bounded summary and keep a queryable snapshot above 
   assert.equal(result.summary?.totals.issue, 1000);
   assert.equal(result.summary?.returned, result.findings.length);
   assert.ok(result.summary.matched > result.summary.returned);
-  assert.equal(full.findings.filter(f => f.host === 'codex' && f.rule === 'skill.manifest' && f.status === 'passed').length, 66);
+  assert.equal(full.findings.filter(f => f.agent === 'codex' && f.rule === 'skill.manifest' && f.status === 'passed').length, 66);
   assert.ok((full.coverage?.documents.length ?? 0) > 300);
   assert.equal(result.summary.coverage.documents, full.coverage?.documents.length);
   assert.ok(!full.coverage?.documents.includes(path.join(project, '.claude/skills/tech/navigation.md')));

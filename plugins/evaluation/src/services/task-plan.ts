@@ -1,11 +1,11 @@
 import type {EvaluationFiles} from '../storage.js';
 import type {EvaluationStorage} from '../storage.js';
-import { type WorkspaceService, type StaticWorkspaceHost, validateCriterion } from '@wombat/workspace';
+import { type WorkspaceService, type StaticWorkspaceAgent, validateCriterion } from '@wombat/workspace';
 import { reviewer } from './model-settings.js';
 import { digest, recordOperation as operation, type Authorize, type StepWindow } from '@wombat/runtime';
 import { CoreError, type EvaluationPlan, type EvaluationTrial } from '@wombat/protocol/contracts';
 import { assessedTrial } from './assessment.js';
-import {bindReadSession,settings,type SessionBinder,type SessionBinding,type ReadProvider} from '@wombat/runtime';
+import {bindingGap,bindReadSession,settings,type SessionBinder,type SessionBinding,type ReadProvider} from '@wombat/runtime';
 import { artifactsIntact, collectInputs, inputIdentities, outsideProject, safeCandidate, safeFile, snapshotDigest } from './task-files.js';
 import { overlay, fingerprints, verifiedOverlay } from './overlay.js';
 import {note} from '@wombat/runtime';
@@ -13,7 +13,7 @@ import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, stor
 
 type InspectionBinding=NonNullable<EvaluationPlan['inspection']>;
 type InspectionEvidence=Readonly<{
-  project:string; host:EvaluationPlan['host']; hostVersion?:string;
+  project:string; agent:EvaluationPlan['agent']; agentVersion?:string;
   candidate?:{changeId:string;revision:string};
   binding:InspectionBinding;
 }>;
@@ -21,17 +21,18 @@ type InspectionEvidence=Readonly<{
 function prerequisite(request:PlanRequest,project:string,proof?:InspectionEvidence):InspectionBinding|undefined {
   if (!request.inspection) return;
   const candidate=request.mode==='baseline'?undefined:request;
-  if (!proof || project!==proof.project || request.host!==proof.host || request.effectiveScope==='workspace+user' ||
+  if (!proof || project!==proof.project || request.agent!==proof.agent || request.effectiveScope==='workspace+user' ||
       candidate?.changeId!==proof.candidate?.changeId || candidate?.revision!==proof.candidate?.revision ||
       proof.binding.reference.checkId!==request.inspection.checkId ||
       JSON.stringify(proof.binding.reference.rules)!==JSON.stringify(request.inspection.rules) ||
       proof.binding.revisions.length!==request.inspection.rules.length ||
       proof.binding.revisions.some(({rule,revision},index)=>!revision || rule!==request.inspection!.rules[index]))
-    throw conflict('The inspection does not cover this evaluation target, host or scope.');
+    throw conflict('The inspection does not cover this evaluation target, agent or scope.');
   return proof.binding;
 }
 
 export type EvaluationOptions={
+  prerequisiteGap?:string;
   inspectionProof?:InspectionEvidence;
   step?:StepWindow;
   contextSha256?:string;
@@ -50,7 +51,7 @@ export type EvaluationPorts = EvaluationOptions & {
 
   probe: import('@wombat/runtime').Probe;
   assets: WorkspaceService['assets'];
-  staticHost:StaticWorkspaceHost;
+  staticAgent:StaticWorkspaceAgent;
   execute:import('../ports/executor.js').Executor['execute'];
   evaluator:import('../ports/evaluator.js').Evaluator;
   candidate(changeId: string, revision: string): CandidateSnapshot;
@@ -58,13 +59,13 @@ export type EvaluationPorts = EvaluationOptions & {
 
   assemblySha256?:string;
 
-  plannedAssembly?(needs:{content:boolean;blind:boolean;task:boolean;skill:boolean;lessons?:boolean}):string;
-  scoring?(content:boolean,host:EvaluationPlan['host']):string;
+  plannedAssembly?(needs:{content:boolean;blind:boolean;task:boolean;skill:boolean}):string;
+  scoring?(content:boolean,agent:EvaluationPlan['agent']):string;
 
   lessons:import('@wombat/workspace').LessonResolver;
 
-  role(host:EvaluationPlan['host']):ReadProvider|undefined;
-  host(host: EvaluationPlan['host']): SessionBinder | undefined;
+  role(agent:EvaluationPlan['agent']):ReadProvider|undefined;
+  agent(agent: EvaluationPlan['agent']): SessionBinder | undefined;
 };
 
 function snapshot(request: PlanRequest, ports: EvaluationPorts) {
@@ -73,8 +74,8 @@ function snapshot(request: PlanRequest, ports: EvaluationPorts) {
 
 export function baselineKey(plan: EvaluationPlan, includeLessons = true): string {
   return digest(JSON.stringify([plan.project, plan.snapshotSha256, plan.promptSha256, plan.assemblySha256,
-    plan.effort,plan.reviewerBinding ? [plan.reviewerHost??plan.host,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
-    plan.host, plan.hostVersion, plan.isolation, plan.model, plan.trialTimeoutMs, plan.blind?.path, plan.blind?.dimensions,
+    plan.effort,plan.speed,plan.reviewerBinding ? [plan.reviewerAgent??plan.agent,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
+    plan.agent, plan.agentVersion, plan.isolation, plan.model, plan.trialTimeoutMs, plan.blind?.path, plan.blind?.dimensions,
     plan.criteria.map(item => item.kind === 'command' ? [item.id, item.kind, item.purpose, item.command] :
       [item.id, item.kind, item.purpose, item.path, item.kind === 'content' ? item.rubric : item.expectedSha256])]));
 }
@@ -97,15 +98,15 @@ export function referencedBaseline(transaction: EvaluationStorage, plan: Evaluat
   return assessedTrial(transaction, previous.plan,run,trial,ref);
 }
 
-async function bind(probe:EvaluationPorts['probe'],host: SessionBinder, plan:Pick<EvaluationPlan,'model'|'effort'|'speed'>, signal?: AbortSignal): Promise<SessionBinding> {
+async function bind(probe:EvaluationPorts['probe'],agent: SessionBinder, plan:Pick<EvaluationPlan,'model'|'effort'|'speed'>, signal?: AbortSignal): Promise<SessionBinding> {
   const deadline = AbortSignal.timeout(15000);
   const profile=settings(plan);
-  return probe((home, workspace) => host.bind(home, workspace, plan.model, signal ? AbortSignal.any([deadline, signal]) : deadline,profile));
+  return probe((home, workspace) => agent.bind(home, workspace, plan.model, signal ? AbortSignal.any([deadline, signal]) : deadline,profile));
 }
 
 export async function createPlan(transaction: EvaluationStorage, request: PlanRequest, ports: EvaluationPorts, signal?: AbortSignal) {
   if (!request.prompt.trim() || !request.model.trim() || /[\x00-\x1f\x7f]/.test(request.model)) {
-    throw invalid('Supply a task prompt and a fixed host model.');
+    throw invalid('Supply a task prompt and a fixed agent model.');
   }
   if (request.reviewerModel!==undefined && (!note(request.reviewerModel)||ports.reviewerModel && ports.reviewerModel!==request.reviewerModel))
     throw invalid('Choose a fixed reviewer model.');
@@ -122,7 +123,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const { lessons, taskKey } = request;
   const edit = ports.edit ?? (request.mode === 'baseline' ? undefined :
     { before: candidate.baseline, after: candidate.candidate });
-  const { criteria, uses } = ports.lessons({ project: candidate.project, target, host: request.host,
+  const { criteria, uses } = ports.lessons({ project: candidate.project, target, agent: request.agent,
     lessons, taskKey, criteria: request.criteria }, !!ports.edit, edit);
   const seen = new Set<string>();
   const artifacts = new Set<string>();
@@ -139,9 +140,9 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     throw invalid('Select up to four artifact paths outside the candidate target.');
   }
   const effectiveScope = request.effectiveScope ?? 'workspace';
-  const supported=!request.userFiles?.length || ports.staticHost.supportsOverlay(request.host);
-  const userFiles = supported?fingerprints(overlay(transaction.files, ports.staticHost,request.host,effectiveScope, request.userFiles)):[];
-  const files = collectInputs(transaction.files, candidate, request.files ?? [],ports.fixture,ports.staticHost.directories(request.host));
+  const supported=!request.userFiles?.length || ports.staticAgent.supportsOverlay(request.agent);
+  const userFiles = supported?fingerprints(overlay(transaction.files, ports.staticAgent,request.agent,effectiveScope, request.userFiles)):[];
+  const files = collectInputs(transaction.files, candidate, request.files ?? [],ports.fixture,ports.staticAgent.directories(request.agent));
   const inputs = inputIdentities(files);
   if (ports.parentRun && !ports.fixture) {
     const approved=new Set(request.files);
@@ -173,45 +174,45 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
 
   const content=criteria.some(c=>c.kind==='content');
   const reviews={content:content||!!ports.reviews?.content,blind:!!request.blind||!!ports.reviews?.blind};
-  const host = ports.host(request.host);
+  const agent = ports.agent(request.agent);
   let binding: SessionBinding | undefined;
   let reviewerBinding:string|undefined;
   let capabilityGap: string | undefined;
-  if ((reviews.content || reviews.blind) && !ports.role(request.reviewerHost??request.host)) capabilityGap='ISOLATED_EXECUTION_UNAVAILABLE';
+  const review=reviewer({...request,reviewerModel:ports.reviewerModel??request.reviewerModel});
+  if (ports.prerequisiteGap) capabilityGap=ports.prerequisiteGap;
+  else if ((reviews.content || reviews.blind) && !ports.role(review.agent)) capabilityGap='REVIEW_SESSION_UNAVAILABLE';
   else if (!supported) capabilityGap = 'OVERLAY_UNAVAILABLE';
-  else if (!host) capabilityGap = 'ISOLATED_EXECUTION_UNAVAILABLE';
-  else if (!ports.staticHost.matchesLayout(request.host,target) || candidate.additionalFiles?.some(f=>!ports.staticHost.matchesLayout(request.host,f.path))) {
-    capabilityGap = 'HOST_LAYOUT_MISMATCH';
+  else if (!agent) capabilityGap = 'ISOLATED_EXECUTION_UNAVAILABLE';
+  else if (!ports.staticAgent.matchesLayout(request.agent,target) || candidate.additionalFiles?.some(f=>!ports.staticAgent.matchesLayout(request.agent,f.path))) {
+    capabilityGap = 'AGENT_LAYOUT_MISMATCH';
   } else {
     try {
       const profile={...request,criteria,reviewerModel:ports.reviewerModel??request.reviewerModel};
       if (reviews.content || reviews.blind) {
-        const provider=ports.role(request.reviewerHost??request.host);
-        reviewerBinding=(await bindReadSession(ports.probe,provider,reviewer(profile),signal)).fingerprint;
+        const provider=ports.role(review.agent);
+        reviewerBinding=(await bindReadSession(ports.probe,provider,review,signal)).fingerprint;
       }
-      binding = await bind(ports.probe,host,profile,signal);
+      binding = await bind(ports.probe,agent,profile,signal);
     }
     catch (error) {
-      if (signal?.aborted) throw new CoreError('CANCELLED', 'Evaluation planning was cancelled.');
-      if (!(error instanceof CoreError) && !(error instanceof Error && error.name === 'AbortError')) throw error;
-      capabilityGap = error instanceof CoreError ? error.code : 'CODEX_TIMEOUT';
+      capabilityGap=bindingGap(error,signal);
     }
   }
   if (signal?.aborted) throw new CoreError('CANCELLED', 'Evaluation planning was cancelled.');
-  if (inspection && binding && ports.inspectionProof?.hostVersion && binding.version!==ports.inspectionProof.hostVersion)
-    throw conflict('The inspection was collected for another host version.');
+  if (inspection && binding && ports.inspectionProof?.agentVersion && binding.version!==ports.inspectionProof.agentVersion)
+    throw conflict('The inspection was collected for another agent version.');
   const plan: EvaluationPlan = {
     inspection,
-    contextSha256:ports.contextSha256,effort:request.effort,speed:request.speed,reviewerEffort:request.reviewerEffort,
+    contextSha256:ports.contextSha256,effort:request.effort,speed:request.speed,reviewerEffort:review.effort,reviewerSpeed:review.speed,
     ...(ports.fixture?{fixture:{caseId:ports.fixture.caseId,revision:ports.fixture.revision}}:{}),
-    reviewerBinding,reviews,scoringSha256:ports.scoring?.(content,request.reviewerHost??request.host),reviewerHost:request.reviewerHost,
-    assemblySha256:ports.plannedAssembly?.({...reviews,task:true,skill:false,lessons:!!lessons?.length})??ports.assemblySha256,
-    parentRun:ports.parentRun,reviewerModel:ports.reviewerModel??request.reviewerModel,effectiveScope,userFiles,evaluationId: transaction.files.workspaceRecordId(candidate.project), ...(request.mode === 'baseline' ? {} :
+    reviewerBinding,reviews,scoringSha256:ports.scoring?.(content,review.agent),reviewerAgent:review.agent,
+    assemblySha256:ports.plannedAssembly?.({...reviews,task:true,skill:false})??ports.assemblySha256,
+    parentRun:ports.parentRun,reviewerModel:review.model,effectiveScope,userFiles,evaluationId: transaction.files.workspaceRecordId(candidate.project), ...(request.mode === 'baseline' ? {} :
       { changeId: request.changeId, revision: request.revision, activationVersion: candidate.activationVersion }),
     ...(request.blind ? { blind: request.blind } : {}),
     project: candidate.project, target, status: binding ? 'ready' : 'blocked', ...(capabilityGap ? { capabilityGap } : {}),
     createdAt: new Date().toISOString(), mode, ...(baseline ? { baseline } : {}),
-    host: request.host, model: request.model, ...(binding ? { hostVersion: binding.version, isolation: binding.isolation } : {}),
+    agent: request.agent, model: request.model, ...(binding ? { agentVersion: binding.version, isolation: binding.isolation } : {}),
     promptSha256: digest(request.prompt), snapshotSha256: snapshotDigest(candidate, inputs), ...(source ? { source } : {}), inputs,
     ...(lessons ? { lessons, lessonUses: uses } : {}), ...(taskKey ? { taskKey } : {}),
     criteria: criteria.map(item => item.kind === 'command' ? { ...item, command: item.command.trim() } : item),
@@ -234,10 +235,10 @@ export function verifyWorkspace(io:EvaluationFiles, { plan, request }: Evaluatio
         inspection?.revisions.some(({rule,revision},index)=>rule!==plan.inspection?.revisions[index]?.rule ||
           revision!==plan.inspection.revisions[index].revision)) throw replan();
     if (plan.lessons) ports.lessons(plan, true);
-    const inputs = collectInputs(io, candidate, request.files ?? [],plan.fixture && {...plan.fixture,inputs:plan.inputs},ports.staticHost.directories(plan.host));
+    const inputs = collectInputs(io, candidate, request.files ?? [],plan.fixture && {...plan.fixture,inputs:plan.inputs},ports.staticAgent.directories(plan.agent));
     if (candidate.project !== plan.project || (plan.mode !== 'baseline' && candidate.activationVersion !== plan.activationVersion) || snapshotDigest(candidate, inputIdentities(inputs)) !== plan.snapshotSha256 ||
         JSON.stringify(ports.assets.sourceIdentity(request, candidate.project)) !== JSON.stringify(plan.source)) throw replan();
-    const mounted = verifiedOverlay(io, ports.staticHost,plan.host,plan.effectiveScope,plan.userFiles,request.userFiles);
+    const mounted = verifiedOverlay(io, ports.staticAgent,plan.agent,plan.effectiveScope,plan.userFiles,request.userFiles);
     return { candidate, inputs, mounted };
   } catch (error) {
     if (!(error instanceof CoreError) || error.code === 'WORKSPACE_BUSY') throw error;
@@ -245,13 +246,13 @@ export function verifyWorkspace(io:EvaluationFiles, { plan, request }: Evaluatio
   }
 }
 
-export async function verifyHost(plan: EvaluationPlan, ports: Pick<EvaluationPorts,'host'|'probe'|'assemblySha256'>, signal?: AbortSignal) {
+export async function verifyAgent(plan: EvaluationPlan, ports: Pick<EvaluationPorts,'agent'|'probe'|'assemblySha256'>, signal?: AbortSignal) {
   if (plan.assemblySha256!==ports.assemblySha256) throw replan();
-  const host = ports.host(plan.host);
-  if (!host || plan.status !== 'ready') throw new CoreError('EVALUATION_UNAVAILABLE', 'The frozen plan has no supported isolated host.');
+  const agent = ports.agent(plan.agent);
+  if (!agent || plan.status !== 'ready') throw new CoreError('EVALUATION_UNAVAILABLE', 'The frozen plan has no supported isolated agent.');
   try {
-    const binding = await bind(ports.probe,host, plan, signal);
-    if (binding.version !== plan.hostVersion || binding.isolation !== plan.isolation) throw replan();
+    const binding = await bind(ports.probe,agent, plan, signal);
+    if (binding.version !== plan.agentVersion || binding.isolation !== plan.isolation) throw replan();
     return { binding:{...binding, effectiveScope:plan.effectiveScope,userFiles:plan.userFiles} };
   } catch (error) {
     if (signal?.aborted) throw new CoreError('CANCELLED', 'Evaluation was cancelled before execution.');
@@ -262,7 +263,7 @@ export async function verifyHost(plan: EvaluationPlan, ports: Pick<EvaluationPor
 
 export async function verifyReviewer(plan:EvaluationPlan,ports:Pick<EvaluationPorts,'role'|'probe'>,signal?:AbortSignal) {
   if (plan.status!=='ready' || !plan.reviewerBinding) throw replan();
-  const verified=await bindReadSession(ports.probe,ports.role(plan.reviewerHost??plan.host),reviewer(plan),signal);
+  const verified=await bindReadSession(ports.probe,ports.role(plan.reviewerAgent??plan.agent),reviewer(plan),signal);
   if (verified.fingerprint!==plan.reviewerBinding) throw replan();
   return verified;
 }

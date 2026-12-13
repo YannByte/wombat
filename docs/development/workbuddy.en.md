@@ -14,7 +14,7 @@ Check the [WorkBuddy-Bench license and data source](../decisions/REFERENCES.md).
 
 ```sh
 corepack pnpm build
-corepack pnpm benchmark:workbuddy -- plan --suite office --host codex --model gpt-6.1-terra --effort medium
+corepack pnpm benchmark:workbuddy -- plan --suite office --agent codex --model gpt-6.1-terra --effort medium
 ```
 
 The default preview selects three development tasks. Check the tasks, budgets and both model configurations. Use `--effort low,medium,high` for separate plans. Pass the [YAML configuration from the decision](../decisions/proposed/process/2026-12-12-workbuddy-benchmark.en.md) with `--config <file>`. Use `--model` and `--effort` for the executor. Use `--improver-model` and `--improver-effort` for the improver. The improver defaults to Codex with `gpt-6.1-terra` and `high`. You cannot run a plan with status `preview`.
@@ -27,13 +27,13 @@ Use `--suite office`, `--suite code` or `--suite web` with `--set development` t
 
 The Web plan uses a separate read-only Codex session with the configured improver model after selection. It inspects only the public task and sealed files. It rates coverage, correctness, edge cases, usability and integration from 0 to 2 each. Each rating requires a matching file excerpt. The sum divided by 10 is a static development estimate. Keep it separate from WorkBuddy scores. It cannot verify rendering or browser interactions.
 
-Use a signed-in Codex CLI, Python 3.12 and the system `sandbox-exec` tool. Create a dedicated environment outside the repository before the first run. The executor uses restricted local tools in a temporary workspace. The host uses the local login and global instructions. The offline judge maps paths to temporary copies in a sandbox. Keep these development results separate from container scores.
+Use a signed-in Codex CLI, Python 3.12 and the system `sandbox-exec` tool. Create a dedicated environment outside the repository before the first run. The executor uses restricted local tools in a temporary workspace. The Agent uses the local login and global instructions. The offline judge maps paths to temporary copies in a sandbox. Keep these development results separate from container scores.
 
 ```sh
 VENV="$HOME/.cache/wombat/workbuddy/office-venv"
 python3.12 -m venv "$VENV"
 "$VENV/bin/python" -m pip install pytest==8.3.4 PyYAML==6.0.2 pymupdf==1.25.5 openpyxl==3.1.5 pandas==2.2.3 Pillow==11.2.1 beautifulsoup4==4.13.4 pdfplumber==0.11.6 python-docx==1.1.2 python-pptx==1.0.2
-corepack pnpm benchmark:workbuddy -- plan --runtime local --host codex --model gpt-6.1-terra --effort medium --improver-model gpt-6.3-astra --improver-effort high --speed fast
+corepack pnpm benchmark:workbuddy -- plan --runtime local --agent codex --model gpt-6.1-terra --effort medium --improver-model gpt-6.3-astra --improver-effort high --speed fast
 ```
 
 Office and Web share `office-venv`. For local Office PDF tasks, you can put a standalone `pdftotext` in the adjacent `pdf-tools/bin` directory. Keep its supporting files under `pdf-tools`. The runner checks the directory fingerprint and rejects symbolic links.
@@ -55,11 +55,11 @@ Set `WORKBUDDY_SOURCE` to a verified clean upstream checkout. Set `NETWORK` to t
 
 ```sh
 docker build --build-context workbuddy="$WORKBUDDY_SOURCE" -t wombat-office benchmarks/workbuddy
-corepack pnpm benchmark:workbuddy -- doctor --host codex --model gpt-6.1-terra --effort medium --image wombat-office --network "$NETWORK"
-corepack pnpm benchmark:workbuddy -- plan --host codex --model gpt-6.1-terra --effort medium --image wombat-office --network "$NETWORK"
+corepack pnpm benchmark:workbuddy -- doctor --agent codex --model gpt-6.1-terra --effort medium --image wombat-office --network "$NETWORK"
+corepack pnpm benchmark:workbuddy -- plan --agent codex --model gpt-6.1-terra --effort medium --image wombat-office --network "$NETWORK"
 ```
 
-`doctor` checks the image, network, host model list and ephemeral thread settings without starting inference. After a second check, `plan` returns `frozen` and a fingerprint. Check the target environment if a model is missing, an effort is unsupported or a receipt differs. Freeze a new plan after changes to the image, network, code or configuration.
+`doctor` checks the image, network, Agent model list and ephemeral thread settings without starting inference. After a second check, `plan` returns `frozen` and a fingerprint. Check the target environment if a model is missing, an effort is unsupported or a receipt differs. Freeze a new plan after changes to the image, network, code or configuration.
 
 ## Run and resume
 
@@ -80,7 +80,7 @@ Use `proposals`, `candidateExecutions` and `adopted` to distinguish generated, t
 
 ## Result limits
 
-The executor processes public materials in an isolated workspace. The improver uses `evidence/trial-index.json` to locate original inputs, complete deliverables and the execution trace. It can read commands and their output as needed. For the current conversation, use `evidenceDirectory` from `review` to locate the directory. Each quote must match the trial’s file content, extracted cells, commands or tool output exactly. A command line alone cannot support a pass. For a pass based on command output, the host must confirm exit code zero.
+The executor processes public materials in an isolated workspace. The improver uses `evidence/trial-index.json` to locate original inputs, complete deliverables and the execution trace. It can read commands and their output as needed. For the current conversation, use `evidenceDirectory` from `review` to locate the directory. Each quote must match the trial’s file content, extracted cells, commands or tool output exactly. A command line alone cannot support a pass. For a pass based on command output, the Agent must confirm exit code zero.
 
 The reviewer checks the target defect and prior behavior separately. A candidate must fix the confirmed defect and retain verified baseline behavior. For named JSON and YAML outputs, the runner checks that tables of two or more records keep their common fields. This check accepts new fields and changes to row order and values. For JSON reports that both Code runs create, the runner also checks named fields at the top level and one level below it. The proposer receives the frozen acceptance checks and instructions to retain existing field names.
 

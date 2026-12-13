@@ -7,44 +7,44 @@ Suppose the agent calculates the correct totals each month but often omits the s
 | Your task | Where to start | Does it need a model? |
 |---|---|---|
 | Check instructions, Skills, Hooks, and workflow references | `wombat check` | No |
-| Describe a problem in your current host | Invoke the Wombat Skill | Yes |
+| Describe a problem in your current Agent | Invoke the Wombat Skill | Yes |
 | Review an existing result | `wombat view --project . --evaluation EVALUATION_ID` | No |
 | Save a task to repeat later | Save it with `case_save` and preview the run with `suite_plan` | Only the trial needs a model |
 
 Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `check` or `view`, check which version your terminal uses. Run `wombat system doctor --project . --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
 
-## Start in the current host
+## Start in the current Agent
 
 Ask the Wombat Skill to check the monthly report process. Identify the report, the source references it must include, and the totals that must stay correct. Review which materials, model services, and budget a trial would use. Exclude credentials and unrelated files. See [privacy and local data](../reference/privacy.en.md).
 
-Use `wombat check` in the project directory for a local inspection. Add `--host codex` to narrow the scope or `--json` to read the summary and structured result in `data`. Inspection runs without a model.
+Use `wombat check` in the project directory for a local inspection. Add `--agent codex` to narrow the scope or `--json` to read the summary and structured result in `data`. Inspection runs without a model.
 
 ## Start from a saved task
 
-Try `wombat eval "Monthly report" --host codex --model MODEL` with your execution model. Use `--case CASE_ID` to select a specific task or `--suite SUITE_ID` for a regression suite. If several tasks match, select one from the list. To improve a report, preview the goal, checks to preserve, target file and budget first.
+Try `wombat eval "Monthly report" --agent codex --model MODEL` with your execution model. Use `--case CASE_ID` to select a specific task or `--suite SUITE_ID` for a regression suite. If several tasks match, select one from the list. To improve a report, preview the goal, checks to preserve, target file and budget first.
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --host codex --model MODEL --rounds 2
+wombat improve "Cite sources in the monthly report" --case CASE_ID --agent codex --model MODEL --rounds 2
 wombat status ID
 wombat resume ID
 ```
 
-Both planning commands stop at the preview. Choose separate proposal and review models with `--proposer-model` and `--reviewer-model`. Use the plan ID to check progress or continue. When asked to approve, run `wombat system approve ID` in a terminal with the approval request ID. Review the scope, type `yes` to approve and retry the original command. Stop if you decline. Add `--json` for details and the next step.
+Both planning commands stop at the preview. Choose separate proposal and review models with `--improver-model` and `--reviewer-model`. Use the plan ID to check progress or continue. When asked to approve, run `wombat system approve ID` in a terminal with the approval request ID. Review the scope, type `yes` to approve and retry the original command. Stop if you decline. Add `--json` for details and the next step.
 
-**Choose models and reasoning effort by role**
+**Choose an Agent and model for each role**
 
-For example, use medium effort for execution, a stronger model for proposals and a separate reviewer. Replace the model IDs below with models available in your local Codex installation.
+Use `wombat agents` to check availability and capabilities. Use `wombat models --agent codex` to find model IDs, reasoning efforts and Fast support. An unknown value means the Agent did not confirm the option. These queries run no tasks. Replace the example IDs below with available models.
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --host codex \
-  --model EXECUTOR --effort medium \
-  --proposer-model PROPOSER --proposer-effort high \
-  --reviewer-model REVIEWER --reviewer-effort medium --speed fast
+wombat improve "Cite sources in the monthly report" --case CASE_ID --agent codex \
+  --model EXECUTOR --effort medium --speed fast \
+  --improver-agent codex --improver-model IMPROVER --improver-effort high --improver-speed fast \
+  --reviewer-agent codex --reviewer-model REVIEWER --reviewer-effort medium
 ```
 
-The reviewer inherits the executor's model and effort. The proposer inherits the reviewer's settings. Override either field independently. With `--proposer current`, omit the proposal model and effort. The current session supplies the proposal. The execution and review options also work with `wombat eval`. Use `--speed fast` to request Fast for all new Codex model sessions. Omit it for the host default. If the host cannot confirm the requested effort or service tier, Wombat stops that call. Check the settings and create a new plan.
+The executing Agent determines the Harness layout. The example runs execution and improvement in Fast mode and reviews separately. An unspecified role inherits the execution settings. A different Agent requires its own model. Changing the Agent or model resets unspecified effort and speed. Use `--reviewer-speed fast` for Fast review. If an option cannot be confirmed, check the affected role and create a new plan. With `--improver current`, omit all other improver options. Standalone `wombat eval` needs no improver.
 
-In scripts, use `effort`, `proposerEffort`, `reviewerEffort` and `speed` in `improvement_plan`. For a task supplied directly, use `improvement_plan` in `baseline` mode and put proposal settings inside `exploration`. Resuming keeps the approved plan.
+Scripts can call `agent_list` and `model_list` through `wombat system call`. In `improvement_plan` use `agent`, `model`, `effort` and `speed` for execution. Set `improverAgent`, `improverModel`, `improverEffort` and `improverSpeed` for improvement. In `baseline` mode put these four fields inside `exploration`. Use `reviewerAgent`, `reviewerModel`, `reviewerEffort` and `reviewerSpeed` for review. Resume uses the frozen settings.
 
 Add `--suite SUITE_ID` to `wombat improve` to check other tasks. For example, the primary task asks for sources in a monthly report while the suite checks totals and formatting. Use `--repetitions 3` to repeat each case three times. Supported counts are 1, 3 and 5. The plan freezes task cases for the same target file, their inputs, purposes and counts. A primary case listed in the suite counts once. When its first comparison passes, Wombat runs only the remaining pairs. Missing required evidence, insufficient budget or a regression in protected behavior prevents selection and application.
 
@@ -60,7 +60,7 @@ In another terminal, check the run with `wombat status ID` before choosing a com
 
 Check status again to confirm the change. To continue a paused run, use `wombat resume ID`. Elapsed time and spent sessions still count against the budget.
 
-For hosts with a per-request time limit, use `wombat resume ID --step-budget-ms 60000 --json` for a 60-second window. Continue with `wombat resume ID --continue TOKEN --step-budget-ms 60000 --json` only when `status` is `in_progress`, `next.operation` is `resume` and `next.continueToken` is present. Poll while work is running. If one call and cleanup cannot fit, increase the window and resume manually. The terminal follows these continuations automatically without `--json`.
+For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms 60000 --json` for a 60-second window. Continue with `wombat resume ID --continue TOKEN --step-budget-ms 60000 --json` only when `status` is `in_progress`, `next.operation` is `resume` and `next.continueToken` is present. Poll while work is running. If one call and cleanup cannot fit, increase the window and resume manually. The terminal follows these continuations automatically without `--json`.
 
 Scripts can pass `stepBudgetMs` when starting or resuming an evaluation, suite or exploration. Check `run.runState` for an evaluation or `runState` for a suite or exploration to see status, version, elapsed time and spent and reserved sessions. Only when the run paused with `yielded` and has a `continueToken`, send the token with the original run reference to the corresponding resume operation. Replaying an old token only returns progress.
 
@@ -78,11 +78,11 @@ Replace `/path/to/project` with the absolute project path. This command works in
 printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/to/project"}}' | wombat system call --json
 ```
 
-The check reads project files without running workflow commands. Wombat selects DSH if the project contains a `.dsh` directory or declares DSH in `package.json`. Otherwise, it selects Codex. To check all three hosts, add `"configurationHosts": ["codex", "claude-code", "dsh"]` to `params`.
+The check reads project files without running workflow commands. Wombat selects DSH if the project contains a `.dsh` directory or declares DSH in `package.json`. Otherwise, it selects Codex. To check all three Agents, add `"configurationAgents": ["codex", "claude-code", "dsh"]` to `params`.
 
 ### Decide what to do with the findings
 
-In the full report, `harnesses` lists assets, references, dependencies, and gaps in static discovery for each host. An `expected` asset should be available under the current rules. Actual loading requires runtime evidence.
+In the full report, `harnesses` lists assets, references, dependencies, and gaps in static discovery for each Agent. An `expected` asset should be available under the current rules. Actual loading requires runtime evidence.
 
 | Question | Where to look |
 |---|---|
@@ -95,14 +95,14 @@ In the full report, `harnesses` lists assets, references, dependencies, and gaps
 ### What the check can establish
 
 - **Skill directories.** Wombat checks `skills/` at the project root by default. Add relative paths such as `plugin/skills` to `sourceSkillRoots`. Each source directory supports one level of `<name>/SKILL.md` files. See `coverage` for the directories and exclusions.
-- **DSH configuration.** Wombat also checks `.dsh/skills/` and `.agents/skills/`, including Markdown Skills directly in those directories. For duplicate names, the DSH directory takes precedence. The check covers paths in `dsh.bundle.patch` in `package.json`, the YAML list structure, the `scripts.check` entry, and Markdown files in a declared `prompts/` directory. Wombat reads embedded expressions as data. You need host events to verify how the host combined and loaded the configuration.
+- **DSH configuration.** Wombat also checks `.dsh/skills/` and `.agents/skills/`, including Markdown Skills directly in those directories. For duplicate names, the DSH directory takes precedence. The check covers paths in `dsh.bundle.patch` in `package.json`, the YAML list structure, the `scripts.check` entry, and Markdown files in a declared `prompts/` directory. Wombat reads embedded expressions as data. You need Agent events to verify how the Agent combined and loaded the configuration.
 - **Workflow references.** Wombat resolves relative paths from the Markdown file that contains each link. It follows references to materials that a workflow explicitly uses. For Make, it looks for one literal target in the selected working directory. A dynamic target or an uncertain directory can give an `unconfirmed` result.
 
 See the [plugin guide](plugin.en.md) for the plugin workflow. See the [CLI reference](../../apps/cli/README.md) for input and output limits and exit codes.
 
 ## Prepare a candidate revision
 
-If the check returned a `changeId`, go directly to review. To edit `AGENTS.md`, `CLAUDE.md`, or a `SKILL.md` in a host Skill directory, call `propose` with the absolute `project` path, relative file `path`, `goal`, and complete new `content`. For an existing file, set `expectedSha256` to the SHA-256 digest of the original. For a new file, set `expectedSha256: null`.
+If the check returned a `changeId`, go directly to review. To edit `AGENTS.md`, `CLAUDE.md`, or a `SKILL.md` in an Agent Skill directory, call `propose` with the absolute `project` path, relative file `path`, `goal`, and complete new `content`. For an existing file, set `expectedSha256` to the SHA-256 digest of the original. For a new file, set `expectedSha256: null`.
 
 To update instructions and Skills together, include up to seven `additionalFiles` with the initial proposal. Supply `path`, `expectedSha256`, and `content` for each. Review `files` and the complete diff before applying. Trial results cover the entire revision. After interruption, check each file’s `written` flag before resuming the same revision or using its receipt to undo partial writes.
 
@@ -110,7 +110,7 @@ To check a candidate before writing, call `check` with `project` and a `candidat
 
 ### Verify Skill discovery and activation
 
-Call `skill_evaluate` with the candidate's `changeId`, `revision`, and `host`. Use the host's native layout, such as `.agents/skills/<name>/SKILL.md` for Codex. In `files`, list the project-relative paths of relevant instructions, other visible Skills, and dependencies. Both sides use the same materials. For a new Skill, the baseline omits the Skill. For an update, the baseline uses the original text.
+Call `skill_evaluate` with the candidate's `changeId`, `revision`, and `agent`. Use the Agent's native layout, such as `.agents/skills/<name>/SKILL.md` for Codex. In `files`, list the project-relative paths of relevant instructions, other visible Skills, and dependencies. Both sides use the same materials. For a new Skill, the baseline omits the Skill. For an update, the baseline uses the original text.
 
 Omit `cases` to check discovery alone. To test activation in isolated Codex sessions, specify a fixed `model` and up to 24 requests.
 
@@ -118,11 +118,11 @@ Omit `cases` to check discovery alone. To test activation in isolated Codex sess
 |---|---|---|
 | `positive` | Prepare a monthly report from this ledger. | Does the Skill activate when needed? |
 | `negative` | Only standardize the headings in this monthly report. | Does a similar request trigger the Skill by mistake? |
-| `explicit` | Use the monthly Skill to prepare the report. | Does the host load the named Skill? |
+| `explicit` | Use the monthly Skill to prepare the report. | Does the Agent load the named Skill? |
 
 For a description change alone, set `descriptionOnly: true` and leave everything else unchanged. Set `split` to `development` or `holdout`. Reuse the same development requests as you refine the description. Test the selected revision with separate holdout requests.
 
-Results distinguish static discovery, host discovery, and activation for each request. Claude Code and DSH currently support static discovery only. Codex needs a model and native events. Insufficient evidence gives `unconfirmed`. See `reportPath` for the revision's evaluation record. To verify the monthly report, check the actual output.
+Results distinguish static discovery, native discovery, and activation for each request. Claude Code and DSH currently support static discovery only. Codex needs a model and native events. Insufficient evidence gives `unconfirmed`. See `reportPath` for the revision's evaluation record. To verify the monthly report, check the actual output.
 
 ## Compare two runs with the same ledger
 
@@ -140,7 +140,7 @@ This request creates a baseline plan for the original instructions. Save the JSO
     "mode": "baseline",
     "project": "/path/to/project",
     "target": "AGENTS.md",
-    "host": "codex",
+    "agent": "codex",
     "model": "MODEL_ID",
     "prompt": "Prepare a monthly report from ledger.csv and save it as report.md.",
     "files": ["ledger.csv"],
@@ -154,7 +154,7 @@ This request creates a baseline plan for the original instructions. Save the JSO
 
 If you have a candidate, remove `mode`, `project`, and `target` from the example. Supply `changeId` and `revision` instead. By default, Wombat runs the baseline and the candidate separately. Add `mode: "candidate"` to run only the candidate.
 
-To reuse a baseline, copy `evaluationId`, `runId`, `trialId`, and `assessmentId` from `run.baseline` into `baseline`. The task, inputs, scope, host, model, criteria, and time limit per trial must match. Wombat must still be able to verify the original evidence.
+To reuse a baseline, copy `evaluationId`, `runId`, `trialId`, and `assessmentId` from `run.baseline` into `baseline`. The task, inputs, scope, Agent, model, criteria, and time limit per trial must match. Wombat must still be able to verify the original evidence.
 
 ### Select the evidence and scope
 
@@ -167,7 +167,7 @@ To reuse a baseline, copy `evaluationId`, `runId`, `trialId`, and `assessmentId`
 For a blind comparison of text quality, select the file in `blind.path` and the criteria in `blind.dimensions`. Both content review and blind comparison require new or changed UTF-8 text. Blind comparison accepts up to 16 KiB per file. For content review, Codex can read the full archived files from a read-only directory for this trial. Wombat can skip a blind comparison if the text contains identifying information. A preference cannot override a failed requirement.
 
 - **Codex** supports commands and file outputs. Select `AGENTS.md` or `.agents/skills/<name>/SKILL.md` as the baseline target. The default `effectiveScope` is `workspace`. To test personal settings too, submit a plan through `wombat system call --json` with `effectiveScope` set to `workspace+user`. List paths relative to your home directory in `userFiles`. You can select `.codex/AGENTS.md`, `.codex/AGENTS.override.md`, or `.codex/skills/<name>/SKILL.md`.
-- **Claude Code and DSH** support static checks only. Task plans are `blocked` and Suites skip the affected Cases. Wombat never switches hosts automatically. For a compatible target, explicitly select `--host codex` to run trials.
+- **Claude Code and DSH** support static inspection, static Skill discovery and reading selected native records. They cannot open execution or review sessions. Choose an Agent with the required session access explicitly. Wombat never switches automatically.
 
 Use `files` to select the materials the task needs. Use `source.path` and an optional `source.line` to identify a correction. Keep the correction file separate from the execution materials.
 
@@ -186,7 +186,7 @@ Check `plan.status` first. If it is `blocked`, examine `capabilityGap`. If it is
 | Look up an assessment | `evaluation_assessment` | Supply the complete `run.baseline` or `run.candidate` in `reference` |
 | Rescore archived evidence | `evaluation_rescore` | The same `reference` and a new `requestId` |
 
-When anonymity is unavailable, run `wombat system review EVALUATION_ID` in the project terminal. Add `--run RUN_ID` for multiple runs. By default, review the candidate or the baseline if it is the only side. Use `--side baseline` or `--assessment ID` to choose another version. Check the trial reference and files, then enter the reviewer and a comment. For each content rubric, enter `pass` or `fail`, quote the file and explain why. Press Enter to keep a judgement. Type `yes` to save a separate assessment. The record identifies the source and prior assessment. The blind comparison remains unavailable. Human review cannot supply missing host events.
+When anonymity is unavailable, run `wombat system review EVALUATION_ID` in the project terminal. Add `--run RUN_ID` for multiple runs. By default, review the candidate or the baseline if it is the only side. Use `--side baseline` or `--assessment ID` to choose another version. Check the trial reference and files, then enter the reviewer and a comment. For each content rubric, enter `pass` or `fail`, quote the file and explain why. Press Enter to keep a judgement. Type `yes` to save a separate assessment. The record identifies the source and prior assessment. The blind comparison remains unavailable. Human review cannot supply missing Agent events.
 
 Rescoring uses the frozen criteria. Content review requires fresh approval for a model call. The resulting `reference` identifies a new assessment. The original assessment and comparison remain unchanged. Resume a child evaluation through its parent suite or exploration.
 
@@ -194,7 +194,7 @@ For scripted run control, read the active parent’s `segmentId`. Use `evaluatio
 
 **Recover a committed result.** Before calling `propose`, `evaluation_plan`, or `lesson_propose`, a script can generate and save an `operationId` such as `monthly.2026-12.1`. Use 1 to 128 ASCII letters, digits, periods, underscores, colons, or hyphens. If the response is lost, repeat the same operation with the same ID and inputs in the same workspace to recover the original reference. Use a new ID for different inputs to avoid `CHANGE_CONFLICT`. An ID conveys no approval.
 
-If you resend a run request, keep the original `requestId`. Wombat returns the existing run. A resumed run repeats only unfinished trials and trials with invalid evidence. After a cancelled review or blind comparison, Wombat can retry with the saved files. Cancelled sessions count toward the session budget. They do not consume the retry for invalid output. Create a new plan if materials, the candidate, host conditions or relevant plugin bindings change.
+If you resend a run request, keep the original `requestId`. Wombat returns the existing run. A resumed run repeats only unfinished trials and trials with invalid evidence. After a cancelled review or blind comparison, Wombat can retry with the saved files. Cancelled sessions count toward the session budget. They do not consume the retry for invalid output. Create a new plan if materials, the candidate, Agent conditions or relevant plugin bindings change.
 
 ## Review the offline report and decide whether to adopt the change
 
@@ -210,9 +210,9 @@ Run `wombat view --project . --evaluation EVALUATION_ID --open` to create and op
 
 Filter for regressions and failures first, then check unconfirmed items. Press J and K to move through the filtered results. Compare the baseline and candidate outputs side by side. Click a review quote to find it in the output. Suppose the original report omitted the sources. If the candidate adds them and keeps the total at 12500, the results are `improved` and `preserved`. If the baseline total was wrong and the candidate corrects it, the preservation result is `restored`. That result alone cannot establish a target improvement. Missing evidence on either side gives `unconfirmed`. If both reports already cite the sources, the improvement criterion gives `baseline_passed`. An output identical to the input copy cannot establish that this trial generated it.
 
-The report shows task and review tokens separately. Review costs zero tokens when no review model ran. If the host reports only individual counters, the page shows those counters. The value `unavailable` indicates missing data.
+The report shows task and review tokens separately. Review costs zero tokens when no review model ran. If the Agent reports only individual counters, the page shows those counters. The value `unavailable` indicates missing data.
 
-The report cannot modify your project. Review the diff and evidence in the host before approving a write. Check for sensitive information before sharing the report.
+The report cannot modify your project. Review the diff and evidence in the Agent before approving a write. Check for sensitive information before sharing the report.
 
 ### Use a receipt to verify or undo a change
 
@@ -228,11 +228,11 @@ Save a repeatable task as a Case. Group related Cases into a Suite. For example,
 
 ### Select materials from a real task
 
-Call `task_resolve` with `project`, the task `prompt`, and selected `materials`. For each file supply a relative `path`, the original `sha256`, a `role` of `input`, `trace`, `delivery`, or `correction`, and a `retain` flag. Confirm which copies to keep before submitting. Manually supplied files cannot prove what the host loaded.
+Call `task_resolve` with `project`, the task `prompt`, and selected `materials`. For each file supply a relative `path`, the original `sha256`, a `role` of `input`, `trace`, `delivery`, or `correction`, and a `retain` flag. Confirm which copies to keep before submitting. Manually supplied files cannot prove what the Agent loaded.
 
-To import one turn from a native session, call `task_resolve` with `project`, `host`, `sourceRef`, and `materials: []`. Choose a file in the host's record directory. The defaults are `~/.codex/sessions/` for Codex, `~/.claude/projects/` for Claude Code, and `~/.dsh/sessions/` for DSH. For multiple turns, specify the turn number starting at 1, as in `session.jsonl#2`. DSH also accepts `.jsonl.zstd`.
+To import one turn from a native session, call `task_resolve` with `project`, `agent`, `sourceRef`, and `materials: []`. Choose a file in the Agent's record directory. The defaults are `~/.codex/sessions/` for Codex, `~/.claude/projects/` for Claude Code, and `~/.dsh/sessions/` for DSH. For multiple turns, specify the turn number starting at 1, as in `session.jsonl#2`. DSH also accepts `.jsonl.zstd`.
 
-After approval, the host plugin opens the selected file in read-only mode, verifies the workspace, and extracts the prompt and trace for that turn. Wombat keeps `native-trace.json` locally. It can contain commands and tool output. The trace cannot prove everything the host loaded. To include inputs or deliverables, submit the materials manually.
+After approval, the Agent plugin opens the selected file in read-only mode, verifies the workspace, and extracts the prompt and trace for that turn. Wombat keeps `native-trace.json` locally. It can contain commands and tool output. The trace cannot prove everything the Agent loaded. To include inputs or deliverables, submit the materials manually.
 
 Use `task_read` with `project` and `taskId` to see gaps. Add `artifactId` for the complete Base64 content of one file. Select a changed external reference again. To save a Case, call `case_save` with `fromTaskId`, `project`, `title`, and `criteria`. The Case inherits the prompt and inputs. The executor receives no original deliverables, traces, or corrections.
 
@@ -247,7 +247,7 @@ In the workspace directory returned by `case_list`, each Case has a YAML file in
 
 ### Select a regression mode
 
-Call `suite_plan` with `project`, `host`, and `mode`. Select Cases by `target`, `tags`, or `caseIds`. To reuse a fixed set, save a YAML file in `suites/` with an `id` and an ordered `caseIds` list. Pass `suiteId` and omit `caseIds` and `tags`. Planning freezes Cases and selected inputs. Later edits affect only new plans.
+Call `suite_plan` with `project`, `agent`, and `mode`. Select Cases by `target`, `tags`, or `caseIds`. To reuse a fixed set, save a YAML file in `suites/` with an `id` and an ordered `caseIds` list. Pass `suiteId` and omit `caseIds` and `tags`. Planning freezes Cases and selected inputs. Later edits affect only new plans.
 
 Set `repetitions` to 1, 3 or 5. In `caseSettings`, override the `purpose` (`improve`, `preserve` or `observe`), repetitions and `threshold` per `caseId`. For paired runs, read `summary.cases` before `summary.totals`. Totals group results by purpose and metric and give each complete Case equal weight. Incomplete pairs show gaps and stay out of the mean.
 
@@ -261,7 +261,7 @@ Check the estimated session count, time limit, and reasons for skipped Cases. Wo
 
 ## Explore alternatives when you have no candidate
 
-For a saved Case, give `improvement_plan` the Case ID, revision and goal. To supply a task directly, set `mode` to `baseline` in `improvement_plan`. In `exploration`, specify the `goal`, behavior to `preserve`, `directions`, and the limits `maxRounds`, `maxSessions`, and `timeoutMs`. Include at least one improvement criterion and one preservation criterion. The session budget includes baseline and candidate executions and model calls for all roles. Use `exploration.proposerModel` for proposals, `reviewerModel` for review and `model` for execution.
+For a saved Case, give `improvement_plan` the Case ID, revision and goal. To supply a task directly, set `mode` to `baseline` in `improvement_plan`. In `exploration`, specify the `goal`, behavior to `preserve`, `directions`, and the limits `maxRounds`, `maxSessions`, and `timeoutMs`. Include at least one improvement criterion and one preservation criterion. The session budget includes baseline and candidate executions and model calls for all roles. Use `exploration.improverModel` for proposals, `reviewerModel` for review and `model` for execution.
 
 Check `improvement.budget` and, for multiple Cases, `improvement.validation` before running. The fingerprint in `plan.contextSha256` links the frozen improvement plan. For a standalone evaluation use `evaluation_plan`, which excludes `exploration`.
 
@@ -270,7 +270,7 @@ Check `improvement.budget` and, for multiple Cases, `improvement.validation` bef
 | `invariant` | You need a general rule, such as checking sources before delivery. | Evidence of a baseline failure |
 | `domain-specific` | You need a business rule, such as citing a specific ledger column. | An approved correction identified by `source.path` and `source.line` |
 
-**Propose in the current session.** Add `--proposer current` to `wombat improve`, or set `proposerSource` to `current` in the baseline plan’s `exploration`. Select one direction and omit `proposerModel`. For two independent proposals followed by composition in the current session, set `composerSource` to `current`.
+**Propose in the current session.** Add `--improver current` to `wombat improve`, or set `improverSource` to `current` in the baseline plan’s `exploration`. Select one direction and omit `improverModel`. For two independent proposals followed by composition in the current session, set `composerSource` to `current`.
 
 When the status is `awaiting_proposal`, ask the current session to read the local file at `handoff.inputPath` and inspect the listed evidence as needed. Use `exploration_submit` with `baseline`, `handoffId`, `role` and a `result` matching the file’s contract. Identical submissions are safe to retry. The current session consumes no extra model session and cannot submit executions, grades or blind comparisons.
 
@@ -290,9 +290,9 @@ If the process exits unexpectedly, run `wombat status ID`. For `paused` with `EX
 
 ### Review the evidence before you confirm a practice
 
-Call `reflection` with the candidate trial's `verification`. Use `alternatives` for other candidates compared with the same baseline. Use `feedback` to explain your choice. To review a user correction alone, supply `project`, `source`, `host`, and `model`. Use `reflection_review` with `reflectionId` to inspect the observation, possible cause, proposed test, and limitations. Keep only the analysis if the evidence cannot isolate the effect of a change. The current session can supply `observation`, `evidence`, `hypothesis`, `nextTest` and `limitation` in `suggestion` on `reflection`. Cite a verified criterion ID or `correction` and get separate approval to save.
+Call `reflection` with the candidate trial's `verification`. Use `alternatives` for other candidates compared with the same baseline. Use `feedback` to explain your choice. To review a user correction alone, supply `project`, `source`, `agent`, and `model`. Use `reflection_review` with `reflectionId` to inspect the observation, possible cause, proposed test, and limitations. Keep only the analysis if the evidence cannot isolate the effect of a change. The current session can supply `observation`, `evidence`, `hypothesis`, `nextTest` and `limitation` in `suggestion` on `reflection`. Cite a verified criterion ID or `correction` and get separate approval to save.
 
-1. Call `lesson_propose` with `project`, `host`, `target`, and the task category `taskKey`. Specify the `topic`, `practice`, `counterexample`, and conditions in `invalidWhen`. Use `dependencies` to lock file versions and `criterion` to suggest an additional check.
+1. Call `lesson_propose` with `project`, `agent`, `target`, and the task category `taskKey`. Specify the `topic`, `practice`, `counterexample`, and conditions in `invalidWhen`. Use `dependencies` to lock file versions and `criterion` to suggest an additional check.
 2. Supply `source` for a user convention. For a trial observation, include `verification` and the improved `criterionId`. Either can include a `reflectionId` for the same evidence.
 3. Call `lesson_review` with `project` and a `lesson` that contains `lessonId` and `revision`. Get separate approval for that revision before you call `lesson_confirm`. To change a practice, refer to the old revision in `previous` and repeat proposal and confirmation. To suspend a revision, supply a `reason` to `lesson_suspend`.
 
@@ -300,10 +300,10 @@ Call `reflection` with the candidate trial's `verification`. Use `alternatives` 
 
 You can also edit Markdown files in `lessons/`. After changing the body or front matter, call `lesson_review` with only `project` and `lesson.lessonId` to review the new revision and confirm it separately. The file cannot grant approval.
 
-Use `lesson_query` to find confirmed lessons for a workspace, host, target, and task category. Filter by `basis` to select a user `convention`, trial `observation`, or `holdout` result. Ask the user to resolve conflicts. Current instructions take priority.
+Use `lesson_query` to find confirmed lessons for a workspace, Agent, target, and task category. Filter by `basis` to select a user `convention`, trial `observation`, or `holdout` result. Ask the user to resolve conflicts. Current instructions take priority.
 
-When you start with `improvement_plan`, the primary case ID is the default task key. To reuse lessons across cases, supply the same `taskKey`. Only confirmed lessons with valid evidence for the same workspace, target and host qualify. Automatic selection skips topics with more than one applicable revision. Use `lessons` to select specific revisions.
+When you start with `improvement_plan`, the primary case ID is the default task key. To reuse lessons across cases, supply the same `taskKey`. Only confirmed lessons with valid evidence for the same workspace, target and Agent qualify. Automatic selection skips topics with more than one applicable revision. Use `lessons` to select specific revisions.
 
 In `evaluation_plan`, use the same `taskKey` and specify up to four exact revisions in `lessons`. Select one per topic. The plan locks those revisions. The `lessonUses` field records only additional criteria and new practices or components the candidate uses. Applying another revision to the same file does not automatically invalidate a lesson. Undoing a supporting revision does. Create a new plan if a precondition changes.
 
-For example, put next month's ledger at the same path. Generate and test candidates first without lessons and then with only the selected lesson. Use the same new ledger, task, host, and criteria for both. Call `lesson_holdout` with `project`, `lesson`, and the two candidate trial references as `control` and `treatment`, respectively. Wombat proposes a holdout revision only if the added component explains the difference, the target improves, and all requirements pass. Confirm that revision separately.
+For example, put next month's ledger at the same path. Generate and test candidates first without lessons and then with only the selected lesson. Use the same new ledger, task, Agent, and criteria for both. Call `lesson_holdout` with `project`, `lesson`, and the two candidate trial references as `control` and `treatment`, respectively. Wombat proposes a holdout revision only if the added component explains the difference, the target improves, and all requirements pass. Confirm that revision separately.

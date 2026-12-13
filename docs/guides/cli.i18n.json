@@ -2,56 +2,56 @@
   "version": 2,
   "sections": {
     "/wombat-cli-guide": {
-      "zh": "e36091262423a7880901e33c525e3ce383ac2eecfe820815c4defbac27a1e8dd",
-      "en": "bf204cb3bb7f4a055d080aee96ce54c469ab1531f8adaa4d792ace8303026606"
+      "zh": "27635a089d8a02d8b20d323699efba2fa999f174d9b64f4bed6d5a7fdb1590f4",
+      "en": "b12df78417b82b163494ee12c5468f1b7bb8911378f734bcb6fad6667147c06b"
     },
-    "/wombat-cli-guide/start-in-the-current-host": {
-      "zh": "c0696743aa31529f183b88b1e083b37ee546de8aa6faecb374c0904d3369e9ae",
-      "en": "5a2e0666032bed5271e49359a23c00a9abd7baa7d6f6e3ca975945caf69edb49"
+    "/wombat-cli-guide/start-in-the-current-agent": {
+      "zh": "9404586267070beaa62ebe16f79b161627a449a2ad4f0c32b081dea145181976",
+      "en": "85753c15481b56ab57cd4d29154f5be55a4e7f9f754e02e4747b32608f6b62b3"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
-      "zh": "e6242b2c41e34a12a836b384237bdab3e1851b37a09ae92dcc0431950d1b4506",
-      "en": "9739d4d87355502bdf1e5f2da5d1ac88736faafaf93c9ae4b5b13c86addc152e"
+      "zh": "727692253401cc0a519f012820ef8e53fd6621d31106a1c1885678441919a587",
+      "en": "a44d6521bfc5bace096749c48d278cd892afd5431db3e64365b481c8110d9c32"
     },
     "/wombat-cli-guide/check-a-workspace-locally": {
-      "zh": "17cd5da06dfd4a62f9d00f5e34e3c2686bff1820187c17e0c5d6cbd053543d8a",
-      "en": "090626849b3c6596e2e7f90a8a0192b674dd7b81bf364a0245eed61cee8a59ee"
+      "zh": "06b67badd52cc36cb1b7a6e7cfdc8a875839caf37eedd7e86348d17ba9cb47cc",
+      "en": "a6a3d15c52c2f2eb7b7c56fd884f1de03cc019e5be8835533b19a577a966e5dc"
     },
     "/wombat-cli-guide/check-a-workspace-locally/decide-what-to-do-with-the-findings": {
-      "zh": "ced592555e241fcef33fdddd3e0c6bc039ce63dab454b30469c486c89759ca5a",
-      "en": "bb21e81d8834c75715460019a89b935ad053041cc49642ae220c6ddbffdd9119"
+      "zh": "964005c2ddc728b67a03dfddb63d0e88c54a937e5504e6f0451ae4c29f9a80ec",
+      "en": "53c1b2391de523f51ad681a61c860941b803b8184cbdb9403980390f9255a69f"
     },
     "/wombat-cli-guide/check-a-workspace-locally/what-the-check-can-establish": {
-      "zh": "84ef7e36137d29c01f1922fdd6a7e8669bf9e7b2cf0ad8af6340ee55f008ee1c",
-      "en": "f76ff89832f04135ce580c270b2fa368bd89a8c85a035032cf41516c9610fc01"
+      "zh": "8d349aa998b33de92d63a5bd4980996e38d2211e5042e75650419fb3caa0ea97",
+      "en": "a26ffea5cd1d625b7a5adf8af22653d71f8ba72e17f20b8f5591466853d3c639"
     },
     "/wombat-cli-guide/prepare-a-candidate-revision": {
-      "zh": "0424cee649bd99e2c7ce8030d03c57b2e22846c37bf6e3d32bf9178327d96173",
-      "en": "b2de00de593aaece17f03e7cb7a1436e588e309a8cc3057067c7f526592f3321"
+      "zh": "47376a0353aca03a7b0899dc6a66debac0b195e9ac7e4d0fbbaaa8d946bd140f",
+      "en": "b27cd00dab29a6c5993aad013689b01347531f5cd9f4533eb4972db201b52c9b"
     },
     "/wombat-cli-guide/prepare-a-candidate-revision/verify-skill-discovery-and-activation": {
-      "zh": "327e42d467c79e38b9a19b854541f13dd0114dfa8454ce93edad92e7fb9ea2f7",
-      "en": "4e4c28e4ddc911280e156fc68e326a0ad435532399e5e446c4166a7f19a2b16c"
+      "zh": "d22747c4391522efb121f9d7a58313483eb3107311faddd7a6d1353a9a468629",
+      "en": "9fbe67cd52630d81cbf2fc28a9f91cc9d3cd79edabcf864d498ee1fe4058d51e"
     },
     "/wombat-cli-guide/compare-two-runs-with-the-same-ledger": {
       "zh": "1268cab7c4622c47c6b9600bdacd3490e709de34ffd8615a93cde3c469ab2df9",
       "en": "12ed8edfce1b43f7030aff66310615799fd1630a804b61962c81423503cd962c"
     },
     "/wombat-cli-guide/compare-two-runs-with-the-same-ledger/define-the-criteria-first": {
-      "zh": "5bb60ab1ecb9aa94c76b0a5200d1039e90d539f8181acbf62028cbe4a942f4d3",
-      "en": "38bd5638089fef5d35bcf48689aaff7d2bb2c0d28efab61310bbf24d5dec2142"
+      "zh": "4bf3169a7cac9218e5ab41e0426d6da69fe0cb89daa147c068e97b5c1ee827f1",
+      "en": "4e9d0ba367a6d594fa8aa12f7a344201151a5edcff12ca750d8833a7afec3cfd"
     },
     "/wombat-cli-guide/compare-two-runs-with-the-same-ledger/select-the-evidence-and-scope": {
-      "zh": "9c64bf385b25c9d814674dab0cf6ae81a1c525ff66a7549c8c84913f3b3eb675",
-      "en": "a06815f5c50625ccd0831122290806352c71c7306963a76a8ba800a0b80e2c0c"
+      "zh": "317cf6d83ec54a84382a2b01a656fa916d752dd6c16658607a414346097f872d",
+      "en": "5b3660efeb25c74b1e296122840961db4359787dddef024c94d9a74b59eb5be9"
     },
     "/wombat-cli-guide/compare-two-runs-with-the-same-ledger/start-resume-or-repeat-a-run": {
-      "zh": "5981d1adeafcf929e5ad8534e8d76a327f8a82305d201af04118570731eedd73",
-      "en": "6e07d8897fb620f59b6fb70a86301826c8d4d149a2f81205d11cffc05101ea47"
+      "zh": "a512fe98bb4b4a3cb3a5851942e5328ef8602ac9e9f069eac43b413402c2b535",
+      "en": "6ec7b60e1cc130138932d52db36ac21a1d35238a26b8d12d1f8ab8678d3ea75f"
     },
     "/wombat-cli-guide/review-the-offline-report-and-decide-whether-to-adopt-the-change": {
-      "zh": "b5149eee638024d771239fa761ef84478f6bfe01c6bdffce5868667945ae5125",
-      "en": "b47e3a288f5013c4394cd713dced687f2cd778d698fbccbb11bc87b2ed7e68f0"
+      "zh": "01d75193de82093cf9fa4a1331728e6bc34031ccdfb8f8ee53d45e20c12f5930",
+      "en": "9abe2f508607395ee977fa2dd3f27d5a5bc5762e910f82721f8143d45e93a48e"
     },
     "/wombat-cli-guide/review-the-offline-report-and-decide-whether-to-adopt-the-change/use-a-receipt-to-verify-or-undo-a-change": {
       "zh": "d69a14a2d1e675e40aeae2e333017a675055c3c686a10d2e3d39f54d157e3ffc",
@@ -62,32 +62,32 @@
       "en": "eb52d31d7c6cc787be1d23e55655e0d56faadb97fc6620a0401c9bdbf35a9355"
     },
     "/wombat-cli-guide/save-a-task-to-repeat-later/select-materials-from-a-real-task": {
-      "zh": "b9791614767bd959706bdc1958af4a22f39b0d6d7314f1cf4a4f8f8ae296ef5e",
-      "en": "5c97a7ad89da6cd34185761491a4fe06dcf81979b46a07a3ae798ad28279b156"
+      "zh": "7486f8e46084a4c0bbd1be3ec69c25af5399728cca2ed59760a8873334eab26b",
+      "en": "7fae6ed8759db1bdf929463a60a50087d6529b0f99869778c09e693f246b879e"
     },
     "/wombat-cli-guide/save-a-task-to-repeat-later/save-and-maintain-cases": {
       "zh": "bafa29891a9bebb459be2479737961cae4351fa0532375b510506d1ec7986f1d",
       "en": "076e5c318ba64f617b654ca9487a43f79d5ad1adf545fd23641d2b6eab54e92d"
     },
     "/wombat-cli-guide/save-a-task-to-repeat-later/select-a-regression-mode": {
-      "zh": "1c9fb3cbeb519804392524ca616b1ef3f7affcc937290668641fa24041f469f7",
-      "en": "4f834e032e546a4c632570a1092a7b0e3635cc54f797418ecf4511e24f9ceb70"
+      "zh": "d01c415e996291680fac0b4cb63221de337dc59fbba213933ead569ef104ca4d",
+      "en": "58d0ffa4244f8187efdbdb3cab8642db031e6670318a97217ed1e5b9dec7790b"
     },
     "/wombat-cli-guide/explore-alternatives-when-you-have-no-candidate": {
-      "zh": "88d09847d4468869ac01c199ead4b0efe054afcf11a1fd8f7cd117938cafa6c7",
-      "en": "45e582d4ab9594296abb4d564deafdbcdc23f514fa70966549a577f9d95ca7e5"
+      "zh": "c805a11c700077e40ba77d8a39ddb572c92cb8a379769bc7798164015fd55e28",
+      "en": "bf19e663ea4752fd743c04b064fc9799df9bb3a22968bd4b4534b74b549dae2c"
     },
     "/wombat-cli-guide/reuse-verified-lessons-in-a-new-task": {
       "zh": "81891442d656da00e5582b7a381cfe16ce63d7ea0f330dd9f80b1afcb0c429ad",
       "en": "556c16fbfd0f75880fa5be7bd38a3439a6432c7ed5118491377b03751d2712fa"
     },
     "/wombat-cli-guide/reuse-verified-lessons-in-a-new-task/review-the-evidence-before-you-confirm-a-practice": {
-      "zh": "d6ea4cb120884f89912f7246ed60ea910c9e9422562f3d6fdd47b8fa25c5c668",
-      "en": "751110fc55dc32c398c797c763da389f052633e2a57ce09cfb9664c8a04ee9b1"
+      "zh": "f33a32318c7f328d8b7534e751647431dc9b7b0ebadff017abb034eaf11b4781",
+      "en": "dfe70df8a2516afd2ecf6d32e3923bf75cef435b5645a916246e06f39dbbaaf5"
     },
     "/wombat-cli-guide/reuse-verified-lessons-in-a-new-task/test-the-lesson-on-a-new-task": {
-      "zh": "66bcacfcd6cc9a4ea6c0a0936415cfaac7ec7570f42e33d48a596e5bc8737828",
-      "en": "cb7408cad954e1ea7d48ec296ebd1b883362229893d55d56f61f7058c18004b8"
+      "zh": "4b71710fc67febf3b1bb6c1f2e3f139065f6fd41893a812810cf17007c3a455c",
+      "en": "d95e2509c294b0ae168e8b8bafc0ec2133d727cca86eded5f8cf56a4b53bead4"
     }
   }
 }

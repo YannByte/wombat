@@ -77,9 +77,9 @@ importers:
       '@wombat/executors':
         specifier: workspace:*
         version: link:../../plugins/executors
-      '@wombat/hosts':
+      '@wombat/agents':
         specifier: workspace:*
-        version: link:../../plugins/hosts
+        version: link:../../plugins/agents
       '@wombat/improvement':
         specifier: workspace:*
         version: link:../../plugins/improvement
@@ -190,7 +190,7 @@ importers:
         specifier: 4.0.9
         version: 4.0.9
 
-  plugins/hosts:
+  plugins/agents:
     dependencies:
       '@wombat/protocol':
         specifier: workspace:*

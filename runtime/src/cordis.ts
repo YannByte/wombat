@@ -8,16 +8,16 @@ declare module 'cordis' {
   interface Context {
     structuredCall:StructuredCall;
     sessionChecks:import('./session.js').SessionChecks;
-    hostSessions:import('./session.js').HostSessions;
-    reviewHost:import('./session.js').ReadHost;
-    readHost:import('./session.js').ReadHost;
+    agentSessions:import('./session.js').AgentSessions;
+    reviewAgent:import('./session.js').ReadAgent;
+    readAgent:import('./session.js').ReadAgent;
     requestSignal: AbortSignal;
     executionScope:ExecutionScope;
   }
 }
 
 export const callPlugin=defineComponent({
-  name:'runtime.structured-call',revision:2,inject:['executionScope'],
+  name:'runtime.structured-call',revision:3,inject:['executionScope'],
   apply(ctx){ctx.provide('structuredCall',structuredCall(ctx.executionScope));},
 });
 
@@ -66,6 +66,9 @@ export async function mount(ctx:Context, selected:readonly (Component.Object<{fi
   } while (fibers.some(fiber=>fiber.inertia));
   const pending=fibers.filter(fiber=>!fiber.isReady);
   if (pending.length) {
+    // A dependency can activate and fail after its first await resolved as
+    // pending. Ask the settled fibers for the original activation error.
+    await Promise.all(pending);
     const names=pending.map(fiber=>fiber.name+' ('+Object.keys(fiber.inject).join(', ')+')');
     throw new CoreError('CAPABILITY_UNAVAILABLE','Unresolved Cordis dependencies: '+names.join(', '));
   }

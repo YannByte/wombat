@@ -9,7 +9,7 @@ import { mounts, verify, type Adapter, type Request } from '../../benchmarks/wor
 import { pairKey, recordUnavailable, runPair } from '../../benchmarks/workbuddy/run.ts';
 import { report } from '../../benchmarks/workbuddy/report.ts';
 
-const options = {host:'codex',model:'model-x',effort:'medium'};
+const options = {agent:'codex',model:'model-x',effort:'medium'};
 const tasks = Array.from({length:50},(_,i)=>({id:'task'+i,category:i<9?'alpha':i<33?'beta':'gamma'}));
 const env = {image:'fixture',network:'private',codex:'codex-cli 1.0.0'};
 function fixture(t:import('node:test').TestContext) {
@@ -25,13 +25,13 @@ function fixture(t:import('node:test').TestContext) {
 test('independent executor matrix and stratified, disjoint Office repeats', t=>{
   const {dir} = fixture(t);
   const config = path.join(dir,'profiles.yaml');
-  writeFileSync(config,'executor: {host: codex, model: a, effort: low}\nimprover: {host: codex, model: b, effort: high}\njudge: {profile: workbuddy}\n');
+  writeFileSync(config,'executor: {agent: codex, model: a, effort: low}\nimprover: {agent: codex, model: b, effort: high}\njudge: {profile: workbuddy}\n');
   const groups = configurations({...options,config,effort:'low,medium'});
   assert.deepEqual(groups.map(g=>g.executor.effort),['low','medium']);
   assert.deepEqual(groups[1].executor,options);
-  assert.deepEqual(groups[1].improver,{host:'codex',model:'b',effort:'high'});
+  assert.deepEqual(groups[1].improver,{agent:'codex',model:'b',effort:'high'});
   assert.throws(()=>configurations({...options,effort:'auto'}));
-  assert.throws(()=>configurations({model:'a',host:'codex'}));
+  assert.throws(()=>configurations({model:'a',agent:'codex'}));
   const {development,holdout,smoke} = split(tasks,'seed');
   assert.equal(holdout.length,25);
   assert.equal(new Set([...development,...holdout]).size,50);
@@ -47,9 +47,9 @@ test('independent executor matrix and stratified, disjoint Office repeats', t=>{
 test('Fast is bound to both Codex roles and rejects a missing or downgraded receipt',()=>{
   const [fast] = configurations({...options,speed:'fast','improver-model':'strong'});
   assert.throws(()=>configurations({...options,speed:'auto'}),/speed/);
-  assert.deepEqual(configurations({...options,speed:'fast',improver:'current'})[0].improver,{host:'current'});
+  assert.deepEqual(configurations({...options,speed:'fast',improver:'current'})[0].improver,{agent:'current'});
   assert.notEqual(digest(fast),digest(configurations({...options,'improver-model':'strong'})[0]));
-  assert.equal(fast.improver.host,'codex');
+  assert.equal(fast.improver.agent,'codex');
   for (const profile of [fast.executor,fast.improver]) {
     assert.equal(profile.serviceTier,'priority');
     const observed={model:profile.model,effort:profile.effort,source:'codex.thread/start'};
@@ -72,7 +72,7 @@ const originalReport=Buffer.from('missing').toString('base64');
 const fixedReport=Buffer.from('complete').toString('base64');
 const respond:Adapter = async request=>{
   if (request.action === 'judge') return {score:request.files.report === originalReport ? 0 : 1};
-  assert.equal(request.profile.host,'codex');
+  assert.equal(request.profile.agent,'codex');
   const common = {observed:{...request.profile,source:'codex.thread/start'},tokens:10};
   if (request.action === 'execute') {
     const improved = request.harness.includes('Check facts.');
@@ -203,9 +203,9 @@ test('an unconfirmed improver cannot produce a fallback score and checkpoints ar
 test('stronger model overrides only the improver, conversation reviews cannot claim a model',()=>{
   const group = configurations({...options,'improver-model':'model-y','improver-effort':'xhigh'})[0];
   assert.deepEqual(group.executor,options);
-  assert.deepEqual(group.improver,{host:'codex',model:'model-y',effort:'xhigh'});
+  assert.deepEqual(group.improver,{agent:'codex',model:'model-y',effort:'xhigh'});
   const current = configurations({...options,improver:'current'})[0];
-  assert.deepEqual(current.improver,{host:'current'});
+  assert.deepEqual(current.improver,{agent:'current'});
   assert.throws(()=>configurations({...options,improver:'current','improver-model':'unverified'}));
   assert.throws(()=>makePlan(tasks,current,'holdout',env),/isolated/);
 });
@@ -283,7 +283,7 @@ test('first proposal compares two real trials even if the external score falls',
     actions.push(req.action);
     if (req.action==='judge') return {score:req.files.report===originalReport ? 1 : 0};
     if (req.action==='advise') {
-      assert.equal(req.profile.host,'codex');
+      assert.equal(req.profile.agent,'codex');
       const {role,data,attemptId} = JSON.parse(req.prompt);
       assert.equal(role,'proposer');
       assert.deepEqual(Object.keys(data).sort(),['current','target','task']);

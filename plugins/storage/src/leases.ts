@@ -10,7 +10,7 @@ const startedAt=Math.floor(performance.timeOrigin);
 const leasePath=(project:string,id:string)=>path.join(wombatWorkspace(project).root,'tmp','worker-'+id+'.sqlite');
 
 // A lock on an empty private file witnesses this particular worker, even after PID reuse.
-// No transaction on the shared workspace database is held while a host is working.
+// No transaction on the shared workspace database is held while an agent is working.
 export function acquire(project:string,previousElapsed:number,timeoutMs:number):Lease {
   const id=randomUUID();
   const file=leasePath(project,id);

@@ -6,5 +6,5 @@ export type Command = Request['params'];
 export type { Harness, HarnessAsset, CheckResult, ApprovalResult, AssessmentResult, ChangeResult, Finding, Evidence,
   SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, ComparisonRef, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
   EvaluationArtifact, EvaluationCriterionResult, EvaluationComparison, TrialSpec, ExplorationResult, ExplorationRound, ReflectionResult,
-  LessonRevision, LessonResult, LessonUse, Attribution, TaskResult, CaseResult, EvaluationCase, HostId, RoleAttempt, RunState, SuiteResult, SuiteRow } from './generated/harness-response.js';
+  LessonRevision, LessonResult, LessonUse, Attribution, TaskResult, CaseResult, EvaluationCase, AgentId, AgentList, ModelList, RoleAttempt, RunState, SuiteResult, SuiteRow } from './generated/harness-response.js';
 export type {ReportRendererPort,ReviewReportModel} from './report.js';

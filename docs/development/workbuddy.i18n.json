@@ -10,20 +10,20 @@
       "en": "b7c047a3b450fe39da86095ca8ec1d470e02abc2f782b218952fed7f1bbf65c7"
     },
     "/check-rsi-with-workbuddy-bench/run-development-tasks-on-macos": {
-      "zh": "cd4f33b208618d18806730f884cecf57939b3bcccf9f2c3cacefc57ef2d9b46a",
-      "en": "02e92e0802927a28b402a75ee109b285c1d1809f3176736cbf2125c6ee08d572"
+      "zh": "b0b2226e3763fe6bd829303efa10edca30f49d1e6886b3be32bca9c8c3353160",
+      "en": "90be279710b1a35088cbcb3dfbf9912cbbf5cc7f8c0978157670dbe2cfc83f24"
     },
     "/check-rsi-with-workbuddy-bench/evaluate-in-docker": {
-      "zh": "0b85bb12e0cb1b65119a5cbca24b12dd58f18d0758fc765c79313aa2d50e0e58",
-      "en": "8e85797ba6d64bb024b833841c171110117048d0b81f95094708dc8ad49e1ac7"
+      "zh": "116758ebf872b01a74c58c99ff4f7f2e21c32a6174713809026e36ed34f07500",
+      "en": "7eab75632b5f6b8544c9b220b82840ea077a579c2f4850eea7bbf8de50d1b694"
     },
     "/check-rsi-with-workbuddy-bench/run-and-resume": {
       "zh": "f0b195dae8d35242a54d2f20f64ba939ff5bcf097880d4120e6da2c1c69ac557",
       "en": "419bad7bc8b5b54b0ec7dbd56dc108b486059048ec50217e598d5e039631cb0a"
     },
     "/check-rsi-with-workbuddy-bench/result-limits": {
-      "zh": "602a6dfea87dfc8ad2f1709352d46d8f112a36ae89af5c82bb1d4733231c5542",
-      "en": "6261f39a9aa76020411b8a4eb7fd3706d4e90bfdbac8998c5f0f48471e7f7515"
+      "zh": "029fffb1bee9ef0c32941500edc7bbf1b357a3e3e70d334a904336e060973f82",
+      "en": "9d86521998d62ece8593e68113e21bb8b7c4de1cfdd4fe29a2eb1ded1b80e663"
     }
   }
 }

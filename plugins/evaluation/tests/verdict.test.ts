@@ -6,8 +6,8 @@ import type {EvaluationClient,EvaluationOptions,ReviewInput,ReviewSample} from '
 
 type HasNone<T,K extends PropertyKey>=Extract<keyof T,K> extends never?true:false;
 const publicSurface:[
-  HasNone<EvaluationClient,'service'|'ports'|'role'|'host'|'execute'|'probe'|'evaluator'>,
-  HasNone<EvaluationOptions,'execute'|'probe'|'evaluator'|'authorize'|'role'|'host'>,
+  HasNone<EvaluationClient,'service'|'ports'|'role'|'agent'|'execute'|'probe'|'evaluator'>,
+  HasNone<EvaluationOptions,'execute'|'probe'|'evaluator'|'authorize'|'role'|'agent'>,
   HasNone<ReviewSample,'trialId'|'usage'|'trace'|'artifacts'|'threadId'>,
   HasNone<ReviewInput,'plan'|'request'|'project'>,
 ]=[true,true,true,true];

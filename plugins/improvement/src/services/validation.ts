@@ -29,11 +29,11 @@ function pairs(plan:ValidationPlan) {
 
 function checkPair(plan:ValidationPlan,baseline:Ref,choice:Choice,item:Case,child:EvaluationPlan) {
   if (child.parentRun?.kind!=='exploration'||child.parentRun.id!==baseline.runId ||
-      child.effort!==plan.effort || child.speed!==plan.speed || child.reviewerEffort!==plan.reviewerEffort ||
-      child.project!==plan.project || child.host!==plan.host || child.model!==plan.model ||
+      child.effort!==plan.effort || child.speed!==plan.speed || child.reviewerEffort!==plan.reviewerEffort || child.reviewerSpeed!==plan.reviewerSpeed ||
+      child.project!==plan.project || child.agent!==plan.agent || child.model!==plan.model ||
       child.target!==plan.target || child.changeId!==choice.changeId || child.revision!==choice.revision ||
-      child.assemblySha256!==plan.assemblySha256 || child.hostVersion!==plan.hostVersion ||
-      child.reviewerHost!==plan.reviewerHost || child.reviewerBinding!==plan.reviewerBinding ||
+      child.assemblySha256!==plan.assemblySha256 || child.agentVersion!==plan.agentVersion ||
+      child.reviewerAgent!==plan.reviewerAgent || child.reviewerBinding!==plan.reviewerBinding ||
       child.isolation!==plan.isolation || child.reviewerModel!==plan.reviewerModel ||
       child.effectiveScope!==plan.effectiveScope || child.trialTimeoutMs!==plan.trialTimeoutMs ||
       child.fixture?.caseId!==item.caseId || child.fixture.revision!==item.revision) throw invalid();
@@ -150,7 +150,7 @@ export async function validateChoices(assets:Cases, evaluation: EvaluationReader
         .find(s=>s.caseId===caseId&&s.repetition===repetition&&s.verification);
       const reused=prior?.verification && evaluation.trialEvidence(prior.verification).run.baseline;
       const operationId=fingerprint({proposal:choice.proposalId,caseId,repetition});
-      const {plan:child}=await evaluate({action:'evaluation_plan',operationId,inspection:plan.inspection?.reference,host:plan.host,model:plan.model,...settings(plan),reviewerHost:plan.reviewerHost,reviewerEffort:plan.reviewerEffort,
+      const {plan:child}=await evaluate({action:'evaluation_plan',operationId,inspection:plan.inspection?.reference,agent:plan.agent,model:plan.model,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,
         changeId:choice.changeId,revision:choice.revision,baseline:reused,trialTimeoutMs:plan.trialTimeoutMs,
         ...(caseId===plan.fixture?.caseId?{lessons:plan.lessons,taskKey:plan.taskKey}:{}),
         prompt:fixture.prompt!,criteria:fixture.criteria!,blind:fixture.blind,files:fixture.inputs.map(f=>f.path)},scoped,signal);

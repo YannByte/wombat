@@ -11,7 +11,7 @@ import type {Command, EvaluationResult} from '@wombat/protocol/contracts';
 import type { EvaluationClient } from '@wombat/evaluation';
 
 export type EvaluationReader=Pick<EvaluationClient,
-  'readComparison'|'compareBlind'|'reviewEvidence'|'verifyHost'|'verifyWorkspace'|'taskInputs'|'readPlan'|'baselineUsage'|'childSessions'|'trialEvidence'|'referencedBaseline'|'requireVerifiedChange'>;
+  'readComparison'|'compareBlind'|'reviewEvidence'|'verifyAgent'|'verifyWorkspace'|'taskInputs'|'readPlan'|'baselineUsage'|'childSessions'|'trialEvidence'|'referencedBaseline'|'requireVerifiedChange'>;
 
 export type EvaluationEvidence=Pick<EvaluationReader,'readPlan'|'baselineUsage'|'childSessions'|'trialEvidence'|'requireVerifiedChange'|'readComparison'|'reviewEvidence'>;
 

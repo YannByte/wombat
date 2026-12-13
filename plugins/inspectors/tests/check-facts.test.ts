@@ -19,7 +19,7 @@ test('rules reuse one observed package inventory and evaluate deterministic fact
   const source = path.join(project, 'reference.md');
   writeFileSync(source, 'npm run verify');
   writeFileSync(packageFile, '{"scripts":{"verify":"test"}}');
-  const scope = { project, cwd: project, host: 'codex' as const };
+  const scope = { project, cwd: project, agent: 'codex' as const };
   const ref = { locator: 'setup/1', command: readFileSync(source, 'utf8'), offset: 0, knownCwd: true };
   const files = collectFiles(io,project);
   const observed = files.file(source);
@@ -40,7 +40,7 @@ test('rules reuse one observed package inventory and evaluate deterministic fact
 
 test('inspection rejects duplicate rules and only hands frozen facts to each rule',()=>{
   assert.throws(()=>ruleIndex([ruleGroups.hooks,ruleGroups.hooks]),/Duplicate inspection rule/);
-  const scope={host:'codex' as const,project:'/project',cwd:'/project'};
+  const scope={agent:'codex' as const,project:'/project',cwd:'/project'};
   const rule=rules.get('hook.target')!;
   const finding=judge(scope,{identity:'hook',rule:rule.id,state:'unknown',evidence:[],message:'Unknown target'},{
     ...rule,judge(facts){
@@ -62,7 +62,7 @@ test('script repairs use only the unique observed alternative and its version',t
   const candidate=path.join(project,'check_report.js');
   writeFileSync(source,command);
   writeFileSync(candidate,'first');
-  const scope={project,cwd:project,host:'codex' as const};
+  const scope={project,cwd:project,agent:'codex' as const};
   const files=collectFiles(io,project);
   const file=files.file(source);
   const captured=commandFact(files,scope,file,reference,{generated:new Set()});

@@ -17,7 +17,7 @@ export async function planImprovement(storage:ImprovementStorage, request:Extrac
   const preserve=item.criteria.filter(rule=>rule.purpose==='preserve').map(rule=>rule.id);
   if (!preserve.length || !item.criteria.some(rule=>rule.purpose==='improve'))
     throw invalid('Specify both a target and preserved behavior in the Case.');
-  const target=request.target??(item.target==='*'?ports.instructionTarget(request.host):item.target);
+  const target=request.target??(item.target==='*'?ports.instructionTarget(request.agent):item.target);
   if (item.target!=='*'&&item.target!==target) throw invalid('The target must match the selected Case.');
   const definition=request.suiteId?ports.assets.readSuiteDefinition(project,request.suiteId):undefined;
   const suite=definition && {id:definition.id,revision:definition.revision};
@@ -42,10 +42,10 @@ export async function planImprovement(storage:ImprovementStorage, request:Extrac
     throw invalid('Priorities must name distinct improvement targets.');
   ports.assets.freezeCases(project,cases.map(c=>({...c,status:'active'})),suite);
   const validation = {suite,cases,priority};
-  const {host,model,reviewerModel,proposerModel,proposerSource,goal,maxRounds=1,maxSessions=12,timeoutMs=300000}=request;
-  return planExploration(storage,{action:'improvement_plan',mode:'baseline',project,target,host,model,reviewerModel,reviewerHost:request.reviewerHost,...settings(request),reviewerEffort:request.reviewerEffort,
+  const {agent,model,reviewerModel,improverModel,improverSource,goal,maxRounds=1,maxSessions=12,timeoutMs=300000}=request;
+  return planExploration(storage,{action:'improvement_plan',mode:'baseline',project,target,agent,model,reviewerModel,reviewerAgent:request.reviewerAgent,...settings(request),reviewerEffort:request.reviewerEffort,reviewerSpeed:request.reviewerSpeed,
     inspection:request.inspection,taskKey:request.taskKey??item.caseId,lessons:request.lessons,
     prompt:item.prompt,files:item.inputs.map(input=>input.path),criteria:item.criteria,blind:item.blind,
-    exploration:{proposerHost:request.proposerHost,findings:request.findings,goal,preserve:preserve.join(', '),directions:['invariant'],maxRounds,maxSessions,timeoutMs,proposerModel,proposerEffort:request.proposerEffort,proposerSource}},
+    exploration:{improverAgent:request.improverAgent,findings:request.findings,goal,preserve:preserve.join(', '),directions:['invariant'],maxRounds,maxSessions,timeoutMs,improverModel,improverEffort:request.improverEffort,improverSpeed:request.improverSpeed,improverSource}},
     {...ports,trial:{...ports.trial,fixture:item}},signal,evaluate,validation);
 }

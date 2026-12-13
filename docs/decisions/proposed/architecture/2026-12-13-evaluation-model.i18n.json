@@ -14,20 +14,20 @@
       "en": "d00a2307af70d99001cb68a5f668d112af59b9a2e144e4e8eac7740c2a292ecb"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/four-core-objects": {
-      "zh": "4f03530e00d0acc396873b8b8a671b6ba5a9fa17c814e6d4d923ad5f0cd430c1",
-      "en": "7ca80eec2ec111e13d6918758bd8000fc64d1ced356c882b4884087299f5451b"
+      "zh": "cd69b74ce9a742cb1493691c2320dbd1ed170eb388a48bec1542740ac5d8cade",
+      "en": "009959f165a7c49cb28f5918170a5b5ae881eaa2b70dc017b645b2163ddef2c9"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/freeze-cases-and-repetitions": {
       "zh": "c1a8fc7d69ab2c39ae90a3b9c186bdfa802f4e6d78ef39784c1bf65a1fc5fd90",
       "en": "f0056979e60c1130ff99ed0be68897f628df61193fe4f30af5180e8f4978c7a6"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/three-evaluation-dimensions": {
-      "zh": "95f05d9a339d4570163e96365ca8af4930704825a0627194aa2e79503b4359ae",
+      "zh": "0e11f75ae3aeeec7f90d2f58cfa05337af02c2cf2521220dd4dec2011bf82004",
       "en": "23091c86eea6cfeaf6a303a99676071e29a16ad38c29e7c1c08b57770c366082"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/two-capability-interfaces": {
-      "zh": "9ed3b6e2ac4846d91e0b2303377d466df4130541d4a5e940659ed8b8c9c3ed3b",
-      "en": "8dd8eb0bb6cc7e301f5f95c62e330a803ae18749e7d61d063ca6c7bbfcd3c99e"
+      "zh": "f74c142688980d7bd1b713358f946db302466126f14eea49eca4efc744746af1",
+      "en": "1f5092f0f8f9158c44ea9abbc58db2a1ec6f4936a450c03a795f4dbd1b4084f3"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/how-to-compare": {
       "zh": "2855a693c5abb14cf36b20a07c4cb729a8e93291a5373a18173fdad084e1c44e",
@@ -38,16 +38,16 @@
       "en": "ef0bed82d1e50d2c66029a21739299adfe2d115c59f3a7e7bce289af860a4f36"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/resume-rerun-and-reassess": {
-      "zh": "0618a74131628a42da11cef2bc3122feb34f6b1a2c4e68bbcdcb1909d1990ea9",
-      "en": "90d2f0c6e96e690c910fe9d0f78ce08b1b16c4e5dd6f368ede508843c0bd25c9"
+      "zh": "04a9768d68d9ba25b4cc6ef2d037d90d610c6708e3bc59989658b09be023d1d8",
+      "en": "c9c7ca8ee5d993b2b84c990fe5817fc24d1bb95033c8ae62ebcc0ed1186e295a"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/alternatives-considered": {
       "zh": "46b2f31fdca4577a2b401015aa03c88cf8c867e7999b713662273a86ca6a479a",
       "en": "f437356df480297d28301a1f51171845270aba3cdf8169cea058ebdf8fe8b4c4"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/acceptance-criteria": {
-      "zh": "fc16dadc3b26eb5fee1247ec271274efdaa5f4349ad5b202775339c870fdf81a",
-      "en": "18c1f0318e0c83e7bc090d4bf7ffd27302e1ea75719e8fc3343b92364dc84e6e"
+      "zh": "9b43dc69e8c045c3ea147e3f69f62e89a820625c7277e76c48307b32478a0be6",
+      "en": "ef9979d399e8254da86cd465dd88d256a20ba1c1bc6f0cf668cdd80d6e8df820"
     }
   }
 }

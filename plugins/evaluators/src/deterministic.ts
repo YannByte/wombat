@@ -36,12 +36,12 @@ export function judge(criteria: readonly Criterion[], execution: Readonly<TaskEx
       const cited=successful?[successful,...finished]:finished;
       return { criterionId, status: success ? 'pass' : 'fail', evidence: 'command',
         itemIds: [...new Set(cited.map(event => event.itemId))].slice(0, 12),
-        reason: success ? 'The host recorded successful command completion.' : 'The host recorded a nonzero exit.' };
+        reason: success ? 'The agent recorded successful command completion.' : 'The agent recorded a nonzero exit.' };
     }
     if (observed.length || !execution.traceComplete || execution.status !== 'completed') {
       return { criterionId, status: 'unconfirmed', evidence: 'insufficient', itemIds: [...new Set(observed.map(event => event.itemId))].slice(0, 12),
         reason: 'There is no conclusive command completion evidence.' };
     }
-    return { criterionId, status: 'fail', evidence: 'complete_trace', reason: 'The command was absent from the complete host trace.' };
+    return { criterionId, status: 'fail', evidence: 'complete_trace', reason: 'The command was absent from the complete agent trace.' };
   });
 }

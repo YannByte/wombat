@@ -8,31 +8,31 @@ type Context=Parameters<typeof mount>[0];
 
 test('Cordis resolves unordered providers once per request and disposes consumers first', async () => {
   const events:string[]=[];
-  const host={name:'test.host',revision:1,apply(ctx:Context) {
-    events.push('host');
-    ctx.provide('testHost',Symbol());
-    ctx.effect(()=>()=>{events.push('-host');});
+  const agent={name:'test.agent',revision:1,apply(ctx:Context) {
+    events.push('agent');
+    ctx.provide('testAgent',Symbol());
+    ctx.effect(()=>()=>{events.push('-agent');});
   }};
-  const workspace={name:'test.workspace',revision:1,inject:['testHost'],apply(ctx:Context) {
+  const workspace={name:'test.workspace',revision:1,inject:['testAgent'],apply(ctx:Context) {
     events.push('workspace');
-    ctx.provide('testWorkspace',{host:ctx.get('testHost')});
+    ctx.provide('testWorkspace',{agent:ctx.get('testAgent')});
     ctx.effect(()=>()=>{events.push('-workspace');});
   }};
-  const evaluation={name:'test.evaluation',revision:1,inject:['testHost','testWorkspace'],apply(ctx:Context) {
-    assert.deepEqual(ctx.get('testWorkspace'),{host:ctx.get('testHost')});
+  const evaluation={name:'test.evaluation',revision:1,inject:['testAgent','testWorkspace'],apply(ctx:Context) {
+    assert.deepEqual(ctx.get('testWorkspace'),{agent:ctx.get('testAgent')});
     events.push('evaluation');
     ctx.effect(()=>()=>{events.push('-evaluation');});
   }};
-  const selected=[evaluation,host,workspace];
+  const selected=[evaluation,agent,workspace];
   const invoke=()=>runRequest(undefined,async ctx=>{
     await mount(ctx,selected);
-    return ctx.get('testHost');
+    return ctx.get('testAgent');
   });
   assert.notEqual(await invoke(),await invoke());
-  const expected=['host','workspace','evaluation','-evaluation','-workspace','-host'];
+  const expected=['agent','workspace','evaluation','-evaluation','-workspace','-agent'];
   assert.deepEqual(events,[...expected,...expected]);
-  assert.equal(assemblyFingerprint(selected),assemblyFingerprint([host,workspace,evaluation]));
-  assert.notEqual(assemblyFingerprint(selected),assemblyFingerprint([{...host,revision:2},workspace,evaluation]));
+  assert.equal(assemblyFingerprint(selected),assemblyFingerprint([agent,workspace,evaluation]));
+  assert.notEqual(assemblyFingerprint(selected),assemblyFingerprint([{...agent,revision:2},workspace,evaluation]));
 });
 
 test('missing, duplicate and cyclic providers prevent dispatch',async()=>{

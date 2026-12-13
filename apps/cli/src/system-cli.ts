@@ -1,7 +1,7 @@
 import {writeHelp} from './help.js';
 import {CoreError} from '@wombat/protocol';
 import {t} from '@wombat/protocol/locale';
-/** Local host operations only; product queries use generated calls. */
+/** Local agent operations only; product queries use generated calls. */
 export async function runSystemCli(argv:string[]):Promise<number>{
   if (argv[0]==='review') return (await import('./review-cli.js')).reviewCli(argv.slice(1));
   if (argv[0]==='approve') {

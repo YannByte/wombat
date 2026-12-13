@@ -5,7 +5,7 @@ import {subjectFor} from './native.js';
 import {group,rule} from './rule.js';
 
 export const instructions=group(
-  rule('config.structure','configuration',{ versionIndependent:true, causeSource:true, revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'parsed host settings' },
+  rule('config.structure','configuration',{ versionIndependent:true, causeSource:true, revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'parsed agent settings' },
     facts=>facts.map(item=>subjectFor('config.structure',item))),
   rule('instruction.entry','instructions',{ revision: '2', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'precedence and workspace file inventory' },
     instructionEntries),
@@ -36,7 +36,7 @@ function instructionEntries({required,observed,instructions,uncertain:uncertainS
     const message = state === 'present' ? 'The required or an equivalent instruction entry is selected.' :
       state === 'unknown' ? 'The required instruction entry selection is unconfirmed.' :
         state === 'missing' ? 'The required instruction entry is absent.' :
-          truncated ? 'The required entry exceeds the host byte budget.' : 'The required instruction entry is shadowed or empty.';
+          truncated ? 'The required entry exceeds the agent byte budget.' : 'The required instruction entry is shadowed or empty.';
     const result = definition('instruction.entry', file, state, message, entry);
     if (other) result.evidence.push(evidence(other));
     subjects.push(result);

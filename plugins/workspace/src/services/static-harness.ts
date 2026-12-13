@@ -3,7 +3,7 @@ import { within } from '@wombat/runtime';
 import path from 'node:path';
 import { resolveHarness } from '../harness.js';
 import {object,type Files,type Scope,type Source,type NativeFact} from '../domain/workspace-inventory.js';
-import type { StaticWorkspaceHost, Hook } from '../ports/host.js';
+import type { StaticWorkspaceAgent, Hook } from '../ports/agent.js';
 
 import {commandFact,type CommandFact} from '../domain/command.js';
 import {documentsFrom,resolveImports} from '../domain/documents.js';
@@ -28,23 +28,23 @@ function packagedPrompts(files: Files, project: string, data: unknown, limits:Se
 export type FactSource='configuration'|'instructions'|'imports'|'manifests'|'references'|'workflows'|
   'hooks'|'hookTargets'|'activation'|'permissions';
 
-export function staticHarness(files:Files,scope:Scope,host:StaticWorkspaceHost,sourceRoots:string[]=[],
+export function staticHarness(files:Files,scope:Scope,agent:StaticWorkspaceAgent,sourceRoots:string[]=[],
     generated:ReadonlySet<string>=new Set(),selection?:ReadonlySet<FactSource>) {
   const wants=(key:FactSource)=>!selection || selection.has(key);
   const workflow=wants('workflows');
   const instructions=wants('instructions') || wants('imports') || workflow;
   const configuration=instructions || wants('configuration') || wants('hooks') || wants('hookTargets') ||
     wants('activation') || wants('permissions');
-  const config:ReturnType<typeof host.configuration>=configuration?host.configuration(files,scope):{records:[],facts:[],hooks:[]};
-  const discovery:ReturnType<typeof host.instructions>=instructions?host.instructions(files,scope,config):
+  const config:ReturnType<typeof agent.configuration>=configuration?agent.configuration(files,scope):{records:[],facts:[],hooks:[]};
+  const discovery:ReturnType<typeof agent.instructions>=instructions?agent.instructions(files,scope,config):
     {instructions:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false};
   const imports=resolveImports(files,scope.project,discovery.instructions,
-    workflow||wants('imports')?host.imports(scope.host):undefined);
-  const manifests:ReturnType<typeof host.skills>=workflow||wants('references')||wants('manifests')
-    ?host.skills(files,scope,sourceRoots):{facts:[],roots:[],sources:[]};
-  const qualified=host.supportsRules(scope);
-  const {asset,relate,gap,finish}=resolveHarness(scope.host,host.surface(scope.host),
-    JSON.stringify([scope.project,scope.cwd,scope.hostVersion]));
+    workflow||wants('imports')?agent.imports(scope.agent):undefined);
+  const manifests:ReturnType<typeof agent.skills>=workflow||wants('references')||wants('manifests')
+    ?agent.skills(files,scope,sourceRoots):{facts:[],roots:[],sources:[]};
+  const qualified=agent.supportsRules(scope);
+  const {asset,relate,gap,finish}=resolveHarness(scope.agent,agent.surface(scope.agent),
+    JSON.stringify([scope.project,scope.cwd,scope.agentVersion]));
   const ids=new Map<string,string>();
   const hooks=new Map<Hook,string>();
   function relative(source:string) {
@@ -60,12 +60,12 @@ export function staticHarness(files:Files,scope:Scope,host:StaticWorkspaceHost,s
     if (file.state==='missing') return;
     const source=relative(file.source);
     if (!source) return;
-    const id=asset({kind,name,layer:'workspace',provider:scope.host,path:source,nativeId,
+    const id=asset({kind,name,layer:'workspace',provider:scope.agent,path:source,nativeId,
       activation,fingerprint:file.fingerprint,availability:qualified && file.fingerprint?availability:'unconfirmed'});
     if (!nativeId) ids.set(file.source,id);
     return id;
   }
-  if (!qualified) gap('The selected host version is unqualified.');
+  if (!qualified) gap('The selected agent version is unqualified.');
   for (const file of discovery.observed) {
     const selected=discovery.instructions.find(entry=>path.dirname(entry.source)===path.dirname(file.source));
     const shadowed=selected && file!==selected && !!file.text?.trim() && !discovery.instructions.includes(file);
@@ -88,7 +88,7 @@ export function staticHarness(files:Files,scope:Scope,host:StaticWorkspaceHost,s
     const [source,winner]=subject.evidence;
     if (!source) continue;
     const file=files.file(source.source);
-    const native=manifests.roots.some(root=>root.origin==='host' && within(root.path,file.source));
+    const native=manifests.roots.some(root=>root.origin==='agent' && within(root.path,file.source));
     const name=path.basename(file.source)==='SKILL.md'?path.basename(path.dirname(file.source)):path.basename(file.source,'.md');
     register(file,'skill','on_demand',subject.state==='invalid'?'blocked':winner?'shadowed':
       native && subject.state==='present'?'expected':'unconfirmed',name);
@@ -158,7 +158,7 @@ export function staticHarness(files:Files,scope:Scope,host:StaticWorkspaceHost,s
     for (const file of imports.sources) graph.set(file.source,{file,commands:[],links:[]});
   }
 
-  // Native imports are resolved by the host. Keep the same ownership
+  // Native imports are resolved by the agent. Keep the same ownership
   // chain when an imported document in turn references local materials.
   for (const link of imports.links) graph.get(link.from)?.links.push(link);
 

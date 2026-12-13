@@ -41,11 +41,11 @@ export const improvementPlanPlugin=defineComponent({
 
 export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:13,
-    inject:['workspace','workspaceHost','evaluation','improvements','strategy','proposer','requestSignal',...isolated?['readHost']:[]],
+    name:'core.improvement', revision:14,
+    inject:['workspace','workspaceAgent','evaluation','improvements','strategy','proposer','requestSignal',...isolated?['readAgent']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
-      ctx.provide('improvement',improvementOperationsFor(ctx.workspace.service,ctx.workspaceHost.static.instructionTarget,lessons,ctx.evaluation.client,
-        ctx.strategy,ctx.proposer,ctx.improvements,approvalFor,ctx.requestSignal,fingerprint,isolated?ctx.readHost:undefined));
+      ctx.provide('improvement',improvementOperationsFor(ctx.workspace.service,ctx.workspaceAgent.static.instructionTarget,lessons,ctx.evaluation.client,
+        ctx.strategy,ctx.proposer,ctx.improvements,approvalFor,ctx.requestSignal,fingerprint,isolated?ctx.readAgent:undefined));
     },
   });
 }

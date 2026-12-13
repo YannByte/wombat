@@ -61,8 +61,8 @@ export async function gradeTrial(evaluator:Pick<Evaluator,'grade'>,context:CallC
   if (!criteria.length) return;
   const sample=({specId,criteria:rows,attempts}:EvaluationTrial):ReviewSample=>
     structuredClone({specId,criteria:rows.filter(r=>criteria.some(c=>r.criterionId===c.id)),attempts});
-  const bundle=!!context.host.bundleReview;
-  const evidence=context.host.reviewFiles?materials.reviewEvidence(trial,'trial',bundle):undefined;
+  const bundle=!!context.session.bundleReview;
+  const evidence=context.session.reviewFiles?materials.reviewEvidence(trial,'trial',bundle):undefined;
   const outputs=new Set(evidence?.texts.filter(doc=>doc.kind==='output').map(doc=>doc.name));
   const commands=new Set(evidence?.commands.map(command=>command.itemId));
   const verdict=await evaluator.grade(context,{

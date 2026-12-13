@@ -1,3 +1,4 @@
+import {listModels} from './models.js';
 import {nativeUsage} from './usage.js';
 import type {SessionUsage as Usage} from '@wombat/runtime';
 import type { ModelSettings } from '@wombat/runtime';
@@ -69,38 +70,32 @@ export type NativeTurn = {
 type IsolatedProfile = typeof skillProbeProfile | typeof trialProfile | typeof adviceProfile;
 type CodexRpc = Awaited<ReturnType<typeof connectCodex>>;
 
-// Check only explicitly requested profiles. A missing entry or incomplete
-// catalogue cannot authorize a fallback to a different effort.
-async function confirmEfforts(rpc:CodexRpc,model:string,settings:ModelSettings) {
-  let pending=[{model,effort:settings.effort}].filter(p=>p.effort);
-  let cursor:string|null=null;
-  const seen=new Set<string>();
-  while (pending.length && seen.size<32) {
-    const page:unknown=await rpc.request('model/list',{cursor,limit:100});
-    if (!object(page)||!Array.isArray(page.data)) break;
-    const models=page.data;
-    pending=pending.filter(p=>!models.some(m=>object(m)&&m.model===p.model &&
-      Array.isArray(m.supportedReasoningEfforts)&&m.supportedReasoningEfforts.some(o=>object(o)&&o.reasoningEffort===p.effort)));
-    if (typeof page.nextCursor!=='string'||!page.nextCursor||seen.has(page.nextCursor)) break;
-    cursor=page.nextCursor;
-    seen.add(cursor);
-  }
-  if (pending.length) throw new CoreError('MODEL_PROFILE_UNSUPPORTED','The host does not advertise the requested model and effort.');
+export async function availableModels(home:string,cwd:string,signal:AbortSignal) {
+  prepareIsolation(home,isolationConfig(adviceProfile,'read'));
+  const rpc=await connectCodex({signal},isolationOptions(home,cwd));
+  try { return await listModels(rpc); }
+  finally { await rpc.close(); }
 }
 
 async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, profile: IsolatedProfile, approved:string[] = [],
   settings:ModelSettings={}): Promise<string> {
-  await confirmEfforts(rpc,model,settings);
+  // A native thread must attest the exact model and tier even if discovery succeeded.
+  if (settings.effort || settings.speed) {
+    const selected=(await listModels(rpc)).find(item=>item.model===model);
+    if (!selected || settings.effort && !selected.efforts.includes(settings.effort) ||
+        settings.speed && selected.fast==='unsupported')
+      throw new CoreError('MODEL_PROFILE_UNSUPPORTED','The Agent does not offer the requested settings.');
+  }
   const {effort,speed}=settings;
   const serviceTier=speed==='fast'?'priority':undefined;
   const start = await rpc.request('thread/start', { cwd, model, ephemeral: true,serviceTier,
     config:effort?{model_reasoning_effort:effort}:undefined });
   if (!object(start) || !object(start.thread) || typeof start.thread.id !== 'string' ||
       !start.thread.id || start.thread.id.length > 128 || start.thread.ephemeral !== true) {
-    throw new CoreError('ISOLATION_UNCONFIRMED', 'The host could not attest to an isolated workspace session.');
+    throw new CoreError('ISOLATION_UNCONFIRMED', 'The agent could not attest to an isolated workspace session.');
   }
   if (start.model !== model || effort && start.reasoningEffort!==effort || serviceTier && start.serviceTier!==serviceTier)
-    throw new CoreError('MODEL_PROFILE_UNCONFIRMED','The host did not confirm the requested model settings.');
+    throw new CoreError('MODEL_PROFILE_UNCONFIRMED','The agent did not confirm the requested model settings.');
   const writable = profile === trialProfile;
   if (!object(start.activePermissionProfile) || start.activePermissionProfile.id !== profile ||
       !object(start.sandbox) || start.sandbox.type !== (writable ? 'workspaceWrite' : 'readOnly') ||
@@ -111,7 +106,7 @@ async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, pr
       start.approvalPolicy !== 'never' || start.cwd !== cwd ||
       !Array.isArray(start.instructionSources) || (profile === adviceProfile && start.instructionSources.length !== 0) ||
       start.instructionSources.some(value => typeof value !== 'string' || !path.isAbsolute(value) || (!within(cwd, value) && !approved.includes(value)))) {
-    throw new CoreError('ISOLATION_UNCONFIRMED', 'The host could not attest to an isolated workspace session.');
+    throw new CoreError('ISOLATION_UNCONFIRMED', 'The agent could not attest to an isolated workspace session.');
   }
   return start.thread.id;
 }

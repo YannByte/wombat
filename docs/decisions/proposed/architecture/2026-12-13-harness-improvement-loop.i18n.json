@@ -10,24 +10,24 @@
       "en": "0f802b28c9142de73f1b0fde1c856555646ae34ce039ff41097e697ac1f24a48"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal": {
-      "zh": "c6422168463e3b15351d19f79cfc3653f8666ff37364d48ad2c560fc255c41a3",
-      "en": "cf094194a26fed5cd29bf604a83f5c742c86b67ed12039b1eab0fc23a32ea1d1"
+      "zh": "39efcf23f4a851fe52074d2f326363fdec6ba4cd45e58addcdb6ed1da62f6e24",
+      "en": "d3b8b75d5194b62866e5700e5ceff92301090fe232c95567bc7069ff4824104a"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/architecture-principles-and-layers": {
-      "zh": "759430a73a60849b7edd01336e93269f80ba72d40e5b67d6fe998243d8e47c9c",
-      "en": "68e8883e3fdc2a779d4e361fc4756be51798032c719052aff931a3f096550bab"
+      "zh": "9b0f2644ec34d0958718bfa5ce02d997e3c10e3d67423668f1ac417226eedda3",
+      "en": "59289fed60173da5e885cdbec8b6c27994da37ae69f306e5781e75d6806511f8"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/how-plugins-orchestrate-an-improvement": {
-      "zh": "2f36a5d0ff55a8a9ca1b77f914a96d169e21ee3beeed5b39059f264676091a21",
-      "en": "5cd18aa0b37e51deda7b62fd32525bce1bd8c5d57571d77daf22ba9d019b4a65"
+      "zh": "4451b5439eb74aed9c98afe272a5aed49ccb943dd5aff801d36be161b2867eeb",
+      "en": "3ebac0d56e9c0e65ec4e1b1564c9a3ae8cc28e07e605dc9853249f0fa427dd46"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/three-core-objects": {
       "zh": "4ef84700364c6e6d765035b3b254ab1926e4be1b083b53e7e9ec51d66c0415b5",
       "en": "e133376c77e921cf383eb8761e733e2e8e9cf7d515453306fdb780174d947bd9"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/three-nodes": {
-      "zh": "beee92b390a34418adbdf97307a642000e0eee225806ef76cb042113128ff59b",
-      "en": "c70f0771a83e50a5eeb74ea7a287d09498e47e56e46623908a4624f85cc6b7dc"
+      "zh": "97183667f6e236313bb790b22b09482448a065463a220a9d158b62f2cfc5f0e3",
+      "en": "8a0e93910bbaf9cdbf7246f60d26c3bf674f47d88b9b714533b25f599009ba9e"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/exploration-and-composition": {
       "zh": "6708f508bacbc2c7a130e77c480c9f8a7d978e050e101b7261366d62244f173f",
@@ -46,16 +46,16 @@
       "en": "0d741ba1d054e1f04fb500dfe235d7dd4034ed9a66640ac0cae8e72756b9616b"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/reflection-and-lessons": {
-      "zh": "e5e36bdf860ce3a9a2ddad11fe883379296f3cc5c449a4ae5f307ca11bf1beb2",
-      "en": "ddc7b034f6dd75df49ab2340555ab89e3dbf568b0da96f906d04a25ed0693d06"
+      "zh": "c35ec9ddfbed8c988756ecd0ab06f2f9cb6d716da13f1b415aad43c1347b243a",
+      "en": "436fc9dd685f91db86df9d23b64bcedc0ef7cfd5d660b85ba3678d530ff0bdc0"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/external-evaluation": {
       "zh": "8753b840bcbd1a1823b55feedd679541375001ed8366365e811b10c6dcf385b8",
       "en": "e9d6436e2940b5575e348257f50499c7d7d8dac830f5f0c5851654b1b6daf156"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/alternatives-considered": {
-      "zh": "8389d8408cfc3e5d388f76d101a1cd4ad064b6d6ffd49b85ce60d99dff961f1e",
-      "en": "5095e8cc24232128eb09a2443e8ffbc7be94d9be84af35af5e35984549e8129d"
+      "zh": "ab2808ac192183f9a772b81e2fc740ae703dc445a919b078c036a6a3e13d5037",
+      "en": "d4c24ce677e2d682366b2af283fad18f8f73ea7a03c8059e8c942e6e7bc52e40"
     },
     "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/acceptance-criteria": {
       "zh": "0ad844695da57fbacc0de3fce117b1477a27af9e3d6b5db47fcc5cc68a8d6c13",

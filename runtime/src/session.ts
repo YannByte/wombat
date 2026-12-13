@@ -1,6 +1,16 @@
-import {CoreError,type HostId} from '@wombat/protocol/shared';
+import {CoreError,type AgentId} from '@wombat/protocol/shared';
 import type {Probe} from './storage.js';
 import {digest} from './services/paths.js';
+
+// Agent plugins own native failure codes. Consumers only distinguish a
+// blocked preflight from cancellation or an unexpected programming error.
+export function bindingGap(error:unknown,signal?:AbortSignal):string {
+  if (signal?.aborted) throw new CoreError('CANCELLED','Agent selection was cancelled.');
+  if (error instanceof Error && (error.name==='AbortError'||error.name==='TimeoutError')) return 'AGENT_TIMEOUT';
+  if (error instanceof CoreError && !['CANCELLED','INVALID_ARGUMENT','INVALID_RECORD','WORKSPACE_BUSY','CHANGE_CONFLICT'].includes(error.code))
+    return error.code;
+  throw error;
+}
 
 export type ModelSettings={effort?:string;speed?:'fast'};
 export type SessionUsage={status:'observed'|'unavailable';input?:number;cached?:number;output?:number;reasoning?:number;total?:number};
@@ -68,9 +78,9 @@ export interface Session {
   close():Promise<void>;
 }
 
-export interface HostSessions {
-  session(host:HostId):SessionProvider|undefined;
-  discovery(host:HostId):SkillDiscovery|undefined;
+export interface AgentSessions {
+  session(agent:AgentId):SessionProvider|undefined;
+  discovery(agent:AgentId):SkillDiscovery|undefined;
 }
 
 export interface SessionBinder {
@@ -79,8 +89,8 @@ export interface SessionBinder {
 
 // Planning can check isolation and request read-only evidence review. Only the executor opens a writable session.
 export interface SessionChecks {
-  binding(id:HostId):SessionBinder|undefined;
-  canProbeSkill(id:HostId):boolean;
+  binding(id:AgentId):SessionBinder|undefined;
+  canProbeSkill(id:AgentId):boolean;
 }
 
 export interface SessionProvider {
@@ -105,7 +115,7 @@ export function readSessions(provider:SessionProvider):ReadProvider {
   };
 }
 
-export type ReadHost=(id:HostId)=>ReadProvider|undefined;
+export type ReadAgent=(id:AgentId)=>ReadProvider|undefined;
 
 // A consumer can send text and authorized files. The binding, model, directory and permissions stay fixed.
 export function readTurn(probe:Probe,provider:ReadSessions,binding:SessionBinding,
@@ -126,12 +136,12 @@ export function readTurn(probe:Probe,provider:ReadSessions,binding:SessionBindin
 }
 
 export async function bindReadSession(probe:Probe,provider:ReadProvider|undefined,
-    profile:ModelSettings & {model:string},signal?:AbortSignal) {
-  if (!provider) throw new CoreError('CAPABILITY_UNAVAILABLE','The requested read-only host is unavailable.');
+    profile:import('./agent.js').AgentSelection,signal?:AbortSignal) {
+  if (!provider) throw new CoreError('CAPABILITY_UNAVAILABLE','The requested read-only agent is unavailable.');
   const deadline=AbortSignal.timeout(15000);
   const binding=await probe((home,workspace)=>provider.bind(home,workspace,profile.model,
     signal?AbortSignal.any([deadline,signal]):deadline,{effort:profile.effort,speed:profile.speed}));
   const {version,isolation}=binding;
-  return {host:readTurn(probe,provider,binding,profile),binding:{version,isolation},
-    fingerprint:digest(JSON.stringify([version,isolation,profile.model,profile.effort,profile.speed]))};
+  return {agent:profile.agent,session:readTurn(probe,provider,binding,profile),binding:{version,isolation},
+    fingerprint:digest(JSON.stringify([profile.agent,version,isolation,profile.model,profile.effort,profile.speed]))};
 }

@@ -4,7 +4,7 @@ import { baselineSnapshot, sourceIdentity, correctionText } from './services/sna
 import { archivedRevision, candidateForEvaluation, changeAction, repairForWrite, evidenceForWrite, proposeChange, proposeExploration, proposeWorkspaceEdit } from './domain/change/index.js';
 import { caseInputs, taskAction } from './domain/task/index.js';
 import { confirmedLessons, lessonRequirements, lessonAction, prepareLessons } from './domain/lesson/index.js';
-import type {StaticWorkspaceHost} from './ports/host.js';
+import type {StaticWorkspaceAgent} from './ports/agent.js';
 import {observeWorkspace,resolveScope} from './services/observations.js';
 import { registerRepairs } from './services/repairs.js';
 
@@ -36,9 +36,9 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
     archivedRevision: archivedRevision.bind(null, transaction),
     facts:Object.freeze({
       canonical:transaction.files.canonical,
-      forHost:(host:StaticWorkspaceHost)=>({
+      forAgent:(agent:StaticWorkspaceAgent)=>({
         resolveScope:resolveScope.bind(null,transaction),
-        observe:observeWorkspace.bind(null,transaction,host),
+        observe:observeWorkspace.bind(null,transaction,agent),
       }),
     }),
     candidateForEvaluation: candidateForEvaluation.bind(null, transaction),
@@ -57,4 +57,4 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
 }
 
 export type WorkspaceService=ReturnType<typeof createWorkspaceService>;
-export type WorkspaceFactReader=ReturnType<WorkspaceService['facts']['forHost']>;
+export type WorkspaceFactReader=ReturnType<WorkspaceService['facts']['forAgent']>;

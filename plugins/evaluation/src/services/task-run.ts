@@ -16,7 +16,7 @@ import path from 'node:path';
 import {InputPending} from '@wombat/runtime';
 import { compare } from './judgement.js';
 import { archiveTrace, artifactsIntact, clearTrial, captureArtifact,outputs,sandbox, safeFile } from './task-files.js';
-import { createPlan, referencedBaseline, verifyHost,verifyReviewer, verifyWorkspace, type EvaluationPorts } from './task-plan.js';
+import { createPlan, referencedBaseline, verifyAgent,verifyReviewer, verifyWorkspace, type EvaluationPorts } from './task-plan.js';
 import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, updateEvaluation, type EvaluationRecord, type EvaluationRequest, type RunRecord, type RuntimeRequest, type TrialReference } from './records.js';
 
 const now = () => new Date().toISOString();
@@ -188,7 +188,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
   const plan = original.plan;
   if (plan.parentRun && (!ports.sessionAllowance || plan.parentRun.id!==ports.parentRun?.id ||
       plan.parentRun.kind!==ports.parentRun.kind)) throw conflict('Resume the parent run to continue a child evaluation.');
-  const executor=await verifyHost(plan, ports, outer);
+  const executor=await verifyAgent(plan, ports, outer);
   const {binding}=executor;
   const review=plan.criteria.some(item=>item.kind==='content') || plan.mode==='compare' && plan.blind
     ? await verifyReviewer(plan,ports,outer):undefined;
@@ -242,7 +242,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
       if (!plan.criteria.some(item => item.kind === 'content')) return;
       try {
         if (!context) throw replan();
-        const base=context.host.reviewFiles && archived.specId==='candidate'
+        const base=context.session.reviewFiles && archived.specId==='candidate'
           ? plan.baseline ? referencedBaseline(transaction, plan) : latestCompleted(commit(current=>current),'baseline')
           : undefined;
         const verdict=await gradeTrial(ports.evaluator,context,reviewMaterials(transaction.files,original,archived,base),archived,base);
@@ -269,7 +269,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const spec = plan.specs.find(item => item.specId === specId)!;
         // Recheck frozen inputs before each session, using the previously captured bytes for the copy.
         verifyWorkspace(transaction.files, original, ports);
-        if (started) await verifyHost(plan, ports, executionSignal);
+        if (started) await verifyAgent(plan, ports, executionSignal);
         started = true;
         // Reserve before publishing a running trial, including when a step must yield.
         const invocation={
@@ -288,7 +288,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const captured=new Map<string,string>();
         let receipt:string|undefined;
         const execution=await ports.execute({
-          host:plan.host,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
+          agent:plan.agent,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
           task:{prompt:original.request.prompt,inputs:variantInputs(inputs,candidate,baseline).map(input=>({...input,bytes:Buffer.from(input.bytes)})),outputs:paths},
           harness:{target:plan.target,text:baseline?candidate.baseline:candidate.candidate},
           environment:{overlay:structuredClone(mounted),timeoutMs:plan.trialTimeoutMs},

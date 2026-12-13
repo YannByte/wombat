@@ -16,8 +16,8 @@ export async function draftCase(io:EvaluationFiles, r:Extract<Command,{action:'c
   const project=io.projectRoot(r.project);
   outsideProject(io, project);
   const signal=AbortSignal.any([AbortSignal.timeout(90000),...outer?[outer]:[]]);
-  const host=ports.role(r.host);
-  if (!host) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','No isolated model.');
+  const agent=ports.role(r.agent);
+  if (!agent) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','No isolated model.');
   const skill=r.mode==='from_skill';
   if ((r.target!=='*'&&!ports.assets.layout.accepts(r.target)) || !r.model.trim() || /[\x00-\x1f\x7f]/.test(r.model) ||
       (skill?(r.source||r.fromEvaluationId):!!r.source===!!r.fromEvaluationId||r.neighbors?.length)) throw invalid('Select exactly one source and a fixed model.');
@@ -34,10 +34,10 @@ export async function draftCase(io:EvaluationFiles, r:Extract<Command,{action:'c
     evidence=verified.evidence;
   } else throw invalid('Choose a correction or failed evaluation.');
   const result:CaseResult={kind:'case',project,cases:[],attempts:[]};
-  const {binding,host:reader}=await bindReadSession(io.probe,host,r,signal);
+  const {binding,session:reader}=await bindReadSession(io.probe,agent,r,signal);
   ports.authorize?.({effects:['model'],project,operation:'case.draft',details:{request:r,references:verified?.references,evidence,role:'drafter',sessions:2,
-    timeoutMs:90000,isolation:binding.isolation,hostVersion:binding.version}});
-  result.draft=await ports.advise({host:reader,binding,signal,model:r.model,...settings(r),timeoutMs:30000},result.attempts!,'drafter',
+    timeoutMs:90000,isolation:binding.isolation,agentVersion:binding.version}});
+  result.draft=await ports.advise({agent:r.agent,session:reader,binding,signal,model:r.model,...settings(r),timeoutMs:30000},result.attempts!,'drafter',
     {target:r.target,evidence},skill?
     'Return title and probes [{id,prompt,kind,split}]. Include positive, negative and explicit examples with development and holdout splits.':
     'Return title, prompt, files (relative inputs only), criteria [{id,purpose,kind,path}]. Include improve and preserve artifact checks.',

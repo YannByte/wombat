@@ -9,7 +9,7 @@ import { inspectLocal, localAdapter } from './native.ts';
 import { pairKey, runPair, loadState, importSelection, type Answer } from './run.ts';
 
 const help = `corepack pnpm benchmark:workbuddy -- <command> [options]
-  doctor | plan  --suite office|code|web --host codex --model gpt-6.1-terra --effort medium
+  doctor | plan  --suite office|code|web --agent codex --model gpt-6.1-terra --effort medium
                  [--speed fast] [--config roles.yaml] [--set smoke|development|holdout] [--task DEVELOPMENT_ID] [--group single-rsi|multi-rsi|first-proposal]
                  [--runtime local | --image IMAGE --network INTERNAL_NETWORK]
                  [--improver codex --improver-model ID --improver-effort high | --improver current]
@@ -30,7 +30,7 @@ async function main() {
   if (!command || command === '--help') return console.log(help);
   const starting = command === 'doctor' || command === 'plan';
   check(starting || ['run','resume','report','review','rescore'].includes(command),help);
-  const keys = starting ? ['config','speed','host','model','effort','suite','set','task','group','image','network','runtime','improver','improver-model','improver-effort'] : command === 'resume' ? ['plan','answer','jobs'] : command==='run' ? ['plan','jobs'] : ['plan'];
+  const keys = starting ? ['config','speed','agent','model','effort','suite','set','task','group','image','network','runtime','improver','improver-model','improver-effort'] : command === 'resume' ? ['plan','answer','jobs'] : command==='run' ? ['plan','jobs'] : ['plan'];
   const { values } = parseArgs({args,options:Object.fromEntries(keys.map(k=>[k,{type:'string' as const}]))});
   const signal = controller.signal;
   if (starting) {
@@ -51,7 +51,7 @@ async function main() {
           continue;
         }
         try {
-          const profiles = group.improver.host === 'current' ? [group.executor] : [group.executor,group.improver];
+          const profiles = group.improver.agent === 'current' ? [group.executor] : [group.executor,group.improver];
           const environment = local ? await inspectLocal(profiles,signal,suite) : await inspect(image!,network!,profiles,signal);
           const plan = makePlan(tasks,group,draft.set,environment,values.task,values.group,suite);
           if (command === 'doctor') { print({status:'ready',environment,...group}); continue; }
@@ -77,7 +77,7 @@ async function main() {
   const suite=suiteName(plan.suite ?? 'office');
   const jobs=Number(values.jobs ?? 1);
   check(Number.isSafeInteger(jobs) && jobs>=1 && jobs<=8,'Choose 1 to 8 jobs');
-  check(jobs===1 || (plan.improver.host==='codex' && !values.answer),'Interactive reviews require one job');
+  check(jobs===1 || (plan.improver.agent==='codex' && !values.answer),'Interactive reviews require one job');
   check(!plan.rescoreOf,'A scoring-only plan supports report only');
   function pending() {
     for (const {seed,tasks} of plan.orders) for (const {id:task} of tasks) {
@@ -141,7 +141,7 @@ async function main() {
     await withDataset(suite,async (folder,tasks)=>{
       const {executor,improver,judge} = plan;
       check(digest(makePlan(tasks,{executor,improver,judge},plan.set,env,plan.task,plan.groups[1],suite)) === id,'Conditions changed. Freeze a new plan.');
-      const profiles = improver.host === 'current' ? [executor] : [executor,improver];
+      const profiles = improver.agent === 'current' ? [executor] : [executor,improver];
       const current = 'local' in env ? await inspectLocal(profiles,signal,suite) : await inspect(env.image,env.network,profiles,signal);
       check(digest(current) === digest(env),'Target changed. Freeze a new plan.');
       if (command === 'run') writeFileSync(started,id,{flag:'wx'});

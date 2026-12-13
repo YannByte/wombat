@@ -1,6 +1,6 @@
 import type {EvaluationFiles} from '../storage.js';
 import type {SkillDiscovery,ModelSettings,NativeSkill} from '@wombat/runtime';
-import type {Host} from '@wombat/workspace';
+import type {Agent} from '@wombat/workspace';
 import type {SkillObservation,SkillProbeCase} from './execution.js';
 
 export interface SkillSide {
@@ -10,7 +10,7 @@ export interface SkillSide {
   observe(model:string,skill:NativeSkill|undefined,text:string|null,task:SkillProbeCase,
     signal:AbortSignal,settings:ModelSettings):Promise<SkillObservation>;
 }
-export type SkillExecutor=(create:EvaluationFiles['skillSandbox'],host:Host,reserve?:()=>void)=>{
+export type SkillExecutor=(create:EvaluationFiles['skillSandbox'],agent:Agent,reserve?:()=>void)=>{
   side(label:string,contents:ReadonlyMap<string,string>):SkillSide;
   close():void;
 };

@@ -32,7 +32,8 @@ export function reservePair(report:ExplorationResult,grant:Allocation,limit:numb
 }
 
 // Reserve the whole batch before dispatch. No fast branch can spend a sibling's
-// minimum. Grants include headroom for at most one retry per reviewer.
+// minimum. Each evaluation enforces its own frozen cap, including follow-up
+// reviews and invalid-output retries. Release the unused share on settlement.
 export function reserveBatch(report:ExplorationResult,batch:Choice[],minimum:number,reserved=0) {
   const limit=budget(report);
   const ledger=allocations(report);
@@ -54,7 +55,7 @@ export function reserveBatch(report:ExplorationResult,batch:Choice[],minimum:num
     const child={allocated:0,spent:0,closed:false};
     choice.allocation=child;
     ledger.push(child);
-    allocate(limit,ledger,child,Math.min(share,2*minimum-1));
+    allocate(limit,ledger,child,share);
   }
 }
 

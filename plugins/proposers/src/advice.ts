@@ -16,9 +16,9 @@ export const proposalAdvice=(io:HandoffFiles|undefined,advise?:StructuredCall):P
   let pending=submission;
   return async (context,attempts,role,data,round,accept)=>{
     const contract=instructions(role,data);
-    const source=role==='proposer'?report.budget.proposerSource:report.budget.composerSource;
+    const source=role==='proposer'?report.budget.improverSource:report.budget.composerSource;
     if (source!=='current') {
-      if (!advise || !('host' in context)) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing isolated proposal session.');
+      if (!advise || !('agent' in context)) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing isolated proposal session.');
       return advise(context,attempts,role,data,contract,accept);
     }
     const files=context.materials??{};

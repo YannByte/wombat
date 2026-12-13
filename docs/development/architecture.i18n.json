@@ -6,36 +6,40 @@
       "en": "f9e368585e6a56eee524fb75b2b8dd606315f7b1d811e9c53a7b715edfe10771"
     },
     "/wombat-architecture/core-modules-and-dependency-direction": {
-      "zh": "6046ba7b44aec2dd64227b60774fa11656fc4148ecc57eb670192e6d00b8fdf1",
-      "en": "91a4b5c202b746242f366455c16e2d5e324618365ba836b3fa1b8a0e940e7e13"
+      "zh": "ef6f58dc9e464bbabd9f08f94e7dcb258fb0aefeefe64def934d171e2725d8c0",
+      "en": "b772e9b0f7d2ccb504e6460b9434b6857e2f2ed13de1f7bab9e3457c0813d5b7"
     },
     "/wombat-architecture/composition-by-task": {
-      "zh": "0b96683907b43e501b348343ee75e1a8dfe0fde9274f3ea43f25d7ee68b4ef94",
-      "en": "297b187296716dcc6bc0c8027f779541ea5cdf6bb951e07e6b56360fa0434a8a"
+      "zh": "64c1b9c53c46da8741c326c93db85b4ed2c8048b070bfaa79df7182d370e98a6",
+      "en": "492801b737b2c08f2eb98cf674a113bba25d83e51d79659f7896bba5768f5969"
     },
     "/wombat-architecture/runtime-and-plugins": {
-      "zh": "3493de4d7e8771f4ddc512abc001bb408c95d4abf4a01600ea3a49ff87a32be6",
-      "en": "72731020bb9d4b864a651af267520749a258bd3a170394ee30f7e4fea9cbc89c"
+      "zh": "25a341d43981ba21e413e0759251cd68c698f0c415196a968b85dc2434a239af",
+      "en": "ca966fb1e023d752517c5e98513d7c176b7001a563d7efa35860c5bdc52fb194"
+    },
+    "/wombat-architecture/runtime-and-plugins/choosing-agents-and-models": {
+      "zh": "86963858576f45b097bc9aa7f7a4beb57ce4437f8b337a4eb7eb1bee2a9e1a3a",
+      "en": "a84bf2a2a281b49266c052a9e2ca04cd59f96e409fb77b7e3ccb17bdf1f267f4"
     },
     "/wombat-architecture/static-inspection": {
       "zh": "775f1f8b9fd8e13732a0547983999db40b563f4bba79029885c48e6d2de64f41",
       "en": "5ad2b1e5a6b725702e5a037ff461250b8ebc7f46a94238ed742fb933e7667061"
     },
     "/wombat-architecture/independent-evaluation": {
-      "zh": "64c3fe3afcdccd63abce2e6b15e2fc9dac67f9497a67ff40840aa68198600b83",
-      "en": "323ac1ea03a0da017eeeee72ab4cdbc6116f89ebf9a283d72539b6315f51348d"
+      "zh": "b29fd40948e5394eccd54997e0027d04c148efafd12c596567773099d095b65e",
+      "en": "87a7d139fb9872e199f70a3e4270ab4127d601f6178d0860f34006257116cf87"
     },
     "/wombat-architecture/one-improvement-round": {
-      "zh": "1d242a5b7b85f77920c2d2e56527b0478725c51ade136c431be25640c6bf9b41",
-      "en": "53767631b94cb682881bc95fb9cc93bf7a91d176987cea04c4bda032dec8e487"
+      "zh": "3c21ccf71be3b98f9c4ea4a28c0b514bc75a9dd14c60306939fad04ac76a7cbb",
+      "en": "4db7588c7dd76f867e6e61dcbd4ed213a246f270286756bbb28563f08f5313af"
     },
     "/wombat-architecture/runs-storage-and-recovery": {
       "zh": "812f2b86687bb1f76b90bc057c0f5f1d80e5f787805fb6984bf4944ec02fd2c9",
       "en": "8fa853a8aa5fc6c3203933754bc18bad008605d9293a8394250b135e311535d2"
     },
     "/wombat-architecture/source-layout-and-dependencies": {
-      "zh": "a69132e32fa300f5c09a8ad30e1cb8cc49160440d67c632a546b774fb3247d6a",
-      "en": "15feae16bf6b568150d2603efd2805577349e5be81f12641c97eae170de8e4f6"
+      "zh": "1b5712befe2494aa24266cb00c3385eb1acd000b95d0ef3f213a3564d70b1f4b",
+      "en": "2e838927faa89b9e35b9a36884e89f2d50a1681cf574c32b9dfcec611ac7708c"
     }
   }
 }

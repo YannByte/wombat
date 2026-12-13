@@ -30,7 +30,7 @@ function displayCheck(value: CheckResult, json: boolean) {
 export async function workspaceCli(command:'check'|'view', args:string[]) {
   const view = command === 'view';
   const {get,positionals,json,help,flags} = parseOptions(args, ['--project', ...view ?
-    ['--evaluation','--run','--skill','--suite','--change','--revision','--trial','--assessment'] : ['--host']], view ? ['--open'] : []);
+    ['--evaluation','--run','--skill','--suite','--change','--revision','--trial','--assessment'] : ['--agent']], view ? ['--open'] : []);
   if (help) {
     const text = t(view ? 'cli.view.help' : 'cli.check.help');
     if (json) write({outputVersion:1,command:'wombat '+command,commands:[],help:text,examples:[],next:[]});
@@ -45,7 +45,7 @@ export async function workspaceCli(command:'check'|'view', args:string[]) {
     action:'report_render',project,changeId:get('--change'),revision:get('--revision'),
     skillEvaluationId:get('--skill'),suiteRunId:get('--suite'),
     ...(trialId ? {baseline:{evaluationId,runId,trialId,assessmentId}} : {evaluationId,runId}),
-  } : {action:'check',project,...get('--host') ? {configurationHosts:[get('--host')]} : {}};
+  } : {action:'check',project,...get('--agent') ? {configurationAgents:[get('--agent')]} : {}};
   const request: unknown = {method:'harness',params:JSON.parse(JSON.stringify(params))};
   if (!validateAgentRequest(request)) invalidInput(command);
   return withCancellation(async signal => {

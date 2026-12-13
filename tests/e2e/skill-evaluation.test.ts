@@ -19,14 +19,14 @@ function fixture(t: TestContext) {
   const directory = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-skill-eval-test-')));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const project = path.join(directory, 'workspace');
-  const host = path.join(directory, 'host.cjs');
+  const agent = path.join(directory, 'agent.cjs');
   mkdirSync(project);
   const write = (name: string, contents: string) => {
     const file = path.join(project, name);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, contents);
   };
-  writeFileSync(host, [
+  writeFileSync(agent, [
     'const fs = require("node:fs");',
     'const path = require("node:path");',
     'const readline = require("node:readline");',
@@ -72,7 +72,7 @@ function fixture(t: TestContext) {
   ].join('\n'));
   const call = (params: Request['params'], status = 0): unknown => {
     const child = confirmed(path.join(directory,'data'),()=>spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
-      cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: path.join(directory, 'data'), WOMBAT_CODEX_BIN: host },
+      cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: path.join(directory, 'data'), WOMBAT_CODEX_BIN: agent },
       input: JSON.stringify({ method: 'harness', params }), timeout: 35000, encoding: 'utf8',
     }));
     assert.ifError(child.error);
@@ -81,23 +81,23 @@ function fixture(t: TestContext) {
     if (status === 0) assert.ok(validate(result), JSON.stringify(validate.errors));
     return result;
   };
-  return { project, write, call, directory, host };
+  return { project, write, call, directory, agent };
 }
 
 test('a paused Skill suite resumes at the first unfinished probe within its original session limit',async t=>{
-  const {project,write,call,directory,host}=fixture(t);
+  const {project,write,call,directory,agent}=fixture(t);
   const source='.agents/skills/monthly-report/references/source.md';
   write(source,'Synthetic source only.');
   write(target,improved);
   call({action:'case_save',project,target,title:'Resume activation',caseType:'skill_trigger',files:[source],
     probes:[{kind:'positive',prompt:'Monthly task',id:'first',split:'development'},
       {kind:'negative',prompt:'Wait for interruption',id:'second',split:'holdout'}]});
-  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'test-model',
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model',
     maxSessions:3}) as import('@wombat/protocol').SuiteResult;
   const key={project,suiteRunId};
   const cli=[path.resolve('dist/wombat.js'),'system','call','--json'];
   const home=path.join(directory,'data');
-  const options={cwd:project,env:{...process.env,WOMBAT_DATA_HOME:home,WOMBAT_CODEX_BIN:host},timeout:20000};
+  const options={cwd:project,env:{...process.env,WOMBAT_DATA_HOME:home,WOMBAT_CODEX_BIN:agent},timeout:20000};
   const input=JSON.stringify({method:'harness',params:{action:'suite_run',...key,requestId:'start'}});
   approveFixture(home,spawnSync(process.execPath,cli,{...options,input,encoding:'utf8'}).stdout);
   const flag=path.join(directory,'pause'),log=path.join(directory,'probes');
@@ -127,7 +127,7 @@ test('a paused Skill suite resumes at the first unfinished probe within its orig
   assert.deepEqual(readFileSync(log,'utf8').trim().split('\n'),['Monthly task','Wait for interruption','Wait for interruption']);
 });
 
-test('Skill-only Suite reports holdout triggers, actual host and zero grading calls',t=>{
+test('Skill-only Suite reports holdout triggers, actual agent and zero grading calls',t=>{
   const {project,write,call}=fixture(t);
   const source='.agents/skills/monthly-report/references/source.md';
   write(source,'Synthetic source only.');
@@ -135,7 +135,7 @@ test('Skill-only Suite reports holdout triggers, actual host and zero grading ca
   const prompt='Monthly task private text';
   call({action:'case_save',project,target,title:'Activation',caseType:'skill_trigger',files:[source],
     probes:[{kind:'positive',prompt,id:'monthly',split:'holdout'}]});
-  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'test-model'}) as import('@wombat/protocol').SuiteResult;
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model'}) as import('@wombat/protocol').SuiteResult;
   const suite=call({action:'suite_run',project,suiteRunId,requestId:'activate'}) as import('@wombat/protocol').SuiteResult;
   assert.equal(suite.rows[0].status,'completed',JSON.stringify(suite));
   assert.equal(suite.usage?.overhead.total,0);
@@ -146,7 +146,7 @@ test('Skill-only Suite reports holdout triggers, actual host and zero grading ca
   assert.ok(html.includes('codex')&&!html.includes(prompt));
   const change=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(improved).digest('hex'),
     content:improved.replace('Prepare a monthly report with a','Monthly'),goal:'Shorten description'}) as ChangeResult;
-  const pruning=call({action:'suite_plan',project,host:'codex',mode:'harness_pruning',model:'test-model',
+  const pruning=call({action:'suite_plan',project,agent:'codex',mode:'harness_pruning',model:'test-model',
     changeId:change.changeId,revision:change.revision}) as import('@wombat/protocol').SuiteResult;
   const key={project,suiteRunId:pruning.suiteRunId};
   call({action:'suite_run',...key,requestId:'compare'});
@@ -163,14 +163,14 @@ test('new Skill uses its native layout and tests natural hits, false triggers, a
   const change = call({ action: 'propose', project, path: target, expectedSha256: null,
     content: improved, goal: 'Evaluate the monthly report Skill.' }) as ChangeResult;
   const report = call({ action: 'skill_evaluate', changeId: change.changeId, revision: change.revision,
-    host: 'codex', model: 'test-model', files: [source], cases: [
+    agent: 'codex', model: 'test-model', files: [source], cases: [
       { id: 'hit', kind: 'positive', prompt: 'Monthly task with a source appendix.' },
       { id: 'safe', kind: 'negative', prompt: 'Edit just this paragraph.' },
       { id: 'wrong', kind: 'negative', prompt: 'Near miss with false trigger.' },
       { id: 'unknown', kind: 'negative', prompt: 'Unobservable command.' },
       { id: 'force', kind: 'explicit', prompt: 'Apply the selected Skill.' },
     ] }) as SkillEvaluation;
-  assert.equal(report.hostVersion, '0.177.0');
+  assert.equal(report.agentVersion, '0.177.0');
   assert.equal(report.baseline.static, 'absent');
   assert.equal(report.baseline.native, 'absent');
   assert.equal(report.candidate.static, 'present');
@@ -194,7 +194,7 @@ test('description evaluation uses the existing Skill baseline and rejects other 
   const expectedSha256 = createHash('sha256').update(original).digest('hex');
   const change = call({ action: 'propose', project, path: target, expectedSha256, content: improved, goal: 'Refine Skill routing.' }) as ChangeResult;
   const run = { action: 'skill_evaluate' as const, changeId: change.changeId, revision: change.revision,
-    host: 'codex' as const, descriptionOnly: true, files: [file], model: 'test-model',
+    agent: 'codex' as const, descriptionOnly: true, files: [file], model: 'test-model',
     cases: [{ id: 'held-out', kind: 'positive' as const, split: 'holdout' as const, prompt: 'Monthly task for June.' }] };
   const report = call(run) as SkillEvaluation;
   assert.equal(report.baseline.native, 'present');
@@ -211,11 +211,11 @@ test('description evaluation uses the existing Skill baseline and rejects other 
 test('Claude Code and DSH report native-layout static findings without claiming runtime evidence', t => {
   const { project, call } = fixture(t);
   const contents = improved.replace('Use [sources](references/source.md).', 'Include a source appendix.');
-  for (const [host, root] of [['claude-code', '.claude/skills'], ['dsh', '.dsh/skills']] as const) {
+  for (const [agent, root] of [['claude-code', '.claude/skills'], ['dsh', '.dsh/skills']] as const) {
     const file = root + '/monthly-report/SKILL.md';
     const change = call({ action: 'propose', project, path: file, expectedSha256: null, content: contents,
-      goal: 'Verify static host discovery.' }) as ChangeResult;
-    const report = call({ action: 'skill_evaluate', changeId: change.changeId, revision: change.revision, host }) as SkillEvaluation;
+      goal: 'Verify static agent discovery.' }) as ChangeResult;
+    const report = call({ action: 'skill_evaluate', changeId: change.changeId, revision: change.revision, agent }) as SkillEvaluation;
     assert.equal(report.baseline.static, 'absent');
     assert.equal(report.candidate.static, 'present');
     assert.equal(report.candidate.native, 'unconfirmed');

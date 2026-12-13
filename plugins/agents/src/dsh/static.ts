@@ -1,6 +1,6 @@
 import {
   nativeFact, evidence, lineAt, object, scopedPath, type FactState, type Files, type Source,
-  type StaticHostProfile, type NativeFact,
+  type StaticAgentProfile, type NativeFact,
 } from '@wombat/workspace';
 import path from 'node:path';
 import { JSON_SCHEMA, load, Type } from 'js-yaml';
@@ -13,7 +13,7 @@ export const dshStatic = {
   // DSH ranks its own project root ahead of the shared project root.
   skillDirectories: ['.dsh/skills', '.agents/skills'],
   instructionFiles: ['AGENTS.md', 'CLAUDE.md', 'AGENTS.local.md', 'CLAUDE.local.md'],
-} satisfies StaticHostProfile;
+} satisfies StaticAgentProfile;
 
 export function declaresDsh(manifest: unknown): boolean {
   return object(manifest) && (Object.hasOwn(manifest, 'dsh') ||

@@ -3,8 +3,8 @@ import test from 'node:test';
 import {lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {affectedAssets,checkDependencies,collectFiles,nativeFact,staticHarness,type Source,type StaticWorkspaceHost} from '../src/index.js';
-import {observeHost} from '../src/services/observations.js';
+import {affectedAssets,checkDependencies,collectFiles,nativeFact,staticHarness,type Source,type StaticWorkspaceAgent} from '../src/index.js';
+import {observeAgent} from '../src/services/observations.js';
 import {workspaceLayout} from '../src/domain/workspace-target.js';
 import {revisionDependencies,revisionView} from '../src/domain/change/dependencies.js';
 
@@ -13,7 +13,7 @@ const io={
   readRegular:(name:string)=>({text:readFileSync(name,'utf8'),mode:lstatSync(name).mode}),
   entries:(name:string)=>readdirSync(name,{withFileTypes:true}),
 };
-const scope={project:'/project',cwd:'/project',host:'codex'} as const;
+const scope={project:'/project',cwd:'/project',agent:'codex'} as const;
 function graph(script?:string) {
   const names=['one','two','optional'].map(name=>'/project/'+name+'/SKILL.md');
   const text=new Map(names.map((name,i)=>[name,(i===2?'If enabled, ':'')+'Read [guide](../guide.md)']));
@@ -22,29 +22,29 @@ function graph(script?:string) {
   if (script) text.set('/project/scripts/report.js',script);
   const files=collectFiles(io,scope.project,undefined,text);
   const sources=names.map(files.file);
-  return staticHarness(files,scope,fixtureHost(sources));
+  return staticHarness(files,scope,fixtureAgent(sources));
 }
 
-function fixtureHost(sources:Source[]) {
-  const host:StaticWorkspaceHost={
+function fixtureAgent(sources:Source[]) {
+  const agent:StaticWorkspaceAgent={
     instructionTarget:()=>'',matchesLayout:()=>true,skillConflict:()=>false,supportsOverlay:()=>false,
-    personalTarget:()=>undefined,surface:()=>'fixture',directories:()=>[],defaultHost:()=>'codex',
+    personalTarget:()=>undefined,surface:()=>'fixture',directories:()=>[],defaultAgent:()=>'codex',
     supportsRules:()=>true,bundle:()=>[],observe:()=>[],
     configuration:()=>({records:[],facts:[],hooks:[]}),
     instructions:()=>({instructions:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false}),
     imports:()=>undefined,
     skills:()=>({roots:[],sources,facts:sources.map(file=>nativeFact(file,'present','skill'))}),
   };
-  return host;
+  return agent;
 }
 
 test('a manifest-only inspection never reads task, configuration or workflow inputs',()=>{
   const skill='/project/monthly/SKILL.md';
   const files=collectFiles(io,scope.project,undefined,new Map([[skill,'Read [guide](guide.md)']]));
   const unexpected=():never=>assert.fail('An unrelated fact provider was called');
-  const host={...fixtureHost([files.file(skill)]),configuration:unexpected,instructions:unexpected,
+  const agent={...fixtureAgent([files.file(skill)]),configuration:unexpected,instructions:unexpected,
     imports:unexpected,bundle:unexpected,observe:unexpected};
-  const result=observeHost(files,scope,host,{project:scope.project,task:{hook:'Stop'},requiredInstructions:['ENTRY.md']},
+  const result=observeAgent(files,scope,agent,{project:scope.project,task:{hook:'Stop'},requiredInstructions:['ENTRY.md']},
     [],new Set(['manifests']));
   assert.equal(result.inputs.manifests.length,1);
   assert.ok(Object.isFrozen(result.inputs.manifests[0].evidence[0]));
@@ -131,7 +131,7 @@ test('a missing dependency remains inspectable but cannot silently acquire a new
 test('task evidence is collected only for the selected fact sources',()=>{
   const files=collectFiles(io,scope.project);
   const calls:{hook?:string;operations:readonly string[]}[]=[];
-  const host:StaticWorkspaceHost={...fixtureHost([]),observe(_files,_scope,_hooks,_config,task) {
+  const agent:StaticWorkspaceAgent={...fixtureAgent([]),observe(_files,_scope,_hooks,_config,task) {
     calls.push(task);
     return [{kind:'hook',name:'Stop',declared:true,status:'active',evidence:[]},
       {kind:'hook',name:'SessionStart',declared:true,status:'disabled',evidence:[]},
@@ -139,10 +139,10 @@ test('task evidence is collected only for the selected fact sources',()=>{
       {kind:'policy',operation:'network',decision:'allow',evidence:[]}];
   }};
   const query={project:scope.project,task:{hook:'Stop',requiredOperation:'write'}};
-  const permissions=observeHost(files,scope,host,query,[],new Set(['permissions'])).inputs;
+  const permissions=observeAgent(files,scope,agent,query,[],new Set(['permissions'])).inputs;
   assert.equal(permissions.permissions.observations.length,1);
   assert.deepEqual(permissions.activation,[]);
-  const activation=observeHost(files,scope,host,query,[],new Set(['activation'])).inputs;
+  const activation=observeAgent(files,scope,agent,query,[],new Set(['activation'])).inputs;
   assert.equal(activation.activation.length,1);
   assert.deepEqual(activation.permissions.observations,[]);
   assert.deepEqual(calls,[{hook:undefined,operations:['write']},{hook:'Stop',operations:[]}]);

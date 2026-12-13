@@ -48,7 +48,7 @@ function problem(error:unknown, signal:AbortSignal) {
   if (reason==='Docker unavailable' || reason.startsWith('Container failed.')) return 'container';
   if (reason==='Local Office driver failed' || reason==='Local Office Python environment unavailable') return 'local driver';
   if (error instanceof SyntaxError) return 'protocol';
-  return ['tool','protocol','execution','size','link','path','workspace','dependencies','platform','score','invalid','output limit','timeout','mismatch','unconfirmed','unsupported','loading','isolation','host drift','invalid seal',
+  return ['tool','protocol','execution','size','link','path','workspace','dependencies','platform','score','invalid','output limit','timeout','mismatch','unconfirmed','unsupported','loading','isolation','agent drift','invalid seal',
     'invalid checkpoint','unscored','execution failed','judge','evidence rejected'].includes(reason) ? reason : 'execution failed';
 }
 
@@ -60,8 +60,12 @@ function recorder(dir:string, state:State, commit:()=>void, call:Adapter, answer
   return async (input:Request, signal:AbortSignal) => {
     signal.throwIfAborted();
     const role = input.action === 'advise' ? JSON.parse(input.prompt) : undefined;
+    // A replay creates fresh trial IDs. For the initial proposal, the sealed
+    // baseline evidence and the prompt bind the answer, not the new locator.
+    const data=role?.role==='proposer' && role.data?.current===null && !role.data.baseline
+      ? {...role.data,startFrom:undefined} : role?.data;
     const key = digest([state.binding,position++,role ?
-      { ...input,prompt:{ ...role,attemptId:undefined } } : input]);
+      { ...input,prompt:{ ...role,data,attemptId:undefined } } : input]);
     if (input.action !== 'judge' && state.cache[key]) {
       const cached = read<Call>(path.join(dir,key+'.json'));
       check(cached.key === key && digest(cached) === state.cache[key], 'invalid checkpoint');
@@ -75,7 +79,7 @@ function recorder(dir:string, state:State, commit:()=>void, call:Adapter, answer
       }
       return cached.response;
     }
-    const current = input.action === 'advise' && input.profile.host === 'current';
+    const current = input.action === 'advise' && input.profile.agent === 'current';
     if (current && (!answer || answer.key !== key || state.pending?.key !== key)) {
       let evidenceDirectory;
       if (input.evidence) {
@@ -107,7 +111,7 @@ function recorder(dir:string, state:State, commit:()=>void, call:Adapter, answer
     try {
       if (input.action==='judge' && review) {
         const judge=plan.judge;
-        check('model' in judge && judge.model.host==='codex' && !plan.rescoreOf,'unconfirmed');
+        check('model' in judge && judge.model.agent==='codex' && !plan.rescoreOf,'unconfirmed');
         const response=await call(staticReview(task,input.files,judge.model),signal);
         signal.throwIfAborted();
         cost.observed=response.observed;
@@ -129,7 +133,7 @@ function recorder(dir:string, state:State, commit:()=>void, call:Adapter, answer
         cost.loaded = response.loaded;
         cost.tokens = typeof response.tokens === 'number' && Number.isSafeInteger(response.tokens) &&
           response.tokens >= 0 ? response.tokens : null;
-        if (input.profile.host === 'codex') verify(input.profile,response);
+        if (input.profile.agent === 'codex') verify(input.profile,response);
         check(typeof response.text === 'string', 'execution failed');
         if (input.action === 'execute') {
           check(response.files && response.loaded === (input.harness ? sha(input.harness) : 'absent'), 'loading');
@@ -231,11 +235,11 @@ async function select(plan:Plan, dir:string, prompt:string, call:Adapter, signal
   const initial = path.join(project,'AGENTS.md');
   check(!existsSync(initial), 'invalid checkpoint');
   const trials = state.trials ??= {};
-  const interactive=plan.improver.host==='current';
+  const interactive=plan.improver.agent==='current';
   const proposal = plan.groups[1] === 'first-proposal';
   const structure=proposal ? [] : deliveryPaths(prompt,{}).targets.filter(name=>/\.(json|ya?ml)$/i.test(name));
   const implicit=!proposal && plan.suite==='code';
-  const host:SessionProvider = {
+  const agent:SessionProvider = {
     reviewFiles:true,bundleReview:true,
     async bind() {
       return { binary:'codex', version:plan.environment!.codex, isolation:digest(plan) };
@@ -288,10 +292,10 @@ async function select(plan:Plan, dir:string, prompt:string, call:Adapter, signal
     },
   };
   const { evaluationSession } = await import('@wombat/cli/experiment');
-  const session = evaluationSession(host,plan.improver.host === 'current' ? 'current' : plan.improver.model,signal);
+  const session = evaluationSession(agent,plan.improver.agent === 'current' ? 'current' : plan.improver.model,signal);
   const {budget} = plan;
   const baseline = state.baselineId ? await session.evaluate({action:'evaluation_status',evaluationId:state.baselineId}) :
-    await session.evaluate({mode:'baseline',host:'codex',
+    await session.evaluate({mode:'baseline',agent:'codex',
     project,target:'AGENTS.md',model:plan.executor.model,prompt,criteria:proposal ?
       [{id:'delivery',purpose:'preserve',kind:'artifact',path:'outputs.sha256'}] : [
       {id:'inputs',purpose:'preserve',kind:'artifact',path:'inputs.sha256'},

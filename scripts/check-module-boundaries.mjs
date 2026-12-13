@@ -10,7 +10,7 @@ const publicDependencies = {
   'plugins/inspection': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
   'plugins/evaluation': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
   'plugins/improvement': ['@wombat/inspection', '@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
-  'plugins/hosts': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
+  'plugins/agents': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
   'plugins/storage': ['@wombat/protocol', '@wombat/runtime'],
   'plugins/inspectors': ['@wombat/inspection', '@wombat/runtime', '@wombat/workspace'],
   'plugins/executors': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
@@ -54,7 +54,7 @@ function checkImport(owner, file, specifier) {
   if (/^(?:cordis|@cordisjs)(?:\/|$)/.test(specifier) &&
       !(owner === 'runtime' && file === 'runtime/src/cordis.ts') &&
       !(owner.startsWith('plugins/') && file === owner + '/src/plugin.ts') &&
-      !/^plugins\/(hosts|evaluators|strategies|inspectors)\/src\/[^/]+\/plugin\.ts$/.test(file)) report('Cordis outside composition');
+      !/^plugins\/(agents|evaluators|strategies|inspectors)\/src\/[^/]+\/plugin\.ts$/.test(file)) report('Cordis outside composition');
   if (owner === 'protocol') return report('protocol must be portable and dependency-free');
   else if (owner==='runtime' || owner.startsWith('plugins/')) {
     if (specifier==='@wombat/protocol') return report('public transport belongs at the entry');
@@ -93,7 +93,7 @@ function inspect(owner, file) {
       if (owner==='plugins/evaluators' && node.text==='EvaluationTrial')
         issues.push(file+': evaluators receive review samples and return verdicts');
     }
-    if ((owner==='plugins/hosts'||owner==='plugins/workspace') && ts.isStringLiteralLike(node) &&
+    if ((owner==='plugins/agents'||owner==='plugins/workspace') && ts.isStringLiteralLike(node) &&
         /^(?:config.structure|instruction.(?:entry|import)|skill.(?:manifest|reference)|hook.(?:activation|definition|target)|permission.task|workflow.entry)$/.test(node.text))
       issues.push(file+': inspection rule belongs to an Inspector '+node.text);
     if (owner.startsWith('plugins/') && owner!=='plugins/storage' &&

@@ -26,7 +26,7 @@ export function contrastTrials(transaction: EvaluationStorage, control: TrialRef
   const left = trialEvidence(transaction, control), right = trialEvidence(transaction, treatment);
   if (control.trialId === treatment.trialId || baselineKey(left.plan, false) !== baselineKey(right.plan, false) ||
       JSON.stringify(left.plan.source) !== JSON.stringify(right.plan.source)) {
-    throw invalid('A holdout needs two distinct trials with matching task, source, host and rules.');
+    throw invalid('A holdout needs two distinct trials with matching task, source, agent and rules.');
   }
   const comparisons = compare(right.plan.criteria, { ref: control, trial: left.trial }, { ref: treatment, trial: right.trial });
   return { left, right, comparisons };

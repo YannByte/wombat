@@ -65,7 +65,7 @@ export async function withDataset<T>(suite:Suite,fn: (folder: string, tasks: Tas
   } finally { rmSync(temp, { recursive: true, force: true }); }
 }
 
-export type Profile = { host: 'codex'; model: string; effort: string; serviceTier?:'priority' };
+export type Profile = { agent: 'codex'; model: string; effort: string; serviceTier?:'priority' };
 export type Options = Record<string, string | undefined>;
 function fields(value: unknown, allowed: string[]): Record<string,unknown> {
   check(value && typeof value === 'object' && !Array.isArray(value) &&
@@ -74,32 +74,32 @@ function fields(value: unknown, allowed: string[]): Record<string,unknown> {
 }
 
 function profile(raw: Record<string,unknown>, speed?:string): Profile {
-  const { host, model, effort } = raw;
-  check(host === 'codex', 'Use --host codex');
+  const { agent, model, effort } = raw;
+  check(agent === 'codex', 'Use --agent codex');
   check(typeof model === 'string' && /^[a-zA-Z0-9][\w./-]{0,127}$/.test(model), 'Specify an explicit model ID');
   check(typeof effort === 'string' && ['minimal','low','medium','high','xhigh'].includes(effort), 'Specify a valid explicit reasoning effort');
   check(speed===undefined || speed==='fast','Use --speed fast or omit --speed');
-  return { host, model, effort, ...(speed==='fast' ? {serviceTier:'priority'} : {}) };
+  return { agent, model, effort, ...(speed==='fast' ? {serviceTier:'priority'} : {}) };
 }
 
 export function configurations(options: Options) {
   const config = options.config ? fields(load(readFileSync(options.config, 'utf8'), { schema: JSON_SCHEMA }),
     ['executor','improver','judge']) : {};
-  const keys = ['host','model','effort'];
+  const keys = ['agent','model','effort'];
   const base = fields(config.executor ?? {}, keys);
   const role = fields(config.improver ?? {}, keys);
-  const mode = options.improver ?? role.host ?? 'codex';
+  const mode = options.improver ?? role.agent ?? 'codex';
   check(mode === 'codex' || mode === 'current', 'Use --improver codex or current');
   const model = options['improver-model'] ?? role.model;
   const effort = options['improver-effort'] ?? role.effort;
   check(mode !== 'current' || (model === undefined && effort === undefined), 'Current conversation does not accept a model or effort');
-  const improver = mode === 'current' ? {host:'current' as const} :
-    profile({host:mode,model:model ?? 'gpt-6.1-terra',effort:effort ?? 'high'},options.speed);
+  const improver = mode === 'current' ? {agent:'current' as const} :
+    profile({agent:mode,model:model ?? 'gpt-6.1-terra',effort:effort ?? 'high'},options.speed);
   check(fields(config.judge ?? { profile:'workbuddy' }, ['profile']).profile === 'workbuddy', 'Unsupported judge');
   const efforts = options.effort ?? base.effort;
   check(typeof efforts === 'string', 'Specify --effort');
   return [...new Set(efforts.split(','))].map(effort => ({
-    executor: profile({ host:options.host ?? base.host, model:options.model ?? base.model, effort },options.speed),
+    executor: profile({ agent:options.agent ?? base.agent, model:options.model ?? base.model, effort },options.speed),
     improver, judge: { profile:'workbuddy', mode:'rule', llm:false },
   }));
 }
@@ -138,7 +138,7 @@ export function makePlan(tasks: Task[], roles: ReturnType<typeof configurations>
   const seed=suite+'-v1-split-1';
   if (suite!=='office') {
     check(set!=='holdout' && (!environment || 'local' in environment),'Code and Web require local development mode');
-    check(roles.improver.host==='codex','Use isolated Codex roles for Code and Web');
+    check(roles.improver.agent==='codex','Use isolated Codex roles for Code and Web');
   }
   const repair = group === 'multi-rsi';
   check(group === 'single-rsi' || repair || (group === 'first-proposal' && set === 'development' && task),
@@ -150,7 +150,7 @@ export function makePlan(tasks: Task[], roles: ReturnType<typeof configurations>
     seed, tasks:order(chosen, seed),
   }));
   const count = chosen.length * orders.length;
-  check(set !== 'holdout' || (roles.improver.host !== 'current' && !(environment && 'local' in environment)), 'Use isolated Docker roles for holdout');
+  check(set !== 'holdout' || (roles.improver.agent !== 'current' && !(environment && 'local' in environment)), 'Use isolated Docker roles for holdout');
   const judge=suite==='web' ? {profile:'public-static',mode:'static',llm:true,model:roles.improver} : roles.judge;
   return { schema:3, suite, dataset, checksum, seed, set, task, orders, ...roles, judge, environment, revision:revision(),
     initial:null,

@@ -24,8 +24,8 @@ export function saveSuite(transaction: EvaluationStorage, result:SuiteResult) {
   return result;
 }
 
-// Host selection must not reconcile leases or charge a child run.
-export function suiteHost(transaction:EvaluationStorage,project:string,id:string) {
+// Agent selection must not reconcile leases or charge a child run.
+export function suiteAgent(transaction:EvaluationStorage,project:string,id:string) {
   if (!uuid.test(id)) throw invalid('Invalid suite ID.');
   const ws=transaction.files.open(transaction.files.projectRoot(project));
   return transaction(ws,store=>read(store,ws.project,id).state.result);

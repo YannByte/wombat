@@ -1,41 +1,45 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-host-integration-and-shared-operations": {
-      "zh": "35289684140a50f5c56931d84d31dd7fff78d5a7d26f2ad5a959b588dd1488e7",
-      "en": "86f2f1e7f6f50b71a90c9b96aad24452cfebcf8e7bbdc6a186c0a57e831316f3"
+    "/decision-note-agent-integration-and-shared-operations": {
+      "zh": "89f8623b34a5a2e66375f0f0c2d60f9493788b6c3570c98dda216a62472896b3",
+      "en": "0aa01d3e5f8ec424056de88653368544731520428b2debe251a1f32d3eec4ff9"
     },
-    "/decision-note-host-integration-and-shared-operations/problem": {
-      "zh": "0edf5f69a2423d6b1cce7b8054b41de0e802cdd96db1a09212d874ed7515d8ce",
-      "en": "650dce8f2caf1c00984cae686eed1cdfe26da5e289ab0285530a6efa4716feb0"
+    "/decision-note-agent-integration-and-shared-operations/problem": {
+      "zh": "34693cf646f5b11ccf18ed2ab08a20ad3ea7e6ee2d53efdcf3782a75691c853e",
+      "en": "92c63f538ffd4acd51737c351fd84ff1d165a8a7547526f664d05a61228bf1c0"
     },
-    "/decision-note-host-integration-and-shared-operations/proposal": {
-      "zh": "6eb859744a521010ca6766f0654961d32b577e6e482b0ca1f1911f94b8ecf3cc",
-      "en": "8db911d3670d98df6c7f68f660a9f1067a8858a063f63a64c2022e0c2c87621d"
+    "/decision-note-agent-integration-and-shared-operations/proposal": {
+      "zh": "0086123dfeadd1e5a28bd2fe67c36de2635e521b007f5bb64e4b278abcdc0a9b",
+      "en": "2969fd489163c8b1810018007eec0ffc84b6e0d70e88adb89d834d853621b65d"
     },
-    "/decision-note-host-integration-and-shared-operations/proposal/where-users-start": {
-      "zh": "c31acd43d4b4915dd0a984d121238fcac2d03c34b47f1afb0b0a6ccc2480b401",
-      "en": "c42966c5f274adde935aa183b2e9b5f733dbcff8d383efe48fd2d9f606608a34"
+    "/decision-note-agent-integration-and-shared-operations/proposal/where-users-start": {
+      "zh": "d2e0bccadf7331d83a787d583e9030a54bb4379101ef026c8ae25a080bf9fd10",
+      "en": "182614572cb18eedb32b6cad8d5e028008a6e29177e8d6ea65362c5aa46ea653"
     },
-    "/decision-note-host-integration-and-shared-operations/proposal/one-declaration-across-interfaces": {
+    "/decision-note-agent-integration-and-shared-operations/proposal/choose-the-executor-and-then-the-improver": {
+      "zh": "35223db83201caa1991ebe82325b61947207b06839f2e1f2b95bcaf8f2c500c2",
+      "en": "dea60a427a20360b58764b6147783a11eb1b58bc88289729f714404df41835d8"
+    },
+    "/decision-note-agent-integration-and-shared-operations/proposal/one-declaration-across-interfaces": {
       "zh": "2e74f5b46b14066fefbe7197bd231add77b9d3a3b9a32bc2608a50e134185d85",
       "en": "f6b20e9c5a70ad68560e0ab50e877704eac1de492cb799a57b891c89c0c3dc44"
     },
-    "/decision-note-host-integration-and-shared-operations/proposal/from-preview-to-results": {
-      "zh": "239f9926f32aa8b4e09c9bd9494f6bea4dc62574a35de0e2b0f2a14405e0826f",
-      "en": "e8199939480fbba365b6991fe4187280a0ed6aa354a94471eb434fcc8db51fe9"
+    "/decision-note-agent-integration-and-shared-operations/proposal/from-preview-to-results": {
+      "zh": "43a9fcf811f58bc3809e478a4b3a9c0dcd2ddc050a1ab784d353e7022cfaac6c",
+      "en": "77344cf2ef0f8f9c803c8509c2b86f77072c74e7cc8722a50b35ef46ac1c978b"
     },
-    "/decision-note-host-integration-and-shared-operations/proposal/continuing-after-a-request": {
+    "/decision-note-agent-integration-and-shared-operations/proposal/continuing-after-a-request": {
       "zh": "0513f875e92a39fb930bb55f3e152e903764e39b6d2b96d3ccc1ef47359bbcc5",
       "en": "bb366d0e299e156ba4d9c2e993fe238d1628f900dfb7744f48142b6d9d738d40"
     },
-    "/decision-note-host-integration-and-shared-operations/alternatives-considered": {
-      "zh": "9bcd10df99eb35e679c864b4cde5122c16079e36f214b8a55f797dff3f426dd3",
-      "en": "ea2cd357807370f7f77a0cbb9f23224c6ecc9689b7e99119ebfe929f44c9bac5"
+    "/decision-note-agent-integration-and-shared-operations/alternatives-considered": {
+      "zh": "adcbec1226762b008218bf9f765287c704136902dec486a8acf37ccd891b54fc",
+      "en": "0aa1a09188c9951f0b660070179fa6a444ef63e843c761ccf21d306ead902b76"
     },
-    "/decision-note-host-integration-and-shared-operations/acceptance-criteria": {
-      "zh": "aeba51596652ed25b8c4f60a06806f6609468816541f4e97d31adaf77db52387",
-      "en": "451107958b7141f2242c0949866249ad43ecdc4014c84ea1f4eff7aa9096907e"
+    "/decision-note-agent-integration-and-shared-operations/acceptance-criteria": {
+      "zh": "df6e3a9c3097429aedb71f43a76d0ee7f1402bccaee98f281edd8f4abcd0d13c",
+      "en": "3fb2193a96de701266e38964678d4c0e37123a85f30eb49c0c57329cbcd44390"
     }
   }
 }

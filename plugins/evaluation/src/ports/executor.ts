@@ -1,10 +1,10 @@
-import type {SnapshotInput,Host} from '@wombat/workspace';
+import type {SnapshotInput,Agent} from '@wombat/workspace';
 import type {EvaluationArtifact,EvaluationTrial} from '@wombat/protocol/contracts';
 import type {TaskExecution} from './execution.js';
 import type {RunContext,ModelSettings,SessionBinding,SessionTurn} from '@wombat/runtime';
 
 export type ExecutionSpec=Readonly<{
-  host:Host;
+  agent:Agent;
   model:string;
   settings:ModelSettings;
   binding:SessionBinding;

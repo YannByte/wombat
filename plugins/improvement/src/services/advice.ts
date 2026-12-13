@@ -23,7 +23,7 @@ export function submitted(report:ExplorationResult,request:Submission) {
 
 export type ProposalInput={
   baseline:ExplorationResult['baseline'];
-  budget:Pick<ExplorationResult['budget'],'proposerSource'|'composerSource'>;
+  budget:Pick<ExplorationResult['budget'],'improverSource'|'composerSource'>;
 };
 export type Proposer=(project:string,input:ProposalInput,submission?:Submission)=>
   <T>(context:CallContext|Pick<CallContext,'materials'>,attempts:RoleAttempt[],role:'proposer'|'composer',

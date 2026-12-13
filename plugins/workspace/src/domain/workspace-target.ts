@@ -1,7 +1,7 @@
 import type {StoragePort} from '@wombat/runtime';
 import type {AssetStoreFiles} from '../storage.js';
 
-import type {ImportResolver} from '../ports/host.js';
+import type {ImportResolver} from '../ports/agent.js';
 
 export type Layout=Readonly<{
   instructionTarget:string;

@@ -6,4 +6,4 @@ Public request, result, and error contracts include generated schemas, validator
 
 `protocol/contracts/schemas.ts` defines request and response shapes. Run `corepack pnpm contracts:generate` after changing a definition. Run `corepack pnpm contracts:check` to detect drift in schemas, types and validators.
 
-Agent request protocol 5 accepts the Harness method. Harness result contract 3 includes the active revision and activation version in change results. Check results keep their own output version. Installation checks have their own output schema. Use [CLI discovery](../docs/guides/cli.en.md) to select the applicable schemas.
+Agent request protocol 6 exposes `agent_list` and `model_list` through the `harness` method. Select the executor with `agent`, the improver with `improverAgent` and the reviewer with `reviewerAgent`. Each role can use its own model. Harness result contract 4 records the role selections and includes the active revision and activation version in change results. Check results keep their own output version. Installation checks have their own output schema. Use [CLI discovery](../docs/guides/cli.en.md) to select the applicable schemas.

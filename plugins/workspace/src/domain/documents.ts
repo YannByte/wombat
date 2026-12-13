@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type {ImportResolver} from '../ports/host.js';
+import type {ImportResolver} from '../ports/agent.js';
 import {scanDocument} from './markdown.js';
 import {scopedPath,type Files,type Source} from './workspace-inventory.js';
 
@@ -7,7 +7,7 @@ type Link=ReturnType<typeof scanDocument>['links'][number];
 type Dependency={link:Link;value:string;target?:string;required:boolean};
 type Document={file:Source;parent?:Document};
 
-// The same host resolution drives both the asset graph and revision guards.
+// The same agent resolution drives both the asset graph and revision guards.
 export function resolveImports(files:Files,project:string,roots:Source[],resolve?:ImportResolver) {
   const {facts,sources}=resolve?.(files,project,roots)??{facts:[],sources:roots};
   const links=facts.map(({from,target,state,locator})=>({

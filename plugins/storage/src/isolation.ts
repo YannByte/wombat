@@ -11,7 +11,7 @@ const clear=(dir:string)=>rmSync(dir,{recursive:true,force:true,maxRetries:3});
 export const probe:Probe=async work=>{
   const parent=temporary('wombat-evaluation-probe-');
   try {
-    const home=path.join(parent,'host'),workspace=path.join(parent,'workspace');
+    const home=path.join(parent,'agent'),workspace=path.join(parent,'workspace');
     mkdirSync(home,{mode:0o700});
     mkdirSync(workspace,{mode:0o700});
     return await work(home,workspace);
@@ -24,7 +24,7 @@ export const skillSandbox=()=>{
   return {
     side(label:string,files:ReadonlyMap<string,string>) {
       if (closed || !['baseline','candidate'].includes(label)) throw storageError();
-      const root=path.join(parent,label,'workspace'),home=path.join(parent,label,'host');
+      const root=path.join(parent,label,'workspace'),home=path.join(parent,label,'agent');
       mkdirSync(root,{recursive:true,mode:0o700});
       mkdirSync(home,{mode:0o700});
       for (const [relative,text] of files) {
@@ -47,7 +47,7 @@ function rootOf(id:string) {
 
 export function trialSandbox(id:string) {
   const parent=path.join(rootOf(id),'tmp',id);
-  return {parent,home:path.join(parent,'host'),workspace:path.join(parent,'workspace')};
+  return {parent,home:path.join(parent,'agent'),workspace:path.join(parent,'workspace')};
 }
 
 export function trialFile(id:string,name?:string) {

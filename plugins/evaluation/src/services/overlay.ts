@@ -1,26 +1,26 @@
 import type {EvaluationFiles} from '../storage.js';
-import type {StaticWorkspaceHost,Host} from '@wombat/workspace';
+import type {StaticWorkspaceAgent,Agent} from '@wombat/workspace';
 import { digest } from '@wombat/runtime';
 import path from 'node:path';
 import { invalid, replan } from './records.js';
 
-export function overlay(io:EvaluationFiles, surface:StaticWorkspaceHost,host:Host,scope = 'workspace', paths: string[] = []) {
+export function overlay(io:EvaluationFiles, surface:StaticWorkspaceAgent,agent:Agent,scope = 'workspace', paths: string[] = []) {
   if (scope === 'workspace' && !paths.length) return [];
   if (scope !== 'workspace+user' || !paths.length || new Set(paths).size !== paths.length) {
     throw invalid('Select explicit personal instruction or Skill files for the overlay.');
   }
   const home = io.userHome();
   return [...paths].sort().map(name => {
-    const target=surface.personalTarget(host,name);
-    if (!target) throw invalid('Select a personal file supported by this host.');
+    const target=surface.personalTarget(agent,name);
+    if (!target) throw invalid('Select a personal file supported by this agent.');
     const text = io.readRegular(path.join(home,name),131072).text;
     return {path:name,target,text,sha256:digest(text)};
   });
 }
 export const fingerprints = (files:ReturnType<typeof overlay>) => files.map(({path,sha256})=>({path,sha256}));
-export function verifiedOverlay(io:EvaluationFiles, surface:StaticWorkspaceHost,host:Host,scope:string|undefined, expected:ReturnType<typeof fingerprints>=[], names=expected.map(f=>f.path)) {
+export function verifiedOverlay(io:EvaluationFiles, surface:StaticWorkspaceAgent,agent:Agent,scope:string|undefined, expected:ReturnType<typeof fingerprints>=[], names=expected.map(f=>f.path)) {
   try {
-    const current=overlay(io, surface,host,scope,names);
+    const current=overlay(io, surface,agent,scope,names);
     if (current.length===expected.length && current.every((f,i)=>f.path===expected[i].path && f.sha256===expected[i].sha256)) return current;
   } catch { throw replan(); }
   throw replan();

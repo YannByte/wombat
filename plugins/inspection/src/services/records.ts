@@ -2,7 +2,7 @@ import { isCheckResult, isCheckQuery } from '@wombat/protocol/records';
 import type {InspectionStorage} from '../storage.js';
 import { scopedId, within } from '@wombat/runtime';
 import {
-  CoreError, type Command, type CheckResult, type Finding, type HostId,
+  CoreError, type Command, type CheckResult, type Finding, type AgentId,
 } from '@wombat/protocol/contracts';
 import path from 'node:path';
 import { object, scopedPath } from '@wombat/workspace';
@@ -188,11 +188,11 @@ export function supportsRepair(transaction: InspectionStorage, project: string, 
   return !!link && 'changeId' in link && link.changeId===changeId && link.revision===evidence.revision;
 }
 
-export function findingForProposal(storage:InspectionStorage,project:string,host:HostId,ref:{checkId:string;findingId:string}) {
+export function findingForProposal(storage:InspectionStorage,project:string,agent:AgentId,ref:{checkId:string;findingId:string}) {
   const {result}=readCheck(storage,project,ref.checkId);
-  const finding=result.findings.find(f=>f.id===ref.findingId && f.host===host && f.status==='issue');
+  const finding=result.findings.find(f=>f.id===ref.findingId && f.agent===agent && f.status==='issue');
   if (!finding || result.candidate || result.cwd!==result.project || result.truncated)
-    throw new CoreError('CHECK_CONFLICT','Select a confirmed workspace issue for this host.');
+    throw new CoreError('CHECK_CONFLICT','Select a confirmed workspace issue for this agent.');
   return {id:'finding/'+ref.checkId+'/'+finding.id,rule:finding.rule,revision:finding.revision,
     subject:finding.subject,observation:finding.message};
 }

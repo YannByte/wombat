@@ -1,4 +1,4 @@
-import {callPlugin} from '@wombat/runtime';
+import {callPlugin,selectAgent} from '@wombat/runtime';
 import {rendererPlugin} from '@wombat/renderers';
 import {executorPlugin} from '@wombat/executors';
 import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/evaluators';
@@ -18,17 +18,19 @@ import {
   type WorkspaceRequest, workspaceOperations, workspacePlugin, workspaceFactsPlugin,
 } from '@wombat/workspace';
 import {
-  caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,trialNeeds,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
+  reviewer,caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,trialNeeds,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
 } from '@wombat/evaluation';
 import { approvalFor as authorizeFor, WaitingForApproval } from './approval.js';
 import type { QueryOptions } from './query-options.js';
 import { lessonBridge } from './lessons.js';
 import { report } from './report.js';
-import {layouts,workspaceHosts,readSessionsFor,sessionsFor,providers } from '@wombat/hosts';
-import { hostFor } from './host-plugin.js';
+import {listAgents,modelsFor,layouts,workspaceAgents,readSessionsFor,sessionsFor,providers } from '@wombat/agents';
+import { agentFor } from './agent-plugin.js';
 
 const operations = validateCatalog<Request['action']>({
   ...workspaceOperations, ...inspectionOperations, ...evaluationOperations, ...improvementOperations,
+  agent_list:operation('agent.list','List Agent availability and capabilities','agent_list','AgentList','read'),
+  model_list:operation('model.list','List models for one Agent','model_list','ModelList','read'),
   report_render: operation('report.render','Render a private offline report','report_render','ReportResult','read'),
 });
 export const publicOperations = Object.freeze(Object.values(operations));
@@ -39,19 +41,19 @@ const inspectionStore=storagePlugin('inspection',storage);
 const evaluationStore=storagePlugin('evaluation',storage);
 const improvementStore=storagePlugin('improvement',storage);
 const approvalFor=authorizeFor(storage.entry);
-// The shared Case catalog needs all layout data. Host implementations
+// The shared Case catalog needs all layout data. Agent implementations
 // are selected separately for each operation.
 const workspaceComponents=[workspaceStore,workspacePlugin(approvalFor,layouts)];
 const workspaceId=assemblyFingerprint(workspaceComponents);
 const products=Object.values(providers).map(provider=>provider.product);
-type Host=keyof typeof providers;
-export function assessmentComponents(id:Host,profile:Parameters<typeof readSessionsFor>[2]) {
+type Agent=keyof typeof providers;
+export function assessmentComponents(id:Agent,profile:Parameters<typeof readSessionsFor>[2]) {
   const reader=readSessionsFor(id,'review',profile);
   const reviewer=providers[id];
   const grade=[callPlugin,contentPlugin];
   const components=(content:boolean)=>content?[deterministicPlugin,reviewer,reader,...grade]:[deterministicPlugin];
-  function scoring(content:boolean,host:Host) {
-    if (content && host!==id) throw new CoreError('CHANGE_CONFLICT','The review host changed.');
+  function scoring(content:boolean,agent:Agent) {
+    if (content && agent!==id) throw new CoreError('CHANGE_CONFLICT','The review agent changed.');
     return assemblyFingerprint(components(content));
   }
   return {reader,reviewer,grade,components,scoring};
@@ -59,8 +61,8 @@ export function assessmentComponents(id:Host,profile:Parameters<typeof readSessi
 
 function evaluationComponents(request:Request,lookup:EvaluationLookup,
     reflections:Parameters<typeof lessonBridge>[2]) {
-  const host=hostFor(request,lookup);
-  const surfaces=workspaceHosts(host?[host]:products);
+  const agent=agentFor(request,lookup);
+  const surfaces=workspaceAgents(agent?[agent]:products);
   const id=(
     request.action==='evaluation_run'||request.action==='evaluation_resume'||request.action==='evaluation_rerun'?request.evaluationId:
     request.action==='exploration_run'||request.action==='exploration_resume'||request.action==='exploration_submit'?request.baseline.evaluationId:undefined);
@@ -71,37 +73,40 @@ function evaluationComponents(request:Request,lookup:EvaluationLookup,
   if (!execution && !planning && request.action!=='skill_evaluate')
     throw new CoreError('INVALID_ARGUMENT','Missing evaluation requirements.');
   const source=plan??suite??(planning||request.action==='skill_evaluate'?request:undefined);
-  if (!host || !source) throw new CoreError('INVALID_ARGUMENT','Missing execution binding.');
+  if (!agent || !source) throw new CoreError('INVALID_ARGUMENT','Missing execution binding.');
   const models='models' in source?source.models:
     source.action==='suite_plan' && source.mode==='model_upgrade'?[source.baselineModel!,source.candidateModel!]:[source.model!];
   const profile={models,effort:source.effort,speed:source.speed};
   const review=plan??suite??(planning?request:undefined);
   const prepare:Parameters<typeof evaluationPlugin>[1]=(assets,results)=>
     lessonBridge(assets,results,reflections).prepareLessons;
-  const binding=sessionsFor(host,profile);
-  const reviewId=review?.reviewerHost??host;
+  const binding=sessionsFor(agent,profile);
+  const selectedReview=review && reviewer({...review,agent,model:models[0]});
+  const reviewId=selectedReview?.agent??agent;
   const assessment=assessmentComponents(reviewId,{
-    models:[review?.reviewerModel??models[0]],effort:review?.reviewerEffort??profile.effort,speed:profile.speed,
+    models:[selectedReview?.model??models[0]],effort:selectedReview?.effort,speed:selectedReview?.speed,
   });
 
-  function select(needs:EvaluationNeeds,lessons:boolean,freeze=false) {
+  function select(needs:EvaluationNeeds,freeze=false) {
     const reviewing=needs.grade||needs.blind||freeze;
-    const extra=reviewing && reviewId!==host?[assessment.reviewer]:[];
+    const extra=reviewing && reviewId!==agent?[assessment.reviewer]:[];
+    // A holdout varies lesson inputs only. Freeze the same evidence readers
+    // for both arms, even when one arm has no lesson references to resolve.
     const parent=assemblyFingerprint([evaluationStore,...surfaces,...extra,
-      ...lessons?[improvementStore,evaluationEvidencePlugin,improvementEvidencePlugin]:[]],workspaceId);
+      improvementStore,evaluationEvidencePlugin,improvementEvidencePlugin],workspaceId);
     const selected=[
-      ...needs.host?[binding]:[],...reviewing?[assessment.reader]:[],...needs.execute?[executorPlugin]:[],
+      ...needs.agent?[binding]:[],...reviewing?[assessment.reader]:[],...needs.execute?[executorPlugin]:[],
       ...needs.grade?assessment.grade:needs.blind?[callPlugin]:[],
       ...needs.judge?[deterministicPlugin]:[],...needs.blind?[blindPlugin]:[],
       evaluationPlugin(approvalFor,prepare,needs,{scoring:assessment.scoring,plannedAssembly:freeze?plannedAssembly:undefined}),
     ];
     return {surfaces,extra,parent,selected};
   }
-  function plannedAssembly(n:NonNullable<typeof execution> & {lessons?:boolean}):string {
-    const {selected,parent}=select(trialNeeds(n),!!n.lessons);
+  function plannedAssembly(n:NonNullable<typeof execution>):string {
+    const {selected,parent}=select(trialNeeds(n));
     return assemblyFingerprint(selected,parent);
   }
-  return select(evaluationNeeds(execution??(planning?'plan':'skill')),!!plan?.lessons,planning);
+  return select(evaluationNeeds(execution??(planning?'plan':'skill')),planning);
 }
 type Request = AgentRequest['params'];
 function belongs<T extends Request>(request: Request, group: Record<T['action'], unknown>): request is T {
@@ -121,7 +126,7 @@ export function runHarness(request:Request,query:QueryOptions) {
   return withHarness(query,({call})=>call(request));
 }
 
-// One CLI command may inspect an asset, resolve a frozen host and resume work.
+// One CLI command may inspect an asset, resolve a frozen agent and resume work.
 // All of those operations share one Cordis request and its cancellation.
 export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOperations)=>Promise<T>) {
   return runRequest(options.signal,async ctx=>{
@@ -132,14 +137,14 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
     }
     async function inspectionFor(scope:Extract<Request,{action:'check'}>) {
       if (!ctx.get('inspectionStorage')) await mount(ctx,[inspectionStore]);
-      const selected=scope.configurationHosts??products;
+      const selected=scope.configurationAgents??products;
       const groups=inspectors.filter(group=>!scope.rules?.length||group.rules.some(rule=>scope.rules!.includes(rule.id)));
       if (scope.rules?.some(id=>!groups.some(group=>group.rules.some(rule=>rule.id===id))))
         throw new CoreError('INVALID_ARGUMENT','Choose known inspection rules.');
-      // Automatic discovery can examine several hosts. Bind only those retained in the check.
-      const inspection=inspectionPlugin(groups.map(group=>group.name),hosts=>
-        assemblyFingerprint([inspectionStore,...workspaceHosts(hosts),workspaceFactsPlugin,...groups,inspection],workspaceId));
-      if (!ctx.get('workspaceHost')) await mount(ctx,workspaceHosts(selected));
+      // Automatic discovery can examine several agents. Bind only those retained in the check.
+      const inspection=inspectionPlugin(groups.map(group=>group.name),agents=>
+        assemblyFingerprint([inspectionStore,...workspaceAgents(agents),workspaceFactsPlugin,...groups,inspection],workspaceId));
+      if (!ctx.get('workspaceAgent')) await mount(ctx,workspaceAgents(selected));
       if (!ctx.get('inspection')) await mount(ctx,[workspaceFactsPlugin,...groups,inspection],assemblyFingerprint([inspectionStore],workspaceId));
       return ctx.inspection;
     }
@@ -153,8 +158,8 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       const project='project' in target ? ctx.workspace.service.facts.canonical(target.project)
         : ctx.workspace.service.candidateForEvaluation(target.changeId,target.revision).project;
       const scope=(await inspectionReader()).scope(project,target.inspection.checkId);
-      if (scope.configurationHosts?.length!==1 || scope.configurationHosts[0]!==target.host)
-        throw new CoreError('CHECK_CONFLICT','Require an inspection for the selected host only.');
+      if (scope.configurationAgents?.length!==1 || scope.configurationAgents[0]!==target.agent)
+        throw new CoreError('CHECK_CONFLICT','Require an inspection for the selected agent only.');
       return (await inspectionFor(scope)).verify(project,target.inspection);
     }
     async function lookup() {
@@ -163,12 +168,21 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
     }
     async function dispatch(request:Request,query:QueryOptions):Promise<HarnessResult> {
       switch (request.action) {
+        case 'agent_list': {
+          await mount(ctx,Object.values(providers));
+          return listAgents(products.map(id=>ctx[`agent.${id}`]),storage.entry.files.probe,ctx.requestSignal);
+        }
+        case 'model_list': {
+          await mount(ctx,[providers[request.agent]]);
+          return modelsFor(ctx[`agent.${request.agent}`],storage.entry.files.probe,ctx.requestSignal);
+        }
         case 'evaluation_assessment': return (await lookup()).assessment(request.reference);
         case 'evaluation_rescore': {
           const reader=await lookup();
           const plan=reader.plan(request.reference.evaluationId);
-          const assessment=assessmentComponents(plan.reviewerHost??plan.host,{
-            models:[plan.reviewerModel??plan.models[0]],effort:plan.reviewerEffort??plan.effort,speed:plan.speed,
+          const selection=reviewer({...plan,model:plan.models[0]});
+          const assessment=assessmentComponents(selection.agent,{
+            models:[selection.model],effort:selection.effort,speed:selection.speed,
           });
           await mount(ctx,[...assessment.components(plan.content),rescorePlugin(approvalFor,plan.content,assessment.scoring)],
             assemblyFingerprint([evaluationStore]));
@@ -198,8 +212,8 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           !(request.action==='case_save' && (request.fromEvaluationId || request.fromSkillEvaluationId)) &&
           !((request.action==='change_apply'||request.action==='change_reselect') && request.verification)) {
         if (request.action==='task_resolve' && 'sourceRef' in request) {
-          await mount(ctx,workspaceHosts([request.host]));
-          return ctx.workspace.invoke(request,{source:ctx.workspaceHost.source?.(request.host)});
+          await mount(ctx,workspaceAgents([request.agent]));
+          return ctx.workspace.invoke(request,{source:ctx.workspaceAgent.source?.(request.agent)});
         }
         return ctx.workspace.invoke(request,{repair});
       }
@@ -230,10 +244,10 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           return service.state(request);
         if (request.action==='reflection_review') return service.reviewReflection(request.reflectionId);
         if (request.action==='reflection') {
-          const id='host' in request?request.host:request.reflectorHost??(await lookup()).plan(request.verification.evaluationId).host;
+          const id='agent' in request?request.agent:request.reflectorAgent??(await lookup()).plan(request.verification.evaluationId).agent;
           const parent=assemblyFingerprint([improvementStore,improvementEvidencePlugin],evidenceId);
           const fingerprint=request.suggestion?parent:await mount(ctx,[providers[id],readSessionsFor(id,'reflection'),callPlugin,reflectorPlugin],parent);
-          return service.reflect(request,{assets:assets.service.assets,readHost:request.suggestion?undefined:ctx.readHost,
+          return service.reflect(request,{assets:assets.service.assets,readAgent:request.suggestion?undefined:ctx.readAgent,
             authorize:approvalFor(operations.reflection,fingerprint)},bridge.attribution,
             request.suggestion?undefined:ctx.reflector,ctx.requestSignal);
         }
@@ -244,7 +258,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       }
       if (request.action==='case_draft') {
         if (!ctx.get('evaluationStorage')) await mount(ctx,[evaluationStore]);
-        await mount(ctx,[providers[request.host],readSessionsFor(request.host,'draft'),callPlugin,caseDraftPlugin(approvalFor)],
+        await mount(ctx,[providers[request.agent],readSessionsFor(request.agent,'draft'),callPlugin,caseDraftPlugin(approvalFor)],
           assemblyFingerprint([evaluationStore],workspaceId));
         return ctx.caseDraft(request);
       }
@@ -264,7 +278,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         }
         const {surfaces,extra,selected,parent}=evaluationComponents(request,reader,
           wantsLessons?ctx.improvementEvidence.lessonReflections:undefined);
-        if (!ctx.get('workspaceHost')) await mount(ctx,surfaces);
+        if (!ctx.get('workspaceAgent')) await mount(ctx,surfaces);
         if (extra.length) await mount(ctx,extra);
         await mount(ctx,selected,parent);
       }
@@ -279,17 +293,17 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       const service=ctx.improvements;
       const bridge=lessonBridge(assets.service,trials.evidence,service.lessonReflections);
       if (belongs<ImprovementRequest>(request,improvementOperations)) {
-        const {parallel,isolated,host:proposerHost,handoff,findings,model,effort}=proposalNeeds(request.action==='improvement_plan'
+        const {parallel,isolated,choice,handoff,findings}=proposalNeeds(request.action==='improvement_plan'
           ?request:service.budget(request.baseline.evaluationId));
         if (!ctx.get('improvement')) {
           const profile=request.action==='improvement_plan'?request:(await lookup()).plan(request.baseline.evaluationId);
-          const id=proposerHost??profile.host;
+          const selection=isolated?selectAgent({...profile,model:'models' in profile?profile.models[0]:profile.model},choice):undefined;
+          const id=selection?.agent??profile.agent;
           const evidenceId=assemblyFingerprint([improvementStore,improvementServicePlugin],workspaceId);
-          if (!id) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing proposal host.');
-          if (isolated && !ctx.get(`host.${id}`)) await mount(ctx,[providers[id]]);
-          const readers=isolated?[readSessionsFor(id,'proposal',{
-            models:[model??('models' in profile?profile.models[0]:profile.model)],
-            effort:effort??profile.effort,speed:profile.speed,
+          if (!id) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing proposal agent.');
+          if (isolated && !ctx.get(`agent.${id}`)) await mount(ctx,[providers[id]]);
+          const readers=selection?[readSessionsFor(id,'proposal',{
+            models:[selection.model],effort:selection.effort,speed:selection.speed,
           })]:[];
           const strategy=parallel?parallelComposePlugin:sequentialPlugin;
           if (isolated && !ctx.get('structuredCall')) await mount(ctx,[callPlugin]);

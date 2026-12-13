@@ -27,7 +27,7 @@ export function revisionView(io:Inventory,project:string,edits:RevisionFile[],gu
 export function revisionDependencies(io:Inventory & {layout:import('../workspace-target.js').WorkspaceLayout},project:string,edits:RevisionFile[],explicit:Dependency[]=[]) {
   const overlay=new Map(edits.map(edit=>[edit.path,edit.after]));
   const inventory=collectFiles(io,project,undefined,overlay);
-  // Before host selection these are file guards, not native asset identities.
+  // Before agent selection these are file guards, not native asset identities.
   const dependents=new Map<string,Set<string>>();
   const blocked:{from:string;path?:string}[]=[];
   const guards=new Map(explicit.filter(g=>!g.required).map(guard=>[guard.path,guard]));

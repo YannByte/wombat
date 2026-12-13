@@ -43,7 +43,7 @@ export function reviewInput(transaction: EvaluationStorage, project:string,evalu
 }
 
 // Only the interactive terminal invokes this function. No automation action
-// accepts a human score, and no human judgement can supply a missing host event.
+// accepts a human score, and no human judgement can supply a missing agent event.
 export function saveHumanReview(transaction: EvaluationStorage, project:string,reference:TrialReference,review:HumanReview) {
   const {plan,run,trial,original,checks}=load(transaction, project,reference);
   const {reviewer,comment,scores}=review;

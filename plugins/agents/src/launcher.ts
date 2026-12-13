@@ -9,7 +9,7 @@ export async function launcherDigest(binary: string, signal: AbortSignal) {
   let size = 0;
   for await (const chunk of stream) {
     size += chunk.length;
-    if (size > 512 * 1024 * 1024) throw new CoreError('RESOURCE_LIMIT', 'The host executable exceeds its binding limit.');
+    if (size > 512 * 1024 * 1024) throw new CoreError('RESOURCE_LIMIT', 'The agent executable exceeds its binding limit.');
     hash.update(chunk);
   }
   return hash.digest('hex');

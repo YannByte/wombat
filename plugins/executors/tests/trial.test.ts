@@ -8,7 +8,7 @@ import {runRequest} from '@wombat/runtime';
 import {localExecutor} from '../src/trial.js';
 
 const spec:ExecutionSpec={
-  host:'codex',model:'fixed',settings:{},binding:{binary:'fake',version:'1',isolation:'test'},
+  agent:'codex',model:'fixed',settings:{},binding:{binary:'fake',version:'1',isolation:'test'},
   task:{prompt:'Prepare a report',inputs:[],outputs:['result.txt']},
   harness:{target:'AGENTS.md',text:'Use plain text.'},
   environment:{overlay:[],timeoutMs:10000},
@@ -24,7 +24,7 @@ for (const mode of ['complete','cancel','seal-error','input-drift'] as const)
     const log:string[]=[];
     await runRequest(undefined,async ctx=>{
       const executor=localExecutor(id=>{
-        assert.equal(id,spec.host);
+        assert.equal(id,spec.agent);
         return {
           async open(options) {
             log.push('open');

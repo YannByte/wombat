@@ -6,10 +6,11 @@ import {agentErrorOutput} from './agent-cli.js';
 import {OUTPUT_BYTES} from './agent-limits.js';
 import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 
-const planning=['--case','--host','--model','--sessions','--effort','--speed','--reviewer-model','--reviewer-effort'];
+const planning=['--case','--agent','--model','--sessions','--effort','--speed','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
 const valued={
+  agents:[],models:['--agent'],
   eval:[...planning,'--suite','--repetitions'],
-  improve:[...planning,'--suite','--repetitions','--proposer','--proposer-effort','--proposer-model','--target','--rounds'],
+  improve:[...planning,'--suite','--repetitions','--improver','--improver-agent','--improver-speed','--improver-effort','--improver-model','--target','--rounds'],
   status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--evaluation','--run','--assessment'],undo:[],
 };
 
@@ -25,13 +26,13 @@ function show(result:Result<unknown>,json:boolean) {
 }
 
 export async function taskCli(command:Command,args:string[]) {
-  const {get,positionals,json,help}=parseOptions(args,['--project',...valued[command]]);
+  const {get,positionals,json,help}=parseOptions(args,command==='agents'||command==='models'?valued[command]:['--project',...valued[command]]);
   if (help) {
     const text=t('cli.task.help');
     process.stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:[],help:text,examples:[],next:[]}):text)+'\n');
     return 0;
   }
-  if (positionals.length>1||command==='eval'&&positionals.length&&get('--case')) invalidInput(command);
+  if (positionals.length && (command==='agents'||command==='models') || positionals.length>1||command==='eval'&&positionals.length&&get('--case')) invalidInput(command);
   const number=(key:string)=>{
     const value=get(key);
     if (!value) return;
@@ -41,10 +42,12 @@ export async function taskCli(command:Command,args:string[]) {
   return withCancellation(async signal=>{
     try {
       const options={project:resolve(get('--project')??process.cwd()),value:positionals[0],
-        host:get('--host'),model:get('--model'),suite:get('--suite'),caseId:get('--case'),target:get('--target'),
+        agent:get('--agent'),model:get('--model'),suite:get('--suite'),caseId:get('--case'),target:get('--target'),
         repetitions:number('--repetitions'),rounds:number('--rounds'),sessions:number('--sessions'),
-        speed:get('--speed'),effort:get('--effort'),reviewerEffort:get('--reviewer-effort'),proposerEffort:get('--proposer-effort'),
-        reviewerModel:get('--reviewer-model'),proposerSource:get('--proposer'),proposerModel:get('--proposer-model'),runId:get('--run'),
+        improverAgent:get('--improver-agent'),improverSpeed:get('--improver-speed'),
+        reviewerAgent:get('--reviewer-agent'),reviewerSpeed:get('--reviewer-speed'),
+        speed:get('--speed'),effort:get('--effort'),reviewerEffort:get('--reviewer-effort'),improverEffort:get('--improver-effort'),
+        reviewerModel:get('--reviewer-model'),improverSource:get('--improver'),improverModel:get('--improver-model'),runId:get('--run'),
         evaluationId:get('--evaluation'),assessmentId:get('--assessment'),revision:get('--revision'),
         stepBudgetMs:number('--step-budget-ms'),continueToken:get('--continue')};
       let result=await workspaceCommand(command,options,{signal});

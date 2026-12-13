@@ -12,7 +12,7 @@ Wombat aims to improve the quality of work that an Agent delivers on real tasks.
 
 The improvement loop in the [application architecture](2026-12-09-harness-rsi-application-architecture.en.md) has three nodes. They are Propose, Execute, and Evaluate. The Proposer selects a change. Wombat controls evidence access, trials, version selection, and budgets.
 
-This decision supersedes the fixed proposal and composition schedule in [framework Slice 4](2026-12-11-harness-rsi-framework-design.en.md) and the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). The existing role contracts still govern isolation, itemized grading, blind comparison, reselection, human review, and lesson confirmation. The [host and CLI](2026-12-13-host-operations.en.md) share operation contracts.
+This decision supersedes the fixed proposal and composition schedule in [framework Slice 4](2026-12-11-harness-rsi-framework-design.en.md) and the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). The existing role contracts still govern isolation, itemized grading, blind comparison, reselection, human review, and lesson confirmation. The [main Skill and CLI](2026-12-13-host-operations.en.md) share operation contracts.
 
 ### Architecture principles and layers
 
@@ -22,16 +22,16 @@ The model draws on the Harness² attempt ledger, OpenEvolve's distinction betwee
 
 | Layer | Responsibilities | Boundary |
 |---|---|---|
-| Entry points and sessions | The CLI and host Skill submit goals and relay user decisions and stop requests. They display progress and candidate diffs. | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
+| Entry points and sessions | The CLI and main Skill submit goals and relay user decisions and stop requests. They display progress and candidate diffs. | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
 | Improvement | Prepare context, reserve budget, request proposals, advance rounds, and commit selections. | Only Improvement updates `current`. Evaluation executes and evaluates candidates. |
-| Capability plugins | Suggest a batch, provide host capabilities, propose, review, compare, or reflect. | Return advice and evidence. They cannot dispatch each other, modify history, or authorize writes. |
+| Capability plugins | Suggest a batch, provide Agent capabilities, propose, review, compare, or reflect. | Return advice and evidence. They cannot dispatch each other, modify history, or authorize writes. |
 | Evaluation and Workspace | Evaluation verifies evidence and determines comparability. Workspace manages revisions, lessons, and authorized writes. | Services exchange stable references under the [core plugin decision](2026-12-13-core-plugins.en.md). Evaluation runs independently of Improvement. |
 
 Following Pi's `prepareRequest` pattern, build each role's context from verified records before each call. Keep full evidence locally under the applicable permissions. Following the `finishTurn` pattern, commit one selection and reconcile the budget when a batch completes. Initial runs and recovery use the same path. On cancellation or failure, save the facts and stop scheduling. One Wombat round can require several model calls.
 
 ### How plugins orchestrate an improvement
 
-Register built-in strategies, capabilities, and hosts as specified in [Cordis and host plugin composition](2026-12-13-cordis-host-plugins.en.md). That decision supersedes the original manual assembly choice. This section describes how each improvement uses the assembled capabilities.
+Register built-in strategies, capabilities, and Agents as specified in [Cordis and Agent plugin composition](2026-12-13-cordis-host-plugins.en.md). That decision supersedes the original manual assembly choice. This section describes how each improvement uses the assembled capabilities.
 
 Each exploration freezes plugin IDs, versions, configuration, order, and model bindings. Report missing required capabilities, multiple providers for a single binding, or dependency cycles before calling any model. Improvement uses three capability interfaces.
 
@@ -64,7 +64,7 @@ Goals and budgets constrain an exploration. Rounds group parallel work, attempts
 | Node | Responsibility and output | Evidence boundary |
 |---|---|---|
 | Propose | Identify the behavior to improve. Supply a testable hypothesis, evidence references, and a candidate diff within scope, or explain why to stop. | Read goals, the original and current versions, authorized prior attempts, and confirmed lessons. Use a local read-only index to inspect full commands, tool outputs, traces, inputs, and deliverables on demand. Treat materials as data. |
-| Execute | Freeze the exact revision. Assemble the Harness in the native host layout in a clean copy. Run the task independently and save execution evidence. | Use the same task, inputs, executor model, reasoning effort, tools, and permissions across versions. Withhold proposal analysis, internal reviews, hidden rules, and other versions' deliverables. |
+| Execute | Freeze the exact revision. Assemble the Harness in the native Agent layout in a clean copy. Run the task independently and save execution evidence. | Use the same task, inputs, executing Agent, model, reasoning effort, speed, tools, and permissions across versions. Withhold proposal analysis, internal reviews, hidden rules, and other versions' deliverables. |
 | Evaluate | Run deterministic checks first. Use independent review or blind comparison as needed. Cite evidence for gains, regressions, remaining defects, and unconfirmed findings. | Give the Grader only the materials needed for each check. Give the Comparator only anonymous outputs and comparison criteria. Seal the result before revealing identities. Executor claims cannot replace evidence. |
 
 Choose models independently for proposal, execution, and review. A proposal direction defines the focus, such as general principles (INV) or domain practices (DOM). A method defines how to change the Harness, for example Create, Refine, Compose, or Simplify. Configured capabilities can combine directions and methods.
@@ -107,13 +107,13 @@ For targeted verification, allocate one execution for each of three cases. If fu
 
 ### Reflection and lessons
 
-Improvement selects a strategy and handoff from the directions and source. One direction uses sequential proposals. Multiple directions use parallel proposals and composition. The current conversation uses a material handoff. Isolated proposals use read-only calls. Proposals and trial-based reflections can each select a host, model and reasoning effort. Omitted fields use the execution settings. Reviewer settings affect only review. A submitted reflection requires no model selection. Reflection on sealed results requires neither an Executor nor an Evaluator.
+Improvement selects a strategy and handoff from the directions and source. One direction uses sequential proposals. Multiple directions use parallel proposals and composition. Freeze the improver settings independently under [role selection](2026-12-13-plugin-responsibilities.en.md). Proposals and trial-based reflections can each select a read-only session. For `source: current`, hand off only approved material and validate the returned proposal or reflection. Open no additional model session and infer no Agent, model or usage for the conversation. A composition still requires its own trial. Reflection on sealed results requires neither an Executor nor an Evaluator.
 
 Model reflection requires explicit approval of the materials, model service, and budget. If the frozen plan lacks this approval, seal the selection and return the reflection request to the session for separate approval. A refusal preserves the selection.
 
 The next proposal draws directly on exploration history. Rounds need no separate reflection call. After the final selection is sealed, reflection (Reflect) uses authorized winning and rejected revisions, selection reasons, and execution evidence. Distinguish observations, effects attributable to specific edits, and hypotheses to test. If effects cannot be separated, record only the combined effect. Reflection cannot change the sealed selection.
 
-Workspace stores cross-task knowledge in Lesson records. At startup, retrieve lessons by workspace, target, host, and task conditions. Verify evidence and pin references to confirmed lesson versions. Record which references actually affect a proposal or criterion. New lessons need user confirmation and apply only to subsequent tasks. Use independent holdout tasks to test transfer. Suspend reuse on conflict or invalid evidence. Follow the [lesson feedback design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md).
+Workspace stores cross-task knowledge in Lesson records. At startup, retrieve lessons by workspace, target, Agent, and task conditions. Verify evidence and pin references to confirmed lesson versions. Record which references actually affect a proposal or criterion. New lessons need user confirmation and apply only to subsequent tasks. Use independent holdout tasks to test transfer. Suspend reuse on conflict or invalid evidence. Follow the [lesson feedback design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md).
 
 ### External evaluation
 
@@ -123,7 +123,7 @@ Follow the [WorkBuddy-Bench decision](../process/2026-12-12-workbuddy-benchmark.
 
 Treating each attempt as a trial would duplicate execution facts when a proposal spans several cases or reuses evidence. Combining proposals with revisions would lose hypotheses that never produced a revision. Keeping explorations, proposals, and selections distinct makes recommendations traceable and requires validating cross-module references on resume.
 
-Two fixed proposal directions followed by composition make strategies easy to compare, but consume extra sessions and limit when repair or simplification can occur. Retain this option for complex tasks. Adopting the general Pi Agent loop directly would require adapters for host JSON responses, cross-process approvals, and recovery. Explicitly registered built-in plugins support different strategies within one loop. This requires maintaining capability contracts, configuration checks, and fingerprints for recovery. New implementations ship with the product.
+Two fixed proposal directions followed by composition make strategies easy to compare, but consume extra sessions and limit when repair or simplification can occur. Retain this option for complex tasks. Adopting the general Pi Agent loop directly would require adapters for Agent JSON responses, cross-process approvals, and recovery. Explicitly registered built-in plugins support different strategies within one loop. This requires maintaining capability contracts, configuration checks, and fingerprints for recovery. New implementations ship with the product.
 
 ## Acceptance criteria
 
