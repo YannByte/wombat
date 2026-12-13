@@ -156,6 +156,11 @@
       "record": "docs/development/architecture.i18n.json"
     },
     {
+      "zh": "docs/development/workbuddy.md",
+      "en": "docs/development/workbuddy.en.md",
+      "record": "docs/development/workbuddy.i18n.json"
+    },
+    {
       "zh": "docs/development/workflow.md",
       "en": "docs/development/workflow.en.md",
       "record": "docs/development/workflow.i18n.json"

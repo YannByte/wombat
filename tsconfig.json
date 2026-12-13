@@ -15,6 +15,7 @@
     "rewriteRelativeImportExtensions": true
   },
   "include": [
+    "benchmarks/workbuddy",
     "tests",
     "plugins/*/tests",
     "runtime/tests",

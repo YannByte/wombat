@@ -8,6 +8,7 @@
     "node": ">=26.4.0"
   },
   "scripts": {
+    "benchmark:workbuddy": "node benchmarks/workbuddy/index.ts",
     "dev": "node --import tsx apps/cli/src/index.ts",
     "build": "node scripts/build.ts",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.json && node scripts/check-module-boundaries.mjs",
