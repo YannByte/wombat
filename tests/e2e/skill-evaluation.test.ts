@@ -1,5 +1,7 @@
+import { setTimeout as pause } from 'node:timers/promises';
+import {confirmed,approveFixture} from '../approval-fixture.js';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn,spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,6 +53,8 @@ function fixture(t: TestContext) {
     '    const hasSource = fs.existsSync(path.join(path.dirname(target), "references", "source.md"));',
     '    if (!hasSource) process.exit(1);',
     '    const text = params.input[0].text;',
+    '    fs.appendFileSync(path.join(__dirname,"probes"),text+"\\n");',
+    '    if (text==="Wait for interruption" && fs.existsSync(path.join(__dirname,"pause"))) return;',
     '    const improved = instructions?.includes("source appendix");',
     '    const explicit = params.input[1]?.type === "skill" && params.input[1].path === target;',
     '    const shouldRead = instructions && (explicit || (text.includes("Monthly task") && improved) || text.includes("Near miss with false trigger"));',
@@ -67,18 +71,61 @@ function fixture(t: TestContext) {
     '});',
   ].join('\n'));
   const call = (params: Request['params'], status = 0): unknown => {
-    const child = spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
+    const child = confirmed(path.join(directory,'data'),()=>spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
       cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: path.join(directory, 'data'), WOMBAT_CODEX_BIN: host },
       input: JSON.stringify({ method: 'harness', params }), timeout: 35000, encoding: 'utf8',
-    });
+    }));
     assert.ifError(child.error);
     assert.equal(child.status, status, child.stderr + child.stdout);
     const result: unknown = JSON.parse(child.stdout);
     if (status === 0) assert.ok(validate(result), JSON.stringify(validate.errors));
     return result;
   };
-  return { project, write, call };
+  return { project, write, call, directory, host };
 }
+
+test('a paused Skill suite resumes at the first unfinished probe within its original session limit',async t=>{
+  const {project,write,call,directory,host}=fixture(t);
+  const source='.agents/skills/monthly-report/references/source.md';
+  write(source,'Synthetic source only.');
+  write(target,improved);
+  call({action:'case_save',project,target,title:'Resume activation',caseType:'skill_trigger',files:[source],
+    probes:[{kind:'positive',prompt:'Monthly task',id:'first',split:'development'},
+      {kind:'negative',prompt:'Wait for interruption',id:'second',split:'holdout'}]});
+  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'test-model',
+    maxSessions:3}) as import('@wombat/protocol').SuiteResult;
+  const key={project,suiteRunId};
+  const cli=[path.resolve('dist/wombat.js'),'system','call','--json'];
+  const home=path.join(directory,'data');
+  const options={cwd:project,env:{...process.env,WOMBAT_DATA_HOME:home,WOMBAT_CODEX_BIN:host},timeout:20000};
+  const input=JSON.stringify({method:'harness',params:{action:'suite_run',...key,requestId:'start'}});
+  approveFixture(home,spawnSync(process.execPath,cli,{...options,input,encoding:'utf8'}).stdout);
+  const flag=path.join(directory,'pause'),log=path.join(directory,'probes');
+  writeFileSync(flag,'');
+  const worker=spawn(process.execPath,cli,options);
+  const done=new Promise(resolve=>worker.once('close',resolve));
+  t.after(()=>{if (worker.exitCode===null && !worker.killed) worker.kill();});
+  worker.stdout.resume();
+  worker.stdin.end(input);
+  const deadline=Date.now()+12000;
+  while (!existsSync(log)||!readFileSync(log,'utf8').includes('Wait for interruption')) {
+    assert.ok(Date.now()<deadline,'Timed out waiting for the second probe');
+    await pause(25);
+  }
+  const active=call({action:'suite_status',...key}) as import('@wombat/protocol').SuiteResult;
+  call({action:'suite_cancel',...key,segmentId:active.segmentId!});
+  assert.equal(await done,0);
+  rmSync(flag);
+  const interrupted=call({action:'suite_status',...key}) as import('@wombat/protocol').SuiteResult;
+  assert.equal(interrupted.status,'interrupted');
+  assert.equal(interrupted.sessions,2);
+  const resume={action:'suite_resume' as const,...key,requestId:'continue'};
+  const result=call(resume) as import('@wombat/protocol').SuiteResult;
+  assert.equal(result.rows[0].status,'completed',JSON.stringify(result));
+  assert.equal(result.sessions,3);
+  assert.deepEqual(call(resume),result);
+  assert.deepEqual(readFileSync(log,'utf8').trim().split('\n'),['Monthly task','Wait for interruption','Wait for interruption']);
+});
 
 test('Skill-only Suite reports holdout triggers, actual host and zero grading calls',t=>{
   const {project,write,call}=fixture(t);

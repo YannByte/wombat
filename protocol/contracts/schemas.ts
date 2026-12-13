@@ -5,6 +5,22 @@ const original = {
   "agent-description": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "properties": {
+      "operations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "description", "input", "output", "effects"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "description": { "type": "string", "minLength": 1 },
+            "input": { "type": "string", "minLength": 1 },
+            "output": { "type": "string", "minLength": 1 },
+            "effects": { "type": "array", "minItems": 1, "uniqueItems": true,
+              "items": { "type": "string", "enum": ["read","model","execute","asset","write","export"] } }
+          }
+        }
+      },
       "inputSchema": true,
       "methodDescriptions": {
         "additionalProperties": {
@@ -54,6 +70,7 @@ const original = {
       "runtimeVersion",
       "methods",
       "methodDescriptions",
+      "operations",
       "stdinBytes",
       "stdinTimeoutMs",
       "stdoutBytes"
@@ -553,16 +570,18 @@ export const contracts = {
     $schema: request.$schema, $comment: 'Wombat result protocol 3',
     oneOf: [
       { $ref: '#/definitions/CheckResult' },
+      { $ref: '#/definitions/AssessmentResult' },
+      { $ref: '#/definitions/ApprovalResult' },
       { $ref: '#/definitions/ChangeResult' },
       { $ref: '#/definitions/SkillEvaluation' },
       { $ref: '#/definitions/EvaluationResult' },
       { $ref: '#/definitions/ExplorationResult' },
       { $ref: '#/definitions/ReflectionResult' },
       { $ref: '#/definitions/LessonResult' },
+      { $ref: '#/definitions/TaskResult' },
       { $ref: '#/definitions/CaseResult' },
       { $ref: '#/definitions/SuiteResult' },
       { $ref: '#/definitions/ReportResult' },
-      { $ref: '#/definitions/AgentStepResult' },
     ],
     definitions: workspaceResultDefinitions,
   },

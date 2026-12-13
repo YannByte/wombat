@@ -1,0 +1,176 @@
+import type {EvaluationCriterionResult} from '@wombat/protocol/contracts';
+import {type ReviewSample,type ContentVerdict,type ReviewInput} from '@wombat/evaluation';
+import {InputPending,type StructuredCall,exact,note,type CallContext} from '@wombat/runtime';
+
+// A shorter list of IDs can be a prefix of the old cell. Compare complete
+// entries on both sides and never treat a row move alone as a loss.
+function cellValue(name:string,quote:string) {
+  const value=/^[A-Z]{1,3}[1-9]\d*=(.*)$/i.exec(quote)?.[1];
+  if (value !== undefined && (/\.xlsx$/i.test(name) ||
+      /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(value))) return value;
+}
+
+function contains({name,text}:{name:string;text:string},quote:string) {
+  return cellValue(name,quote) !== undefined ? ('\n'+text+'\n').includes('\n'+quote+'\n') : text.includes(quote);
+}
+
+export async function grade(advise:StructuredCall,context:CallContext,input:ReviewInput,
+    sample:Readonly<ReviewSample>,baseline?:Readonly<ReviewSample>):Promise<ContentVerdict> {
+  const trial=structuredClone(sample);
+  const previous=sample.attempts?.length??0;
+  let pending:true|undefined;
+  try { await reviewContent(advise,context,input,trial,baseline); }
+  catch (error) {
+    if (!(error instanceof InputPending)) throw error;
+    pending=true;
+  }
+  return {criteria:trial.criteria,attempts:trial.attempts?.slice(previous)??[],pending};
+}
+
+async function reviewContent(advise:StructuredCall,context:CallContext,
+    {criteria,prompt,priorOutputs,reviewEvidence,reviewText}:ReviewInput,trial:ReviewSample,baseline?:Readonly<ReviewSample>) {
+  const materials=reviewEvidence();
+  const checks = criteria.flatMap(item => {
+    const result = trial.criteria.find(row => row.criterionId === item.id);
+    if (!result || result.status !== 'unconfirmed') return [];
+    const text=reviewText(item.path);
+    const available=materials?.texts.some(doc=>doc.kind==='output' && doc.name===item.path && doc.text.trim());
+    if (!text && !available) {
+      result.reason='No readable, changed content for this reviewer.';
+      return [];
+    }
+    const prior=baseline?.criteria.find(row=>row.criterionId===item.id && row.evidence==='content');
+    const reference=prior ? {status:prior.status,reason:prior.reason,quote:prior.quote} : undefined;
+    const preserve=item.purpose==='preserve' && (prior?.status==='pass' || prior?.status==='fail');
+    return [{id:item.id,purpose:item.purpose,path:item.path,rubric:item.rubric,text,reference,preserve}];
+  });
+  if (!checks.length) return;
+  const attempts = trial.attempts ??= [];
+  const reference=baseline && materials && checks.some(check=>check.preserve)
+    ? priorOutputs() : undefined;
+  // Apply the same evidence rule to standalone and reused baselines.
+  const discovery=trial.specId==='baseline' && !!context.host.bundleReview;
+  const review=async (pending:typeof checks, followup=false) => {
+    const supported = new Map<string, EvaluationCriterionResult>();
+    const prior=pending.some(check=>check.preserve) ? reference : undefined;
+    const needsPair=(check:typeof checks[number])=>check.preserve && prior?.texts.some(doc=>
+      (doc.name===check.path || context.host.bundleReview) && doc.text.trim());
+    const retry=followup ? pending.map(check=>{
+      const row=trial.criteria.find(item=>item.criterionId===check.id)!;
+      return {id:check.id,missing:row.gap ?? row.reason,...(check.preserve || discovery ? {finding:row.reason,quote:row.quote} : {})};
+    }) : undefined;
+    const files=prior ? {...materials?.files,...prior.files} : materials?.files;
+    const comparison=prior ?
+      'For checks marked preserve, compare the current deliverables directly against evidence/prior-index.json, even when the summary looks correct. '+
+      'Start with changed files. Look for removed keys, altered accepted inputs, error behavior, lost records or broken flows outside the requested fix. '+
+      'Match records by stable business keys, not row numbers or generated IDs. Check actual values, units, rounding and task tolerances. '+
+      'When a preservation check previously failed, require the original failure to be fixed and all verified working behavior to remain. A continuing failure is still a fail. '+
+      'Only a newly introduced loss is a regression. Record unrelated unchanged defects in gap and check for other losses before passing. '+
+      'If you cannot establish preservation, return unconfirmed. For a preserve pass or fail where the prior text is available, include beforeQuote, an exact single-line excerpt from the same prior file. '+
+      'Cite the corresponding current file in quote. For numeric cells cite the full address=value listing. A failure needs a changed excerpt absent from the prior file. Explain the linked record and comparison. ' : '';
+    let citationHint='';
+    await advise({...context,materials:files,retryHint:()=>
+      'The previous response did not validate. '+citationHint+'Check every field and use one verbatim quote per check. Open the indexed current output or its extracted text. Copy an exact line or substring, including original spacing, from that source. A command you ran as reviewer is not in the execution trace and cannot be quoted. Put your computations only in reason. '},attempts,'grader',
+      {task:prompt,checks:pending,trace:materials?.trace,retry},
+      'Inspect relevant evidence before judging each check. Recheck any listed missing evidence directly. '+
+      (context.host.bundleReview ?
+        'Derive acceptance checks from the public task and supplied specifications. Look for a counterexample before passing. Independently trace a boundary case or a high-risk omission from input to delivered output. Check the deliverable as a downstream user would read it. Do not treat file presence, self-reported success, or cosmetic preferences as proof. Separate observed errors from mere risks. ' : '')+
+      (discovery ?
+        'For this baseline, identify what demonstrably works under the preserve rubric. Put defects in required behavior, including damage to original working behavior, under improve. For a follow-up, challenge the earlier conclusion against the public contract. Trace a relevant failing input to the saved result. A gap or unsuccessful exploratory command alone is not a defect. If only a risk remains, leave it in gap. ' : '')+
+      'Return an array in checks order. Use only id, status (pass, fail or unconfirmed), quote, reason and gap unless an extra field is required below. '+comparison+
+      'Quote one exact nonempty single-line excerpt from this trial’s checked file, delivered text, cell listing, command or tool output. '+
+      'Never quote your own tools or analysis. For an observed mismatch or omission cite a real neighboring entry in the delivered file, not a computed description. For a workbook, copy a full coordinate=value line verbatim from its extracted file. Never use reference text or instructions as the current quote. For pass, cite the current deliverable or actual output from a command with exitCode 0. Never cite a command line or assistant message as proof of success. '+
+      'State the concrete finding in reason, and put unrelated uncertainties in gap (null or string). Strings up to 512 characters.',
+      value => {
+        // Independently supported rows can survive a bad sibling. Never
+        // assemble a passing review by combining different rejected replies.
+        supported.clear();
+        citationHint='';
+        if (!Array.isArray(value) || value.length !== pending.length) return;
+        let complete=true;
+        for (const [index, check] of pending.entries()) {
+          const row:unknown=value[index];
+          const paired=needsPair(check) && typeof row==='object' && row!==null && 'status' in row && row.status!=='unconfirmed';
+          const supplied=paired && 'beforeQuote' in row;
+          const keys=['id','status','quote','reason','gap'];
+          if (supplied) keys.push('beforeQuote');
+          if (!exact(row,keys) || row.id!==check.id ||
+              !note(row.reason) || !note(row.quote) || (row.gap!==null && !note(row.gap)) ||
+              !['pass','fail','unconfirmed'].some(status=>status===row.status)) {
+            complete=false;
+            continue;
+          }
+          const quote=row.quote;
+          const before=row.beforeQuote;
+          const file=materials?.texts.find(doc=>doc.kind==='output' &&
+            (doc.name===check.path || context.host.bundleReview) && contains(doc,quote) &&
+            (!supplied || (note(before) && prior?.texts.some(source=>source.name===doc.name && contains(source,before)))));
+          const event=materials?.commands.find(item=>row.status==='pass'
+            ? item.exitCode===0 && item.output.includes(quote)
+            : item.output.includes(quote) || item.command.includes(quote));
+          const summary=check.text?.includes(quote) && (!context.host.bundleReview || row.status!=='pass');
+          if (!file && !event && !summary) {
+            citationHint+=supplied
+              ? `Check ${index+1} has no matched quote and beforeQuote in the same output path. `
+              : `Check ${index+1} has no supporting excerpt. Use the indexed output itself, not a path listing, reconstructed row or reviewer calculation. `;
+            complete=false;
+            continue;
+          }
+          // Neither a claim of preservation nor a suspected regression is
+          // conclusive without the corresponding source on each side.
+          const disputed=check.preserve && check.reference?.status==='pass' && row.status==='fail';
+          if (supplied && prior) {
+            const sources=prior.texts.filter(doc=>doc.name===file?.name);
+            if (!file || !note(before) || !sources.some(doc=>contains(doc,before)) ||
+                (disputed && (sources.some(doc=>contains(doc,quote)) ||
+                  (cellValue(file.name,quote)!==undefined && cellValue(file.name,before)===cellValue(file.name,quote))))) {
+              citationHint+=`Check ${index+1} needs exact before and after excerpts demonstrating the claimed change. `;
+              complete=false;
+              continue;
+            }
+          }
+          const recheck=!supplied && (paired || disputed);
+          if (recheck && followup) {
+            citationHint+=`Check ${index+1} must provide beforeQuote for a conclusive preservation comparison. `;
+            complete=false;
+            continue;
+          }
+          const gap=recheck ? 'Compare the same output file with the prior delivery. Cite both excerpts.' : row.gap;
+          supported.set(check.id,{criterionId:check.id,status:recheck?'unconfirmed':row.status as EvaluationCriterionResult['status'],
+            evidence:'content',reason:supplied ? row.reason+' [prior: '+row.beforeQuote+']' : row.reason,
+            quote,...(gap?{gap}:{}),
+            ...(file ? {artifactPath:file.name} : event ? {itemIds:[event.itemId]} : {})});
+        }
+        return complete ? true : undefined;
+      });
+    // One independent follow-up can resolve an open gap in a pass
+    // or a conflict between quality and preservation. Never infer a failure
+    // from the gap itself, or weaken the preservation gate for candidates.
+    const challenge=discovery && !followup && supported.size===pending.length &&
+      pending.some(check=>check.purpose==='improve') &&
+      pending.some(check=>{
+        const result=supported.get(check.id);
+        return check.purpose==='improve' ? result?.status==='pass' && result.gap : result?.status==='fail';
+      });
+    for (const check of pending) {
+      const row=trial.criteria.find(item=>item.criterionId===check.id)!;
+      const accepted=supported.get(check.id);
+      if (accepted) {
+        delete row.gap;
+        delete row.itemIds;
+        delete row.artifactPath;
+        Object.assign(row,accepted);
+        if (challenge && (check.purpose==='improve' ? accepted.status==='pass' : accepted.status==='fail')) {
+          row.status='unconfirmed';
+          row.gap ??= 'Check the quality finding against the observed failure to preserve working behavior.';
+        }
+      } else if (row.evidence!=='content') row.reason=attempts.at(-1)?.reason ?? 'GRADING_UNAVAILABLE';
+    }
+  };
+  // If a reviewer suspended during the second pass, resume only the unresolved checks.
+  const unresolved=()=>checks.filter(check=>trial.criteria.some(row=>row.criterionId===check.id &&
+    row.status==='unconfirmed' && row.evidence==='content'));
+  if (!unresolved().length) await review(checks);
+  const pending=unresolved();
+  if (pending.length && materials && !context.signal.aborted) await review(pending,true);
+}

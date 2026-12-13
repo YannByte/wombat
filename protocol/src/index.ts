@@ -1,9 +1,9 @@
 export { CoreError } from './errors.js';
 export type { Request as AgentRequest } from './generated/agent-request.js';
-export type { Response as HarnessResult, CheckResult, ChangeResult, Finding, Evidence,
-  SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
+export type { Response as HarnessResult, Harness, HarnessAsset, CheckResult, ApprovalResult, AssessmentResult, ChangeResult, Finding, Evidence,
+  SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, ComparisonRef, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
   EvaluationArtifact, EvaluationCriterionResult, EvaluationComparison, TrialSpec, ExplorationResult, ExplorationRound, ReflectionResult,
-  LessonRevision, LessonResult, LessonUse, Attribution, CaseResult, EvaluationCase, SuiteResult, SuiteRow, ReportResult, AgentStepResult } from './generated/harness-response.js';
+  LessonRevision, LessonResult, LessonUse, Attribution, TaskResult, CaseResult, EvaluationCase, HostId, RoleAttempt, RunState, SuiteResult, SuiteRow, ReportResult } from './generated/harness-response.js';
 export type { Description as AgentDescription } from './generated/agent-description.js';
 export type { ErrorOutput as AgentErrorOutput } from './generated/agent-error.js';
 export type { Help as CliHelp } from './generated/cli-help.js';
@@ -15,3 +15,4 @@ export { validate as validateAgentRequest } from './generated/validate-agent-req
 export { requestError as requestValidationError } from './request-error.js';
 export { schema as agentRequestSchema } from './generated/schema-agent-request.js';
 export { schemas as agentResultSchemas } from './generated/schema-agent-results.js';
+export type {ReportRendererPort,ReviewReportModel} from './report.js';

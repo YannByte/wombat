@@ -8,6 +8,9 @@ const digest = { type: 'string', pattern: '^[a-f0-9]{64}$' };
 const nullableDigest = { anyOf: [digest, { type: 'null' }] };
 const content = { type: 'string', maxLength: 131072 };
 const note = { type: 'string', minLength: 1, maxLength: 512 };
+const operationId = optional({type:'string',pattern:'^[a-zA-Z0-9._:-]{1,128}$'});
+const stepBudgetMs=optional({type:'integer',minimum:1,maximum:1800000});
+const continueToken=optional(digest);
 const activationVersion = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
 const enumOf = (...values: string[]) => ({ type: 'string', enum: values });
 const property = (value: string) => ({ type: 'string', const: value });
@@ -19,7 +22,7 @@ const shape = (fields: Record<string, object>) => ({
   properties: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, 'schema' in value ? value.schema : value])),
 });
 const host = enumOf('codex', 'claude-code', 'dsh');
-const status = enumOf('pass', 'issue', 'unconfirmed', 'not_applicable');
+const status = enumOf('passed', 'issue', 'unconfirmed', 'not_applicable');
 const count = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
 const versions = shape({ codex: optional(text), 'claude-code': optional(text), dsh: optional(text) });
 const scope = {
@@ -34,7 +37,7 @@ const probeCase = shape({
   kind: enumOf('positive', 'negative', 'explicit'),
   split: optional(enumOf('development', 'holdout')),
 });
-const evaluationRef = shape({ evaluationId: text, runId: text, trialId: text });
+const evaluationRef = shape({ evaluationId: text, runId: text, trialId: text, assessmentId:digest });
 const commandCriterion = shape({ id: note, purpose: enumOf('improve', 'preserve'),
   kind: property('command'), command: { type: 'string', minLength: 1, maxLength: 2048 } });
 const artifactCriterion = shape({ id: note, purpose: enumOf('improve', 'preserve'),
@@ -47,7 +50,21 @@ const runTimeout = { type: 'integer', minimum: 1000, maximum: 300000 };
 const attemptsLimit = { type: 'integer', minimum: 1, maximum: 8 };
 const discoveryState = enumOf('present', 'absent', 'unconfirmed');
 const direction = enumOf('invariant','domain-specific');
+const adviceSource=enumOf('current','isolated');
+const suggestion=shape({content:{type:'string',minLength:1,maxLength:131072},hypothesis:note,scope:note,counterexample:note,evidence:note});
+const compositionChoice=enumOf('baseline','first','second','combine');
+const reflectionProposal=shape({observation:note,evidence:note,hypothesis:note,nextTest:note,limitation:note});
+const effort=optional({type:'string',pattern:'^[a-z][a-z0-9_-]{0,31}$'});
+const generation={effort,speed:optional(property('fast'))};
+const execution={...generation,reviewerHost:optional(host),reviewerEffort:effort,reviewerModel:optional(note)};
+const inspectionRef=shape({checkId:note,rules:{...list(note,32),minItems:1,uniqueItems:true}});
+const findingRefs=optional({...list(shape({checkId:note,findingId:digest}),8),minItems:1});
 const exploration = shape({
+  findings:findingRefs,
+  proposerHost:optional(host),proposerEffort:effort,
+  proposerSource:optional(adviceSource),composerSource:optional(adviceSource),
+  maxConcurrency:optional({type:'integer',minimum:1,maximum:2}),
+  proposerModel:optional(note),
   goal: note, preserve: note, directions: { ...list(direction, 2), minItems: 1, uniqueItems: true },
   maxRounds: { type: 'integer', minimum: 1, maximum: 5 }, maxSessions: { type: 'integer', minimum: 1, maximum: 100 },
   timeoutMs: { type: 'integer', minimum: 1000, maximum: 1800000 },
@@ -60,7 +77,7 @@ const lessonScope = { project: text, host, target: note, taskKey: note };
 const lessonKind = enumOf('convention','observation','holdout');
 const lessonRule = { oneOf: [commandCriterion, artifactCriterion, contentCriterion] };
 const lessonDraft = {
-  ...lessonScope, reflectionId: optional(note), practice: note, counterexample: note, invalidWhen: note, topic: note,
+  operationId, ...lessonScope, reflectionId: optional(note), practice: note, counterexample: note, invalidWhen: note, topic: note,
   dependencies: optional(list(note, 8)), criterion: optional(lessonRule), previous: optional(lessonRef),
 };
 const taskPrompt = {type:'string',minLength:1,maxLength:8192};
@@ -71,20 +88,21 @@ const usage = shape({status:enumOf('observed','unavailable'),input:optional(coun
   output:optional(count),reasoning:optional(count),total:optional(count)});
 const totals = shape({execution:usage, overhead:usage, baseline:optional(usage), candidate:optional(usage)});
 const task = {
-  ...selection,
-  taskKey: optional(note), lessons: optional(lessonRefs),
+  inspection:optional(inspectionRef),
+  operationId, ...selection,
+  taskKey: optional(note), lessons: optional(lessonRefs), ...execution,
   host, model: note, prompt: { type: 'string', minLength: 1, maxLength: 8192 }, files: optional(list(note, 32)), criteria,
   source: optional(source), blind: optional(blind), trialTimeoutMs: optional(trialTimeout),
-  runTimeoutMs: optional(runTimeout), maxAttempts: optional(attemptsLimit),
+  runTimeoutMs: optional(runTimeout), maxSessions:optional(integer), maxAttempts: optional(attemptsLimit),
 };
 const parent = shape({ changeId: text, revision: digest });
-const roleAttempt = shape({ attemptId: text, usage:optional(usage),role: enumOf('drafter','proposer','grader','comparator','composer','reflector'),
+const roleAttempt = shape({ model:optional(note),...generation,source:optional(adviceSource),outputSha256:optional(digest),attemptId: text, usage:optional(usage),role: enumOf('drafter','proposer','grader','comparator','composer','reflector'),
   inputSha256: digest, status: enumOf('accepted','rejected'), reason: optional(text) });
 // Up to 64 requests can interrupt a review. Keep the history plus one invalid-output retry.
-const reviewAttempts = list(roleAttempt, 65);
-const candidateChoice = shape({ changeId: text, revision: digest, direction: enumOf('invariant','domain-specific','combined'),
-  parents: list(parent, 2), hypothesis: note, evidence: note, scope: note, counterexample: note,
-  evaluationId: optional(text), verification: optional(evaluationRef), eligible: bool, reason: text });
+const reviewAttempts = list(ref('RoleAttempt'), 65);
+const revisionSelection=shape({previous:evaluationRef,selected:evaluationRef,
+      reason:enumOf('retain_current','improved','tie','retain_baseline','blind_preference'),eligible:list(evaluationRef,15),
+      excluded:list(shape({proposalId:note,reason:note}),15)});
 const preference = enumOf('A','B','tie');
 const recommendation = enumOf('baseline','candidate','tie');
 const caseType = enumOf('task','skill_trigger');
@@ -96,71 +114,119 @@ const details = {prompt:optional(taskPrompt),files:optional(list(note,32)),crite
   blind:optional(blind),probes:optional(list(probeCase,24)),inputMode:optional(inputMode)};
 const identity = {project:text,caseId:note,revision:digest};
 const draftFields = {target:note,title:note,caseType,tags:optional(tags),...details};
+const repetitions={type:'integer',enum:[1,3,5]};
+const purpose=enumOf('improve','preserve','observe');
+const ratio={type:'number',minimum:0,maximum:1};
+const delta={type:'number',minimum:-1,maximum:1};
+const blindOutcome=enumOf('win','tie','loss','unconfirmed');
+const paired={purpose,metric:enumOf('task_pass','activation'),planned:count,valid:count,delta:optional(delta)};
+const pairedSummary=shape({
+  cases:list(shape({...paired,caseId:note,revision:digest,
+    preference:optional(shape({wins:count,ties:count,losses:count,unconfirmed:count,
+      outcome:enumOf('improved','unchanged','regressed','unconfirmed')})),
+    outcome:enumOf('improved','unchanged','regressed','incomparable','unconfirmed'),
+    baseline:optional(ratio),candidate:optional(ratio),minimum:optional(ratio),
+    failures:list(integer,5),regressions:list(integer,5),gaps:list(note,5)})),
+  totals:list(shape({...paired,completeCases:count,counts:shape({improved:count,unchanged:count,regressed:count,
+    incomparable:count,unconfirmed:count})}),6),
+});
+const caseSettings=optional(list(shape({caseId:note,repetitions:optional(repetitions),purpose:optional(purpose),threshold:optional(ratio)}),64));
+const allocation=shape({allocated:count,spent:count,closed:bool});
+const validation=shape({
+  suite:optional(shape({id:note,revision:digest})),
+  cases:list(shape({caseId:note,title:note,revision:digest,purpose,repetitions,threshold:ratio}),64),
+  priority:optional(list(note,64)),
+});
+const sample=shape({caseId:note,repetition:integer,evaluationId:text,allocation,
+  verification:optional(evaluationRef),reason:optional(note)});
+const candidateChoice = shape({ source:optional(adviceSource),proposalId:note, allocation:optional(allocation),method:enumOf('create','refine','compose','simplify'),changeId: text, revision: digest, direction: enumOf('invariant','domain-specific','combined'),
+  parents: list(parent, 2), references:optional(list(evaluationRef,2)), hypothesis: note, evidence: note, scope: note, counterexample: note,
+  samples:optional(list(sample,319)),summary:optional(pairedSummary),
+  evaluationId: optional(text), verification: optional(evaluationRef), eligible: bool, reason: text });
 const suiteMode = enumOf('regression','model_upgrade','harness_pruning');
 const runKey = {project:text,suiteRunId:note};
-const frame = {project:text,sessionId:optional(note)};
 const summaryFields = {caseId:note,revision:digest,title:note,tags,caseType,target:note,status:caseStatus,
   health:enumOf('ready','stale'),stalePaths:list(text,36)};
 const stats = list(shape({split:enumOf('development','holdout'),side:enumOf('baseline','candidate'),
   hits:count,misses:count,falseTriggers:count,correctNegatives:count,explicitLoads:count,unconfirmed:count}),4);
 const reportKeys = {project:text,evaluationId:optional(note),runId:optional(note),changeId:optional(note),revision:optional(digest),
   skillEvaluationId:optional(note),suiteRunId:optional(note),baseline:optional(evaluationRef)};
+const materialRole=enumOf('input','trace','delivery','correction');
+const selectedMaterial={path:note,role:materialRole,sha256:digest};
+const taskKeys={project:text,taskId:note};
 const projectActions = [
+  shape({action:property('task_resolve'),project:text,prompt:taskPrompt,host:optional(host),
+    materials:list(shape({...selectedMaterial,retain:bool}),32)}),
+  shape({action:property('task_resolve'),project:text,sourceRef:note,host,
+    materials:list(shape({...selectedMaterial,retain:bool}),0)}),
+  shape({action:property('task_read'),...taskKeys,artifactId:optional(note)}),
   shape({action:property('case_save'),project:text,title:note,target:optional(note),caseType:optional(caseType),
-    tags:optional(tags),...details,fromEvaluationId:optional(note),fromSkillEvaluationId:optional(note),
+    tags:optional(tags),...details,fromTaskId:optional(note),fromEvaluationId:optional(note),fromSkillEvaluationId:optional(note),
     source:optional(source),origin:optional(enumOf('manual','draft','correction'))}),
   shape({action:property('case_get'),project:text,caseId:note}),
   shape({action:property('case_list'),project:text,...filter}),
   shape({action:property('case_update'),...identity,...details,title:optional(note),tags:optional(tags),target:optional(note)}),
   shape({action:property('case_archive'),...identity}),
   shape({action:property('case_refresh'),...identity,inputMode:optional(inputMode)}),
-  shape({action:property('case_export'),...identity,destination:text,confirmed:{const:true,type:'boolean'},redacted:shape(draftFields)}),
-  shape({action:property('case_draft'),project:text,host,model:note,target:note,mode:enumOf('from_correction','from_skill'),
+  shape({action:property('case_export'),...identity,destination:text,redacted:shape(draftFields)}),
+  shape({action:property('case_draft'),project:text,host,model:note,...generation,target:note,mode:enumOf('from_correction','from_skill'),
     source:optional(source),fromEvaluationId:optional(note),neighbors:optional(list(note,4))}),
-  shape({action:property('suite_plan'),project:text,host,mode:suiteMode,model:optional(note),baselineModel:optional(note),
+  shape({action:property('suite_plan'),project:text,host,mode:suiteMode,...execution,repetitions:optional(repetitions),
+    caseSettings,
+    model:optional(note),baselineModel:optional(note),
     candidateModel:optional(note),changeId:optional(note),revision:optional(digest),target:optional(note),tags:optional(tags),
-    caseIds:optional(list(note)),maxSessions:optional(integer),timeoutMs:optional({type:'integer',minimum:1000,maximum:1800000}),...selection}),
-  ...(['suite_run','suite_resume'] as const).map(action=>shape({action:property(action),...runKey,requestId:note})),
+    suiteId:optional(note),caseIds:optional(list(note)),maxSessions:optional(integer),timeoutMs:optional({type:'integer',minimum:1000,maximum:1800000}),...selection}),
+  shape({action:property('suite_run'),...runKey,requestId:note,stepBudgetMs}),
+  shape({action:property('suite_resume'),...runKey,requestId:note,stepBudgetMs,continueToken}),
+  shape({action:property('suite_pause'),...runKey,segmentId:digest}),
+  shape({action:property('suite_cancel'),...runKey,segmentId:digest}),
+  shape({action:property('suite_stop'),...runKey,segmentId:digest}),
   shape({action:property('suite_status'),...runKey}),
   shape({action:property('report_render'),...reportKeys}),
-  shape({action:property('agent_step'),...frame,host,model:optional(note),input:optional(taskPrompt),
-    approveGateId:optional(note),rejectGateId:optional(note),continueToken:optional(note),branchFrom:optional(note),
-    stepBudgetMs:optional({type:'integer',minimum:1,maximum:1800000})}),
-  shape({action:property('agent_status'),project:text,sessionId:note}),
-  shape({action:property('agent_sessions'),project:text}),
 ];
+const runState=optional(ref('RunState'));
 const projectResults = {
+  RunState:shape({
+    id:note,parent:optional(shape({kind:enumOf('suite','exploration'),id:note})),
+    status:enumOf('running','paused','completed','failed'),reason:optional(note),
+    version:activationVersion,createdAt:text,updatedAt:text,continueToken,
+    budget:shape({timeoutMs:count,maxSessions:count,maxRounds:optional(count)}),
+    usage:shape({elapsedMs:count,sessions:count,reserved:count,rounds:optional(count)}),
+  }),
+  TaskResult:shape({kind:property('task'),...taskKeys,prompt:taskPrompt,host:optional(host),origin:enumOf('manual','host'),sourceRef:optional(note),
+    recordedAt:text,materials:list(shape({...selectedMaterial,artifactId:note,bytes:count,retained:bool,
+      executable:bool,available:bool}),32),gaps:list(note),selected:optional(shape({artifactId:note,base64:text}))}),
   EvaluationCase:shape({...identity,title:note,tags,caseType,target:note,status:caseStatus,
-    origin:enumOf('manual','evaluation','skill_evaluation','correction','draft'),createdAt:text,updatedAt:text,
-    provenance:optional(shape({evaluationId:optional(note),source:optional(source)})),targetExisted:bool,
+    origin:enumOf('manual','task','evaluation','skill_evaluation','correction','draft'),createdAt:text,updatedAt:text,
+    provenance:optional(shape({taskId:optional(note),evaluationId:optional(note),trial:optional(evaluationRef),source:optional(source)})),targetExisted:bool,
     inputMode,inputs:list(shape({path:note,sha256:digest,executable:bool,fixtureKey:optional(digest)}),32),
     prompt:optional(taskPrompt),criteria:optional(criteria),blind:optional(blind),probes:optional(list(probeCase,24))}),
   CaseResult:shape({kind:property('case'),project:text,workspace:optional(text),cases:list(shape(summaryFields)),
-    item:optional(ref('EvaluationCase')),draft:optional(shape(draftFields)),attempts:optional(list(roleAttempt,2)),
+    item:optional(ref('EvaluationCase')),draft:optional(shape(draftFields)),attempts:optional(list(ref('RoleAttempt'),2)),
     gap:optional(text),exportPath:optional(text),hint:optional(text)}),
-  SuiteRow:shape({caseId:note,revision:digest,title:note,target:note,caseType,status:enumOf('pending','running','completed','failed','skipped'),
+  SuiteRow:shape({caseId:note,revision:digest,title:note,target:note,caseType,purpose,repetitions,repetition:integer,threshold:ratio,
+    pair:optional(shape({preference:optional(blindOutcome),before:optional(ratio),after:optional(ratio),failure:bool,regression:bool,
+      incomparable:optional(bool),gap:optional(note)})),status:enumOf('pending','running','completed','failed','skipped'),
     reason:optional(text),stalePaths:optional(list(text,36)),scopeSha256:digest,sessions:count,
+    children:optional(list(shape({evaluationId:note,allocated:count,spent:count,closed:bool}),2)),
     trials:optional(list(evaluationRef,2)),skillEvaluationIds:optional(list(note,2)),stats:optional(stats),
     comparisons:optional(list(ref('EvaluationComparison'),8)),criteria:optional(list(shape({criterionId:note,status:enumOf('pass','fail','unconfirmed')}),8)),
     usage:optional(totals)}),
-  SuiteResult:shape({kind:property('suite'),...runKey,mode:suiteMode,host,models:list(note,2),effectiveScope:loading,
+  SuiteResult:shape({runState,...execution,needs:optional(shape({task:bool,skill:bool,content:bool,blind:bool})),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),approvalId:optional(note),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,host,models:list(note,2),effectiveScope:loading,
     userFiles:mounted,status:enumOf('planned','running','interrupted','completed','stopped'),reason:optional(text),
-    rows:list(ref('SuiteRow')),estimatedSessions:count,maxSessions:count,sessions:count,timeoutMs:count,elapsedMs:count,
+    rows:list(ref('SuiteRow'),320),summary:optional(pairedSummary),estimatedSessions:count,maxSessions:count,sessions:count,timeoutMs:count,elapsedMs:count,
     usage:optional(totals),changeId:optional(note),revision:optional(digest)}),
   ReportResult:shape({kind:property('report'),...reportKeys,reportId:note,reportPath:optional(text),createdAt:text,gap:optional(text)}),
-  AgentStepResult:shape({kind:property('agent'),...frame,status:enumOf('completed','awaiting_approval','in_progress'),
-    reply:text,steps:list(text,10),nodeId:optional(note),sessions:optional(list(note)),continueToken:optional(note),
-    pendingGate:optional(shape({gateId:note,sha256:digest,action:note,parameters:text,expiresAt:text,preview:text})),
-    reportPath:optional(text)}),
 };
 export const workspaceActions = [
   ...projectActions,
-  shape({ action: property('check'), ...scope }),
-  shape({ action: property('recheck'), checkId: text, findingId: optional(text) }),
-  shape({ action: property('check_findings'), checkId: text, findingId: optional(text),
+  shape({ action: property('check'), ...scope, candidate:optional(parent) }),
+  shape({ action: property('recheck'), project:text, checkId: text, findingId: optional(text) }),
+  shape({ action: property('check_findings'), project:text, checkId: text, findingId: optional(text),
     path: optional(text), rule: optional(text), status: optional(status) }),
-  shape({ action: property('propose'), project: text, path: text, expectedSha256: nullableDigest, content, goal: note }),
-  shape({ action: property('propose'), changeId: text, activationVersion, content }),
+  shape({ action: property('propose'), operationId, project: text, path: text, expectedSha256: nullableDigest, content, goal: note,
+    additionalFiles:optional(list(shape({path:note,expectedSha256:nullableDigest,content}),7)) }),
+  shape({ action: property('propose'), operationId, changeId: text, activationVersion, content }),
   shape({ action: property('change_review'), changeId: text, revision: optional(digest) }),
   shape({ action: property('change_reselect'), changeId: text, revision: digest, activationVersion, reason: note, requestId: note, verification: optional(evaluationRef) }),
   shape({ action: property('change_apply'), changeId: text, revision: digest, activationVersion, verification: optional(evaluationRef) }),
@@ -170,37 +236,60 @@ export const workspaceActions = [
   shape({ action: property('lesson_propose'), ...lessonDraft, verification: evaluationRef, criterionId: note }),
   shape({ action: property('lesson_confirm'), project: text, lesson: lessonRef }),
   shape({ action: property('lesson_suspend'), project: text, lesson: lessonRef, reason: note }),
-  shape({ action: property('lesson_review'), project: text, lesson: lessonRef }),
+  shape({ action: property('lesson_review'), project: text, lesson: shape({lessonId:note,revision:optional(digest)}) }),
   shape({ action: property('lesson_query'), ...lessonScope, basis: optional(lessonKind) }),
   shape({ action: property('lesson_holdout'), project: text, lesson: lessonRef, control: evaluationRef, treatment: evaluationRef }),
-  shape({ action: property('skill_evaluate'), changeId: text, revision: digest, host,
+  shape({ action: property('skill_evaluate'), ...generation, changeId: text, revision: digest, host,
     files: optional(list(text, 32)), model: optional(note), cases: optional(list(probeCase, 24)),
     descriptionOnly: optional(bool), timeoutMs: optional({ type: 'integer', minimum: 1000, maximum: 240000 }),
   }),
   shape({ action: property('evaluation_plan'), changeId: text, revision: digest, ...task,
     mode: optional(enumOf('compare', 'candidate')), baseline: optional(evaluationRef) }),
   shape({ action: property('evaluation_plan'), mode: property('baseline'), project: text, target: note,
-    ...task, exploration: optional(exploration) }),
-  shape({ action: property('exploration_run'), baseline: evaluationRef, requestId: note,
+    ...task }),
+  shape({ action: property('improvement_plan'), mode: property('baseline'), project: text, target: note,
+    ...task, exploration }),
+  shape({action:property('improvement_plan'),...identity,findings:findingRefs,inspection:optional(inspectionRef),goal:note,host,model:note,...execution,target:optional(note),
+    taskKey:optional(note),lessons:optional(lessonRefs),
+    suiteId:optional(note),caseSettings,repetitions:optional(repetitions),priority:optional(list(note,64)),
+    proposerHost:optional(host),proposerEffort:effort,proposerSource:optional(adviceSource),proposerModel:optional(note),maxRounds:optional({type:'integer',minimum:1,maximum:5}),
+    maxSessions:optional({type:'integer',minimum:1,maximum:100}),timeoutMs:optional({type:'integer',minimum:1000,maximum:1800000})}),
+  shape({ action: property('exploration_run'), stepBudgetMs, baseline: evaluationRef, requestId: note,
     startFrom: optional(evaluationRef), reason: optional(note) }),
+  shape({action:property('exploration_submit'), stepBudgetMs,baseline:evaluationRef,handoffId:digest,role:property('proposer'),
+    result:{oneOf:[suggestion,shape({keep:note})]}}),
+  shape({action:property('exploration_submit'), stepBudgetMs,baseline:evaluationRef,handoffId:digest,role:property('composer'),
+    result:shape({choice:compositionChoice,reason:note,proposal:{anyOf:[suggestion,{type:'null'}]}})}),
+  shape({ action: property('exploration_pause'), baseline: evaluationRef, segmentId:digest }),
+  shape({ action: property('exploration_cancel'), baseline: evaluationRef, segmentId:digest }),
+  shape({ action: property('exploration_stop'), baseline: evaluationRef, segmentId:digest }),
+  shape({ action: property('exploration_resume'), stepBudgetMs, continueToken, baseline: evaluationRef, segmentId:digest }),
   shape({ action: property('exploration_status'), baseline: evaluationRef }),
-  shape({ action: property('reflection'), verification: evaluationRef, feedback: optional(note), alternatives: optional(list(evaluationRef, 14)) }),
+  shape({ action: property('reflection'), suggestion:optional(reflectionProposal), verification: evaluationRef,
+    reflectorHost:optional(host),reflectorModel:optional(note),reflectorEffort:effort,
+    feedback: optional(note), alternatives: optional(list(evaluationRef, 14)) }),
   shape({ action: property('reflection_review'), reflectionId: note }),
-  shape({ action: property('reflection'), project: text, source, host, model: note }),
-  shape({ action: property('evaluation_run'), evaluationId: text, requestId: note }),
-  shape({ action: property('evaluation_resume'), evaluationId: text, runId: text, requestId: note }),
-  shape({ action: property('evaluation_rerun'), evaluationId: text, requestId: note }),
+  shape({ action: property('reflection'), suggestion:optional(reflectionProposal), project: text, source, host, model: note, ...generation }),
+  shape({ action: property('evaluation_run'), stepBudgetMs, evaluationId: text, requestId: note }),
+  shape({ action: property('evaluation_resume'), stepBudgetMs, continueToken, evaluationId: text, runId: text, requestId: note }),
+  shape({ action: property('evaluation_rerun'), stepBudgetMs, evaluationId: text, requestId: note }),
+  shape({ action: property('evaluation_assessment'), reference:evaluationRef }),
+  shape({ action: property('evaluation_rescore'), reference:evaluationRef,requestId:note }),
+  shape({ action: property('evaluation_pause'), evaluationId:text,runId:text,segmentId:digest }),
+  shape({ action: property('evaluation_cancel'), evaluationId:text,runId:text,segmentId:digest }),
+  shape({ action: property('evaluation_stop'), evaluationId:text,runId:text,segmentId:digest }),
   shape({ action: property('evaluation_status'), evaluationId: text, runId: optional(text) }),
 ];
 
 export const workspaceResultDefinitions = {
+  HostId:host, RoleAttempt:roleAttempt,
   ...projectResults,
   Evidence: shape({
     source: text, basis: enumOf('static', 'host_observation', 'execution'), fingerprint: optional(text),
     detail: text, line: optional(integer), column: optional(integer),
   }),
   Finding: shape({
-    id: text, subject: text, rule: text, revision: text, host, hostVersion: optional(text), cwd: text,
+    id: text, subject: text, rule: text, revision: text, host:ref('HostId'), hostVersion: optional(text), cwd: text,
     status, effect: enumOf('defect', 'advice', 'policy'),
     severity: enumOf('info', 'warning', 'error'), maturity: enumOf('static', 'documented', 'observed'),
     scope: enumOf('workspace', 'task'), message: text, evidence: list(ref('Evidence'), 12),
@@ -208,7 +297,22 @@ export const workspaceResultDefinitions = {
     previousStatus: optional(status),
     correspondence: optional(enumOf('matched', 'removed', 'new', 'unmatched', 'revision_changed', 'scope_changed')),
   }),
+  HarnessAsset: shape({
+    id:digest, kind:enumOf('instruction','memory','skill','tool','agent','hook','extension','configuration'),
+    name:text, provider:text, layer:enumOf('workspace','user','managed','builtin','extension','runtime'),
+    path:optional(text), nativeId:optional(text), fingerprint:optional(digest),
+    activation:enumOf('always','on_demand','explicit','event','conditional'),
+    availability:enumOf('expected','shadowed','unconfirmed','blocked'), reason:optional(text),
+  }),
+  Harness: shape({
+    host, surface:text, fingerprint:digest, assets:{type:'array',items:ref('HarnessAsset')},
+    relations:{type:'array',items:shape({from:digest,to:optional(digest),path:optional(text),condition:optional(text),
+      kind:enumOf('contains','provides','references','requires','triggers','overrides'),
+      state:enumOf('present','missing','unknown','blocked'),fingerprint:optional(digest)})},
+    gaps:{type:'array',items:text},
+  }),
   CheckResult: shape({
+    candidate:optional(parent),assemblySha256:digest, factsSha256:digest, harnesses:optional(list(ref('Harness'),3)),
     outputVersion: { type: 'integer', const: 2 }, kind: property('check'), checkId: text,
     project: text, cwd: text, configurationHosts: list(host, 3), hostVersions: versions,
     capabilities: list(shape({ host, discovery: bool, loadObservation: bool, isolatedExecution: bool }), 3),
@@ -222,20 +326,27 @@ export const workspaceResultDefinitions = {
     changes: optional(shape({ new: count, resolved: count, removed: count, open: count, unmatched: count })),
     summary: optional(shape({
       reportPath: text,
-      totals: shape({ pass: count, issue: count, unconfirmed: count, not_applicable: count }),
+      totals: shape({ passed: count, issue: count, unconfirmed: count, not_applicable: count }),
       matched: count, returned: count,
       coverage: shape({ skillRoots: count, readFiles: count, documents: count, excluded: count }),
     })),
   }),
-  ExplorationResult: shape({
+  ExplorationResult: shape({runState,recheck:optional(revisionSelection),
+    handoff:optional(shape({handoffId:digest,role:enumOf('proposer','composer'),inputPath:text})),
     kind: property('exploration'), outputVersion: { const: 1, type: 'integer' }, baseline: evaluationRef,
-    budget: exploration, sessions: count, elapsedMs: count, status: enumOf('running','ready','stopped'),
-    reason: optional(text), rounds: list(ref('ExplorationRound'), 5), recommended: list(evaluationRef, 15),
+    segmentId:optional(digest),assemblySha256:optional(digest),budget: exploration, sessions: count, elapsedMs: count, status: enumOf('running','ready','stopped','awaiting_review','paused','awaiting_proposal'),
+    reason: optional(text), rounds: list(ref('ExplorationRound'), 5), current:evaluationRef,
   }),
+  ComparisonRef:shape({comparisonId:digest,left:evaluationRef,right:evaluationRef,
+    preference:enumOf('left','right','tie','unconfirmed'),gap:optional(note)}),
   ExplorationRound: shape({
-    requestId: note, startFrom: optional(evaluationRef), reason: optional(note), attempts: list(roleAttempt, 8),
-    candidates: list(candidateChoice, 3), gaps: list(text, 16),
-    composition: optional(shape({ choice: enumOf('baseline','first','second','combine'), reason: note })),
+    strategyReason:optional(note),
+    proposed:optional({...list(direction,2),uniqueItems:true}),
+    selection:optional(revisionSelection),
+    comparisons:optional(list(ref('ComparisonRef'),100)),
+    requestId: note, startFrom: optional(evaluationRef), reason: optional(note), attempts: list(ref('RoleAttempt'), 100),
+    candidates: list(candidateChoice, 2), gaps: list(text, 16),
+    composition: optional(shape({source:optional(adviceSource),choice:compositionChoice,reason:note})),
   }),
   LessonUse: shape({
     lessonId: note, revision: digest, basis: lessonKind, effect: enumOf('criterion','component','practice'),
@@ -267,35 +378,49 @@ export const workspaceResultDefinitions = {
     comparisons: optional(list(ref('EvaluationComparison'), 8)),
   }),
   ReflectionResult: shape({
+    origin:optional(adviceSource),
     kind: property('reflection'), outputVersion: { const: 1, type: 'integer' }, project: text,
-    reflectionId: optional(note), host, alternatives: optional(list(ref('Attribution'), 14)),
+    reflectionId: optional(note), host, reflectorHost:optional(host), alternatives: optional(list(ref('Attribution'), 14)),
     attribution: optional(ref('Attribution')), verification: optional(evaluationRef), source: optional(shape({ path: text, line: optional(integer), sha256: digest })),
-    attempts: list(roleAttempt, 2), gap: optional(text),
-    proposal: optional(shape({ observation: note, evidence: note, hypothesis: note, nextTest: note, limitation: note })),
+    attempts: list(ref('RoleAttempt'), 2), gap: optional(text),
+    proposal:optional(reflectionProposal),
+  }),
+  AssessmentResult:shape({
+    kind:property('assessment'),reference:evaluationRef,previous:optional(evaluationRef),
+    origin:enumOf('original','rescore','human'),human:optional(shape({source:property('terminal'),comment:note,criteria:list(note,8)})),createdAt:text,rulesSha256:digest,evidenceSha256:digest,
+    reviewer:optional(note),requestId:optional(note),approvalId:optional(note),
+    criteria:list(ref('EvaluationCriterionResult'),8),attempts:optional(reviewAttempts),
+    comparisons:optional(list(ref('EvaluationComparison'),8)),
   }),
   EvaluationResult: shape({
     kind: property('evaluation'), outputVersion: { const: 1, type: 'integer' },
     plan: ref('EvaluationPlan'), run: optional(ref('EvaluationRun')),
+    improvement:optional(shape({budget:exploration,proposerBinding:optional(digest),validation:optional(validation),assemblySha256:digest})),
   }),
   EvaluationPlan: shape({
-    reviewerModel:optional(note),effectiveScope:optional(loading),userFiles:optional(mounted),fixture:optional(shape({caseId:note,revision:digest})),
+    reviews:optional(shape({content:bool,blind:bool})),
+    inspection:optional(shape({reference:inspectionRef,factsSha256:digest,assemblySha256:digest,
+      revisions:list(shape({rule:note,revision:note}),32)})),
+    ...execution,reviewerBinding:optional(digest),scoringSha256:optional(digest),assemblySha256:optional(digest),contextSha256:optional(digest),
+    parentRun:optional(shape({kind:enumOf('suite','exploration'),id:note})),effectiveScope:optional(loading),userFiles:optional(mounted),fixture:optional(shape({caseId:note,revision:digest})),
     evaluationId: text, changeId: optional(text), revision: optional(digest), activationVersion: optional(activationVersion), project: text, target: text,
     status: enumOf('ready','blocked'), capabilityGap: optional(text), createdAt: text,
     mode: enumOf('compare','candidate','baseline'), baseline: optional(evaluationRef),
-    exploration: optional(exploration), blind: optional(blind), taskKey: optional(note),
+    blind: optional(blind), taskKey: optional(note),
     lessons: optional(lessonRefs), lessonUses: optional(list(ref('LessonUse'), 8)),
     host, model: text, hostVersion: optional(text), isolation: optional(digest),
     promptSha256: digest, snapshotSha256: digest, source: optional(shape({ path: text, line: optional(integer), sha256: digest })),
     inputs: list(shape({ path: text, sha256: digest, executable: bool }), 32), criteria,
-    trialTimeoutMs: trialTimeout, runTimeoutMs: runTimeout, maxAttempts: attemptsLimit,
+    trialTimeoutMs: trialTimeout, runTimeoutMs: runTimeout, maxSessions:integer, maxAttempts: attemptsLimit,
     specs: list(ref('TrialSpec'), 2),
   }),
   TrialSpec: shape({
     specId: text, variant: enumOf('baseline','candidate'), revision: optional(digest),
   }),
-  EvaluationRun: shape({
-    usage:optional(totals),
-    runId: text, status: enumOf('running','completed','failed','cancelled','interrupted'),
+  EvaluationRun: shape({runState,
+    segmentId:optional(digest),
+    approvalId:optional(note),sessions:count,usage:optional(totals),
+    runId: text, status: enumOf('running','completed','failed','cancelled','interrupted','awaiting_review','stopped'),
     startedAt: text, elapsedMs: count, reason: optional(text), recoverable: optional(bool),
     trials: list(ref('EvaluationTrial'), 8), reusedTrialIds: list(text, 2), pendingSpecIds: list(text, 2),
     comparisons: list(ref('EvaluationComparison'), 8), candidate: optional(evaluationRef), baseline: optional(evaluationRef),
@@ -304,8 +429,13 @@ export const workspaceResultDefinitions = {
       dimension: note, preference, favored: recommendation, reason: note, quoteA: note, quoteB: note,
     }), 4) })),
   }),
-  EvaluationTrial: shape({
+  EvaluationTrial: shape({reviewPending:optional(bool),
     usage:optional(usage),
+    trace:optional(shape({ complete:bool, detailSha256:optional(digest), events:list(shape({
+      itemId:note, phase:enumOf('started','finished'), kind:enumOf('command','fileChange'),
+      commandSha256:optional(digest), tool:optional(note), exitCode:optional({type:'integer'}),
+      path:optional(note), durationMs:optional(count),
+    }),64) })),
     trialId: text, specId: text, previousTrialId: optional(text),
     status: enumOf('running','completed','failed','cancelled','interrupted','timed_out'),
     startedAt: text, finishedAt: optional(text), reason: optional(text), threadId: optional(text), turnId: optional(text),
@@ -321,14 +451,14 @@ export const workspaceResultDefinitions = {
     itemIds: optional(list(text, 12)), artifactPath: optional(text), reason: text,
   }),
   EvaluationComparison: shape({
-    criterionId: text, outcome: enumOf('improved','baseline_passed','preserved','regressed','criterion_failed','unconfirmed'),
+    criterionId: text, outcome: enumOf('improved','baseline_passed','preserved','restored','regressed','criterion_failed','unconfirmed'),
     candidate: evaluationRef, baseline: evaluationRef,
   }),
   SkillEvaluation: shape({
     project:optional(text),
     stats:optional(stats),completed:optional(bool),
     kind: property('skill_evaluation'), evaluationId: text, changeId: text, revision: digest, host, hostVersion: optional(text),
-    model: optional(text), reportPath: text, target: text, staticOnly: bool, descriptionOnly: bool,
+    model: optional(text), ...generation,reportPath: text, target: text, staticOnly: bool, descriptionOnly: bool,
     inputs: list(shape({ path: text, sha256: digest }), 32),
     baseline: ref('SkillDiscoveryResult'), candidate: ref('SkillDiscoveryResult'),
     cases: list(shape({
@@ -346,13 +476,19 @@ export const workspaceResultDefinitions = {
     evidence: enumOf('native_read', 'complete_observation', 'unavailable'),
     threadId: optional(text), turnId: optional(text), itemId: optional(text), reason: optional(text),
   }),
+  ApprovalResult: shape({
+    kind:property('approval'),status:property('waiting'),summary:note,
+    next:shape({operation:property('system.approve'),continueToken:note}),
+  }),
   ChangeResult: shape({
+    approvalId:optional(text),undoApprovalId:optional(text),
     outputVersion: { type: 'integer', const: 3 }, kind: property('change'), changeId: text,
     revision: digest, activeRevision: digest, activationVersion, project: text, path: text,
-    origin: enumOf('check', 'skill', 'exploration'), goal: note, parents: optional(list(parent, 2)),
+    origin: enumOf('check', 'skill', 'workspace', 'exploration'), baseline:optional(evaluationRef), goal: note, parents: optional(list(parent, 2)),
     lessonUses: optional(list(ref('LessonUse'), 8)),
     verification: optional(evaluationRef), beforeHash: nullableDigest, afterHash: digest, diff: text,
     checkEvidence: optional(shape({ checkId: text, findingId: text })),
-    status: enumOf('proposed', 'applied', 'undone'), receiptId: optional(text),
+    status: enumOf('proposed','applying','applied','undoing','undone'), receiptId: optional(text),
+    files:list(shape({path:note,beforeHash:nullableDigest,afterHash:digest,written:bool}),8),treeSha256:digest,
   }),
 };

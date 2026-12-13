@@ -2,20 +2,24 @@
   "version": 2,
   "sections": {
     "/development-and-delivery-rules": {
-      "zh": "42de0a88d5211b96daabad760966a20c816baef5c5455459e9811e2f909a7889",
-      "en": "bf7999f6c2b752683e710311e8b3c07d8446e818ac9d3754a5ceee35bf3ce37a"
+      "zh": "39be0b40fa93311db2bb1d5b70b7c9f7979194cb80417fdd69ef8cf27efe2d07",
+      "en": "292c7a33444cca1fc668928628b10daf29e14a0bc63e7f92a06d9217b56335bc"
     },
     "/development-and-delivery-rules/code-conventions": {
-      "zh": "b73fc8ffe18ff28816071c2daf7d449e6f715c65b18b75aca2b4bbe844a12155",
+      "zh": "6e53dd98ac490dd40882e24355450e69194ea67bb6cd40dbbf8f3b63883e68bf",
       "en": "0bfbe7ec38064ab5cb5c561355e9981eb0f9a7ed488aefbafec327364f67954d"
     },
     "/development-and-delivery-rules/verification": {
-      "zh": "4d0e3fe2813973e73c32f7c96d060189b534c5729ae3e6b47cdf1dc968b3df7b",
-      "en": "bd51531bd4ba339d4721e86a0f1c335f419c0356ca352d0f4131b77d84a6b9bd"
+      "zh": "6180219a795bf941c4ddbbb570830b586f11fdfb9408b052ed9907bb4d07fc84",
+      "en": "ad36550b7d47a0e785aa88b8f3ab0143ff69ff6bad1abd01ee93da4487117e07"
+    },
+    "/development-and-delivery-rules/verification/ci": {
+      "zh": "c47fb4532315cc2eea32ff702b1809ecfbae0d3d7add4854a50df06e99606bff",
+      "en": "74396234f327107193eb7947784c4902e7a458c589d78acf3aa4768ec5d0cd6b"
     },
     "/development-and-delivery-rules/verification/failure-investigation": {
-      "zh": "c0850c4dfc2ca7594cf83cd82d9744341d3998043aa573b617bcf03f89a2e57a",
-      "en": "c022ec39230f21c8ab028d44bfa1ad11d8d8c7b4ddb24ed5eb84a5e5248badc4"
+      "zh": "b4c85f97b09275bde9f9515b72d8f9f5e689b1eac7d8126148a06767a746bb91",
+      "en": "a4008c7ed2852bd70e9982e71dfd0dfc61e7e5a5e2f8c8d140b92a01a1d023ea"
     }
   }
 }

@@ -81,6 +81,11 @@ const nodeSections = [];
 for (const [key, { folder, metadata }] of [...installed].sort(([a], [b]) => a.localeCompare(b))) {
   let files = textFiles(folder);
   let licenseSource = 'installed package';
+  // The npm tarball omits the license. Pin the notice to this release's gitHead.
+  if (!files.length && key === 'cordis@4.0.0-rc.15' && metadata.license === 'MIT') {
+    files = [path.join(root, 'licenses/cordis-4.0.0-rc.15.txt')];
+    licenseSource = 'https://github.com/cordiverse/cordis/blob/09f7b8f857b75aab7034398b69d943f46e61eba5/LICENSE';
+  }
   if (!files.length) {
     const parentName = Object.entries(binaryParents).find(([prefix]) => metadata.name.startsWith(prefix))?.[1];
     const parent = [...installed.values()].find(item => item.metadata.name === parentName && item.metadata.version === metadata.version);

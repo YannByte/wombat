@@ -8,7 +8,7 @@
     "node": ">=26.4.0"
   },
   "scripts": {
-    "dev": "node --import tsx cli/src/index.ts",
+    "dev": "node --import tsx apps/cli/src/index.ts",
     "build": "node scripts/build.ts",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.json && node scripts/check-module-boundaries.mjs",
     "test": "pnpm run test:unit && pnpm run test:integration && pnpm run test:e2e",
@@ -58,8 +58,8 @@
     "@types/node": "26.0.0",
     "@types/ws": "8.18.2",
     "@wombat/cli": "workspace:*",
-    "@wombat/engine": "workspace:*",
     "@wombat/protocol": "workspace:*",
+    "@wombat/runtime": "workspace:*",
     "ajv": "8.18.0",
     "cross-spawn": "7.1.1",
     "esbuild": "^0.25.0",

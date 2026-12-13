@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 /** The shipped surface has one owner; removed hosts must not silently re-enter assembly. */
 export function deliveryErrors(root: string): string[] {
   const errors: string[] = [];
-  for (const removed of ['ui', 'web', 'client/package.json', 'cli/src/web-cli.ts', 'cli/src/handoff-cli.ts', 'cli/src/skill-cli.ts', 'plugin/hooks', 'plugin/scripts']) {
+  for (const removed of ['engine/package.json', 'engine/src/index.ts', 'cli/package.json', 'ui', 'web', 'client/package.json', 'apps/cli/src/web-cli.ts', 'apps/cli/src/handoff-cli.ts', 'apps/cli/src/skill-cli.ts', 'plugin/hooks', 'plugin/scripts']) {
     if (existsSync(path.join(root, removed))) errors.push(`Removed delivery surface: ${removed}`);
   }
   for (const file of ['package.json', ...workspaceManifests]) {

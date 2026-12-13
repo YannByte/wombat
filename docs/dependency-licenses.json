@@ -1,12 +1,12 @@
 {
   "inventoryVersion": 1,
   "generationPlatform": {
-    "os": "linux",
-    "arch": "x64"
+    "os": "darwin",
+    "arch": "arm64"
   },
   "scope": "Installed Node dependencies across all workspace importers, including development dependencies. First-party packages are excluded. Optional Node binaries absent on this host are listed separately.",
   "lockfiles": {
-    "pnpm-lock.yaml": "8aadefbd4e6a1dc7d52dd2f86c65ac6fa7bf8143f44f57225ce96c99ba6f2e37"
+    "pnpm-lock.yaml": "c9b9c2655709e71fe640c8c8339233370526bee053769232c7edcc81266d9204"
   },
   "node": [
     {
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "name": "@esbuild/linux-x64",
+      "name": "@esbuild/darwin-arm64",
       "version": "0.25.12",
       "license": "MIT",
       "role": "development",
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "name": "@esbuild/linux-x64",
+      "name": "@esbuild/darwin-arm64",
       "version": "0.28.2",
       "license": "MIT",
       "role": "development",
@@ -58,6 +58,19 @@
         {
           "name": "LICENSE",
           "sha256": "8f7fe359ab18923b48a4f0d50745f34d24e77a4973510b86bb8d35daf2a15c48"
+        }
+      ]
+    },
+    {
+      "name": "@standard-schema/spec",
+      "version": "1.1.0",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "653b779005a3a4d64a7288c940f7b9a0e8f0b1e0375f6aa6af9473caf131e564"
         }
       ]
     },
@@ -257,6 +270,32 @@
       ]
     },
     {
+      "name": "cordis",
+      "version": "4.0.0-rc.15",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "https://github.com/cordiverse/cordis/blob/09f7b8f857b75aab7034398b69d943f46e61eba5/LICENSE",
+      "files": [
+        {
+          "name": "cordis-4.0.0-rc.15.txt",
+          "sha256": "034fb52b1d57360ecbae6cb1632a88f86fd7c3d3f5631a5f082710203dda0be7"
+        }
+      ]
+    },
+    {
+      "name": "cosmokit",
+      "version": "1.8.1",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "034fb52b1d57360ecbae6cb1632a88f86fd7c3d3f5631a5f082710203dda0be7"
+        }
+      ]
+    },
+    {
       "name": "cross-spawn",
       "version": "7.1.1",
       "license": "MIT",
@@ -396,6 +435,19 @@
         {
           "name": "LICENSE",
           "sha256": "9a39f2aadab11a3697edd668ff2d8ad885b649737b7ab4d3bf12b34e5ada0c86"
+        }
+      ]
+    },
+    {
+      "name": "fsevents",
+      "version": "2.3.3",
+      "license": "MIT",
+      "role": "development",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1"
         }
       ]
     },
@@ -1344,14 +1396,6 @@
       "version": "0.28.2"
     },
     {
-      "name": "@esbuild/darwin-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/darwin-arm64",
-      "version": "0.28.2"
-    },
-    {
       "name": "@esbuild/darwin-x64",
       "version": "0.25.12"
     },
@@ -1440,6 +1484,14 @@
       "version": "0.28.2"
     },
     {
+      "name": "@esbuild/linux-x64",
+      "version": "0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-x64",
+      "version": "0.28.2"
+    },
+    {
       "name": "@esbuild/netbsd-arm64",
       "version": "0.25.12"
     },
@@ -1510,10 +1562,6 @@
     {
       "name": "@esbuild/win32-x64",
       "version": "0.28.2"
-    },
-    {
-      "name": "fsevents",
-      "version": "2.3.3"
     }
   ]
 }

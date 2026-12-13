@@ -114,11 +114,11 @@ try {
   assert.equal(check.findings[0].status, 'issue');
   const change = query({ method: 'harness', params: { action: 'change_review', changeId: check.findings[0].changeId } });
   const applied = query({ method: 'harness', params: { action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion } });
-  assert.equal(applied.status, 'applied');
-  const recheck = query({ method: 'harness', params: { action: 'recheck', checkId: check.checkId, findingId: check.findings[0].id } });
-  assert.equal(recheck.findings[0].status, 'pass');
-  const undo = query({ method: 'harness', params: { action: 'change_undo', receiptId: applied.receiptId } });
-  assert.equal(undo.status, 'undone');
+  assert.equal(applied.status, 'waiting');
+  assert.equal(applied.next.operation, 'system.approve');
+  const candidate = query({ method: 'harness', params: { action: 'check', project: workspace,
+    candidate: {changeId:change.changeId,revision:change.revision}, rules: ['workflow.entry'] } });
+  assert.equal(candidate.findings[0].status, 'passed');
   assert.match(readFileSync(instructions, 'utf8'), /verify:installation/);
 
   if (process.platform === 'win32') {

@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import path from 'node:path';
+import {tmpdir} from 'node:os';
+import {affectedAssets,checkDependencies,collectFiles,nativeFact,staticHarness,type Source,type StaticWorkspaceHost} from '../src/index.js';
+import {observeHost} from '../src/services/observations.js';
+import {workspaceLayout} from '../src/domain/workspace-target.js';
+import {revisionDependencies,revisionView} from '../src/domain/change/dependencies.js';
+
+const io={
+  layout:workspaceLayout([]),canonical:realpathSync,stat:lstatSync,
+  readRegular:(name:string)=>({text:readFileSync(name,'utf8'),mode:lstatSync(name).mode}),
+  entries:(name:string)=>readdirSync(name,{withFileTypes:true}),
+};
+const scope={project:'/project',cwd:'/project',host:'codex'} as const;
+function graph(script?:string) {
+  const names=['one','two','optional'].map(name=>'/project/'+name+'/SKILL.md');
+  const text=new Map(names.map((name,i)=>[name,(i===2?'If enabled, ':'')+'Read [guide](../guide.md)']));
+  text.set('/project/guide.md','Read [details](details.md)');
+  text.set('/project/details.md','Read [cycle](guide.md)\n\nRun `node scripts/report.js`');
+  if (script) text.set('/project/scripts/report.js',script);
+  const files=collectFiles(io,scope.project,undefined,text);
+  const sources=names.map(files.file);
+  return staticHarness(files,scope,fixtureHost(sources));
+}
+
+function fixtureHost(sources:Source[]) {
+  const host:StaticWorkspaceHost={
+    instructionTarget:()=>'',matchesLayout:()=>true,skillConflict:()=>false,supportsOverlay:()=>false,
+    personalTarget:()=>undefined,surface:()=>'fixture',directories:()=>[],defaultHost:()=>'codex',
+    supportsRules:()=>true,bundle:()=>[],observe:()=>[],
+    configuration:()=>({records:[],facts:[],hooks:[]}),
+    instructions:()=>({instructions:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false}),
+    imports:()=>undefined,
+    skills:()=>({roots:[],sources,facts:sources.map(file=>nativeFact(file,'present','skill'))}),
+  };
+  return host;
+}
+
+test('a manifest-only inspection never reads task, configuration or workflow inputs',()=>{
+  const skill='/project/monthly/SKILL.md';
+  const files=collectFiles(io,scope.project,undefined,new Map([[skill,'Read [guide](guide.md)']]));
+  const unexpected=():never=>assert.fail('An unrelated fact provider was called');
+  const host={...fixtureHost([files.file(skill)]),configuration:unexpected,instructions:unexpected,
+    imports:unexpected,bundle:unexpected,observe:unexpected};
+  const result=observeHost(files,scope,host,{project:scope.project,task:{hook:'Stop'},requiredInstructions:['ENTRY.md']},
+    [],new Set(['manifests']));
+  assert.equal(result.inputs.manifests.length,1);
+  assert.ok(Object.isFrozen(result.inputs.manifests[0].evidence[0]));
+  assert.ok(Object.isFrozen(result.inputs.manifests));
+  assert.deepEqual(result.documents,[]);
+  assert.deepEqual(result.inputs.instructions.required,[]);
+  assert.deepEqual(files.readFiles(),[skill]);
+});
+
+test('native imports pin nested materials, their absence and the candidate overlay',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-import-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const entry=path.join(root,'ENTRY.md'),guide=path.join(root,'guide.md'),input=path.join(root,'input.md');
+  const layout=workspaceLayout([{instructionTarget:'ENTRY.md',skillDirectories:[],imports:{
+    entries:['ENTRY.md'],revision:1,resolve(files,project,[first]) {
+      assert.equal(first.text,'include guide');
+      const target=files.file(path.join(project,'guide.md'));
+      const fact={...nativeFact(first,target.state,'import'),from:first.source,target,locator:'1'};
+      return {facts:[fact],sources:[first,target]};
+    },
+  }}]);
+  const storage={...io,layout};
+  const edits=[{path:entry,after:'include guide'}];
+  const missing=revisionDependencies(storage,root,edits);
+  assert.deepEqual(missing.gaps,[{path:'guide.md',affected:['ENTRY.md']}]);
+  writeFileSync(guide,'Read [input](input.md)');
+  assert.throws(()=>revisionView(storage,root,edits,missing.guards),{code:'CHANGE_CONFLICT'});
+  assert.deepEqual(revisionDependencies(storage,root,edits).gaps,[{path:'input.md',affected:['guide.md','ENTRY.md']}]);
+  writeFileSync(input,'before');
+  const {guards,gaps}=revisionDependencies(storage,root,edits);
+  assert.deepEqual(gaps,[]);
+  assert.deepEqual(guards.map(item=>item.path),[guide,input]);
+  assert.deepEqual(revisionDependencies(storage,root,[...edits,{path:guide,after:'no nested material'}]).guards,[]);
+  writeFileSync(input,'after');
+  assert.throws(()=>revisionView(storage,root,edits,guards),{code:'CHANGE_CONFLICT'});
+  assert.deepEqual(revisionDependencies(storage,root,[{path:path.join(root,'OTHER.md'),after:'include guide'}]).guards,[]);
+});
+
+test('nested references and cycles retain all owners without duplicate findings',()=>{
+  const {harness,dependencies}=graph('script');
+  assert.equal(dependencies.workflows.length,1);
+  const target={path:'scripts/report.js'};
+  assert.deepEqual(affectedAssets(harness,target).map(item=>item.name).sort(),['one','optional','two']);
+  assert.equal(harness.relations.filter(edge=>edge.path===target.path && edge.kind==='requires').length,2);
+  assert.notEqual(harness.fingerprint,graph('changed').harness.fingerprint);
+  const missing=graph().harness;
+  for (const asset of missing.assets) {
+    const blocked=checkDependencies(missing,[asset.id]).blocked.some(edge=>edge.path===target.path);
+    assert.equal(blocked,asset.name!=='optional');
+  }
+});
+
+test('the candidate view pins required dependencies and overlays every edited file',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-view-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const edits=[{path:path.join(root,'AGENTS.md'),after:'Read [guide](guide.md)'},
+    {path:path.join(root,'guide.md'),after:'Read [input](input.md)\n\nRead [absent](missing.md)'}];
+  const input=path.join(root,'input.md');
+  writeFileSync(input,'original');
+  const {guards,gaps}=revisionDependencies(io,root,edits);
+  assert.equal(guards.length,2);
+  assert.equal(gaps[0].path,'missing.md');
+  const view=revisionView(io,root,edits,guards);
+  for (const edit of edits) assert.equal(view.file(edit.path).text,edit.after);
+  assert.equal(view.file(path.join(root,'missing.md')).state,'missing');
+  writeFileSync(input,'changed');
+  assert.equal(view.file(input).text,'original');
+  assert.throws(()=>revisionView(io,root,edits,guards),{code:'CHANGE_CONFLICT'});
+});
+
+test('a missing dependency remains inspectable but cannot silently acquire a new version',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-missing-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const edits=[{path:path.join(root,'AGENTS.md'),after:'Read [guide](guide.md)'}];
+  const guide=path.join(root,'guide.md');
+  const {guards}=revisionDependencies(io,root,edits);
+  const view=revisionView(io,root,edits,guards);
+  assert.equal(view.file(guide).state,'missing');
+  writeFileSync(guide,'new');
+  assert.equal(view.file(guide).state,'missing');
+  assert.throws(()=>revisionView(io,root,edits,guards),{code:'CHANGE_CONFLICT'});
+});
+
+test('task evidence is collected only for the selected fact sources',()=>{
+  const files=collectFiles(io,scope.project);
+  const calls:{hook?:string;operations:readonly string[]}[]=[];
+  const host:StaticWorkspaceHost={...fixtureHost([]),observe(_files,_scope,_hooks,_config,task) {
+    calls.push(task);
+    return [{kind:'hook',name:'Stop',declared:true,status:'active',evidence:[]},
+      {kind:'hook',name:'SessionStart',declared:true,status:'disabled',evidence:[]},
+      {kind:'policy',operation:'write',decision:'deny',evidence:[]},
+      {kind:'policy',operation:'network',decision:'allow',evidence:[]}];
+  }};
+  const query={project:scope.project,task:{hook:'Stop',requiredOperation:'write'}};
+  const permissions=observeHost(files,scope,host,query,[],new Set(['permissions'])).inputs;
+  assert.equal(permissions.permissions.observations.length,1);
+  assert.deepEqual(permissions.activation,[]);
+  const activation=observeHost(files,scope,host,query,[],new Set(['activation'])).inputs;
+  assert.equal(activation.activation.length,1);
+  assert.deepEqual(activation.permissions.observations,[]);
+  assert.deepEqual(calls,[{hook:undefined,operations:['write']},{hook:'Stop',operations:[]}]);
+});

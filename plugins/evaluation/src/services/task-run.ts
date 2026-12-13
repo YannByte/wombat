@@ -1,0 +1,494 @@
+import {gradeTrial,judgeTrial} from './verdict.js';
+import {reviewPair} from './blind-review.js';
+import {reviewMaterials} from './review-input.js';
+import {reviewUsage,sumUsage,missing} from './trial-usage.js';
+import type {EvaluationStorage} from '../storage.js';
+import {reviewer} from './model-settings.js';
+import {fingerprint,settings} from '@wombat/runtime';
+import { digest, elapsed, heartbeat, interruptedElapsed, isMissing, renew, requestControl, stopRequested, watchCancellation } from '@wombat/runtime';
+import { CoreError, type EvaluationPlan, type EvaluationTrial } from '@wombat/protocol/contracts';
+import { assessedTrial, sameAssessment, sealAssessment } from './assessment.js';
+import { snapshotPath } from '@wombat/workspace';
+import { collectInputs, variantInputs } from './task-files.js';
+import { verifyRecordedFiles } from './overlay.js';
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import {InputPending} from '@wombat/runtime';
+import { compare } from './judgement.js';
+import { archiveTrace, artifactsIntact, clearTrial, captureArtifact,outputs,sandbox, safeFile } from './task-files.js';
+import { createPlan, referencedBaseline, verifyHost,verifyReviewer, verifyWorkspace, type EvaluationPorts } from './task-plan.js';
+import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, updateEvaluation, type EvaluationRecord, type EvaluationRequest, type RunRecord, type RuntimeRequest, type TrialReference } from './records.js';
+
+const now = () => new Date().toISOString();
+const failedLease = () => conflict('The active evaluation worker changed.');
+
+function interruptedChecks(plan:EvaluationPlan):EvaluationTrial['criteria'] {
+  return plan.criteria.map(item=>({criterionId:item.id,status:'unconfirmed',evidence:'insufficient',
+    artifactPath:item.kind==='command'?undefined:item.path,reason:'Execution was interrupted before evidence was complete.'}));
+}
+
+function reconcile(transaction: EvaluationStorage, record: EvaluationRecord): void {
+  const run = record.runs.at(-1);
+  const lease = run?.lease;
+  if (!run || !lease || transaction.leases.live(record.plan.project,lease)) return;
+  const trial = run.trials.at(-1);
+  if (trial?.status === 'running') {
+    trial.status = 'interrupted';
+    trial.finishedAt = now();
+    trial.reason = 'EVALUATION_WORKER_LOST';
+    trial.artifacts = outputs(record.plan).map(name=>captureArtifact(transaction.files,record.plan,trial.trialId,name,true));
+    trial.criteria = interruptedChecks(record.plan);
+  }
+  run.elapsedMs = interruptedElapsed(lease);
+  const stopped=transaction(transaction.files.open(record.plan.project),db=>stopRequested(db,run.segmentId));
+  const expired=run.elapsedMs>=lease.timeoutMs;
+  run.status = stopped?'stopped':expired?'failed':'interrupted';
+  run.recoverable = !stopped&&!expired;
+  run.reason = stopped?'STOPPED':expired?'EVALUATION_TIMEOUT':'EVALUATION_WORKER_LOST';
+  delete run.lease;
+  saveEvaluation(transaction, record);
+  if (trial) clearTrial(transaction.files, trial.trialId);
+}
+
+function select(record: EvaluationRecord, runId?: string): RunRecord | undefined {
+  if (!runId) return record.runs.at(-1);
+  const run = record.runs.find(item => item.runId === runId);
+  if (!run) throw missingRun();
+  return run;
+}
+
+function missingRun() {
+  return new CoreError('EVALUATION_NOT_FOUND', 'The selected run does not belong to this plan.');
+}
+
+function signature(request: RuntimeRequest): string {
+  return digest(JSON.stringify([request.action, request.action === 'evaluation_resume' ? request.runId : null]));
+}
+
+export function recordedRun(transaction: EvaluationStorage, request: RuntimeRequest) {
+  const record=readEvaluation(transaction, request.evaluationId);
+  return record.requests.find(item=>item.id===request.requestId && item.signature===signature(request))?.runId;
+}
+
+function existingRequest(record: EvaluationRecord, request: RuntimeRequest): RunRecord | undefined {
+  if (request.action==='evaluation_resume' && request.continueToken) {
+    const target=select(record,request.runId)!;
+    if (request.continueToken!==target.runState?.continueToken) return target;
+  }
+  const recorded = record.requests.find(item => item.id === request.requestId);
+  if (recorded) {
+    if (recorded.signature !== signature(request)) throw conflict('That evaluation request ID was used with different inputs.');
+    return select(record, recorded.runId);
+  }
+  const latest = record.runs.at(-1);
+  if (request.action === 'evaluation_run') return latest;
+  if (!latest) throw conflict('Start an evaluation before requesting a recovery or rerun.');
+  if (latest.status === 'awaiting_review' && request.action!=='evaluation_resume') throw conflict('Resume the pending review first.');
+  if (latest.status === 'running') throw conflict('The evaluation already has an active run.');
+  if (request.action === 'evaluation_resume') {
+    const target = select(record, request.runId);
+    if (target !== latest || !latest.recoverable || !['failed', 'cancelled', 'interrupted', 'awaiting_review'].includes(latest.status)) {
+      throw conflict('The selected run is not recoverable.');
+    }
+  }
+  return undefined;
+}
+
+function recordRequest(transaction: EvaluationStorage, record: EvaluationRecord, request: RuntimeRequest, run: RunRecord,claimed=false): void {
+  if (record.requests.some(item => item.id === request.requestId)) return;
+  if (record.requests.length >= 64) throw new CoreError('RESOURCE_LIMIT', 'The plan has reached its request history limit.');
+  record.requests.push({ id: request.requestId, signature: signature(request), runId: run.runId });
+  saveEvaluation(transaction, record,undefined,claimed);
+}
+
+function latestCompleted(run: RunRecord, specId: string): EvaluationTrial | undefined {
+  const previous = run.trials.filter(item => item.specId === specId).at(-1);
+  return previous?.status === 'completed' ? previous : undefined;
+}
+
+function newRun(record: EvaluationRecord): RunRecord {
+  if (record.runs.length >= 8) throw new CoreError('RESOURCE_LIMIT', 'The plan has reached its run history limit.');
+  return { runId: randomUUID(), sessions:0,status: 'running', startedAt: now(), elapsedMs: 0, trials: [],
+    reusedTrialIds: [], pendingSpecIds: record.plan.specs.map(spec => spec.specId), comparisons: [] };
+}
+
+function claim(transaction: EvaluationStorage, record: EvaluationRecord, request: RuntimeRequest,approvalId?:string) {
+  reconcile(transaction, record);
+  const existing = existingRequest(record, request);
+  if (existing) {
+    if (request.action!=='evaluation_resume'||!request.continueToken) recordRequest(transaction, record, request, existing);
+    return { response: result(record.plan, existing) };
+  }
+  const resumed = request.action === 'evaluation_resume';
+  const run = resumed ? select(record, request.runId)! : newRun(record);
+  const external = referencedBaseline(transaction, record.plan);
+  const reusedTrialIds: string[] = external ? [external.trialId] : [];
+  const pendingSpecIds = record.plan.specs.filter(spec => {
+    const previous = latestCompleted(run, spec.specId);
+    if (!previous) return true;
+    if (!artifactsIntact(transaction.files, previous)) {
+      previous.reason = 'ARTIFACT_FINGERPRINT_CHANGED';
+      return true;
+    }
+    reusedTrialIds.push(previous.trialId);
+    return false;
+  }).map(spec => spec.specId);
+  if (pendingSpecIds.length > record.plan.maxAttempts - run.trials.length ||
+      (pendingSpecIds.length > 0 && run.elapsedMs + 1000 > record.plan.runTimeoutMs)) {
+    throw conflict('The frozen run has insufficient budget for the remaining trials.');
+  }
+  if (pendingSpecIds.length) {
+    delete run.blind;
+    delete run.attempts;
+  }
+  const lease=transaction.leases.acquire(record.plan.project,run.elapsedMs,record.plan.runTimeoutMs);
+  Object.assign(run, { segmentId:digest(lease.id),approvalId,status: 'running', lease, reusedTrialIds, pendingSpecIds,
+    comparisons: [], reason: undefined, recoverable: undefined, candidate: undefined });
+  if (!resumed) record.runs.push(run);
+  try { recordRequest(transaction, record, request, run,true); }
+  catch (error) { transaction.leases.release(lease); throw error; }
+  return { run, lease, pendingSpecIds };
+}
+
+function editOwned<T>(transaction: EvaluationStorage, plan: EvaluationPlan, runId: string, leaseId: string, edit: (run: RunRecord, record: EvaluationRecord) => T): T {
+  return updateEvaluation(transaction, plan.evaluationId, record => {
+    const run = select(record, runId)!;
+    if (run.lease?.id !== leaseId || !transaction.leases.live(plan.project,run.lease) || !renew(run.lease)) throw failedLease();
+    run.elapsedMs=run.lease.lastElapsed;
+    const modified = edit(run, record);
+    saveEvaluation(transaction, record);
+    return modified;
+  });
+}
+
+function addVerdicts(transaction: EvaluationStorage, plan: EvaluationPlan, run: RunRecord) {
+  const candidate = latestCompleted(run, 'candidate');
+  const ref = (trial: EvaluationTrial) => sealAssessment(plan,run,trial).reference;
+  const base = plan.baseline ? referencedBaseline(transaction, plan) : latestCompleted(run, 'baseline');
+  if ((base && !artifactsIntact(transaction.files, base)) || (candidate && !artifactsIntact(transaction.files, candidate))) {
+    throw conflict('Trial artifacts changed before comparison.');
+  }
+  if (base) run.baseline = plan.baseline ?? ref(base);
+  if (!candidate) return;
+  run.candidate = ref(candidate);
+  if (base) run.comparisons = compare(plan.criteria, { ref: plan.baseline ?? ref(base), trial: base }, { ref: ref(candidate), trial: candidate });
+}
+
+async function start(transaction: EvaluationStorage, request: RuntimeRequest, ports: EvaluationPorts, outer?: AbortSignal) {
+  if (!request.requestId.trim() || /[\x00-\x1f\x7f]/.test(request.requestId)) throw invalid('Supply a nonempty evaluation request ID.');
+  const queued = updateEvaluation(transaction, request.evaluationId, record => {
+    reconcile(transaction, record);
+    const existing = existingRequest(record, request);
+    if (!existing) return { record };
+    if (request.action!=='evaluation_resume'||!request.continueToken) recordRequest(transaction, record, request, existing);
+    return { response: result(record.plan, existing) };
+  });
+  if (queued.response) return queued.response;
+  const original = queued.record!;
+  const plan = original.plan;
+  if (plan.parentRun && (!ports.sessionAllowance || plan.parentRun.id!==ports.parentRun?.id ||
+      plan.parentRun.kind!==ports.parentRun.kind)) throw conflict('Resume the parent run to continue a child evaluation.');
+  const executor=await verifyHost(plan, ports, outer);
+  const {binding}=executor;
+  const review=plan.criteria.some(item=>item.kind==='content') || plan.mode==='compare' && plan.blind
+    ? await verifyReviewer(plan,ports,outer):undefined;
+  const { candidate, inputs, mounted } = verifyWorkspace(transaction.files, original, ports);
+  if (outer?.aborted) throw new CoreError('CANCELLED', 'Evaluation was cancelled before execution.');
+  let approvalId:string|undefined;
+  if (ports.authorize && !plan.parentRun) {
+    const past=request.action==='evaluation_resume'?select(original,request.runId):undefined;
+    const first=past && original.requests.find(entry=>entry.runId===past.runId);
+    const rerun=first ? first.signature===signature({action:'evaluation_rerun',evaluationId:plan.evaluationId,requestId:first.id})
+      : request.action==='evaluation_rerun';
+    if (past && (!past.approvalId||!first)) throw conflict('This run has no matching approval.');
+    approvalId=ports.authorize({effects:['model','execute'],project:plan.project,operation:rerun?'evaluation.rerun':'evaluation.run',details:{
+      requestId:first?.id??request.requestId,plan,prompt:original.request.prompt,
+      roles:['executor',...plan.criteria.some(rule=>rule.kind==='content')?['grader']:[],...plan.blind?['comparator']:[]],
+      permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
+    }},past?.approvalId);
+  }
+  const claimed = updateEvaluation(transaction, plan.evaluationId, record => {
+    if (JSON.stringify(record.plan)!==JSON.stringify(plan)) throw failedLease();
+    return claim(transaction, record, request,approvalId);
+  });
+  if (claimed.response) return claimed.response;
+  const { run, lease, pendingSpecIds } = claimed;
+  if (!run || !lease || !pendingSpecIds) throw failedLease();
+  const commit = <T>(edit: (current: RunRecord) => T) => editOwned(transaction, plan, run.runId, lease.id, edit);
+  const remainingMs=Math.max(1,plan.runTimeoutMs-lease.previousElapsed);
+  const deadline=performance.now()+remainingMs;
+  const budget=AbortSignal.timeout(remainingMs);
+  const beat=heartbeat(()=>commit(()=>{}));
+  const control=watchCancellation(plan.project,transaction,run.segmentId!,ports.checkCancellation,ports.step);
+  const cancellation=AbortSignal.any([control.signal,...outer?[outer]:[]]);
+  const executionSignal = AbortSignal.any([beat.signal,budget,cancellation]);
+  try {
+    let state: RunRecord['status'] = 'completed';
+    let reason: string | undefined;
+    let recoverable = false;
+    let started = false;
+    const reserveSession = () => {
+      control.admit(plan.trialTimeoutMs);
+      const cap=Math.min(plan.maxSessions,ports.sessionAllowance??Infinity);
+      if (executionSignal.aborted) throw new CoreError('CANCELLED','Evaluation stopped.');
+      commit(current=>{
+        if (current.sessions>=cap) throw new CoreError('SESSION_LIMIT','The session budget is exhausted.');
+        current.sessions++;
+      });
+    };
+    const context = review && { ...review,...reviewer(plan), timeoutMs: plan.trialTimeoutMs, signal: executionSignal, reserveSession };
+
+    const reviewTrial = async (archived: EvaluationTrial) => {
+      if (!plan.criteria.some(item => item.kind === 'content')) return;
+      try {
+        if (!context) throw replan();
+        const base=context.host.reviewFiles && archived.specId==='candidate'
+          ? plan.baseline ? referencedBaseline(transaction, plan) : latestCompleted(commit(current=>current),'baseline')
+          : undefined;
+        const verdict=await gradeTrial(ports.evaluator,context,reviewMaterials(transaction.files,original,archived,base),archived,base);
+        if (verdict) Object.assign(archived,verdict.patch);
+        if (verdict?.pending) throw new InputPending();
+      }
+      finally {
+        commit(current => {
+          const trial = current.trials.find(item => item.trialId === archived.trialId)!;
+          trial.criteria = archived.criteria;
+          trial.attempts = archived.attempts;
+          trial.reviewPending = executionSignal.aborted || undefined;
+        });
+      }
+    };
+    try {
+      for (const trial of run.trials) {
+        if (run.reusedTrialIds.includes(trial.trialId) && (request.action === 'evaluation_resume' && original.runs.at(-1)?.status === 'awaiting_review' || !trial.attempts?.length || trial.attempts.at(-1)?.reason === 'CANCELLED' || trial.reviewPending)) {
+          await reviewTrial(trial);
+        }
+      }
+      for (const specId of pendingSpecIds) {
+        if (executionSignal.aborted) break;
+        const spec = plan.specs.find(item => item.specId === specId)!;
+        // Recheck frozen inputs before each session, using the previously captured bytes for the copy.
+        verifyWorkspace(transaction.files, original, ports);
+        if (started) await verifyHost(plan, ports, executionSignal);
+        started = true;
+        // Reserve before publishing a running trial, including when a step must yield.
+        const invocation={
+          signal:executionSignal,deadline:Math.min(deadline,performance.now()+plan.trialTimeoutMs),
+          step:ports.step,budget:{reserveSession},
+        } satisfies import('@wombat/runtime').RunContext;
+        invocation.budget.reserveSession();
+        const trialId = transaction.files.workspaceRecordId(plan.project);
+        commit(current => {
+          const previous = current.trials.filter(item => item.specId === specId).at(-1);
+          current.trials.push({ trialId, specId, ...(previous ? { previousTrialId: previous.trialId } : {}),
+            status: 'running', startedAt: now(), artifacts: [], criteria: [] });
+        });
+        const baseline=spec.variant==='baseline';
+        const paths=Object.freeze(outputs(plan));
+        const captured=new Map<string,string>();
+        let receipt:string|undefined;
+        const execution=await ports.execute({
+          host:plan.host,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
+          task:{prompt:original.request.prompt,inputs:variantInputs(inputs,candidate,baseline).map(input=>({...input,bytes:Buffer.from(input.bytes)})),outputs:paths},
+          harness:{target:plan.target,text:baseline?candidate.baseline:candidate.candidate},
+          environment:{overlay:structuredClone(mounted),timeoutMs:plan.trialTimeoutMs},
+        },{
+          signal:invocation.signal,deadline:invocation.deadline,step:invocation.step,location:sandbox(transaction.files,trialId),
+          capture(name,partial) {
+            if (!paths.includes(name) || captured.has(name)) throw replan();
+            const artifact=captureArtifact(transaction.files,plan,trialId,name,partial);
+            captured.set(name,fingerprint(artifact));
+            return artifact;
+          },
+          seal:turn=>{
+            if (receipt) throw replan();
+            const trace=archiveTrace(transaction.files,trialId,turn,inputs);
+            receipt=fingerprint({trace,commands:turn.commands,status:turn.status});
+            return trace;
+          },
+          clear:()=>clearTrial(transaction.files,trialId),
+        });
+        if (receipt!==fingerprint({trace:execution.trace,commands:execution.commands,status:execution.status}) ||
+            execution.artifacts.length!==paths.length || paths.some((name,i)=>captured.get(name)!==fingerprint(execution.artifacts[i])))
+          throw replan();
+        const status:EvaluationTrial['status']=cancellation.aborted?'cancelled':
+          budget.aborted||execution.reason==='EVALUATION_TIMEOUT'?'timed_out':
+          execution.status==='aborted'?'interrupted':execution.status;
+        const artifacts=status==='completed'?execution.artifacts:execution.artifacts.map(item=>({...item,partial:true}));
+        const archived = commit(current => {
+          const trial = current.trials.find(item => item.trialId === trialId)!;
+          trial.usage = execution.usage ?? missing;
+          trial.status = status;
+          trial.finishedAt = now();
+          trial.reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : execution.reason;
+          trial.threadId = execution.threadId;
+          trial.turnId = execution.turnId;
+          trial.trace = execution.trace;
+          trial.artifacts = artifacts;
+          trial.criteria = judgeTrial(ports.evaluator,plan.criteria,{
+            status:status==='completed'?'completed':'failed',commands:execution.commands,traceComplete:execution.trace.complete,
+          },artifacts);
+          if (status === 'completed') current.pendingSpecIds = current.pendingSpecIds.filter(id => id !== specId);
+          return trial;
+        });
+        if (status === 'completed') await reviewTrial(archived);
+        if (status !== 'completed') {
+          state = status === 'timed_out' ? 'failed' : status;
+          reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : execution.reason;
+          recoverable = !['ISOLATION_UNCONFIRMED','EVALUATION_EXECUTION_FAILED','MODEL_PROFILE_UNSUPPORTED','MODEL_PROFILE_UNCONFIRMED'].includes(reason??'');
+          break;
+        }
+      }
+      if (state === 'completed' && plan.blind && plan.mode === 'compare' && !executionSignal.aborted) {
+        const current = commit(value => value);
+        const base = plan.baseline ? referencedBaseline(transaction, plan) : latestCompleted(current, 'baseline');
+        const after = latestCompleted(current, 'candidate');
+        if (base && after && (!current.blind || current.blind.gap === 'CANCELLED')) {
+          if (!context) throw replan();
+          try {
+            current.blind=await reviewPair(transaction,ports.evaluator,context,reviewMaterials(transaction.files,original,after,base),current,base,after);
+          } finally {
+            commit(value=>{value.attempts=current.attempts;value.blind=current.blind;});
+          }
+        }
+      }
+      if (executionSignal.aborted && state === 'completed') {
+        state = cancellation.aborted ? 'cancelled' : 'failed';
+        reason = cancellation.aborted ? 'CANCELLED' : 'EVALUATION_TIMEOUT';
+        recoverable = true;
+      }
+    } catch (error) {
+      if (executionSignal.aborted) {
+        state = cancellation.aborted ? 'cancelled' : 'failed';
+        reason = cancellation.aborted ? 'CANCELLED' : 'EVALUATION_TIMEOUT';
+        recoverable = true;
+      } else if (error instanceof InputPending) {
+        commit(current=>{current.sessions--;});
+        state = 'awaiting_review';
+        reason = 'AWAITING_REVIEW';
+        recoverable = true;
+      } else if (error instanceof CoreError && error.code === 'WORKSPACE_BUSY') {
+        state = 'failed';
+        reason = error.code;
+        recoverable = true;
+      } else {
+        state = 'failed';
+        reason = error instanceof CoreError ? error.code : 'EVALUATION_EXECUTION_FAILED';
+      }
+    }
+    const finished=commit(current => {
+      const unfinished = current.trials.at(-1);
+      if (unfinished?.status === 'running') {
+        unfinished.status = 'failed';
+        unfinished.finishedAt = now();
+        unfinished.reason = reason;
+        unfinished.criteria = interruptedChecks(plan);
+        clearTrial(transaction.files, unfinished.trialId);
+      }
+      current.usage = {execution:sumUsage(current.trials.map(t=>t.usage)),
+        baseline:sumUsage(current.trials.filter(t=>t.specId==='baseline').map(t=>t.usage)),
+        candidate:sumUsage(current.trials.filter(t=>t.specId==='candidate').map(t=>t.usage)),
+        overhead:reviewUsage([...current.trials.flatMap(t=>t.attempts ?? []),...current.attempts ?? []].map(a=>a.usage))};
+      if (cancellation.aborted && control.reason()!=='CANCELLED') {
+        reason=control.reason();
+        recoverable=reason!=='STOPPED';
+        state=recoverable?'interrupted':'stopped';
+      }
+      if (state!=='completed' && state!=='stopped' && (budget.aborted || elapsed(lease)>=lease.timeoutMs)) {
+        state='failed';
+        reason='EVALUATION_TIMEOUT';
+        recoverable=false;
+      }
+      current.status = state;
+      current.reason = reason;
+      current.recoverable = state === 'completed' ? undefined : recoverable;
+      current.elapsedMs=elapsed(lease);
+      delete current.lease;
+      if (state === 'completed') {
+        try { addVerdicts(transaction, plan, current); }
+        catch (error) {
+          if (!(error instanceof CoreError)) throw error;
+          current.status = 'failed';
+          current.reason = error.code;
+          current.recoverable = false;
+        }
+      }
+      return current;
+    });
+    return result(plan,finished);
+  } finally {control.close();beat.close();transaction.leases.release(lease);}
+}
+
+export function evaluationState(transaction:EvaluationStorage,
+  request:Extract<EvaluationRequest,{action:'evaluation_status'|'evaluation_cancel'|'evaluation_pause'|'evaluation_stop'}>) {
+  return updateEvaluation(transaction, request.evaluationId, record => {
+    reconcile(transaction, record);
+    const run=select(record,request.runId);
+    if (request.action!=='evaluation_status') {
+      if (record.plan.parentRun) throw conflict('Control the parent operation.');
+      if (request.action==='evaluation_stop' && run?.segmentId===request.segmentId && run.status==='stopped')
+        return result(record.plan,run);
+      if (request.action==='evaluation_stop' && run?.recoverable && run.segmentId===request.segmentId) {
+        run.status='stopped';
+        run.reason='STOPPED';
+        run.recoverable=false;
+        saveEvaluation(transaction, record);
+      } else requestControl(record.plan.project,transaction,request.action,request.segmentId,
+        run?.status==='running'?run.segmentId:undefined);
+    }
+    return result(record.plan,run);
+  });
+}
+
+export function evaluationAction(transaction: EvaluationStorage, request: EvaluationRequest, ports: EvaluationPorts, signal?: AbortSignal) {
+  if (request.action === 'evaluation_plan') return createPlan(transaction, request, ports, signal);
+  if (request.action === 'evaluation_status' || 'segmentId' in request) {
+    return evaluationState(transaction,request);
+  }
+  return start(transaction, request, ports, signal);
+}
+
+export function requireVerifiedChange(transaction: EvaluationStorage, reference: TrialReference,
+  change: { changeId: string; project: string; revision: string; activationVersion?: number; baseline?: TrialReference }): EvaluationPlan {
+  const record = readEvaluation(transaction, reference.evaluationId);
+  const { plan } = record;
+  const run = select(record, reference.runId);
+  const original = run && latestCompleted(run, 'candidate');
+  const trial = original && run && run.status==='completed' && original.trialId===reference.trialId && artifactsIntact(transaction.files, original)
+    ? assessedTrial(transaction, plan,run,original,reference) : undefined;
+  const base=run?.baseline && (plan.baseline?referencedBaseline(transaction, plan):latestCompleted(run,'baseline'));
+  const comparisons=trial && base && run?.baseline ? compare(plan.criteria,
+    {ref:run.baseline,trial:base},{ref:reference,trial}):[];
+  if (plan.changeId !== change.changeId || plan.project !== change.project || plan.revision !== change.revision ||
+      (change.activationVersion !== undefined && plan.activationVersion !== change.activationVersion) ||
+      (change.baseline && (!sameAssessment(plan.baseline,change.baseline) || !comparisons.some(item=>item.outcome==='improved'))) ||
+      run?.status !== 'completed' || trial?.trialId !== reference.trialId ||
+      !plan.criteria.every(item => trial.criteria.find(criterion => criterion.criterionId === item.id)?.status === 'pass') ||
+      !artifactsIntact(transaction.files, trial) || comparisons.some(item => item.outcome === 'regressed' ||
+        item.outcome === 'criterion_failed' || item.outcome === 'unconfirmed')) {
+    throw new CoreError('CHANGE_UNVERIFIED', 'The supplied trial does not verify this candidate revision.');
+  }
+  if (plan.mode === 'compare') {
+    if (!base || !artifactsIntact(transaction.files, base) || comparisons.length !== plan.criteria.length || !run.baseline) throw replan();
+    if (!plan.baseline) assessedTrial(transaction, plan,run,base,run.baseline);
+  }
+  verifyRecordedFiles(transaction.files,plan,record.request.userFiles);
+  if (plan.source) {
+    const { bytes } = transaction.files.readRegularBytes(path.join(plan.project, safeFile(plan.source.path)), 1024 * 1024);
+    if (digest(bytes) !== plan.source.sha256) throw replan();
+  }
+  if (plan.fixture) {
+    const inputs=collectInputs(transaction.files, {project:plan.project,target:plan.target,baseline:null,candidate:'',dependencies:[],activationVersion:1},
+      plan.inputs.map(input=>input.path),{...plan.fixture,inputs:plan.inputs});
+    if (inputs.length!==plan.inputs.length) throw replan();
+    return plan;
+  }
+  for (const input of plan.inputs) {
+    try {
+      const { bytes, mode } = transaction.files.readRegularBytes(path.join(plan.project, snapshotPath(input.path)), 1024 * 1024);
+      if (input.sha256 === digest(bytes) && input.executable === ((mode & 0o111) !== 0)) continue;
+    } catch (error) { if (!isMissing(error) && !(error instanceof CoreError)) throw error; }
+    throw replan();
+  }
+  return plan;
+}

@@ -1,3 +1,4 @@
+import { workspacePackages } from './workspace-packages.ts';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import {once} from 'node:events';
@@ -99,18 +100,18 @@ test('workspace package build outputs participate in the artifact resume identit
   const temp = mkdtempSync(path.join(os.tmpdir(), 'wombat-e2e-artifacts-'));
   try {
     mkdirSync(path.join(temp, 'dist'), { recursive: true }); writeFileSync(path.join(temp, 'dist/wombat.js'), 'root-cli');
-    for (const packageName of ['protocol', 'engine', 'cli']) {
+    for (const packageName of workspacePackages) {
       mkdirSync(path.join(temp, packageName, 'dist'), { recursive: true });
       writeFileSync(path.join(temp, packageName, 'dist/index.js'), `${packageName}-v1`);
     }
     const first = currentArtifactIdentity(temp);
     const priorKey = runFingerprint({ sourceSha256: 'source', artifactSha256: first, acceptanceInputsSha256: 'tests', scope: 'e2e' });
     const prior = { runKey: priorKey, stages: [{ name: 'integration', status: 'passed' }] };
-    writeFileSync(path.join(temp, 'engine/dist/index.js'), 'engine-v2');
+    writeFileSync(path.join(temp, 'plugins/workspace/dist/index.js'), 'workspace-v2');
     const changed = currentArtifactIdentity(temp);
     assert.notEqual(changed, first);
     assert.equal(reusableStage(prior, 'integration', runFingerprint({ sourceSha256: 'source', artifactSha256: changed, acceptanceInputsSha256: 'tests', scope: 'e2e' })), false);
-    rmSync(path.join(temp, 'cli/dist'), { recursive: true, force: true });
+    rmSync(path.join(temp, 'apps/cli/dist'), { recursive: true, force: true });
     assert.throws(() => currentArtifactIdentity(temp));
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });

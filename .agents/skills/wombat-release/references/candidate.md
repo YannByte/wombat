@@ -15,7 +15,7 @@
 | Generate Release notes | `corepack pnpm release:notes -- --set <release-set.json> --output <notes.md>` | Produces the canonical English body from reviewed user impact plus verified version, source, targets, and comparison facts |
 | Pre-tag remote preflight | `corepack pnpm release:preflight -- --version <version>` | Requires current root READMEs, a clean `main`, exact `origin/main`, no existing tag/Release, a public unarchived repository, and successful CI for the exact commit; no mutation |
 | Publish end to end | `corepack pnpm release:publish` | Uses root version; synchronizes/checks/commits/pushes, waits exact-source CI, reuses its verified archives, tags/publishes and verifies public install/update |
-| Local build | `corepack pnpm build` | Builds protocol, engine, CLI and the bundled Skill |
+| Local build | `corepack pnpm build` | Builds protocol, core plugins, capability plugins, CLI and the bundled Skill |
 | Source-only checks | `corepack pnpm test:repo` | Script tests without dist; CI requires Linux, macOS, and Windows success before compilation |
 | Startup probe without scanning | `corepack pnpm release:probe` | Checks Harness contract discovery from the bundled CLI without creating product data; requires built dist/ |
 | Full release gate | `corepack pnpm release:check` | Source rules and platform assumptions first; then build, types, contracts, product tests, and licenses |
@@ -42,5 +42,5 @@ Run source-only checks first. Let exact-source CI establish all operating system
 2. Inspect dist/github/release-set.json, SHA256SUMS, and every archive against the target and payload definitions in scripts/native-platforms.ts and scripts/github-release.ts. Check release.json and project, dependency, and runtime notices.
 3. verify-github-release.ts uses the bundled runtime for version, read-only offline `wombat system doctor`, Harness contract discovery and invalid-request checks with an empty application PATH, and temporary data directories. It also installs the preceding public release and upgrades that managed installation to the candidate, preserving the previous version while switching the current pointer.
 4. Run scripts/install/install.sh --base-url file://<dist/github> into a repository-external prefix. Verify the managed marker, version directory, current.txt, launcher, and empty-PATH operation. Verify scripts/install/install.ps1 -BaseUrl <URL> on Windows itself.
-5. cli/tests/update.test.ts covers check-only, size/hash, archive safety, and atomic switching with a simulated Release. Candidate CI performs the real cross-version upgrade on all five targets. After publication, test `wombat system update --check` through the stable public endpoint.
+5. apps/cli/tests/update.test.ts covers check-only, size/hash, archive safety, and atomic switching with a simulated Release. Candidate CI performs the real cross-version upgrade on all five targets. After publication, test `wombat system update --check` through the stable public endpoint.
 6. Report archive paths, size, SHA-256, source commit, verified platforms, and omissions. Changed archives or rebuilds invalidate previous hash/install evidence.

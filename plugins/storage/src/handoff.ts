@@ -1,0 +1,25 @@
+import path from 'node:path';
+import { lstatSync } from 'node:fs';
+import { CoreError } from '@wombat/protocol/shared';
+import { privateDirectory, publishImmutable, readRegularBytes } from './files.js';
+import { wombatWorkspace } from './workspace.js';
+
+const conflict=()=>new CoreError('CHANGE_CONFLICT','The selected advice request or evidence changed.');
+
+export function handoff(project:string,id:string,input:string,files:Record<string,string>,verify:boolean) {
+  if (!/^[a-f0-9]{64}$/.test(id)) throw conflict();
+  const {root}=wombatWorkspace(project);
+  const folder=privateDirectory(path.join(root,'artifacts','snapshots',id));
+  const evidence=privateDirectory(path.join(folder,'evidence'));
+  const pin=(file:string,bytes:Buffer)=>{
+    if (!verify && !lstatSync(file,{throwIfNoEntry:false})) publishImmutable(root,file,bytes);
+    if (!readRegularBytes(file,bytes.length).bytes.equals(bytes)) throw conflict();
+  };
+  for (const [name,encoded] of Object.entries(files)) {
+    if (!/^[a-z0-9]+-(?:trace\.json|index\.json|[0-9]+\.[a-z0-9]{1,10}(?:\.txt)?)$/i.test(name)) throw conflict();
+    pin(path.join(evidence,name),Buffer.from(encoded,'base64'));
+  }
+  const inputPath=path.join(folder,'input.json');
+  pin(inputPath,Buffer.from(input));
+  return inputPath;
+}

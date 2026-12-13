@@ -1,6 +1,6 @@
 # Protocol Instructions
 
-Follow [root instructions](../AGENTS.md) and the [contract workflow](../docs/development/contracts.en.md).
+Follow [root instructions](../AGENTS.md) and the [contract workflow](README.md).
 
 - Keep runtime sources portable TypeScript with no Node or package dependencies.
 - Generate types, schemas and validators from TypeScript contracts. Keep public operation names, result fields and error codes stable unless the contract changes.

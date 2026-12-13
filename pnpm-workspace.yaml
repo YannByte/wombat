@@ -1,4 +1,5 @@
 packages:
   - protocol
-  - engine
-  - cli
+  - 'apps/*'
+  - 'plugins/*'
+  - runtime

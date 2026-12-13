@@ -1,3 +1,4 @@
+import { workspacePackages } from './workspace-packages.ts';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -8,8 +9,8 @@ import { deliveryErrors } from './check-delivery.ts';
 test('delivery checks Skill references and rejects removed hosts and extra Skills', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-delivery-'));
   try {
-    for (const name of ['protocol','engine','cli','plugin']) mkdirSync(path.join(root,name));
-    for (const file of ['package.json','protocol/package.json','engine/package.json','cli/package.json']) writeFileSync(path.join(root,file),'{}');
+    for (const name of [...workspacePackages,'plugin']) mkdirSync(path.join(root,name),{recursive:true});
+    for (const file of ['package.json',...workspacePackages.map(name=>name+'/package.json')]) writeFileSync(path.join(root,file),'{}');
     const metadata = path.join(root,'plugin/package.json');
     writeFileSync(metadata,JSON.stringify({skills:['wombat']}));
     const refs=path.join(root,'plugin/skills/wombat/references');mkdirSync(refs,{recursive:true});
@@ -24,9 +25,9 @@ test('delivery checks Skill references and rejects removed hosts and extra Skill
     mkdirSync(path.join(root,'web'));
     assert.match(deliveryErrors(root).join('\n'),/Removed delivery surface/);
     rmSync(path.join(root,'web'),{recursive:true});
-    writeFileSync(path.join(root,'engine/package.json'),JSON.stringify({exports:{'./http':'./http.js'}}));
+    writeFileSync(path.join(root,'plugins/workspace/package.json'),JSON.stringify({exports:{'./http':'./http.js'}}));
     assert.match(deliveryErrors(root).join('\n'),/removed host dependency/);
-    writeFileSync(path.join(root,'engine/package.json'),'{}');
+    writeFileSync(path.join(root,'plugins/workspace/package.json'),'{}');
     mkdirSync(path.join(root,'plugin/hooks'));
     assert.match(deliveryErrors(root).join('\n'),/plugin\/hooks/);
     rmSync(path.join(root,'plugin/hooks'),{recursive:true});

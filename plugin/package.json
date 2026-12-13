@@ -9,9 +9,7 @@
     "harness-task-evaluation-v1",
     "harness-exploration-v1",
     "harness-lessons-v1",
-    "harness-claude-text-v1",
     "harness-evaluation-cases-v1",
-    "harness-agent-runtime-v1",
     "harness-report-v1"
   ],
   "skills": [

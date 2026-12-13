@@ -1,0 +1,73 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { resolve } from 'node:path';
+import { requestHarness, type Result } from './composition/index.js';
+import { CoreError, validateAgentRequest, type CheckResult } from '@wombat/protocol';
+import { t } from '@wombat/protocol/locale';
+import { agentErrorOutput } from './agent-cli.js';
+import { invalidInput, parseOptions, withCancellation } from './human-input.js';
+import { OUTPUT_BYTES } from './agent-limits.js';
+
+function write(value: unknown) {
+  const encoded = JSON.stringify(value) + '\n';
+  if (Buffer.byteLength(encoded) > OUTPUT_BYTES) throw new CoreError('OUTPUT_LIMIT','OUTPUT_LIMIT');
+  process.stdout.write(encoded);
+}
+
+function displayCheck(value: CheckResult, json: boolean) {
+  const totals = value.summary?.totals;
+  const count = (status: string) => value.findings.filter(f => f.status === status).length;
+  const summary = t('cli.check.summary', {
+    issues: totals?.issue ?? count('issue'), unknown: totals?.unconfirmed ?? count('unconfirmed'),
+  });
+  if (json) return write({ status:'completed', summary, data:value } satisfies Result<CheckResult>);
+  const lines = value.findings.filter(f => f.status === 'issue' || f.status === 'unconfirmed')
+    .map(f => [f.status, f.subject, f.message].join('  '));
+  if (value.summary) lines.push(value.summary.reportPath);
+  process.stdout.write([summary,...lines].join('\n').replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,'')+'\n');
+}
+
+export async function workspaceCli(command:'check'|'view', args:string[]) {
+  const view = command === 'view';
+  const {get,positionals,json,help,flags} = parseOptions(args, ['--project', ...view ?
+    ['--evaluation','--run','--skill','--suite','--change','--revision','--trial','--assessment'] : ['--host']], view ? ['--open'] : []);
+  if (help) {
+    const text = t(view ? 'cli.view.help' : 'cli.check.help');
+    if (json) write({outputVersion:1,command:'wombat '+command,commands:[],help:text,examples:[],next:[]});
+    else process.stdout.write(text+'\n');
+    return 0;
+  }
+  if (positionals.length) invalidInput(command);
+  const project = resolve(get('--project') ?? process.cwd());
+  const assessmentId=get('--assessment'),trialId = get('--trial'), evaluationId = get('--evaluation'), runId = get('--run');
+  if (!!trialId!==!!assessmentId || trialId && (!evaluationId || !runId) || runId && !evaluationId || get('--revision') && !get('--change')) invalidInput(command);
+  const params = view ? {
+    action:'report_render',project,changeId:get('--change'),revision:get('--revision'),
+    skillEvaluationId:get('--skill'),suiteRunId:get('--suite'),
+    ...(trialId ? {baseline:{evaluationId,runId,trialId,assessmentId}} : {evaluationId,runId}),
+  } : {action:'check',project,...get('--host') ? {configurationHosts:[get('--host')]} : {}};
+  const request: unknown = {method:'harness',params:JSON.parse(JSON.stringify(params))};
+  if (!validateAgentRequest(request)) invalidInput(command);
+  return withCancellation(async signal => {
+    try {
+      const result = await requestHarness(request.params,{signal});
+      if (result.kind === 'check') displayCheck(result, json);
+      else if (result.kind === 'report') {
+        if (json) write(result);
+        else process.stdout.write((result.reportPath ?? result.gap)+'\n');
+        if (flags.has('--open') && result.reportPath) {
+          try {
+            await promisify(execFile)(process.platform === 'darwin' ? '/usr/bin/open' : process.platform === 'win32' ? 'explorer.exe' : 'xdg-open',
+              [result.reportPath],{timeout:5000,maxBuffer:16384,signal});
+          } catch { process.stderr.write('OPEN_UNAVAILABLE\n'); }
+        }
+      } else throw new CoreError('PROTOCOL_ERROR', command);
+      return 0;
+    } catch (error) {
+      const response = agentErrorOutput(error,signal.aborted);
+      if (json) write(response);
+      else process.stderr.write(response.error.message+'\n');
+      return response.error.code==='CANCELLED'?130:1;
+    }
+  });
+}

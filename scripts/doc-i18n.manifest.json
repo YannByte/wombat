@@ -111,9 +111,9 @@
       "record": "docs/i18n/records/README.i18n.json"
     },
     {
-      "zh": "cli/README.zh-CN.md",
-      "en": "cli/README.md",
-      "record": "cli/README.i18n.json"
+      "zh": "apps/cli/README.zh-CN.md",
+      "en": "apps/cli/README.md",
+      "record": "apps/cli/README.i18n.json"
     },
     {
       "zh": "protocol/README.zh-CN.md",
@@ -124,11 +124,6 @@
       "zh": "plugins/workspace/README.zh-CN.md",
       "en": "plugins/workspace/README.md",
       "record": "plugins/workspace/README.i18n.json"
-    },
-    {
-      "zh": "engine/README.zh-CN.md",
-      "en": "engine/README.md",
-      "record": "engine/README.i18n.json"
     },
     {
       "zh": "docs/README.zh-CN.md",
@@ -159,11 +154,6 @@
       "zh": "docs/development/architecture.md",
       "en": "docs/development/architecture.en.md",
       "record": "docs/development/architecture.i18n.json"
-    },
-    {
-      "zh": "docs/development/contracts.md",
-      "en": "docs/development/contracts.en.md",
-      "record": "docs/development/contracts.i18n.json"
     },
     {
       "zh": "docs/development/workflow.md",
@@ -391,26 +381,6 @@
       "record": "docs/decisions/implemented/product/2026-10-09-task-statistics-monitoring.i18n.json"
     },
     {
-      "zh": "docs/reference/core.md",
-      "en": "docs/reference/core.en.md",
-      "record": "docs/reference/core.i18n.json"
-    },
-    {
-      "zh": "docs/reference/engine.md",
-      "en": "docs/reference/engine.en.md",
-      "record": "docs/reference/engine.i18n.json"
-    },
-    {
-      "zh": "docs/reference/cli.md",
-      "en": "docs/reference/cli.en.md",
-      "record": "docs/reference/cli.i18n.json"
-    },
-    {
-      "zh": "docs/development/plugin.md",
-      "en": "docs/development/plugin.en.md",
-      "record": "docs/development/plugin.i18n.json"
-    },
-    {
       "zh": "docs/i18n/workflow.md",
       "en": "docs/i18n/workflow.en.md",
       "record": "docs/i18n/workflow.i18n.json"
@@ -456,11 +426,6 @@
       "record": "docs/decisions/implemented/architecture/2026-10-31-codex-cleanup-guards.i18n.json"
     },
     {
-      "zh": "docs/development/ci.md",
-      "en": "docs/development/ci.en.md",
-      "record": "docs/development/ci.i18n.json"
-    },
-    {
       "zh": "docs/decisions/implemented/architecture/2026-11-02-foreground-queries.md",
       "en": "docs/decisions/implemented/architecture/2026-11-02-foreground-queries.en.md",
       "record": "docs/decisions/implemented/architecture/2026-11-02-foreground-queries.i18n.json"
@@ -473,7 +438,7 @@
     "AGENTS.md",
     "scripts/AGENTS.md",
     "licenses/THIRD_PARTY_NOTICES.md",
-    "cli/AGENTS.md",
+    "apps/cli/AGENTS.md",
     "runtime/AGENTS.md",
     "plugins/AGENTS.md",
     "plugins/inspection/AGENTS.md",
@@ -489,7 +454,6 @@
     "plugins/reflectors/AGENTS.md",
     "plugins/renderers/AGENTS.md",
     "plugins/workspace/AGENTS.md",
-    "engine/AGENTS.md",
     "protocol/AGENTS.md",
     "docs/AGENTS.md",
     "docs/i18n/terminology.md",

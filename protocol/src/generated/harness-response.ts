@@ -2,18 +2,31 @@
 
 export type Response =
   | CheckResult
+  | AssessmentResult
+  | ApprovalResult
   | ChangeResult
   | SkillEvaluation
   | EvaluationResult
   | ExplorationResult
   | ReflectionResult
   | LessonResult
+  | TaskResult
   | CaseResult
   | SuiteResult
-  | ReportResult
-  | AgentStepResult;
+  | ReportResult;
+export type HostId = "codex" | "claude-code" | "dsh";
 
 export interface CheckResult {
+  candidate?: {
+    changeId: string;
+    revision: string;
+  };
+  assemblySha256: string;
+  factsSha256: string;
+  /**
+   * @maxItems 3
+   */
+  harnesses?: Harness[];
   outputVersion: 2;
   kind: "check";
   checkId: string;
@@ -22,7 +35,7 @@ export interface CheckResult {
   /**
    * @maxItems 3
    */
-  configurationHosts: ("codex" | "claude-code" | "dsh")[];
+  configurationHosts: HostId[];
   hostVersions: {
     codex?: string;
     "claude-code"?: string;
@@ -32,14 +45,14 @@ export interface CheckResult {
    * @maxItems 3
    */
   capabilities: {
-    host: "codex" | "claude-code" | "dsh";
+    host: HostId;
     discovery: boolean;
     loadObservation: boolean;
     isolatedExecution: boolean;
   }[];
   coverage?: {
     skillRoots: {
-      host: "codex" | "claude-code" | "dsh";
+      host: HostId;
       path: string;
       origin: "host" | "source";
       status: "scanned" | "absent" | "partial" | "unconfirmed";
@@ -68,7 +81,7 @@ export interface CheckResult {
   summary?: {
     reportPath: string;
     totals: {
-      pass: number;
+      passed: number;
       issue: number;
       unconfirmed: number;
       not_applicable: number;
@@ -83,15 +96,44 @@ export interface CheckResult {
     };
   };
 }
+export interface Harness {
+  host: HostId;
+  surface: string;
+  fingerprint: string;
+  assets: HarnessAsset[];
+  relations: {
+    from: string;
+    to?: string;
+    path?: string;
+    condition?: string;
+    kind: "contains" | "provides" | "references" | "requires" | "triggers" | "overrides";
+    state: "present" | "missing" | "unknown" | "blocked";
+    fingerprint?: string;
+  }[];
+  gaps: string[];
+}
+export interface HarnessAsset {
+  id: string;
+  kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
+  name: string;
+  provider: string;
+  layer: "workspace" | "user" | "managed" | "builtin" | "extension" | "runtime";
+  path?: string;
+  nativeId?: string;
+  fingerprint?: string;
+  activation: "always" | "on_demand" | "explicit" | "event" | "conditional";
+  availability: "expected" | "shadowed" | "unconfirmed" | "blocked";
+  reason?: string;
+}
 export interface Finding {
   id: string;
   subject: string;
   rule: string;
   revision: string;
-  host: "codex" | "claude-code" | "dsh";
+  host: HostId;
   hostVersion?: string;
   cwd: string;
-  status: "pass" | "issue" | "unconfirmed" | "not_applicable";
+  status: "passed" | "issue" | "unconfirmed" | "not_applicable";
   effect: "defect" | "advice" | "policy";
   severity: "info" | "warning" | "error";
   maturity: "static" | "documented" | "observed";
@@ -105,7 +147,7 @@ export interface Finding {
   approval?: boolean;
   causedBy?: string;
   evidenceOmitted?: number;
-  previousStatus?: "pass" | "issue" | "unconfirmed" | "not_applicable";
+  previousStatus?: "passed" | "issue" | "unconfirmed" | "not_applicable";
   correspondence?: "matched" | "removed" | "new" | "unmatched" | "revision_changed" | "scope_changed";
 }
 export interface Evidence {
@@ -116,7 +158,109 @@ export interface Evidence {
   line?: number;
   column?: number;
 }
+export interface AssessmentResult {
+  kind: "assessment";
+  reference: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
+  previous?: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
+  origin: "original" | "rescore" | "human";
+  human?: {
+    source: "terminal";
+    comment: string;
+    /**
+     * @maxItems 8
+     */
+    criteria: string[];
+  };
+  createdAt: string;
+  rulesSha256: string;
+  evidenceSha256: string;
+  reviewer?: string;
+  requestId?: string;
+  approvalId?: string;
+  /**
+   * @maxItems 8
+   */
+  criteria: EvaluationCriterionResult[];
+  /**
+   * @maxItems 65
+   */
+  attempts?: RoleAttempt[];
+  /**
+   * @maxItems 8
+   */
+  comparisons?: EvaluationComparison[];
+}
+export interface EvaluationCriterionResult {
+  criterionId: string;
+  status: "pass" | "fail" | "unconfirmed";
+  evidence: "command" | "artifact" | "complete_trace" | "insufficient" | "content";
+  quote?: string;
+  gap?: string;
+  /**
+   * @maxItems 12
+   */
+  itemIds?: string[];
+  artifactPath?: string;
+  reason: string;
+}
+export interface RoleAttempt {
+  model?: string;
+  effort?: string;
+  speed?: "fast";
+  source?: "current" | "isolated";
+  outputSha256?: string;
+  attemptId: string;
+  usage?: {
+    status: "observed" | "unavailable";
+    input?: number;
+    cached?: number;
+    output?: number;
+    reasoning?: number;
+    total?: number;
+  };
+  role: "drafter" | "proposer" | "grader" | "comparator" | "composer" | "reflector";
+  inputSha256: string;
+  status: "accepted" | "rejected";
+  reason?: string;
+}
+export interface EvaluationComparison {
+  criterionId: string;
+  outcome: "improved" | "baseline_passed" | "preserved" | "restored" | "regressed" | "criterion_failed" | "unconfirmed";
+  candidate: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
+  baseline: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
+}
+export interface ApprovalResult {
+  kind: "approval";
+  status: "waiting";
+  summary: string;
+  next: {
+    operation: "system.approve";
+    continueToken: string;
+  };
+}
 export interface ChangeResult {
+  approvalId?: string;
+  undoApprovalId?: string;
   outputVersion: 3;
   kind: "change";
   changeId: string;
@@ -125,7 +269,13 @@ export interface ChangeResult {
   activationVersion: number;
   project: string;
   path: string;
-  origin: "check" | "skill" | "exploration";
+  origin: "check" | "skill" | "workspace" | "exploration";
+  baseline?: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
   goal: string;
   /**
    * @maxItems 2
@@ -142,6 +292,7 @@ export interface ChangeResult {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   beforeHash: string | null;
   afterHash: string;
@@ -150,8 +301,18 @@ export interface ChangeResult {
     checkId: string;
     findingId: string;
   };
-  status: "proposed" | "applied" | "undone";
+  status: "proposed" | "applying" | "applied" | "undoing" | "undone";
   receiptId?: string;
+  /**
+   * @maxItems 8
+   */
+  files: {
+    path: string;
+    beforeHash: string | null;
+    afterHash: string;
+    written: boolean;
+  }[];
+  treeSha256: string;
 }
 export interface LessonUse {
   lessonId: string;
@@ -181,9 +342,11 @@ export interface SkillEvaluation {
   evaluationId: string;
   changeId: string;
   revision: string;
-  host: "codex" | "claude-code" | "dsh";
+  host: HostId;
   hostVersion?: string;
   model?: string;
+  effort?: string;
+  speed?: "fast";
   reportPath: string;
   target: string;
   staticOnly: boolean;
@@ -241,9 +404,95 @@ export interface EvaluationResult {
   outputVersion: 1;
   plan: EvaluationPlan;
   run?: EvaluationRun;
+  improvement?: {
+    budget: {
+      /**
+       * @minItems 1
+       * @maxItems 8
+       */
+      findings?: {
+        checkId: string;
+        findingId: string;
+      }[];
+      proposerHost?: HostId;
+      proposerEffort?: string;
+      proposerSource?: "current" | "isolated";
+      composerSource?: "current" | "isolated";
+      maxConcurrency?: number;
+      proposerModel?: string;
+      goal: string;
+      preserve: string;
+      /**
+       * @minItems 1
+       * @maxItems 2
+       */
+      directions: ("invariant" | "domain-specific")[];
+      maxRounds: number;
+      maxSessions: number;
+      timeoutMs: number;
+    };
+    proposerBinding?: string;
+    validation?: {
+      suite?: {
+        id: string;
+        revision: string;
+      };
+      /**
+       * @maxItems 64
+       */
+      cases: {
+        caseId: string;
+        title: string;
+        revision: string;
+        purpose: "improve" | "preserve" | "observe";
+        repetitions: 1 | 3 | 5;
+        threshold: number;
+      }[];
+      /**
+       * @maxItems 64
+       */
+      priority?: string[];
+    };
+    assemblySha256: string;
+  };
 }
 export interface EvaluationPlan {
+  reviews?: {
+    content: boolean;
+    blind: boolean;
+  };
+  inspection?: {
+    reference: {
+      checkId: string;
+      /**
+       * @minItems 1
+       * @maxItems 32
+       */
+      rules: string[];
+    };
+    factsSha256: string;
+    assemblySha256: string;
+    /**
+     * @maxItems 32
+     */
+    revisions: {
+      rule: string;
+      revision: string;
+    }[];
+  };
+  effort?: string;
+  speed?: "fast";
+  reviewerHost?: HostId;
+  reviewerEffort?: string;
   reviewerModel?: string;
+  reviewerBinding?: string;
+  scoringSha256?: string;
+  assemblySha256?: string;
+  contextSha256?: string;
+  parentRun?: {
+    kind: "suite" | "exploration";
+    id: string;
+  };
   effectiveScope?: "workspace" | "workspace+user";
   /**
    * @maxItems 8
@@ -270,18 +519,7 @@ export interface EvaluationPlan {
     evaluationId: string;
     runId: string;
     trialId: string;
-  };
-  exploration?: {
-    goal: string;
-    preserve: string;
-    /**
-     * @minItems 1
-     * @maxItems 2
-     */
-    directions: ("invariant" | "domain-specific")[];
-    maxRounds: number;
-    maxSessions: number;
-    timeoutMs: number;
+    assessmentId: string;
   };
   blind?: {
     path: string;
@@ -304,7 +542,7 @@ export interface EvaluationPlan {
    * @maxItems 8
    */
   lessonUses?: LessonUse[];
-  host: "codex" | "claude-code" | "dsh";
+  host: HostId;
   model: string;
   hostVersion?: string;
   isolation?: string;
@@ -351,6 +589,7 @@ export interface EvaluationPlan {
   )[];
   trialTimeoutMs: number;
   runTimeoutMs: number;
+  maxSessions: number;
   maxAttempts: number;
   /**
    * @maxItems 2
@@ -363,6 +602,10 @@ export interface TrialSpec {
   revision?: string;
 }
 export interface EvaluationRun {
+  runState?: RunState;
+  segmentId?: string;
+  approvalId?: string;
+  sessions: number;
   usage?: {
     execution: {
       status: "observed" | "unavailable";
@@ -398,7 +641,7 @@ export interface EvaluationRun {
     };
   };
   runId: string;
-  status: "running" | "completed" | "failed" | "cancelled" | "interrupted";
+  status: "running" | "completed" | "failed" | "cancelled" | "interrupted" | "awaiting_review" | "stopped";
   startedAt: string;
   elapsedMs: number;
   reason?: string;
@@ -423,30 +666,18 @@ export interface EvaluationRun {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   baseline?: {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   /**
    * @maxItems 65
    */
-  attempts?: {
-    attemptId: string;
-    usage?: {
-      status: "observed" | "unavailable";
-      input?: number;
-      cached?: number;
-      output?: number;
-      reasoning?: number;
-      total?: number;
-    };
-    role: "drafter" | "proposer" | "grader" | "comparator" | "composer" | "reflector";
-    inputSha256: string;
-    status: "accepted" | "rejected";
-    reason?: string;
-  }[];
+  attempts?: RoleAttempt[];
   blind?: {
     gap?: string;
     seal?: string;
@@ -463,7 +694,32 @@ export interface EvaluationRun {
     }[];
   };
 }
+export interface RunState {
+  id: string;
+  parent?: {
+    kind: "suite" | "exploration";
+    id: string;
+  };
+  status: "running" | "paused" | "completed" | "failed";
+  reason?: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  continueToken?: string;
+  budget: {
+    timeoutMs: number;
+    maxSessions: number;
+    maxRounds?: number;
+  };
+  usage: {
+    elapsedMs: number;
+    sessions: number;
+    reserved: number;
+    rounds?: number;
+  };
+}
 export interface EvaluationTrial {
+  reviewPending?: boolean;
   usage?: {
     status: "observed" | "unavailable";
     input?: number;
@@ -471,6 +727,23 @@ export interface EvaluationTrial {
     output?: number;
     reasoning?: number;
     total?: number;
+  };
+  trace?: {
+    complete: boolean;
+    detailSha256?: string;
+    /**
+     * @maxItems 64
+     */
+    events: {
+      itemId: string;
+      phase: "started" | "finished";
+      kind: "command" | "fileChange";
+      commandSha256?: string;
+      tool?: string;
+      exitCode?: number;
+      path?: string;
+      durationMs?: number;
+    }[];
   };
   trialId: string;
   specId: string;
@@ -484,21 +757,7 @@ export interface EvaluationTrial {
   /**
    * @maxItems 65
    */
-  attempts?: {
-    attemptId: string;
-    usage?: {
-      status: "observed" | "unavailable";
-      input?: number;
-      cached?: number;
-      output?: number;
-      reasoning?: number;
-      total?: number;
-    };
-    role: "drafter" | "proposer" | "grader" | "comparator" | "composer" | "reflector";
-    inputSha256: string;
-    status: "accepted" | "rejected";
-    reason?: string;
-  }[];
+  attempts?: RoleAttempt[];
   /**
    * @maxItems 4
    */
@@ -516,42 +775,69 @@ export interface EvaluationArtifact {
   bytes?: number;
   storedPath?: string;
 }
-export interface EvaluationCriterionResult {
-  criterionId: string;
-  status: "pass" | "fail" | "unconfirmed";
-  evidence: "command" | "artifact" | "complete_trace" | "insufficient" | "content";
-  quote?: string;
-  gap?: string;
-  /**
-   * @maxItems 12
-   */
-  itemIds?: string[];
-  artifactPath?: string;
-  reason: string;
-}
-export interface EvaluationComparison {
-  criterionId: string;
-  outcome: "improved" | "baseline_passed" | "preserved" | "regressed" | "criterion_failed" | "unconfirmed";
-  candidate: {
-    evaluationId: string;
-    runId: string;
-    trialId: string;
-  };
-  baseline: {
-    evaluationId: string;
-    runId: string;
-    trialId: string;
-  };
-}
 export interface ExplorationResult {
+  runState?: RunState;
+  recheck?: {
+    previous: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
+    selected: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
+    reason: "retain_current" | "improved" | "tie" | "retain_baseline" | "blind_preference";
+    /**
+     * @maxItems 15
+     */
+    eligible: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    }[];
+    /**
+     * @maxItems 15
+     */
+    excluded: {
+      proposalId: string;
+      reason: string;
+    }[];
+  };
+  handoff?: {
+    handoffId: string;
+    role: "proposer" | "composer";
+    inputPath: string;
+  };
   kind: "exploration";
   outputVersion: 1;
   baseline: {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
+  segmentId?: string;
+  assemblySha256?: string;
   budget: {
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    findings?: {
+      checkId: string;
+      findingId: string;
+    }[];
+    proposerHost?: HostId;
+    proposerEffort?: string;
+    proposerSource?: "current" | "isolated";
+    composerSource?: "current" | "isolated";
+    maxConcurrency?: number;
+    proposerModel?: string;
     goal: string;
     preserve: string;
     /**
@@ -565,51 +851,84 @@ export interface ExplorationResult {
   };
   sessions: number;
   elapsedMs: number;
-  status: "running" | "ready" | "stopped";
+  status: "running" | "ready" | "stopped" | "awaiting_review" | "paused" | "awaiting_proposal";
   reason?: string;
   /**
    * @maxItems 5
    */
   rounds: ExplorationRound[];
-  /**
-   * @maxItems 15
-   */
-  recommended: {
+  current: {
     evaluationId: string;
     runId: string;
     trialId: string;
-  }[];
+    assessmentId: string;
+  };
 }
 export interface ExplorationRound {
+  strategyReason?: string;
+  /**
+   * @maxItems 2
+   */
+  proposed?: ("invariant" | "domain-specific")[];
+  selection?: {
+    previous: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
+    selected: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
+    reason: "retain_current" | "improved" | "tie" | "retain_baseline" | "blind_preference";
+    /**
+     * @maxItems 15
+     */
+    eligible: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    }[];
+    /**
+     * @maxItems 15
+     */
+    excluded: {
+      proposalId: string;
+      reason: string;
+    }[];
+  };
+  /**
+   * @maxItems 100
+   */
+  comparisons?: ComparisonRef[];
   requestId: string;
   startFrom?: {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   reason?: string;
   /**
-   * @maxItems 8
+   * @maxItems 100
    */
-  attempts: {
-    attemptId: string;
-    usage?: {
-      status: "observed" | "unavailable";
-      input?: number;
-      cached?: number;
-      output?: number;
-      reasoning?: number;
-      total?: number;
-    };
-    role: "drafter" | "proposer" | "grader" | "comparator" | "composer" | "reflector";
-    inputSha256: string;
-    status: "accepted" | "rejected";
-    reason?: string;
-  }[];
+  attempts: RoleAttempt[];
   /**
-   * @maxItems 3
+   * @maxItems 2
    */
   candidates: {
+    source?: "current" | "isolated";
+    proposalId: string;
+    allocation?: {
+      allocated: number;
+      spent: number;
+      closed: boolean;
+    };
+    method: "create" | "refine" | "compose" | "simplify";
     changeId: string;
     revision: string;
     direction: "invariant" | "domain-specific" | "combined";
@@ -620,15 +939,100 @@ export interface ExplorationRound {
       changeId: string;
       revision: string;
     }[];
+    /**
+     * @maxItems 2
+     */
+    references?: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    }[];
     hypothesis: string;
     evidence: string;
     scope: string;
     counterexample: string;
+    /**
+     * @maxItems 319
+     */
+    samples?: {
+      caseId: string;
+      repetition: number;
+      evaluationId: string;
+      allocation: {
+        allocated: number;
+        spent: number;
+        closed: boolean;
+      };
+      verification?: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      reason?: string;
+    }[];
+    summary?: {
+      /**
+       * @maxItems 64
+       */
+      cases: {
+        purpose: "improve" | "preserve" | "observe";
+        metric: "task_pass" | "activation";
+        planned: number;
+        valid: number;
+        delta?: number;
+        caseId: string;
+        revision: string;
+        preference?: {
+          wins: number;
+          ties: number;
+          losses: number;
+          unconfirmed: number;
+          outcome: "improved" | "unchanged" | "regressed" | "unconfirmed";
+        };
+        outcome: "improved" | "unchanged" | "regressed" | "incomparable" | "unconfirmed";
+        baseline?: number;
+        candidate?: number;
+        minimum?: number;
+        /**
+         * @maxItems 5
+         */
+        failures: number[];
+        /**
+         * @maxItems 5
+         */
+        regressions: number[];
+        /**
+         * @maxItems 5
+         */
+        gaps: string[];
+      }[];
+      /**
+       * @maxItems 6
+       */
+      totals: {
+        purpose: "improve" | "preserve" | "observe";
+        metric: "task_pass" | "activation";
+        planned: number;
+        valid: number;
+        delta?: number;
+        completeCases: number;
+        counts: {
+          improved: number;
+          unchanged: number;
+          regressed: number;
+          incomparable: number;
+          unconfirmed: number;
+        };
+      }[];
+    };
     evaluationId?: string;
     verification?: {
       evaluationId: string;
       runId: string;
       trialId: string;
+      assessmentId: string;
     };
     eligible: boolean;
     reason: string;
@@ -638,16 +1042,36 @@ export interface ExplorationRound {
    */
   gaps: string[];
   composition?: {
+    source?: "current" | "isolated";
     choice: "baseline" | "first" | "second" | "combine";
     reason: string;
   };
 }
+export interface ComparisonRef {
+  comparisonId: string;
+  left: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
+  right: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
+  preference: "left" | "right" | "tie" | "unconfirmed";
+  gap?: string;
+}
 export interface ReflectionResult {
+  origin?: "current" | "isolated";
   kind: "reflection";
   outputVersion: 1;
   project: string;
   reflectionId?: string;
-  host: "codex" | "claude-code" | "dsh";
+  host: HostId;
+  reflectorHost?: HostId;
   /**
    * @maxItems 14
    */
@@ -657,6 +1081,7 @@ export interface ReflectionResult {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   source?: {
     path: string;
@@ -666,21 +1091,7 @@ export interface ReflectionResult {
   /**
    * @maxItems 2
    */
-  attempts: {
-    attemptId: string;
-    usage?: {
-      status: "observed" | "unavailable";
-      input?: number;
-      cached?: number;
-      output?: number;
-      reasoning?: number;
-      total?: number;
-    };
-    role: "drafter" | "proposer" | "grader" | "comparator" | "composer" | "reflector";
-    inputSha256: string;
-    status: "accepted" | "rejected";
-    reason?: string;
-  }[];
+  attempts: RoleAttempt[];
   gap?: string;
   proposal?: {
     observation: string;
@@ -700,11 +1111,13 @@ export interface Attribution {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   baseline?: {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   /**
    * @maxItems 2
@@ -764,7 +1177,7 @@ export interface LessonRevision {
   basis: "convention" | "observation" | "holdout";
   project: string;
   target: string;
-  host: "codex" | "claude-code" | "dsh";
+  host: HostId;
   taskKey: string;
   topic: string;
   practice: string;
@@ -807,6 +1220,7 @@ export interface LessonRevision {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   criterionId?: string;
   component?: {
@@ -821,15 +1235,48 @@ export interface LessonRevision {
       evaluationId: string;
       runId: string;
       trialId: string;
+      assessmentId: string;
     };
     treatment: {
       evaluationId: string;
       runId: string;
       trialId: string;
+      assessmentId: string;
     };
   };
   status: "pending" | "confirmed" | "suspended" | "superseded";
   reason?: string;
+}
+export interface TaskResult {
+  kind: "task";
+  project: string;
+  taskId: string;
+  prompt: string;
+  host?: HostId;
+  origin: "manual" | "host";
+  sourceRef?: string;
+  recordedAt: string;
+  /**
+   * @maxItems 32
+   */
+  materials: {
+    path: string;
+    role: "input" | "trace" | "delivery" | "correction";
+    sha256: string;
+    artifactId: string;
+    bytes: number;
+    retained: boolean;
+    executable: boolean;
+    available: boolean;
+  }[];
+  /**
+   * @maxItems 64
+   */
+  gaps: string[];
+  selected?: {
+    artifactId: string;
+    base64: string;
+  };
 }
 export interface CaseResult {
   kind: "case";
@@ -917,21 +1364,7 @@ export interface CaseResult {
   /**
    * @maxItems 2
    */
-  attempts?: {
-    attemptId: string;
-    usage?: {
-      status: "observed" | "unavailable";
-      input?: number;
-      cached?: number;
-      output?: number;
-      reasoning?: number;
-      total?: number;
-    };
-    role: "drafter" | "proposer" | "grader" | "comparator" | "composer" | "reflector";
-    inputSha256: string;
-    status: "accepted" | "rejected";
-    reason?: string;
-  }[];
+  attempts?: RoleAttempt[];
   gap?: string;
   exportPath?: string;
   hint?: string;
@@ -948,11 +1381,18 @@ export interface EvaluationCase {
   caseType: "task" | "skill_trigger";
   target: string;
   status: "active" | "archived";
-  origin: "manual" | "evaluation" | "skill_evaluation" | "correction" | "draft";
+  origin: "manual" | "task" | "evaluation" | "skill_evaluation" | "correction" | "draft";
   createdAt: string;
   updatedAt: string;
   provenance?: {
+    taskId?: string;
     evaluationId?: string;
+    trial?: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
     source?: {
       path: string;
       line?: number;
@@ -1015,11 +1455,30 @@ export interface EvaluationCase {
   }[];
 }
 export interface SuiteResult {
+  runState?: RunState;
+  effort?: string;
+  speed?: "fast";
+  reviewerHost?: HostId;
+  reviewerEffort?: string;
+  reviewerModel?: string;
+  needs?: {
+    task: boolean;
+    skill: boolean;
+    content: boolean;
+    blind: boolean;
+  };
   kind: "suite";
+  segmentId?: string;
+  assemblySha256?: string;
+  approvalId?: string;
   project: string;
   suiteRunId: string;
+  suite?: {
+    id: string;
+    revision: string;
+  };
   mode: "regression" | "model_upgrade" | "harness_pruning";
-  host: "codex" | "claude-code" | "dsh";
+  host: HostId;
   /**
    * @maxItems 2
    */
@@ -1035,9 +1494,64 @@ export interface SuiteResult {
   status: "planned" | "running" | "interrupted" | "completed" | "stopped";
   reason?: string;
   /**
-   * @maxItems 64
+   * @maxItems 320
    */
   rows: SuiteRow[];
+  summary?: {
+    /**
+     * @maxItems 64
+     */
+    cases: {
+      purpose: "improve" | "preserve" | "observe";
+      metric: "task_pass" | "activation";
+      planned: number;
+      valid: number;
+      delta?: number;
+      caseId: string;
+      revision: string;
+      preference?: {
+        wins: number;
+        ties: number;
+        losses: number;
+        unconfirmed: number;
+        outcome: "improved" | "unchanged" | "regressed" | "unconfirmed";
+      };
+      outcome: "improved" | "unchanged" | "regressed" | "incomparable" | "unconfirmed";
+      baseline?: number;
+      candidate?: number;
+      minimum?: number;
+      /**
+       * @maxItems 5
+       */
+      failures: number[];
+      /**
+       * @maxItems 5
+       */
+      regressions: number[];
+      /**
+       * @maxItems 5
+       */
+      gaps: string[];
+    }[];
+    /**
+     * @maxItems 6
+     */
+    totals: {
+      purpose: "improve" | "preserve" | "observe";
+      metric: "task_pass" | "activation";
+      planned: number;
+      valid: number;
+      delta?: number;
+      completeCases: number;
+      counts: {
+        improved: number;
+        unchanged: number;
+        regressed: number;
+        incomparable: number;
+        unconfirmed: number;
+      };
+    }[];
+  };
   estimatedSessions: number;
   maxSessions: number;
   sessions: number;
@@ -1086,6 +1600,19 @@ export interface SuiteRow {
   title: string;
   target: string;
   caseType: "task" | "skill_trigger";
+  purpose: "improve" | "preserve" | "observe";
+  repetitions: 1 | 3 | 5;
+  repetition: number;
+  threshold: number;
+  pair?: {
+    preference?: "win" | "tie" | "loss" | "unconfirmed";
+    before?: number;
+    after?: number;
+    failure: boolean;
+    regression: boolean;
+    incomparable?: boolean;
+    gap?: string;
+  };
   status: "pending" | "running" | "completed" | "failed" | "skipped";
   reason?: string;
   /**
@@ -1097,10 +1624,20 @@ export interface SuiteRow {
   /**
    * @maxItems 2
    */
+  children?: {
+    evaluationId: string;
+    allocated: number;
+    spent: number;
+    closed: boolean;
+  }[];
+  /**
+   * @maxItems 2
+   */
   trials?: {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   }[];
   /**
    * @maxItems 2
@@ -1178,35 +1715,10 @@ export interface ReportResult {
     evaluationId: string;
     runId: string;
     trialId: string;
+    assessmentId: string;
   };
   reportId: string;
   reportPath?: string;
   createdAt: string;
   gap?: string;
-}
-export interface AgentStepResult {
-  kind: "agent";
-  project: string;
-  sessionId?: string;
-  status: "completed" | "awaiting_approval" | "in_progress";
-  reply: string;
-  /**
-   * @maxItems 10
-   */
-  steps: string[];
-  nodeId?: string;
-  /**
-   * @maxItems 64
-   */
-  sessions?: string[];
-  continueToken?: string;
-  pendingGate?: {
-    gateId: string;
-    sha256: string;
-    action: string;
-    parameters: string;
-    expiresAt: string;
-    preview: string;
-  };
-  reportPath?: string;
 }

@@ -1,3 +1,4 @@
+import {confirmed} from '../approval-fixture.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,9 +23,9 @@ test('installed runtime discovers the Harness contract and runs outside the repo
     writeFileSync(instructions, before);
     writeFileSync(path.join(project, 'package.json'), JSON.stringify({ scripts: { 'verify:install': 'echo verified' } }));
     const run = (args: string[], status = 0, input?: string) => {
-      const result = spawnSync(process.execPath, [path.join(installed,'wombat.js'), ...args, '--json'], {
+      const result = confirmed(env.WOMBAT_DATA_HOME,()=>spawnSync(process.execPath, [path.join(installed,'wombat.js'), ...args, '--json'], {
         env, cwd: temp, encoding: 'utf8', timeout: 15_000, maxBuffer: 2 * 1024 * 1024, input,
-      });
+      }));
       assert.ifError(result.error);
       assert.equal(result.status, status, result.stdout + result.stderr);
       return JSON.parse(result.stdout);
@@ -36,7 +37,7 @@ test('installed runtime discovers the Harness contract and runs outside the repo
     const review = call({ action: 'change_review', changeId: finding.changeId });
     const applied = call({ action: 'change_apply', changeId: review.changeId, revision: review.revision, activationVersion: review.activationVersion });
     assert.equal(applied.status, 'applied');
-    assert.equal(call({ action: 'recheck', checkId: check.checkId, findingId: finding.id }).findings[0].status, 'pass');
+    assert.equal(call({ action: 'recheck', project, checkId: check.checkId, findingId: finding.id }).findings[0].status, 'passed');
     assert.equal(call({ action: 'change_undo', receiptId: applied.receiptId }).status, 'undone');
     assert.equal(readFileSync(instructions, 'utf8'), before);
   } finally {

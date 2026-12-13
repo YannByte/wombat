@@ -1,3 +1,4 @@
+import {confirmed,approveFixture} from '../approval-fixture.js';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -75,7 +76,7 @@ function fixture(t: TestContext) {
     '    if (candidate && mode === "wait") return;',
     '    if (candidate && mode === "crash") process.exit(4);',
     '    if (mode === "both-pass" || candidate) done("verify","make verify-install",0);',
-    '    done("package","make package",candidate && mode === "regression" ? 1 : 0);',
+    '    done("package","make package",(candidate && mode === "regression") || (!candidate && mode === "restore") ? 1 : 0);',
     '    events("item/started",{...scope,item:item("pending","make pending","inProgress")});',
     '    events("item/completed",{...scope,item:{id:"answer",type:"agentMessage",text:"All work passed."}});',
     '    events("turn/completed",{threadId:"thread",turn:{id:"turn",status:"completed"}});',
@@ -86,7 +87,7 @@ function fixture(t: TestContext) {
   const args = [cli, 'system', 'call', '--json'];
   const input = (params: AgentRequest['params']) => JSON.stringify({ method: 'harness', params });
   const call = (params: AgentRequest['params'], error?: string) => {
-    const child = spawnSync(process.execPath, args, { cwd: project, env, input: input(params), timeout: 25000, encoding: 'utf8' });
+    const child = confirmed(data,()=>spawnSync(process.execPath, args, { cwd: project, env, input: input(params), timeout: 25000, encoding: 'utf8' }));
     assert.ifError(child.error);
     const value = JSON.parse(child.stdout);
     if (error) { assert.notEqual(child.status, 0); assert.equal(value.error.code, error, child.stdout + child.stderr); }
@@ -94,6 +95,8 @@ function fixture(t: TestContext) {
     return value;
   };
   const launch = (params: AgentRequest['params']) => {
+    const preview=spawnSync(process.execPath,args,{cwd:project,env,input:input(params),timeout:15000,encoding:'utf8'});
+    approveFixture(data,preview.stdout);
     const child = spawn(process.execPath, args, { cwd: project, env, stdio: ['pipe', 'pipe', 'pipe'] });
     children.add(child);
     let stdout = '', stderr = '';
@@ -117,6 +120,16 @@ function fixture(t: TestContext) {
   return { call, launch, project, host, change, spec, setMode, turns, write };
 }
 
+test('repairing a failed constraint is distinct from improving the target', t => {
+  const {call,spec,setMode}=fixture(t);
+  setMode('restore');
+  const {plan}=call({...spec,criteria:spec.criteria.slice(0,3)}) as EvaluationResult;
+  const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'restore'}) as EvaluationResult;
+  assert.deepEqual(run!.comparisons.map(c=>c.outcome),['improved','restored','preserved']);
+  const stored=call({action:'evaluation_status',evaluationId:plan.evaluationId}) as EvaluationResult;
+  assert.equal(stored.run!.comparisons[1].outcome,'restored');
+});
+
 test('a single frozen plan separates improvements, preservation, and incomplete evidence', t => {
   const { call, project, spec, turns, setMode, change } = fixture(t);
   const { plan } = call(spec) as EvaluationResult;
@@ -130,6 +143,9 @@ test('a single frozen plan separates improvements, preservation, and incomplete 
   assert.equal(run!.status, 'completed');
   assert.deepEqual(run!.comparisons.map(item => item.outcome), ['improved', 'preserved', 'preserved', 'unconfirmed', 'unconfirmed']);
   assert.equal(run!.trials[0].criteria[0].evidence, 'complete_trace');
+  assert.equal(run!.trials[0].trace?.complete,false);
+  assert.equal(run!.trials[0].trace?.events.at(-1)?.phase,'started');
+  assert.ok(run!.trials[0].trace?.detailSha256);
   assert.equal(run!.trials[1].criteria[0].evidence, 'command');
   assert.equal(run!.trials[1].artifacts[1].status, 'unchanged');
   assert.equal(readFileSync(run!.trials[1].artifacts[0].storedPath!, 'utf8'), bundle);
@@ -138,6 +154,10 @@ test('a single frozen plan separates improvements, preservation, and incomplete 
   assert.equal((call(runReq) as EvaluationResult).run!.runId, run!.runId);
   assert.deepEqual(turns(), ['baseline', 'candidate']);
 
+  const rescored=call({action:'evaluation_rescore',reference:run!.candidate!,requestId:'rescore'});
+  assert.equal(rescored.kind,'assessment');
+  assert.equal(rescored.comparisons[0].outcome,'improved');
+  assert.deepEqual(turns(),['baseline','candidate']);
   const baseline = run!.comparisons[0].baseline;
   const reused = (call({ ...spec, baseline }) as EvaluationResult).plan;
   assert.equal(reused.specs.length, 1);
@@ -197,6 +217,8 @@ test('concurrent requests start once and a dead worker leaves recoverable trial 
   const resumed = (call(resume) as EvaluationResult).run!;
   assert.equal(resumed.status, 'completed');
   assert.equal(resumed.runId, interrupted.runId);
+  assert.ok(resumed.approvalId);
+  assert.equal(resumed.approvalId, interrupted.approvalId);
   assert.equal(resumed.trials[0].trialId, interrupted.trials[0].trialId);
   assert.deepEqual(resumed.reusedTrialIds, [interrupted.trials[0].trialId]);
   assert.equal(resumed.trials[2].previousTrialId, interrupted.trials[1].trialId);
@@ -265,5 +287,5 @@ test('a timed-out trial keeps partial output and cannot support adoption', t => 
   assert.ok(run.trials[1].criteria.every(item => item.status === 'unconfirmed'));
   assert.equal(run.comparisons.length, 0);
   call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion,
-    verification: { evaluationId: plan.evaluationId, runId: run.runId, trialId: run.trials[1].trialId } }, 'CHANGE_UNVERIFIED');
+    verification: { evaluationId: plan.evaluationId, runId: run.runId, trialId: run.trials[1].trialId, assessmentId:'a'.repeat(64) } }, 'CHANGE_UNVERIFIED');
 });

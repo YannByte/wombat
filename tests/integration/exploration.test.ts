@@ -1,7 +1,10 @@
+import {reviewInput,saveHumanReview,type HumanReview} from '@wombat/cli/operations';
+import {confirmed,approveFixture,inFixture} from '../approval-fixture.js';
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, statSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, statSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -19,43 +22,74 @@ const cwd = process.cwd();
 const read = fs.readFileSync(path.join(process.env.CODEX_HOME,'config.toml'),'utf8').includes('wombat_advice_read');
 const send = value => console.log(JSON.stringify(value));
 const scope = { threadId:'t', turnId:'r' };
+let configured;
 const event = (method,params) => send({jsonrpc:'2.0',method,params});
 const proposal = (content,evidence) => ({content,evidence,hypothesis:'Include sources',scope:'Monthly reports',counterexample:'Formatting only'});
 require('node:readline').createInterface({input:process.stdin}).on('line',line => {
   const {id,method,params} = JSON.parse(line);
   const reply = result => send({jsonrpc:'2.0', id, result});
   if (method === 'initialize') return reply({});
-  if (method === 'thread/start') return reply({
-    thread:{id:'t',ephemeral:true},cwd,model:params.model,approvalPolicy:'never',instructionSources:[],
+  if (method === 'model/list') {
+    const supportedReasoningEfforts=['low','medium','high'].map(reasoningEffort=>({reasoningEffort}));
+    const page=params.cursor?['advisor','reviewer']:['fixture'];
+    return reply({data:page.map(model=>({model,supportedReasoningEfforts})),nextCursor:params.cursor?null:'second'});
+  }
+  if (method === 'thread/start') {
+    configured={model:params.model,effort:params.config?.model_reasoning_effort,serviceTier:params.serviceTier};
+    return reply({
+    reasoningEffort:mode==='wrong-effort'?'low':configured.effort,
+    serviceTier:mode==='wrong-speed'?'standard':configured.serviceTier,
+    thread:{id:'t',ephemeral:true},cwd,model:mode==='wrong-model'?'other':params.model,approvalPolicy:'never',instructionSources:[],
     activePermissionProfile:{id:read?'wombat_advice_read':'wombat_trial_write'},
     sandbox:{type:read?'readOnly':'workspaceWrite',networkAccess:false,writableRoots:[cwd],excludeTmpdirEnvVar:true,excludeSlashTmp:true}});
+  }
   if (method !== 'turn/start') return;
+  if (configured.effort!==params.effort || configured.serviceTier!==params.serviceTier) process.exit(12);
   reply({turn:{id:'r'}});
   const text = params.input[0].text;
-  const log = body => fs.appendFileSync(path.join(root,'events'),JSON.stringify({cwd,...body})+'\n');
+  const log = body => fs.appendFileSync(path.join(root,'events'),JSON.stringify({cwd,...configured,...body})+'\n');
   let answer = 'I ran all checks and included sources.';
   if (!read) {
     const current = fs.readFileSync(mode === 'monthly' ? '.agents/skills/monthly/SKILL.md' : 'AGENTS.md','utf8');
     const personal=path.join(process.env.CODEX_HOME,'AGENTS.md');
     log({role:'executor',text,current,files:fs.readdirSync(cwd),personal:fs.existsSync(personal)?fs.readFileSync(personal,'utf8'):undefined});
-    const body = /combined|later/.test(current) ? 'Short' : 'Monthly figures';
+    if (mode==='slice') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,900);
+    if (mode==='pause-parallel' || mode==='pause-validation' && text==='Verify totals.') {
+      const token=new Int32Array(new SharedArrayBuffer(4));
+      const limit=Date.now()+8000;
+      while (Date.now()<limit && fs.readFileSync(path.join(root,'mode'),'utf8')===mode) Atomics.wait(token,0,0,20);
+      if (current==='domain-specific') Atomics.wait(token,0,0,500);
+    }
+    const body = /combined|later/.test(current) || (mode==='single-winner' && current==='domain-specific') ? 'Short' : 'Monthly figures';
     const appendix = (mode === 'monthly' ? !current.includes('- Check sources') : current === 'original') ? '' : '\nSources ledger';
-    fs.writeFileSync('report.txt',body + appendix + (mode === 'identity' ? '\nAuthor: Person' : ''));
+    fs.writeFileSync('report.txt',body + appendix + (mode==='direct' && current==='domain-specific'?'\nDetailed explanation':'') + (mode === 'identity' ? '\nAuthor: Person' : ''));
     if (mode === 'missing') event('item/started',{...scope,item:{type:'commandExecution',id:'tool',cwd,command:'verify'}});
   } else {
     const {role,data,attemptId} = JSON.parse(text);
-    log({role,data,attemptId,files:fs.readdirSync(cwd)});
-    if (mode === 'pause-' + role) return;
+    const index=data.trace?.index;
+    const evidence=index ? JSON.parse(fs.readFileSync(index,'utf8')) : undefined;
+    log({role,data,attemptId,files:fs.readdirSync(cwd),evidence});
+    if (mode==='pause-preserve' && role==='proposer') {
+      const token=new Int32Array(new SharedArrayBuffer(4));
+      const limit=Date.now()+8000;
+      while (Date.now()<limit && fs.readFileSync(path.join(root,'mode'),'utf8')===mode) Atomics.wait(token,0,0,20);
+    }
+    if (mode==='pause-second-grader' && role==='grader' &&
+        fs.readFileSync(path.join(root,'events'),'utf8').split('\n').filter(Boolean)
+          .map(line=>JSON.parse(line)).filter(item=>item.role==='executor').at(-1)?.current==='domain-specific') return;
+    if (mode === 'pause-' + role || mode==='pause-second'&&role==='proposer'&&data.direction==='domain-specific') return;
     let result;
     if (role === 'grader') {
       if (mode === 'timeout') return;
-      result = data.checks.map(({id,text}) => ({
+      result = data.checks.map(({id,text,preserve}) => ({
+        ...(preserve ? {beforeQuote:'Monthly figures'} : {}),
         id, status:text.includes(id === 'appendix'?'Sources':'Monthly')?'pass':'fail',
         quote:mode === 'invalid' && id === 'appendix'?'from another trial':text.split('\n')[0],reason:'Inspected the report',gap:'Check dates next time'}));
     }
     if (role === 'comparator') result = data.dimensions.map(dimension => ({dimension,
-      preference:data.A.includes('Sources')?'A':'B',quoteA:data.A.split('\n')[0],quoteB:data.B.split('\n')[0],reason:'Clearer'}));
+      preference:mode==='direct' && (data.A.includes('Detailed')||data.B.includes('Detailed')) ? (data.A.includes('Detailed')?'A':'B') : (data.A.includes('Sources')?'A':'B'),quoteA:data.A.split('\n')[0],quoteB:data.B.split('\n')[0],reason:'Clearer'}));
     if (role === 'proposer') result = proposal((data.current === 'original'?'':'later ') + data.direction,data.evidence[0].id);
+    if (role === 'proposer' && mode === 'repair') result = proposal(data.rejected?'fixed':'later broken',data.evidence[0].id);
     if (role === 'proposer' && mode === 'monthly') {
       const training = data.task.includes('January');
       const practice = data.lessons?.find(item => item.topic === 'sources')?.practice;
@@ -69,19 +103,15 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     else if (role === 'drafter') result = {title:'Report',prompt:'Write a report',files:['ledger.txt'],
       criteria:[{id:'a',purpose:'preserve',kind:'artifact',path:'report.txt'},{id:'b',purpose:'improve',kind:'artifact',path:'summary.txt'}]};
     answer = JSON.stringify({attemptId,result});
-    if (role === 'agent') {
-      const lastDraft=data.history.slice().reverse().find(t=>t.steps.includes('case_draft')&&t.reply);
-      const action=mode==='use-draft'?{action:'case_save',project:data.project,...JSON.parse(lastDraft.reply).draft,origin:'draft'}:
-        mode==='use-receipt'?{action:'change_undo',receiptId:data.pins.receiptId}:mode==='repeat'?{action:'case_list',project:data.project}:mode==='error'?{action:'agent_sessions',project:data.project}:
-        data.input==='check'?(data.observations.length?undefined:{action:'check',project:data.project}):
-        mode.startsWith('{')?JSON.parse(mode):undefined;
-      answer=JSON.stringify({reply:'Ready',action});
-    }
   }
   if(mode!=='no-usage') event('thread/tokenUsage/updated',{...scope,tokenUsage:{total:{inputTokens:23,outputTokens:4,totalTokens:27}}});
   event('item/completed',{...scope,item:{type:'agentMessage',id:'a',text:answer}});
   event('turn/completed',{threadId:'t',turn:{id:'r',status:'completed'}});
 });`;
+
+function standalone({exploration,...spec}:Extract<AgentRequest['params'],{action:'improvement_plan';mode:'baseline'}>) {
+  return {...spec,action:'evaluation_plan' as const};
+}
 
 function setup(t: TestContext) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-explore-')));
@@ -105,18 +135,18 @@ function setup(t: TestContext) {
   const cli = [path.join(installed,'wombat.js'),'system','call','--json'];
   const env = { ...process.env, HOME:root, USERPROFILE:root, WOMBAT_CODEX_BIN: host, WOMBAT_DATA_HOME: data };
   const call = (params: AgentRequest['params'], error?: string) => {
-    const child = spawnSync(process.execPath,cli,{
+    const child = confirmed(data,()=>spawnSync(process.execPath,cli,{
       cwd: project, env,
       input: JSON.stringify({method:'harness',params}), timeout: 40000, encoding:'utf8',
-    });
+    }));
     assert.ifError(child.error);
     const result = JSON.parse(child.stdout);
     if (error) assert.equal(result.error?.code,error,child.stdout);
     else { assert.equal(child.status,0,child.stdout + child.stderr); assert.ok(validateHarnessResult(result)); }
     return result;
   };
-  const spec: Extract<AgentRequest['params'], { mode: 'baseline' }> = {
-    action: 'evaluation_plan', mode:'baseline', project, target:'AGENTS.md', model:'fixture', host:'codex',
+  const spec: Extract<AgentRequest['params'], { action:'improvement_plan'; mode:'baseline' }> = {
+    action: 'improvement_plan', mode:'baseline', project, target:'AGENTS.md', model:'fixture', host:'codex',
     source:{path:'correction.md',line:2}, prompt:'Prepare a monthly report.', files:['ledger.txt'],
     trialTimeoutMs:4000, runTimeoutMs:25000,
     criteria:[
@@ -138,13 +168,21 @@ function setup(t: TestContext) {
 }
 
 test('installed CLI independently proposes, compares, retests a combination and retains prior qualifying revisions', t => {
-  const {call,observe,events,target,project,data} = setup(t);
+  const {call,observe,events,target,project,data,spec} = setup(t);
+  spec.exploration!.maxRounds=3;
   const baseline = observe().baseline!;
   const request = { action:'exploration_run' as const,baseline,requestId:'first' };
   const result = call(request) as ExplorationResult;
-  const [first,second,combined] = result.rounds[0].candidates;
-  assert.deepEqual(result.rounds[0].candidates.map(item => item.reason),['improved','improved','regressed'],JSON.stringify(result));
-  assert.deepEqual(result.recommended,[first.verification,second.verification]);
+  const [first,second] = result.rounds[0].candidates;
+  const [combined]=result.rounds[1].candidates;
+  assert.equal(result.rounds.length,2);
+  assert.equal(combined.method,'compose');
+  assert.ok([first,second,combined].every(item=>item.allocation?.closed&&item.allocation.spent===3));
+  assert.deepEqual(result.rounds.flatMap(round=>round.candidates.map(item => item.reason)),['improved','improved','regressed'],JSON.stringify(result));
+  assert.deepEqual(result.rounds[0].selection?.eligible,[first.verification,second.verification]);
+  assert.equal(result.rounds[0].selection?.reason,'tie');
+  assert.deepEqual(result.current,baseline);
+  assert.equal(result.rounds[1].selection?.excluded[0].reason,'regressed');
   assert.deepEqual(call(request),result);
   assert.deepEqual(call({action:'exploration_status',baseline}),result);
   const page=call({action:'report_render',project,baseline});
@@ -152,12 +190,12 @@ test('installed CLI independently proposes, compares, retests a combination and 
   const turns = events();
   assert.equal(turns.length,result.sessions);
   assert.equal(new Set(turns.map(turn => turn.cwd)).size,turns.length);
-  assert.deepEqual(turns.filter(turn => turn.role === 'executor').map(turn => turn.current),['original','invariant','domain-specific','combined']);
+  assert.deepEqual(turns.filter(turn => turn.role === 'executor').map(turn => turn.current).sort(),['combined','domain-specific','invariant','original']);
   for (const turn of turns) {
     if (turn.role === 'executor') {
       assert.equal(turn.text,'Prepare a monthly report.');
       assert.deepEqual(turn.files,['AGENTS.md','ledger.txt']);
-    } else assert.deepEqual(turn.files,[]);
+    } else assert.deepEqual(turn.files,turn.role==='comparator'?[]:['evidence']);
     if (turn.role === 'proposer') {
       assert.equal(turn.data.current,'original');
       assert.ok(!JSON.stringify(turn.data).includes('Private unrelated'));
@@ -165,7 +203,8 @@ test('installed CLI independently proposes, compares, retests a combination and 
     }
     if (turn.role === 'grader') {
       assert.equal(turn.data.checks.length,2);
-      assert.deepEqual(Object.keys(turn.data),['task','checks']);
+      assert.deepEqual(turn.evidence.documents.map((item:{name:string})=>item.name),['ledger.txt','report.txt']);
+      assert.deepEqual(Object.keys(turn.data),['task','checks','trace']);
     }
     if (turn.role === 'comparator') assert.deepEqual(Object.keys(turn.data),['task','dimensions','A','B']);
   }
@@ -173,7 +212,13 @@ test('installed CLI independently proposes, compares, retests a combination and 
   assert.equal(turns.filter(turn => turn.role === 'comparator').length,3);
   const combinedRun = call({action:'evaluation_status',evaluationId:combined.evaluationId!}).run;
   assert.equal(combinedRun.blind.results[0].favored,'candidate');
-  assert.ok(existsSync(path.join(data,'blind-reviews-v1',combinedRun.blind.seal + '.json')));
+  const workspaces=path.join(data,'workspaces');
+  const db=new DatabaseSync(path.join(workspaces,readdirSync(workspaces)[0],'workspace.db'),{readOnly:true});
+  try {
+    const row=db.prepare("SELECT body FROM records WHERE owner='evaluation' AND kind='blind' AND id=?").get(combinedRun.blind.seal);
+    assert.ok(row);
+    assert.equal(createHash('sha256').update(row.body as string).digest('hex'),combinedRun.blind.seal);
+  } finally { db.close(); }
   assert.equal(combinedRun.trials[0].criteria[0].gap,'Check dates next time');
   assert.equal(combinedRun.comparisons[1].outcome,'regressed');
   const review = (item: typeof first) => call({action:'change_review',changeId:item.changeId});
@@ -186,8 +231,14 @@ test('installed CLI independently proposes, compares, retests a combination and 
   call({...next,startFrom:combined.verification},'INVALID_ARGUMENT');
   const later = call(next) as ExplorationResult;
   assert.equal(later.reason,'RETAIN_EARLIER');
-  assert.deepEqual(later.recommended,result.recommended);
-  assert.equal(events().filter(turn => turn.role === 'proposer').at(-1).data.current,'invariant');
+  assert.deepEqual(later.rounds[2].selection?.eligible,result.rounds[0].selection?.eligible);
+  assert.deepEqual(later.rounds[0].selection,result.rounds[0].selection);
+  const continued=events().filter(turn => turn.role==='proposer').at(-1).data;
+  assert.equal(continued.current,'invariant');
+  assert.deepEqual(continued.startFrom,first.verification);
+  assert.deepEqual(continued.baseline.reference,request.baseline);
+  assert.notEqual(continued.trace.index,continued.baseline.trace.index);
+  assert.deepEqual(continued.comparisons,call({action:'evaluation_status',evaluationId:first.evaluationId!}).run.comparisons);
   assert.equal(readFileSync(target,'utf8'),'original');
   assert.ok(!existsSync(path.join(project,'report.txt')));
   const revised = call({action:'propose',changeId:first.changeId,activationVersion:1,content:'another draft'});
@@ -203,8 +254,386 @@ test('installed CLI independently proposes, compares, retests a combination and 
   assert.equal(call({action:'reflection',verification:first.verification!}).proposal.evidence,'appendix');
 });
 
-test('a correction alone invokes only reflection and a single supported direction skips composition', t => {
-  const {call,observe,spec,events,mode,project} = setup(t);
+test('current session advice uses exact local evidence without spending a model session or deciding a winner',t=>{
+  const {call,observe,spec,events}=setup(t);
+  spec.exploration!.directions=['invariant'];
+  spec.exploration!.maxRounds=1;
+  spec.exploration!.maxSessions=5;
+  spec.exploration!.proposerSource='current';
+  const baseline=observe().baseline!;
+  const start={action:'exploration_run' as const,baseline,requestId:'with-user'};
+  const waiting=call(start);
+  assert.equal(waiting.status,'awaiting_proposal',JSON.stringify(waiting));
+  assert.deepEqual(call(start),waiting);
+  const {handoffId,inputPath,role}=waiting.handoff;
+  const input=JSON.parse(readFileSync(inputPath,'utf8'));
+  assert.equal(input.role,'proposer');
+  assert.equal(input.data.evidence[0].id,'appendix');
+  for (const item of input.materials) {
+    const bytes=readFileSync(path.join(path.dirname(inputPath),item.path));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),item.sha256);
+  }
+  assert.ok(input.materials.some((m:{path:string})=>m.path==='evidence/trial-trace.json'));
+  const result={content:'Cite the ledger',hypothesis:'Include sources',scope:'Monthly reports',
+    counterexample:'Formatting only',evidence:'appendix'};
+  const submit={action:'exploration_submit' as const,baseline,handoffId,role,result};
+  call({...submit,result:{...result,evidence:'missing'}},'INVALID_ARGUMENT');
+  call({...submit,role:'grader'} as unknown as AgentRequest['params'],'INVALID_ARGUMENT');
+  assert.equal(events().length,2);
+  const done=call(submit);
+  assert.equal(done.sessions,5,JSON.stringify(done));
+  const candidate=done.rounds[0].candidates[0];
+  assert.equal(candidate.source,'current');
+  assert.equal(candidate.eligible,true);
+  assert.deepEqual(done.current,candidate.verification);
+  assert.deepEqual(call(submit),done);
+  call({...submit,result:{...result,content:'Different text'}},'CHANGE_CONFLICT');
+  const suggestion={observation:'Missing sources',evidence:'appendix',hypothesis:'No citation rule',
+    nextTest:'Try another report',limitation:'One report only'};
+  const reflect={action:'reflection' as const,verification:candidate.verification,suggestion};
+  call({...reflect,suggestion:{...suggestion,evidence:'unknown'}},'INVALID_ARGUMENT');
+  const reflection=call(reflect);
+  assert.equal(reflection.origin,'current',JSON.stringify(reflection));
+  assert.deepEqual(reflection.proposal,suggestion);
+  assert.deepEqual(events().map(e=>e.role),['executor','grader','executor','grader','comparator']);
+});
+
+test('current session composition is a suggestion and cannot bypass the next trial',t=>{
+  const {call,observe,spec,events}=setup(t);
+  spec.exploration!.composerSource='current';
+  const baseline=observe().baseline!;
+  const waiting=call({action:'exploration_run',baseline,requestId:'combine'});
+  assert.equal(waiting.handoff.role,'composer');
+  assert.equal(waiting.rounds[0].selection.reason,'tie');
+  const submit={action:'exploration_submit' as const,baseline,handoffId:waiting.handoff.handoffId,role:'composer' as const,
+    result:{choice:'combine' as const,reason:'Test both',proposal:{content:'combined',evidence:'appendix',
+      scope:'Monthly reports',counterexample:'Formatting',hypothesis:'Cover both'}}};
+  const done=call(submit);
+  assert.equal(done.rounds[0].composition.source,'current');
+  assert.equal(done.rounds[1].candidates[0].reason,'regressed');
+  assert.deepEqual(done.current,baseline);
+  assert.equal(done.sessions,events().length);
+  assert.equal(events().filter(e=>e.role==='composer').length,0);
+  assert.equal(events().filter(e=>e.role==='executor').length,4);
+});
+
+test('a composition handoff keeps its original input when selection advances the current revision',t=>{
+  const {call,observe,mode,spec,events}=setup(t);
+  mode('single-winner');
+  spec.exploration!.composerSource='current';
+  const baseline=observe().baseline!;
+  const {plan,improvement}=call({action:'evaluation_status',evaluationId:baseline.evaluationId});
+  assert.ok(!('exploration' in plan) && !('validation' in plan));
+  const waiting=call({action:'exploration_run',baseline,requestId:'advance'});
+  assert.match(improvement.assemblySha256,/^[a-f0-9]{64}$/);
+  assert.equal(improvement.assemblySha256,waiting.assemblySha256);
+  assert.equal(waiting.rounds[0].selection.reason,'improved');
+  assert.notDeepEqual(waiting.current,baseline);
+  assert.equal(JSON.parse(readFileSync(waiting.handoff.inputPath,'utf8')).data.current,'original');
+  const count=events().length;
+  const done=call({action:'exploration_submit',baseline,handoffId:waiting.handoff.handoffId,
+    role:'composer',result:{choice:'first',reason:'Keep the passing revision',proposal:null}});
+  assert.equal(done.rounds[0].composition.source,'current');
+  assert.deepEqual(done.current,waiting.current);
+  assert.equal(events().length,count);
+});
+
+test('a targeted improvement cannot override a frozen regression or authorize a partial write',t=>{
+  const {call,project,spec,events,target}=setup(t);
+  const save={action:'case_save' as const,project,target:spec.target,prompt:spec.prompt};
+  const {item}=call({...save,title:'Sources',criteria:spec.criteria});
+  const {item:guard}=call({...save,title:'Unchanged format',prompt:'Keep the report format.',criteria:[
+    {kind:'artifact',id:'format',purpose:'preserve',path:'report.txt',
+      expectedSha256:createHash('sha256').update('Monthly figures').digest('hex')},
+  ]});
+  const request={action:'improvement_plan' as const,caseId:item.caseId,revision:item.revision,host:spec.host,
+    model:spec.model,goal:'Cite sources',project};
+  const start=(purpose:'preserve'|'observe',maxSessions:number)=>{
+    const {plan,improvement}=call({...request,caseSettings:[{caseId:guard.caseId,purpose}],maxSessions});
+    assert.equal(improvement.validation.cases[1].revision,guard.revision);
+    const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
+    const run={action:'exploration_run' as const,baseline,requestId:'test'};
+    const result=call(run);
+    const count=events().length;
+    assert.deepEqual(call(run),result);
+    assert.equal(events().length,count);
+    assert.equal(result.runState.usage.reserved,0);
+    const choice=result.rounds[0].candidates[0];
+    const apply={action:'change_apply' as const,changeId:choice.changeId,revision:choice.revision,
+      activationVersion:1,verification:choice.verification};
+    return {baseline,result,choice,apply};
+  };
+  const failed=start('preserve',8);
+  assert.equal(failed.choice.reason,'VALIDATION_REGRESSION',JSON.stringify(failed.result));
+  assert.equal(failed.choice.summary.cases[0].outcome,'improved');
+  assert.equal(failed.choice.summary.cases[1].outcome,'regressed');
+  assert.deepEqual(failed.result.current,failed.baseline);
+  assert.equal(events().filter(e=>e.role==='executor'&&e.text===spec.prompt).length,2);
+  call(failed.apply,'CHANGE_UNVERIFIED');
+  assert.equal(readFileSync(target,'utf8'),'original');
+  const short=start('preserve',5);
+  assert.equal(short.choice.reason,'VALIDATION_INCOMPLETE');
+  assert.equal(short.result.sessions,5);
+  assert.deepEqual(short.result.current,short.baseline);
+  call(short.apply,'CHANGE_UNVERIFIED');
+  const observed=start('observe',8);
+  assert.equal(observed.choice.summary.cases[1].outcome,'regressed');
+  assert.deepEqual(observed.result.current,observed.choice.verification);
+  const receipt=call(observed.apply);
+  assert.equal(readFileSync(target,'utf8'),'invariant');
+  call({action:'change_undo',receiptId:receipt.receiptId});
+  assert.equal(readFileSync(target,'utf8'),'original');
+});
+
+test('unavailable or unconfirmed Codex settings stop before dispatch and cannot change across a baseline',t=>{
+  const {spec,call,events,mode}=setup(t);
+  const profile={...spec,effort:'medium',speed:'fast' as const,reviewerModel:'reviewer',reviewerEffort:'high'};
+  const exploration={...spec.exploration!,proposerModel:'advisor',proposerEffort:'unsupported'};
+  assert.equal(call({...profile,exploration}).plan.capabilityGap,'MODEL_PROFILE_UNSUPPORTED');
+  call({...profile,exploration:{...exploration,proposerModel:undefined,proposerSource:'current',directions:['invariant']}},'INVALID_ARGUMENT');
+  for (const fault of ['wrong-model','wrong-effort','wrong-speed']) {
+    mode(fault);
+    assert.equal(call(profile).plan.capabilityGap,'MODEL_PROFILE_UNCONFIRMED');
+  }
+  mode('ok');
+  const {plan}=call(profile);
+  assert.equal(plan.status,'ready');
+  mode('wrong-effort');
+  call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'drift'},'CHANGE_CONFLICT');
+  assert.deepEqual(events(),[]);
+  mode('ok');
+  const base={...spec,effort:'medium',speed:'fast' as const};
+  const {evaluationId}=call(base).plan;
+  const {baseline}=call({action:'evaluation_run',evaluationId,requestId:'base'}).run;
+  const {changeId,revision}=call({action:'propose',project:spec.project,path:spec.target,content:'invariant',
+    goal:'Cite sources',expectedSha256:createHash('sha256').update('original').digest('hex')});
+  const reuse={...comparisonFields(spec),changeId,revision,baseline,effort:base.effort,speed:base.speed,
+    reviewerModel:base.model,reviewerEffort:base.effort};
+  assert.equal(call(reuse).plan.status,'ready');
+  call({...reuse,effort:'high'},'CHANGE_CONFLICT');
+  call({...reuse,reviewerEffort:'low'},'CHANGE_CONFLICT');
+  call({...reuse,speed:undefined},'CHANGE_CONFLICT');
+});
+
+test('full validation resumes the same repetition and application rechecks every required pair',async t=>{
+  const fixture=setup(t);
+  const {call,project,spec,events,target,mode}=fixture;
+  const save={action:'case_save' as const,project,target:spec.target};
+  const {item}=call({...save,prompt:spec.prompt,title:'Sources',criteria:spec.criteria});
+  const {item:guard}=call({...save,title:'Totals',prompt:'Verify totals.',criteria:[
+    {kind:'artifact',id:'totals',purpose:'preserve',path:'report.txt'},
+  ]});
+  const {plan}=call({action:'improvement_plan',caseId:item.caseId,revision:item.revision,host:spec.host,
+    model:spec.model,effort:'medium',speed:'fast',reviewerModel:'reviewer',reviewerEffort:'low',
+    proposerModel:'advisor',proposerEffort:'high',goal:'Cite sources',project,
+    caseSettings:[{caseId:guard.caseId,repetitions:3}],maxSessions:11});
+  const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
+  const state=()=>call({action:'exploration_status',baseline});
+  await interrupt(t,fixture,{action:'exploration_run',baseline,requestId:'validate'},'validation','cancel',()=>{
+    call({action:'exploration_pause',baseline,segmentId:state().segmentId});
+    mode('ok');
+  });
+  const paused=state();
+  assert.equal(paused.reason,'PAUSED',JSON.stringify(paused));
+  assert.equal(paused.sessions,6);
+  const pending=paused.rounds[0].candidates[0];
+  assert.equal(pending.reason,'PENDING_VALIDATION');
+  assert.equal(pending.eligible,false);
+  assert.deepEqual(paused.current,baseline);
+  const apply={action:'change_apply' as const,changeId:pending.changeId,revision:pending.revision,
+    activationVersion:1,verification:pending.verification};
+  call(apply,'CHANGE_UNVERIFIED');
+  const done=call({action:'exploration_resume',baseline,segmentId:paused.segmentId});
+  const choice=done.rounds[0].candidates[0];
+  assert.equal(choice.eligible,true,JSON.stringify(done));
+  assert.deepEqual(done.current,choice.verification);
+  assert.equal(choice.samples[0].evaluationId,pending.samples[0].evaluationId);
+  assert.equal(choice.samples[0].reason,undefined);
+  assert.deepEqual(choice.summary.cases.map((c:{valid:number})=>c.valid),[1,3]);
+  assert.equal(done.sessions,11);
+  assert.equal(events().length,11);
+  for (const e of events()) {
+    assert.equal(e.serviceTier,'priority');
+    assert.deepEqual([e.model,e.effort],e.role==='proposer'?['advisor','high']:e.role==='grader'?['reviewer','low']:['fixture','medium']);
+  }
+  const candidate=call({action:'evaluation_status',evaluationId:choice.evaluationId});
+  assert.equal(candidate.plan.effort,'medium');
+  assert.equal(candidate.run.trials[0].attempts[0].effort,'low');
+  assert.equal(done.rounds[0].attempts[0].effort,'high');
+  assert.equal(done.runState.usage.reserved,0);
+  const pair=call({action:'evaluation_status',evaluationId:choice.samples[2].evaluationId});
+  writeFileSync(pair.run.trials[1].artifacts[0].storedPath,'changed');
+  const reviewed=state();
+  assert.deepEqual(reviewed.current,baseline);
+  assert.deepEqual(reviewed.rounds[0].selection,done.rounds[0].selection);
+  assert.equal(reviewed.recheck.excluded[0].reason,'CHANGE_UNVERIFIED');
+  const page=readFileSync(call({action:'report_render',project,baseline}).reportPath,'utf8');
+  assert.ok(!page.includes('change_apply'));
+  assert.equal(events().length,11);
+  call(apply,'CHANGE_UNVERIFIED');
+  assert.equal(readFileSync(target,'utf8'),'original');
+});
+
+test('short commands select one Case and stop at the same approval boundary', t => {
+  const {call,cli,env,project,spec,events}=setup(t);
+  const command=(...args:string[])=>{
+    const child=spawnSync(process.execPath,[cli[0],...args,'--json'],{cwd:project,env,encoding:'utf8',timeout:10000});
+    assert.ifError(child.error);
+    assert.equal(child.status,0,child.stdout+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const models=['--host','codex','--model','fixture'];
+  assert.equal(command('eval','Monthly report',...models).status,'waiting');
+  const {item,workspace}=call({action:'case_save',project,title:'Monthly report',prompt:spec.prompt,
+    criteria:spec.criteria,target:spec.target,files:['ledger.txt']});
+  const suite=command('eval','Monthly report',...models);
+  const extra=call({action:'case_save',project,title:'Invoice totals',prompt:'Check totals.',
+    criteria:spec.criteria,target:spec.target}).item;
+  writeFileSync(path.join(workspace,'suites','checks.yaml'),'id: checks\ncaseIds:\n  - '+item.caseId+'\n  - '+extra.caseId+'\n');
+  const preview=command('improve','Include sources','--case',item.caseId,...models,'--suite','checks','--repetitions','3');
+  assert.match(preview.summary,/Invoice totals × 3/);
+  assert.deepEqual(preview.data.improvement.validation.cases.map((row:{purpose:string})=>row.purpose),['improve','preserve']);
+  assert.equal(preview.data.improvement.validation.suite.id,'checks');
+  assert.equal(suite.data.status,'planned');
+  const improvement=command('improve','Include sources','--case',item.caseId,...models,'--proposer-model','advisor',
+    '--effort','medium','--proposer-effort','high','--reviewer-effort','low','--speed','fast');
+  assert.match(improvement.summary,/fixture · medium · fast/);
+  assert.match(improvement.summary,/advisor · high · fast/);
+  assert.match(improvement.summary,/fixture · low · fast/);
+  assert.equal(improvement.data.plan.status,'ready');
+  assert.equal(improvement.data.improvement.budget.proposerModel,'advisor');
+  for (const id of [suite.data.suiteRunId,improvement.data.plan.evaluationId]) {
+    assert.deepEqual(command('status',id).next,{operation:'resume',id});
+    const approval=command('resume',id);
+    assert.equal(approval.kind,'approval');
+    assert.equal(approval.status,'waiting');
+    assert.equal(command('resume',id).next.continueToken,approval.next.continueToken);
+  }
+  assert.deepEqual(events(),[]);
+});
+
+test('only a yielded checkpoint can continue automatically and retrying its token never dispatches twice',t=>{
+  const {call,project,spec,events,mode,cli,env}=setup(t);
+  mode('slice');
+  const {plan}=call(standalone(spec));
+  const {evaluationId}=plan;
+  const first=call({action:'evaluation_run',evaluationId,requestId:'slice',stepBudgetMs:5000}).run;
+  assert.equal(first.runState.reason,'yielded',JSON.stringify(first));
+  assert.equal(first.runState.usage.sessions,1);
+  assert.deepEqual(events().map(e=>e.role),['executor']);
+  assert.equal(first.trials[0].attempts?.length??0,0);
+  const command=(...args:string[])=>{
+    const child=spawnSync(process.execPath,[cli[0],...args,'--json'],{cwd:project,env,encoding:'utf8',timeout:10000});
+    assert.ifError(child.error);
+    assert.equal(child.status,0,child.stdout+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const state=command('status',evaluationId);
+  assert.equal(state.status,'in_progress');
+  const token=state.next.continueToken;
+  assert.match(token,/^[a-f0-9]{64}$/);
+  const resume=(budget:string)=>command('resume',evaluationId,'--continue',token,'--step-budget-ms',budget);
+  const stale=command('resume',evaluationId,'--continue','0'.repeat(64));
+  assert.equal(stale.next,undefined);
+  assert.equal(stale.data.run.runState.version,first.runState.version);
+  const small=resume('10');
+  assert.equal(small.status,'waiting');
+  assert.equal(small.data.run.runState.reason,'step_budget_too_small');
+  assert.equal(small.next.continueToken,undefined);
+  assert.deepEqual(resume('6000'),small);
+  assert.equal(events().length,1);
+  const last=command('resume',evaluationId,'--step-budget-ms','6000');
+  assert.equal(last.status,'completed');
+  assert.equal(last.data.run.runId,first.runId);
+  assert.equal(last.data.run.runState.usage.sessions,2);
+  assert.ok(last.data.run.runState.version>first.runState.version);
+  assert.deepEqual(last.data.run.reusedTrialIds,[first.trials[0].trialId]);
+  assert.deepEqual(resume('6000'),last);
+  assert.deepEqual(events().map(e=>e.role),['executor','grader']);
+});
+
+test('a suite owns the continuation and settles a resumed grader once',t=>{
+  const {call,project,spec,events,mode}=setup(t);
+  mode('slice');
+  const {item}=call({action:'case_save',project,title:'Monthly',target:spec.target,prompt:spec.prompt,criteria:spec.criteria});
+  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',model:'fixture',caseIds:[item.caseId],mode:'regression'});
+  const paused=call({action:'suite_run',project,suiteRunId,requestId:'first',stepBudgetMs:31000});
+  assert.equal(paused.runState.reason,'yielded',JSON.stringify(paused));
+  assert.equal(paused.rows[0].status,'pending');
+  const {evaluationId}=paused.rows[0].children[0];
+  const {run}=call({action:'evaluation_status',evaluationId});
+  assert.deepEqual(run.runState.parent,{kind:'suite',id:suiteRunId});
+  assert.equal(run.runState.continueToken,undefined);
+  assert.equal(paused.runState.usage.sessions,1);
+  assert.ok(paused.runState.usage.reserved>0);
+  const resume={action:'suite_resume' as const,project,suiteRunId,requestId:'second',stepBudgetMs:32000,
+    continueToken:paused.runState.continueToken};
+  const done=call(resume);
+  assert.equal(done.status,'completed',JSON.stringify(done));
+  assert.equal(done.rows[0].status,'completed');
+  assert.equal(done.runState.usage.reserved,0);
+  assert.equal(done.runState.usage.sessions,2);
+  assert.deepEqual(call({...resume,requestId:'replay'}),done);
+  assert.deepEqual(events().map(e=>e.role),['executor','grader']);
+});
+
+test('a paired suite freezes repetitions and keeps incomplete pairs out of its improvement count',t=>{
+  const {call,project,spec,events}=setup(t);
+  const selected=call({action:'case_save',project,title:'Deliver the report',target:spec.target,prompt:spec.prompt,
+    criteria:[{kind:'artifact',purpose:'improve',id:'delivery',path:'report.txt'}]}).item;
+  const request={action:'suite_plan' as const,project,mode:'model_upgrade' as const,host:'codex' as const,
+    baselineModel:'before',candidateModel:'after',repetitions:3 as const};
+  call({...request,caseSettings:[{caseId:'other'}]},'INVALID_ARGUMENT');
+  const plan=call(request);
+  assert.equal(plan.estimatedSessions,6);
+  const run=(suiteRunId:string)=>call({action:'suite_run',suiteRunId,project,requestId:'batch'});
+  const complete=run(plan.suiteRunId);
+  assert.deepEqual(complete.rows.map((r:{repetition:number})=>r.repetition),[1,2,3]);
+  assert.equal(complete.summary.cases[0].caseId,selected.caseId);
+  assert.equal(complete.summary.cases[0].valid,3);
+  assert.equal(complete.summary.cases[0].outcome,'unchanged');
+  assert.equal(complete.sessions,6);
+  assert.deepEqual(run(plan.suiteRunId),complete);
+  assert.equal(events().length,6);
+  const short=run(call({...request,maxSessions:2}).suiteRunId);
+  assert.equal(short.reason,'SESSION_LIMIT');
+  assert.equal(short.summary.cases[0].valid,1);
+  assert.equal(short.summary.cases[0].outcome,'unconfirmed');
+  assert.equal(short.summary.totals[0].delta,undefined);
+});
+
+test('rescore seals a new assessment of the same evidence without repeating the task',t=>{
+  const {call,events,mode,observe}=setup(t);
+  mode('invalid');
+  const run=observe(),reference=run.baseline!;
+  assert.equal(run.trials[0].criteria[0].status,'unconfirmed');
+  mode('ok');
+  const query={action:'evaluation_assessment' as const,reference};
+  const original=call(query);
+  const retry={action:'evaluation_rescore' as const,reference,requestId:'new-review'};
+  const revised=call(retry);
+  assert.equal(revised.origin,'rescore');
+  assert.equal(revised.criteria[0].status,'fail');
+  assert.equal(revised.reference.trialId,reference.trialId);
+  assert.notEqual(revised.reference.assessmentId,reference.assessmentId);
+  assert.equal(revised.evidenceSha256,original.evidenceSha256);
+  assert.deepEqual(revised.previous,reference);
+  const count=events().length;
+  assert.deepEqual(call(query),original);
+  assert.deepEqual(call({...query,reference:revised.reference}),revised);
+  assert.deepEqual(call(retry),revised);
+  call({...retry,reference:revised.reference},'CHANGE_CONFLICT');
+  call({...query,reference:{...reference,assessmentId:'a'.repeat(64)}},'CHANGE_UNVERIFIED');
+  assert.equal(events().length,count);
+  assert.equal(events().filter(e=>e.role==='executor').length,1);
+  assert.deepEqual(call({action:'evaluation_status',evaluationId:reference.evaluationId}).run,run);
+  writeFileSync(run.trials[0].artifacts[0].storedPath!,'changed');
+  call(query,'CHANGE_CONFLICT');
+  call({...retry,requestId:'changed'},'CHANGE_CONFLICT');
+});
+
+test('a correction alone invokes only reflection and a single supported direction skips composition', async t => {
+  const {call,observe,spec,events,mode,project,data,cli,env} = setup(t);
   call({...spec,files:['correction.md']},'INVALID_ARGUMENT');
   const reflected = call({action:'reflection',project,model:spec.model,host:spec.host,source:spec.source!});
   assert.equal(reflected.proposal.evidence,'correction');
@@ -214,15 +643,75 @@ test('a correction alone invokes only reflection and a single supported directio
   mode('identity');
   const baseline = observe().baseline!;
   const result = call({action:'exploration_run',baseline,requestId:'one'});
-  assert.equal(result.recommended.length,1);
-  const trial = call({action:'evaluation_status',evaluationId:result.recommended[0].evaluationId});
+  assert.equal(result.rounds[0].selection?.eligible.length,1);
+  const trial = call({action:'evaluation_status',evaluationId:result.current.evaluationId});
   assert.equal(trial.run.blind.gap,'ANONYMITY_UNAVAILABLE');
+  const eventCount=events().length;
+  const {evaluationId}=result.current;
+  const review:HumanReview={reviewer:'Test reviewer',comment:'The file names an author.',
+    scores:[{id:'appendix',status:'fail',quote:'Sources ledger',reason:'The source is missing its date.'}]};
+  const save=(input:HumanReview)=>inFixture(data,()=>saveHumanReview(project,result.current,input));
+  const preview=await inFixture(data,()=>reviewInput(project,evaluationId));
+  assert.deepEqual(preview.reference,result.current);
+  assert.equal(preview.blindGap,'ANONYMITY_UNAVAILABLE');
+  await assert.rejects(()=>save({...review,scores:[{...review.scores[0],id:'file'}]}),/content criterion/);
+  await assert.rejects(()=>save({...review,scores:[{...review.scores[0],quote:'Another file'}]}),/content criterion/);
+  const denied=spawnSync(process.execPath,[cli[0],'system','review',evaluationId],{
+    cwd:project,env,encoding:'utf8',input:'yes\n',timeout:5000});
+  assert.equal(denied.status,1);
+  const manual=await save(review);
+  assert.deepEqual(await save(review),manual);
+  const revised=call({action:'evaluation_assessment',reference:manual.reference});
+  assert.equal(revised.origin,'human');
+  assert.equal(revised.reviewer,review.reviewer);
+  assert.equal(revised.human.source,'terminal');
+  assert.equal(revised.human.comment,review.comment);
+  assert.deepEqual(revised.previous,result.current);
+  assert.equal(revised.comparisons[0].outcome,'criterion_failed');
+  assert.equal(revised.criteria[2].evidence,'artifact');
+  assert.equal(events().length,eventCount);
+  assert.deepEqual(call({action:'evaluation_status',evaluationId}),trial);
   assert.ok(!events().some(item => item.role === 'comparator' || item.role === 'composer'));
   const candidate = result.rounds[0].candidates[0];
+  const evidence=path.join(path.dirname(trial.run.trials[0].artifacts[0].storedPath),trial.run.trials[0].trialId+'-execution.json');
+  const original=readFileSync(evidence);
+  writeFileSync(evidence,'tampered');
+  call({action:'change_apply',changeId:candidate.changeId,revision:candidate.revision,
+    activationVersion:1,verification:candidate.verification},'CHANGE_UNVERIFIED');
+  call({action:'reflection',verification:candidate.verification},'INVALID_ARGUMENT');
+  writeFileSync(evidence,original);
   writeFileSync(trial.run.trials[0].artifacts[0].storedPath,'tampered');
   call({action:'change_apply',changeId:candidate.changeId,revision:candidate.revision,
     activationVersion:1,verification:candidate.verification},'CHANGE_UNVERIFIED');
   call({action:'reflection',verification:candidate.verification},'INVALID_ARGUMENT');
+});
+
+test('CLI repairs a rejected proposal against the original baseline under one request', t=>{
+  const {call,observe,events,target,spec,mode}=setup(t);
+  spec.exploration!.directions=['invariant'];
+  mode('repair');
+  const baseline=observe().baseline!;
+  const request={action:'exploration_run' as const,baseline,requestId:'repair'};
+  const result=call(request) as ExplorationResult;
+  assert.equal(result.rounds.length,2,JSON.stringify(result));
+  const [bad,good]=result.rounds.map(r=>r.candidates[0]);
+  assert.equal(bad.reason,'regressed');
+  assert.equal(good.reason,'improved');
+  assert.deepEqual(good.parents,[]);
+  assert.deepEqual(good.references,[bad.verification]);
+  assert.deepEqual(call({action:'change_review',changeId:good.changeId}).parents,[]);
+  assert.notEqual(bad.evaluationId,good.evaluationId);
+  assert.deepEqual(call({action:'evaluation_status',evaluationId:good.evaluationId!}).plan.baseline,baseline);
+  assert.deepEqual(result.current,good.verification);
+  const proposal=events().filter(e=>e.role==='proposer').at(-1);
+  assert.equal(proposal.data.current,'original');
+  assert.equal(proposal.data.rejected.content,'later broken');
+  assert.equal(proposal.data.rejected.checks[1].outcome,'regressed');
+  assert.deepEqual(call(request),result);
+  assert.equal(events().length,result.sessions);
+  assert.equal(readFileSync(target,'utf8'),'original');
+  call({action:'change_apply',changeId:bad.changeId,revision:bad.revision,activationVersion:1,
+    verification:bad.verification},'CHANGE_UNVERIFIED');
 });
 
 test('missing events and invalid content citations cannot produce a recommendation', t => {
@@ -231,7 +720,7 @@ test('missing events and invalid content citations cannot produce a recommendati
   mode('missing');
   const baseline = observe().baseline!;
   const result = call({action:'exploration_run',baseline,requestId:'missing'});
-  assert.deepEqual(result.recommended,[]);
+  assert.deepEqual(result.current,result.baseline);
   assert.equal(result.reason,'RETAIN_BASELINE');
   assert.equal(result.rounds[0].candidates.length,2);
   assert.ok(!events().some(item => item.role === 'composer'));
@@ -256,22 +745,28 @@ test('role timeouts keep deterministic results and session caps prevent further 
   assert.equal(run.trials[0].criteria[2].status,'pass');
   mode('ok');
   const result = call({action:'exploration_run',baseline:run.baseline!,requestId:'limit'});
-  assert.equal(result.sessions,4);
+  assert.equal(result.sessions,run.sessions);
   assert.equal(result.reason,'SESSION_LIMIT');
-  assert.equal(events().length,4);
-  assert.deepEqual(result.recommended,[]);
+  assert.equal(events().length,run.sessions);
+  assert.deepEqual(result.current,result.baseline);
 });
 
 
 function comparisonFields(spec: ReturnType<typeof setup>['spec']) {
-  const {mode,exploration,target,project,...fields} = spec;
+  const {mode,target,project,...fields} = standalone(spec);
   return fields;
 }
 
 async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, params: AgentRequest['params'],
-  role: string, signal: NodeJS.Signals, beforeInterrupt?: () => void) {
+  role: string, signal: NodeJS.Signals|'cancel', beforeInterrupt?: () => void) {
   const {events,cli,env,project,mode} = fixture;
   const offset = events().length;
+  if (params.action!=='evaluation_resume') {
+    const preview=spawnSync(process.execPath,cli,{cwd:project,env,encoding:'utf8',
+      input:JSON.stringify({method:'harness',params}),timeout:20000});
+    approveFixture(env.WOMBAT_DATA_HOME,preview.stdout);
+    assert.equal(events().length,offset);
+  }
   mode('pause-' + role);
   const worker = spawn(process.execPath,cli,{ cwd:project, env, timeout:20000 });
   const done = new Promise<void>((resolve,reject) => {
@@ -281,13 +776,18 @@ async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, para
   t.after(() => { if (worker.exitCode === null && !worker.killed) worker.kill(); });
   worker.stdin.end(JSON.stringify({method:'harness',params}));
   const deadline = Date.now() + 10000;
-  while (events().at(-1)?.role !== role || events().length <= offset) {
+  const reached=()=>role==='validation'?events().at(-1)?.text==='Verify totals.':role==='parallel'?events().slice(offset).filter(item=>item.role==='executor').length===2:
+    role==='preserve'?events().at(-1)?.role==='proposer':role==='second-grader'?events().slice(offset).filter(item=>item.role==='grader').length===2:
+    role==='second'?events().at(-1)?.data?.direction==='domain-specific':events().at(-1)?.role===role;
+  while (!reached() || events().length <= offset) {
     assert.ok(Date.now() < deadline,'Timed out waiting for ' + role);
     await pause(25);
   }
   beforeInterrupt?.();
-  worker.kill(signal);
+  if (signal!=='cancel') worker.kill(signal);
+  worker.stdout.resume();
   await done;
+  if (signal==='cancel') assert.equal(worker.exitCode,0);
   mode('ok');
 }
 
@@ -301,14 +801,53 @@ test('exploration immediately releases a dead worker and keeps the interrupted r
     call({...start,requestId:'concurrent'},'CHANGE_CONFLICT');
   });
   const status = call({action:'exploration_status',baseline});
-  assert.equal(status.status,'ready');
+  assert.equal(status.status,'paused');
   assert.equal(status.rounds[0].gaps.at(-1),'EXPLORATION_WORKER_LOST');
   assert.deepEqual(call(start),status);
   assert.equal(events().length,3);
-  const next = call({...start,requestId:'replacement'});
-  assert.equal(next.rounds.length,2);
-  assert.ok(next.rounds[1].candidates.length);
+  call({...start,requestId:'replacement'},'CHANGE_CONFLICT');
+  const next = call({action:'exploration_resume',baseline,segmentId:status.segmentId});
+  assert.equal(next.rounds[0].requestId,start.requestId);
+  assert.ok(next.rounds[0].candidates.length);
+  assert.equal(next.sessions,events().length);
   assert.ok(next.sessions > status.sessions);
+});
+
+test('a killed final round resumes only the unfinished grader and settles both branches once',async t=>{
+  const fixture=setup(t);
+  const {spec,call,observe,events,cli,env,project}=fixture;
+  spec.trialTimeoutMs=10000;
+  Object.assign(spec.exploration!,{maxRounds:1,maxConcurrency:1,maxSessions:11});
+  const baseline=observe().baseline!;
+  const start={action:'exploration_run' as const,baseline,requestId:'last-round'};
+  await interrupt(t,fixture,start,'second-grader','SIGKILL');
+  const paused=call({action:'exploration_status',baseline});
+  assert.equal(paused.status,'paused');
+  assert.equal(paused.reason,'EXPLORATION_WORKER_LOST');
+  assert.equal(paused.sessions,events().length);
+  const [first,second]=paused.rounds[0].candidates;
+  assert.ok(first.eligible && first.allocation.closed);
+  assert.equal(second.allocation.closed,false);
+  assert.equal(second.allocation.spent,2);
+  assert.deepEqual(call(start),paused);
+  assert.deepEqual(call({action:'exploration_status',baseline}),paused);
+  call({action:'evaluation_resume',evaluationId:second.evaluationId,
+    runId:call({action:'evaluation_status',evaluationId:second.evaluationId}).run.runId,requestId:'bypass'},'CHANGE_CONFLICT');
+  const child=spawnSync(process.execPath,[cli[0],'resume',baseline.evaluationId,'--json'],
+    {cwd:project,env,encoding:'utf8',timeout:20000});
+  assert.equal(child.status,0,child.stdout+child.stderr);
+  const done=JSON.parse(child.stdout).data;
+  assert.equal(done.status,'stopped',child.stdout);
+  assert.equal(done.rounds.length,1);
+  assert.deepEqual(done.rounds[0].candidates[0],first);
+  assert.equal(done.rounds[0].candidates[1].evaluationId,second.evaluationId);
+  assert.equal(done.rounds[0].selection.eligible.length,2);
+  assert.equal(done.sessions,11);
+  assert.equal(done.sessions,events().length);
+  assert.ok(done.elapsedMs>=paused.elapsedMs);
+  assert.deepEqual(call({action:'exploration_resume',baseline,segmentId:paused.segmentId}),done);
+  assert.deepEqual(events().filter(item=>item.role==='executor').map(item=>item.current),['original','invariant','domain-specific']);
+  assert.equal(events().filter(item=>item.role==='proposer').length,2);
 });
 
 for (const role of ['grader','comparator']) {
@@ -343,15 +882,47 @@ for (const role of ['grader','comparator']) {
   });
 }
 
-test('a reflection directory linked into the workspace blocks planning', t => {
+test('a data directory linked into the workspace blocks planning', t => {
   const {call,spec,project,data} = setup(t);
   mkdirSync(data,{recursive:true});
-  symlinkSync(project,path.join(data,'reflections-v1'),'junction');
+  symlinkSync(project,path.join(data,'workspaces'),'junction');
   call(spec,'INVALID_ARGUMENT');
 });
 
+test('inspection can explain a missing revision dependency before evaluation',t=>{
+  const {call,project,spec,events}=setup(t);
+  const {changeId,revision}=call({action:'propose',project,path:'AGENTS.md',goal:'Follow the policy',
+    expectedSha256:createHash('sha256').update('original').digest('hex'),content:'Read [policy](missing.md).'});
+  const candidate={changeId,revision};
+  assert.equal(call({action:'check',project,candidate}).kind,'check');
+  call({action:'evaluation_plan',...candidate,host:spec.host,model:spec.model,prompt:spec.prompt,criteria:spec.criteria},
+    'CHANGE_UNVERIFIED');
+  assert.equal(events().length,0);
+});
+
+test('the executor receives the whole reviewed revision on the candidate side only',t=>{
+  const {call,project,events,spec}=setup(t);
+  const skill='.agents/skills/monthly/SKILL.md';
+  const proposal=call({action:'propose',project,path:'AGENTS.md',goal:'Use the monthly Skill',
+    expectedSha256:createHash('sha256').update('original').digest('hex'),content:'Use monthly.',
+    additionalFiles:[{path:skill,expectedSha256:null,content:'---\nname: monthly\ndescription: Monthly reports\n---\nReport totals.'}]});
+  const request={action:'evaluation_plan' as const,changeId:proposal.changeId,revision:proposal.revision,
+    host:spec.host,model:spec.model,prompt:spec.prompt,criteria:spec.criteria,files:spec.files};
+  call({...request,files:[skill]},'INVALID_ARGUMENT');
+  const {plan}=call(request);
+  const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'paired'});
+  assert.equal(run.status,'completed',JSON.stringify(run));
+  const [baseline,candidate]=events().filter(row=>row.role==='executor');
+  assert.equal(baseline.current,'original');
+  assert.ok(!baseline.files.includes('.agents'));
+  assert.equal(candidate.current,'Use monthly.');
+  assert.ok(candidate.files.includes('.agents'));
+  assert.equal(existsSync(path.join(project,skill)),false);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'original');
+});
+
 test('workspace conventions need independent confirmation, preserve frozen revisions and suspend on dependency drift', t => {
-  const { call, project, spec, data } = setup(t);
+  const { call, project, spec } = setup(t);
   const scope = { project, host: spec.host, target:spec.target, taskKey:'monthly' };
   const draft = { action:'lesson_propose' as const, ...scope, topic:'body', practice:'Keep totals',
     counterexample:'Formatting only', invalidWhen:'Policy changes', dependencies:['ledger.txt'], source:spec.source!,
@@ -373,6 +944,7 @@ test('workspace conventions need independent confirmation, preserve frozen revis
   call({...confirm,lesson:{ ...lesson, revision:'0'.repeat(64) }},'LESSON_UNAVAILABLE');
   assert.equal(call(confirm).lessons[0].status,'confirmed');
   assert.deepEqual(call(query).lessons.map(ref),[lesson]);
+  assert.deepEqual(call({...spec,taskKey:scope.taskKey}).plan.lessons,[lesson]);
   assert.equal(call({...query,taskKey:'format'}).lessons.length,0);
   assert.equal(call({...query,host:'dsh'}).lessons.length,0);
   call({...next,taskKey:'format'},'LESSON_UNAVAILABLE');
@@ -385,7 +957,10 @@ test('workspace conventions need independent confirmation, preserve frozen revis
   assert.deepEqual(call({...next,criteria:plan.criteria}).plan.lessonUses,[]);
   const revised = ref(call({...draft,previous:lesson,practice:'Keep all totals'}).lessons[0]);
   assert.deepEqual(call(query).lessons.map(ref),[lesson]);
+  assert.equal(call({action:'lesson_review',project,lesson:revised}).lessons[0].status,'pending');
+  assert.equal(call(confirm).lessons[0].status,'confirmed');
   call({...confirm,lesson:revised});
+  call(confirm,'LESSON_UNAVAILABLE');
   call(next,'LESSON_UNAVAILABLE');
   const {run} = call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'frozen'});
   assert.equal(run.status,'completed');
@@ -402,12 +977,44 @@ test('workspace conventions need independent confirmation, preserve frozen revis
   call({action:'evaluation_run',evaluationId:ready.evaluationId,requestId:'stale'},'CHANGE_CONFLICT');
   assert.equal(call(query).lessons.length,0);
   assert.equal(call({action:'lesson_review',project,lesson:revised}).lessons[0].status,'suspended');
-  const dir = path.join(data,'lessons-v1');
-  const file = path.join(dir,readdirSync(dir)[0]);
-  const unsupported = JSON.stringify({...JSON.parse(readFileSync(file,'utf8')),version:99});
+  writeFileSync(path.join(project,'ledger.txt'),'Frozen values');
+  assert.deepEqual(call(query).lessons.map(ref),[revised]);
+  const dir=path.join(call({action:'case_list',project}).workspace,'lessons');
+  const file=path.join(dir,revised.lessonId+'.md');
+  const unsupported=readFileSync(file,'utf8').replace('---\n','---\nstatus: confirmed\n');
   writeFileSync(file,unsupported);
   call(query,'INVALID_RECORD');
   assert.equal(readFileSync(file,'utf8'),unsupported);
+});
+
+test('editing lesson text or front matter needs a new confirmation, even after a rename',t=>{
+  const {call,project,spec}=setup(t);
+  const scope={project,host:spec.host,target:spec.target,taskKey:'monthly'};
+  const proposed=call({action:'lesson_propose',...scope,topic:'totals',practice:'Show totals',counterexample:'Draft',
+    invalidWhen:'Format changes',source:spec.source!}).lessons[0];
+  const {lessonId,revision}=proposed;
+  const {workspace}=call({action:'case_list',project});
+  const dir=path.join(workspace,'lessons');
+  const file=path.join(dir,'totals.md');
+  renameSync(path.join(dir,lessonId+'.md'),file);
+  const confirm=(revision:string,error?:string)=>call({action:'lesson_confirm',project,lesson:{lessonId,revision}},error);
+  const review=()=>call({action:'lesson_review',project,lesson:{lessonId}}).lessons[0];
+  const query=()=>call({action:'lesson_query',...scope}).lessons;
+  assert.equal(review().revision,revision);
+  writeFileSync(file,readFileSync(file,'utf8').replace('Show totals','Show every total'));
+  confirm(revision,'LESSON_UNAVAILABLE');
+  const current=review();
+  assert.equal(current.status,'pending');
+  assert.equal(current.practice,'Show every total');
+  confirm(current.revision);
+  assert.equal(query().length,1);
+  writeFileSync(file,readFileSync(file,'utf8').replace('topic: totals','topic: columns'));
+  assert.equal(query().length,0);
+  confirm(current.revision,'LESSON_UNAVAILABLE');
+  assert.equal(review().status,'pending');
+  confirm(review().revision);
+  assert.equal(query()[0].topic,'columns');
+  assert.equal(existsSync(path.join(workspace,'artifacts','snapshots',current.revision,'lesson.md')),true);
 });
 
 test('monthly Skill component flows into a separate holdout, stays out of unrelated tasks and expires after undo', t => {
@@ -546,7 +1153,8 @@ test('a winning combination supports joint observations while a rejected isolate
   mode('two-changes');
   const baseline = observe().baseline!;
   const report = call({ action:'exploration_run', baseline, requestId:'combine' });
-  const [first, second, combined] = report.rounds[0].candidates;
+  const [first, second] = report.rounds[0].candidates;
+  const [combined]=report.rounds[1].candidates;
   assert.ok(combined.eligible);
   const reflection = call({action:'reflection',verification:combined.verification,
     alternatives:[first.verification,second.verification],feedback:'Selected the combination.'});
@@ -565,93 +1173,119 @@ test('a winning combination supports joint observations while a rejected isolate
   assert.equal(call({action:'reflection_review',reflectionId:reflection.reflectionId}).alternatives.length,2);
 });
 
-test('Claude Code isolates explicit text, validates session identities and refuses command evidence', t => {
-  const {call,spec,env,project,mode} = setup(t);
-  const script = path.join(path.dirname(project),'claude.cjs');
-  writeFileSync(script, String.raw`const fs=require('node:fs');
-const path=require('node:path');
-const args=process.argv.slice(2);
-if(args.includes('--version')) { console.log('2.1.177 (Claude Code)'); process.exit(0); }
-const cwd=process.cwd();
-const mode=fs.readFileSync(path.join(__dirname,'mode'),'utf8');
-const session_id=args[args.indexOf('--session-id')+1];
-const model=args[args.indexOf('--model')+1];
-if(!args.includes('--bare') || !args.includes('--no-session-persistence') || args[args.indexOf('--tools')+1]!=='' ||
-    fs.readdirSync(cwd).length || process.env.OPENAI_API_KEY) process.exit(3);
-const emit=body=>console.log(JSON.stringify({session_id,...body}));
-let input='';
-process.stdin.on('data', b=>{input+=b});
-process.stdin.on('end',()=>{
-  const request=JSON.parse(input);
-  if (request.files?.some(f=>f.path==='sample.txt')) fs.writeFileSync(path.join(__dirname,'size'),String(Buffer.byteLength(input)));
-  if (request.criteria || request.files?.some(f=>f.path==='correction.md')) process.exit(4);
-  const text=request.role==='grader'?JSON.stringify({attemptId:request.attemptId,result:request.data.checks.map(check=>({
-    id:check.id,status:check.text.includes('appendix')?'pass':'fail',reason:'Read report',quote:check.text,gap:null
-  }))}):request.files.some(f=>f.text.includes('Add sources'))?'Headline with appendix':'Headline';
-  emit({type:'system',subtype:'init',model,cwd,claude_code_version:'2.1.177',permissionMode:'dontAsk',tools:mode==='tools'?['Read']:[],
-    mcp_servers:[],skills:[],plugins:[],slash_commands:[]});
-  emit({type:'assistant',message:{model,content:[{type:'text',text}]}});
-  emit({type:'result',subtype:'success',is_error:false,num_turns:1,result:text,stop_reason:'end_turn',
-    usage:{input_tokens:17,output_tokens:9,cache_read_input_tokens:8},
-    session_id:mode==='cross'?'another':session_id});
-});`);
-  Object.assign(env,{WOMBAT_CLAUDE_BIN:script,ANTHROPIC_API_KEY:'synthetic',ANTHROPIC_BASE_URL:'http://127.0.0.1:1'});
-  const candidate = call({action:'propose',project,path:'.claude/skills/monthly/SKILL.md',content:'Add sources',expectedSha256:null,goal:'Sources'});
-  const task = {action:'evaluation_plan' as const,changeId:candidate.changeId,revision:candidate.revision,host:'claude-code' as const,
-    model:'claude-sonnet-4-6',prompt:spec.prompt,source:spec.source,criteria:[
-      {id:'appendix',kind:'content' as const,path:'answer.txt',purpose:'improve' as const,rubric:'Include sources'},
-      {id:'report',kind:'artifact' as const,path:'answer.txt',purpose:'preserve' as const},
-    ]};
-  assert.equal(call({...task,host:'codex'}).plan.capabilityGap,'HOST_LAYOUT_MISMATCH');
-  assert.equal(call({...task,criteria:[{kind:'command',purpose:'improve',command:'verify',id:'cmd'}]}).plan.capabilityGap,'TEXT_DELIVERY_ONLY');
-  const sample = path.join(project,'sample.txt');
-  const textPlan = {...task,files:['sample.txt']};
-  for (const bytes of [Buffer.from([0xff]),Buffer.from([0]),Buffer.alloc(256 * 1024 + 1,65),
-    Buffer.alloc(140 * 1024,34)]) {
-    writeFileSync(sample,bytes);
-    const blocked = call(textPlan).plan;
-    assert.equal(blocked.status,'blocked');
-    assert.equal(blocked.capabilityGap,'TEXT_INPUT_UNSUPPORTED');
+test('parent checkpoint failure after a revision, plan or trial commit recovers the same references',t=>{
+  const {call,project,data,spec,observe,events}=setup(t);
+  Object.assign(spec.exploration!,{directions:['invariant'],maxRounds:1,maxSessions:6});
+  const baseline=observe().baseline!;
+  const root=path.join(data,'workspaces');
+  const db=new DatabaseSync(path.join(root,readdirSync(root)[0],'workspace.db'));
+  t.after(()=>db.close());
+  // Fail only the parent's acknowledgement. The preceding child commit stays intact.
+  const lostAck=(condition:string,request:AgentRequest['params'])=>{
+    db.exec(`CREATE TRIGGER lose_ack BEFORE UPDATE ON records
+      WHEN OLD.owner='improvement' AND OLD.kind='exploration' AND (${condition})
+      BEGIN SELECT RAISE(ABORT,'simulated interruption'); END`);
+    try {call(request,'INVALID_RECORD');}
+    finally {db.exec('DROP TRIGGER lose_ack');}
+    const paused=call({action:'exploration_status',baseline});
+    assert.equal(paused.status,'paused');
+    assert.equal(paused.reason,'EXPLORATION_WORKER_LOST');
+    assert.equal(paused.sessions,events().length);
+    return {action:'exploration_resume' as const,baseline,segmentId:paused.segmentId};
+  };
+  const first=lostAck("json_type(OLD.body,'$.pending')='object' AND json_type(NEW.body,'$.pending') IS NULL",
+    {action:'exploration_run',baseline,requestId:'test'});
+  const change=db.prepare("SELECT id FROM records WHERE kind='change'").get();
+  assert.ok(change);
+  const pathToChoice='$.report.rounds[0].candidates[0]';
+  const second=lostAck(`json_type(OLD.body,'${pathToChoice}.evaluationId') IS NULL
+    AND json_type(NEW.body,'${pathToChoice}.evaluationId')='text'`,first);
+  const plan=db.prepare("SELECT id FROM records WHERE kind='evaluation' AND id<>?").get(baseline.evaluationId);
+  assert.ok(plan);
+  const third=lostAck(`json_extract(OLD.body,'${pathToChoice}.allocation.closed')=0
+    AND json_extract(NEW.body,'${pathToChoice}.allocation.closed')=1`,second);
+  const completed=call({action:'evaluation_status',evaluationId:String(plan.id)}).run;
+  assert.equal(completed.status,'completed');
+  const done=call(third);
+  assert.equal(done.rounds.length,1);
+  assert.equal(done.rounds[0].candidates[0].changeId,change.id);
+  assert.deepEqual(done.current,completed.candidate);
+  assert.equal(done.sessions,6);
+  assert.equal(done.sessions,events().length);
+  assert.deepEqual(call(third),done);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM records WHERE kind='change'").get()?.n,1);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM records WHERE kind='evaluation'").get()?.n,2);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'original');
+});
+
+test('operation IDs recover committed revisions, plans and lesson drafts without duplicate assets',t=>{
+  const {call,project,data,spec,events}=setup(t);
+  const operationId='recover.1';
+  const create={action:'propose' as const,operationId,project,path:'AGENTS.md',
+    expectedSha256:createHash('sha256').update('original').digest('hex'),goal:'Sources',content:'Cite the ledger'};
+  const first=call(create);
+  assert.deepEqual(call(create),first);
+  call({...create,content:'Changed'},'CHANGE_CONFLICT');
+  const revise={action:'propose' as const,operationId:'recover.2',changeId:first.changeId,
+    activationVersion:first.activationVersion,content:'Cite the monthly ledger'};
+  const second=call(revise);
+  assert.deepEqual(call(revise),second);
+  assert.equal(call(create).revision,first.revision);
+  call({...revise,content:'Changed'},'CHANGE_CONFLICT');
+  const plan={...spec,operationId};
+  const frozen=call(plan).plan;
+  assert.deepEqual(call({...plan,source:{line:2,path:'correction.md'}}).plan,frozen);
+  call({...plan,model:'another'},'CHANGE_CONFLICT');
+  const lesson={action:'lesson_propose' as const,operationId,project,host:spec.host,target:spec.target,taskKey:'monthly',
+    topic:'sources',practice:'Cite the ledger',counterexample:'Draft',invalidWhen:'No ledger',source:spec.source!};
+  const draft=call(lesson).lessons[0];
+  assert.deepEqual(call(lesson).lessons[0],draft);
+  call({...lesson,topic:'Different'},'CHANGE_CONFLICT');
+  const root=path.join(data,'workspaces');
+  const folder=path.join(root,readdirSync(root)[0]);
+  assert.deepEqual(readdirSync(path.join(folder,'lessons')),[draft.lessonId+'.md']);
+  const db=new DatabaseSync(path.join(folder,'workspace.db'),{readOnly:true});
+  try {
+    for (const kind of ['change','evaluation'])
+      assert.equal(db.prepare('SELECT count(*) AS n FROM records WHERE kind=?').get(kind)?.n,1);
+  } finally {db.close();}
+  assert.deepEqual(events(),[]);
+});
+
+test('static hosts never start a task or silently switch to Codex',t=>{
+  const {call,project,spec,events,cli,env}=setup(t);
+  for (const host of ['claude-code','dsh'] as const) {
+    const target=host==='claude-code'?'CLAUDE.md':'AGENTS.md';
+    const {plan}=call({...standalone(spec),host,target,blind:undefined,
+      criteria:[{id:'answer',purpose:'improve',kind:'artifact',path:'answer.txt'}]});
+    assert.equal(plan.status,'blocked');
+    assert.equal(plan.capabilityGap,'ISOLATED_EXECUTION_UNAVAILABLE');
+    call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'blocked'},'EVALUATION_UNAVAILABLE');
+    const {item}=call({action:'case_save',project,target,title:host,prompt:spec.prompt,criteria:spec.criteria});
+    const suite=call({action:'suite_plan',project,host,model:'fixture',mode:'regression',caseIds:[item.caseId]});
+    assert.equal(suite.status,'stopped');
+    assert.equal(suite.estimatedSessions,0);
+    call({action:'suite_run',project,suiteRunId:suite.suiteRunId,requestId:'blocked'},'EVALUATION_UNAVAILABLE');
+    const reflection=call({action:'reflection',project,host,model:'fixture',source:spec.source!});
+    assert.equal(reflection.gap,'ISOLATED_EXECUTION_UNAVAILABLE');
+    assert.deepEqual(reflection.attempts,[]);
+    assert.equal(suite.rows[0].status,'skipped');
+    assert.equal(suite.rows[0].reason,'ISOLATED_EXECUTION_UNAVAILABLE');
+    for (const command of ['eval','improve']) {
+      const child=spawnSync(process.execPath,[cli[0],command,'report','--host',host,'--json'],
+        {cwd:project,env,encoding:'utf8',timeout:10000});
+      assert.equal(child.status,0,child.stdout+child.stderr);
+      const result=JSON.parse(child.stdout);
+      assert.equal(result.status,'waiting');
+      assert.ok(result.summary.includes('wombat check --host '+host)&&result.summary.includes('--host codex'));
+      assert.equal(result.data,undefined);
+    }
   }
-  writeFileSync(sample,'Regular UTF-8 text 正文');
-  // Measure the actual candidate envelope, then fill the sample to the exact request limit.
-  const probe = call(textPlan).plan;
-  assert.equal(probe.status,'ready');
-  const probeRun = call({action:'evaluation_run',evaluationId:probe.evaluationId,requestId:'probe'}).run;
-  assert.equal(probeRun.status,'completed');
-  const size = Number(readFileSync(path.join(path.dirname(script),'size'),'utf8'));
-  const remaining = 256 * 1024 - size;
-  const padding = 'A'.repeat(remaining);
-  writeFileSync(sample,'Regular UTF-8 text 正文' + padding);
-  const exact = call(textPlan).plan;
-  assert.equal(exact.status,'ready');
-  assert.equal(call({action:'evaluation_run',evaluationId:exact.evaluationId,requestId:'exact'}).run.status,'completed');
-  assert.equal(Number(readFileSync(path.join(path.dirname(script),'size'),'utf8')),256 * 1024);
-  writeFileSync(sample,'Regular UTF-8 text 正文' + padding + 'A');
-  assert.equal(call(textPlan).plan.capabilityGap,'TEXT_INPUT_UNSUPPORTED');
-  writeFileSync(sample,'A'.repeat(130 * 1024));
-  writeFileSync(path.join(project,'more.txt'),'B'.repeat(130 * 1024));
-  assert.equal(call({...textPlan,files:['sample.txt','more.txt']}).plan.capabilityGap,'TEXT_INPUT_UNSUPPORTED');
-  const {plan} = call(task);
-  const run = call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'claude'}).run;
-  assert.deepEqual(run.comparisons.map((item:{outcome:string}) => item.outcome),['improved','preserved']);
-  assert.notEqual(run.trials[0].threadId,run.trials[1].threadId);
-  assert.deepEqual(run.usage.execution,{status:'observed',input:34,output:18,cached:16});
-  const page=readFileSync(call({action:'report_render',project,evaluationId:plan.evaluationId}).reportPath,'utf8');
-  assert.doesNotMatch(page,/<strong>68<\/strong>|Token 变化|Token change/);
-  assert.match(page,/<span>(输入|Input) 34 · (输出|Output) 18 · (缓存|Cached) 16<\/span>/);
-  for (const bad of ['tools','cross']) {
-    mode(bad);
-    const rejected = call({action:'evaluation_rerun',evaluationId:plan.evaluationId,requestId:bad}).run;
-    assert.equal(rejected.reason,'ISOLATION_UNCONFIRMED');
-    assert.equal(rejected.candidate,undefined);
-  }
-  writeFileSync(script,readFileSync(script,'utf8')+'\n// changed launcher');
-  call({action:'evaluation_rerun',evaluationId:plan.evaluationId,requestId:'changed'},'CHANGE_CONFLICT');
+  assert.deepEqual(events(),[]);
 });
 
 test('project Cases bind canonical identity, snapshots, stale paths, revisions and damaged metadata',t=>{
-  const {call,project,data,spec,observe}=setup(t);
+  const {call,project,data,spec,observe,events}=setup(t);
   const before=readdirSync(project);
   const run=observe();
   const report=call({action:'report_render',project,evaluationId:run.baseline!.evaluationId});
@@ -668,9 +1302,37 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   const twin=path.join(data,'twin','project');
   mkdirSync(twin,{recursive:true});
   assert.notEqual(call({action:'case_list',project:twin}).workspace,workspace);
-  const frozen=call({...save,inputMode:'frozen_fixture'}).item;
+  assert.deepEqual(item.provenance,{trial:run.baseline});
+  const freeze={...save,inputMode:'frozen_fixture'} as const;
   writeFileSync(path.join(project,'ledger.txt'),'Updated ledger');
+  call(save,'CHANGE_CONFLICT');
+  call({...freeze,project:twin},'INVALID_ARGUMENT');
+  call({...freeze,files:['correction.md']},'INVALID_ARGUMENT');
+  call({...freeze,target:'CLAUDE.md'},'INVALID_ARGUMENT');
+  const frozen=call(freeze).item;
+  assert.deepEqual(frozen.provenance,{trial:run.baseline});
+  assert.deepEqual(frozen.inputs.map((file:{path:string})=>file.path),['ledger.txt']);
+  const fixtureDir=path.join(workspace,'fixtures',frozen.caseId);
+  assert.deepEqual(readdirSync(fixtureDir),[frozen.inputs[0].sha256]);
+  assert.equal(readFileSync(path.join(fixtureDir,frozen.inputs[0].sha256),'utf8'),'Frozen values');
+  const trace=path.join(workspace,'artifacts','trials',run.baseline!.trialId+'-execution.json');
+  const originalTrace=readFileSync(trace);
+  const draft={action:'case_draft' as const,project,target:spec.target,host:spec.host,model:spec.model,
+    mode:'from_correction' as const,fromEvaluationId:save.fromEvaluationId};
+  const calls=events().length;
+  call({...draft,target:'CLAUDE.md'},'INVALID_ARGUMENT');
+  writeFileSync(trace,'damaged');
+  call(freeze,'CHANGE_CONFLICT');
+  call(draft,'CHANGE_CONFLICT');
+  assert.equal(events().length,calls);
+  writeFileSync(trace,originalTrace);
+  assert.equal(call(draft).draft.title,'Report');
+  const drafter=events().at(-1);
+  assert.equal(drafter.role,'drafter');
+  assert.deepEqual(drafter.data.evidence,{prompt:spec.prompt,failures:run.trials[0].criteria.filter(c=>c.status==='fail')});
+  assert.equal(call({action:'case_list',project:twin}).cases.length,0);
   const list=call({action:'case_list',project}).cases;
+  assert.equal(list.length,2);
   assert.deepEqual(list[0].stalePaths,['ledger.txt']);
   assert.equal(list[1].health,'ready');
   const preview=call({action:'suite_plan',project,mode:'regression',host:'codex',model:'fixture'});
@@ -682,7 +1344,7 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   const key={project,caseId:item.caseId,revision:item.revision};
   const destination=path.join(path.dirname(project),'public.json');
   const redacted={caseType:'task' as const,title:'Example',target:'AGENTS.md',prompt:item.prompt,criteria:spec.criteria};
-  const send={action:'case_export',...key,destination,confirmed:true,redacted} as const;
+  const send={action:'case_export',...key,destination,redacted} as const;
   call(send,'INVALID_ARGUMENT');
   call({...send,destination:path.join(path.dirname(project),'absent','test.json'),redacted:{...redacted,prompt:'Sample'}},'INVALID_ARGUMENT');
   assert.equal(existsSync(destination),false);
@@ -695,17 +1357,99 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   call({action:'case_archive',...key,revision:edit.item.revision});
   assert.equal(call({action:'case_get',project,caseId:item.caseId}).item.status,'archived');
   assert.deepEqual(readdirSync(project),before);
-  const file=path.join(workspace,'workspace.json');
-  writeFileSync(file,'{"version":99}');
+  const dir=path.join(workspace,'cases');
+  const file=path.join(dir,'renamed.yaml');
+  renameSync(path.join(dir,readdirSync(dir).find(n=>n.includes(item.caseId))!),file);
+  const get={action:'case_get' as const,project,caseId:item.caseId};
+  const original=call(get).item;
+  const edited=readFileSync(file,'utf8').replace('title: Monthly figures','title: Revised figures');
+  writeFileSync(file,edited);
+  const current=call(get).item;
+  assert.equal(current.title,'Revised figures');
+  assert.notEqual(current.revision,original.revision);
+  assert.equal(current.revision,createHash('sha256').update(edited).digest('hex'));
+  call({action:'case_update',...key,revision:original.revision,title:'Overwrite'},'CHANGE_CONFLICT');
+  assert.equal(readFileSync(file,'utf8'),edited);
+  cpSync(file,path.join(dir,'duplicate.yaml'));
+  call(get,'INVALID_RECORD');
+  rmSync(path.join(dir,'duplicate.yaml'));
+  rmSync(file);
+  call(get,'INVALID_ARGUMENT');
+  const db=path.join(workspace,'workspace.db');
+  const connection=new DatabaseSync(db);
+  connection.exec('PRAGMA user_version=99');
+  connection.close();
+  const bytes=readFileSync(db);
   call({action:'case_list',project},'INVALID_RECORD');
-  assert.equal(readFileSync(file,'utf8'),'{"version":99}');
+  assert.deepEqual(readFileSync(db),bytes);
+});
+
+test('real task material is immutable when retained, verified on reference and separate from controlled trials',t=>{
+  const {project,spec,call,events}=setup(t);
+  const material=(name:string,role:'input'|'delivery',retain:boolean)=>({
+    path:name,role,retain,sha256:createHash('sha256').update(readFileSync(path.join(project,name))).digest('hex'),
+  });
+  const input=material('ledger.txt','input',true);
+  const delivery=material('correction.md','delivery',false);
+  const resolve={action:'task_resolve' as const,project,prompt:spec.prompt,materials:[input,delivery]};
+  call({...resolve,materials:[{...input,path:'../other'}]},'INVALID_ARGUMENT');
+  call({...resolve,materials:[{...input,sha256:'0'.repeat(64)}]},'WORKSPACE_CONFLICT');
+  const task=call(resolve);
+  assert.ok(task.gaps.includes('LOADING_UNCONFIRMED'));
+  assert.ok(!JSON.stringify(task).includes('Frozen values'));
+  const read={action:'task_read' as const,project,taskId:task.taskId};
+  const pinned={...read,artifactId:task.materials[0].artifactId};
+  rmSync(path.join(project,'ledger.txt'));
+  writeFileSync(path.join(project,'correction.md'),'Different content');
+  assert.equal(Buffer.from(call(pinned).selected.base64,'base64').toString(),'Frozen values');
+  assert.equal(call(read).materials[1].available,false);
+  call({...read,artifactId:task.materials[1].artifactId},'WORKSPACE_CONFLICT');
+  const other=path.join(project,'other');
+  mkdirSync(other);
+  call({...read,project:other},'INVALID_ARGUMENT');
+  const saved=call({action:'case_save',project,title:'Monthly report',fromTaskId:task.taskId,criteria:spec.criteria});
+  assert.equal(saved.item.origin,'task');
+  assert.equal(saved.item.inputs.length,1);
+  assert.equal(saved.item.inputs[0].sha256,input.sha256);
+  assert.equal(saved.cases[0].health,'ready');
+  assert.equal(events().length,0);
+  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'fixture'});
+  const run=call({action:'suite_run',project,suiteRunId,requestId:'replay'});
+  assert.equal(run.rows[0].status,'completed',JSON.stringify(run));
+  assert.deepEqual(events().find(row=>row.role==='executor').files,['AGENTS.md','ledger.txt']);
+  writeFileSync(path.join(saved.workspace,'artifacts','tasks',pinned.artifactId),'corrupted');
+  call(pinned,'WORKSPACE_CONFLICT');
+});
+
+test('named Suites pin editable cases and inputs, reject damaged snapshots and never fall back to live files',t=>{
+  const {call,project,spec}=setup(t);
+  const {workspace,item}=call({action:'case_save',project,title:'Invoices',target:spec.target,prompt:spec.prompt,
+    criteria:spec.criteria,files:['ledger.txt']});
+  const file=path.join(workspace,'suites','monthly.yaml');
+  const text='id: monthly\ncaseIds:\n  - '+item.caseId+'\n';
+  writeFileSync(file,text);
+  const request={action:'suite_plan' as const,project,host:'codex' as const,mode:'regression' as const,model:'fixture',suiteId:'monthly'};
+  const plan=call(request);
+  assert.equal(plan.suite.revision,createHash('sha256').update(text).digest('hex'));
+  const run=(suiteRunId:string)=>call({action:'suite_run',project,suiteRunId,requestId:'start'});
+  const other=call(request);
+  writeFileSync(file,'id: monthly\ncaseIds: []\n');
+  call(request,'INVALID_RECORD');
+  writeFileSync(path.join(project,'ledger.txt'),'Later values');
+  rmSync(path.join(workspace,'cases',readdirSync(path.join(workspace,'cases'))[0]));
+  const result=run(plan.suiteRunId);
+  assert.equal(result.rows[0].status,'completed',JSON.stringify(result));
+  const {evaluationId}=result.rows[0].trials[0];
+  assert.equal(call({action:'evaluation_status',evaluationId}).plan.inputs[0].sha256,item.inputs[0].sha256);
+  writeFileSync(path.join(workspace,'artifacts','snapshots',item.revision,item.inputs[0].sha256),'tampered');
+  assert.equal(run(other.suiteRunId).reason,'INVALID_RECORD');
 });
 
 test('project Cases draft separately and resume a killed Suite, keeping task and reviewer usage separate',async t=>{
   const fixture=setup(t);
   const {call,project,spec,events,data}=fixture;
   const result=call({action:'case_draft',project,host:'codex',model:'fixture',mode:'from_correction',target:'AGENTS.md',source:spec.source});
-  assert.equal(existsSync(path.join(data,'workspaces')),false);
+  assert.equal(call({action:'case_list',project}).cases.length,0);
   assert.deepEqual(result.draft.files,['ledger.txt']);
   assert.equal(events()[0].role,'drafter');
   assert.ok(!JSON.stringify(events()).includes('unrelated'));
@@ -716,10 +1460,22 @@ test('project Cases draft separately and resume a killed Suite, keeping task and
   assert.equal(events().length,1);
   const key={project,suiteRunId:plan.suiteRunId};
   await interrupt(t,fixture,{action:'suite_run',...key,requestId:'start'},'grader','SIGKILL');
-  assert.equal(call({action:'suite_status',...key}).status,'interrupted');
+  const stopped=call({action:'suite_status',...key});
+  assert.equal(stopped.status,'interrupted');
+  assert.equal(stopped.sessions,2);
+  assert.equal(stopped.rows[0].children[0].spent,2);
+  assert.deepEqual(call({action:'suite_status',...key}),stopped);
+  const {evaluationId}=stopped.rows[0].children[0];
+  const child=call({action:'evaluation_status',evaluationId}).run;
+  assert.equal(child.status,'interrupted');
+  call({action:'evaluation_resume',evaluationId,runId:child.runId,requestId:'bypass'},'CHANGE_CONFLICT');
+  writeFileSync(path.join(project,'ledger.txt'),'Modified after interruption');
   const resume={action:'suite_resume',...key,requestId:'retry'} as const;
   const done=call(resume);
   assert.equal(done.rows[0].status,'completed',JSON.stringify(done));
+  assert.equal(done.rows[0].trials[0].trialId,child.trials[0].trialId);
+  assert.equal(events().filter(event=>event.role==='executor').length,2);
+  assert.equal(done.sessions,5);
   assert.equal(done.usage.execution.total,54);
   assert.equal(done.usage.overhead.total,54);
   const count=events().length;
@@ -729,58 +1485,7 @@ test('project Cases draft separately and resume a killed Suite, keeping task and
   assert.ok(readFileSync(report.reportPath,'utf8').includes('model_upgrade'));
 });
 
-test('project agent binds decisions to one session, consumes approvals and resumes a Suite exactly once',t=>{
-  const {call,mode,project,events,cli,env}=setup(t);
-  const step={action:'agent_step',host:'codex',project,model:'fixture'} as const;
-  const save={action:'case_save',project,title:'Report',target:'AGENTS.md',prompt:'Report',
-    criteria:[{kind:'artifact',id:'file',purpose:'preserve',path:'report.txt'}]};
-  mode(JSON.stringify(save));
-  const pending=call({...step,input:'Save'});
-  const {sessionId,pendingGate}=pending;
-  assert.ok(pendingGate,JSON.stringify(pending));
-  assert.equal(call({action:'case_list',project}).cases.length,0);
-  assert.deepEqual(call({action:'agent_status',project,sessionId}),pending);
-  call({...step,sessionId,approveGateId:'wrong'},'CHANGE_CONFLICT');
-  call({...step,sessionId,rejectGateId:pendingGate.gateId});
-  call({...step,sessionId,approveGateId:pendingGate.gateId},'CHANGE_CONFLICT');
-  for (const title of ['A','B']) {
-    mode(JSON.stringify({...save,title}));
-    const ask=call({...step,sessionId,input:'Save'});
-    const yes={...step,sessionId,approveGateId:ask.pendingGate.gateId};
-    call(yes);
-    call(yes,'CHANGE_CONFLICT');
-  }
-  const plan=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'fixture'});
-  mode(JSON.stringify({action:'suite_run',project,suiteRunId:plan.suiteRunId,requestId:'once'}));
-  const ask=call({...step,sessionId,input:'Run'});
-  assert.ok(readFileSync(ask.reportPath,'utf8').includes(ask.pendingGate.gateId));
-  const partial=call({...step,sessionId,approveGateId:ask.pendingGate.gateId,stepBudgetMs:1});
-  assert.equal(partial.status,'in_progress',JSON.stringify(partial));
-  const resume={...step,sessionId,continueToken:partial.continueToken};
-  const done=call(resume);
-  assert.ok(existsSync(done.reportPath));
-  call(resume,'CHANGE_CONFLICT');
-  assert.equal(events().filter(e=>e.role==='executor').length,2);
-  mode('ok');
-  const invoke=(args:string[],input='')=>spawnSync(process.execPath,[cli[0],'agent',...args,'--project',project,'--model','fixture'],{env,input,encoding:'utf8',timeout:20000});
-  const plugin=readFileSync(path.join(path.dirname(cli[0]),'skill/plugin/skills/wombat/SKILL.md'),'utf8');
-  assert.ok(plugin.includes('wombat agent step')&&plugin.includes('--session ID')&&plugin.includes('--approve ID'));
-  const turn=invoke(['step','--session',sessionId,'--input','check','--json']);
-  assert.deepEqual(JSON.parse(turn.stdout).steps,['check'],turn.stdout);
-  const interactive=invoke(['--session',sessionId],'/approve wrong\n/approve\ncheck\n/exit\n');
-  assert.match(interactive.stderr,/CHANGE_CONFLICT/);
-  assert.equal(interactive.status,0,interactive.stderr);
-  assert.ok(interactive.stdout.includes('Ready'));
-  mode('repeat');
-  assert.equal(call({...step,input:'repeat'}).steps.length,6);
-  assert.equal(readFileSync(path.join(env.HOME,'versions'),'utf8'),'1');
-  mode('error');
-  const n=events().length;
-  assert.equal(call({...step,input:'error'}).reply,'INVALID_ARGUMENT');
-  assert.equal(events().length-n,2);
-});
-
-test('project review escapes untrusted text, gates the exact change, applies and undoes it',t=>{
+test('project review escapes untrusted text and leaves the project unchanged',t=>{
   const {call,project,mode,cli,env,events}=setup(t);
   const target='.agents/skills/monthly/SKILL.md';
   const content='---\nname: monthly\ndescription: Monthly reports\n---\n<script>private()</script>\n';
@@ -793,31 +1498,9 @@ test('project review escapes untrusted text, gates the exact change, applies and
   assert.ok(html.includes('&lt;script&gt;private()&lt;/script&gt;'));
   assert.doesNotMatch(html,/<script>private|https?:\/\//);
   assert.equal(events().length,0);
-  const step={action:'agent_step',host:'codex',project} as const;
-  mode(JSON.stringify({action:'change_apply',changeId,revision,activationVersion}));
-  const ask=call({...step,input:'Apply'});
-  const gatePage=readFileSync(ask.reportPath,'utf8');
-  assert.equal(gatePage.split(ask.pendingGate.gateId).length,2);
-  assert.ok(gatePage.includes('/approve '+ask.pendingGate.gateId)&&!gatePage.includes('change_apply'));
-  assert.ok(gatePage.includes('data-filter="bad"')&&gatePage.includes('data-filter="unknown"'));
-  const sessionId=ask.sessionId;
-  assert.equal(existsSync(path.join(project,target)),false);
-  const applied=call({...step,sessionId,approveGateId:ask.pendingGate.gateId});
-  assert.equal(readFileSync(path.join(project,target),'utf8'),content);
-  // Simulate termination after the receipt is durable and before the session records completion.
-  const journal=path.join(path.dirname(path.dirname(page)),'sessions',sessionId+'.jsonl');
-  const lines=readFileSync(journal,'utf8').trimEnd().split('\n');
-  writeFileSync(journal,lines.slice(0,-1).join('\n')+'\n');
-  const restored=call({action:'agent_status',project,sessionId});
-  assert.equal(JSON.parse(restored.reply).receiptId,JSON.parse(applied.reply).receiptId);
-  call({...step,sessionId,approveGateId:ask.pendingGate.gateId},'CHANGE_CONFLICT');
-  assert.equal(JSON.parse(readFileSync(journal,'utf8').trim().split('\n').at(-1)!).payload.pins.receiptId,JSON.parse(applied.reply).receiptId);
-  mode('use-receipt');
-  const undo=call({...step,sessionId,input:'Undo'});
-  call({...step,sessionId,approveGateId:undo.pendingGate.gateId});
+  assert.ok(html.includes('data-filter="bad"')&&html.includes('data-filter="unknown"'));
   assert.equal(existsSync(path.join(project,target)),false);
 });
-
 test('project trials isolate personal files and require a new plan after overlay drift',t=>{
   const {call,env,mode,events,spec,observe}=setup(t);
   const dir=path.join(env.HOME,'.codex');
@@ -882,24 +1565,6 @@ test('project pruning compares one revision under the same model and flags the r
   assert.ok(page.includes('change_apply')&&page.includes(improved.rows[0].trials[1].trialId));
 });
 
-test('project agent stops when materials change and retains bounded branch history',t=>{
-  const {project,call,events,mode}=setup(t);
-  const step={action:'agent_step',project,host:'codex'} as const;
-  mode(JSON.stringify({action:'case_draft',project,host:'codex',model:'fixture',target:'AGENTS.md',mode:'from_correction',source:{path:'correction.md',line:2}}));
-  const {pendingGate,sessionId}=call({...step,input:'Draft'});
-  writeFileSync(path.join(project,'correction.md'),'New\nEvidence');
-  call({...step,sessionId,approveGateId:pendingGate.gateId},'CHANGE_CONFLICT');
-  assert.equal(events().length,1);
-  mode('ok');
-  const turn=call({...step,sessionId,input:'Stop'});
-  for(let i=0;i<14;i++) call({...step,sessionId,input:'文'.repeat(2048)});
-  assert.ok(events().some(e=>e.data?.history?.some((h:{summary?:object})=>h.summary)));
-  assert.ok(events().every(e=>Buffer.byteLength(JSON.stringify(e.data))<128*1024));
-  call({...step,sessionId,branchFrom:turn.nodeId,input:'Branch'});
-  assert.equal(events().at(-1).data.history.length,2);
-  call({...step,sessionId,approveGateId:pendingGate.gateId},'CHANGE_CONFLICT');
-});
-
 test('project workspace initializes once under contention and refuses links into the business project',async t=>{
   const {cli,env,project,data,call}=setup(t);
   const query={action:'case_list',project} as const;
@@ -927,7 +1592,7 @@ test('project workspace initializes once under contention and refuses links into
   assert.deepEqual(readdirSync(project),before);
 });
 
-test('project Skill drafting is a separate gate from saving the selected probes',t=>{
+test('project Skill drafting is separate from saving the selected probes',t=>{
   const {call,project,mode,events}=setup(t);
   const target='.agents/skills/monthly/SKILL.md';
   const neighbor='.agents/skills/daily/SKILL.md';
@@ -935,37 +1600,12 @@ test('project Skill drafting is a separate gate from saving the selected probes'
     mkdirSync(path.dirname(path.join(project,file)),{recursive:true});
     writeFileSync(path.join(project,file),'Synthetic Skill instructions');
   }
-  const step={action:'agent_step',project,host:'codex'} as const;
-  mode(JSON.stringify({action:'case_draft',host:'codex',model:'fixture',mode:'from_skill',project,target,neighbors:[neighbor]}));
-  const prompt=call({...step,input:'Draft examples'});
-  const {sessionId,pendingGate}=prompt;
-  assert.deepEqual(JSON.parse(pendingGate.preview).materials.map((i:{path:string})=>i.path),[target,neighbor]);
-  call({...step,sessionId,rejectGateId:pendingGate.gateId});
-  assert.equal(events().filter(e=>e.role==='drafter').length,0);
-  const second=call({...step,sessionId,input:'Draft now'});
-  const reply=call({...step,sessionId,approveGateId:second.pendingGate.gateId});
-  const {draft}=JSON.parse(reply.reply);
+  const {draft}=call({action:'case_draft',host:'codex',model:'fixture',mode:'from_skill',project,target,neighbors:[neighbor]});
+  assert.equal(events().filter(e=>e.role==='drafter').length,1);
   assert.equal(draft.probes.length,3);
   assert.equal(call({action:'case_list',project}).cases.length,0);
-  mode('use-draft');
-  const save=call({...step,sessionId,input:'Keep these'});
-  assert.equal(save.pendingGate.action,'case_save');
-  assert.deepEqual(JSON.parse(save.pendingGate.parameters).probes,draft.probes);
-  call({...step,sessionId,approveGateId:save.pendingGate.gateId});
-  const {workspace,cases}=call({action:'case_list',project});
-  assert.equal(cases.length,1);
-  const journal=path.join(workspace,'sessions',sessionId+'.jsonl');
-  const interrupted=readFileSync(journal,'utf8').trimEnd().split('\n').slice(0,-1).join('\n')+'\n';
-  writeFileSync(journal,interrupted);
-  const count=events().length;
-  call({...step,sessionId,input:'Next action'},'CHECK_ACTION_STATUS');
-  const status=call({action:'agent_status',project,sessionId});
-  assert.equal(JSON.parse(status.reply).status,'CHECK_ACTION_STATUS');
-  call({...step,sessionId,input:'Branch',branchFrom:status.nodeId},'CHANGE_CONFLICT');
-  assert.equal(readFileSync(journal,'utf8'),interrupted);
-  assert.equal(events().length,count);
-  mode('ok');
-  assert.equal(call({...step,sessionId,input:'Branch',branchFrom:reply.nodeId}).reply,'Ready');
+  call({action:'case_save',project,...draft,origin:'draft'});
+  assert.equal(call({action:'case_list',project}).cases.length,1);
 });
 test('mixed Suite keeps measured review usage separate from missing and zero calls',t=>{
   const {call,project,spec,mode}=setup(t);
@@ -1021,4 +1661,190 @@ test('DSH drafts save with strict slugs and skip only incompatible Suite rows',t
   const {rows}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'fixture'});
   assert.equal(rows.find((r:{target:string})=>r.target===target).reason,'HOST_LAYOUT_MISMATCH');
   assert.equal(rows.find((r:{target:string})=>r.target==='AGENTS.md').status,'pending');
+});
+
+test('pause keeps the in-flight proposal and stop retires the segment across CLI and API',async t=>{
+  const fixture=setup(t);
+  const {call,observe,events,mode,spec,cli,env,project}=fixture;
+  spec.trialTimeoutMs=12000;
+  const baseline=observe().baseline!;
+  const command=(name:string)=>{
+    const child=spawnSync(process.execPath,[cli[0],name,baseline.evaluationId,'--json'],
+      {cwd:project,env,encoding:'utf8',timeout:5000});
+    assert.equal(child.status,0,child.stdout+child.stderr);
+    return JSON.parse(child.stdout).data;
+  };
+  const start={action:'exploration_run' as const,baseline,requestId:'pause'};
+  await interrupt(t,fixture,start,'preserve','cancel',()=>{
+    assert.equal(command('pause').status,'running');
+    mode('ok');
+  });
+  const paused=command('status');
+  assert.equal(paused.reason,'PAUSED',JSON.stringify(paused));
+  assert.equal(paused.status,'paused');
+  assert.deepEqual(paused.rounds[0].proposed,['invariant']);
+  assert.equal(paused.rounds[0].candidates.length,1);
+  assert.equal(paused.sessions,events().length);
+  call({action:'exploration_stop',baseline,segmentId:'0'.repeat(64)},'CHANGE_CONFLICT');
+  const stopped=command('stop');
+  assert.equal(stopped.status,'stopped');
+  assert.equal(stopped.reason,'STOPPED');
+  assert.deepEqual(stopped.rounds,paused.rounds);
+  assert.deepEqual(command('resume'),stopped);
+  assert.deepEqual(call({action:'exploration_resume',baseline,segmentId:paused.segmentId}),stopped);
+  assert.equal(events().length,paused.sessions);
+});
+
+test('a graceful pause drains each parallel executor without interrupting its sibling',async t=>{
+  const fixture=setup(t);
+  const {call,observe,events,mode,spec}=fixture;
+  spec.trialTimeoutMs=12000;
+  Object.assign(spec.exploration!,{maxConcurrency:2,maxRounds:1,maxSessions:10});
+  const baseline=observe().baseline!;
+  const status=()=>call({action:'exploration_status',baseline});
+  await interrupt(t,fixture,{action:'exploration_run',baseline,requestId:'both'},'parallel','cancel',()=>{
+    call({action:'exploration_pause',baseline,segmentId:status().segmentId});
+    mode('ok');
+  });
+  const paused=status();
+  assert.equal(paused.reason,'PAUSED',JSON.stringify(paused));
+  assert.equal(paused.sessions,6);
+  for (const candidate of paused.rounds[0].candidates) {
+    const {run}=call({action:'evaluation_status',evaluationId:candidate.evaluationId});
+    assert.equal(run.trials[0].status,'completed');
+    assert.equal(run.sessions,1);
+  }
+  const done=call({action:'exploration_resume',baseline,segmentId:paused.segmentId});
+  assert.equal(done.rounds[0].selection.eligible.length,2,JSON.stringify(done));
+  assert.equal(done.sessions,10);
+  assert.equal(events().filter(item=>item.role==='executor').length,3);
+});
+
+test('stop interrupts an active evaluation and cannot be resumed',async t=>{
+  const fixture=setup(t);
+  const {call,spec,events}=fixture;
+  const {evaluationId}=call({...standalone(spec),trialTimeoutMs:10000}).plan;
+  await interrupt(t,fixture,{action:'evaluation_run',evaluationId,requestId:'start'},'grader','cancel',()=>{
+    const {run}=call({action:'evaluation_status',evaluationId});
+    call({action:'evaluation_stop',evaluationId,runId:run.runId,segmentId:run.segmentId});
+  });
+  const {run}=call({action:'evaluation_status',evaluationId});
+  assert.equal(run.status,'stopped');
+  assert.equal(run.reason,'STOPPED');
+  assert.equal(run.recoverable,false);
+  assert.equal(run.trials[0].status,'completed');
+  call({action:'evaluation_resume',evaluationId,runId:run.runId,requestId:'try'},'CHANGE_CONFLICT');
+  assert.equal(events().length,2);
+});
+
+test('remote cancellation pauses a selected segment and preserves completed work on explicit resume', async t=>{
+  const fixture=setup(t);
+  const {call,spec,observe,events,project,cli,env}=fixture;
+  spec.trialTimeoutMs=10000;
+  spec.exploration!.directions=['invariant'];
+  spec.exploration!.maxRounds=1;
+  const baseline=observe().baseline!;
+  const start={action:'exploration_run' as const,baseline,requestId:'first'};
+  await interrupt(t,fixture,start,'grader','cancel',()=>{
+    const active=call({action:'exploration_status',baseline});
+    assert.equal(active.status,'running');
+    call({action:'exploration_cancel',baseline,segmentId:'0'.repeat(64)},'CHANGE_CONFLICT');
+    const cancel=spawnSync(process.execPath,[cli[0],'cancel',baseline.evaluationId,'--json'],
+      {cwd:project,env,encoding:'utf8',timeout:5000});
+    assert.equal(cancel.status,0,cancel.stdout+cancel.stderr);
+    assert.equal(JSON.parse(cancel.stdout).data.segmentId,active.segmentId);
+  });
+  const paused=call({action:'exploration_status',baseline});
+  assert.equal(paused.status,'paused',JSON.stringify(paused));
+  assert.equal(paused.reason,'CANCELLED');
+  assert.equal(paused.rounds[0].candidates[0].allocation.closed,false);
+  assert.equal(paused.sessions,events().length);
+  assert.deepEqual(call(start),paused);
+  const resume={action:'exploration_resume' as const,baseline,segmentId:paused.segmentId};
+  const done=call(resume);
+  assert.equal(done.status,'stopped',JSON.stringify(done));
+  assert.equal(done.rounds.length,1);
+  assert.equal(done.rounds[0].candidates[0].eligible,true);
+  assert.equal(done.sessions,events().length);
+  assert.ok(done.elapsedMs>=paused.elapsedMs);
+  assert.deepEqual(call(resume),done);
+  assert.equal(events().filter(e=>e.role==='proposer').length,1);
+  assert.equal(events().filter(e=>e.role==='executor').length,2);
+});
+
+test('evaluation and suite cancellation cannot restart an old segment or skip grading',async t=>{
+  const fixture=setup(t);
+  const {call,spec,project,events}=fixture;
+  spec.trialTimeoutMs=10000;
+  const {evaluationId}=call(spec).plan;
+  await interrupt(t,fixture,{action:'evaluation_run',evaluationId,requestId:'start'},'grader','cancel',()=>{
+    const {run}=call({action:'evaluation_status',evaluationId});
+    call({action:'evaluation_cancel',evaluationId,runId:run.runId,segmentId:run.segmentId});
+  });
+  const {run}=call({action:'evaluation_status',evaluationId});
+  assert.equal(run.status,'cancelled');
+  assert.equal(run.trials[0].status,'completed');
+  const completed=call({action:'evaluation_resume',evaluationId,runId:run.runId,requestId:'retry'}).run;
+  assert.notEqual(completed.segmentId,run.segmentId);
+  assert.equal(completed.status,'completed');
+  assert.equal(completed.trials[0].criteria[0].status,'fail');
+  assert.equal(completed.sessions,3);
+  call({action:'evaluation_cancel',evaluationId,runId:run.runId,segmentId:run.segmentId},'CHANGE_CONFLICT');
+  const {item}=call({action:'case_save',project,target:spec.target,title:'Report',prompt:spec.prompt,criteria:spec.criteria});
+  const {suiteRunId}=call({action:'suite_plan',project,host:'codex',mode:'regression',model:'fixture',caseIds:[item.caseId]});
+  const key={project,suiteRunId};
+  await interrupt(t,fixture,{action:'suite_run',...key,requestId:'start'},'grader','cancel',()=>{
+    const {segmentId}=call({action:'suite_status',...key});
+    call({action:'suite_cancel',...key,segmentId});
+  });
+  const stopped=call({action:'suite_status',...key});
+  assert.equal(stopped.status,'interrupted',JSON.stringify(stopped));
+  assert.equal(stopped.reason,'CANCELLED');
+  const done=call({action:'suite_resume',...key,requestId:'resume'});
+  assert.equal(done.rows[0].status,'completed',JSON.stringify(done));
+  assert.equal(done.sessions,3);
+  assert.equal(events().filter(e=>e.role==='executor').length,2);
+});
+
+test('cancellation between proposals keeps the first draft and the original single-round budget',async t=>{
+  const fixture=setup(t);
+  const {call,observe,spec,events}=fixture;
+  spec.trialTimeoutMs=10000;
+  spec.exploration!.maxRounds=1;
+  spec.exploration!.maxConcurrency=1;
+  const baseline=observe().baseline!;
+  const start={action:'exploration_run' as const,baseline,requestId:'first'};
+  await interrupt(t,fixture,start,'second','cancel',()=>{
+    const {segmentId}=call({action:'exploration_status',baseline});
+    call({action:'exploration_cancel',baseline,segmentId});
+  });
+  const paused=call({action:'exploration_status',baseline});
+  assert.equal(paused.status,'paused');
+  assert.deepEqual(paused.rounds[0].proposed,['invariant']);
+  const first=paused.rounds[0].candidates[0];
+  assert.ok(first.revision);
+  assert.equal(events().filter(e=>e.role==='executor').length,1);
+  const done=call({action:'exploration_resume',baseline,segmentId:paused.segmentId});
+  assert.equal(done.rounds[0].candidates[0].revision,first.revision);
+  assert.equal(done.rounds[0].candidates.length,2);
+  assert.equal(done.rounds.length,1);
+  assert.equal(events().filter(e=>e.role==='composer').length,0);
+  assert.equal(events().filter(e=>e.role==='proposer'&&e.data.direction==='invariant').length,1);
+  assert.equal(events().filter(e=>e.role==='executor').length,3);
+  assert.equal(done.sessions,events().length);
+});
+
+test('direct blind comparison decides a quality tie and status only checks recorded evidence', t=>{
+  const {call,mode,spec,events,observe}=setup(t);
+  mode('direct');
+  spec.exploration.maxRounds=1;
+  const baseline=observe().baseline!;
+  const report=call({action:'exploration_run',baseline,requestId:'direct'}) as ExplorationResult;
+  const round=report.rounds[0];
+  assert.equal(round.selection?.reason,'blind_preference');
+  assert.equal(round.comparisons?.length,1);
+  assert.deepEqual(report.current,round.candidates.find(x=>x.direction==='domain-specific')?.verification);
+  const calls=events().length;
+  assert.deepEqual(call({action:'exploration_status',baseline}).current,report.current);
+  assert.equal(events().length,calls);
 });

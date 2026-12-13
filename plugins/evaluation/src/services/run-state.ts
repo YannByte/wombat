@@ -1,0 +1,15 @@
+import {runStatus,stampRun} from '@wombat/runtime';
+import type {EvaluationPlan,EvaluationRun,SuiteResult} from '@wombat/protocol/contracts';
+
+const limits=['TIME_LIMIT','SESSION_LIMIT','EVALUATION_TIMEOUT'];
+export function stampEvaluation(plan:EvaluationPlan,run:EvaluationRun) {
+  stampRun(run,runStatus(run,limits),run.runId,plan,{timeoutMs:plan.runTimeoutMs,
+    maxSessions:plan.maxSessions},[],plan.parentRun);
+}
+export function stampSuite(s:SuiteResult) {
+  const {project,assemblySha256,models,host,suite,changeId,revision,maxSessions,timeoutMs}=s;
+  const cases=s.rows.map(row=>[row.caseId,row.revision,row.scopeSha256]);
+  stampRun(s,runStatus(s,limits),s.suiteRunId,{project,assemblySha256,models,host,suite,changeId,revision,cases,
+    effort:s.effort,speed:s.speed,reviewerModel:s.reviewerModel,reviewerEffort:s.reviewerEffort},
+    {maxSessions,timeoutMs},s.rows.flatMap(row=>row.children??[]));
+}

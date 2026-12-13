@@ -1,0 +1,156 @@
+import {CoreError} from '@wombat/protocol/shared';
+import {defineComponent} from 'cordis';
+import type {ApprovalProvider} from '@wombat/runtime';
+import type {EvaluationStorage} from './storage.js';
+import type {EvaluationPorts} from './services/task-plan.js';
+import type {Evaluator} from './ports/evaluator.js';
+import {draftCase} from './services/case-draft.js';
+import {verifiedFailures} from './services/case-source.js';
+import {workspaceOperations} from '@wombat/workspace';
+import {readAssessment,rescore} from './services/rescore.js';
+import {evaluationOperations,evaluationOperationsFor,type Execution,type PrepareLessons} from './operations.js';
+import {evaluationEvidence} from './service.js';
+import {readEvaluation} from './services/records.js';
+import {evaluationState} from './services/task-run.js';
+import {suiteState} from './services/suites.js';
+import {suiteHost} from './services/suite-record.js';
+import {reviewInput,saveHumanReview} from './services/human-review.js';
+
+
+declare module 'cordis' {
+  interface Context {
+    openSkill:Execution['openSkill'];
+    executor:import('./ports/executor.js').Executor;
+    judge:Evaluator['judge'];
+    grade:Evaluator['grade'];
+    blindReview:Evaluator['blindReview'];
+    evaluationStorage:EvaluationStorage;
+    evaluationEvidence:ReturnType<typeof evaluationEvidence>;
+    evaluationLookup:ReturnType<typeof lookup>;
+    caseDraft(request:Parameters<typeof draftCase>[1]):ReturnType<typeof draftCase>;
+    rescore(request:Parameters<typeof rescore>[1]):ReturnType<typeof rescore>;
+    humanReview:ReturnType<typeof review>;
+    evaluation:ReturnType<typeof evaluationOperationsFor>;
+  }
+}
+
+function lookup(storage:EvaluationStorage) {
+  return {
+    assessment:readAssessment.bind(null,storage),
+    evaluationState:evaluationState.bind(null,storage),
+    suiteState:suiteState.bind(null,storage),
+    plan(id:string) {
+      const {plan,runs}=readEvaluation(storage,id);
+      return {project:plan.project,inspection:plan.inspection?.reference,host:plan.host,runCount:runs.length,content:plan.criteria.some(c=>c.kind==='content'),blind:!!plan.blind,
+        reviews:plan.reviews,lessons:!!plan.lessons?.length,models:[plan.model],effort:plan.effort,speed:plan.speed,
+        reviewerModel:plan.reviewerModel,reviewerEffort:plan.reviewerEffort,reviewerHost:plan.reviewerHost};
+    },
+    suite(project:string,id:string) { return suiteHost(storage,project,id).host; },
+    suitePlan(project:string,id:string) { return suiteHost(storage,project,id); },
+  };
+}
+
+export type EvaluationLookup=ReturnType<typeof lookup>;
+
+export const evaluationLookupPlugin=defineComponent({
+  name:'evaluation.lookup', revision:1, inject:['evaluationStorage'],
+  apply(ctx) { ctx.provide('evaluationLookup',lookup(ctx.evaluationStorage)); },
+});
+
+export const evaluationEvidencePlugin=defineComponent({
+  name:'evaluation.evidence',revision:4,inject:['evaluationStorage'],
+  apply(ctx){ctx.provide('evaluationEvidence',evaluationEvidence(ctx.evaluationStorage));},
+});
+
+function review(storage:EvaluationStorage) {
+  return {reviewInput:reviewInput.bind(null,storage),saveHumanReview:saveHumanReview.bind(null,storage)};
+}
+export type HumanReviewService=ReturnType<typeof review>;
+
+export const humanReviewPlugin=defineComponent({
+  name:'evaluation.human', revision:1, inject:['evaluationStorage'],
+  apply(ctx) { ctx.provide('humanReview',review(ctx.evaluationStorage)); },
+});
+
+function unavailable():never {
+  throw new CoreError('CAPABILITY_UNAVAILABLE','This operation did not request this evaluation capability.');
+}
+
+export function caseDraftPlugin(approvalFor:ApprovalProvider) {
+  return defineComponent({
+    name:'evaluation.case-draft',revision:2,
+    inject:['evaluationStorage','workspace','requestSignal','readHost','structuredCall'],
+    apply(ctx,{fingerprint}:{fingerprint:string}) {
+      const {evaluationStorage:storage,workspace,requestSignal,readHost,structuredCall}=ctx;
+      const ports={assets:workspace.service.assets,role:readHost,advise:structuredCall,
+        authorize:approvalFor(workspaceOperations.case_draft,fingerprint)};
+      ctx.provide('caseDraft',(request:Parameters<typeof draftCase>[1])=>draftCase(storage.files,request,ports,requestSignal,
+        request.fromEvaluationId?verifiedFailures(storage,request):undefined));
+    },
+  });
+}
+
+export function rescorePlugin(approvalFor:ApprovalProvider,content:boolean,scoring:NonNullable<EvaluationPorts['scoring']>) {
+  return defineComponent({
+    name:'evaluation.rescore',revision:3,
+    inject:['evaluationStorage','requestSignal','judge',...content?['reviewHost','grade']:[]],
+    apply(ctx,{fingerprint}:{fingerprint:string}) {
+      const {evaluationStorage:storage,requestSignal,judge}=ctx;
+      const ports={
+        evaluator:{judge,grade:content?ctx.grade:unavailable},probe:storage.files.probe,
+        role:content?ctx.reviewHost:unavailable,scoring,
+        authorize:approvalFor(evaluationOperations.evaluation_rescore,fingerprint),
+      };
+      ctx.provide('rescore',(request:Parameters<typeof rescore>[1])=>rescore(storage,request,ports,requestSignal));
+    },
+  });
+}
+
+type TrialRequirements={content:boolean;blind:boolean;task:boolean;skill:boolean};
+export function trialNeeds(n:TrialRequirements):EvaluationNeeds {
+  return {host:true,execute:n.task||n.skill,judge:n.task,grade:n.content,blind:n.blind};
+}
+
+export function evaluationNeeds(operation:'plan'|'skill'|TrialRequirements):EvaluationNeeds {
+  return typeof operation==='string'
+    ?{host:true,execute:operation==='skill',judge:false,grade:false,blind:false}
+    :trialNeeds(operation);
+}
+
+export type EvaluationNeeds={
+  host:boolean;
+  execute:boolean;
+  judge:boolean;
+  grade:boolean;
+  blind:boolean;
+};
+
+export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'>={}) {
+  const review=needs.grade || needs.blind || !!bindings.plannedAssembly;
+  return defineComponent({
+    name:'core.evaluation', revision:10,
+    inject:['workspace','workspaceHost','evaluationStorage','requestSignal',
+      ...needs.host?['sessionChecks']:[],...review?['reviewHost']:[],
+      ...needs.execute?['executor','openSkill']:[],
+      ...needs.judge?['judge']:[],
+      ...needs.grade?['grade']:[],
+      ...needs.blind?['blindReview']:[]],
+    apply(ctx,{fingerprint}:{fingerprint:string}) {
+      const sessions=needs.host?ctx.sessionChecks:undefined;
+      const execution:Execution={
+        task:id=>sessions?.binding(id),
+        role:review?ctx.reviewHost:()=>undefined,
+        skill:id=>sessions?.canProbeSkill(id)??false,
+        openSkill:needs.execute?ctx.openSkill:unavailable,
+        execute:needs.execute?ctx.executor.execute.bind(ctx.executor):unavailable,
+      };
+      const evaluator:Evaluator={
+        judge:needs.judge?ctx.judge:unavailable,
+        grade:needs.grade?ctx.grade:unavailable,
+        blindReview:needs.blind?ctx.blindReview:unavailable,
+      };
+      ctx.provide('evaluation',evaluationOperationsFor({service:ctx.workspace.service,host:ctx.workspaceHost.static},
+        execution,evaluator,ctx.evaluationStorage,approvalFor,prepareLessons,ctx.requestSignal,fingerprint,bindings));
+    },
+  });
+}

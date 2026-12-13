@@ -9,6 +9,42 @@ export type Request = {
 };
 export type Request1 =
   | {
+      action: "task_resolve";
+      project: string;
+      prompt: string;
+      host?: "codex" | "claude-code" | "dsh";
+      /**
+       * @maxItems 32
+       */
+      materials: {
+        path: string;
+        role: "input" | "trace" | "delivery" | "correction";
+        sha256: string;
+        retain: boolean;
+      }[];
+    }
+  | {
+      action: "task_resolve";
+      project: string;
+      sourceRef: string;
+      host: "codex" | "claude-code" | "dsh";
+      /**
+       * @maxItems 0
+       */
+      materials: {
+        path: string;
+        role: "input" | "trace" | "delivery" | "correction";
+        sha256: string;
+        retain: boolean;
+      }[];
+    }
+  | {
+      action: "task_read";
+      project: string;
+      taskId: string;
+      artifactId?: string;
+    }
+  | {
       action: "case_save";
       project: string;
       title: string;
@@ -67,6 +103,7 @@ export type Request1 =
         split?: "development" | "holdout";
       }[];
       inputMode?: "workspace_ref" | "frozen_fixture";
+      fromTaskId?: string;
       fromEvaluationId?: string;
       fromSkillEvaluationId?: string;
       source?: {
@@ -171,7 +208,6 @@ export type Request1 =
       caseId: string;
       revision: string;
       destination: string;
-      confirmed: true;
       redacted: {
         target: string;
         title: string;
@@ -236,6 +272,8 @@ export type Request1 =
       project: string;
       host: "codex" | "claude-code" | "dsh";
       model: string;
+      effort?: string;
+      speed?: "fast";
       target: string;
       mode: "from_correction" | "from_skill";
       source?: {
@@ -253,6 +291,21 @@ export type Request1 =
       project: string;
       host: "codex" | "claude-code" | "dsh";
       mode: "regression" | "model_upgrade" | "harness_pruning";
+      effort?: string;
+      speed?: "fast";
+      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerEffort?: string;
+      reviewerModel?: string;
+      repetitions?: 1 | 3 | 5;
+      /**
+       * @maxItems 64
+       */
+      caseSettings?: {
+        caseId: string;
+        repetitions?: 1 | 3 | 5;
+        purpose?: "improve" | "preserve" | "observe";
+        threshold?: number;
+      }[];
       model?: string;
       baselineModel?: string;
       candidateModel?: string;
@@ -263,6 +316,7 @@ export type Request1 =
        * @maxItems 8
        */
       tags?: string[];
+      suiteId?: string;
       /**
        * @maxItems 64
        */
@@ -280,12 +334,33 @@ export type Request1 =
       project: string;
       suiteRunId: string;
       requestId: string;
+      stepBudgetMs?: number;
     }
   | {
       action: "suite_resume";
       project: string;
       suiteRunId: string;
       requestId: string;
+      stepBudgetMs?: number;
+      continueToken?: string;
+    }
+  | {
+      action: "suite_pause";
+      project: string;
+      suiteRunId: string;
+      segmentId: string;
+    }
+  | {
+      action: "suite_cancel";
+      project: string;
+      suiteRunId: string;
+      segmentId: string;
+    }
+  | {
+      action: "suite_stop";
+      project: string;
+      suiteRunId: string;
+      segmentId: string;
     }
   | {
       action: "suite_status";
@@ -305,29 +380,8 @@ export type Request1 =
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
-    }
-  | {
-      action: "agent_step";
-      project: string;
-      sessionId?: string;
-      host: "codex" | "claude-code" | "dsh";
-      model?: string;
-      input?: string;
-      approveGateId?: string;
-      rejectGateId?: string;
-      continueToken?: string;
-      branchFrom?: string;
-      stepBudgetMs?: number;
-    }
-  | {
-      action: "agent_status";
-      project: string;
-      sessionId: string;
-    }
-  | {
-      action: "agent_sessions";
-      project: string;
     }
   | {
       action: "check";
@@ -364,30 +418,46 @@ export type Request1 =
         requiredOperation?: string;
         permissionLimit?: string;
       };
+      candidate?: {
+        changeId: string;
+        revision: string;
+      };
     }
   | {
       action: "recheck";
+      project: string;
       checkId: string;
       findingId?: string;
     }
   | {
       action: "check_findings";
+      project: string;
       checkId: string;
       findingId?: string;
       path?: string;
       rule?: string;
-      status?: "pass" | "issue" | "unconfirmed" | "not_applicable";
+      status?: "passed" | "issue" | "unconfirmed" | "not_applicable";
     }
   | {
       action: "propose";
+      operationId?: string;
       project: string;
       path: string;
       expectedSha256: string | null;
       content: string;
       goal: string;
+      /**
+       * @maxItems 7
+       */
+      additionalFiles?: {
+        path: string;
+        expectedSha256: string | null;
+        content: string;
+      }[];
     }
   | {
       action: "propose";
+      operationId?: string;
       changeId: string;
       activationVersion: number;
       content: string;
@@ -408,6 +478,7 @@ export type Request1 =
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
     }
   | {
@@ -419,6 +490,7 @@ export type Request1 =
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
     }
   | {
@@ -431,6 +503,7 @@ export type Request1 =
     }
   | {
       action: "lesson_propose";
+      operationId?: string;
       project: string;
       host: "codex" | "claude-code" | "dsh";
       target: string;
@@ -476,6 +549,7 @@ export type Request1 =
     }
   | {
       action: "lesson_propose";
+      operationId?: string;
       project: string;
       host: "codex" | "claude-code" | "dsh";
       target: string;
@@ -518,6 +592,7 @@ export type Request1 =
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
       criterionId: string;
     }
@@ -543,7 +618,7 @@ export type Request1 =
       project: string;
       lesson: {
         lessonId: string;
-        revision: string;
+        revision?: string;
       };
     }
   | {
@@ -565,15 +640,19 @@ export type Request1 =
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
       treatment: {
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
     }
   | {
       action: "skill_evaluate";
+      effort?: string;
+      speed?: "fast";
       changeId: string;
       revision: string;
       host: "codex" | "claude-code" | "dsh";
@@ -598,6 +677,15 @@ export type Request1 =
       action: "evaluation_plan";
       changeId: string;
       revision: string;
+      inspection?: {
+        checkId: string;
+        /**
+         * @minItems 1
+         * @maxItems 32
+         */
+        rules: string[];
+      };
+      operationId?: string;
       effectiveScope?: "workspace" | "workspace+user";
       /**
        * @maxItems 8
@@ -612,6 +700,11 @@ export type Request1 =
         lessonId: string;
         revision: string;
       }[];
+      effort?: string;
+      speed?: "fast";
+      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerEffort?: string;
+      reviewerModel?: string;
       host: "codex" | "claude-code" | "dsh";
       model: string;
       prompt: string;
@@ -659,12 +752,14 @@ export type Request1 =
       };
       trialTimeoutMs?: number;
       runTimeoutMs?: number;
+      maxSessions?: number;
       maxAttempts?: number;
       mode?: "compare" | "candidate";
       baseline?: {
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
     }
   | {
@@ -672,6 +767,15 @@ export type Request1 =
       mode: "baseline";
       project: string;
       target: string;
+      inspection?: {
+        checkId: string;
+        /**
+         * @minItems 1
+         * @maxItems 32
+         */
+        rules: string[];
+      };
+      operationId?: string;
       effectiveScope?: "workspace" | "workspace+user";
       /**
        * @maxItems 8
@@ -686,6 +790,11 @@ export type Request1 =
         lessonId: string;
         revision: string;
       }[];
+      effort?: string;
+      speed?: "fast";
+      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerEffort?: string;
+      reviewerModel?: string;
       host: "codex" | "claude-code" | "dsh";
       model: string;
       prompt: string;
@@ -733,8 +842,106 @@ export type Request1 =
       };
       trialTimeoutMs?: number;
       runTimeoutMs?: number;
+      maxSessions?: number;
       maxAttempts?: number;
-      exploration?: {
+    }
+  | {
+      action: "improvement_plan";
+      mode: "baseline";
+      project: string;
+      target: string;
+      inspection?: {
+        checkId: string;
+        /**
+         * @minItems 1
+         * @maxItems 32
+         */
+        rules: string[];
+      };
+      operationId?: string;
+      effectiveScope?: "workspace" | "workspace+user";
+      /**
+       * @maxItems 8
+       */
+      userFiles?: string[];
+      taskKey?: string;
+      /**
+       * @minItems 1
+       * @maxItems 4
+       */
+      lessons?: {
+        lessonId: string;
+        revision: string;
+      }[];
+      effort?: string;
+      speed?: "fast";
+      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerEffort?: string;
+      reviewerModel?: string;
+      host: "codex" | "claude-code" | "dsh";
+      model: string;
+      prompt: string;
+      /**
+       * @maxItems 32
+       */
+      files?: string[];
+      /**
+       * @minItems 1
+       * @maxItems 8
+       */
+      criteria: (
+        | {
+            id: string;
+            purpose: "improve" | "preserve";
+            kind: "command";
+            command: string;
+          }
+        | {
+            id: string;
+            purpose: "improve" | "preserve";
+            kind: "artifact";
+            path: string;
+            expectedSha256?: string;
+          }
+        | {
+            id: string;
+            purpose: "improve" | "preserve";
+            kind: "content";
+            path: string;
+            rubric: string;
+          }
+      )[];
+      source?: {
+        path: string;
+        line?: number;
+      };
+      blind?: {
+        path: string;
+        /**
+         * @minItems 1
+         * @maxItems 4
+         */
+        dimensions: string[];
+      };
+      trialTimeoutMs?: number;
+      runTimeoutMs?: number;
+      maxSessions?: number;
+      maxAttempts?: number;
+      exploration: {
+        /**
+         * @minItems 1
+         * @maxItems 8
+         */
+        findings?: {
+          checkId: string;
+          findingId: string;
+        }[];
+        proposerHost?: "codex" | "claude-code" | "dsh";
+        proposerEffort?: string;
+        proposerSource?: "current" | "isolated";
+        composerSource?: "current" | "isolated";
+        maxConcurrency?: number;
+        proposerModel?: string;
         goal: string;
         preserve: string;
         /**
@@ -748,19 +955,172 @@ export type Request1 =
       };
     }
   | {
+      action: "improvement_plan";
+      project: string;
+      caseId: string;
+      revision: string;
+      /**
+       * @minItems 1
+       * @maxItems 8
+       */
+      findings?: {
+        checkId: string;
+        findingId: string;
+      }[];
+      inspection?: {
+        checkId: string;
+        /**
+         * @minItems 1
+         * @maxItems 32
+         */
+        rules: string[];
+      };
+      goal: string;
+      host: "codex" | "claude-code" | "dsh";
+      model: string;
+      effort?: string;
+      speed?: "fast";
+      reviewerHost?: "codex" | "claude-code" | "dsh";
+      reviewerEffort?: string;
+      reviewerModel?: string;
+      target?: string;
+      taskKey?: string;
+      /**
+       * @minItems 1
+       * @maxItems 4
+       */
+      lessons?: {
+        lessonId: string;
+        revision: string;
+      }[];
+      suiteId?: string;
+      /**
+       * @maxItems 64
+       */
+      caseSettings?: {
+        caseId: string;
+        repetitions?: 1 | 3 | 5;
+        purpose?: "improve" | "preserve" | "observe";
+        threshold?: number;
+      }[];
+      repetitions?: 1 | 3 | 5;
+      /**
+       * @maxItems 64
+       */
+      priority?: string[];
+      proposerHost?: "codex" | "claude-code" | "dsh";
+      proposerEffort?: string;
+      proposerSource?: "current" | "isolated";
+      proposerModel?: string;
+      maxRounds?: number;
+      maxSessions?: number;
+      timeoutMs?: number;
+    }
+  | {
       action: "exploration_run";
+      stepBudgetMs?: number;
       baseline: {
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
       requestId: string;
       startFrom?: {
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
       reason?: string;
+    }
+  | {
+      action: "exploration_submit";
+      stepBudgetMs?: number;
+      baseline: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      handoffId: string;
+      role: "proposer";
+      result:
+        | {
+            content: string;
+            hypothesis: string;
+            scope: string;
+            counterexample: string;
+            evidence: string;
+          }
+        | {
+            keep: string;
+          };
+    }
+  | {
+      action: "exploration_submit";
+      stepBudgetMs?: number;
+      baseline: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      handoffId: string;
+      role: "composer";
+      result: {
+        choice: "baseline" | "first" | "second" | "combine";
+        reason: string;
+        proposal: {
+          content: string;
+          hypothesis: string;
+          scope: string;
+          counterexample: string;
+          evidence: string;
+        } | null;
+      };
+    }
+  | {
+      action: "exploration_pause";
+      baseline: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      segmentId: string;
+    }
+  | {
+      action: "exploration_cancel";
+      baseline: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      segmentId: string;
+    }
+  | {
+      action: "exploration_stop";
+      baseline: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      segmentId: string;
+    }
+  | {
+      action: "exploration_resume";
+      stepBudgetMs?: number;
+      continueToken?: string;
+      baseline: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      segmentId: string;
     }
   | {
       action: "exploration_status";
@@ -768,15 +1128,27 @@ export type Request1 =
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
     }
   | {
       action: "reflection";
+      suggestion?: {
+        observation: string;
+        evidence: string;
+        hypothesis: string;
+        nextTest: string;
+        limitation: string;
+      };
       verification: {
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       };
+      reflectorHost?: "codex" | "claude-code" | "dsh";
+      reflectorModel?: string;
+      reflectorEffort?: string;
       feedback?: string;
       /**
        * @maxItems 14
@@ -785,6 +1157,7 @@ export type Request1 =
         evaluationId: string;
         runId: string;
         trialId: string;
+        assessmentId: string;
       }[];
     }
   | {
@@ -793,6 +1166,13 @@ export type Request1 =
     }
   | {
       action: "reflection";
+      suggestion?: {
+        observation: string;
+        evidence: string;
+        hypothesis: string;
+        nextTest: string;
+        limitation: string;
+      };
       project: string;
       source: {
         path: string;
@@ -800,22 +1180,65 @@ export type Request1 =
       };
       host: "codex" | "claude-code" | "dsh";
       model: string;
+      effort?: string;
+      speed?: "fast";
     }
   | {
       action: "evaluation_run";
+      stepBudgetMs?: number;
       evaluationId: string;
       requestId: string;
     }
   | {
       action: "evaluation_resume";
+      stepBudgetMs?: number;
+      continueToken?: string;
       evaluationId: string;
       runId: string;
       requestId: string;
     }
   | {
       action: "evaluation_rerun";
+      stepBudgetMs?: number;
       evaluationId: string;
       requestId: string;
+    }
+  | {
+      action: "evaluation_assessment";
+      reference: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+    }
+  | {
+      action: "evaluation_rescore";
+      reference: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
+      requestId: string;
+    }
+  | {
+      action: "evaluation_pause";
+      evaluationId: string;
+      runId: string;
+      segmentId: string;
+    }
+  | {
+      action: "evaluation_cancel";
+      evaluationId: string;
+      runId: string;
+      segmentId: string;
+    }
+  | {
+      action: "evaluation_stop";
+      evaluationId: string;
+      runId: string;
+      segmentId: string;
     }
   | {
       action: "evaluation_status";

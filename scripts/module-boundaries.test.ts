@@ -1,3 +1,4 @@
+import { workspacePackages } from './workspace-packages.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -6,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-test('package exports, portable protocol and engine layers enforce import boundaries', () => {
+test('package exports, portable protocol and plugin ownership enforce import boundaries', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-module-boundaries-'));
   try {
     const write = (relative: string, contents: string) => {
@@ -14,37 +15,81 @@ test('package exports, portable protocol and engine layers enforce import bounda
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, contents);
     };
-    for (const owner of ['protocol', 'engine', 'cli']) {
-      write(owner + '/package.json', '{}');
+    for (const owner of workspacePackages) {
+      const plugin = owner.startsWith('plugins/');
+      write(owner + '/package.json', plugin ? '{"dependencies":{"cordis":"1.0.0"}}' : '{}');
+      if (plugin) write(owner + '/src/plugin.ts', "import {defineComponent} from 'cordis';");
       write(owner + '/src/index.ts', '');
     }
-    write('cli/src/index.ts', "import { enableInstalledCompileCache } from '@wombat/engine/runtime';");
-    write('engine/src/application/harness.ts', "export { check } from '../domains/check/index.js';");
-    write('engine/src/domains/check/index.ts', "import type { Host } from '../../hosts/ports.js'; export const check = true;");
+    write('apps/cli/src/index.ts', "import { run } from './composition/index.js';");
+    write('apps/cli/src/composition/index.ts', "import '@wombat/hosts'; export { run } from '@wombat/workspace';");
+    write('plugins/hosts/src/session.ts', "import type {SessionProvider} from '@wombat/runtime';");
+    write('plugins/storage/src/index.ts', "import {DatabaseSync} from 'node:sqlite';");
+    write('plugins/workspace/src/domain/check.ts', "import type {StoragePort} from '@wombat/runtime';");
+    write('plugins/proposers/src/call.ts', "import type {StructuredCall} from '@wombat/runtime';");
+    write('plugins/reflectors/src/call.ts', "import type {CallContext} from '@wombat/runtime';");
+    write('plugins/evaluators/src/grade.ts', "import type {ReviewSample,ContentVerdict} from '@wombat/evaluation';");
+    write('plugins/inspectors/src/hooks.ts', "const id='hook.activation';");
+    write('plugins/improvement/src/client.ts', "import type {EvaluationClient} from '@wombat/evaluation';");
     const script = fileURLToPath(new URL('./check-module-boundaries.mjs', import.meta.url));
     const run = () => spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8', timeout: 10000, maxBuffer: 65536 });
     const valid = run();
     assert.equal(valid.status, 0, valid.stderr);
 
     const invalid = [
+      ['runtime/src/storage.ts', 'interface EvaluationFiles {}', /domain contracts/],
+      ['plugins/improvement/src/leak.ts', "type Ports=Omit<EvaluationPorts,'execute'>;", /evaluation client/],
+      ['plugins/hosts/src/rule.ts', "const name='hook.activation';", /inspection rule/],
+      ['plugins/workspace/src/rule.ts', "const name='permission.task';", /inspection rule/],
+      ['plugins/workspace/src/lessons.ts','type EvidenceResolver=()=>void;', /verified lesson evidence/],
+      ['plugins/evaluation/src/role.ts','interface RoleContext {}', /common call contracts/],
+      ['plugins/evaluators/src/leak.ts','type Grade=(t:EvaluationTrial)=>void;', /return verdicts/],
+      ['plugins/proposers/src/leak.ts',"import type {Advise} from '@wombat/evaluation';",/non-public package import/],
+      ['plugins/reflectors/src/leak.ts',"export * from '@wombat/evaluation';",/non-public package import/],
+      ['plugins/inspection/src/foreign-port.ts', "import type {WorkspaceStorage as Port} from '@wombat/runtime';", /foreign storage/],
+      ['plugins/improvement/src/foreign-owner.ts', "const read = ctx => ctx.get('evaluationStorage');", /foreign storage/],
+      ['plugins/workspace/src/reverse.ts', "import '@wombat/inspection';", /non-public package import/],
+      ['plugins/inspection/src/reverse.ts', "import '@wombat/evaluation';", /non-public package import/],
+      ['plugins/evaluation/src/reverse.ts', "import '@wombat/inspection';", /non-public package import/],
+      ['plugins/hosts/src/plugin.ts', "import type {Context} from 'cordis';", /register services directly/],
+      ['plugins/storage/src/nested/plugin.ts', "import 'cordis';", /Cordis outside composition/],
+      ['runtime/src/command.ts', "import type {AgentRequest} from '@wombat/protocol';", /public transport belongs at the entry/],
+      ['plugins/evaluation/src/record.ts', "import {validateHarnessResult} from '@wombat/protocol';", /public transport belongs at the entry/],
+      ['runtime/src/files.ts', "import 'node:fs/promises';", /use an injected capability/],
+      ['runtime/src/provider.ts', "import '@wombat/storage';", /non-public package import/],
+      ['plugins/workspace/src/service.ts', "import '@wombat/evaluation';", /non-public package import/],
+      ['plugins/evaluation/src/service.ts', "import '@wombat/improvement';", /non-public package import/],
+      ['plugins/improvement/src/domain.ts', "import 'cordis';", /Cordis outside composition/],
+      ['runtime/src/process.ts', "import '@wombat/workspace';", /non-public package import/],
       ['protocol/src/internal.ts', "export type Info = import('node:fs').Stats;", /portable and dependency-free/],
-      ['cli/src/internal.ts', "import '@wombat/engine/src/application/harness';", /non-public package import/],
-      ['cli/src/relative.ts', "import '../../engine/src/index.js';", /cross-package relative import/],
-      ['cli/src/absolute.ts', "import 'file:///outside/index.js';", /absolute source import/],
-      ['engine/src/application/internal.ts', "import '../domains/check/records.js';", /engine layer import/],
-      ['engine/src/domains/change/index.ts', "export * from '../check/records.js';", /engine layer import/],
-      ['engine/src/domains/evaluation/index.ts', "const load = () => import('../../hosts/codex/skill-probe.js');", /engine layer import/],
-      ['engine/src/domains/evaluation/spawn.ts', "import process = require('node:child_process');", /domain subprocess import/],
-      ['engine/src/domains/evaluation/process.ts', "import '../../infra/process.js';", /engine layer import/],
+      ['apps/cli/src/internal.ts', "import '@wombat/workspace/src/service';", /non-public package import/],
+      ['apps/cli/src/relative.ts', "import '../../../plugins/workspace/src/index.js';", /cross-package relative import/],
+      ['apps/cli/src/absolute.ts', "import 'file:///outside/index.js';", /absolute source import/],
+      ['apps/cli/src/bypass.ts', "import '@wombat/improvement';", /CLI must use public operations/],
+      ['apps/cli/src/direct.ts', "import './composition/approval.js';", /CLI must use public operations/],
+      ['plugins/evaluation/src/host.ts', "const load = () => import('@wombat/hosts');", /non-public package import/],
+      ['plugins/evaluation/src/db.ts', "import 'node:sqlite';", /use an injected capability/],
+      ['plugins/workspace/src/db.ts', "export * from '@wombat/runtime/database';", /non-public package import/],
+      ['plugins/improvement/src/spawn.ts', "import process = require('node:child_process');", /use an injected capability/],
+      ['plugins/hosts/src/session.ts', "import type {SessionProvider} from '@wombat/evaluation';", /non-public package import/],
+      ['plugins/hosts/src/link.ts', "export * from '@wombat/executors';", /non-public package import/],
+      ['plugins/renderers/src/write.ts', "import '@wombat/workspace';", /non-public package import/],
+      ['plugins/inspectors/src/domain.ts', "import 'cordis';", /Cordis outside composition/],
     ] as const;
     for (const [file, contents] of invalid) write(file, contents);
+    write('plugins/undeclared/package.json','{}');
     write('protocol/package.json', '{"dependencies":{"runtime-library":"1.0.0"}}');
+    rmSync(path.join(root,'plugins/renderers/src/plugin.ts'));
+    write('plugins/renderers/package.json','{}');
     const failed = run();
+    assert.match(failed.stderr, /plugins\/renderers: missing Cordis entry/);
+    assert.match(failed.stderr, /plugins\/renderers\/package.json: missing direct Cordis dependency/);
     assert.equal(failed.status, 1);
     const diagnostics = failed.stderr.split('\n');
     for (const [file, , message] of invalid) {
       assert.ok(diagnostics.some(line => line.startsWith(file + ':') && message.test(line)), file + '\n' + failed.stderr);
     }
+    assert.match(failed.stderr, /plugins\/undeclared: package is missing/);
     assert.match(failed.stderr, /protocol\/package\.json: unexpected dependencies dependency runtime-library/);
   } finally {
     rmSync(root, { recursive: true, force: true });

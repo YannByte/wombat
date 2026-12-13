@@ -1,0 +1,33 @@
+import type {SnapshotInput,Host} from '@wombat/workspace';
+import type {EvaluationArtifact,EvaluationTrial} from '@wombat/protocol/contracts';
+import type {TaskExecution} from './execution.js';
+import type {RunContext,ModelSettings,SessionBinding,SessionTurn} from '@wombat/runtime';
+
+export type ExecutionSpec=Readonly<{
+  host:Host;
+  model:string;
+  settings:ModelSettings;
+  binding:SessionBinding;
+  task:{prompt:string;inputs:readonly SnapshotInput[];outputs:readonly string[]};
+  harness:{target:string;text:string|null};
+  environment:{overlay:readonly {path:string;target:string;text:string;sha256:string}[];timeoutMs:number};
+}>;
+
+// The caller scopes storage to a single execution. No plan, judge or workspace write port.
+export interface ExecutionContext extends RunContext {
+  location:{parent:string;home:string;workspace:string};
+  capture(name:string,partial:boolean):EvaluationArtifact;
+  seal(turn:SessionTurn):NonNullable<EvaluationTrial['trace']>;
+  clear():void;
+}
+
+export type ExecutionResult=TaskExecution & {
+  response?:string;
+  trace:NonNullable<EvaluationTrial['trace']>;
+  artifacts:EvaluationArtifact[];
+  durationMs:number;
+};
+
+export interface Executor {
+  execute(spec:ExecutionSpec,context:ExecutionContext):Promise<ExecutionResult>;
+}

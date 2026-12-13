@@ -1,6 +1,54 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "properties": {
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "input",
+          "output",
+          "effects"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effects": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "model",
+                "execute",
+                "asset",
+                "write",
+                "export"
+              ]
+            }
+          }
+        }
+      }
+    },
     "inputSchema": true,
     "methodDescriptions": {
       "additionalProperties": {
@@ -50,6 +98,7 @@
     "runtimeVersion",
     "methods",
     "methodDescriptions",
+    "operations",
     "stdinBytes",
     "stdinTimeoutMs",
     "stdoutBytes"

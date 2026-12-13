@@ -47,7 +47,40 @@ for (const [name, schema] of Object.entries(contracts)) {
   }
 }
 
+// Validate individual records without constructing a public request or response.
+// Each definition is shared by the public schema and its owning plugin.
+function recordValidators() {
+  const ajv=new Ajv({code:{source:true,esm:true},strict:true,inlineRefs:false});
+  const actions=contracts['agent-request'].definitions.Request.oneOf;
+  const definitions=contracts['harness-response'].definitions;
+  const targets=['EvaluationCase','CaseResult','CheckResult','TaskResult','LessonRevision',
+    'EvaluationPlan','EvaluationRun','SkillEvaluation','AssessmentResult','SuiteResult',
+    'ReflectionResult','ExplorationResult','ComparisonRef'];
+  const records={...definitions,ImprovementPlan:definitions.EvaluationResult.properties.improvement};
+  const exports={};
+  const declarations=[
+    "import type * as Model from './harness-response.js';",
+    "import type { Command } from '../contracts.js';",
+  ];
+  function include(name,type) {
+    exports['is'+name]='records#/definitions/'+name;
+    declarations.push('export function is'+name+'(value: unknown): value is '+type+';');
+  }
+  for (const name of targets) include(name,'Model.'+name);
+  include('ImprovementPlan',"NonNullable<Model.EvaluationResult['improvement']>");
+  for (const [name,action] of [['CheckQuery','check'],['PlanRequest','evaluation_plan']]) {
+    records[name]={oneOf:actions.filter(item=>item.properties.action.const===action)};
+    include(name,"Extract<Command,{action:'"+action+"'}>");
+  }
+  ajv.addSchema({definitions:records},'records');
+  return {
+    'protocol/src/generated/validate-records.js':(standalone.default??standalone)(ajv,exports),
+    'protocol/src/generated/validate-records.d.ts':declarations.join('\n')+'\n',
+  };
+}
+
 for(const [file,content] of Object.entries({
+ ...recordValidators(),
  'protocol/src/generated/schema-agent-results.js':'/* Generated from TypeScript contracts. Run pnpm contracts:generate. */\nexport const schemas = '+JSON.stringify(agentResultSchemas)+';\n',
  'protocol/src/generated/schema-agent-results.d.ts':'export const schemas: Readonly<Record<string, Readonly<Record<string, unknown>>>>;\n',
 })) {

@@ -1,3 +1,4 @@
+import { workspacePackages } from './workspace-packages.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
@@ -9,17 +10,17 @@ import {builtFiles,sourceIdentity} from './build-identity.ts';
 test('unchanged builds reuse complete outputs; changed inputs, environment and missing modules rebuild',()=>{
   const root=mkdtempSync(path.join(os.tmpdir(),'wombat-build-reuse-'));
   try{
-    for(const p of ['dist','protocol/dist','engine/dist','cli/dist','engine/src'])mkdirSync(path.join(root,p),{recursive:true});
+    for(const p of ['dist',...workspacePackages.map(name=>name+'/dist'),'plugins/workspace/src'])mkdirSync(path.join(root,p),{recursive:true});
     writeFileSync(path.join(root,'.gitignore'),'dist/\n');
     const git=spawnSync('git',['init','--quiet'],{cwd:root,encoding:'utf8',timeout:10000});assert.equal(git.status,0,git.stderr);
-    writeFileSync(path.join(root,'engine/src/lib.ts'),'// Synthetic source\n');
-    for(const file of ['dist/wombat.js','protocol/dist/index.js','engine/dist/index.js','cli/dist/index.js'])writeFileSync(path.join(root,file),'// Synthetic output\n');
+    writeFileSync(path.join(root,'plugins/workspace/src/lib.ts'),'// Synthetic source\n');
+    for(const file of ['dist/wombat.js',...workspacePackages.map(name=>name+'/dist/index.js')])writeFileSync(path.join(root,file),'// Synthetic output\n');
     const receipt=()=>{writeFileSync(path.join(root,'dist/build.json'),JSON.stringify({format:1,target:process.platform+'-'+process.arch,sourceSha256:sourceIdentity(root),files:builtFiles(root)}));writeFileSync(path.join(root,'dist/modules-build.json'),JSON.stringify({format:1,revision:buildRevision(root),context:buildContext(),modules:moduleOutputs(root)}));};
     receipt();assert.equal(reusableBuild(root),true);assert.equal(reusableBuild(root,'different environment'),false);
     const file=path.join(root,'dist/modules-build.json');const changed=JSON.parse(readFileSync(file,'utf8'));
     changed.revision='different revision';writeFileSync(file,JSON.stringify(changed));assert.equal(reusableBuild(root),false);receipt();
-    writeFileSync(path.join(root,'engine/src/lib.ts'),'// Changed source\n');assert.equal(reusableBuild(root),false);
-    receipt();writeFileSync(path.join(root,'engine/dist/index.js'),'// Changed module\n');assert.equal(reusableBuild(root),false);
-    receipt();rmSync(path.join(root,'cli/dist/index.js'));assert.equal(reusableBuild(root),false);
+    writeFileSync(path.join(root,'plugins/workspace/src/lib.ts'),'// Changed source\n');assert.equal(reusableBuild(root),false);
+    receipt();writeFileSync(path.join(root,'plugins/workspace/dist/index.js'),'// Changed module\n');assert.equal(reusableBuild(root),false);
+    receipt();rmSync(path.join(root,'apps/cli/dist/index.js'));assert.equal(reusableBuild(root),false);
   }finally{rmSync(root,{recursive:true,force:true});}
 });

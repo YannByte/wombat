@@ -1,0 +1,104 @@
+import {InputPending} from '@wombat/runtime';
+import {gradeTrial,judgeTrial} from './verdict.js';
+import {reviewMaterials} from './review-input.js';
+import type {EvaluationStorage} from '../storage.js';
+import { reviewer as reviewProfile } from './model-settings.js';
+import { digest, heartbeat, renew, validLease, type Lease } from '@wombat/runtime';
+import { CoreError, type Command, type AssessmentResult } from '@wombat/protocol/contracts';
+import { assessmentFor, assessedTrial, sealAssessment } from './assessment.js';
+import { compare } from './judgement.js';
+import { conflict, invalid, readEvaluation } from './records.js';
+import { artifactsIntact, trialDetails } from './task-files.js';
+import { referencedBaseline, verifyReviewer, type EvaluationPorts } from './task-plan.js';
+
+type Request=Extract<Command,{action:'evaluation_assessment'|'evaluation_rescore'}>;
+
+function selectedAssessment(transaction:EvaluationStorage,reference:Request['reference']) {
+  const record=readEvaluation(transaction, reference.evaluationId);
+  const {plan}=record;
+  const run=record.runs.find(row=>row.runId===reference.runId);
+  const trial=run?.trials.find(row=>row.trialId===reference.trialId);
+  if (!run||!trial) throw invalid('Select a completed trial.');
+  const original=assessmentFor(transaction, plan,run,trial,reference);
+  const baseRef=trial.specId==='candidate'?run.baseline:undefined;
+  const local=run.trials.find(t=>t.trialId===baseRef?.trialId);
+  const base=baseRef && (plan.baseline?referencedBaseline(transaction, plan):local&&assessedTrial(transaction, plan,run,local,baseRef));
+  const output=(assessment:AssessmentResult):AssessmentResult=>{
+    if (!baseRef || !base) return assessment;
+    return {...assessment,comparisons:compare(plan.criteria,{ref:baseRef,trial:base},
+      {ref:assessment.reference,trial:{...trial,criteria:assessment.criteria}})};
+  };
+  return {record,plan,run,trial,original,baseRef,base,output};
+}
+
+export function readAssessment(transaction:EvaluationStorage,reference:Request['reference']) {
+  const {original,output}=selectedAssessment(transaction,reference);
+  return output(original);
+}
+
+type ReviewPorts=Pick<EvaluationPorts,'probe'|'role'|'authorize'|'scoring'> & {
+  evaluator:Pick<EvaluationPorts['evaluator'],'judge'|'grade'>;
+};
+
+export async function rescore(transaction:EvaluationStorage,request:Extract<Request,{action:'evaluation_rescore'}>,
+    ports:ReviewPorts,signal:AbortSignal):Promise<AssessmentResult> {
+  const {reference}=request;
+  const {record,plan,run,trial,original,baseRef,base,output}=selectedAssessment(transaction,reference);
+  if (!request.requestId.trim()) throw invalid('Supply a rescore request ID.');
+  const ws=transaction.files.open(plan.project);
+  const key=digest(JSON.stringify([plan.evaluationId,request.requestId]));
+  const prior=transaction(ws,db=>db.read('rescore',key));
+  const pending=prior?.value as {source:string;assessmentId?:string;lease?:Lease}|undefined;
+  if (prior) {
+    if (pending?.source!==reference.assessmentId) throw conflict('The rescore request belongs to another assessment.');
+    if (pending.assessmentId) return output(assessmentFor(transaction, plan,run,trial,{...reference,assessmentId:pending.assessmentId}));
+    if (!validLease(pending.lease)) throw new CoreError('INVALID_RECORD','Invalid rescore lease.');
+    if (transaction.leases.live(plan.project,pending.lease)) throw conflict('The rescore request is in use.');
+  }
+  const needsReview=plan.criteria.some(rule=>rule.kind==='content');
+  if (!plan.scoringSha256 || plan.scoringSha256!==ports.scoring?.(needsReview,plan.reviewerHost??plan.host))
+    throw conflict('The selected scoring rules changed. Create a new plan.');
+  const events=trialDetails(transaction.files, trial)?.events??trial.trace?.events??[];
+  const commands=events.flatMap(event=>event.kind==='command'&&event.commandSha256?
+    [{itemId:event.itemId,commandSha256:event.commandSha256,phase:event.phase,exitCode:event.exitCode}]:[]);
+  const criteria=judgeTrial(ports.evaluator,plan.criteria,{status:'completed',traceComplete:trial.trace?.complete??false,commands},trial.artifacts);
+  const copy={...trial,criteria,attempts:undefined};
+  const reviewer=needsReview?await verifyReviewer(plan,ports,signal):undefined;
+  const profile=reviewProfile(plan);
+  const approvalId=reviewer?ports.authorize?.({effects:['model'],project:plan.project,operation:'evaluation.rescore',details:{
+    request,...profile,host:plan.reviewerHost??plan.host,isolation:reviewer.binding.isolation,criteria:plan.criteria,baseline:baseRef,
+    role:'grader',evidence:original.evidenceSha256,permissions:'read-only evidence',sessions:4,timeoutMs:plan.runTimeoutMs,
+  }}):undefined;
+  const source=reference.assessmentId;
+  const lease=transaction.leases.acquire(plan.project,0,plan.runTimeoutMs);
+  let version=prior?.version??0;
+  const save=()=>{ version=transaction(ws,db=>db.save('rescore',key,{source,lease},version)); };
+  const beat=heartbeat(()=>{
+    if (!renew(lease)) throw conflict('The rescore lease expired.');
+    save();
+  });
+  try {
+    save();
+    const timeout=AbortSignal.timeout(plan.runTimeoutMs);
+    const cancel=AbortSignal.any([signal,timeout,beat.signal]);
+    if (reviewer) {
+      const verdict=await gradeTrial(ports.evaluator,{...reviewer,...profile,timeoutMs:plan.trialTimeoutMs,signal:cancel},
+        reviewMaterials(transaction.files,record,copy,base),copy,base);
+      if (verdict?.pending) throw new InputPending();
+      if (verdict) Object.assign(copy,verdict.patch);
+    }
+    if (signal.aborted) throw new CoreError('CANCELLED','Review cancelled.');
+    if (cancel.aborted || !transaction.leases.live(plan.project,lease)) throw conflict('The rescore lease expired.');
+    if (!artifactsIntact(transaction.files, trial)||base&&!artifactsIntact(transaction.files, base)) throw conflict('Trial evidence changed during review.');
+    const result=sealAssessment(plan,run,copy,{previous:reference,requestId:request.requestId,approvalId});
+    transaction(ws,db=>{
+      const {assessmentId}=result.reference;
+      db.save('assessment',assessmentId,result,0);
+      db.save('rescore',key,{source,assessmentId},version);
+    });
+    return output(result);
+  } finally {
+    beat.close();
+    transaction.leases.release(lease);
+  }
+}

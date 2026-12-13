@@ -1,14 +1,27 @@
+import {readApproval,decideApproval} from '@wombat/cli/operations';
+import {confirmed,inFixture} from '../approval-fixture.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import type { CheckResult, ChangeResult } from '@wombat/protocol';
 import type { AgentRequest as Request } from '@wombat/protocol';
 import { validateHarnessResult as validate } from '@wombat/protocol';
+
+function changeRecord(data:string,id:string) {
+  const base=path.join(data,'workspaces');
+  const db=new DatabaseSync(path.join(base,readdirSync(base).find(name=>name.endsWith(id.slice(0,12)))!,'workspace.db'));
+  const where=" WHERE owner='workspace' AND kind='change' AND id=?";
+  return {
+    read(){return db.prepare('SELECT body FROM records'+where).get(id)!.body as string;},
+    write(text:string){db.prepare('UPDATE records SET body=?,sha256=?'+where).run(text,createHash('sha256').update(text).digest('hex'),id);},
+    close(){db.close();},
+  };
+}
 
 function setup(t: TestContext) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-checks-')));
@@ -21,11 +34,11 @@ function setup(t: TestContext) {
     mkdirSync(path.dirname(full), { recursive: true });
     writeFileSync(full, typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
   };
-  const call = (params: Request['params'], exit = 0) => {
-    const child = spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
+  const call = (params: Request['params'], exit = 0, review=true) => {
+    const child = confirmed(data,()=>spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
       cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: data }, input: JSON.stringify({ method: 'harness', params }),
       timeout: 12_000, encoding: 'utf8',
-    });
+    }),review);
     assert.ifError(child.error);
     assert.equal(child.status, exit, child.stderr + child.stdout);
     const response: unknown = JSON.parse(child.stdout);
@@ -75,15 +88,16 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.match(change.diff, /\+1\. Run `pnpm run verify:install`/);
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
   assert.equal(existsSync(path.join(project, 'unexpected')), false);
-  const journal = path.join(data, 'changes-v2', change.changeId + '.json');
-  const stored = readFileSync(journal, 'utf8');
+  const journal = changeRecord(data,change.changeId);
+  t.after(()=>journal.close());
+  const stored = journal.read();
   const unsupported = JSON.stringify({ ...JSON.parse(stored), version: 99 });
-  writeFileSync(journal, unsupported);
+  journal.write(unsupported);
   assert.equal((call({ action: 'change_review', changeId: change.changeId }, 1) as { error: { code: string } }).error.code,
     'CHANGE_STORAGE_UNSUPPORTED');
-  assert.equal(readFileSync(journal, 'utf8'), unsupported);
+  assert.equal(journal.read(), unsupported);
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
-  writeFileSync(journal, stored);
+  journal.write(stored);
 
   write('package.json', { scripts: { 'verify:install': 'touch unexpected', prepare: 'echo changed' } });
   assert.deepEqual((call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion }, 1) as {error:{code:string}}).error.code, 'CHANGE_CONFLICT');
@@ -103,19 +117,88 @@ test('workspace check reviews, applies and rechecks the same release instruction
 
   const after = before.replace('verify:installation', 'verify:install');
   write('AGENTS.md', after.replace('1. Run', 'A release note.\n\n1. Run'));
-  const rechecked = call({ action: 'recheck', checkId: check.checkId, findingId: broken.id }) as CheckResult;
+  const rechecked = call({ action: 'recheck', project, checkId: check.checkId, findingId: broken.id }) as CheckResult;
   assert.equal(rechecked.findings[0]?.id, broken.id);
-  assert.equal(rechecked.findings[0]?.status, 'pass');
+  assert.equal(rechecked.findings[0]?.status, 'passed');
   assert.equal(rechecked.findings[0]?.correspondence, 'matched');
   assert.deepEqual((call({ action: 'change_undo', receiptId: applied.receiptId }, 1) as {error:{code:string}}).error.code, 'CHANGE_CONFLICT');
 
   write('AGENTS.md', after);
-  const pending = JSON.parse(readFileSync(journal, 'utf8'));
+  const pending = JSON.parse(journal.read());
   pending.applications[0].phase = 'applying';
-  writeFileSync(journal, JSON.stringify(pending));
+  journal.write(JSON.stringify(pending));
   assert.equal((call({ action: 'change_review', changeId: change.changeId }) as ChangeResult).status, 'applied');
   assert.equal((call({ action: 'change_undo', receiptId: applied.receiptId }) as ChangeResult).status, 'undone');
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
+});
+
+test('a complete revision checks every target and resumes only a verified prefix of writes',t=>{
+  const {project,write,call,data}=setup(t);
+  const instruction=path.join(project,'AGENTS.md');
+  const skill='.agents/skills/totals/SKILL.md';
+  const extra={path:skill,expectedSha256:null,content:'---\nname: totals\ndescription: Show totals\n---\nReport totals.'};
+  write('AGENTS.md','Original');
+  const proposal={action:'propose' as const,project,path:'AGENTS.md',goal:'Check totals',
+    expectedSha256:createHash('sha256').update('Original').digest('hex'),content:'Use totals.',additionalFiles:[extra]};
+  call({...proposal,additionalFiles:[extra,extra]},1);
+  call({...proposal,additionalFiles:[{...extra,path:'../AGENTS.md'}]},1);
+  const original=call(proposal) as ChangeResult;
+  const {changeId}=original;
+  const revised=call({action:'propose',changeId,activationVersion:1,content:'Use totals for monthly reports.'}) as ChangeResult;
+  assert.equal(revised.files.length,2);
+  const candidate={changeId,revision:revised.revision};
+  const check=call({action:'check',project,candidate}) as CheckResult;
+  assert.deepEqual(check.candidate,candidate);
+  assert.ok(check.harnesses?.[0].assets.some(asset=>asset.path===skill && asset.availability==='expected'));
+  assert.equal(readFileSync(instruction,'utf8'),'Original');
+  assert.ok(!existsSync(path.join(project,skill)));
+  call({action:'check',project,candidate,task:{hook:'SessionStart'}},1);
+  assert.ok(revised.diff.includes(skill));
+  assert.equal(revised.parents?.[0].revision,original.revision);
+  assert.notEqual(revised.treeSha256,original.treeSha256);
+  const apply={action:'change_apply' as const,changeId,revision:revised.revision,activationVersion:revised.activationVersion};
+  write(skill,'User created it.');
+  call(apply,1);
+  assert.equal(readFileSync(instruction,'utf8'),'Original');
+  rmSync(path.join(project,skill));
+  const done=call(apply) as ChangeResult;
+  assert.ok(done.files.every(f=>f.written));
+  const journal=changeRecord(data,changeId);
+  t.after(()=>journal.close());
+  const state=JSON.parse(journal.read());
+  Object.assign(state.applications[0],{phase:'applying',written:1});
+  journal.write(JSON.stringify(state));
+  rmSync(path.join(project,skill));
+  const partial=call({action:'change_review',changeId}) as ChangeResult;
+  assert.equal(partial.status,'applying');
+  assert.deepEqual(partial.files.map(f=>f.written),[true,false]);
+  assert.equal((call(apply) as ChangeResult).receiptId,done.receiptId);
+  const undo={action:'change_undo' as const,receiptId:done.receiptId!};
+  write(skill,'Later user edit.');
+  call(undo,1);
+  assert.equal(readFileSync(instruction,'utf8'),'Use totals for monthly reports.');
+  write(skill,extra.content);
+  assert.equal((call(undo) as ChangeResult).status,'undone');
+  assert.equal(readFileSync(instruction,'utf8'),'Original');
+  assert.equal(existsSync(path.join(project,skill)),false);
+});
+
+test('a host resolves static assets consistently and keeps execution evidence separate',t=>{
+  const {project,write,call,report}=setup(t);
+  write('AGENTS.md','Lower priority');
+  write('AGENTS.override.md','Use [monthly](.agents/skills/monthly/SKILL.md).');
+  write('.agents/skills/monthly/SKILL.md','---\nname: monthly\ndescription: Report\n---\nRead [guide](guide.md).');
+  write('.agents/skills/monthly/guide.md','Keep formulas.');
+  write('.codex/hooks.json',{hooks:{SessionStart:[{hooks:[{type:'command',command:'node scripts/start.js'}]}]}});
+  write('scripts/start.js','throw Error("Do not execute")');
+  const read=()=>report(call({action:'check',project,configurationHosts:['codex']}) as CheckResult).harnesses![0];
+  const first=read();
+  assert.deepEqual(first,read());
+  assert.equal(first.assets.find(a=>a.path==='AGENTS.md')?.availability,'shadowed');
+  assert.equal(first.assets.find(a=>a.kind==='hook')?.availability,'unconfirmed');
+  for (const kind of ['triggers','overrides','contains']) assert.ok(first.relations.some(r=>r.kind===kind),kind);
+  write('.agents/skills/monthly/guide.md','Keep formulas and units.');
+  assert.notEqual(read().fingerprint,first.fingerprint);
 });
 
 test('new Skill candidates create one reviewed file and undo only their own additions', t => {
@@ -155,10 +238,11 @@ test('new Skill candidates create one reviewed file and undo only their own addi
   const otherApplied = call({ action: 'change_apply', changeId: other.changeId, revision: other.revision,
     activationVersion: other.activationVersion }) as ChangeResult;
   assert.ok(otherApplied.receiptId);
-  const journal = path.join(data, 'changes-v2', other.changeId + '.json');
-  const pending = JSON.parse(readFileSync(journal, 'utf8'));
+  const journal = changeRecord(data,other.changeId);
+  t.after(()=>journal.close());
+  const pending = JSON.parse(journal.read());
   pending.applications[0].phase = 'undoing';
-  writeFileSync(journal, JSON.stringify(pending));
+  journal.write(JSON.stringify(pending));
   rmSync(path.join(project, '.claude/skills/monthly-report/SKILL.md'));
   const recovered = call({ action: 'change_undo', receiptId: otherApplied.receiptId }) as ChangeResult;
   assert.equal(recovered.status, 'undone');
@@ -182,12 +266,12 @@ test('both host scopes report independent facts, and explicit observations stay 
   const task = { hook: 'SessionStart/1/1', requiredOperation: 'Bash' };
   const requested = ['instruction.entry', 'instruction.import', 'skill.manifest', 'skill.reference', 'hook.definition', 'hook.target', 'hook.activation', 'permission.task'];
   const check = report(call({ action: 'check', ...scope, requiredInstructions: ['AGENTS.md', 'CLAUDE.md'], task, rules: requested }) as CheckResult);
-  assert.ok(check.findings.some(f => f.rule === 'instruction.entry' && f.host === 'codex' && f.subject.endsWith('#AGENTS.md') && f.status === 'pass'));
+  assert.ok(check.findings.some(f => f.rule === 'instruction.entry' && f.host === 'codex' && f.subject.endsWith('#AGENTS.md') && f.status === 'passed'));
   assert.ok(check.findings.some(f => f.rule === 'instruction.import' && f.message.includes('cycle') && f.status === 'issue'));
   assert.ok(check.findings.some(f => f.rule === 'instruction.import' && f.message.includes('absent') && f.status === 'issue'));
-  assert.ok(check.findings.some(f => f.rule === 'skill.manifest' && f.status === 'pass'));
+  assert.ok(check.findings.some(f => f.rule === 'skill.manifest' && f.status === 'passed'));
   assert.ok(check.findings.some(f => f.rule === 'skill.reference' && f.status === 'issue'));
-  assert.ok(check.findings.some(f => f.rule === 'hook.definition' && f.status === 'pass'));
+  assert.ok(check.findings.some(f => f.rule === 'hook.definition' && f.status === 'passed'));
   const hook = check.findings.find(f => f.rule === 'hook.target' && f.host === 'claude-code' && f.subject.endsWith('SessionStart/1/1'))!;
   assert.equal(hook.status, 'issue');
   assert.ok(check.findings.some(f => f.rule === 'hook.target' && f.status === 'unconfirmed'));
@@ -208,9 +292,9 @@ test('both host scopes report independent facts, and explicit observations stay 
   const settings = path.join(project, '.claude/settings.json');
   const updated = readFileSync(settings, 'utf8').replace('./missing.sh', './fixed.sh');
   write('.claude/settings.json', '\n' + updated);
-  const rechecked = call({ action: 'recheck', checkId: check.checkId, findingId: hook.id }) as CheckResult;
+  const rechecked = call({ action: 'recheck', project, checkId: check.checkId, findingId: hook.id }) as CheckResult;
   assert.equal(rechecked.findings[0]?.correspondence, 'matched');
-  assert.equal(rechecked.findings[0]?.status, 'pass');
+  assert.equal(rechecked.findings[0]?.status, 'passed');
   assert.equal(existsSync(path.join(project, 'unexpected')), false);
 });
 
@@ -222,17 +306,19 @@ test('read-only checks preserve unknown and inapplicable states and report scope
   assert.deepEqual(empty.findings, []);
   const sub = call({ action: 'check', project, cwd: 'sub', rules: ['workflow.entry'] }) as CheckResult;
   assert.equal(sub.findings[0]?.status, 'unconfirmed');
-  const state = path.join(data, 'checks-v1', sub.checkId + '.json');
-  const { summary: _, ...legacy } = sub;
-  legacy.findings[0]!.revision = '0';
-  writeFileSync(state, JSON.stringify({ version: 1, result: legacy, query: {
-    action: 'check', project, cwd: path.join(project, 'sub'), rules: ['workflow.entry'],
-  } }));
-  assert.equal((call({ action: 'check_findings', checkId: sub.checkId, status: 'unconfirmed' }) as CheckResult).findings.length, 1);
-  const revision = call({ action: 'recheck', checkId: sub.checkId }) as CheckResult;
+  const db=new DatabaseSync(path.join(path.dirname(sub.summary!.reportPath),'..','workspace.db'));
+  const record=JSON.parse(readFileSync(sub.summary!.reportPath,'utf8'));
+  record.result.findings[0].revision='0';
+  const body=JSON.stringify(record);
+  db.prepare("UPDATE records SET body=?,sha256=? WHERE owner='inspection' AND kind='check' AND id=?")
+    .run(body,createHash('sha256').update(body).digest('hex'),sub.checkId);
+  db.close();
+  writeFileSync(sub.summary!.reportPath,'untrusted edited report');
+  assert.equal((call({ action: 'check_findings', project, checkId: sub.checkId, status: 'unconfirmed' }) as CheckResult).findings.length, 1);
+  const revision = call({ action: 'recheck', project, checkId: sub.checkId }) as CheckResult;
   assert.equal(revision.findings[0]?.correspondence, 'revision_changed');
   renameSync(path.join(project, 'sub'), path.join(project, 'elsewhere'));
-  const scope = call({ action: 'recheck', checkId: sub.checkId }) as CheckResult;
+  const scope = call({ action: 'recheck', project, checkId: sub.checkId }) as CheckResult;
   assert.equal(scope.findings[0]?.correspondence, 'scope_changed');
 
   write('.claude/settings.json', '{"hooks": }');
@@ -269,7 +355,7 @@ test('source Skill roots report coverage, resolve nested Markdown links, and ign
   const input = { action: 'check' as const, project, rules: ['skill.manifest', 'skill.reference', 'workflow.entry'] };
   const intact = report(call(input) as CheckResult);
   assert.equal(intact.truncated, false);
-  assert.equal(intact.findings.filter(f => f.rule === 'skill.manifest' && f.status === 'pass').length, 15);
+  assert.equal(intact.findings.filter(f => f.rule === 'skill.manifest' && f.status === 'passed').length, 15);
   assert.equal(intact.findings.filter(f => f.rule === 'workflow.entry' && f.status !== 'not_applicable').length, 0);
   assert.equal(intact.findings.filter(f => f.status === 'issue').length, 0);
   assert.ok(intact.coverage?.skillRoots.some(root => root.origin === 'source' && root.status === 'scanned'));
@@ -288,8 +374,8 @@ test('source Skill roots report coverage, resolve nested Markdown links, and ign
   assert.match(broken[0]?.evidence[1]?.source ?? '', /agent-source-reading\.md$/);
   assert.ok(broken[0]?.evidence[0]?.line);
   write('skills/tech/references/agent-source-reading.md', 'Restored.');
-  const restored = call({ action: 'recheck', checkId: direct.checkId, findingId: broken[0]!.id }) as CheckResult;
-  assert.equal(restored.findings[0]?.status, 'pass');
+  const restored = call({ action: 'recheck', project, checkId: direct.checkId, findingId: broken[0]!.id }) as CheckResult;
+  assert.equal(restored.findings[0]?.status, 'passed');
   assert.equal(restored.findings[0]?.correspondence, 'matched');
   call({ ...input, sourceSkillRoots: ['../outside'] }, 1);
 });
@@ -304,10 +390,10 @@ test('default workspace check finds DSH project instructions and the two native 
   const result = report(call({ action: 'check', project }) as CheckResult);
   assert.deepEqual(result.configurationHosts, ['dsh']);
   assert.deepEqual(result.capabilities, [{ host: 'dsh', discovery: true, loadObservation: false, isolatedExecution: false }]);
-  assert.ok(result.findings.some(item => item.rule === 'instruction.entry' && item.status === 'pass'));
-  assert.ok(result.findings.some(item => item.rule === 'workflow.entry' && item.status === 'pass'));
+  assert.ok(result.findings.some(item => item.rule === 'instruction.entry' && item.status === 'passed'));
+  assert.ok(result.findings.some(item => item.rule === 'workflow.entry' && item.status === 'passed'));
   const shared = result.findings.find(item => item.subject.startsWith(path.join(project, '.agents/skills/verify/SKILL.md')))!;
-  assert.equal(shared.status, 'pass');
+  assert.equal(shared.status, 'passed');
   assert.match(shared.message, /takes precedence/);
   assert.equal(shared.evidence[1]?.source, path.join(project, '.dsh/skills/verify.md'));
   assert.equal(existsSync(path.join(project, 'unexpected')), false);
@@ -328,8 +414,8 @@ test('default workspace check follows a DSH Bundle manifest and reports static f
   const baseline = report(call(input) as CheckResult);
   assert.deepEqual(baseline.configurationHosts, ['dsh']);
   assert.equal(baseline.findings.filter(item => item.status === 'issue').length, 0);
-  assert.ok(baseline.findings.some(item => item.subject.endsWith('#dsh.bundle.patch') && item.status === 'pass'));
-  assert.ok(baseline.findings.some(item => item.subject.endsWith('#scripts.check') && item.status === 'pass'));
+  assert.ok(baseline.findings.some(item => item.subject.endsWith('#dsh.bundle.patch') && item.status === 'passed'));
+  assert.ok(baseline.findings.some(item => item.subject.endsWith('#scripts.check') && item.status === 'passed'));
   assert.ok(baseline.coverage?.documents.includes(path.join(project, 'skills/verify/SKILL.md')));
   assert.ok(baseline.coverage?.documents.includes(path.join(project, 'prompts/team/notes.md')));
   assert.equal(existsSync(path.join(project, 'unexpected')), false);
@@ -347,8 +433,8 @@ test('default workspace check follows a DSH Bundle manifest and reports static f
   assert.ok(broken.findings.some(item => item.rule === 'skill.reference' && item.status === 'issue' &&
     item.evidence[1]?.source === path.join(project, 'skills/verify/references/guide.md')));
   write('missing.yml', '[]');
-  const restored = call({ action: 'recheck', checkId: broken.checkId, findingId: patches[0]!.id }) as CheckResult;
-  assert.equal(restored.findings[0]?.status, 'pass');
+  const restored = call({ action: 'recheck', project, checkId: broken.checkId, findingId: patches[0]!.id }) as CheckResult;
+  assert.equal(restored.findings[0]?.status, 'passed');
   assert.equal(restored.findings[0]?.correspondence, 'matched');
 });
 
@@ -364,7 +450,7 @@ test('Make rules are read statically, and missing workflow paths in a nested cwd
   write('skills/tech/file.txt', 'Nested directory');
   const input = { action: 'check' as const, project, rules: ['workflow.entry'] };
   const normal = report(call(input) as CheckResult);
-  assert.deepEqual(normal.findings.map(f => f.status), ['pass', 'issue', 'unconfirmed', 'issue', 'issue', 'pass']);
+  assert.deepEqual(normal.findings.map(f => f.status), ['passed', 'issue', 'unconfirmed', 'issue', 'issue', 'passed']);
   assert.match(normal.findings[1]?.message ?? '', /absent-check/);
   assert.equal(existsSync(path.join(project, 'unexpected')), false);
   const nested = report(call({ ...input, cwd: 'skills/tech' }) as CheckResult);
@@ -416,13 +502,13 @@ test('large checks return a bounded summary and keep a queryable snapshot above 
   assert.equal(result.summary?.totals.issue, 1000);
   assert.equal(result.summary?.returned, result.findings.length);
   assert.ok(result.summary.matched > result.summary.returned);
-  assert.equal(full.findings.filter(f => f.host === 'codex' && f.rule === 'skill.manifest' && f.status === 'pass').length, 66);
+  assert.equal(full.findings.filter(f => f.host === 'codex' && f.rule === 'skill.manifest' && f.status === 'passed').length, 66);
   assert.ok((full.coverage?.documents.length ?? 0) > 300);
   assert.equal(result.summary.coverage.documents, full.coverage?.documents.length);
   assert.ok(!full.coverage?.documents.includes(path.join(project, '.claude/skills/tech/navigation.md')));
   assert.equal(new Set(full.findings.map(item => item.id)).size, full.findings.length);
 
-  const request = { action: 'check_findings' as const, checkId: result.checkId };
+  const request = { action: 'check_findings' as const, project, checkId: result.checkId };
   const query = call({ ...request, path: file, rule: 'skill.reference', status: 'issue' }) as CheckResult;
   assert.equal(query.summary?.matched, 1000);
   assert.ok(query.findings.every(item => item.status === 'issue' && item.evidence[0]?.source === path.join(project, file)));
@@ -438,10 +524,10 @@ test('large checks return a bounded summary and keep a queryable snapshot above 
   write('.claude/skills/tech/missing-999.md', 'Restored.');
   assert.deepEqual(call({ ...request, findingId: broken.id }), detail);
 
-  const fixed = call({ action: 'recheck', checkId: result.checkId, findingId: broken.id }) as CheckResult;
-  assert.equal(fixed.findings[0]?.status, 'pass');
+  const fixed = call({ action: 'recheck', project, checkId: result.checkId, findingId: broken.id }) as CheckResult;
+  assert.equal(fixed.findings[0]?.status, 'passed');
   assert.equal(fixed.findings[0]?.correspondence, 'matched');
-  const fresh = call({ action: 'recheck', checkId: result.checkId }) as CheckResult;
+  const fresh = call({ action: 'recheck', project, checkId: result.checkId }) as CheckResult;
   assert.equal(fresh.previousCheckId, result.checkId);
   assert.deepEqual(fresh.changes, { new: 0, resolved: 1, removed: 0, open: 999, unmatched: 0 });
   assert.equal(fresh.summary?.totals.issue, 999);
@@ -452,7 +538,7 @@ test('a failed report write returns an error without a successful result or a wo
   const original = 'Run `make test`.\n';
   write('AGENTS.md', original);
   mkdirSync(data);
-  const blocked = path.join(data, 'checks-v1');
+  const blocked = path.join(data, 'workspaces');
   writeFileSync(blocked, 'occupied by a file');
   const error = call({ action: 'check', project }, 1) as { error: { code: string } };
   assert.equal(error.error.code, 'CHECK_CONFLICT');
@@ -472,8 +558,53 @@ test('directory references pass without scanning their contents or accepting dir
   const view = call({ action: 'check', project, rules: ['skill.reference', 'workflow.entry'] }) as CheckResult;
   const result = report(view);
   const links = result.findings.filter(item => item.rule === 'skill.reference');
-  assert.deepEqual(links.map(item => item.status), ['pass', 'issue']);
+  assert.deepEqual(links.map(item => item.status), ['passed', 'issue']);
   assert.match(links[0]!.evidence[1]!.detail, /directory exists/);
   assert.ok(!result.coverage?.readFiles.some(file => file.endsWith('README.md')));
   assert.equal(result.findings.find(item => item.rule === 'workflow.entry')?.status, 'unconfirmed');
+});
+
+test('writing and undoing require separate trusted decisions bound to exact versions',t=>{
+  const {call,project,write,data}=setup(t);
+  const first=call({action:'propose',project,path:'AGENTS.md',goal:'Specify the release check',
+    expectedSha256:null,content:'Run checks.'}) as ChangeResult;
+  const apply={action:'change_apply' as const,changeId:first.changeId,revision:first.revision,activationVersion:1};
+  const pending=(params:Request['params'])=>{
+    const waiting=call(params,0,false) as import('@wombat/protocol').ApprovalResult;
+    assert.equal(waiting.status,'waiting');
+    assert.equal(waiting.next.operation,'system.approve');
+    return waiting.next.continueToken;
+  };
+  const id=pending(apply);
+  assert.equal(id,pending(apply));
+  call({...apply,approved:true} as typeof apply,1,false);
+  const pipe=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'system','approve',id],
+    {env:{...process.env,WOMBAT_DATA_HOME:data},encoding:'utf8',input:'yes\n'});
+  assert.equal(pipe.status,1);
+  inFixture(data,()=>{
+    const review=readApproval(id);
+    assert.equal(review.scope.operation,'change.apply');
+    assert.equal(review.scope.project,project);
+    assert.match(JSON.stringify(review.scope.details),/Run checks/);
+    assert.throws(()=>decideApproval(id,'0'.repeat(64),true));
+    decideApproval(id,review.fingerprint,false);
+    assert.throws(()=>decideApproval(id,review.fingerprint,true));
+  });
+  const approved=pending(apply);
+  assert.notEqual(approved,id);
+  assert.equal(existsSync(path.join(project,'AGENTS.md')),false);
+  inFixture(data,()=>decideApproval(approved,readApproval(approved).fingerprint,true));
+  write('AGENTS.md','User edits');
+  call(apply,1,false);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'User edits');
+  rmSync(path.join(project,'AGENTS.md'));
+  const applied=call(apply,0,false) as ChangeResult;
+  assert.equal(applied.approvalId,approved);
+  const undo={action:'change_undo' as const,receiptId:applied.receiptId!};
+  const second=pending(undo);
+  assert.notEqual(approved,second);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'Run checks.');
+  assert.equal((call(undo) as ChangeResult).undoApprovalId,second);
+  call(apply,1,false);
+  assert.notEqual(pending({...apply,activationVersion:2}),approved);
 });

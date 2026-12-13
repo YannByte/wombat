@@ -1,3 +1,4 @@
+import {workspacePackages} from './workspace-packages.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inspectPair, recordDifferences } from './doc-pairing.mjs';
@@ -52,7 +53,7 @@ test('the shipped pairing check includes GitHub community pages and narrow templ
   const {fileURLToPath} = await import('node:url');
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-community-pairing-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
-  for (const directory of ['scripts', 'docs/i18n/records', 'engine', 'protocol', 'cli', 'ui', 'web', '.github']) mkdirSync(path.join(root, directory), {recursive: true});
+  for (const directory of ['scripts', 'docs/i18n/records', ...workspacePackages, 'ui', 'web', '.github']) mkdirSync(path.join(root, directory), {recursive: true});
   writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
   symlinkSync(fileURLToPath(new URL('../node_modules', import.meta.url)), path.join(root, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   for (const file of ['check-doc-i18n.mjs', 'doc-pairing.mjs', 'workspace-packages.ts']) copyFileSync(new URL(file, import.meta.url), path.join(root, 'scripts', file));

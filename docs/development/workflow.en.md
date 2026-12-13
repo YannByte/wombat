@@ -2,7 +2,7 @@
 
 [中文](workflow.md) | English
 
-Module responsibilities belong in [architecture](architecture.en.md), product fields in [contracts](contracts.en.md), and repository constraints in [AGENTS.md](../../AGENTS.md).
+Module responsibilities belong in [architecture](architecture.en.md), product fields in [contracts](../../protocol/README.md), and repository constraints in [AGENTS.md](../../AGENTS.md).
 
 ## Code conventions
 
@@ -34,13 +34,17 @@ Verify the assembled CLI and installed assets separately. Check cancellation, fa
 
 For dependency changes run `corepack pnpm licenses:generate` and `corepack pnpm licenses:check`. Verify target platforms and clean installation under the [release Skill](../../.agents/skills/wombat-release/SKILL.md). Report actual verification only; builds do not establish product or platform acceptance.
 
-CI execution, caching and timing analysis are described in [CI](ci.en.md).
+### CI
+
+Main pushes and explicit full runs execute all checks. Main runs coexist. A newer run cancels the previous run on the same PR. Only confirmed prose-only PRs can skip the platform matrix. Product instructions, Skills, generated contracts, and license manifests still require it. Protect branches with the final `CI` check. It fails if a required stage fails, is cancelled, or is unexpectedly skipped.
+
+Ubuntu checks repository rules. Five targets test the assembled CLI and installation. Packaging reuses the verified Linux CLI and target runtimes with notices. Node setup caches the pnpm store. Verify the source, revision, platform, and hashes before reuse. Use `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` to separate queue, setup, and verification times.
 
 ### Failure investigation
 
 - Run `corepack pnpm test:repo` for source-only script tests. CI runs these checks on Linux, macOS, and Windows. The local release gate runs source checks before building. These checks do not replace product, browser, or installation acceptance.
 - Preserve source timestamp precision in test arithmetic. Test process ownership with an instance identity; PIDs and ports can be reused. Use a stable failure code when either a probe or its enclosing deadline can expire first. An unconfirmed probe must not establish successful cleanup.
-- Treat process startup, data readiness, and acceptance as separate states. A first read can return a syncing preview. Tests that require final counts must request a completed read and bind subsequent queries to its version. Do not use arbitrary sleeps to establish readiness.
+- Check startup, readiness, and acceptance separately. Verify completed results at the same version. Waiting alone cannot establish readiness.
 - Stop retries and preserve the failing stage, logs, source revision, and environment. Trace the root cause. Check upstream documentation for unfamiliar behavior; reruns, parameter changes, and longer timeouts cannot replace analysis.
 - Inspect callers, platforms, build prerequisites, and CI/release workflows that share the assumption. Batch the fixes and regression coverage before verification.
 - Reproduce the whole failure class first, then run aggregate checks on settled changes before costly platform or release tasks. Reuse only passing evidence that remains valid.

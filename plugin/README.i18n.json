@@ -2,8 +2,16 @@
   "version": 2,
   "sections": {
     "/wombat-plugin-source": {
-      "zh": "20e1cfa0b6a58b7b36cbeaf3ef775ef9f5f7bfa67b0bd407b25641abc25d71b9",
-      "en": "9edeb110d35f18bda573fa9fd76084dda4a4f3d46785dbf7ddab84329e2bde48"
+      "zh": "82d8d41590f805fc9ddb6f01a5084ff0b3047c8a59ac91ab292056fb84861a95",
+      "en": "594a32493c6860ca63c76382bb03309a4cb1ae1654ee96c4f81685d07d273c40"
+    },
+    "/wombat-plugin-source/build-and-install": {
+      "zh": "36c776d598e0429d0f91d02e75f368c4b36099b82da18411e9d0ab0be1eebe82",
+      "en": "5da156de022610da6a905e8fdb04a71339fd4bd55600ddb03ee37725595c6036"
+    },
+    "/wombat-plugin-source/verification-boundaries": {
+      "zh": "cf120f5bb82f963cc2f3ab37957c033a0933cb034cf83272df1967e5f45efe7b",
+      "en": "47b90dcffdc18cb422029fda233e58ab016ddd64f70404a5274a9164c1988298"
     }
   }
 }

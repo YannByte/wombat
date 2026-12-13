@@ -1,5 +1,6 @@
 /** Source-only copy and key checks. Source content and open protocol values are not translations. */
-import { readFileSync, readdirSync } from 'node:fs';
+import { workspacePackages } from './workspace-packages.ts';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -230,15 +231,19 @@ export function checkProject(root: string): string[] {
   const localeDir = path.dirname(localeFile);
   const zhFile = path.join(localeDir, 'zh.ts'), enFile = path.join(localeDir, 'en.ts');
   const zh = readDictionary(zhFile, readFileSync(zhFile, 'utf8')), en = readDictionary(enFile, readFileSync(enFile, 'utf8'));
-  const sourceFiles = [...files(path.join(root, 'cli/src')), localeFile];
+  const renderer=path.join(root,'plugins/renderers/src');
+  const sourceFiles = [...files(path.join(root, 'apps/cli/src')), ...(existsSync(renderer)?files(renderer):[]), localeFile];
   const program = ts.createProgram([...sourceFiles, zhFile, enFile], {
     target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
     strict: true, skipLibCheck: true, noEmit: true,
     paths: {
       '@wombat/protocol': [path.join(root, 'protocol/src/index.ts')],
+      '@wombat/protocol/contracts': [path.join(root, 'protocol/src/contracts.ts')],
+      '@wombat/protocol/shared': [path.join(root, 'protocol/src/shared.ts')],
+      '@wombat/protocol/records': [path.join(root, 'protocol/src/generated/validate-records.d.ts')],
       '@wombat/protocol/locale': [localeFile],
-      '@wombat/engine': [path.join(root, 'engine/src/index.ts')],
-      '@wombat/engine/runtime': [path.join(root, 'engine/src/infra/runtime.ts')],
+      ...Object.fromEntries(workspacePackages.filter(name=>name!=='protocol'&&name!=='apps/cli')
+        .map(name=>['@wombat/'+path.basename(name),[path.join(root,name,'src/index.ts')]])),
     },
   });
   const syntaxErrors = program.getSyntacticDiagnostics().map(diagnostic => {

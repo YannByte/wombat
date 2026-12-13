@@ -1,0 +1,169 @@
+import { isExplorationResult } from '@wombat/protocol/records';
+import {readImprovement} from './improvement-plan.js';
+import {stampExploration} from './run-state.js';
+import type {ImprovementStorage} from '../storage.js';
+import type { EvaluationEvidence } from '../service.js';
+import { fingerprint, digest, elapsed, interruptedElapsed, renew, stopRequested, type Lease, type RecordStore, validLease } from '@wombat/runtime';
+import { CoreError, type ExplorationResult, type ExplorationRound } from '@wombat/protocol/contracts';
+import { object } from '@wombat/workspace';
+import { sameAssessment } from '@wombat/evaluation';
+import { allocations, settleBranch } from '../batch.js';
+
+type TrialReference=ExplorationResult['baseline'];
+const conflict=(message:string)=>new CoreError('CHANGE_CONFLICT',message);
+const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
+
+export type RoundApproval = {id:string;version:number;current:TrialReference;sessions:number};
+type Choice=ExplorationRound['candidates'][number];
+export type RevisionIntent=Pick<Choice,'proposalId'|'direction'|'parents'|'method'|'references'> & {
+  suggestion:Pick<Choice,'hypothesis'|'scope'|'counterexample'|'evidence'> & {content:string};
+};
+type Journal = { report: ExplorationResult; lease?: Lease; approval?: RoundApproval; pending?:RevisionIntent };
+type Dispatch = {version:number;assembly?:string;resume?:string;handoffId?:string;approval?:RoundApproval};
+const bad = () => new CoreError('INVALID_RECORD', 'Unsupported or damaged exploration record.');
+const size = 2 * 1024 * 1024;
+
+function read(value:unknown,baseline:TrialReference):Journal|undefined {
+  if (value===undefined) return;
+  if (!object(value) || !isExplorationResult(value.report) || value.report.kind!=='exploration' ||
+      value.report.outputVersion!==1 || (value.report.status==='running')!==(value.lease!==undefined) ||
+      value.lease!==undefined && !validLease(value.lease) || !sameAssessment(value.report.baseline,baseline)) throw bad();
+  if (value.pending!==undefined) {
+    const pending=value.pending;
+    if (!object(pending) || typeof pending.proposalId!=='string' || !/^[a-f0-9-]{36}$/.test(pending.proposalId) ||
+        !['create','refine','simplify','compose'].includes(String(pending.method)) || !object(pending.suggestion) || typeof pending.suggestion.content!=='string' || !Array.isArray(pending.parents) ||
+        !['invariant','domain-specific','combined'].includes(String(pending.direction))) throw bad();
+  }
+  return value as Journal;
+}
+
+export function openExploration(transaction: ImprovementStorage, evaluation: EvaluationEvidence, baseline: TrialReference,
+  request?: Pick<ExplorationRound, 'requestId' | 'reason' | 'startFrom'>, dispatch?:Dispatch,stopSegment?:string) {
+  const {plan,sessions,elapsedMs}=evaluation.baselineUsage(baseline);
+  const {budget,assemblySha256}=readImprovement(transaction,plan);
+  const workspace=transaction.files.open(plan.project);
+  const id=digest(JSON.stringify([baseline.evaluationId,baseline.runId]));
+  // Read children outside the parent write transaction. Reconcile only if
+  // the orphan snapshot is still current when the transaction starts.
+  const snapshot=transaction(workspace,db=>db.read('exploration',id));
+  const previous=read(snapshot?.value,baseline);
+  const charges=new Map<string,number>();
+  if (previous?.lease && !transaction.leases.live(plan.project,previous.lease)) {
+    for (const choice of previous.report.rounds.at(-1)?.candidates??[]) {
+      const expected={project:plan.project,parentRunId:baseline.runId,changeId:choice.changeId,revision:choice.revision};
+      for (const sample of choice.samples??[]) {
+        if (!sample.allocation.closed)
+          charges.set(sample.evaluationId,evaluation.childSessions(sample.evaluationId,{...expected,caseId:sample.caseId}));
+      }
+      if (choice.evaluationId && choice.allocation && !choice.allocation.closed)
+        charges.set(choice.proposalId,evaluation.childSessions(choice.evaluationId,{...expected,baseline}));
+    }
+  }
+  return transaction(workspace,db=>{
+    const row=db.read('exploration',id);
+    const journal=read(row?.value,baseline);
+    let version=row?.version??0;
+    const write=(store:RecordStore,next:Journal)=>{
+      stampExploration(plan,next.report);
+      if (Buffer.byteLength(JSON.stringify(next))>size) throw new CoreError('RESOURCE_LIMIT','Exploration exceeds the storage limit.');
+      version=store.save('exploration',id,next,version);
+    };
+    const report: ExplorationResult = journal?.report ?? {
+      kind: 'exploration', outputVersion: 1, baseline, budget, status: 'ready', rounds: [], current:baseline,
+      sessions, elapsedMs,
+    };
+    if (journal && (journal.report.assemblySha256!==assemblySha256 ||
+        fingerprint(journal.report.budget)!==fingerprint(budget))) throw bad();
+    const owner = journal?.lease;
+    if (owner && !transaction.leases.live(plan.project,owner)) {
+      const interrupted = report.rounds.at(-1);
+      if (!interrupted) throw bad();
+      report.elapsedMs=interruptedElapsed(owner);
+      const expired=report.elapsedMs>=budget.timeoutMs;
+      const stopped=stopRequested(db,report.segmentId);
+      for (const choice of interrupted.candidates) {
+        for (const sample of choice.samples??[]) {
+          if (sample.allocation.closed) continue;
+          const spent=charges.get(sample.evaluationId);
+          if (snapshot?.version!==version || spent===undefined) throw conflict('Recheck the interrupted validation.');
+          settleBranch(report,sample,spent,expired||stopped);
+        }
+        if (!choice.allocation || choice.allocation.closed) continue;
+        const spent=charges.get(choice.proposalId);
+        if (snapshot?.version!==version || spent===undefined) throw conflict('Recheck the interrupted exploration.');
+        settleBranch(report,choice,spent,expired||stopped);
+      }
+      const reason = expired ? 'EXPLORATION_EXPIRED' : 'EXPLORATION_WORKER_LOST';
+      if (!interrupted.gaps.includes(reason)) interrupted.gaps.push(reason);
+      // Taking over a lost lease never dispatches work. Even the last authorized
+      // round can have already-paid results waiting to be selected.
+      report.status = expired||stopped ? 'stopped' : 'paused';
+      report.reason = stopped?'STOPPED':reason;
+      write(db, { report, approval:journal?.approval, pending:journal?.pending });
+    }
+    if (stopSegment && stopSegment===report.segmentId && report.status!=='running' && report.status!=='stopped') {
+      report.status='stopped';
+      report.reason='STOPPED';
+      delete report.handoff;
+      for (const grant of allocations(report)) grant.closed=true;
+      write(db,{report,approval:journal?.approval});
+    }
+    if (!request) return { report, version, approval:journal?.approval };
+    if (dispatch && dispatch.version!==version) throw conflict('The exploration changed after review.');
+    if (dispatch?.handoffId && (report.status!=='awaiting_proposal'||dispatch.handoffId!==report.handoff?.handoffId))
+      throw conflict('The pending advice changed.');
+    if (dispatch?.resume && (report.status!=='paused'||dispatch.resume!==report.segmentId))
+      throw conflict('The selected pause has changed.');
+    // Automatic repairs share their caller's request. Only the last round can
+    // have a suspended role, and replaying the request must never start over.
+    const prior = report.rounds.filter(round => round.requestId === request.requestId).at(-1);
+    if (prior) {
+      if (prior.reason !== request.reason || !sameAssessment(prior.startFrom, request.startFrom)) throw conflict('Request ID already used.');
+      if ((!dispatch?.resume && !dispatch?.handoffId && report.status !== 'awaiting_review') || report.rounds.at(-1)!==prior) return { report };
+    }
+    if (!prior && (report.status !== 'ready' || report.rounds.length >= budget.maxRounds || report.sessions >= budget.maxSessions ||
+        report.elapsedMs >= budget.timeoutMs)) throw conflict('The exploration is active or its budget has ended.');
+    // A lost worker may have left a round with no verified candidate to build on.
+    // A pending composition must see the same starting point even after this request
+    // has selected a winner. A later selection cannot rewrite the handoff.
+    const first=report.rounds.findIndex(round=>round.requestId===request.requestId);
+    const preceding=first<0 ? report.rounds : report.rounds.slice(0,first);
+    const selection=preceding.filter(round=>round.selection).at(-1)?.selection;
+    const current=selection?.selected??baseline;
+    const starter=request.startFrom??(!sameAssessment(current,baseline)?current:undefined);
+    const parent=starter && report.rounds.flatMap(round=>round.candidates).find(item=>item.eligible&&sameAssessment(item.verification,starter));
+    if (!request.requestId.trim() || (starter && (!parent || !selection?.eligible.some(ref=>sameAssessment(ref,starter)))) ||
+        request.startFrom && !request.reason?.trim() || !selection && request.reason) {
+      throw invalid('Choose an eligible revision and provide a reason for changing the starting point.');
+    }
+    if (report.assemblySha256 && report.assemblySha256!==dispatch?.assembly) throw conflict('The exploration bindings changed.');
+    const round: ExplorationRound = prior ?? { requestId: request.requestId, reason: request.reason, startFrom: request.startFrom,
+      attempts: [], candidates: [], gaps: [] };
+    report.status = 'running';
+    delete report.handoff;
+    delete report.reason;
+    if (!prior) report.rounds.push(round);
+    const lease=transaction.leases.acquire(plan.project,report.elapsedMs,budget.timeoutMs);
+    report.segmentId=digest(lease.id);
+    report.assemblySha256=dispatch?.assembly;
+    const approval=dispatch?.approval;
+    const registration={pending:journal?.pending};
+    try {write(db,{report,lease,approval,...registration});}
+    catch (error) {transaction.leases.release(lease);throw error;}
+    let closed = false;
+    const checkpoint = () => transaction(workspace,db=>{
+      if (closed) return;
+      const active=read(db.read('exploration',id)?.value,baseline);
+      if (active?.lease?.id !== lease.id || !transaction.leases.live(plan.project,active.lease) || !renew(lease) || active.report.status !== 'running' ||
+          active.report.rounds.at(-1)?.requestId !== request.requestId) throw conflict('Exploration ownership changed.');
+      report.elapsedMs=elapsed(lease);
+      if (report.elapsedMs>=budget.timeoutMs) {
+        report.status = 'stopped';
+        report.reason = 'EXPLORATION_EXPIRED';
+      }
+      write(db, {report,approval,...registration,lease:report.status==='running'?lease:undefined});
+      closed = report.status !== 'running';
+    });
+    return { report, work: { round, parent, registration, checkpoint, remaining:()=>budget.timeoutMs-elapsed(lease),close:()=>transaction.leases.release(lease) } };
+  });
+}

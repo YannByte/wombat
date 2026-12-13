@@ -59,7 +59,7 @@ Approve the edit to apply it, then recheck the original finding. Wombat reports 
 
 Inspired by **Harness²**, Wombat uses task comparisons for recursive self-improvement (RSI). For example, if a monthly report omits its sources, test a Skill change against the same ledger. Check whether the new report cites the sources and keeps the figures correct.
 
-- **Compare results.** Run the original and revised instructions in separate sessions with the same model and materials. Codex can check commands and files. Claude Code supports text comparisons only.
+- **Compare results.** Run both versions in separate Codex sessions with the same model and materials. Check commands and files. Claude Code and DSH support static checks only.
 - **Reuse a lesson.** Review the evidence and confirm the lesson separately. Use a new ledger to check whether the change helps next month. You decide which edits to apply.
 
 See the [CLI guide](docs/guides/cli.en.md) for the workflow in this source tree. Save a task as a Case, compare two models with the same Harness, and review the results offline. Automatic generation of reusable Skills remains planned.
