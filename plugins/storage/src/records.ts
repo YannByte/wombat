@@ -70,6 +70,12 @@ export function localStorage() {
   return Object.freeze({
     workspace:bind('workspace',{...reader,privateDirectory,atomicWrite,writeNewFile,publishImmutable,
       keepSnapshot,syncDirectory,names:(dir:string)=>readdirSync(dir),createDirectory:(dir:string)=>mkdirSync(dir),
+      // File IDs can exceed Number.MAX_SAFE_INTEGER on Windows. Keep both
+      // fields exact across the JSON round trip and never follow a link.
+      directoryIdentity(directory:string) {
+        const info=lstatSync(directory,{bigint:true,throwIfNoEntry:false});
+        return info?.isDirectory() ? String(info.dev)+':'+String(info.ino) : undefined;
+      },
       removeFile:unlinkSync,removeDirectory:rmdirSync}),
     inspection:bind('inspection',{...access,publishCheck(project:string,id:string,body:string,verify:()=>void) {
       if (!/^[0-9a-f-]{36}$/.test(id)) throw storageError();

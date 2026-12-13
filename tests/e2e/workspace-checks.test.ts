@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync, symlinkSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -238,12 +238,33 @@ test('new Skill candidates create one reviewed file and undo only their own addi
   assert.ok(otherApplied.receiptId);
   using journal = changeRecord(data,other.changeId);
   const pending = JSON.parse(journal.read());
+  const created = pending.applications[0].directories.at(-1);
+  const info = lstatSync(created.path, { bigint: true });
+  assert.equal(created.identity, String(info.dev) + ':' + String(info.ino));
   pending.applications[0].phase = 'undoing';
   journal.write(JSON.stringify(pending));
   rmSync(path.join(project, '.claude/skills/monthly-report/SKILL.md'));
   const recovered = call({ action: 'change_undo', receiptId: otherApplied.receiptId }) as ChangeResult;
   assert.equal(recovered.status, 'undone');
   assert.equal(existsSync(path.join(project, '.claude')), false);
+});
+
+test('undo preserves a replacement directory even when its recorded file ID exceeds 53 bits', t => {
+  const { project, data, call } = setup(t);
+  const skill = '.agents/skills/report/SKILL.md';
+  const { changeId, revision, activationVersion } = call({ action: 'propose', project, path: skill,
+    expectedSha256: null, content: 'Keep totals.', goal: 'Review totals.' }) as ChangeResult;
+  const { receiptId } = call({ action: 'change_apply', changeId, revision, activationVersion }) as ChangeResult;
+  assert.ok(receiptId);
+  using journal = changeRecord(data,changeId);
+  const stored = JSON.parse(journal.read());
+  const created = stored.applications[0].directories.at(-1);
+  const info = lstatSync(created.path, { bigint: true });
+  created.identity = String(info.dev) + ':' + String(info.ino ^ (1n << 60n));
+  journal.write(JSON.stringify(stored));
+  assert.equal((call({ action: 'change_undo', receiptId }) as ChangeResult).status, 'undone');
+  assert.equal(existsSync(path.join(project, skill)), false);
+  assert.equal(existsSync(path.dirname(path.join(project, skill))), true);
 });
 
 test('both agent scopes report independent facts, and explicit observations stay separate from declarations', t => {

@@ -33,7 +33,7 @@ type Edit = {
   goal: string; guards: Guard[]; checkEvidence?: Evidence; lineage?: Lineage;
 };
 type Candidate = Omit<Edit, 'project' | 'path'> & { revision: string };
-type Directory = { path: string; dev: number; ino: number };
+type Directory = { path: string; identity: string };
 type Phase = 'applying' | 'applied' | 'undoing' | 'undone';
 type Application = {
   approvalId:string; undoApprovalId?:string; undoCount?:number;
@@ -41,7 +41,7 @@ type Application = {
 };
 type Selection = { requestId: string; expected: number; revision: string; reason: string; verification?: TrialReference };
 type Change = {
-  version: 1; id: string; project: string; path: string; activeRevision: string; activationVersion: number;
+  version: 2; id: string; project: string; path: string; activeRevision: string; activationVersion: number;
   revisions: Candidate[]; applications: Application[]; selections: Selection[];
 };
 
@@ -141,7 +141,7 @@ function isCandidate(layout:WorkspaceLayout, project: string, target: string, va
 
 function isDirectory(project: string, target: string, value: unknown): value is Directory {
   return object(value) && targetIn(project, value.path) && value.path !== target && within(value.path, target) &&
-    Number.isSafeInteger(value.dev) && Number.isSafeInteger(value.ino);
+    typeof value.identity === 'string' && /^-?\d{1,20}:-?\d{1,20}$/.test(value.identity);
 }
 
 function isApplication(id: string, project: string, target: string, value: unknown): value is Application {
@@ -164,7 +164,7 @@ function readChange(transaction: WorkspaceStorage, file:ChangeStore,id:string):C
   if (!row) throw missing();
   file.version=row.version;
   const value=row.value;
-  if (!object(value) || value.version !== 1) {
+  if (!object(value) || value.version !== 2) {
     throw new CoreError('CHANGE_STORAGE_UNSUPPORTED', 'This change record format is unsupported.');
   }
   const { project, path: target, activeRevision, activationVersion } = value;
@@ -196,7 +196,7 @@ function readChange(transaction: WorkspaceStorage, file:ChangeStore,id:string):C
       applications.filter(item => item.phase !== 'undone').length > 1 ||
       new Set(selections.map(item => item.requestId)).size !== selections.length ||
       selections.some(item => !ids.has(item.revision) || item.expected >= activationVersion)) throw conflict();
-  return { version: 1, id, project, path: target, activeRevision, activationVersion, revisions, applications, selections };
+  return { version: 2, id, project, path: target, activeRevision, activationVersion, revisions, applications, selections };
 }
 
 function replay(transaction: WorkspaceStorage, file:ChangeStore,op?:Operation) {
@@ -314,8 +314,7 @@ function result(change: Change, candidate = candidateOf(change), supplied?: Appl
 function removeCreatedDirectories(io:AssetFiles, change: Change, application: Application): void {
   for (const dir of [...application.directories].reverse()) {
     checkAncestors(io, change.project, dir.path);
-    const info = io.stat(dir.path, { throwIfNoEntry: false });
-    if (!info?.isDirectory() || info.ino !== dir.ino || info.dev !== dir.dev) continue;
+    if (io.directoryIdentity(dir.path) !== dir.identity) continue;
     try { io.removeDirectory(dir.path); }
     catch (error) {
       if (!isMissing(error) && !(error instanceof Error && 'code' in error &&
@@ -369,7 +368,7 @@ export function proposeChange(transaction: WorkspaceStorage, edit: Omit<Edit, 'g
   return transaction.files.lock(project, () => {
     const prior=replay(transaction, file,op);
     if (prior) return prior;
-    const change: Change = { version: 1, id, project, path: target, activeRevision: candidate.revision, activationVersion: 1,
+    const change: Change = { version: 2, id, project, path: target, activeRevision: candidate.revision, activationVersion: 1,
       revisions: [candidate], applications: [], selections: [] };
     verifyBefore(transaction.files, change, candidate,0,true);
     save(transaction, file, change, op);
@@ -525,9 +524,9 @@ function createDirectories(transaction: WorkspaceStorage, change: Change, applic
   for (const directory of missingPaths.reverse()) {
     checkAncestors(transaction.files, change.project, directory);
     transaction.files.createDirectory(directory);
-    const info = transaction.files.stat(directory);
-    if (!info.isDirectory() || transaction.files.canonical(directory) !== directory) throw conflict();
-    application.directories.push({ path: directory, dev: info.dev, ino: info.ino });
+    const identity = transaction.files.directoryIdentity(directory);
+    if (!identity || transaction.files.canonical(directory) !== directory) throw conflict();
+    application.directories.push({ path: directory, identity });
     save(transaction, file, change);
     transaction.files.syncDirectory(path.dirname(directory));
   }
