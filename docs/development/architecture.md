@@ -2,52 +2,105 @@
 
 中文 | [English](architecture.en.md)
 
-Wombat 用同一项任务对照改进前后的交付质量，帮助用户决定保留哪一版工作区 Harness。系统采用 TypeScript 模块化单体。本文汇总已确认的架构决策，说明各部分的职责、依赖和数据流。决策记录保留取舍与验收条件。
+Wombat 通过任务对照持续改进工作区 Harness。本地 TypeScript 模块化单体遵循[核心插件决策](../decisions/proposed/architecture/2026-12-13-core-plugins.md)。资产与写入规则见 [Workspace](../../plugins/workspace/README.zh-CN.md)。
 
-当前 Engine 已通过端口接入宿主适配器。下文的 Cordis 装配和可替换的循环编排策略尚待实现。已交付的操作与限制见[引擎参考](../reference/engine.md)。
+## 核心模块和依赖方向
 
-## 模块与依赖方向
+箭头由调用方指向它需要的公开服务。
 
-| 模块 | 职责 |
-|---|---|
-| `protocol/` | 维护公开请求与结果契约、生成类型、Schema 和校验器、错误码及共用展示文案。运行时代码无第三方包或 Node 依赖。 |
-| `engine/` | 编排检查、候选修订、工作区写入和 Skill 验证。宿主和基础设施提供原生观察、本地存储、工作区锁和子进程管理。 |
-| `cli/` | 负责帮助、输入限制、JSON、退出状态和安装命令，使用引擎和协议的公开入口。 |
-| `plugin/` | 交付一个主 Skill，引导检查、验证与审阅，并发起已授权操作。 |
+```text
+Improvement → Inspection → Workspace
+Improvement → Evaluation → Workspace
+Improvement → Workspace
+```
 
-应用层通过公开命令与稳定引用协调检查、改动、验证和经验域。应用层向检查域提供创建候选的入口，向改动域提供查询检查证据的入口，向验证域提供确切候选修订及宿主能力。经验域核对来源与组件指纹，应用层将选定经验的确切修订传给提案和验证计划。各领域通过宿主端口和共用基础设施工作。Codex 原生观察以及 Codex、Claude Code 和 DSH 的静态布局由宿主适配层维护。
-
-静态检查、审阅和应用可以单独调用。只有需要用任务对照探索改法时，应用层才启动改进循环。一次选择只决定推荐的修订，写入工作区需要单独授权。
-
-## 改进请求如何流转
-
-| 层次 | 接收什么 | 交付什么 |
+| 核心插件 | 负责的决定 | 保存的记录 |
 |---|---|---|
-| 入口与会话 | CLI 或[用户主 Skill](plugin.md) 提交的任务、目标、约束和授权 | [领域 Agent 运行时](../decisions/proposed/architecture/2026-12-12-wombat-agent-runtime.md)核对动作与参数，向应用层发出请求，向用户展示进度和待确认的差异。 |
-| 循环内核 | 冻结计划、已核验的证据、剩余预算和编排建议 | 准备各角色可读的材料，预留预算，推进三个节点，保存检查点。只有内核能提交轮末选择并更新 `current`。 |
-| 编排与能力插件 | 内核按端口提供的只读上下文 | 编排插件建议下一批尝试或停止。能力插件提供提案、执行、评阅、比较或反思结果。宿主插件提供本次操作需要的原生能力。 |
-| 领域与基础设施 | 应用层传入的命令和稳定引用 | 领域校验修订、判定、筛选资格和经验来源。基础设施隔离试跑，管理证据、锁和子进程。 |
+| Workspace | 哪些资产生效，哪个修订获准写入或撤销 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
+| Inspection | 配置是否合理，哪些问题仍待核实 | InspectionResult、Finding |
+| Evaluation | 任务完成得怎样，哪些结果可比，质量、行为和效率如何变化 | Plan、Trial、Assessment、Comparison，执行证据和运行进度 |
+| Improvement | 下一批尝试什么，预算是否足够，保留哪个版本，何时停止 | Exploration、Proposal、Selection |
 
-### 装配与宿主
+Workspace 通过 Host 按需读取用户选定的真实任务，Evaluation 管理受控试跑。两者各存执行记录。入口传引用，来源插件核验。重评保留原判定。
 
-Engine 在请求入口用 Cordis Core 注册内置插件、注入依赖并管理生命周期。内核和领域只依赖类型明确的端口。插件不能直接调度其他插件，也不能自行授权执行、评分或写入。Cordis API 限于装配和注册代码。
+## 按任务装配
 
-每个宿主都是插件，按需提供静态解释、原生发现、Skill 验证、任务执行或评阅能力。先绑定目标宿主，再检查操作所需的能力。例如，只有静态解释能力的宿主可以检查配置。试跑请求会在模型调用前返回能力缺口，保留原宿主和模型选择。装配规则见 [Cordis 与宿主插件](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md)。
+宿主 Agent 理解请求，[主 Skill](../../plugin/README.zh-CN.md) 通过 CLI 调用[公开操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。用户和脚本可直接调用 CLI。插件声明操作与影响，Runtime 绑定处理器。可信入口登记批准（Approval），业务模块逐次核验。写回与撤销各自另批。
 
-### 一轮改进
+| 任务 | 需要的核心插件 | 按需绑定的能力 |
+|---|---|---|
+| 查看配置 | Workspace | Host、Storage |
+| 静态检查与复查 | Workspace、Inspection | Host、Inspector、Storage |
+| 审阅、应用、撤销 | Workspace | 存储、锁和受控文件操作。入口按需取得 Improvement 的选择和 Evaluation 核验的依据。Workspace 核对累计差异授权或撤销回执 |
+| 查询状态、生成报告 | 记录所属插件的读取服务 | Storage，生成报告另取 Renderer |
+| 重评归档证据 | Evaluation | Storage、所选 Evaluator，按需绑定评阅宿主 |
+| 验证触发、比较版本、运行回归集 | Workspace、Evaluation，按需加 Inspection | 新试跑用 Executor，判定用 Evaluator |
+| 连续改进或 WorkBuddy 前后对照 | Workspace、Evaluation、Improvement，按需加 Inspection | Strategy、Proposer，获准后使用 Reflector |
 
-先冻结任务、输入、验收规则、执行条件和可用经验。原版经过执行与评测形成固定基线，`current` 初始指向原版。编排插件可以建议顺序修正，也可以让通用提案和领域提案从同一版本并行出发。
+报告只读已提交结果。外部基准在选择封存后独立评分，提案方看不到裁判结果。
 
-1. **提案**按权限读取已完成的历史、完整轨迹和交付物，提出改动假设与候选差异。同批提案互不可见。
-2. **执行**在隔离副本中按宿主原生布局装配确切修订。各版本用相同的执行模型、工具和权限完成任务，留下加载证据、轨迹与交付物。
-3. **评测**先执行确定性检查，再按需独立评阅或匿名比较。分别判断 Harness 是否加载、行为如何变化、交付质量是否提高。
+## Runtime 与插件
 
-每个候选在 `history` 中对应一条尝试。同批结果汇齐后，内核从基线、当前版本和历次合格修订中选择一次，记录依据。若多项改法互补，下一轮可提出组合版，重新执行与评测。是否继续取决于新假设和剩余预算。详见[改进循环决策](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md)。
+[Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md) 用 Cordis Core 注册插件、注入服务、管理作用域。Binding 记录端口选定的插件、行为修订号和有效配置。
 
-### 状态、恢复与写回
+[插件职责](../decisions/proposed/architecture/2026-12-13-plugin-responsibilities.md)按需划分。每个 Agent 产品注册一个 Host。Inspector 按规则组、Evaluator 按评测方式、Strategy 按探索策略注册。同一源码包可含多个插件。
 
-一次请求内的并行试跑共享轮次、会话和时间上限，各自隔离可变状态。请求结束或中断时保存计划、插件版本、配置指纹、宿主与模型绑定、预算消耗和证据引用，等待在途操作结束并释放资源。恢复时重新装配并核对检查点，只补未完成的步骤。绑定变化时保留旧记录，另建计划。
+Runtime 为每个请求创建 Cordis Context，用 `ctx.use` 注册组件。Cordis 按依赖激活与释放服务，所需 Fiber 就绪后才派发。嵌套调用复用服务，子作用域隔离会话、进程和副本。RunContext 传递取消、时限、进度与预算。
 
-本机 Wombat 数据目录保存检查证据、修订、验证报告、回执、反思与经验。最终选择封存后，反思可从入选和落选版本提炼经验草案。用户确认并通过适用性核验后，经验才可用于后续任务。角色可见范围和经验来源见[评阅隔离与经验回流](../decisions/proposed/architecture/2026-12-12-harness-rsi-orchestration-and-reflection.md)。
+Runtime 定义 Session 和结构化调用。Host 实现会话。Cordis 为 Improvement 注入只读会话，为 Executor 注入执行会话。评阅另开只读会话。提案和反思可用当前对话。各角色独立选择宿主、模型和推理强度。
 
-用户批准应用后，改动域核对目标修订和文件前提再写入。撤销时核对回执与当前文件，保护后续编辑。验证与经验的领域契约见 [RSI 框架设计](../decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.md)，源码和交付检查见[交付流程](workflow.md)。
+Host 还提供发现与轨迹读取。Workspace 按宿主规则解析[资产、范围和依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。资产可含文件或能力。修订固定改动及依赖前提。Evaluation 记录装配、加载和结果，保留资产定义。
+
+## 静态检查
+
+[Inspection](../decisions/proposed/architecture/2026-12-13-inspection.md) 用 Inspector 规则组检查 Workspace 提供的只读事实，保存覆盖、发现与建议。检查与复查不调用模型。Improvement 可引用发现。评测有静态前提时，调用方交付核验依据，Evaluation 核对后再试跑。
+
+## 独立评测
+
+[评测模型](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)以任务质量为核心。Plan 固定任务、用例用途、重复次数、版本、变量和规则。每个 Trial 对应一份 ExecutionSpec。本地 Executor 隔离执行，从 SessionTurn 和交付物采集证据，封存后清理副本。Evaluation 核对 ExecutionResult 与封存证据，验证 Evaluator 返回的判定后写入 Assessment。
+
+Comparison 对齐判定或直接盲比匿名交付物。按用例和重复编号配对，先汇总同一用例，再等权汇总同口径用例，单列覆盖缺口。结果（Outcome）衡量质量，行为（Behavior）解释过程，效率（Efficiency）衡量代价。重评和对照可复用已核验材料。单次和批量运行共用进度、取消和检查点管理，可独立于 Improvement 运行。
+
+## 一轮改进
+
+[一次探索（Exploration）](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md)围绕一个目标，可以覆盖多个用例。Improvement 冻结改动范围、保留项、评测要求、可用经验、策略和预算。基线固定引用原版与评测证据，当前版本从原版开始。每轮只有三个节点。
+
+1. **提案。** Strategy 根据历史和预算建议一批尝试。Improvement 校验范围并预留预算。Proposer 或当前会话提交提案（Proposal），说明假设、依据、改法及验证方法。Workspace 登记确切修订。
+2. **执行。** Evaluation 在隔离副本中按宿主原生布局装配修订，用相同输入、模型、工具和权限执行任务，保存轨迹和交付物。
+3. **评测。** Evaluation 先做确定性检查，按需独立评阅或盲比，分别判定加载、行为变化和交付质量，并给出可比资格。
+
+定向验证可淘汰候选。完整验证后，Improvement 核对基线收益、必选项和保留项，再判断能否替换当前版本。轮末只提交一次选择（Selection）。借鉴思路记入提案，实际合并记为父修订。新组合下一轮独立验证。
+
+选择只更新探索中的当前版本。Improvement 另行决定是否继续。最终选择封存后，获准的 Reflector 可起草经验，由 Workspace 保存，用户确认并核验适用性后才可复用。
+
+## 运行、存储与恢复
+
+[本地存储插件](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)为每个项目提供独立存储，各模块定义自己的存储端口。Case、Suite 和 Lesson 文件定义当前内容，快照固定运行输入，`workspace.db` 记录绑定、装配指纹、进度、消耗、证据引用和授权。Lesson 修改后须重新确认。
+
+EvaluationRun、SuiteRun 和 Exploration 各自保存 RunState。父运行按阶段预留额度，按子运行新增消耗结算。并行时间只计一次，暂停冻结余额。中断时停止派发，限时回收。恢复时 Runtime 核对绑定指纹并重建作用域。业务模块取得租约，复核授权和冻结条件，只补缺口。条件变化时保留历史，另建计划或探索。查询和订阅不重放工作。
+
+跨模块调用先记操作标识和输入指纹。所属插件发布材料、提交记录并返回引用。调用方保存引用再推进检查点，中断后按原标识找回结果。
+
+## 源码组织与依赖
+
+`runtime/` 通过接口使用外部能力。Storage 实现本地文件访问、事务和租约。
+
+```text
+runtime/
+protocol/
+plugins/
+  workspace/      inspection/   evaluation/    improvement/
+  hosts/          inspectors/   storage/
+  executors/      evaluators/   renderers/
+  strategies/     proposers/    reflectors/
+apps/
+  cli/
+plugin/skills/wombat/
+benchmarks/workbuddy/
+```
+
+`protocol/` 定义可移植契约。入口校验完整的宿主请求与响应。插件只使用操作参数和具体对象的契约，读取存储时单独校验记录。Runtime 只引用通用错误和运行状态。Improvement 保存改进预算与验证范围。Evaluation 在基线计划中只保存关联指纹，由入口核对并附上改进计划。
+
+核心插件通过 `index.ts` 公开接口。`services/` 调用 `domain/` 的规则并使用 `ports/` 定义的窄接口。能力插件实现端口。跨插件只用公开契约，禁止导入对方实现或直读其存储。
+
+仅 Runtime 装配代码和各插件的 `plugin.ts` 可引用 Cordis。仅装配入口知道完整插件集合。领域模型、业务服务、公开协议和持久化记录都与 Cordis 无关。开发检查见[交付流程](workflow.md)。

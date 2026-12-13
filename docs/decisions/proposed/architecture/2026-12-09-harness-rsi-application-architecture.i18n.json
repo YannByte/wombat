@@ -10,44 +10,44 @@
       "en": "da0bf059705b8c84a30fe8cd5322bbd1c28e612b616543b98883b572717b2eb8"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal": {
-      "zh": "942e552ab1ace7390d87f7b5a673946ae5a8b89086777513f0d71291a83b3c12",
-      "en": "0e597d08b8efc247ab12107d56af3d2c101f2d12bf07a3a859ea96ee9b889356"
+      "zh": "b960f879ca9db7130c9b9974d47b0c752686f6c1e873c25bcfbe20c1c22fd872",
+      "en": "7860965100e04c4a81be2c8a972a58a07664ca77823bba2eece236a78ef30414"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/shared-boundaries": {
-      "zh": "e7cfb66395e99fbcd9df8a809b41768cc04654376b6e2ea5a12b1c4bb502078e",
-      "en": "92ff890f051fb3f5e3199751e1bc594385abe50525658affb3a33ab031650ce2"
+      "zh": "b74d684cf7f44e6214514a56dd44969c9e506362ba75e4e6151938e1c9db3c04",
+      "en": "4e539f5d253325f1a6199a7c3907d59e22a152d551a6fabcb5a0ea72f3cdf136"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/two-levels-of-improvement": {
-      "zh": "c245cf23fb861950cee2f744d12a9f3ddee41efb38ff836d0b0c1a3900192cb9",
-      "en": "1f34fe0ab2c89ce00efccc2d39cbb927a9ceebaf5c0f89be3af66e12ca71cd7f"
+      "zh": "f92c68ff740748762d191488e77c743aef528ab2d06591f5889e3a2c9f2e0d99",
+      "en": "0f94b4150c51dfbeba9f21abe8719d0894fcf9f672235d8e2dad683a034f93c7"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/module-boundaries": {
-      "zh": "220665218c74bedf6aa272a16ad71b78672b67684f16eaa7ccb6bca4ab52ddc5",
-      "en": "6cf53ae9d60d84173fe56576292abde1f83a3bcbfd69d27eea039816a2c28a2f"
+      "zh": "9a161b76065fad241b7e4578f3fe7a5b216f6b9b4f3a206973bfb6506dfe126e",
+      "en": "048ae3bf3af38b0524f048c9bd66f6e517988741a2299e3e813ce247d02a9a87"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/agent-responsibilities-and-invocation": {
       "zh": "f913685c320e0cc1e75c60a4bad2d581c222e68de1e1b7b74c959cced88aa2f7",
       "en": "005bad494539957b61ebd359df1d2e927ffadeb93e61e64d1ebad748b5598006"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/host-capabilities-and-binding": {
-      "zh": "f0dd00e53c7f7c88e619e6c5266bc6bc243fb6306333aa0e0789ce9857521969",
-      "en": "cd87a3941c4c456a905a739cfc367b63b1bae7d084abaab7dcf5377c4d0bf8e1"
+      "zh": "fac92d554b7b5ffeb72b07d1dc737ba5e09294549279a26f757dff6a99664a2e",
+      "en": "dd1dac79cfc0d2ee9018a92e0946f60387f865d4af0edd2c0305d8ad9f3c4679"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/entry-points-and-domain-operations": {
-      "zh": "c2f88c573e287285d52a770f847bf3863d466033e503a6c6c5e26d4a6034e973",
-      "en": "31ab94bd3d26b5d721d2425533618e5142c2d1c923653becd9e13216fd5213d0"
+      "zh": "cc7c8f3999eff7d1a60fb4fe8a1cd7eba0689c2caec1535284e082286359073d",
+      "en": "1d628d4d0d7f21f1943c627ce290a94b3f7250cde6ce34b21cb410830b847944"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/proposal/detailed-design": {
-      "zh": "4e0cb7223e5881e887cd17226b9f3692ca24ae769991f093609710b43e02ed51",
-      "en": "b380da6d8c405fafd840ca29a3411f9794825eb49e9f3e5a7b551c70747d0bbd"
+      "zh": "d055186204ff0750ee683b77ba9018462d5ff1656ccb05c18f8dabaf34027d1b",
+      "en": "a1fb62166f3c5bfc51eaf3cc51d2cac92b3fa118f13a904b08d8a1a9351785f1"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/alternatives-considered": {
       "zh": "28218192542a78ebeb966b6d2e45016a9bd4cc7e265292261a91f4e2395ba0a2",
       "en": "9532c6509a6e03d081245fbff67d02ca49e252d2234fe525345300caf84d0190"
     },
     "/decision-note-workspace-harness-rsi-application-architecture/acceptance-criteria": {
-      "zh": "9007d94530cdc80fa34c8b1e5222edbc789301c3b3540e0f7531c8445e5d0ee8",
-      "en": "2911320dde85395a8efb3f5a77c7d0a673e0539bcbd1f422d7cc9d766951a394"
+      "zh": "7f18666e04c6422c8296e5a7903cf515e1cf4c8943261e8b012c7f1dc8bbed99",
+      "en": "a4f55a1d0539c32afa683316b0d00f4ad7ea6f5a566f9941dd9dd8ebbc01375b"
     }
   }
 }

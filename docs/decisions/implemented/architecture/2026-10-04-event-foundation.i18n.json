@@ -30,8 +30,8 @@
       "en": "5b9883ae3d06875ea6c4643d408173698d30efc369ae9b51090cb178c13f22ea"
     },
     "/decision-note-unified-events-and-persistence/decision/14-current-format-index-and-snapshots": {
-      "zh": "2652e2813216e3edad253b4bee1fd7d63b388b6fa1f944317b46732ce29d6b3e",
-      "en": "93490a41786a00cef255d070ba7b3fa103bc29f15f47e699499bac9dccf5a941"
+      "zh": "ef1754ab730f4e0d9e0064bb145417bb74f00c5cc27e8822e4eaf75a795a8b62",
+      "en": "a237ac547389da121d0ecfdf075c63cbf8a010d48dcfbc6be5da5ed99b18e2ed"
     },
     "/decision-note-unified-events-and-persistence/decision/18-unified-session-event-facts-and-multiple-projections": {
       "zh": "a3fc0ffab2d0642aa99dba7d39ab9bbd08e52d6b1ee2d25332632a64f25f86d4",
@@ -42,8 +42,8 @@
       "en": "5ce660e06f5006c45903ce51644e3f8d7eb3740150edbdf174def115d1bca0f7"
     },
     "/decision-note-unified-events-and-persistence/consequences-and-verification": {
-      "zh": "4396de7c3613f1e591fa4a20264da20689c590e7c260f7bf59d57e6ad5d2b199",
-      "en": "9289a8f993e1391d3ff4cd23e208b0315564fe78df05f1a533b7650a89ad2bb6"
+      "zh": "57c520e8d129d58cc2bc400fa0b8e47c99a030fab29c78ff69a07ca3f2821e68",
+      "en": "a005a8642aeea5c6254655712f4964a4cea601fe6f1b66bb4bd7832ab960a56e"
     }
   }
 }

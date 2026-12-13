@@ -6,32 +6,32 @@
       "en": "ddb289da7981180a88c44c519885a60b3abc4e5bfafb598609ce27dd3532b29d"
     },
     "/decision-note-local-static-review-report-generation-and-data-contract/problem": {
-      "zh": "ade36e2d555626c77e76ace3f383e320777efe5295316182ac56af791179410e",
-      "en": "a01691a01ca2f4a0423b72c2fcf93d60d0f73f89df25333d388de7f943b52540"
+      "zh": "a0617c4fd179af1b29df2a4625f6b5dc1dd9140870f0a3260c7fbabbddf8049f",
+      "en": "3e9c57748313dabeba7da48bc91eca50b6b0b387c8d7d2a94cfffd27768941e2"
     },
     "/decision-note-local-static-review-report-generation-and-data-contract/proposal": {
-      "zh": "b33e9c5bdd98c948192d04c04e4a57032aaf3a821212db8bafd22b4bce4aaf18",
-      "en": "eef5714f0c3a5d7686ad419c74af2b7735478ea5edbd25b3d4546138787c8260"
+      "zh": "a12a4611a5199e983f81b92627f0c6e1cfd963a953c29b1cd0a3d3c26a382e3b",
+      "en": "5468cc2b8954a6d6357d79465d97d61bbe8587abf0167cf385e4ba6cbb2f1e82"
     },
     "/decision-note-local-static-review-report-generation-and-data-contract/proposal/trigger-timing-and-module-ownership": {
-      "zh": "f12b3d320b1f65f40cb9d9fe82a72c26f9e812bba57180b09047817acb2d6962",
-      "en": "220ed2728e5a6e27dbc1abeaf62fcfce84facacb32f11b7bfc60dac523d16517"
+      "zh": "efc46ffc8b0b6b87afa5b30e005e388fc636a4a626f087fec2f4cdd3be2a5775",
+      "en": "bdd78c437c56cb0538888d6880924a8ca15ea7219aea57ecbea1c7c62a8f32ea"
     },
     "/decision-note-local-static-review-report-generation-and-data-contract/proposal/visual-layout-and-real-data-boundaries": {
-      "zh": "88eb084a1e6b272deda7caf9090bd7bb9bc9cbd60c13ac2fc51f12bde33d4339",
-      "en": "6e3d86567d807d83936d41fe8fdc1702b62feca034303ee004dfb10e825c943e"
+      "zh": "0758588e26f44506adfd055428953251a6637bb83ab774b31867ed46b888f8ea",
+      "en": "2b786d97c77506999bfb71d0f533e52ceec1f93b9d2c66d87d645317c0344ad3"
     },
     "/decision-note-local-static-review-report-generation-and-data-contract/proposal/security-and-size-bounds": {
       "zh": "89022ecc4e3537f954e477346886dc6c77af542f86a308bc8299607e27d40878",
       "en": "e93dbf15ec63315d5a1a63f63b1d481621745ef89372fd547aa520b2e632892a"
     },
     "/decision-note-local-static-review-report-generation-and-data-contract/alternatives-considered": {
-      "zh": "7adbc2709db4257d380de614c658491a09b549953a8080199f87bd9140c91d1a",
-      "en": "f366096522e8a1d9f50654e79a9219c3dd15a839c776ec435b34a4dcae89c3fc"
+      "zh": "973b78d73f6b9d4c1413cb66127037ae8d9a6726377f194e278d56d517ed13a6",
+      "en": "4662eb3023c1dc5e1f316882c5bd511063ce530ccacb58cae56fd00906218821"
     },
     "/decision-note-local-static-review-report-generation-and-data-contract/acceptance-criteria": {
-      "zh": "7134588de1d3d70487b147b3bed27e3ebb4cc434a7a0042dc397d99b7ccbc724",
-      "en": "31d2b60247ea605bf883214192d0058407e211f16205441f279a480f8167a041"
+      "zh": "3fa304f95905057a98def0e2b8d8c5be62d57aa6ce38e7a43207349eef7ac74c",
+      "en": "a948a282c1b17315c256c6e760f42c5c960e149d23dac150afde19de0e90fefb"
     }
   }
 }

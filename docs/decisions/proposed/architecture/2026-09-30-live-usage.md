@@ -4,7 +4,7 @@
 
 Status: proposed
 
-本页负责尚未完成的存储缩减、持久 MVCC、依赖闭包局部归并、数据库聚合和规模验收目标。按需服务、增量游标、SQLite 事务及固定内存视图已由[实时查询](../../implemented/architecture/2026-10-01-rust-live-query.md)与[紧凑索引](../../implemented/architecture/2026-10-02-compact-live-index.md)决定承接；当前操作和生命周期归属[内核](../../../reference/core.md)、[契约](../../../development/contracts.md)与 [CLI 指南](../../../guides/cli.md)，不在此重复。旧 TUI、旧协议兼容和旧快照迁移不再属于提案。
+本页负责尚未完成的存储缩减、持久 MVCC、依赖闭包局部归并、数据库聚合和规模验收目标。按需服务、增量游标、SQLite 事务及固定内存视图已由[实时查询](../../implemented/architecture/2026-10-01-rust-live-query.md)与[紧凑索引](../../implemented/architecture/2026-10-02-compact-live-index.md)决定承接；当前操作和生命周期归属[内核](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md)、[契约](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md)与 [CLI 指南](../../../guides/cli.md)，不在此重复。旧 TUI、旧协议兼容和旧快照迁移不再属于提案。
 
 ## 问题
 
@@ -59,7 +59,7 @@ Status: proposed
 
 ### 查询成本与存储生命周期
 
-已提交查询头、有期限的同版本查询批次、显式世代重建和近期文件准备已接入[内核](../../../reference/core.md)与 [CLI](../../../reference/cli.md)。这些调整将回答用量问题与恢复解析状态分开。重复轮询和模拟项目恢复批次增加计算，却不能建立真实来源进度，因此已移除。近期准备包含完整的已声明分支和副本家族，因为较早证据可能修正近期计量。延后历史时覆盖仍属暂定；文件修改时间不能证明发生日期范围内的完整覆盖。解析事实驻留、完整请求延迟、重建空间预览及旧世代回收仍有未完成验收。
+已提交查询头、有期限的同版本查询批次、显式世代重建和近期文件准备已接入[内核](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md)与 [CLI](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/cli.en.md)。这些调整将回答用量问题与恢复解析状态分开。重复轮询和模拟项目恢复批次增加计算，却不能建立真实来源进度，因此已移除。近期准备包含完整的已声明分支和副本家族，因为较早证据可能修正近期计量。延后历史时覆盖仍属暂定；文件修改时间不能证明发生日期范围内的完整覆盖。解析事实驻留、完整请求延迟、重建空间预览及旧世代回收仍有未完成验收。
 
 仅持久保存已证明常用的少量聚合，例如完整任务总计和指定日历汇总。不要预计算项目、模型、时间范围和时区的全部组合。任意筛选及本地日边界保留带精确时间的底层事实。聚合继续区分缺失、零、部分和未计价。更正必须撤回原贡献，并在同一版本发布替代结果；仅靠缓存过期不能修复陈旧账本。
 

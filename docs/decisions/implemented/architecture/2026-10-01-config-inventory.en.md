@@ -12,7 +12,7 @@ Configuration files describe current state while logs provide only partial histo
 
 Rust owns configuration collection, associations, and the evidence graph; Web/CLI consume generated contracts in parallel without a common CLI intermediary. Configuration authorization is separate from source scanning; current project discovery and authorization follow the [project-discovery decision](2026-10-04-observed-project-discovery.en.md). Reliable file reads, native server identities, and explicit events remain distinct; tool prefixes do not identify a unique configuration instance.
 
-Composite views pin safe configuration metadata and usage references, allowing return to original turns during retention after ordinary usage views expire. Expiration or service restart fails explicitly rather than silently switching versions. The [configuration contract](../../../development/contracts.en.md) owns current formats, retention, and resource limits.
+Composite views pin safe configuration metadata and usage references, allowing return to original turns during retention after ordinary usage views expire. Expiration or service restart fails explicitly rather than silently switching versions. The [configuration contract](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md) owns current formats, retention, and resource limits.
 
 Bounded in-memory views and an atomic JSON metadata cache avoid prebuilding database tables for undelivered capabilities. Last-success metadata distinguishes historical items from read failures but does not prove historical content or loading. The [measurement decision](2026-10-02-config-reviews.en.md) owns measurement methods and independent user-record rationale.
 

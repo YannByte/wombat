@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-make-inspection-a-core-plugin": {
+      "zh": "ce70cceca2b3e8bc76ae44854b10ddae24f1d6eae6306fad418a770361d43624",
+      "en": "95a3a3e0c6078c88b45f1e62795999cd604c605b7dd5903c15f4635c991c5aae"
+    },
+    "/decision-note-make-inspection-a-core-plugin/problem": {
+      "zh": "9d4fb3a9f4d9f03bf8fb3189b7a9be982d7c8dcfe6b16c2fc33c673893ee866b",
+      "en": "d8070c638b469d6d2de73a488d5d7ef728fb42b575bc253ee590db268ae2351d"
+    },
+    "/decision-note-make-inspection-a-core-plugin/proposal": {
+      "zh": "7404170e274074ad657abec1142db3699d77fd2fa338b888bd79516a5c8f0bb3",
+      "en": "0daa945d4139403292d072f9e9b1487146ddc847d037d3735c17c06aed85dbc7"
+    },
+    "/decision-note-make-inspection-a-core-plugin/proposal/from-asset-facts-to-inspection-findings": {
+      "zh": "2423fc9004dcb97920cbb9dab9c1920ed82996517f98ed4d5224fd38a5741d47",
+      "en": "c8c404b42eb5738ed4eb7264d0d055c36990285e598894fd8aed6ee36b1f0121"
+    },
+    "/decision-note-make-inspection-a-core-plugin/proposal/handoff-to-evaluation-and-improvement": {
+      "zh": "84a3770ae4ade6c2a52115e1637054751accd40f6b4031f6d54ddcd8a75451f7",
+      "en": "d151495726db7b4de61f27b0e988e03fdf8b13cc7e7ce9a94da9f8e1c729388f"
+    },
+    "/decision-note-make-inspection-a-core-plugin/alternatives-considered": {
+      "zh": "69fb4752006d7aa382cc97efb99e8e5b73b732e0cfb1f1db3cedc50da27f9347",
+      "en": "d401559b496efb0e9b885b6810d51623d0019f0305c7a2dc1df21f5ef3ce40e3"
+    },
+    "/decision-note-make-inspection-a-core-plugin/acceptance-criteria": {
+      "zh": "0db9fb7f2f2836e36e9855a64f515ebd861a16e6b797e1a2e27ecd2cacda5bce",
+      "en": "76ced2ac4f508f752d5a1d45efe41cf1a7f9cc87181053fcdb9a9186e748664e"
+    }
+  }
+}

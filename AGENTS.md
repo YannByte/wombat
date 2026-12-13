@@ -10,7 +10,8 @@ Wombat improves the current workspace's Harness through task comparisons and les
 
 ## Read by task
 
-- Design and implementation follow [wombat-dev](.agents/skills/wombat-dev/SKILL.md). Start with [Wombat architecture](docs/development/architecture.en.md) for agreed responsibilities, dependencies, and data flow. For code, read [delivery workflow](docs/development/workflow.en.md), scoped instructions, and the affected module README.
+- Consult the [Wombat glossary](docs/i18n/terminology.md) before writing documentation or code. Prefer its terms in prose, type and function names, comments, and tests. When introducing a new domain concept, add both names and explain how it relates to existing terms. Preserve established API identifiers, commands, and external names.
+- Design and implementation follow [wombat-dev](.agents/skills/wombat-dev/SKILL.md). Start with [Wombat architecture](docs/development/architecture.en.md) for agreed responsibilities, dependencies, and data flow. For code, read [delivery workflow](docs/development/workflow.en.md), the nearest `AGENTS.md` in each affected package, and its README when present. Use the [core plugin contracts](docs/decisions/proposed/architecture/2026-12-13-core-plugins.en.md) for handoffs.
 - Documentation: follow [docs/AGENTS.md](docs/AGENTS.md) and use [wombat-docs](.agents/skills/wombat-docs/SKILL.md) for restructuring.
 - Workflows: [review](.agents/skills/wombat-review/SKILL.md), [commit](.agents/skills/wombat-commit/SKILL.md), [verify](.agents/skills/wombat-verify/SKILL.md), [release](.agents/skills/wombat-release/SKILL.md), and [scripts](scripts/AGENTS.md).
 

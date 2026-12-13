@@ -2,8 +2,8 @@
   "version": 2,
   "sections": {
     "/decision-note-codex-task-timing-research-and-technical-design": {
-      "zh": "ec8ff885a61cb93cc4906649093689de114317b5bd3b30a7947046700137bef8",
-      "en": "df945dab46f297b3f7420922db6425ed4335c5f6b82db3e114b28e4801422bdc"
+      "zh": "c58eddc52cde0cec2da6792eba94313f2f1930911f388671c4584b4b261cc941",
+      "en": "c56aaa985e7321db10d4368f9052d7ad8902f300017cb381b6bdf5b062df87d5"
     },
     "/decision-note-codex-task-timing-research-and-technical-design/problem": {
       "zh": "7d70e57f90e4732b7a903796692be49641e554dbb912d2ce324e66a782faf466",
@@ -130,8 +130,8 @@
       "en": "4f067800fcc02d667b4787f2c8f1eabc3f2b899ea72dbbaa10e38fa241d65b5f"
     },
     "/decision-note-codex-task-timing-research-and-technical-design/consequences-and-verification/delivery-scope-and-actual-limits/frozen-input-contracts": {
-      "zh": "3d7e42dff790f930964c996632fd9c60857ac6bf7d18b77961b4cab944c9a35c",
-      "en": "c41471dad63cf48b4e5939337a2f63af254f8ab4ff10f052d1aae283f2720374"
+      "zh": "e8c179a3dce0bce8430a1d37fcc03a58599b5cfb1baf9d4980d19d3d69b7f33b",
+      "en": "81f1d93b1e872d8107a9cdb199521a3b9efde36960c4657de87c3f08fcab6a4a"
     }
   }
 }

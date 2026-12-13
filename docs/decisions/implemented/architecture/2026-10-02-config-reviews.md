@@ -22,7 +22,7 @@ Rust 对完整 UTF-8 AGENTS.md / SKILL.md 使用固定离线 o200k_base 普通�
 
 ## 影响与验证
 
-当前事件适配和资源边界由[契约](../../../development/contracts.md)维护，未完成验收由[未完成提案](../../proposed/product/2026-10-03-optimization-lifecycle.md)维护，不在本记录重复功能清单。源码不写 Agent 配置或执行其命令，索引和用户记录只写产品目录。
+当前事件适配和资源边界由[契约](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md)维护，未完成验收由[未完成提案](../../proposed/product/2026-10-03-optimization-lifecycle.md)维护，不在本记录重复功能清单。源码不写 Agent 配置或执行其命令，索引和用户记录只写产品目录。
 
 独立分词向量、失败/重试去重、全日期、固定读取版本、用户记录保留、新问题、复查故障与双入口一致性需要合成真值；采集基准报告耗时、峰值 Rust 内存和结果一致性。浏览器及平台结论只能由对应构建的证据支持。
 

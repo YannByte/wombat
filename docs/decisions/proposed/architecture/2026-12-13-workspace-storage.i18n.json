@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite": {
+      "zh": "3c74bc95c8ceea0d2005bb2645ed1700a8d710883d05d37341538b0392a75f00",
+      "en": "e9742564db663b09cce146bb3b647da8ce60d8b7deaca4be9ebfeb0c19fcda3b"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/problem": {
+      "zh": "52ee15bcef5de11f13c10f0c5af68a747194d044bde38b0489064b1f58ddea92",
+      "en": "6c7f1320611ddeea5460a1da33895ce329a3311e034b58a7a5e1cf18edae0d9e"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal": {
+      "zh": "f90663f966fc06a1418ca017670434a7edd39310074115e55c228ae7b6e5dbf8",
+      "en": "32db86a354a15658f9ec8457af3c35703f78f21994541f2b62fa4da4b3b1a7f9"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/data-ownership": {
+      "zh": "9a740bfc3820c554f82e1ff57f83a741c789ea1064d032c09a5f855dcd8f343c",
+      "en": "c79e3a2e5b85456e3250734e466fae63ae2d272291dcfef207bef6ada26b300f"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/asset-identity-and-freezing": {
+      "zh": "17f4f2140ea74c6855450e500187ec6cec9e1ce88a281076f2ac06365eb372f9",
+      "en": "c67d206c552b09a8e7da640582e6736a8b1645173f2ff2cdc9c33499037fc60b"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/one-database-with-separate-record-owners": {
+      "zh": "95cca7a316c287898718ca50435af99aa14325aceec223b493ff8332b44ef6b2",
+      "en": "a094fc4e8ec3711cc2846493854af097c6706e1d33e1e42324ad1287e648d22f"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/run-leases-and-concurrent-updates": {
+      "zh": "49b37842a3175f0e0831ad8a956ba80b6a9312c2caffe3c145608178f588f15f",
+      "en": "5f25356926bb8320e50947b2733bf302714ffdaac7fe5bef03a66638f1cd831b"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/publication-recovery-and-retention": {
+      "zh": "cd22400dda35dd1da50f1986fb708b655d102039fe00c96167180aac70f7e809",
+      "en": "e958dd46e617590849a09a4a44d0875cdaac5bf6bce4e6f7af610a4237489de8"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/alternatives-considered": {
+      "zh": "398eb88f6b2e928b2f0d53adaa1896ac0f74c76c6e0a8226cbe10e245665669c",
+      "en": "1bd3f8378ef4a6170178b359827f4bcca03a99a4cb39e011f6abe59e212e9aca"
+    },
+    "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/acceptance-criteria": {
+      "zh": "3d628d646db0cab59ad3dfc1997eb9bacef46d76147a762fdf4be9951d8777c0",
+      "en": "e7d743aad989d5c3d25a2c7076b88ae209b825e7eeefca0d185799ebe2327221"
+    }
+  }
+}

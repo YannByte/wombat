@@ -1,22 +1,317 @@
-# Wombat 双语术语 / Bilingual terminology
+# Wombat 术语库 / Wombat glossary
 
-此表用于人工审校；命令、字段、文件名和模型标识保持源码拼写。 / Use this table in review; retain source spelling for commands, fields, file names, and model identifiers.
+本页统一 Wombat 的中英文概念，供阅读产品说明、设计方案和审阅改动时查用。表中大写名称也用于目标架构。实际可用操作见 [CLI 指南](../guides/cli.md)，字段与枚举以[协议契约](../../protocol/contracts/workspace.ts)为准。
 
-| 中文 | English | 说明 / Note |
+Use this glossary when reading Wombat documentation, designing features, or reviewing changes. Capitalized names also describe the target architecture. Check the [CLI guide](../guides/cli.en.md) for available operations and the [protocol contracts](../../protocol/contracts/workspace.ts) for fields and values.
+
+[工作区与资产 / Assets](#assets) · [Harness 资产与范围 / Harness](#harness) · [检查与生效 / Checks](#checks) · [评测 / Evaluation](#evaluation) · [改进 / Improvement](#improvement) · [写回与经验 / Changes and lessons](#changes) · [插件与角色 / Plugins and roles](#plugins) · [用词约定 / Usage](#usage)
+
+## 从一份月报开始 / Follow one monthly report
+
+用户希望月报列出数据来源，同时保持总额正确。用同一份台账分别运行原版和候选版。两版总额都正确，只有候选版列出了来源。评测给出两项结论，来源有**改善**，总额得以**保留**。用户可以先查看差异，稍后再决定是否写入。
+
+A user wants the monthly report to cite its sources and keep the total correct. Run the original and candidate with the same ledger. Both totals are correct, but only the candidate cites the sources. The citation criterion **improved** and the total was **preserved**. The user can review the diff before deciding whether to apply it.
+
+| 关系 / Relationship | 月报示例 | Report example |
 |---|---|---|
-| 用量 | usage | Token 与费用查询入口 / Token and cost view |
-| 任务 | task | 产品入口；CLI 命令仍为 `threads` / Product view; CLI command remains `threads` |
-| 对话 | conversation | 来源对话正文或历史技术事实，不作为当前入口名称 / Source conversation bodies or historical technical facts, not the current view name |
-| 轮次 | turn | CLI 命令为 `turns` |
-| 操作记录 | step | CLI 命令为 `steps`；不暗示独立分摊费用 / No independently allocated cost implied |
-| 快照 | snapshot | 已保存的查询数据 / Persisted query data |
-| 来源 | source | Agent 日志来源，不等同当前项目配置 / Agent log source, distinct from current project configuration |
-| 推理强度 | reasoning effort | 保留来源记录的历史值 / Preserve the recorded historical value |
-| 官方标准 API 等价金额 | official-standard API-equivalent cost | 不是订阅实付 / Not a subscription invoice |
-| 未计价 | unpriced | 不等于零费用 / Distinct from zero cost |
-| 支持矩阵 | support matrix | 当前范围与限制 / Current scope and limits |
-| 实施跟踪 | implementation tracking | 当前阶段任务状态 / Current work status |
-| 验证记录 | verification record | 带日期和条件的结果 / Dated result with stated conditions |
-| 展示语言 | presentation language | 仅影响面向人的文字 / Affects human-facing copy only |
-| 语言状态 | locale state | 不进入计量协议 / Outside the accounting protocol |
-| 章节确认记录 | section confirmation record | 哈希不证明翻译质量 / Hashes do not establish translation quality |
+| Task → Case → Suite | 把本次月报任务保存为可重复的用例，加入财务回归集。 | Save the task as a repeatable case and include it in a finance suite. |
+| Proposal → Revision → Trial | 提议补充引用规则，保存具体的 Skill 差异，用该修订试跑。 | Propose a citation rule, save the exact Skill change, and try that revision. |
+| Trial → Assessment → Comparison | 从两次试跑中核对月报金额和来源，逐项判定后对照。 | Check totals and sources for each trial, then compare the assessments. |
+| Selection → Review → Apply | 推荐候选，审阅差异。用户确认后才能写入。 | Recommend a candidate and review the diff. Applying it requires approval. |
+| Reflection → Lesson → Holdout | 提炼做法，确认经验，再用未参与改进的下月台账检验。 | Extract a practice, confirm the lesson, then test it on a new month's ledger. |
+
+<a id="assets"></a>
+
+## 工作区与资产 / Workspaces and assets
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 工作区 | workspace | Agent 完成任务的项目环境。工作目录影响哪些指令生效。 | Project environment where the Agent works. The working directory affects which instructions apply. |
+| 项目专属 Wombat 工作区 | Wombat workspace | 与项目一一对应的本机私有目录，位于项目外。[工作区存储](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)管理其中的文件和数据库。 | Private local directory outside a single project. [Workspace storage](../decisions/proposed/architecture/2026-12-13-workspace-storage.en.md) manages its files and database. |
+| Agent | Agent | 借助模型、工具和 Harness 完成任务的执行主体。 | The actor that uses a model, tools, and a Harness to perform a task. |
+| Agent Harness | Agent Harness | 在特定工作区和宿主下引导、支持和约束 Agent 的资产集合，简称 Harness。 | The assets that guide, support, and constrain an Agent in a given workspace and host. Use Harness as the short form. |
+| 资产 | asset | 可以独立维护和复用的对象。运行引用资产的确定版本。 | An independently maintained, reusable object. A run references a specific version. |
+| 任务 | task | 要完成的工作及其约束，如根据台账生成月报。 | Work to perform and its constraints, such as preparing a report from a ledger. |
+| 真实任务 | real task | 用户在实际工作区中完成或尝试的任务。Workspace 仅处理用户选定的材料。 | Work attempted or completed in the real workspace. Workspace handles only selected materials. |
+| 任务来源端口 | TaskSource | Host 按获准的来源引用只读解析会话或片段，报告可观察范围和缺口。 | A Host port that reads a session or excerpt by authorized source reference and reports coverage and gaps. |
+| 执行记录 | ExecutionRecord | 保存一次可观察执行的来源、上下文、材料引用和缺口。Workspace 管真实任务记录，Evaluation 管受控试跑记录。 | Captures provenance, context, material references, and gaps for one observed execution. Workspace owns real task records. Evaluation owns controlled trial records. |
+| 用户纠正 | UserCorrection | 用户明确提出的期望、适用范围和原话出处。可形成验收要求，改进效果须另行验证。 | A user’s stated expectation, scope, and original source. It can define a criterion. Effectiveness requires separate verification. |
+| 用例 | case | 可复跑的任务定义，包含输入引用、执行条件和验收项。 | A repeatable task definition with input references, conditions, and criteria. |
+| 夹具 | fixture | 为重现用例准备的输入或环境，如一份小型合成台账。 | Inputs or setup for reproducing a case, such as a small synthetic ledger. |
+| 回归集 | suite | 组织多份用例的定义。每次运行另记结果。 | A collection of cases. Each suite run has its own results. |
+| 对象身份 | identity | 在所属工作区和对象类型内区分对象。内容相同的两次试跑仍有各自的身份。 | Distinguishes objects within a workspace and type. Two trials with identical outputs still have separate identities. |
+| 对象引用 | reference / Ref | 用类型和标识定位记录。引用可演进的资产时还要指定版本，如 `CaseRef`。引用本身不授予权限。 | Locates a record by type and ID. A reference to an evolving asset, such as a `CaseRef`, also pins a version. A reference grants no permissions. |
+| 资产文件 | asset file | Case、Suite 和 Lesson 当前定义的唯一来源。文件内的 `id` 标识资产，文件字节的 SHA-256 指纹标识内容版本。 | Sole source of the current definition of a Case, Suite, or Lesson. The file’s `id` identifies the asset. The SHA-256 digest of its bytes identifies the content version. |
+| 快照 | snapshot | 在指定时点固定的内容和条件。运行和恢复使用该不可变版本，后续编辑只影响新计划。 | Immutable record of content and conditions at a specific time. Execution and recovery use that version. Later edits affect new plans. |
+| 材料 | Material | 可读取的原始内容，如一份台账、执行轨迹或交付物。获准读取的范围取决于操作与角色。 | Readable source content such as a ledger, trace, or deliverable. Read access depends on the operation and role. |
+| 文件材料引用 | ArtifactRef | 用材料标识、内容指纹和字节数引用已发布文件。所属模块核对归属、授权和完整性。 | Identifies a published file by ID, digest, and byte count. Its owner verifies ownership, authorization, and integrity. |
+| 指纹 | fingerprint | 用来核对内容或条件是否变化的摘要。指纹相同只能说明被摘要的内容一致。 | A digest used to detect changes. A match covers only the material included in the digest. |
+| 漂移 | drift | 当前输入、配置或依赖偏离已记录版本。用例标为 `stale` 时须先核对差异。 | Inputs, settings, or dependencies have changed since capture. Review the differences for a stale case. |
+
+<a id="harness"></a>
+
+## Harness 资产与范围 / Harness assets and scopes
+
+Workspace 解析 Harness 中的资产并登记修订。Evaluation 核实实际加载、调用和任务结果。设计与验收见 [Harness 资产模型](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。
+
+Workspace resolves the assets in a Harness and records revisions. Evaluation verifies loading, invocation, and task outcomes. See the [Harness asset model](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md) for the design and acceptance criteria.
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| Harness 资产 | HarnessAsset | Harness 中可独立识别的一项内容或能力。可关联多个文件，也可由宿主动态提供。“组件”是对其组成部分的泛称。 | An identifiable item or capability in a Harness. It can span files or come from a host at runtime. Component is a general descriptive term. |
+| 行为职责 | behavioral responsibility | 分析资产如何影响上下文构建、工具接口、任务编排或运行控制。一项资产可承担多种职责。 | How an asset affects context construction, tool interfaces, orchestration, or runtime control. One asset can serve several purposes. |
+| 来源 / 提供者 | source / provider | 来源说明资产从哪里来，提供者负责提供定义或能力。同名资产可来自不同提供者。 | Source identifies origin. A provider supplies the definition or capability. Different providers can supply the same name. |
+| 适用范围 | asset scope | 一项资产声明适用的宿主、工作区、目录或 Agent。各项操作再按下列范围选择材料。 | The hosts, workspaces, directories, or Agents an asset applies to. Each operation selects material using the scopes below. |
+| 激活条件 | activation conditions | 规定用户、模型或宿主何时能使用资产，如常驻、按需、显式调用、事件触发或满足特定条件。 | Who can use an asset and when. A user, model, or host may activate it explicitly, on demand, on an event, or under a condition. Some assets stay active. |
+| 宿主规则 | HarnessSurface | 宿主插件声明的布局、解析、校验和装配规则，带版本。编辑还需授权。 | Versioned rules a host plugin supplies for layout, resolution, validation, and installation. Edits also require authorization. |
+| 文件树 | Tree | 按来源根和相对路径组织文件的技术结构，供快照、差异比较和装配使用。 | Files organized by source root and relative path for snapshots, diffs, and installation. |
+| 发现范围 | discovery scope | 获准查找资产的位置和提供者。发现不完整时不能确认某项资产缺失。 | Permitted locations and providers. Incomplete discovery cannot establish absence. |
+| 生效范围 | effective scope | `workspace` 仅选工作区，`workspace+user` 还选入指定用户材料。宿主规则、目录、Agent 和信任条件决定预期适用性，实际加载另行取证。 | `workspace` selects the workspace alone. `workspace+user` adds selected user material. Host rules, directory, Agent, and trust determine expected applicability. Loading needs separate evidence. |
+| 编辑范围 | edit scope | 本轮获准提议修改或新增的目标。写回真实文件须另行批准。 | Targets authorized for proposed edits or additions in this round. Real writes need separate approval. |
+| 评测范围 | evaluation scope | 评测计划为各版本固定的装配材料、依赖、输入和执行条件。 | Material, dependencies, inputs, and execution conditions the plan fixes for each version. |
+
+### 八类 Harness 资产 / Eight Harness asset types
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 指令 | Instruction | 引导 Agent 工作的要求或提示词模板，可包含行为约束和工具指导。 | Requirements or prompt templates that guide the Agent. They can include guardrails and tool guidance. |
+| 记忆 | Memory | 供执行 Agent 使用的持久事实。经验供改进方参考。 | Persistent facts for the executing Agent. Lessons guide future proposals. |
+| Skill | Skill | 宿主可按任务选用的可复用流程，通常以 `SKILL.md` 为入口。 | A reusable workflow the host can select for a task. |
+| 工具 | Tool | Agent 可以调用的能力，可由宿主或外部服务提供。 | A capability the Agent can invoke through a host or external service. |
+| Agent 定义 | Agent definition | 资产类型为 `Agent`，描述可复用的角色、委派条件和执行上下文。 | An asset of type `Agent` that defines a reusable role, delegation conditions, and execution context. |
+| Hook | Hook | 绑定到特定事件的动作。配置存在、事件发生和动作成功需要分别核实。 | An action bound to an event. Configuration, event occurrence, and success need separate checks. |
+| 扩展 | Extension | 为被测宿主提供 Skill、工具或其他能力的扩展包。Wombat 自身的服务通过 Cordis 插件接入。 | A package that supplies Skills, tools, or other capabilities to the host under evaluation. Wombat integrates its own services through Cordis plugins. |
+| 配置 | Configuration | 决定宿主如何加载、启用或限制能力的设置。 | Settings that control how a host loads, enables, or limits capabilities. |
+
+### 相关概念 / Related terms
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 行为约束 | guardrail | 告知 Agent 应遵守的边界，如交付前必须校验总额。 | A limit or obligation for the Agent, such as checking totals before delivery. |
+| 工具指导 | tool guidance | 说明何时选用工具、如何调用和核对结果。 | Instructions for selecting a tool, invoking it, and checking results. |
+| 脚本 | script | 随资产维护的可执行文件。独立暴露为可调用能力时按工具识别。 | An executable file maintained with an asset. Classify it as a tool when exposed for independent invocation. |
+| 子 Agent | subagent | 接受委派，在独立上下文执行子任务并返回结果的 Agent。 | An Agent that performs delegated work in a separate context and returns a result. |
+| 权限 | permission | 宿主对操作的授权或限制。指令要求某个动作不代表允许执行。 | Host authorization or restriction for an action. An instruction alone grants no permission. |
+| 授权范围 | authorization scope | 允许操作的对象、材料、角色、服务、权限和预算边界。子运行不能扩大范围。 | The permitted subjects, materials, roles, services, permissions, and budget for an operation. Child runs cannot expand it. |
+| 用户批准 | Approval | 用户针对确切操作、对象和范围作出的决定。计划批准可覆盖范围内的多个步骤。应用与撤销各须单独批准。 | A user decision tied to an exact operation, subject, and scope. Plan approval can cover multiple steps. Apply and undo each need separate approval. |
+
+### 资产关系 / Asset relationships
+
+| 中文 | English | 方向和示例 | Direction and example |
+|---|---|---|---|
+| 包含 | `contains` | 整体 → 随附资源，如 Skill 包含模板。 | Whole → bundled resource, such as a Skill and its template. |
+| 提供 | `provides` | 提供者 → 提供的能力，如扩展提供工具。 | Provider → supplied capability, such as an extension providing a tool. |
+| 引用 | `references` | 来源 → 提及的对象，如指令提到 Skill。 | Source → named item, such as an instruction naming a Skill. |
+| 依赖 | `requires` | 使用方 → 必需条件，如 Skill 需要校验脚本。 | Consumer → prerequisite, such as a Skill requiring a validation script. |
+| 触发关系 | `triggers` | 事件处理入口 → 配置的动作，如 Hook 指向脚本。实际调用另行核实。 | Event handler → configured action, such as a Hook targeting a script. Invocation needs separate evidence. |
+| 覆盖 | `overrides` | 优先项 → 被替代项。合并时保留双方贡献。 | Higher priority item → displaced item. A merge retains contributions from both. |
+
+<a id="checks"></a>
+
+## 检查与生效 / Inspection and actual behavior
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 静态检查 | Inspection | 独立核心插件，基于 Workspace 的只读事实检查当前 Harness 或隔离的候选修订。无需模型或试跑。 | The core plugin checks the current Harness or an isolated candidate revision using read-only facts from Workspace. It calls no model and runs no task. |
+| 检查规则 | Rule | 定义适用条件、所需事实和确定性判定。以规则标识和修订号引用。 | Defines applicability, required facts, and a deterministic check. Refer to it by rule ID and revision. |
+| 检查发现 | Finding | 一条规则对一个对象的判定，含位置、证据和可选建议。`FindingRef` 定位原结果中的发现。 | One rule's verdict for one subject, with location, evidence, and optional advice. `FindingRef` locates it in the original result. |
+| 检查结果 | InspectionResult | 一次检查的完整记录，含目标版本、范围、规则版本、事实指纹、覆盖情况和发现。读取原记录用 `InspectionResultRef`，复查生成新记录。 | A record of the target version, scope, rule revisions, fact fingerprints, coverage, and findings. Use `InspectionResultRef` to read it. Recheck creates a new record. |
+| 静态发现 / 宿主发现 | static discovery / host discovery | 前者从文件布局识别资源，后者由宿主原生记录证明宿主能找到该资源。 | Static discovery identifies resources by layout. Host discovery requires native evidence that the host found them. |
+| 可用性 | availability | 给定调用者在当前条件下能否使用资产。仅用户可用的 Skill 不要求模型自动触发。 | Whether a caller can use an asset under current conditions. A user-only Skill need not activate automatically. |
+| 加载 | loading | 运行证据表明宿主读入了哪些内容。区分完整加载、部分加载、未加载和证据不足。 | Runtime evidence of what the host read. Distinguish complete loading, partial loading, no loading, and insufficient evidence. |
+| 触发 / 误触发 | activation / false activation | 请求使宿主选用某项 Skill。对本应排除的请求也选用它，属于误触发。 | A request causes the host to select a Skill. Selection for a request that should be excluded is a false activation. |
+| 行为验证 | behavior verification | 用宿主观察或执行记录核实预期动作是否发生。 | Uses host observations or execution records to check whether the expected action occurred. |
+| 效果评测 | outcome evaluation | 根据验收项判断交付质量，对照基线衡量变化。 | Assesses deliverable quality against criteria and measures change from a baseline. |
+
+写入 Skill 文件只能证明文件改变。要声称宿主选用了它，需要触发证据。要声称月报质量提高，还要核对实际交付物。
+
+A file write proves a file change. A claim that the host used a Skill needs activation evidence. A claim of better report quality also needs evidence from the deliverable.
+
+<a id="evaluation"></a>
+
+## 评测与证据 / Evaluation and evidence
+
+[评测模型](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)区分计划、执行事实、单次评测结果和版本间的对照。直接盲比可以使用试跑的交付物，无需预先评分。
+
+The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md) separates the plan, execution facts, assessment of one trial, and comparison across versions. Blind comparison can use deliverables directly without prior scores.
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 评测计划 | Plan | 冻结任务输入、被测版本、执行条件、用例用途、重复次数和判定与汇总规则。对照时指定允许变化的因素。 | Fixes inputs, versions, execution conditions, case purposes, repetitions, assessment and aggregation rules, and permitted variables for comparison. |
+| 试跑 | Trial | 一个版本的一次实际执行，可含多轮交互。记录状态、轨迹、产物与消耗。 | One actual execution of one version, possibly over multiple turns. Records status, trace, artifacts, and usage. |
+| 评测结果 | Assessment | 在一套规则下对一次试跑的逐项判定和证据。一次试跑可有多份评测结果。 | Verdicts and evidence for one trial under a set of rules. One trial can have multiple assessments. |
+| 对照结果 | Comparison | 对齐评测结果或直接盲比。保留逐项证据、用例结论、整体变化和覆盖缺口。 | Aligns assessments or compares deliverables blindly. Retains criterion evidence, case conclusions, overall changes, and gaps in coverage. |
+| 结果 | Outcome | 任务实际达成的效果，如交付物金额正确且原始文件完好。 | What the task achieved, such as correct totals and intact source files. |
+| 行为 | Behavior | 执行过程中的动作，如加载指令、调用工具。预先要求的步骤可作为验收条件。 | Actions during execution, such as loading instructions or invoking tools. Explicitly required steps can determine acceptance. |
+| 效率 | Efficiency | 完成任务所用的资源，如 Token、时间和工具调用次数。 | Resources used to complete the task, such as tokens, time, and tool calls. |
+
+### 运行和判定 / Runs and verdicts
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 试跑规格 | trial specification | 一次待执行试跑的条件。规格描述意图，试跑记录事实。 | Conditions for one planned execution. A specification states intent. A trial records what happened. |
+| 评测运行 | evaluation run | 一次计划运行，管理进度、取消与恢复。恢复保留运行身份，重跑创建新运行。 | One run of a plan, with progress, cancellation, and recovery. Resume keeps the run identity. A rerun starts a new run. |
+| 回归集运行 | suite run | 一批已选用例的运行，按用例记录检查点和汇总结果。 | A batch of selected cases with per-case checkpoints and aggregate results. |
+| 用例用途 | case purpose | 本次计划指定改善（`improve`）、保留（`preserve`）或观察（`observe`）。仅观察的用例不参与筛选。 | The plan marks a case for improvement (`improve`), preservation (`preserve`), or observation (`observe`). Observation cases do not affect selection. |
+| 定向验证 / 完整验证 | targeted verification / full verification | 前者在计划选定的子集上筛查候选，后者覆盖推荐所需的全部验证要求。 | The first screens candidates on a planned subset. The second covers all checks required for a recommendation. |
+| 重评 | reassessment | 按指定规则重新判断已核验的试跑，生成独立的评测结果，保留原判定。 | Assesses a verified trial again under specified rules. Creates a separate assessment and preserves previous verdicts. |
+| 重复 / 重试 | repetition / retry | 重复是计划内的独立样本。重试补做发生故障的步骤，仍属于同一份样本。 | A repetition is a planned independent sample. A retry repeats a failed step for the same sample. |
+| 有效配对 | valid pair | 同一用例版本与重复编号下，双方条件可比、所需证据齐全的一对结果。 | Two results for the same case version and repetition number with comparable conditions and sufficient evidence. |
+| 通过率 | pass rate | 对照时分别统计两侧在有效配对中通过的比例，同时报告有效配对数和计划配对数。 | For each side, the fraction that passed among valid pairs. Report valid and planned pair counts alongside it. |
+| 基线 | baseline | 对照中选作参照的版本和结果。复用前核验条件和证据。 | The version and result chosen as a reference in a comparison. Verify conditions and evidence before reuse. |
+| 隔离副本 | isolated copy | 为一次试跑准备的独立环境，只装入获准材料。在副本中装配候选，真实工作区保持原样。 | A separate environment for one trial. It contains authorized materials and keeps candidate edits away from the real workspace. |
+| 轨迹 | trace | 按顺序记录的执行事件、命令和工具结果，说明过程。 | Ordered events, commands, and tool results that show what happened. |
+| 产物 / 交付物 | artifact / deliverable | 产物是运行产生的材料。交付物是任务要求交给用户的结果，如最终月报。 | An artifact is an output of a run. A deliverable is the result requested by the user, such as the final report. |
+| 证据 | evidence | 可定位、可核验且支持特定结论的材料，如报告中的金额单元格或一次加载事件。 | Verifiable material tied to a claim, such as a total cell or a load event. |
+| 证据引用 | EvidenceRef | 固定来源版本，可进一步定位事件、单元格或验收项。来源插件核验依据，引用本身不授予访问权限。 | Pins a source version and can locate an event, cell, or criterion within it. The source plugin verifies the evidence. The reference grants no access. |
+| 验收项 | criterion | 一条可核验的预期，说明验证方法、必要证据、用途及是否必选。 | A testable expectation with a method, required evidence, purpose, and mandatory status. |
+| 单项判定 | verdict | 逐项给出通过（`passed`）、失败（`failed`）、未确认（`unconfirmed`）或不适用（`not_applicable`），附依据和来源。 | Records a pass, failure, unconfirmed result, or inapplicability for one criterion, with evidence and sources. |
+| 得分 / 指标 | score / metric | 得分是按规则给出的数值。指标说明怎样衡量表现，如有效配对的平均得分差或误触发率。 | A score is a numeric assessment under a rule. A metric defines a measure such as mean paired score change or false activation rate. |
+| 改善项 / 保留项 | improvement / preservation criterion | 改善项（`improve`）衡量目标问题是否解决，保留项（`preserve`）检查已有行为是否退步。 | The target checks whether the problem was fixed. A preservation criterion protects existing behavior. |
+| 盲比 | blind comparison | 隐藏版本身份后比较交付物，适合开放式质量判断。偏好不能推翻必选项失败。 | Compares anonymous deliverables for open-ended quality. A preference cannot override a failed requirement. |
+
+### 如何读对照结论 / Reading a comparison
+
+用例结论按主要指标归为改善（`improved`）、持平（`unchanged`）或退步（`regressed`）。证据不足为未确认（`unconfirmed`），条件不匹配为不可比（`incomparable`）。下表只解释一对试跑中同一验收项的通过与失败变化。
+
+A case can improve, remain unchanged, or regress on its primary metric. Insufficient evidence leaves it unconfirmed. Mismatched conditions make it incomparable. The table below describes pass and fail transitions for one criterion in a pair of trials.
+
+| 基线 → 候选 / Baseline → Candidate | 改善项 / Target | 保留项 / Preservation |
+|---|---|---|
+| 失败 → 通过 / Fail → Pass | 改善 / Improved `improved` | 恢复通过 / Restored `restored` |
+| 通过 → 通过 / Pass → Pass | 基线已通过 / Baseline passed `baseline_passed` | 保留 / Preserved `preserved` |
+| 通过 → 失败 / Pass → Fail | 退步 / Regressed `regressed` | 退步 / Regressed `regressed` |
+| 失败 → 失败 / Fail → Fail | 仍未通过 / Still failing `criterion_failed` | 仍未通过 / Still failing `criterion_failed` |
+
+<a id="improvement"></a>
+
+## 改进循环 / Improvement loop
+
+[改进循环](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md)采用递归自我改进（RSI，recursive self-improvement），用已有证据指导后续 Harness 改动。Improvement 管理探索、提案和选择三个对象。完整的一轮经过提案、执行、评测三个节点。轮末提交选择，再决定是否继续。最终选择封存后才可反思。
+
+The [improvement loop](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) uses evidence from earlier attempts to guide later Harness changes through recursive self-improvement (RSI). Improvement owns Exploration, Proposal, and Selection. A complete round goes through Propose, Execute, and Evaluate. Commit a selection at round end, then decide whether to continue. Reflection follows the sealed final selection.
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 探索 | Exploration | 为一个目标在限定范围和预算内寻找更好版本。固定基线，跟踪当前版本、尝试与选择。 | Searches for a better version within a scope and budget for one goal. Fixes the baseline and tracks the current version, attempts, and selections. |
+| 策略 | Strategy | 根据历史和剩余预算建议下一批尝试或停止。Improvement 决定是否执行。 | Uses history and remaining budget to suggest a batch or a stop. Improvement decides whether to proceed. |
+| 轮次 | round | 从发出一批提案请求到汇总结果并作出一次选择。基线不占候选轮次。 | One batch of requests through one selection. The baseline takes no candidate round. |
+| 尝试 | iteration | 探索历史中的一条记录，关联请求、提案及已有的修订和评测记录。一次尝试可涉及多次试跑。 | A history entry linking a request, proposal, and available revision and evaluation records. One attempt can span multiple trials. |
+| 提案 | Proposal / Propose | Proposal 记录依据、假设、拟议改动和验证方法。Propose 是提出改法的节点。提案经校验后可关联确切修订。 | A Proposal records evidence, a hypothesis, intended edits, and how to test them. Propose is the node that suggests changes. A validated proposal can reference an exact revision. |
+| 提案方向 / 提案方式 | direction / method | 方向表示关注点，如通用或领域。方式表示怎么改，如新建、修正、组合或精简。 | A direction sets a general or domain focus. A method describes how to create, refine, compose, or simplify. |
+| 父版本 / 参考版本 | parent / reference | 修订从父版本继承或合并内容。仅启发改法的版本列为提案依据。 | A revision inherits or merges content from parents. The proposal cites versions that only inspired the change. |
+| 执行 | execution / Execute | 用指定版本在隔离环境完成任务，留下轨迹和产物。 | Performs the task in isolation with a specific version and records traces and outputs. |
+| 评测 | evaluation / Evaluate | 作为循环节点，检查本次证据并与基线对照。作为核心插件，Evaluation 还负责计划、执行和运行管理。 | The node assesses evidence against the baseline. The Evaluation plugin also manages plans, execution, and runs. |
+| 组合 | composition / Compose | 依据多个候选的互补证据提出下一版。产生新差异就要另行执行与评测。 | Uses complementary evidence from several candidates to propose a revision. A new diff needs its own trial and verdicts. |
+| 选择 / 筛选 | Selection / selection process | 选择记录轮末保留的版本、候选集合、对照和理由。筛选先核验相对基线的改善，再判断能否替换当前版本。 | A Selection records the retained version, candidates, comparisons, and reasons. Selection checks gains over the baseline before considering a replacement for the current version. |
+| 尝试历史 | history | 本次改进中已发生的尝试及其引用，包括落选和中断记录。 | References to attempts in this improvement, including rejected and interrupted attempts. |
+| 公开操作 | Operation | CLI 和主 Skill 共用的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) shared by the CLI and main Skill. It declares a name, purpose, input, output, and possible effects. |
+| 操作影响 | Effect | 操作可能读取材料、调用模型、执行任务、变更资产、写入工作区或导出。用于预览，授权另行核验。 | A possible read, model call, task execution, asset change, workspace write, or export. Used for previews. Authorization is checked separately. |
+| 请求 | request | 入口对公开操作的一次调用。不同请求可推进同一运行。 | One invocation of a public operation. Multiple requests can advance one run. |
+| 请求结果 | Result | 本次请求的状态、摘要、数据和下一步。查询完成不代表运行结束或任务通过。 | Status, summary, data, and next step for a request. A completed query implies neither a finished run nor a passing task. |
+| 续接令牌 | continuation token | 让出时间片后定位原运行的检查点，不能代替批准或重置预算。 | Identifies a run checkpoint after a time slice yield. It grants no approval and cannot reset the budget. |
+| 运行 / 运行状态 | run / RunState | 一次可跨请求推进的业务过程。EvaluationRun、SuiteRun 和 Exploration 各自保存身份、父运行引用、状态、原因、预算、消耗、版本和时间。 | A business process that can span requests. EvaluationRun, SuiteRun, and Exploration each retain identity, parent reference if any, status, reason, budget, usage, version, and timestamps. |
+| 暂停 / 取消 / 停止 | pause / cancel / stop | 暂停在安全点让出，取消中止在途操作并暂停，停止结束本次运行。仅 `paused` 可恢复。运行状态与任务成败分开。 | Pause yields at a safe point. Cancel aborts in-flight work and pauses. Stop ends the run. Only `paused` can resume. Run status is separate from task success. |
+| 操作标识 / 幂等 | operation ID / idempotency | 调用方用同一标识和输入重试同一操作时，取回原进度或结果。相同标识配不同输入会产生冲突。 | Retrying an operation with the same ID and input retrieves existing progress or results. Different input for the same ID causes a conflict. |
+| 预算 | Budget | 允许的模型会话数、累计执行时间及探索轮次。并发上限另行限制同时执行的数量。 | Limits on model sessions, cumulative active time, and exploration rounds. A separate concurrency limit bounds simultaneous work. |
+| 消耗记录 | Usage | 区分已用和预留名额、累计耗时及实际观测的 Token。父运行按子运行新增消耗结算。 | Distinguishes spent and reserved slots, accumulated time, and observed tokens. The parent settles only increases in child usage. |
+| 累计执行时间 | cumulative active time | 各段运行时间之和。并行期间父级按经过时间计一次，暂停期间冻结剩余时间。 | Sum of active intervals. The parent counts concurrent elapsed time once. Pausing freezes remaining time. |
+| 运行租约 | Lease | 限时授予一个执行者推进权。提交时核对有效租约和状态版本。 | Grants one worker temporary authority to advance a run. Commit checks both a valid lease and the state version. |
+| 检查点 | checkpoint | 用已提交的业务记录和引用定位恢复位置。并行分支可分别保存结果。 | Committed records and references that identify where to resume. Parallel branches can save results independently. |
+| 恢复 / 重跑 | resume / rerun | 恢复沿用原 `runId`，只补缺口。重跑在相同计划下新建运行。冻结条件改变需新建计划。 | Resume fills gaps in the original run. Rerun creates a new run of the same plan. Changed frozen conditions require a new plan. |
+
+**如何计数。** 原版先跑一次，首轮并行试跑通用和领域两个候选，第二轮试跑一个新组合。没有重试时，共 **2 轮、3 次候选尝试、4 次任务执行**。提案和评阅可能另开模型会话。
+
+**Counting example.** Run the baseline once, two candidates in parallel, then one new composition. Without retries, that is **2 rounds, 3 candidate attempts, and 4 task executions**. Proposals and reviews may use additional model sessions.
+
+<a id="changes"></a>
+
+## 版本、写回与经验 / Versions, writes, and lessons
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 改动 | change | 一项可审阅的修改，由 `changeId` 标识。一个改动可以有多份修订。 | A reviewable change with one identity and potentially multiple revisions. |
+| 候选 / 修订 | candidate / revision | 候选表示待比较或采用的版本。修订固定整组改动的确切内容及依赖前提。用 `changeId` 和 `revision` 一起定位。 | A candidate is a version under consideration. A revision fixes the complete set of edits and dependency conditions. Identify it by `changeId` and `revision` together. |
+| 差异 / 累计差异 | diff / cumulative diff | 与父版本对比可解释本轮改动。从原始快照到完整修订的累计差异用于审阅和授权写回。 | A diff from a parent explains one round. The cumulative diff from the original snapshot to the full revision supports review and write approval. |
+| 当前选中版本 | current | 探索从原版开始，仅在提交选择时更新 `current`。选中不切换活跃修订，也不写入项目。 | Starts at the original. Only a committed selection updates `current` in an exploration. The active revision and project files stay unchanged. |
+| 活跃修订 / 活跃版本号 | active revision / activation version | 某项改动当前准备采用的修订。每次切换都会更新 `activationVersion`，即使切回同一内容。 | The revision currently active for a change. Each switch advances the activation version, even when returning to earlier content. |
+| 审阅 / 评阅 | review / grading | 审阅查看改动与证据，支持用户作决定。评阅按验收项判断产物质量。 | Review informs a user's decision about a change. Grading assesses output against criteria. |
+| 回选 | reselect | 经确认后把同一改动的旧修订重新设为活跃修订，文件保持原样。 | Makes an earlier revision active again after confirmation. Files stay unchanged. |
+| 应用 | apply | 用户批准后，核对版本和文件前提，将审阅过的差异写入真实工作区。 | Checks the approved version and file preconditions, then writes the reviewed change. |
+| 回执 | receipt | 记录一次实际写入的对象和前后状态，供复查或撤销使用。 | Records the target and states before and after an actual write for later checks or undo. |
+| 复查 / 撤销 | recheck / undo | 复查重新核实原问题或写入状态。撤销按回执逆转一次写入，遇到后续编辑须保护新内容。 | Recheck verifies a finding or write state. Undo reverses a recorded write while protecting later edits. |
+| 反思 | reflection | 回看入选和落选修订，区分观察事实、可归因的改动与待检验假设。 | Examines selected and rejected revisions to separate observations, attributable effects, and hypotheses. |
+| 经验 | lesson | 有来源、适用范围和失效条件的可复用做法。草案须经用户确认，后续任务复用前还要核验证据。 | A reusable practice with provenance, scope, and invalidation conditions. A draft needs confirmation and later evidence checks. |
+| 留出验证 | holdout validation | 用没有参与提案或筛选的独立任务检验经验能否迁移。 | Tests whether a lesson transfers to a task kept out of proposal and selection. |
+
+**三个版本可能不同。** 改进循环推荐修订 A，改动的活跃修订仍是 B，磁盘上还是原版。要采用 A，先确认回选并重新审阅，再单独批准应用。若已经写入 B，先按 B 的回执处理已写入的内容。
+
+**Three versions can differ.** The loop recommends A, the change still has B active, and the original remains on disk. To use A, confirm reselection, review it, and approve application separately. If B was already applied, use its receipt to address that write first.
+
+<a id="plugins"></a>
+
+## 插件、角色与运行环境 / Plugins, roles, and runtime
+
+沿用[目标架构](../development/architecture.md)和 [Runtime 决策](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md)的名称。插件提供能力，绑定确定本次使用的实现，作用域限定服务和资源的生命周期。
+
+These terms follow the [target architecture](../development/architecture.en.md) and the [Runtime decision](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md). Plugins provide capabilities. Bindings select implementations. Scopes govern the lifetime of services and resources.
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 公开服务 | public service | 每个核心插件通过一个[服务入口](../decisions/proposed/architecture/2026-12-13-core-plugins.md)提供分组操作。调用方只取得所需端口。 | Each core plugin groups operations under [one public service](../decisions/proposed/architecture/2026-12-13-core-plugins.en.md). Callers receive only required ports. |
+| 插件 | Plugin | 用 Cordis 注册服务和声明依赖的单元。Wombat 为它标明身份、行为修订号和能力。 | A unit that registers services and declares dependencies through Cordis. Wombat specifies its ID, behavior revision, and capabilities. |
+| 核心插件 | core plugin | 拥有领域规则和记录。Workspace 管资产，Inspection 管静态检查，Evaluation 管评测运行，Improvement 管探索。 | Owns rules and records. Workspace manages assets, Inspection owns static checks, Evaluation manages runs, and Improvement manages exploration. |
+| 能力插件 | capability plugin | 提供可替换的具体能力，如配置检查、模型执行、评阅、存储或报告渲染。 | Supplies a replaceable implementation for checks, execution, grading, storage, or rendering. |
+| 宿主 / 宿主插件 | host / host plugin | 宿主是运行 Agent 的环境，如 Codex。每个 Agent 产品由独立的宿主插件接入 Wombat，声明原生规则和支持的能力。 | A host runs an Agent. Each Agent product has its own host plugin that declares its native rules and supported capabilities. |
+| 宿主 Agent | host Agent | 在宿主中理解请求、与用户对话的 Agent。业务运行由 Wombat 核心插件管理。 | The Agent that interprets requests and interacts with the user in the host. Wombat core plugins manage business runs. |
+| 主 Skill | main Skill | 引导宿主 Agent 通过 CLI 调用公开操作，展示计划与结果，转交用户决定。 | Guides the host Agent to call public operations through the CLI, present plans and results, and relay user decisions. |
+| 改进方 | Improver | 根据获准证据提出修订，可使用当前对话或隔离会话。 | Proposes revisions from approved evidence in the current conversation or an isolated session. |
+| 执行方 / 执行器 | executing Agent / Executor | 执行方完成任务。执行器插件管理一次任务的隔离环境、会话和证据。 | The Agent performs the task. The Executor plugin manages isolation, the session and evidence for one execution. |
+| 执行规格 / 执行结果 | ExecutionSpec / ExecutionResult | Evaluation 为一次执行冻结条件。Executor 返回运行事实和证据引用，判定另存。 | Evaluation fixes the conditions for one execution. Executor returns observations and evidence references. Assessment is separate. |
+| 会话提供者 | SessionProvider | Runtime 定义接口，Host 实现。按选定的模型和权限打开会话，调用方决定角色。 | Runtime defines the interface. Host opens a session with the selected model and permissions. The caller assigns the role. |
+| 结构化调用 | StructuredCall | Runtime 通过只读会话请求结构化结果。角色定义材料与验收方式。 | Runtime requests a structured result through a read-only session. The role defines the materials and validation. |
+| 角色调用记录 | RoleAttempt | 标识一次调用及其输入摘要、结果和消耗。提案、评阅与反思各自保存。 | Identifies an attempt, input digest, result and usage. Proposal, review and reflection keep separate records. |
+| 会话轮次结果 | SessionTurn | Host 返回一次交互的响应与可观察事实。Executor 据此采集执行证据并返回 ExecutionResult。 | The response and observations from one host interaction. Executor uses them to collect evidence and return an ExecutionResult. |
+| 角色 | role | 一次调用的职责与可见材料范围。提案方建议修改，执行方完成任务，评阅方独立判断。 | A responsibility and a view of the evidence. The proposer suggests edits, the executor performs the task, and the grader assesses it independently. |
+| 模型 / 推理强度 | model / reasoning effort | 宿主为某个角色调用的模型及其推理设置。同一宿主可为不同角色分别配置。 | The model and reasoning setting a host uses for a role. Roles can use different settings on one host. |
+| 会话 / 对话轮次 | session / turn | 会话承载交互或角色调用。turn 是一次对话推进。一个改进轮次可以包含多个会话。 | A session holds an interaction or a role call. A turn advances a conversation. One improvement round can use several sessions. |
+| 运行时 | Runtime | 按操作装配服务，管理请求、进程和资源回收。业务模块各自管理运行历史。 | Composes services for an operation and manages requests, processes, and cleanup. Business modules own their run histories. |
+| 运行上下文 | RunContext | 当前执行使用的取消信号、截止时间、进度出口和预算端口。恢复时重新创建。 | Cancellation signal, deadline, progress sink, and budget port for the current execution. Rebuilt on resume. |
+| 端口 | port | 由消费方定义的最小接口，如执行任务所需的操作。能力插件实现端口。 | A narrow interface defined by a consumer and implemented by a provider. |
+| 绑定 | Binding | 一次装配为消费方端口选定的插件、行为修订号与有效配置。实际执行条件由证据核验。 | The plugin, behavior revision, and effective configuration selected for a consumer port. Evidence verifies actual execution conditions. |
+| 装配指纹 | assembly fingerprint | 由本次选中的绑定生成，用于恢复时核对相关配置和插件行为是否变化。 | Derived from selected bindings to detect changes in relevant configuration or plugin behavior on resume. |
+| 作用域 | Scope | 服务实例和资源的生命周期边界。每个顶层请求有独立的请求作用域，需要隔离的执行各用一个子作用域。 | The lifetime boundary for service instances and resources. Each top-level request has its own request scope. Each execution that needs isolation gets a child scope. |
+| 装配 / 依赖注入 | composition / dependency injection | 装配选择实现并核对依赖，注入将选定服务交给消费方。Runtime 通过 Cordis Core 注册插件并管理生命周期。 | Composition selects compatible providers. Injection supplies services to consumers. Runtime uses Cordis Core for registration and lifetimes. |
+| 外部基准 / 裁判 | benchmark / judge | 基准提供固定任务与评分流程，裁判对封存的交付物独立评分。基线是对照参照，基准是评测体系。 | A benchmark supplies tasks and scoring procedures. Its judge scores sealed outputs. A baseline is a reference result within a comparison. |
+
+### 能力与角色如何对应 / Mapping capabilities to roles
+
+角色说明一次调用由谁负责，插件名说明由哪种实现提供能力。下表的名称用于设计讨论，具体绑定由运行时决定。
+
+A role describes a responsibility in a call. A plugin name identifies a capability provider. These names refer to the design. Runtime resolves actual bindings.
+
+| 消费方 / Consumer | 能力插件 / Provider | 职责 | Responsibility |
+|---|---|---|---|
+| Inspection | Inspector | 提供一组只读规则。Inspection 选取规则，按对象检查并汇总结果。 | Provides a read-only rule group. Inspection selects rules, checks each subject and collects results. |
+| Evaluation | Executor | 按计划准备隔离副本，调用选定的宿主插件执行任务，交回实际条件、轨迹和产物。 | Prepares an isolated copy from the plan, calls the selected host plugin to run the task and returns actual conditions, traces and artifacts. |
+| Evaluation | Evaluator | 根据获准证据评阅单次试跑或直接比较多份结果。Evaluation 核验判定。 | Assesses one trial or compares results directly using permitted evidence. Evaluation verifies the verdicts. |
+| Improvement | Strategy | 建议一批提案请求或停止，不能指定胜者。 | Suggests a batch of proposal requests or a stop. Cannot designate a winner. |
+| Improvement | Proposer | 提交可验证的改法，或说明为何没有可行改法。组合也由提案方完成。 | Offers a testable proposal or explains why no change is viable. Also handles composition. |
+| Improvement | Reflector | 反思方从封存的结果提炼经验草案，交由用户确认。 | Extracts draft lessons from sealed results for user confirmation. |
+| 核心插件与交互入口 / Core plugins and interfaces | Storage | 本地存储插件（Local Storage）为每个工作区管理文件和一个 SQLite 数据库。各模块通过独立端口读写，决定各自的状态变化。 | Local Storage manages files and one SQLite database per workspace. Each module uses its own ports and owns its state transitions. |
+| 交互入口 / Interfaces | Renderer | 从已有结果生成报告。打开报告不会发起试跑。 | Renders recorded results. Opening a report starts no trial. |
+
+<a id="usage"></a>
+
+## 用词约定 / Usage conventions
+
+- 产品文案优先描述用户正在做的事，如“运行回归集”。讨论模块依赖时使用 Workspace、Evaluation、Improvement 和 Runtime。命令、字段、协议值、文件名、模型标识和来源原文保持原样。
+- 区分“回归测试”和“退步”。前者是检查方法，后者是对照结果。区分“组合候选”和“装配插件”，即使两者的英文都可能用 composition。
+- “用量”在评测中指模型报告的 Token 消耗，执行与改进开销分列。未报告写“不可用”，只有明确为零时写 0。旧决策中的计费、历史查询和清理术语按原有上下文阅读。
+- Use action words in product copy, such as “Run a suite.” Use module names for dependencies. Keep commands, fields, protocol values, file names, model IDs, and quoted source text unchanged.
+- Distinguish a regression test from a regressed result. Specify whether composition combines candidates or connects plugins.
+- Usage in evaluation refers to reported token consumption. Separate execution from improvement overhead. Missing usage is unavailable. Report zero only when known. Read historical billing, history, and cleanup terms in their original context.
+
+维护时先核对[产品文案](product.md)与[双语流程](workflow.md)。新增概念时补上中英文名称、归属和相邻概念的区别。展示语言只影响面向人的文案。章节确认记录用于发现译文变化，翻译质量仍需人工审阅。
+
+Follow the [copy rules](product.en.md) and [bilingual workflow](workflow.en.md). For each new concept, give both names, its owner, and its distinction from related terms. The presentation language affects human-facing text only. Section confirmation records detect changes. Translation quality still needs human review.

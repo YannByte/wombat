@@ -22,4 +22,4 @@ Status: implemented
 
 ## 影响与验证
 
-开发阶段的旧布局可能无法读取。每次发行仍需核验当前版本的干净安装和完整旅程。当前格式与恢复行为见[核心参考](../../../reference/core.md)，验证要求见[开发流程](../../../development/workflow.md)。实际运行证据保留在任务、CI 或验证工具产物中，不以历史测试或构建代替当前验收。
+开发阶段的旧布局可能无法读取。每次发行仍需核验当前版本的干净安装和完整旅程。当前格式与恢复行为见[核心参考](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md)，验证要求见[开发流程](../../../development/workflow.md)。实际运行证据保留在任务、CI 或验证工具产物中，不以历史测试或构建代替当前验收。

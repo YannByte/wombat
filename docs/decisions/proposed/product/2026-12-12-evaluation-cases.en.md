@@ -49,7 +49,7 @@ Add a thin suite orchestrator (`suite_run`) over existing `evaluation_plan`, `ev
 
 ## Acceptance criteria
 
-1. Wombat creates a dedicated external one-to-one Wombat workspace per target project and saves completed task evaluations or Skill trigger sets under `cases/` without leaking raw prompts or private fixtures into project Git or public build artifacts, while keeping existing local runtime directories compatible.
+1. Wombat creates a dedicated external one-to-one Wombat workspace per target project and saves completed task evaluations or Skill trigger sets under `cases/` without leaking raw prompts or private fixtures into project Git or public build artifacts.
 2. Skill trigger evaluation supports larger saved sets beyond eight cases and replays them across candidate revisions while reporting `development`, `holdout`, and unconfirmed results separately.
 3. Users can run target-scoped smoke checks as well as cross-model and Harness-pruning suite comparisons over saved task Cases, with an upfront budget preview and per-case aggregation of improved, preserved, regressed, and unconfirmed outcomes alongside host-reported task execution Token deltas and separately itemized Wombat overhead (marked unavailable rather than estimated when unreported).
 4. AI-drafted task Cases and Skill trigger sets require explicit user confirmation before storage and never edit workspace files or Harness configurations automatically.

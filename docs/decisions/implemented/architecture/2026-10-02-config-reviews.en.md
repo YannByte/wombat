@@ -22,7 +22,7 @@ Character ratios cannot establish tokenization truth, and keeping ignore decisio
 
 ## Impact and verification
 
-The [contract](../../../development/contracts.en.md) owns current event adapters and resource boundaries; [unfinished proposal](../../proposed/product/2026-10-03-optimization-lifecycle.en.md) owns outstanding acceptance rather than a duplicate feature list here. Source code does not write Agent configuration or execute its commands; indexes and user records write only to the product directory.
+The [contract](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md) owns current event adapters and resource boundaries; [unfinished proposal](../../proposed/product/2026-10-03-optimization-lifecycle.en.md) owns outstanding acceptance rather than a duplicate feature list here. Source code does not write Agent configuration or execute its commands; indexes and user records write only to the product directory.
 
 Independent tokenization vectors, failure/retry deduplication, all dates, fixed read views, retained user records, new problems, recheck failures, and entry parity require synthetic truth. Collection benchmarks report latency, peak Rust memory, and result consistency. Browser and platform conclusions require evidence for the corresponding build.
 

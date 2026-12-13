@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions": {
+      "zh": "0001cbb06c0a34c27ff2afa5c7c0e275e0643a29bf21e5df6b8a2815ac20300d",
+      "en": "2163095af2b74ac4f986bae04fa20a6130a3fe4fd402a55a0d77a9f91bb08236"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/problem": {
+      "zh": "f9ed94a403c209ce3e51001c3b63d964efc7ae1de8b23d736f9fc711550715e1",
+      "en": "0ae2de217aeee3b8ec72acb7106bc93abb61733705afd0a840af003ed5c02b05"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/proposal": {
+      "zh": "c80da56a6c7c6071557e19dfa933f3acaf633de2c75577d12063a313e6e13849",
+      "en": "495001735083a035101646002901a208ab49263fb611898631ed5580a5be4058"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/proposal/three-domain-objects": {
+      "zh": "b9cb0eba8c99862e23066a3e62dd953d16d06a417bcbafd40d04ea62b790f7c3",
+      "en": "150351ffea3423c2291f4ea7d39ef5011666cbd73275f9b1eeaf774d7bfe0114"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/proposal/eight-asset-types-and-four-behavioral-responsibilities": {
+      "zh": "df2c0ca8c3a440630c46f935b4692c86614bd9ffbdcf1aee440260c1f52e594c",
+      "en": "626ef16ed329fe92e3b1a24c984bb9e8cc0ad83bafc95a6b070461b7b2dfa2ae"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/proposal/applicability-and-activation": {
+      "zh": "419f9c44d445bb8fdd991c35705e747b4917a5e51030c224513de95535a526ff",
+      "en": "5134e389e5dd4689f19d753fba1e5afd0423ba2d4372ef207f928dabe4737c93"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/proposal/four-operational-scopes": {
+      "zh": "236ab8948ba4abea802a625dcd549b2bec38ec5cfafcaf34a371e83c79a03b9c",
+      "en": "e04ded086ff3c8ccd241ad0425472890e22ca14745ef62037d0c10386e25a439"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/proposal/relationships-and-impact-analysis": {
+      "zh": "a61ded93b8f46a33f5f9cdaedf421fb34f86a9293963279db52c41d515f09671",
+      "en": "13c5700b30563e1cf03700ce1cc0dc499469ea869b9844b670a3acce3756081f"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/proposal/improve-one-revision-at-a-time": {
+      "zh": "57637fcfbed43769b11470b4e1cf78a4b8808194c0762953c073527388df1de8",
+      "en": "dedf2625d2195eae64f0cf99a4f16439117ad861c5a011eba46fc5f9ce99e88c"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/alternatives-considered": {
+      "zh": "a376ee39131acb651203fedc8a10125cf633fac961b818c173e7e8d669f0eac2",
+      "en": "1c1079bfbf80f29eb2b14f8ef185cbff28af925babd17839ca14ef83aea80259"
+    },
+    "/decision-record-resolve-harness-assets-by-host-and-manage-changes-as-complete-revisions/acceptance-criteria": {
+      "zh": "c649df05ae6334eab73c31063c82b030b286aaba1c2185cb7b992c7487306c4f",
+      "en": "9277b7da05be28b0a12b80c14e7fd41295573c0cfcbb05d402511e0da27f13b3"
+    }
+  }
+}

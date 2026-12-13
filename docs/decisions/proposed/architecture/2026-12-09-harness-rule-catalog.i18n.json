@@ -1,29 +1,41 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-harness-rule-catalog-domain-model-and-execution": {
-      "zh": "d80c73d90a7e37b91338955cbfdebf0b1bdec4d25b1b97b4caf05c45d17b69aa",
-      "en": "c2a50f22ec2c459b36192688dcc6ffc4271eb1e01e0b451db5fbcbcbd73098f8"
+    "/decision-note-static-harness-inspection-and-rule-plugins": {
+      "zh": "a01b5cd4a80a6caaacbaec0374d53206d2ddaff15aa169c2ebfbf89ec146dda2",
+      "en": "ec81ccffbcbbad60aaf8dee680182785f45d71d559f95a330030e16c6fa400a4"
     },
-    "/decision-note-harness-rule-catalog-domain-model-and-execution/problem": {
+    "/decision-note-static-harness-inspection-and-rule-plugins/problem": {
       "zh": "914b5cccb8bbfe926a706060d045099039bc774539ac78ddc2f079c60d2cf4cc",
       "en": "c36c842af192787e68dd6196323e4db56fcbb2f70335ce26d9f7afadb1faab2d"
     },
-    "/decision-note-harness-rule-catalog-domain-model-and-execution/proposal": {
-      "zh": "7897111529d67cdab3b180f459e6e0138a29a5192ea63bae1306dc9cebfd1829",
-      "en": "ca670d0b231cb64d45a8d74185375da50be9174cbea44ca2b56c384e432ffc07"
+    "/decision-note-static-harness-inspection-and-rule-plugins/proposal": {
+      "zh": "083415d5c5f1f8846c13a46991b8474a1234d8dd19251427c91c3fe56b9399ab",
+      "en": "e09174a34b1d58014e947fd00b3db956583b5fc12dcaeda6f49cf1c7fbf112fd"
     },
-    "/decision-note-harness-rule-catalog-domain-model-and-execution/proposal/execution-and-recheck": {
-      "zh": "1a8da5273fea3a9f3c7ed3d93714d0f19d0d398c916f3c417a656a0796110b6a",
-      "en": "033766a64edf56ff5feb3bc0961fabca0e56d7b14a480d27364b1b77e688b167"
+    "/decision-note-static-harness-inspection-and-rule-plugins/proposal/two-core-objects-and-one-inspection-record": {
+      "zh": "7aaf72757e0567fb7aaaaa16ff5c8d3f05bfd762ed054ea3a7076721aaaee620",
+      "en": "c175b3599bfbdee4cd99cff998b08b37eb9156207d7cef1bbbf9407db8311f28"
     },
-    "/decision-note-harness-rule-catalog-domain-model-and-execution/alternatives-considered": {
-      "zh": "6f0be30baa00986cb5267a4df8305b04db58b0860300de4d2cf60cc297e66216",
-      "en": "33f5edf5fbfc7e13a8f5786245955c18cb0cb2fb10bb22afba80ffbbd49b0ddc"
+    "/decision-note-static-harness-inspection-and-rule-plugins/proposal/how-inspectors-provide-rules": {
+      "zh": "eb6a732006ab7a5b9812bd695421da2bfa043d39943c8e62a1c77607cf7707ed",
+      "en": "a223623efb4710c1cfb9aee7e6962d41148c406ee7f9d7dd57a97a79b2a195bf"
     },
-    "/decision-note-harness-rule-catalog-domain-model-and-execution/acceptance-criteria": {
-      "zh": "6cb41ef21236ad97c4630049d88774744960ee231893b2423dde11b1e9646831",
-      "en": "47bd1b802cd7d6618acf2ea58f3208b755b7544bf6c7cc6ff7b4946853a69dd5"
+    "/decision-note-static-harness-inspection-and-rule-plugins/proposal/resolve-inspect-and-report": {
+      "zh": "36868dfcb5000cc0d6d5300b8e36a7c37e0372534238c71f8d09d3fac645ed4e",
+      "en": "25a81be8100f2acff6da4bffae3506d8975cb026f20bf22284a1038f7b74d749"
+    },
+    "/decision-note-static-harness-inspection-and-rule-plugins/proposal/repairs-rechecks-and-evaluation": {
+      "zh": "4422c9b985f2ef56c7b9383d4003b077ea7dfaf62a9faab99a77550226859314",
+      "en": "fc2055b70d4660f032bcf98a9e5c12f1f005aab2932c7e0756ab928e685d5dff"
+    },
+    "/decision-note-static-harness-inspection-and-rule-plugins/alternatives-considered": {
+      "zh": "482c4b23d9339280e3572473fb789e594fa300a88e814ce8b6795f50c7014ebf",
+      "en": "2a7ce334938ad9dcc3a3dcdbf122d88c2f6ba29512e2c1975cdfad243449cd5d"
+    },
+    "/decision-note-static-harness-inspection-and-rule-plugins/acceptance-criteria": {
+      "zh": "ed087a35d69b8ab388324dcb9d17b5765091851c5b5a92a69c938cd3af514c5f",
+      "en": "ab2ad906c71e55f434fc8592a9801299e0b81ec7909498da9d01bbc98ce13083"
     }
   }
 }

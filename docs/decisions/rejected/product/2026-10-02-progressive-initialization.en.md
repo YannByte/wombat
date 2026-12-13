@@ -12,7 +12,7 @@ First reads of large histories may lack complete results. Existing provisional t
 
 ## Proposal
 
-The [core guide](../../../reference/core.en.md) owns current discovery, incremental indexing, recovery, and commits. The [UI README](../../../development/architecture.en.md) owns current Web query lifecycle, and the [project-discovery decision](../../implemented/architecture/2026-10-04-observed-project-discovery.en.md) owns authorization rationale. Extend this flow with project events, progressive commits, independent failures, and retries, without a separate one-time import state or button-click completion heuristic.
+The [core guide](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md) owns current discovery, incremental indexing, recovery, and commits. The [UI README](../../../development/architecture.en.md) owns current Web query lifecycle, and the [project-discovery decision](../../implemented/architecture/2026-10-04-observed-project-discovery.en.md) owns authorization rationale. Extend this flow with project events, progressive commits, independent failures, and retries, without a separate one-time import state or button-click completion heuristic.
 
 ### Real events and project identity
 

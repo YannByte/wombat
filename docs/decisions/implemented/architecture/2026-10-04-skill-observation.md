@@ -26,4 +26,4 @@ Codex日志提供每轮可用Skill目录，却没有结构化`skill_invoked`事�
 
 `usageCount`现在是按任务轮次去重的观察值，不是精确调用计数；未观察到仍为未知，不能认定未使用或未遵循。页面使用“观察到使用”并在详情公开口径。原生目录和正向声明只能匹配当前目录中的规范化身份，普通用户文本不能伪造。
 
-Rust样本覆盖目录别名、普通文本防伪、声明、字面读取、正文排除及同轮关联；CLI/Web合成端到端覆盖最近可用、观察使用、相关任务和独立读取计数。边界见[契约](../../../development/contracts.md)和[架构](../../../development/architecture.md)。
+Rust样本覆盖目录别名、普通文本防伪、声明、字面读取、正文排除及同轮关联；CLI/Web合成端到端覆盖最近可用、观察使用、相关任务和独立读取计数。边界见[契约](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md)和[架构](../../../development/architecture.md)。

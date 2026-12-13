@@ -22,6 +22,7 @@
 ## 开源仓库 / Open-source repositories
 
 - **agent-sh/agnix**. [agnix rule evaluation](https://github.com/agent-sh/agnix/tree/main/crates/agnix-cli)
+- **algorithmicsuperintelligence/openevolve**. [Parent and inspirations](https://github.com/algorithmicsuperintelligence/openevolve/blob/45c483e456c2bff496af2b524965a3ca699ad94e/openevolve/database.py#L735-L751)
 - **anthropics/skills**. [Repository overview](https://github.com/anthropics/skills/blob/main/README.md) · [skill-creator](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md)
   - [Grader](https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md) · [Blind comparator](https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/comparator.md) · [Analyzer](https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/analyzer.md)
 - **awslabs/deequ**. [Deequ](https://github.com/awslabs/deequ/blob/master/src/main/scala/com/amazon/deequ/VerificationSuite.scala)
@@ -36,6 +37,7 @@
 - **cordiverse/cordis**
   - [Core package](https://github.com/cordiverse/cordis/tree/master/packages/core) · [Registry and injection](https://github.com/cordiverse/cordis/blob/master/packages/core/src/registry.ts) · [Lifecycle](https://github.com/cordiverse/cordis/blob/master/packages/core/src/fiber.ts)
 - **deepseek-ai/deepseek-harness**
+  - [Skill sources and invocation policies](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/skill/skill/src/index.ts#L43-L110) · [Discovery completeness](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/skill/skill/src/index.ts#L251-L279) · [Scope and precedence](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/skill/skill/src/index.ts#L576-L605) · [MCP tool refresh](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/mcp/mcp-client/src/connection.ts#L426-L441)
   - [Vendored framework and local modifications](https://github.com/deepseek-ai/deepseek-harness/blob/master/vendor/README.md)
   - [Agent factory contract](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent/src/index.ts#L190-L207) · [Loop dependencies and registration](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/src/index.ts#L162-L197) · [Base plugin composition](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/bundle/base/cordis.patch.yml)
   - [Agent Note principles](https://github.com/deepseek-ai/deepseek-harness/blob/master/.agents/notes/README.md)
@@ -50,7 +52,18 @@
 - **badlogic/pi-mono**
   - [Package responsibilities](https://github.com/badlogic/pi-mono/blob/main/README.md#L67-L73) · [Minimal core and extensions](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/README.md#L12-L17) · [Message flow and turn lifecycle](https://github.com/badlogic/pi-mono/blob/main/packages/agent/README.md#L37-L149)
   - [Agent loop, context preparation and turn completion](https://github.com/badlogic/pi-mono/blob/main/packages/agent/src/agent-loop.ts#L159-L305) · [Tool execution order](https://github.com/badlogic/pi-mono/blob/main/packages/agent/src/agent-loop.ts#L479-L497)
+- **earendil-works/pi**
+  - [CLI modes](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/cli.md)
+  - [Execution snapshots and cancellation](https://github.com/earendil-works/pi/blob/main/packages/agent/src/agent.ts#L441-L535) · [Session assembly and restoration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/sdk.ts#L191-L232)
+  - [Resource loader](https://github.com/earendil-works/pi/blob/391ced1be5bfc7d2909af7d9c4e6cfdab2ab2b9c/packages/coding-agent/src/core/resource-loader.ts#L183-L196) · [Extension resources](https://github.com/earendil-works/pi/blob/391ced1be5bfc7d2909af7d9c4e6cfdab2ab2b9c/packages/coding-agent/src/core/agent-session.ts#L3527-L3548) · [Prompt changes before execution](https://github.com/earendil-works/pi/blob/391ced1be5bfc7d2909af7d9c4e6cfdab2ab2b9c/packages/coding-agent/src/core/extensions/runner.ts#L1440-L1489)
+- **gepa-ai/gepa**. [Candidate ancestry](https://github.com/gepa-ai/gepa/blob/a1c0d0339aaac1b547448c3b7f0aa7eab63ecc47/src/gepa/core/result.py#L53-L61) · [Merge proposals](https://github.com/gepa-ai/gepa/blob/a1c0d0339aaac1b547448c3b7f0aa7eab63ecc47/src/gepa/proposer/merge.py#L300-L412)
+- **google-gemini/gemini-cli**
+  - [Context by accessed path](https://github.com/google-gemini/gemini-cli/blob/2ecf9dce45c43d3277b417a482ec70965cc66203/packages/core/src/context/memoryContextManager.ts#L137-L169) · [Hook trust checks](https://github.com/google-gemini/gemini-cli/blob/2ecf9dce45c43d3277b417a482ec70965cc66203/packages/core/src/hooks/hookRegistry.ts#L170-L199)
 - **google-research/harness2**
+  - [Attempt ledger](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/ledger.py#L41-L115)
+  - [Post-selection grading and missing scores](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/judge.py#L15-L101)
+  - [Editable components, Table 5](https://arxiv.org/html/2610.14224#A4.SS3) · [Tree and SurfaceSpec](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/tree.py#L31-L110) · [Validation and diff](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/tree.py#L317-L404)
+  - [Codex surface](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/substrate/codex.py#L39-L75) · [OpenCode surface](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/substrate/opencode.py#L42-L69) · [Proposal validation and fallback](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/recursion.py#L141-L262)
   - [Task orchestration and lesson feedback](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py#L523)
   - [Candidate generation, probing, and composition](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/recursion.py#L354) · [INV and DOM proposal prompts](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/prompts.py#L347-L400)
   - [Reflection](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/selection.py#L402) · [Experience library](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/library.py#L58)
@@ -63,6 +76,7 @@
 - **khendzel/skills-janitor**. [Skills Janitor](https://github.com/khendzel/skills-janitor/blob/4b42f391fd537b791d1c09c7825be0bc641fd41c/README.md)
 - **obra/superpowers**. [Repository overview](https://github.com/obra/superpowers/blob/main/README.md) · [visual companion guide](https://github.com/obra/superpowers/blob/main/skills/brainstorming/visual-companion.md)
 - **openai/codex**
+  - [Project instruction selection](https://github.com/openai/codex/blob/8a04cbe3e1a7edeae9578cef9aa5ab4ba9f704a4/codex-rs/core/src/agents_md.rs#L268-L292) · [Partial loading and byte limits](https://github.com/openai/codex/blob/8a04cbe3e1a7edeae9578cef9aa5ab4ba9f704a4/codex-rs/core/src/agents_md.rs#L161-L206)
   - [Codex package](https://github.com/openai/codex/blob/main/codex-cli/package.json)
   - [native notice handling](https://github.com/openai/codex/blob/main/codex-rs/tui/src/chatwidget/backend_banners.rs)
   - [official name sanitizer](https://github.com/openai/codex/blob/main/codex-rs/codex-mcp/src/mcp/mod.rs)
@@ -75,25 +89,40 @@
   - [TurnItem types on main](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/items.rs)
 - **openai/plugins**. [Repository overview](https://github.com/openai/plugins/blob/main/README.md)
 - **openai/skills**. [Deprecation notice in the README](https://github.com/openai/skills/blob/main/README.md)
+- **optuna/optuna**. [Ask](https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/optuna/study/study.py#L515-L526) · [Tell](https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/optuna/study/study.py#L601-L609)
 - **Pluviobyte/jiepi-skill**. [Jiepi Skill](https://github.com/Pluviobyte/jiepi-skill/blob/0dc5c2868949234d4ae3ddfb510d35c95d8abe97/SKILL.md)
 - **poweredbyGEN/wikiskill**. [Independent validation implementation](https://github.com/poweredbyGEN/wikiskill)
 - **QoderAI/better-harness**. [Better Harness Codex analyzer at b605532](https://github.com/QoderAI/better-harness/blob/b605532fcf1014bcb48d3e6940a5bc64e80cddd5/scripts/session-analysis/platforms/codex.mjs)
 - **redhat-community-ai-tools/harness-eval**. [Configuration, import, Skill, and Hook checks](https://github.com/redhat-community-ai-tools/harness-eval/blob/main/docs/rules-reference.md) · [Project and rule categories](https://github.com/redhat-community-ai-tools/harness-eval) · [Rule taxonomy](https://github.com/redhat-community-ai-tools/harness-eval/blob/e4b9a53b4c1a7719be94f18042162f2cb595d521/docs/rule-taxonomy.md)
 - **reduxjs/redux-devtools**. [Redux DevTools instrumentation](https://github.com/reduxjs/redux-devtools/blob/main/packages/redux-devtools-instrument/src/instrument.ts)
 - **sfrangulov/skill-graveyard**. [skill-graveyard](https://github.com/sfrangulov/skill-graveyard/blob/7e499c360cf7498dc6ff7c5e34b6be8c23e533cc/README.md)
+- **sierra-research/tau2-bench**. [Outcome and action requirements](https://github.com/sierra-research/tau2-bench/blob/d92229001ad574251e4696545abcae1e74c3edaf/src/tau2/data_model/tasks.py#L237-L258)
+- **stanfordnlp/dspy**. [MIPROv2 minibatches](https://github.com/stanfordnlp/dspy/blob/c0595cfe8fe1e0f7ee8ea6730f6a2735b36e914a/dspy/teleprompt/mipro_optimizer_v2.py#L584-L599) · [Full evaluation](https://github.com/stanfordnlp/dspy/blob/c0595cfe8fe1e0f7ee8ea6730f6a2735b36e914a/dspy/teleprompt/mipro_optimizer_v2.py#L800-L858)
 - **Tencent/workbuddy-bench**. [Evaluation framework](https://github.com/Tencent/workbuddy-bench) · [Datasets](https://github.com/Tencent/workbuddy-bench/blob/main/datasets/README.md) · [License](https://github.com/Tencent/workbuddy-bench/blob/main/LICENSE)
   - [Model configuration](https://github.com/Tencent/workbuddy-bench/blob/main/configs/models/_template.model.yaml) · [Harness integration](https://github.com/Tencent/workbuddy-bench/blob/main/configs/harnesses/HARNESS_AUTHORING.md) · [Scoring](https://github.com/Tencent/workbuddy-bench/blob/main/configs/README.md#scoring-compositeverifier)
+  - [Evidence collection and judge errors](https://github.com/Tencent/workbuddy-bench/blob/a4ef69ca0615a40b442c8f162361ab504b51bc4f/src/workbuddy_bench/judge/core/engine.py#L148-L226)
 - **tw93/Mole**. [Mole's GitHub Release matrix, checksums, and provenance flow](https://github.com/tw93/Mole/blob/main/.github/workflows/release.yml)
+- **UKGovernmentBEIS/inspect_ai**. [Scoring an existing sample](https://github.com/UKGovernmentBEIS/inspect_ai/blob/b0a495330a9284fb6a43ef1924a3351f98c99f13/src/inspect_ai/_eval/score.py#L610-L639)
 - **vercel-labs/skills**. [lock implementation](https://github.com/vercel-labs/skills/blob/main/src/skill-lock.ts) · [Repository overview](https://github.com/vercel-labs/skills/blob/main/README.md)
 - **zjp1997720/zhijian-skills**. [codex-skill-admin](https://github.com/zjp1997720/zhijian-skills/blob/d3bca91227aaf043345d761a9b4785a954184c3a/skills/codex-skill-admin/SKILL.md)
 
 ## 技术文档与规范 / Technical documentation and specifications
 
+- **Anthropic**. [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+- **Inspect AI**. [Reducing epochs](https://inspect.aisi.org.uk/metrics.html#reducing-epochs)
+- **MLflow**. [Building evaluation datasets from traces](https://mlflow.org/docs/latest/genai/datasets/)
+- **W3C PROV**. [Provenance data model](https://www.w3.org/TR/prov-dm/)
+- **OpenAI Agents SDK**. [Human-in-the-loop approvals](https://openai.github.io/openai-agents-python/human_in_the_loop/)
+- **GitHub Actions**. [Deployment protection and required reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+- **LangGraph**. [Checkpoints and pending writes](https://docs.langchain.com/oss/python/langgraph/checkpointers)
+- **Pydantic AI**. [Agent delegation and shared usage](https://pydantic.dev/docs/ai/guides/multi-agent-applications/)
+- **Temporal**. [Activity idempotency](https://docs.temporal.io/activity-definition#idempotency)
+- **LangSmith**. [Pairwise evaluation](https://docs.langchain.com/langsmith/evaluate-pairwise) · [Evaluation of existing experiments](https://docs.langchain.com/langsmith/evaluate-existing-experiment)
 - **Agent Skills**. [Agent Skills specification](https://agentskills.io/specification)
 - **Apache Arrow**. [Apache Arrow columnar format](https://arrow.apache.org/docs/format/Columnar.html)
 - **Apache Parquet**. [Parquet's encoding specification](https://parquet.apache.org/docs/file-format/data-pages/encodings/)
 - **CEL**. [CEL](https://cel.dev/?hl=en)
-- **Claude Code**. [CLI reference](https://code.claude.com/docs/en/cli-reference) · [instruction loading](https://code.claude.com/docs/en/memory#agentsmd) · [Hooks](https://code.claude.com/docs/en/hooks) · [Permissions](https://code.claude.com/docs/en/permissions) · [Skill doctor](https://code.claude.com/docs/en/skills#find-unused-skills)
+- **Claude Code**. [CLI reference](https://code.claude.com/docs/en/cli-reference) · [instruction loading](https://code.claude.com/docs/en/memory#agentsmd) · [Hooks](https://code.claude.com/docs/en/hooks) · [Permissions](https://code.claude.com/docs/en/permissions) · [Skill doctor](https://code.claude.com/docs/en/skills#find-unused-skills) · [Skill invocation and execution context](https://code.claude.com/docs/en/skills)
 - **Codex and OpenAI**
   - [App Server protocol](https://learn.chatgpt.com/docs/app-server)
   - [Hooks](https://learn.chatgpt.com/docs/hooks)
@@ -109,6 +138,8 @@
   - [Parquet row-group guidance](https://duckdb.org/docs/current/data/parquet/tips)
   - [Streaming k-way merge in DuckDB, September 2025](https://duckdb.org/2025/09/24/sorting-again)
 - **ESLint**. [ESLint rules and diagnostics](https://eslint.org/docs/latest/extend/custom-rules)
+- **GitHub CLI**. [Context selection in gh pr view](https://cli.github.com/manual/gh_pr_view)
+- **Model Context Protocol**. [Tool definitions and discovery](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
 - **Node.js**. [extension-resolution candidates](https://nodejs.org/api/modules.html#all-together)
 - **Open Policy Agent**. [Decision logs](https://www.openpolicyagent.org/docs/management-decision-logs)
 - **OpenCode**. [CLI guide](https://opencode.ai/docs/cli/) · [instruction rules](https://opencode.ai/docs/instructions/)
@@ -127,4 +158,5 @@
   - [SQLite join-order control](https://sqlite.org/optoverview.html#manual_control_of_query_plans_using_cross_join)
   - [WAL checkpointing](https://www.sqlite.org/wal.html)
   - [WITHOUT ROWID tradeoffs](https://www.sqlite.org/withoutrowid.html)
+- **Terraform**. [Plan review and approval](https://developer.hashicorp.com/terraform/cli/commands/apply)
 - **Zstandard**. [Zstandard](https://facebook.github.io/zstd/)

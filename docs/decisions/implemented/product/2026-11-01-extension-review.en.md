@@ -16,7 +16,7 @@ Follow Claude Code's `/skill-doctor`: show each Skill's context burden alongside
 
 The primary view combines context footprint and use frequency. Functional overlap, format and reference checks explain selected entries when needed. Retain one main Skill, five references and five CLI entries. Run on demand without a Web host, separate Skill, overall score or resident collector. Existing cost capabilities remain unchanged and are not a primary review metric or selling point.
 
-This decision owns the review tradeoffs, supplementing [G05 of the optimization proposal](../../proposed/product/2026-10-03-optimization-lifecycle.en.md). G05 still governs proven long-term inactivity. Responsibilities from [read-only checks and one plugin](../architecture/2026-10-31-on-demand-checks.en.md) remain: Wombat supplies facts, evidence and rechecks; Codex interprets and performs authorized changes. The [CLI guide](../../../guides/cli.en.md) and [public contracts](../../../development/contracts.en.md) own current entries and measurement limits.
+This decision owns the review tradeoffs, supplementing [G05 of the optimization proposal](../../proposed/product/2026-10-03-optimization-lifecycle.en.md). G05 still governs proven long-term inactivity. Responsibilities from [read-only checks and one plugin](../architecture/2026-10-31-on-demand-checks.en.md) remain: Wombat supplies facts, evidence and rechecks; Codex interprets and performs authorized changes. The [CLI guide](../../../guides/cli.en.md) and [public contracts](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md) own current entries and measurement limits.
 
 ### One table for the decision
 

@@ -30,6 +30,6 @@ Status: implemented
 
 ## 影响与验证
 
-适配器版本为 `codex-rollout-3`；配置计数增加资源读取，使用次数为已观察工具调用与资源读取之和，缺完整覆盖不补零。当时处理库选择 `user_version=3`，旧布局拒绝且保留，不迁移；当前记录格式和版本见 [core README](../../../reference/core.md)，本记录不将当时验收延伸到新格式。
+适配器版本为 `codex-rollout-3`；配置计数增加资源读取，使用次数为已观察工具调用与资源读取之和，缺完整覆盖不补零。当时处理库选择 `user_version=3`，旧布局拒绝且保留，不迁移；当前记录格式和版本见 [core README](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md)，本记录不将当时验收延伸到新格式。
 
 已按 Codex 0.160.0 的协议、持久项、写入策略和资源请求处理核对。Hook 运行通知不是这些日志的持久事件，Skill 调用主要在遥测/扩展通知中；本改动不从文本内容重建缺失事件，也不代表 MCP 提示词、完整运行覆盖或自然采用已完成。合成真值、跨入口、追加/重启和浏览器验证见 Git 历史中的验证记录。

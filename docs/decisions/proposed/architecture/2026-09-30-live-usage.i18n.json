@@ -2,8 +2,8 @@
   "version": 2,
   "sections": {
     "/proposal-persistent-live-index-views-and-scale-targets": {
-      "zh": "28c014b2c5c51f609a53bf20c72aecbc81f7ac03d8b281629818634e982b1b07",
-      "en": "bdf11b1ad877530134525782fe76abeb5b8cd7dce56b58846ad23c6f74f5f283"
+      "zh": "e4adb7805b9fa9439321bff3eacc913c0b2c31a7baf558c6ca23bdac79642189",
+      "en": "19932cb6144a1e5bf7e09e5b844c6546f54455c80ec852b2742d4b5af1dfbbc3"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/problem": {
       "zh": "cd31b7fc6b2f94250f96426468753b0dcd28514cdcec54c4bdd50ace78a3351d",
@@ -26,8 +26,8 @@
       "en": "8998790db099ab86fbfa2ec3a6c502d9cf36cee2b1a9f8cd235bb039dd4ba6e0"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/proposal/query-cost-and-storage-lifecycle": {
-      "zh": "c3217cb6a4a52ed36e569284e765da0750ecc6699aa65cdbf0c735033e305e6b",
-      "en": "fa98d834f4409e95cf77249fee02c83d64fc709bc9ae8ce4b2c2c9ea53518647"
+      "zh": "fbf838e8a0e3bfa993e1d6bd8923f811a7c20eebaaa84298c5e9f32639b3a245",
+      "en": "c286c466a93fbcb756b13bc8f212bd5e438762f7cd947a5e3970c0341d1faa51"
     },
     "/proposal-persistent-live-index-views-and-scale-targets/proposal/dependency-reconciliation-and-atomic-commits": {
       "zh": "dfcadf95f09d68a8aff6d4d7074aca124bab45b2883832c06e93d09326e24576",

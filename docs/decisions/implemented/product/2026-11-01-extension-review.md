@@ -16,7 +16,7 @@ Status: implemented
 
 主线是“上下文占用 × 使用频率”，功能重叠、格式和引用检查作为选中项的进一步解释。维持一个主 Skill、五份参考和五个 CLI 入口，按需执行，不增加 Web、专门 Skill、整体评分或常驻采集。费用能力保持现状，不作为体检主指标或卖点。
 
-本决策拥有体检取舍依据，补充[优化提案 G05](../../proposed/product/2026-10-03-optimization-lifecycle.md)；G05 继续约束“已证实长期闲置”的结论。[只读检查与单插件](../architecture/2026-10-31-on-demand-checks.md)确定的职责不变：Wombat 提供事实、证据和复查，Codex 解释并执行授权修改。当前入口和测量限制由[CLI 指南](../../../guides/cli.md)与[公共契约](../../../development/contracts.md)拥有。
+本决策拥有体检取舍依据，补充[优化提案 G05](../../proposed/product/2026-10-03-optimization-lifecycle.md)；G05 继续约束“已证实长期闲置”的结论。[只读检查与单插件](../architecture/2026-10-31-on-demand-checks.md)确定的职责不变：Wombat 提供事实、证据和复查，Codex 解释并执行授权修改。当前入口和测量限制由[CLI 指南](../../../guides/cli.md)与[公共契约](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md)拥有。
 
 ### 一张表回答用户
 

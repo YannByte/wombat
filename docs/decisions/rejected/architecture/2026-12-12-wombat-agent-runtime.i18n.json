@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture": {
+      "zh": "8abfb97d945030f0770aaec621608c906fac9f5e7bf4a44c9d219daeb5a68774",
+      "en": "72cdbfc77c38c3caa4b01f3a56003398d537143fb8bf9e770b7b8dd8de01019d"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/problem": {
+      "zh": "fcb8a8fe97ddb15cecbe0421bb4332f2720900b64d744940a137173fb68cc1a0",
+      "en": "dfbae210c07b93ab44cd2d54865a461fed0c964fcc152b471f634e98e0e65d26"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal": {
+      "zh": "ecb5137029702b500f36fd2378f0ae1834de4e1face2c8f9e947a3b2a98e86d4",
+      "en": "8fd0cdf1ac6b0cdfe906bf0606a5ee3530d012bce5164b5f99b6aad0b04925ac"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/layered-architecture-and-module-boundaries": {
+      "zh": "e31093c7e3e876380e550e7325b6869a8bd0f52f6c7ec7f7f1633b58f9a7df97",
+      "en": "395a33ed2ab309eae9b9b14abeb10d771eada4f0bc75d2a924099936b74822ea"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/lightweight-loop-and-deterministic-gates": {
+      "zh": "049796af75378429fedab408ab4160ce8cd79b449c6bf8a77522f274f5704223",
+      "en": "2010bb75b15b57d2a60af87cb508ff9eb98545b5af0566fe66b6c348f9af84e1"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/branching-session-persistence-and-dual-entry-reuse": {
+      "zh": "285dbbd2a1edfc57d80a1ff4863b8b97c85638da616ef3a6be9d8c66649646dd",
+      "en": "dba752f6d2f27ea8914ffb687f2840170ef65e41d37c4ce9170c40c81efe7aa6"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/proposal/future-agentmodelport-evolution": {
+      "zh": "09f7f69801dcabb8d1ff6f5f112ce9fc132034d5fedbf1ed2dc1bed9a4355fae",
+      "en": "11f5f790812844c851a96185a64283424f418cf69a05ea17410b71fab1d3e825"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/alternatives-considered": {
+      "zh": "982f766b0b08dcf36c87717863751e4d7e2e682a6f86018ef49b148f24ad89bb",
+      "en": "bac33e09709d68f4332490c45d6da826211e5e8405b95e16ca7aaa9ac1d9afa1"
+    },
+    "/decision-note-wombat-domain-agent-runtime-and-thin-host-plugin-architecture/acceptance-criteria": {
+      "zh": "59feed717ed401940aa8aeb35afd0a9dd3a65a050df01433b4bba3304f325ba2",
+      "en": "8e577d4ce05357d8c2d8285974ce6f535a91d3c0e9d9193b0850646fbb088da1"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-define-modules-and-dependencies-by-state-ownership": {
+      "zh": "4557d789522b628c375d2e17036873ca6871656bc7fde70d00cd09414ad19d2e",
+      "en": "09e45f41fd2aac49e37f92a3340bec1e2a1ce205ef4d10275de88baeaeae65dc"
+    },
+    "/decision-note-define-modules-and-dependencies-by-state-ownership/problem": {
+      "zh": "dfc1da0938e785d4a89bb83a4620aaeba395f11e22ae1377736ec5fb5e3b8365",
+      "en": "2a89632449731af179f1d7f2fae27a9f634b10b70d9b6afc020a1bcdffd8d883"
+    },
+    "/decision-note-define-modules-and-dependencies-by-state-ownership/proposal": {
+      "zh": "fd0f4567dc802daa9a091182098be572a143d13928440086324098e3d179c1c4",
+      "en": "03266e9f89d64d964463d4576e8ff18bcd75a8a501d6df0d298bad309cdd1035"
+    },
+    "/decision-note-define-modules-and-dependencies-by-state-ownership/proposal/separate-three-lifetimes": {
+      "zh": "0225c0e957eb23bab68b7f3199366b99ab228de6e554463b509000976a55cbc0",
+      "en": "5dee73bc10cc7da40c7cc165d4104a05abf14dfa823b83b8157f4a82993f1e9a"
+    },
+    "/decision-note-define-modules-and-dependencies-by-state-ownership/proposal/align-dependencies-with-authority": {
+      "zh": "50c02138115edd7af7b963703f4f392656ea8f337268df1a1bf94097a60ac95c",
+      "en": "84ff11ced97a8541d223d9dd39e9d7c69805e81be20fd9230fb963b9fc1d4290"
+    },
+    "/decision-note-define-modules-and-dependencies-by-state-ownership/proposal/relationship-to-earlier-decisions": {
+      "zh": "b200e0d5eb74a14382f11dfd706d887ff04565d902528d152ccb1b80fea97f6d",
+      "en": "6e6409222d12946b2fd4d0ff37d288c144045773aabf8fad84b2bf61d9a5d8c9"
+    },
+    "/decision-note-define-modules-and-dependencies-by-state-ownership/alternatives-considered": {
+      "zh": "8a331606a6a64fcb490bc0124a6c891b182c74fe9513b3983b664bc22c078d3d",
+      "en": "021a6cf834172633214e1a7a9f980795957916125d85a4b7904aebf5a56ed1f6"
+    },
+    "/decision-note-define-modules-and-dependencies-by-state-ownership/acceptance-criteria": {
+      "zh": "fce574fc5881979bff1c66c7ce2de62bab6ffbb3c994e18b81010b8ac76a2614",
+      "en": "e01f1c8da022660915a633696f17eaa23e1a71818a65568967ad859963d4412f"
+    }
+  }
+}

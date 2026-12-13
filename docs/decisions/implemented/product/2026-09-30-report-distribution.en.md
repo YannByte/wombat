@@ -4,7 +4,7 @@
 
 Status: implemented
 
-The [contract](../../../development/contracts.en.md) owns field semantics; the [frontend guide](../../../development/architecture.en.md) owns current Web navigation.
+The [contract](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md) owns field semantics; the [frontend guide](../../../development/architecture.en.md) owns current Web navigation.
 
 ## Problem
 

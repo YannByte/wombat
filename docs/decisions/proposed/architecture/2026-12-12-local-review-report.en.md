@@ -6,9 +6,11 @@ Status: proposed
 
 ## Problem
 
-As Wombat adds task deliverable comparisons, Skill trigger verification, multi-round exploration, blind quality reviews, and cross-model or Harness-pruning regression suites, raw terminal text or JSON makes it hard for users to judge what changed, why it helped, whether anything regressed, and whether to apply it. Both [dedicated per-project Wombat workspace](2026-12-12-wombat-workspace.en.md) and [Wombat domain Agent runtime](2026-12-12-wombat-agent-runtime.en.md) reserve `reports/<reportId>.html`, but do not yet define its generator, trigger timing, module ownership, offline security boundaries, or view contract. This sub-decision closes the human-review delivery loop.
+Users need to see what changed, what improved, which tasks regressed, and whether to apply a revision. Terminal text and JSON make it hard to review multiple rounds of exploration, task deliverables, Skill triggers, and cross-model regressions together. The [Storage decision](2026-12-13-workspace-storage.en.md) places reports in the project workspace’s `reports/` directory. This decision defines when the [host and CLI](2026-12-13-host-operations.en.md) request reports, how they read committed results, and how to display them safely offline.
 
 ## Proposal
+
+Review depends only on read interfaces. The [module decision](2026-12-13-module-boundaries.en.md) supersedes the file placement below. The paths illustrate the original proposal.
 
 Ship a **deterministic single-file offline static HTML review report** as version 1: zero model calls, zero local daemon or HTTP server, and zero external CDN or network fetches. TypeScript renders saved evaluation, exploration, trigger, suite, and change records directly into `reports/<reportId>.html` inside the project's Wombat workspace.
 
@@ -18,7 +20,7 @@ Ship a **deterministic single-file offline static HTML review report** as versio
 |---|---|---|
 | `protocol/` | `contracts/workspace.ts`, `contracts/schemas.ts`, generated outputs | Add read-only action `report_render` and `ReportResult` under the existing `harness` method (returning `reportId`, absolute HTML path, covered record references, and timestamp). |
 | `engine/src/application/` | `report.ts` (view-model assembly and `ReportRendererPort`) | `report.ts` loads `evaluationId`, `exploration` baseline, `skillEvaluationId`, `suiteRunId`, or `changeId` into a sanitized, byte-bounded read-only `ReviewReportModel` (consuming pre-aggregated `effectiveScope` and host-reported Token usage directly from `Evaluation` and `Suite` records without estimating counts), invokes an injected `ReportRendererPort` to obtain HTML text, and persists it via `atomicWrite(..., 0o600)` into workspace `reports/`; `engine` never reverse-depends on `cli`. |
-| `cli/` | `src/report-html.ts` (`ReportRendererPort` implementation) and `wombat view` | `cli/src/report-html.ts` implements the self-contained offline HTML renderer (inline CSS, inline SVG graphics, minimal client script) and injects it into `engine` at the CLI composition root (serving `wombat view`, `wombat system call`, and `wombat agent`); users can run `wombat view --project <path> [--evaluation|--suite|--change <id>]` on demand (with optional `--open`), and `agent_step` uses the same injected port automatically after completed runs or on diff/comparison `pendingGate` states to include `reportPath`. |
+| `cli/` | `src/report-html.ts` (implements `ReportRendererPort`) and `wombat view` | The CLI injects a single-file HTML renderer with inline CSS, SVG, and minimal scripts. `wombat view` and the main Skill share the render operation. Users can select a project and result and open the file with `--open`. Include `reportPath` when a run finishes or a diff or comparison needs review. |
 
 ### Visual layout and real-data boundaries
 
@@ -28,7 +30,7 @@ Prefer clear graphics and plain language over raw engineering jargon while stric
 - **Outcome comparison with technical drawer (regression-first master–detail)**: Use a master–detail split layout with a left Case list (sorting regressions and items needing attention first, with status and `stale` filters plus `J`/`K` keyboard navigation) and a right inspection canvas showing plain-language before-and-after cards alongside deliverable previews; clicking a Grader `quote` highlights the exact excerpt inline inside the deliverable, while raw commands, event IDs, and artifact `sha256` digests stay in a collapsed technical drawer with adaptive light and dark themes.
 - **Privacy-preserving Skill trigger charts**: Inline SVG grouped bar charts comparing baseline and candidate activation and false-trigger rates across `development` and `holdout` splits; per-case rows display only `case.id`, `promptSha256`, evidence tier, and outcome without fabricating or leaking unpersisted prompt text.
 - **Revision DAG, diffs, and suite matrix**: Render an interactive revision DAG for `ExplorationResult` (showing `invariant`, `domain-specific`, `combined`, fallback edges, and eligible recommendations) linked to each `ChangeResult` diff; render cross-model and Harness-pruning comparison matrices with `stale` skip badges for `SuiteResult`.
-- **First-class blind review and gap states**: Mask A/B labels by default with a local reveal toggle, render `ANONYMITY_UNAVAILABLE`, `unconfirmed`, and capability gaps explicitly, and provide a copyable confirmation command carrying exact `changeId`, `revision`, `activationVersion`, and `verification` references (or matching `approveGateId` guidance) without allowing the static page itself to mutate workspace files.
+- **First-class blind review and gap states**: Mask A/B labels by default with a local reveal toggle, render `ANONYMITY_UNAVAILABLE`, `unconfirmed`, and capability gaps explicitly, and provide a copyable review command carrying exact `changeId`, `revision`, `activationVersion`, and `verification` references. A trusted entry verifies approval again. The static page cannot change workspace files.
 
 ### Security and size bounds
 
@@ -37,11 +39,11 @@ Prefer clear graphics and plain language over raw engineering jargon while stric
 
 ## Alternatives considered
 
-- **Shipping a local `localhost` HTTP server with in-page apply and rerun buttons in version 1**: Offers richer click-to-act UX, but adds port management, CSRF/origin validation, daemon lifecycle cleanup, and firewall friction; a zero-server static HTML report paired with copyable commands or `wombat agent` / host confirmation has zero background overhead and archives cleanly, leaving a local server as a clean later phase if needed.
+- A local HTTP service could support in-page apply and rerun actions but would need port management, origin checks, and lifecycle control. A single file supports offline archiving. Users return to the host or CLI to confirm operations.
 - **Bundling a frontend build pipeline or loading CDN chart/CSS libraries**: Conflicts with offline availability, zero external network requests, and lightweight dependencies; pure TypeScript templates with inline semantic CSS and inline SVG deliver visual reports with zero extra dependencies.
 
 ## Acceptance criteria
 
 1. Deterministic tests verify `report_render` and `wombat view` make zero model calls, open no network ports, write `0o600` self-contained offline HTML under workspace `reports/`, contain no external URLs, and resist XSS when given synthetic artifacts or diffs containing `<script>` and `</script>`.
 2. Mapping tests cover `EvaluationResult`, `SkillEvaluation`, `ExplorationResult`, `SuiteResult`, and `ChangeResult`, verifying explicit rendering of `ANONYMITY_UNAVAILABLE`, `unconfirmed`, and `stale` skips, zero raw prompt leakage on Skill trigger reports, and exact `verification` references in copyable apply commands.
-3. Integration with `wombat-agent-runtime` confirms CLI injects the renderer via `ReportRendererPort`, `node scripts/check-module-boundaries.mjs` verifies zero reverse dependency from `engine` to `cli`, and `pendingGate` states requiring diff or comparison review automatically populate `reportPath` in `AgentStepResult` while leaving the target repository untouched.
+3. Verify that the CLI injects `ReportRendererPort` and business modules have no dependency on the CLI. When a diff or comparison needs review, both interfaces receive `reportPath`. No files appear in the project. Copying a command cannot authorize writes.

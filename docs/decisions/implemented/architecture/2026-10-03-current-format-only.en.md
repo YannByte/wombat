@@ -22,4 +22,4 @@ Keeping read-only legacy readers and transactional migration retains branching a
 
 ## Impact and verification
 
-Earlier development layouts may no longer be readable. Each release still requires verification of clean installation and complete journeys for the current version. The [core reference](../../../reference/core.en.md) owns current formats and recovery behavior, and the [development workflow](../../../development/workflow.en.md) owns verification requirements. Tasks, CI, or verification-tool artifacts retain actual run evidence; historical tests or builds do not replace current acceptance.
+Earlier development layouts may no longer be readable. Each release still requires verification of clean installation and complete journeys for the current version. The [core reference](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md) owns current formats and recovery behavior, and the [development workflow](../../../development/workflow.en.md) owns verification requirements. Tasks, CI, or verification-tool artifacts retain actual run evidence; historical tests or builds do not replace current acceptance.

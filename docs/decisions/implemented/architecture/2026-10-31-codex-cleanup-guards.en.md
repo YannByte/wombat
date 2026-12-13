@@ -10,7 +10,7 @@ A read-only preview followed by external deletion cannot retain Codex's installa
 
 ## Decision
 
-Keep Codex responsible for the user's decision, concrete selection and authorization. Add a narrowly scoped core operation for the supported disposable Codex objects. It accepts original candidate identities rather than arbitrary paths, repeats current checks, and holds the installer lock through obsolete daemon removal. The [core contract](../../../reference/core.en.md#artifact-observations) owns the current rules and limitations.
+Keep Codex responsible for the user's decision, concrete selection and authorization. Add a narrowly scoped core operation for the supported disposable Codex objects. It accepts original candidate identities rather than arbitrary paths, repeats current checks, and holds the installer lock through obsolete daemon removal. The [core contract](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md#artifact-observations) owns the current rules and limitations.
 
 This refines the execution boundary of the [native Codex handoff](2026-10-03-native-codex-handoff.en.md) only for supported Codex disposable objects. Codex still owns project edits, general temporary-file cleanup, task creation and recovery. Read-only source queries, source preservation, explicit decisions and the absence of automatic execution history remain applicable. The broader [optimization proposal](../../proposed/product/2026-10-03-optimization-lifecycle.en.md) retains its unfinished coverage and worktree requirements.
 

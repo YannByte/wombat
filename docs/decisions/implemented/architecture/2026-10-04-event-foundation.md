@@ -109,7 +109,7 @@ flowchart LR
 
 遵循[仅维护当前格式](2026-10-03-current-format-only.md)：删除旧方案的 v1/v2/v3 只读兼容、缺信封回退与旧读取器验收。原始 Codex 日志的已支持历史样式仍由适配器处理；它与 Wombat 存储格式兼容是两件事。
 
-存储、适配器、事件载荷、投影与传输独立版本化，当前版本由[内核说明](../../../reference/core.md)及契约维护。新目录及端点只读当前格式，旧目录保留，不转换、不清空、不混读；用户决定独立保存。显式旧快照或未知格式报 UNSUPPORTED_VERSION，没有已提交索引的 cached 查询报 NO_SNAPSHOT 并提示同步。
+存储、适配器、事件载荷、投影与传输独立版本化，当前版本由[内核说明](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md)及契约维护。新目录及端点只读当前格式，旧目录保留，不转换、不清空、不混读；用户决定独立保存。显式旧快照或未知格式报 UNSUPPORTED_VERSION，没有已提交索引的 cached 查询报 NO_SNAPSHOT 并提示同步。
 
 本次升级尚未发布，开发中间态统一收敛到上述目标版本，不承诺不同中间提交生成的快照互读。例如，开发期 schema 4 的单文件事件引用由分区索引替换后，旧临时结构不属于当前 schema 4，按结构损坏拒绝并保留文件；未知 schema 或事件索引版本仍报 UNSUPPORTED_VERSION。不得为临时结构添加兼容读取、迁移或自动清空；验收使用当前格式重新采集。
 
@@ -164,6 +164,6 @@ Codex 来源会追加、截断、替换或重放，不能声称 Wombat 得到不
 
 ## 影响与验证
 
-字段观察、共享操作关联与版本依赖按[统计分析架构修订](2026-10-05-analysis-first-events.md)收敛到共用入口；计量上下文冲突和分档计价保护保留为回归案例。独立模块测试及最终跨入口、资源验收验证这些语义；具体行为见 [core 说明](../../../reference/core.md)。
+字段观察、共享操作关联与版本依赖按[统计分析架构修订](2026-10-05-analysis-first-events.md)收敛到共用入口；计量上下文冲突和分档计价保护保留为回归案例。独立模块测试及最终跨入口、资源验收验证这些语义；具体行为见 [core 说明](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md)。
 
 本决定的后果通过独立合成模块测试和最终真实链路验收验证。当前行为由模块说明维护；[总方案](2026-10-04-codex-task-timing.md)保留范围及平台、资源限制。来源证据缺失不转换为零或检查成功。

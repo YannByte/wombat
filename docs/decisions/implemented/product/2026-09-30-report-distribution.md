@@ -4,7 +4,7 @@
 
 Status: implemented
 
-字段语义由[契约](../../../development/contracts.md)维护，当前 Web 导航见[前端说明](../../../development/architecture.md)。
+字段语义由[契约](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/development/contracts.en.md)维护，当前 Web 导航见[前端说明](../../../development/architecture.md)。
 
 ## 问题
 

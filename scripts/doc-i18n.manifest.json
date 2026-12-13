@@ -1,6 +1,46 @@
 {
   "pairs": [
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-inspection.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-inspection.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-inspection.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-host-operations.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-host-operations.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-host-operations.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-workspace-storage.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-workspace-storage.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-workspace-storage.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-evaluation-model.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-evaluation-model.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-evaluation-model.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-harness-assets.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-harness-assets.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-harness-assets.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-core-plugins.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-core-plugins.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-core-plugins.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-13-module-boundaries.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-13-module-boundaries.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-13-module-boundaries.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md",
       "en": "docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.i18n.json"
@@ -79,6 +119,11 @@
       "zh": "protocol/README.zh-CN.md",
       "en": "protocol/README.md",
       "record": "protocol/README.i18n.json"
+    },
+    {
+      "zh": "plugins/workspace/README.zh-CN.md",
+      "en": "plugins/workspace/README.md",
+      "record": "plugins/workspace/README.i18n.json"
     },
     {
       "zh": "engine/README.zh-CN.md",
@@ -271,9 +316,9 @@
       "record": "docs/decisions/proposed/architecture/2026-12-12-wombat-workspace.i18n.json"
     },
     {
-      "zh": "docs/decisions/proposed/architecture/2026-12-12-wombat-agent-runtime.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-12-wombat-agent-runtime.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-12-wombat-agent-runtime.i18n.json"
+      "zh": "docs/decisions/rejected/architecture/2026-12-12-wombat-agent-runtime.md",
+      "en": "docs/decisions/rejected/architecture/2026-12-12-wombat-agent-runtime.en.md",
+      "record": "docs/decisions/rejected/architecture/2026-12-12-wombat-agent-runtime.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/architecture/2026-12-12-local-review-report.md",
@@ -429,6 +474,21 @@
     "scripts/AGENTS.md",
     "licenses/THIRD_PARTY_NOTICES.md",
     "cli/AGENTS.md",
+    "runtime/AGENTS.md",
+    "plugins/AGENTS.md",
+    "plugins/inspection/AGENTS.md",
+    "plugins/evaluation/AGENTS.md",
+    "plugins/improvement/AGENTS.md",
+    "plugins/hosts/AGENTS.md",
+    "plugins/storage/AGENTS.md",
+    "plugins/inspectors/AGENTS.md",
+    "plugins/executors/AGENTS.md",
+    "plugins/evaluators/AGENTS.md",
+    "plugins/strategies/AGENTS.md",
+    "plugins/proposers/AGENTS.md",
+    "plugins/reflectors/AGENTS.md",
+    "plugins/renderers/AGENTS.md",
+    "plugins/workspace/AGENTS.md",
     "engine/AGENTS.md",
     "protocol/AGENTS.md",
     "docs/AGENTS.md",

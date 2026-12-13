@@ -14,12 +14,12 @@
       "en": "adbce169ab978edef225535bc2be345f253e748e42342269f028a6cbe5ef94f8"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/six-agent-invocation-contracts": {
-      "zh": "bb15d97369a953dc5880f1b81d1cb37011ab2c75a5ef0627afd76aa3eef1379a",
-      "en": "f155e829b05f30a1edb9b9c5c0c3fe474e0396376c68f0c59d72eacb89cdd1f6"
+      "zh": "6e9f538583a5773fbdfc454da373067c349cbe1d50cf4bdbf210d35cfc1d0c42",
+      "en": "c93383b36744d90760c80341c4c941b0d719d90159971d53f560208731aefae7"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/dual-direction-proposals-and-context-isolation": {
-      "zh": "05ead073969a0954102c9c8b94d3c27d2df99dd355e2d8d13fbbf18972603958",
-      "en": "d88047b09f659b90c3151b41687cb4dbbfc32e8d713fdc33383348ed5cd40fe0"
+      "zh": "5b04325a246811c5339543e5f9c37d7d376a0ef0539edf3730bce887934ebfe5",
+      "en": "15fb85611360de29a212af1fea5a57c438a22d8736896cad2194b304897d3ef3"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/final-selection-and-successive-trials": {
       "zh": "37eace3c64e80c93423910ff2f58e21e3128ebf071785399853e17037216be26",
@@ -38,8 +38,8 @@
       "en": "9adfdc706e62bf0d9333c5bc4a09f2e5060c8d8c83c91715d8bb373d1373ebfd"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/acceptance-criteria": {
-      "zh": "dd6b34efe2cfd53395d7ddecf5427bf74025b9cc0d778363688428e031cb2108",
-      "en": "bfa4a61a31a9114eb314f648eec48dfe394ad418aa2d067591964dca4c75befe"
+      "zh": "d804fbad46d46c11704cb56336b287fa0e2cc4bfc14f0b2b16344e592acc11c4",
+      "en": "13d65be50e680691fd29c2526c5088e7c27add6aabeff4f2a310fd219b2aa73a"
     }
   }
 }

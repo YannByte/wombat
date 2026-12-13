@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决定
 
-Codex 仍负责用户决策、具体选择和授权。为受支持的 Codex 可清理对象增加范围受限的核心操作，接受原始候选身份而非任意路径，重新执行当前检查，并在删除旧后台服务版本期间保持安装锁。当前规则与限制由[核心契约](../../../reference/core.md#artifact-observations)负责。
+Codex 仍负责用户决策、具体选择和授权。为受支持的 Codex 可清理对象增加范围受限的核心操作，接受原始候选身份而非任意路径，重新执行当前检查，并在删除旧后台服务版本期间保持安装锁。当前规则与限制由[核心契约](https://github.com/YannByte/wombat/blob/11d7b11ceeffb021a8c1fbc5b1e9c37741e0404d/docs/reference/core.en.md#artifact-observations)负责。
 
 此选择仅针对受支持的 Codex 可清理对象细化[原生 Codex 交接](2026-10-03-native-codex-handoff.md)的执行边界。项目编辑、通用临时文件清理、任务创建和恢复仍由 Codex 负责。只读来源查询、来源保护、明确决策和不自动记录执行历史的原则继续适用。更广泛的[优化提案](../../proposed/product/2026-10-03-optimization-lifecycle.md)保留尚未完成的覆盖与工作树要求。
 
