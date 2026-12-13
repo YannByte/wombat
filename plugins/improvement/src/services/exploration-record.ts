@@ -118,7 +118,10 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
     // have a suspended role, and replaying the request must never start over.
     const prior = report.rounds.filter(round => round.requestId === request.requestId).at(-1);
     if (prior) {
-      if (prior.reason !== request.reason || !sameAssessment(prior.startFrom, request.startFrom)) throw conflict('Request ID already used.');
+      const sameStart = prior.startFrom === undefined
+        ? request.startFrom === undefined
+        : sameAssessment(prior.startFrom, request.startFrom);
+      if (prior.reason !== request.reason || !sameStart) throw conflict('Request ID already used.');
       if ((!dispatch?.resume && !dispatch?.handoffId && report.status !== 'awaiting_review') || report.rounds.at(-1)!==prior) return { report };
     }
     if (!prior && (report.status !== 'ready' || report.rounds.length >= budget.maxRounds || report.sessions >= budget.maxSessions ||

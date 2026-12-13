@@ -41,7 +41,7 @@ export const improvementPlanPlugin=defineComponent({
 
 export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:12,
+    name:'core.improvement', revision:13,
     inject:['workspace','workspaceHost','evaluation','improvements','strategy','proposer','requestSignal',...isolated?['readHost']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       ctx.provide('improvement',improvementOperationsFor(ctx.workspace.service,ctx.workspaceHost.static.instructionTarget,lessons,ctx.evaluation.client,

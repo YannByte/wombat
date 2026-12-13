@@ -184,6 +184,7 @@ test('installed CLI independently proposes, compares, retests a combination and 
   assert.deepEqual(result.current,baseline);
   assert.equal(result.rounds[1].selection?.excluded[0].reason,'regressed');
   assert.deepEqual(call(request),result);
+  call({...request,startFrom:first.verification},'CHANGE_CONFLICT');
   assert.deepEqual(call({action:'exploration_status',baseline}),result);
   const page=call({action:'report_render',project,baseline});
   assert.ok(readFileSync(page.reportPath,'utf8').includes(first.verification!.trialId));
@@ -230,6 +231,9 @@ test('installed CLI independently proposes, compares, retests a combination and 
   const next = {...request,requestId:'second',reason:'Test a narrower rule',startFrom:first.verification};
   call({...next,startFrom:combined.verification},'INVALID_ARGUMENT');
   const later = call(next) as ExplorationResult;
+  assert.deepEqual(call(next),later);
+  call({...next,startFrom:second.verification},'CHANGE_CONFLICT');
+  call({...next,startFrom:undefined},'CHANGE_CONFLICT');
   assert.equal(later.reason,'RETAIN_EARLIER');
   assert.deepEqual(later.rounds[2].selection?.eligible,result.rounds[0].selection?.eligible);
   assert.deepEqual(later.rounds[0].selection,result.rounds[0].selection);
