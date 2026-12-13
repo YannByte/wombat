@@ -118,7 +118,15 @@ try {
   assert.equal(applied.next.operation, 'system.approve');
   const candidate = query({ method: 'harness', params: { action: 'check', project: workspace,
     candidate: {changeId:change.changeId,revision:change.revision}, rules: ['workflow.entry'] } });
-  assert.equal(candidate.findings[0].status, 'passed');
+  // The default summary omits passed findings. Check the exact candidate
+  // through the installed CLI and reject an empty or inconclusive result.
+  assert.equal(candidate.summary.totals.issue, 0, 'Candidate still has an issue');
+  assert.equal(candidate.summary.totals.unconfirmed, 0, 'Candidate check is inconclusive');
+  const verified = query({ method: 'harness', params: { action: 'check_findings', project: workspace,
+    checkId: candidate.checkId, rule: 'workflow.entry', status: 'passed' } });
+  assert.equal(verified.checkId, candidate.checkId);
+  assert.equal(verified.findings[0]?.rule, 'workflow.entry', 'Missing successful workflow entry check');
+  assert.equal(verified.findings[0].status, 'passed');
   assert.match(readFileSync(instructions, 'utf8'), /verify:installation/);
 
   if (process.platform === 'win32') {
