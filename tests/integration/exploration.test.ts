@@ -53,7 +53,6 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     const current = fs.readFileSync(mode === 'monthly' ? '.agents/skills/monthly/SKILL.md' : 'AGENTS.md','utf8');
     const personal=path.join(process.env.CODEX_HOME,'AGENTS.md');
     log({role:'executor',text,current,files:fs.readdirSync(cwd),personal:fs.existsSync(personal)?fs.readFileSync(personal,'utf8'):undefined});
-    if (mode==='slice') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,900);
     if (mode==='pause-parallel' || mode==='pause-validation' && text==='Verify totals.') {
       const token=new Int32Array(new SharedArrayBuffer(4));
       const limit=Date.now()+8000;
@@ -113,7 +112,7 @@ function standalone({exploration,...spec}:Extract<AgentRequest['params'],{action
   return {...spec,action:'evaluation_plan' as const};
 }
 
-function setup(t: TestContext) {
+function setup(t: TestContext, stepClock=false) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-explore-')));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
   const installed = path.join(root,'installed'), project = path.join(root,'project'), data = path.join(root,'data');
@@ -134,8 +133,17 @@ function setup(t: TestContext) {
   const events = () => existsSync(log) ? readFileSync(log,'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
   const cli = [path.join(installed,'wombat.js'),'system','call','--json'];
   const env = { ...process.env, HOME:root, USERPROFILE:root, WOMBAT_CODEX_BIN: agent, WOMBAT_DATA_HOME: data };
+  // Advance the CLI clock by one second on the first executor event. Runner
+  // startup time must not consume the step before its first dispatch.
+  const clock=path.join(root,'clock.cjs');
+  if (stepClock) writeFileSync(clock,`
+    const events = require('node:path').join(__dirname, 'events');
+    const { existsSync } = require('node:fs');
+    performance.now = () => existsSync(events) ? 1000 : 0;
+  `);
   const call = (params: AgentRequest['params'], error?: string) => {
-    const child = confirmed(data,()=>spawnSync(process.execPath,cli,{
+    const args=stepClock ? ['--require',clock,...cli] : cli;
+    const child = confirmed(data,()=>spawnSync(process.execPath,args,{
       cwd: project, env,
       input: JSON.stringify({method:'harness',params}), timeout: 40000, encoding:'utf8',
     }));
@@ -542,8 +550,7 @@ test('short commands select one Case and stop at the same approval boundary', t 
 });
 
 test('only a yielded checkpoint can continue automatically and retrying its token never dispatches twice',t=>{
-  const {call,project,spec,events,mode,cli,env}=setup(t);
-  mode('slice');
+  const {call,project,spec,events,cli,env}=setup(t,true);
   const {plan}=call(standalone(spec));
   const {evaluationId}=plan;
   const first=call({action:'evaluation_run',evaluationId,requestId:'slice',stepBudgetMs:5000}).run;
@@ -582,8 +589,7 @@ test('only a yielded checkpoint can continue automatically and retrying its toke
 });
 
 test('a suite owns the continuation and settles a resumed grader once',t=>{
-  const {call,project,spec,events,mode}=setup(t);
-  mode('slice');
+  const {call,project,spec,events}=setup(t,true);
   const {item}=call({action:'case_save',project,title:'Monthly',target:spec.target,prompt:spec.prompt,criteria:spec.criteria});
   const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',caseIds:[item.caseId],mode:'regression'});
   const paused=call({action:'suite_run',project,suiteRunId,requestId:'first',stepBudgetMs:31000});
@@ -1209,8 +1215,8 @@ test('parent checkpoint failure after a revision, plan or trial commit recovers 
   Object.assign(spec.exploration!,{directions:['invariant'],maxRounds:1,maxSessions:6});
   const baseline=observe().baseline!;
   const root=path.join(data,'workspaces');
-  const db=new DatabaseSync(path.join(root,readdirSync(root)[0],'workspace.db'));
-  t.after(()=>db.close());
+  // Release the database before setup's cleanup hook removes its directory.
+  using db=new DatabaseSync(path.join(root,readdirSync(root)[0],'workspace.db'));
   // Fail only the parent's acknowledgement. The preceding child commit stays intact.
   const lostAck=(condition:string,request:AgentRequest['params'])=>{
     db.exec(`CREATE TRIGGER lose_ack BEFORE UPDATE ON records

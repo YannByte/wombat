@@ -5,8 +5,9 @@ import path from 'node:path';
 import {decideApproval,readApproval} from '@wombat/cli/operations';
 
 export function inFixture<T>(home:string,work:()=>T) {
-  const root=path.dirname(realpathSync(home));
-  assert.equal(path.dirname(root),realpathSync(tmpdir()));
+  // Windows may spell the same temp directory as RUNNER~1 or runneradmin.
+  const root=path.dirname(realpathSync.native(home));
+  assert.equal(path.dirname(root),realpathSync.native(tmpdir()));
   assert.match(path.basename(root),/^wombat-/);
   assert.equal(path.basename(home),'data');
   const original=process.env.WOMBAT_DATA_HOME;

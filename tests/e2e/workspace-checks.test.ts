@@ -19,7 +19,7 @@ function changeRecord(data:string,id:string) {
   return {
     read(){return db.prepare('SELECT body FROM records'+where).get(id)!.body as string;},
     write(text:string){db.prepare('UPDATE records SET body=?,sha256=?'+where).run(text,createHash('sha256').update(text).digest('hex'),id);},
-    close(){db.close();},
+    [Symbol.dispose](){db.close();},
   };
 }
 
@@ -88,8 +88,7 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.match(change.diff, /\+1\. Run `pnpm run verify:install`/);
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
   assert.equal(existsSync(path.join(project, 'unexpected')), false);
-  const journal = changeRecord(data,change.changeId);
-  t.after(()=>journal.close());
+  using journal = changeRecord(data,change.changeId);
   const stored = journal.read();
   const unsupported = JSON.stringify({ ...JSON.parse(stored), version: 99 });
   journal.write(unsupported);
@@ -163,8 +162,7 @@ test('a complete revision checks every target and resumes only a verified prefix
   rmSync(path.join(project,skill));
   const done=call(apply) as ChangeResult;
   assert.ok(done.files.every(f=>f.written));
-  const journal=changeRecord(data,changeId);
-  t.after(()=>journal.close());
+  using journal=changeRecord(data,changeId);
   const state=JSON.parse(journal.read());
   Object.assign(state.applications[0],{phase:'applying',written:1});
   journal.write(JSON.stringify(state));
@@ -238,8 +236,7 @@ test('new Skill candidates create one reviewed file and undo only their own addi
   const otherApplied = call({ action: 'change_apply', changeId: other.changeId, revision: other.revision,
     activationVersion: other.activationVersion }) as ChangeResult;
   assert.ok(otherApplied.receiptId);
-  const journal = changeRecord(data,other.changeId);
-  t.after(()=>journal.close());
+  using journal = changeRecord(data,other.changeId);
   const pending = JSON.parse(journal.read());
   pending.applications[0].phase = 'undoing';
   journal.write(JSON.stringify(pending));
