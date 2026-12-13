@@ -13,13 +13,14 @@ const io={
   readRegular:(name:string)=>({text:readFileSync(name,'utf8'),mode:lstatSync(name).mode}),
   entries:(name:string)=>readdirSync(name,{withFileTypes:true}),
 };
-const scope={project:'/project',cwd:'/project',agent:'codex'} as const;
+const project=path.resolve('/project');
+const scope={project,cwd:project,agent:'codex'} as const;
 function graph(script?:string) {
-  const names=['one','two','optional'].map(name=>'/project/'+name+'/SKILL.md');
+  const names=['one','two','optional'].map(name=>path.join(project,name,'SKILL.md'));
   const text=new Map(names.map((name,i)=>[name,(i===2?'If enabled, ':'')+'Read [guide](../guide.md)']));
-  text.set('/project/guide.md','Read [details](details.md)');
-  text.set('/project/details.md','Read [cycle](guide.md)\n\nRun `node scripts/report.js`');
-  if (script) text.set('/project/scripts/report.js',script);
+  text.set(path.join(project,'guide.md'),'Read [details](details.md)');
+  text.set(path.join(project,'details.md'),'Read [cycle](guide.md)\n\nRun `node scripts/report.js`');
+  if (script) text.set(path.join(project,'scripts','report.js'),script);
   const files=collectFiles(io,scope.project,undefined,text);
   const sources=names.map(files.file);
   return staticHarness(files,scope,fixtureAgent(sources));
@@ -39,7 +40,7 @@ function fixtureAgent(sources:Source[]) {
 }
 
 test('a manifest-only inspection never reads task, configuration or workflow inputs',()=>{
-  const skill='/project/monthly/SKILL.md';
+  const skill=path.join(project,'monthly','SKILL.md');
   const files=collectFiles(io,scope.project,undefined,new Map([[skill,'Read [guide](guide.md)']]));
   const unexpected=():never=>assert.fail('An unrelated fact provider was called');
   const agent={...fixtureAgent([files.file(skill)]),configuration:unexpected,instructions:unexpected,

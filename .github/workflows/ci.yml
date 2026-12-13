@@ -112,8 +112,12 @@ jobs:
           echo "CODEX_HOME=$RUNNER_TEMP/wombat-source" >> "$GITHUB_ENV"
           echo "WOMBAT_DATA_HOME=$RUNNER_TEMP/wombat-data" >> "$GITHUB_ENV"
       - name: Inventory native dependencies on this target
-        if: matrix.target != 'linux-x64'
-        run: corepack pnpm licenses:generate
+        run: |
+          # Check the committed inventory unchanged on its originating platform.
+          recorded=$(node -p "const p = require('./docs/dependency-licenses.json').generationPlatform; p.os + '-' + p.arch")
+          if [[ "$recorded" != "${{ matrix.target }}" ]]; then
+            corepack pnpm licenses:generate
+          fi
       - name: Build the release CLI once
         run: corepack pnpm build
       - name: Verify shared-service startup
