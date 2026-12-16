@@ -205,7 +205,8 @@ function setup(t: TestContext, stepClock=false) {
   const spec: Extract<AgentRequest['params'], { action:'improvement_plan'; mode:'baseline' }> = {
     action: 'improvement_plan', mode:'baseline', project, target:'AGENTS.md', model:'fixture', agent:'codex',
     source:{path:'correction.md',line:2}, prompt:'Prepare a monthly report.', files:['ledger.txt'],
-    trialTimeoutMs:4000, runTimeoutMs:25000,
+    // Include cold process startup on hosted runners. Timeout tests set their own deadline.
+    trialTimeoutMs:12000, runTimeoutMs:25000,
     criteria:[
       {kind:'content',purpose:'improve',id:'appendix',path:'report.txt',rubric:'Cite the ledger'},
       {kind:'content',purpose:'preserve',id:'body',path:'report.txt',rubric:'Preserve monthly figures'},
@@ -753,7 +754,10 @@ test('only a yielded checkpoint can continue automatically and retrying its toke
   const {call,project,spec,events,cli,env}=setup(t,true);
   const {plan}=call(standalone(spec));
   const {evaluationId}=plan;
-  const first=call({action:'evaluation_run',evaluationId,requestId:'slice',stepBudgetMs:5000}).run;
+  // The fixture clock advances one second on the first executor event.
+  const stepBudgetMs=plan.trialTimeoutMs+1000;
+  const resumeBudget=String(stepBudgetMs+1000);
+  const first=call({action:'evaluation_run',evaluationId,requestId:'slice',stepBudgetMs}).run;
   assert.equal(first.runState.reason,'yielded',JSON.stringify(first));
   assert.equal(first.runState.usage.sessions,1);
   assert.deepEqual(events().map(e=>e.role),['executor']);
@@ -776,15 +780,15 @@ test('only a yielded checkpoint can continue automatically and retrying its toke
   assert.equal(small.status,'waiting');
   assert.equal(small.data.run.runState.reason,'step_budget_too_small');
   assert.equal(small.next.continueToken,undefined);
-  assert.deepEqual(resume('6000'),small);
+  assert.deepEqual(resume(resumeBudget),small);
   assert.equal(events().length,1);
-  const last=command('resume',evaluationId,'--step-budget-ms','6000');
+  const last=command('resume',evaluationId,'--step-budget-ms',resumeBudget);
   assert.equal(last.status,'completed');
   assert.equal(last.data.run.runId,first.runId);
   assert.equal(last.data.run.runState.usage.sessions,2);
   assert.ok(last.data.run.runState.version>first.runState.version);
   assert.deepEqual(last.data.run.reusedTrialIds,[first.trials[0].trialId]);
-  assert.deepEqual(resume('6000'),last);
+  assert.deepEqual(resume(resumeBudget),last);
   assert.deepEqual(events().map(e=>e.role),['executor','grader']);
 });
 
@@ -1043,8 +1047,6 @@ async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, para
 test('exploration immediately releases a dead worker and keeps the interrupted request idempotent', async t => {
   const fixture = setup(t);
   const {call,observe,events,spec} = fixture;
-  // Keep the first proposer pending while two independent CLI calls inspect the live lease.
-  spec.trialTimeoutMs=12000;
   spec.exploration!.maxConcurrency=1;
   const baseline = observe().baseline!;
   const start = {action:'improvement_start' as const,baseline,requestId:'lost'};
@@ -1430,8 +1432,6 @@ test('direct plans track exact practice and component use, including a holdout a
 
 test('probe-only reflection never establishes an isolated improvement', t => {
   const {call,spec,mode,project,observe} = setup(t);
-  // Allow a cold child process to finish before requesting the sealed comparison.
-  spec.trialTimeoutMs=12000;
   mode('two-changes');
   const baseline = observe().baseline!;
   const report = call({ action:'improvement_start', baseline, requestId:'combine' });
@@ -1950,7 +1950,6 @@ test('DSH drafts save with strict slugs and skip only incompatible Suite rows',t
 test('pause keeps the in-flight proposal and stop retires the segment across CLI and API',async t=>{
   const fixture=setup(t);
   const {call,observe,events,mode,spec,cli,env,project}=fixture;
-  spec.trialTimeoutMs=12000;
   spec.exploration!.maxConcurrency=1;
   const baseline=observe().baseline!;
   const command=(name:string)=>{
@@ -1983,7 +1982,6 @@ test('pause keeps the in-flight proposal and stop retires the segment across CLI
 test('a graceful pause drains each parallel executor without interrupting its sibling',async t=>{
   const fixture=setup(t);
   const {call,observe,events,mode,spec}=fixture;
-  spec.trialTimeoutMs=12000;
   Object.assign(spec.exploration!,{maxConcurrency:2,maxSessions:11});
   const baseline=observe().baseline!;
   const status=()=>call({action:'exploration_status',baseline});
