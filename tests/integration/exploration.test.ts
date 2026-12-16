@@ -1043,6 +1043,8 @@ async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, para
 test('exploration immediately releases a dead worker and keeps the interrupted request idempotent', async t => {
   const fixture = setup(t);
   const {call,observe,events,spec} = fixture;
+  // Keep the first proposer pending while two independent CLI calls inspect the live lease.
+  spec.trialTimeoutMs=12000;
   spec.exploration!.maxConcurrency=1;
   const baseline = observe().baseline!;
   const start = {action:'improvement_start' as const,baseline,requestId:'lost'};
@@ -1428,12 +1430,16 @@ test('direct plans track exact practice and component use, including a holdout a
 
 test('probe-only reflection never establishes an isolated improvement', t => {
   const {call,spec,mode,project,observe} = setup(t);
+  // Allow a cold child process to finish before requesting the sealed comparison.
+  spec.trialTimeoutMs=12000;
   mode('two-changes');
   const baseline = observe().baseline!;
   const report = call({ action:'improvement_start', baseline, requestId:'combine' });
   const [first, second] = report.batches[0].attempts;
   const [combined]=report.batches[1].attempts;
   assert.equal(report.recommendation,undefined);
+  assert.ok(combined.probe,combined.reason);
+  assert.deepEqual(report.selection?.selected,combined.probe,report.selection?.reason);
   const attemptIds=[combined.attemptId,first.attemptId,second.attemptId];
   const reflection = call({action:'reflection',baseline,attemptIds,feedback:'Selected the combination.'});
   assert.equal(reflection.exploration.seal,report.selection.seal);
