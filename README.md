@@ -17,20 +17,20 @@ Wombat is an open-source framework for optimizing your workspace’s Agent Harne
 
 ## Quick start
 
-**Alpha: [`v1.0.0-alpha.1`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.1).**
+**Alpha: [`v1.0.0-alpha.2`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.2).**
 
 These commands install the CLI and plugin. The plugin requires a compatible local installation of Codex. For the CLI alone, omit `--plugin` or `-Plugin`.
 
 macOS or Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.1 --plugin
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.2 --plugin
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.1 -Plugin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.2 -Plugin
 ```
 
 In your project directory, check the workspace configuration. Static checks run locally without calling a model or executing project Hooks or scripts.
