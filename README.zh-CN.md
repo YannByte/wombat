@@ -66,18 +66,7 @@ wombat check
 
 确认计划后，Wombat 用相同的模型和输入，在独立会话中分别运行原版和候选版。你可以对照实际执行的命令、测试输出和最终答复。
 
-```mermaid
-flowchart TD
-    T["Same task, inputs and model"] --> A["Original Harness"]
-    T --> B["Candidate Harness"]
-    A --> C["Compare results and execution traces"]
-    B --> C
-    C --> D{"Goal met and required behavior preserved?"}
-    D -->|Yes| E["Review the diff"]
-    D -->|No or unclear| F["Keep the original"]
-    E -->|Approve| G["Apply and save a receipt"]
-    E -->|Decline| F
-```
+![在同一任务上对照原版和候选版。验证通过并经你批准后才应用修改，否则保留原版。](assets/harness-comparison-zh.png)
 
 即使候选版更短，只要 Agent 跳过了必要的测试，改动就没有达到你的要求。证据不足时，Wombat 会指出缺口。只有你确认后才会写入工作区。若审阅后文件或依赖发生变化，Wombat 会报告冲突。应用后可凭回执撤销。
 

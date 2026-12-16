@@ -456,5 +456,10 @@
     "docs/i18n/terminology.md",
     ".github/pull_request_template.md"
   ],
-  "assetPairs": []
+  "assetPairs": [
+    {
+      "zh": "assets/harness-comparison-zh.png",
+      "en": "assets/harness-comparison-en.png"
+    }
+  ]
 }
