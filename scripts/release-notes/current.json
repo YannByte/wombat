@@ -1,14 +1,13 @@
 {
-  "summary": "This Alpha development preview is for people who want to test whether a change to their workspace instructions or Skills improves the next task. Compare the original and revised Harness on the same inputs before deciding what to keep.",
+  "summary": "This Alpha preview helps you decide which changes to keep in your workspace instructions and Skills. Use Rules to fix a specific finding or Harness² to try several approaches on the same task.",
   "highlights": [
-    "Run `wombat agents` and `wombat models --agent codex` to see available capabilities, models, reasoning levels and Fast support.",
-    "Keep the execution model fixed while a different model proposes improvements. Use `--improver current` to propose changes in your current conversation. Reviewers use a separate session.",
-    "Save a task as a Case, group related Cases into a Suite and check for regressions. Inspect the evidence offline with `wombat view` before applying a revision.",
-    "Confirm useful lessons for later tasks and test them on fresh material. Pause and resume a run with its original settings and budget."
+    "Run `wombat check`, then use `wombat improve --from CHECK_ID:FINDING_ID` to request a repair. Rules rechecks the proposed fix in isolation and leaves your workspace unchanged for review.",
+    "Use `--strategy sequential` to build on earlier attempts or `--strategy parallel` to compare independent approaches. Set `--steps` to limit exploration. Keep the executor fixed and use `--improver-agent current` to propose changes in your own conversation.",
+    "Inspect the selected delivery separately from the final verification. For a saved Case, Wombat checks the selected revision against the original on fresh runs before recommending it. You still approve the diff before any write."
   ],
   "knownLimitations": [
-    "Only Codex supports isolated trials and model sessions in this preview. Claude Code and DeepSeek Harness support static checks and reading selected traces.",
-    "The CLI and JSON contracts have breaking changes. Replace `--host` with `--agent` and use `--improver-model` for the proposal model. Check `wombat system api harness --json` before updating automation.",
-    "Trials and model reviews can consume your model allowance. Review the proposed inputs, permissions and budget before approval."
+    "Automation must use the new JSON contracts. Read `wombat system api harness --json` and update callers to use `improvement_start`, `improvement_status` and `improvement_resume`. Start a fresh plan for unfinished work from earlier previews.",
+    "Only Codex supports isolated trials. Claude Code and DeepSeek Harness support static checks and access to selected traces.",
+    "Trials and model reviews can use your model allowance and send selected materials to your provider. Review the inputs and budget before approval."
   ]
 }
