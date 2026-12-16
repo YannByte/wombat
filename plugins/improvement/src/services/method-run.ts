@@ -1,0 +1,144 @@
+import {CoreError,type Command,type ExplorationBatch} from '@wombat/protocol/contracts';
+import {note} from '@wombat/runtime';
+import type {WorkspaceService} from '@wombat/workspace';
+import type {ImprovementStorage} from '../storage.js';
+import type {ImprovementPlan} from './improvement-plan.js';
+import {runMethod} from '../improver.js';
+import type {TaskContext,AttemptBatch,TaskPolicy} from '../task-context.js';
+import {originals,revisions,assessed,type ExecutionContext} from './batch-context.js';
+import {sameTrial,trialRef} from './selection.js';
+import {controlTrial} from './control-trial.js';
+import {improverProfile,bindImprover,type proposalFindings} from './plan-exploration.js';
+import {prepareDispatch} from './dispatch.js';
+import {probe} from './probe.js';
+import {probeResults} from './probe-results.js';
+import {sessionSource,methodAdvice} from './advice.js';
+import {attemptsOf,type RevisionIntent,type AdviceJournal} from './exploration-record.js';
+
+type MethodRun={
+  policy:ImprovementPlan;
+  policyForTask:TaskPolicy;
+  registration:{pending?:RevisionIntent;advice:AdviceJournal};
+  registerRevision:WorkspaceService['proposeExploration'];
+  findings:ReturnType<typeof proposalFindings>;
+  submission?:Extract<Command,{action:'exploration_submit'}>;
+  protect(sessions:number):void;
+};
+
+// This is the authority boundary. Only the capability view and detached
+// observations cross into the method. The journal and session stay here.
+export async function invokeTaskMethod(transaction:ImprovementStorage,execution:ExecutionContext,
+    round:ExplorationBatch,input:MethodRun) {
+  const {policy,policyForTask,registration,registerRevision,findings,submission,protect}=input;
+  const {plan,report,ports,evaluation,signal,remaining,checkpoint,reserveSession}=execution;
+  const {baseline,budget:{maxSessions}}=report;
+  const {trial:scoped,readAgent}=ports;
+  const {requestId}=round;
+  const advise=methodAdvice(ports.advice,policyForTask.instructions)(plan.project,
+    {baseline:structuredClone(baseline),budget:{improverSource:report.budget.improverSource,currentRoles:report.budget.currentRoles}},submission);
+  let reservedCalls=0;
+  const branchCost=plan.probeOnly?1:1+Number(plan.criteria.some(rule=>rule.kind==='content'))+Number(!!plan.blind);
+  const profile={...plan,exploration:policy.budget};
+  await evaluation.verifyAgent(plan,scoped,signal);
+  function sessionCost(name:string) {
+    if (!policy.sessions.includes(name))
+      throw new CoreError('CAPABILITY_UNAVAILABLE','This session was not included in the frozen method.');
+    return Number(sessionSource(policy.budget,name)==='isolated');
+  }
+  const role=policy.sessions.some(sessionCost)?
+    await bindImprover(transaction,readAgent,profile,signal):undefined;
+  if (role?.fingerprint!==policy.sessionBinding) throw new CoreError('CHANGE_CONFLICT','Improver session binding changed.');
+  const context=role && {...role,...improverProfile(profile),timeoutMs:plan.trialTimeoutMs,signal,reserveSession};
+  const original = evaluation.verifyWorkspace(plan.evaluationId, scoped);
+  const {recordOutcome,completed}=probeResults(execution);
+  let current=round;
+  const earlier=()=>report.batches.slice(0,-1).flatMap(revisions);
+  const steps=report.budget.steps??1;
+  async function repeatBaseline(repetitions:number) {
+    if (!Number.isInteger(repetitions) || repetitions<1 || repetitions>steps) throw new CoreError('INVALID_ARGUMENT','Unexpected baseline repetition count.');
+    if (report.selection || report.pendingSelection) return;
+    const controls=report.controls??=[];
+    for (let i=0;i<repetitions-1;i++) {
+      if (signal.aborted) break;
+      if (controls[i]?.trial) continue;
+      const ref=await controlTrial(execution,'baseline/'+i,controls[i],c=>{controls[i]=c;},0);
+      if (!ref && !signal.aborted) throw new CoreError('CHANGE_CONFLICT','Incomplete baseline repetition.');
+    }
+  }
+  const earlierControls=()=>report.batches.slice(0,-1).flatMap(r=>originals(r).flatMap(c=>c.control?.trial?[c.control.trial]:[])??[]);
+  function prepare(batch:AttemptBatch) {
+    if (!note(batch.role) || !Number.isSafeInteger(batch.reserve) || batch.reserve<0)
+      throw new CoreError('INVALID_ARGUMENT','Invalid method dispatch budget.');
+    reservedCalls=batch.reserve;
+    const origin=current.origin ? earlier().find(c=>sameTrial(assessed(c),current.origin!)) : undefined;
+    const retained=current.origin && earlierControls().some(ref=>sameTrial(ref,current.origin!));
+    if (current.origin && !retained && !origin)
+      throw new CoreError('INVALID_RECORD','Invalid exploratory starting revision.');
+    return prepareDispatch({...execution,findings,original,
+      parent:origin,registration,context,batch,advise,registerRevision,branchCost,
+      sessionCost:batch.session?sessionCost(batch.session):0,
+      protect});
+  }
+  let start:string|null=original;
+  const taskContext:TaskContext={
+    budget:structuredClone(report.budget),steps,sessionCost,baseline:repeatBaseline,
+    checkpoint:()=>({closed:signal.aborted || !!(report.selection || report.pendingSelection || report.final),
+      cursor:structuredClone(current.cursor),completedSteps:report.completedSteps,
+      origin:current.origin && attemptsOf(report).find(a=>sameTrial(a.evidence,current.origin!))?.attemptId}),
+    progress(count) {
+      if (!Number.isSafeInteger(count) || count<report.completedSteps || count>steps)
+        throw new CoreError('INVALID_ARGUMENT','Invalid method progress.');
+      report.completedSteps=count;
+      checkpoint();
+    },
+    async dispatch(batch){
+      if (signal.aborted) return;
+      const request=prepare(batch);
+      start=request.start;
+      await request.run(current);
+    },
+    async probe(){
+      if (signal.aborted) return;
+      const controls=originals(current);
+      if (!current.completed) for (const [i,d] of controls.entries()) {
+        if (d.control?.trial) continue;
+        const reserved=controls.length-i-1+revisions(current).filter(c=>!c.allocation).length+reservedCalls;
+        await controlTrial(execution,'original/'+d.attemptId,d.control,c=>{d.control=c;},reserved);
+        if (signal.aborted) return;
+      }
+      if (!current.completed) await probe(execution,current,start,branchCost,reservedCalls,recordOutcome);
+      const tested=current.completed?revisions(current).filter(assessed):completed(current);
+      if (signal.aborted) return;
+      if (remaining()<=0) return;
+      return Object.freeze({
+        verified:Object.freeze([...tested.map(t=>t.attemptId),...controls.flatMap(c=>c.control?.trial?[c.attemptId]:[])]),
+        trialCost:branchCost,
+      });
+    },
+    advance(next){
+      if (signal.aborted) return;
+      if (!current.completed || report.batches.length>=100 || !note(next.reason))
+        throw new CoreError('INVALID_ARGUMENT','A new batch needs a completed predecessor and a reason.');
+      current.reason=next.reason;
+      const following:ExplorationBatch={requestId,calls:[],attempts:[],gaps:[],cursor:structuredClone(next.cursor)};
+      if (next.origin) {
+        const attempt=attemptsOf(report).find(a=>a.attemptId===next.origin);
+        if (!attempt?.evidence) throw new CoreError('INVALID_ARGUMENT','Unverified starting trial.');
+        following.origin=trialRef(attempt.evidence);
+      }
+      evaluation.verifyWorkspace(plan.evaluationId,scoped);
+      current=following;
+      report.batches.push(current);
+      checkpoint();
+    },
+  };
+  const outcome=await runMethod(ports.method,policy.method,{signal,task:taskContext,explorationId:report.explorationId,
+    remaining:()=>({sessions:maxSessions-report.sessions,timeMs:remaining()}),
+    history:()=>structuredClone(attemptsOf(report))});
+  if (outcome.reason && note(outcome.reason)) current.reason=outcome.reason;
+  if (outcome.verify && (policy.deliveryRoles.length || plan.probeOnly) ||
+      outcome.deliveries && !policy.deliveryRoles.length)
+    throw new CoreError('CHANGE_UNVERIFIED','The result conflicts with the frozen verification requirements.');
+  if (!signal.aborted) for (const gap of outcome.gaps) if (note(gap) && !current.gaps.includes(gap)) current.gaps.push(gap);
+  return outcome;
+}

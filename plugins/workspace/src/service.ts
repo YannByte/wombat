@@ -6,7 +6,7 @@ import { caseInputs, taskAction } from './domain/task/index.js';
 import { confirmedLessons, lessonRequirements, lessonAction, prepareLessons } from './domain/lesson/index.js';
 import type {StaticWorkspaceAgent} from './ports/agent.js';
 import {observeWorkspace,resolveScope} from './services/observations.js';
-import { registerRepairs } from './services/repairs.js';
+import { registerRepair } from './services/repairs.js';
 
 import {staticHarness} from './services/static-harness.js';
 
@@ -45,7 +45,7 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
     changeAction: changeAction.bind(null, transaction),
     repairForWrite:repairForWrite.bind(null,transaction),
     evidenceForWrite: evidenceForWrite.bind(null, transaction),
-    registerRepairs:registerRepairs.bind(null,proposeChange.bind(null,transaction)),
+    registerRepair:registerRepair.bind(null,proposeChange.bind(null,transaction)),
     proposeExploration: proposeExploration.bind(null, transaction),
     proposeWorkspaceEdit: proposeWorkspaceEdit.bind(null, transaction),
     caseInputs: caseInputs.bind(null, transaction),

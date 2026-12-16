@@ -1,3 +1,4 @@
+import {isAssessmentResult} from '@wombat/protocol/records';
 import {InputPending} from '@wombat/runtime';
 import {gradeTrial,judgeTrial} from './verdict.js';
 import {reviewMaterials} from './review-input.js';
@@ -5,7 +6,7 @@ import type {EvaluationStorage} from '../storage.js';
 import { reviewer as reviewProfile } from './model-settings.js';
 import { digest, heartbeat, renew, validLease, type Lease } from '@wombat/runtime';
 import { CoreError, type Command, type AssessmentResult } from '@wombat/protocol/contracts';
-import { assessmentFor, assessedTrial, sealAssessment } from './assessment.js';
+import { assessmentFor, assessedTrial, sealAssessment, sameAssessment } from './assessment.js';
 import { compare } from './judgement.js';
 import { conflict, invalid, readEvaluation } from './records.js';
 import { artifactsIntact, trialDetails } from './task-files.js';
@@ -48,7 +49,7 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
   const ws=transaction.files.open(plan.project);
   const key=digest(JSON.stringify([plan.evaluationId,request.requestId]));
   const prior=transaction(ws,db=>db.read('rescore',key));
-  const pending=prior?.value as {source:string;assessmentId?:string;lease?:Lease}|undefined;
+  const pending=prior?.value as {source:string;assessmentId?:string;lease?:Lease;partial?:AssessmentResult;sessions:number}|undefined;
   if (prior) {
     if (pending?.source!==reference.assessmentId) throw conflict('The rescore request belongs to another assessment.');
     if (pending.assessmentId) return output(assessmentFor(transaction, plan,run,trial,{...reference,assessmentId:pending.assessmentId}));
@@ -62,17 +63,32 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
   const commands=events.flatMap(event=>event.kind==='command'&&event.commandSha256?
     [{itemId:event.itemId,commandSha256:event.commandSha256,phase:event.phase,exitCode:event.exitCode}]:[]);
   const criteria=judgeTrial(ports.evaluator,plan.criteria,{status:'completed',traceComplete:trial.trace?.complete??false,commands},trial.artifacts);
-  const copy={...trial,criteria,attempts:undefined};
+  const copy:typeof trial={...trial,criteria,attempts:undefined};
+  let partial=pending?.partial;
+  if (partial) {
+    if (!isAssessmentResult(partial)) throw conflict('Invalid grading checkpoint.');
+    Object.assign(copy,{criteria:partial.criteria,attempts:partial.attempts});
+    if (!sameAssessment(partial.reference,sealAssessment(plan,run,copy).reference))
+      throw conflict('The grading checkpoint no longer matches the trial.');
+  }
   const reviewer=needsReview?await verifyReviewer(plan,ports,signal):undefined;
   const profile=reviewProfile(plan);
+  const limit=4;
+  let sessions=pending?.sessions??0;
+  if (!Number.isSafeInteger(sessions) || sessions<0 || sessions>limit) throw conflict('Invalid rescore budget.');
   const approvalId=reviewer?ports.authorize?.({effects:['model'],project:plan.project,operation:'evaluation.rescore',details:{
     request,...profile,agent:plan.reviewerAgent??plan.agent,isolation:reviewer.binding.isolation,criteria:plan.criteria,baseline:baseRef,
-    role:'grader',evidence:original.evidenceSha256,permissions:'read-only evidence',sessions:4,timeoutMs:plan.runTimeoutMs,
+    role:'grader',evidence:original.evidenceSha256,permissions:'read-only evidence',sessions:limit,timeoutMs:plan.runTimeoutMs,
   }}):undefined;
   const source=reference.assessmentId;
   const lease=transaction.leases.acquire(plan.project,0,plan.runTimeoutMs);
   let version=prior?.version??0;
-  const save=()=>{ version=transaction(ws,db=>db.save('rescore',key,{source,lease},version)); };
+  const save=()=>{ version=transaction(ws,db=>db.save('rescore',key,{source,lease,partial,sessions},version)); };
+  const reserveSession=()=>{
+    if (sessions>=limit) throw new CoreError('SESSION_LIMIT','The approved rescore budget is exhausted.');
+    sessions++;
+    save();
+  };
   const beat=heartbeat(()=>{
     if (!renew(lease)) throw conflict('The rescore lease expired.');
     save();
@@ -82,9 +98,18 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
     const timeout=AbortSignal.timeout(plan.runTimeoutMs);
     const cancel=AbortSignal.any([signal,timeout,beat.signal]);
     if (reviewer) {
-      const verdict=await gradeTrial(ports.evaluator,{...reviewer,...profile,timeoutMs:plan.trialTimeoutMs,signal:cancel},
-        reviewMaterials(transaction.files,record,copy,base),copy,base);
-      if (verdict?.pending) throw new InputPending();
+      const verdict=await gradeTrial(ports.evaluator,{...reviewer,...profile,reserveSession,timeoutMs:plan.trialTimeoutMs,signal:cancel},
+        reviewMaterials(transaction.files,record,copy,base),copy,base,patch=>{
+          Object.assign(copy,patch);
+          partial=sealAssessment(plan,run,copy);
+          save();
+        });
+      if (verdict?.pending) {
+        // A handoff reserved a call but did not send a model request.
+        sessions=Math.max(0,sessions-1);
+        save();
+        throw new InputPending();
+      }
       if (verdict) Object.assign(copy,verdict.patch);
     }
     if (signal.aborted) throw new CoreError('CANCELLED','Review cancelled.');
@@ -94,7 +119,7 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
     transaction(ws,db=>{
       const {assessmentId}=result.reference;
       db.save('assessment',assessmentId,result,0);
-      db.save('rescore',key,{source,assessmentId},version);
+      db.save('rescore',key,{source,assessmentId,sessions},version);
     });
     return output(result);
   } finally {

@@ -68,7 +68,7 @@ export const localExecutor=(sessions:Sessions,scope:ExecutionScope):Executor=>({
       const {status,threadId,turnId,usage,response,commands,traceComplete,reason}=turn;
       const artifacts=spec.task.outputs.map(name=>context.capture(name,status!=='completed'));
       const trace=context.seal(turn);
-      return {status,threadId,turnId,usage,response,commands,traceComplete,reason,artifacts,trace,
+      return {status,actual:turn.actual,threadId,turnId,usage,response,commands,traceComplete,reason,artifacts,trace,
         durationMs:Math.ceil(performance.now()-started)};
     },context.clear);
   },

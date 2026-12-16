@@ -112,7 +112,10 @@ try {
   writeFileSync(path.join(workspace, 'package.json'), JSON.stringify({ scripts: { 'verify:install': 'echo verified' } }));
   const check = query({ method: 'harness', params: { action: 'check', project: workspace, rules: ['workflow.entry'] } });
   assert.equal(check.findings[0].status, 'issue');
-  const change = query({ method: 'harness', params: { action: 'change_review', changeId: check.findings[0].changeId } });
+  const repair=query({method:'harness',params:{action:'improvement_repair',project:workspace,
+    checkId:check.checkId,findingId:check.findings[0].id}});
+  assert.equal(repair.reason,'RECHECK_PASSED');
+  const change = query({ method: 'harness', params: { action: 'change_review', ...repair.candidates[0] } });
   const applied = query({ method: 'harness', params: { action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion } });
   assert.equal(applied.status, 'waiting');
   assert.equal(applied.next.operation, 'system.approve');

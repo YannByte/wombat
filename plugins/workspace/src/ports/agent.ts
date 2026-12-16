@@ -22,7 +22,7 @@ export type TaskObservation = {evidence:import('@wombat/protocol/contracts').Evi
 );
 export interface InstructionDiscovery {
   instructions:Source[]; observed:Source[]; equivalent:ReadonlyMap<string,string>;
-  truncated:ReadonlySet<string>; uncertain:boolean;
+  dependencies:Source[]; truncated:ReadonlySet<string>; uncertain:boolean;
 }
 type AgentTask = {hook?:string; operations:readonly string[]};
 

@@ -114,7 +114,7 @@ function resolve(transaction: WorkspaceStorage, item: LessonRevision, proof: Les
     const left = trial(transaction, proof,control), right = trial(transaction, proof,treatment);
     checkTrial(item, left);
     checkTrial(item, right);
-    if (!verified(proof.comparisons,fingerprint({control,treatment})).some(row => row.outcome === 'improved' && row.criterionId === item.criterionId)) {
+    if (!verified(proof.comparisons,fingerprint({control,treatment})).some(row => row.mandatory!==false && row.outcome === 'improved' && row.criterionId === item.criterionId)) {
       throw unavailable('The holdout can no longer be verified.');
     }
   }
@@ -203,10 +203,10 @@ function holdout(transaction: WorkspaceStorage, item: LessonRevision, items: Les
       !uses.some(use => same(use, item) && use.effect === 'component')) {
     return { ...output, impact: 'proposal_only', gap: 'COMPONENT_NOT_ISOLATED' };
   }
-  if (comparisons.some(row => row.outcome === 'regressed')) return { ...output, impact: 'regressed' };
-  if (comparisons.some(row => row.outcome === 'unconfirmed')) return { ...output, impact: 'unconfirmed' };
-  if (!comparisons.some(row => row.outcome === 'improved' && row.criterionId === item.criterionId) ||
-      right.trial.criteria.some(row => row.status !== 'pass')) return { ...output, impact: 'proposal_only' };
+  if (comparisons.some(row => row.mandatory!==false && row.outcome === 'regressed')) return { ...output, impact: 'regressed' };
+  if (comparisons.some(row => row.mandatory!==false && row.outcome === 'unconfirmed')) return { ...output, impact: 'unconfirmed' };
+  if (!comparisons.some(row => row.mandatory!==false && row.outcome === 'improved' && row.criterionId === item.criterionId) ||
+      right.trial.criteria.some(row => row.mandatory!==false && row.status !== 'pass')) return { ...output, impact: 'proposal_only' };
   const { lessonId, revision, status, reason, ...draft } = item;
   output.impact = 'improved';
   output.lessons.push(append(items, { ...draft, previous: { lessonId, revision }, basis: 'holdout', holdout: { control, treatment } }));

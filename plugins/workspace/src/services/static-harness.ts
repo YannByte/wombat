@@ -37,7 +37,7 @@ export function staticHarness(files:Files,scope:Scope,agent:StaticWorkspaceAgent
     wants('activation') || wants('permissions');
   const config:ReturnType<typeof agent.configuration>=configuration?agent.configuration(files,scope):{records:[],facts:[],hooks:[]};
   const discovery:ReturnType<typeof agent.instructions>=instructions?agent.instructions(files,scope,config):
-    {instructions:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false};
+    {instructions:[],observed:[],dependencies:[],equivalent:new Map(),truncated:new Set(),uncertain:false};
   const imports=resolveImports(files,scope.project,discovery.instructions,
     workflow||wants('imports')?agent.imports(scope.agent):undefined);
   const manifests:ReturnType<typeof agent.skills>=workflow||wants('references')||wants('manifests')

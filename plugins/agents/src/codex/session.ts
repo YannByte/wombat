@@ -86,7 +86,7 @@ export const codexSessions:SessionProvider={
           if (message.skill) input.push({type:'skill',name:message.skill.name,path:message.skill.path});
           const turn=await thread.send(input);
           if (turn.status!=='completed') await close();
-          return transcript(turn,cwd,restricted,!!files);
+          return {...transcript(turn,cwd,restricted,!!files),actual:thread.actual};
         } finally { active=false; }
       },
     };

@@ -53,10 +53,14 @@ export function saveHumanReview(transaction: EvaluationStorage, project:string,r
     const check=checks.find(c=>c.id===id);
     if (!check || changed.has(id) || !['pass','fail'].includes(status) || !note(reason) ||
         !note(quote) || !check.text.includes(quote)) throw invalid('Use a content criterion and an exact quote from the reviewed file.');
-    changed.set(id,{criterionId:id,status,quote,reason,artifactPath:check.path,evidence:'content'});
+    changed.set(id,{criterionId:id,...(plan.criteria.find(c=>c.id===id)?.mandatory===false?{mandatory:false}:{}),status,quote,reason,artifactPath:check.path,evidence:'content'});
   }
   const criteria=original.criteria.map(item=>changed.get(item.criterionId)??item);
-  const assessment=sealAssessment(plan,run,{...trial,criteria,attempts:undefined},{
+  // Keep the call identity of unchanged grades. The original assessment owns
+  // replaced grades and remains reachable through previous.
+  const retained=new Set(criteria.flatMap(row=>row.reviews?.map(review=>review.attemptId)??[]));
+  const attempts=original.attempts?.filter(attempt=>retained.has(attempt.attemptId));
+  const assessment=sealAssessment(plan,run,{...trial,criteria,attempts:attempts?.length?attempts:undefined},{
     previous:reference,reviewer,human:{source:'terminal',comment,criteria:[...changed.keys()]},
   });
   if (!isAssessmentResult(assessment)) throw invalid('Invalid human assessment.');

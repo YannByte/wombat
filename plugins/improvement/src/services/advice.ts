@@ -1,6 +1,6 @@
 import { CoreError, type RoleAttempt,type Command, type ExplorationResult } from '@wombat/protocol/contracts';
 import {fingerprint as hash} from '@wombat/runtime';
-import type {CallContext} from '@wombat/runtime';
+import {digest,roleView,type StructuredCall,type CallContext} from '@wombat/runtime';
 
 type Submission=Extract<Command,{action:'exploration_submit'}>;
 type Handoff=NonNullable<ExplorationResult['handoff']>;
@@ -11,7 +11,7 @@ export class AwaitingAdvice extends Error {
 }
 
 export function submitted(report:ExplorationResult,request:Submission) {
-  const prior=report.rounds.flatMap(round=>round.attempts).find(item=>item.attemptId===request.handoffId);
+  const prior=report.batches.flatMap(round=>round.calls).find(item=>item.attemptId===request.handoffId);
   if (prior) {
     if (prior.source!=='current'||prior.role!==request.role||prior.outputSha256!==hash(request.result)) throw conflict();
     return true;
@@ -21,10 +21,44 @@ export function submitted(report:ExplorationResult,request:Submission) {
   return false;
 }
 
-export type ProposalInput={
+export function sessionSource(budget:AdviceInput['budget'],role:Handoff['role']) {
+  return budget.currentRoles?.includes(role)?'current':budget.improverSource??'isolated';
+}
+export type AdviceInput={
   baseline:ExplorationResult['baseline'];
-  budget:Pick<ExplorationResult['budget'],'improverSource'|'composerSource'>;
+  budget:Pick<ExplorationResult['budget'],'improverSource'|'currentRoles'>;
 };
-export type Proposer=(project:string,input:ProposalInput,submission?:Submission)=>
-  <T>(context:CallContext|Pick<CallContext,'materials'>,attempts:RoleAttempt[],role:'proposer'|'composer',
-    data:object,round:number,accept:(value:unknown)=>T|undefined)=>Promise<T|undefined>;
+export type AdviceCall=(project:string,input:AdviceInput,submission?:Submission)=>
+  <T>(context:CallContext|Pick<CallContext,'materials'>,attempts:RoleAttempt[],role:string,
+    data:object,batch:number,accept:(value:unknown)=>T|undefined)=>Promise<T|undefined>;
+
+export interface HandoffFiles {
+  handoff(project:string,id:string,input:string,files:Record<string,string>,verify:boolean):string;
+}
+export type AdvicePorts={handoff?:HandoffFiles;call?:StructuredCall};
+export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:import('../task-context.js').TaskPolicy['instructions']):AdviceCall=>(project,report,submission)=>{
+  let pending=submission;
+  return async (context,attempts,role,data,batch,accept)=>{
+    if (!instructions) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing session instructions.');
+    const contract=instructions(role,structuredClone(data));
+    const source=sessionSource(report.budget,role);
+    if (source!=='current') {
+      if (!advise || !('agent' in context)) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing isolated proposal session.');
+      return advise(context,attempts,role,data,contract,accept);
+    }
+    const {files,materials}=roleView(context.materials??{});
+    const input=JSON.stringify({role,contract,data,baseline:report.baseline,batch,materials});
+    const handoffId=digest(input);
+    if (pending && (pending.role!==role||pending.handoffId!==handoffId)) throw conflict();
+    if (!io) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing current-session handoff.');
+    const inputPath=io.handoff(project,handoffId,input,files,!!pending);
+    const handoff={handoffId,role,inputPath} as const;
+    if (!pending) throw new AwaitingAdvice(handoff);
+    const result=accept(pending.result);
+    if (result===undefined) throw new AwaitingAdvice(handoff,true);
+    attempts.push({role,attemptId:handoffId,inputSha256:handoffId,outputSha256:hash(pending.result),
+      source:'current',status:'accepted'});
+    pending=undefined;
+    return result;
+  };
+};

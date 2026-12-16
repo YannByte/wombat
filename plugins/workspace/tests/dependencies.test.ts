@@ -32,7 +32,7 @@ function fixtureAgent(sources:Source[]) {
     personalTarget:()=>undefined,surface:()=>'fixture',directories:()=>[],defaultAgent:()=>'codex',
     supportsRules:()=>true,bundle:()=>[],observe:()=>[],
     configuration:()=>({records:[],facts:[],hooks:[]}),
-    instructions:()=>({instructions:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false}),
+    instructions:()=>({instructions:[],dependencies:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false}),
     imports:()=>undefined,
     skills:()=>({roots:[],sources,facts:sources.map(file=>nativeFact(file,'present','skill'))}),
   };
@@ -116,6 +116,21 @@ test('the candidate view pins required dependencies and overlays every edited fi
   assert.throws(()=>revisionView(io,root,edits,guards),{code:'CHANGE_CONFLICT'});
 });
 
+test('a post-save check of an explicitly created output does not require it as an input',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-generated-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const scan=(after:string)=>revisionDependencies(io,root,[{path:path.join(root,'AGENTS.md'),after}]);
+  const text='在根目录新建 `summary.md`。\n\n保存后独立重新打开 `summary.md`，并打开 `ledger.csv`。';
+  assert.deepEqual(scan(text).gaps.map(g=>g.path),['ledger.csv']);
+  const delivery='读取 `manual.pdf`，仅交付 `output/summary.md`。\n\n保存后从磁盘重新读取 `output/summary.md`。';
+  assert.deepEqual(scan(delivery).gaps.map(g=>g.path),['manual.pdf']);
+  assert.deepEqual(scan('Deliver `report.txt`. After saving, open `source.txt`.').gaps.map(g=>g.path),['source.txt']);
+  assert.deepEqual(scan('Create `report.txt`. After saving, open `report.txt`.').guards,[]);
+  assert.deepEqual(scan('保存后重新打开 `input.md`。').gaps.map(g=>g.path),['input.md']);
+  assert.deepEqual(scan('新建 `report.md`。打开 `report.md`。').gaps.map(g=>g.path),['report.md']);
+  assert.deepEqual(scan('读取 `input.md`。新建 `input.md`。').gaps.map(g=>g.path),['input.md']);
+});
+
 test('a missing dependency remains inspectable but cannot silently acquire a new version',t=>{
   const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-missing-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -147,4 +162,19 @@ test('task evidence is collected only for the selected fact sources',()=>{
   assert.equal(activation.activation.length,1);
   assert.deepEqual(activation.permissions.observations,[]);
   assert.deepEqual(calls,[{hook:undefined,operations:['write']},{hook:'Stop',operations:[]}]);
+});
+
+test('a binary task material is pinned without decoding and later edits invalidate it',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-binary-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const file=path.join(root,'manual.pdf');
+  const storage={...io,readRegularBytes:(name:string)=>({bytes:readFileSync(name),mode:lstatSync(name).mode})};
+  const edits=[{path:path.join(root,'AGENTS.md'),after:'Read [manual](manual.pdf)'}];
+  writeFileSync(file,Buffer.from([37,80,68,70,255]));
+  const {guards,gaps}=revisionDependencies(storage,root,edits);
+  assert.deepEqual(gaps,[]);
+  assert.equal(guards.length,1);
+  assert.equal(revisionView(storage,root,edits,guards).file(file).text,undefined);
+  writeFileSync(file,Buffer.from([37,80,68,70,254]));
+  assert.throws(()=>revisionView(storage,root,edits,guards),{code:'CHANGE_CONFLICT'});
 });

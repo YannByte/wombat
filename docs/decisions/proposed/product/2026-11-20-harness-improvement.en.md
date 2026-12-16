@@ -10,7 +10,7 @@ Wombat can already compare project instructions with Codex, but still lacks basi
 
 ## Proposal
 
-Wombat enables recursive self-improvement (RSI) of the current workspace Harness. Users can start with inspection, improvement, or evaluation. All three share relevant files, tasks, and verification evidence.
+Wombat enables recursive self-improvement (RSI) of the current workspace Harness. Users can start with checks, improvement, or evaluation. All three share relevant files, tasks, and verification evidence.
 
 Remove standalone token and cost analysis, price updates, account allowance tracking, budget alerts, general history and work reports, project diagnosis, and local artifact cleanup. Use selected history excerpts and relevant configuration only as inputs to the improvement case. Keep usage and duration for the current trial. Keep installation, updates, startup troubleshooting, and structured interfaces for the improvement workflow.
 
@@ -20,23 +20,23 @@ Users verify individual changes in their projects with [workspace Cases and Suit
 
 ### Product form and entry
 
-Users describe the task in the current host, for example by invoking `$wombat:wombat` in Codex. The host Agent interprets the request and uses one main Skill to call the CLI and show summaries, diffs, and reports. Users can also call the CLI directly for inspection, improvement, or evaluation. The table shows tasks available through these interfaces.
+Users describe the task in the current host, for example by invoking `$wombat:wombat` in Codex. The host Agent interprets the request and uses one main Skill to call the CLI and show summaries, diffs, and reports. Users can also call the CLI directly for checks, improvement, or evaluation. The table shows tasks available through these interfaces.
 
 | User intent | Trigger and input | User-facing result |
 |---|---|---|
-| Inspect | “Check this project.” Use the current workspace, selected host, and relevant configuration. | Findings with locations, evidence, a minimal repair diff, and recheck results. |
+| Check | “Check this project.” Use the current workspace, selected host, and relevant configuration. | Findings with locations, evidence, a minimal repair diff, and recheck results. |
 | Improve | “Turn that release process into a Skill” or “Releases keep missing installation checks.” Select the task, deliverables, and corrections. Identify edit scope and behaviors to improve and preserve. | A draft and supporting evidence. For trials, preview the plan and budget, then see deliverable comparisons, a recommendation, and an undo option. |
 | Independent evaluation | “Check for regressions in monthly report formatting.” Select an existing Case or Suite. | See quality changes, regressions, and gaps per case without generating a candidate. |
 
 Show what changed, which checks passed, and where to inspect the evidence. Write changes only after user confirmation. Show file writes, loading in a new session, and outcomes from later tasks separately. The [dedicated project workspace](../architecture/2026-12-12-wombat-workspace.en.md) stores cases, run progress, and local reports. See [host integration and shared operations](../architecture/2026-12-13-host-operations.en.md) for interface responsibilities and confirmation.
 
-### How inspection, improvement, and evaluation work together
+### How checks, improvement, and evaluation work together
 
 Repair and recheck issues that rules can establish. Check entries and references before creating a Skill. Verify activation and a representative task in a fresh session. To measure missed steps, rework, or time, compare the candidate with the original. Users can also evaluate existing versions directly. After improvement, record selection reasons with cases, effective versions, and results for use in later tasks.
 
 ### Delivery order
 
-1. **Deliver basic checks and rechecks.** Define inspection, evidence queries, rechecks, rule applicability, and evidence versions in the TypeScript contracts. Start with TypeScript adapters for Codex, Claude Code, and DSH that discover workspace files and supply supported read-only observations. Return findings and proposed diffs through the existing structured CLI entry. Verify the initial scope below against a working project, a broken verification reference, and a repair followed by a recheck under the original conditions. Preserve the existing Codex trial flow.
+1. **Deliver basic checks and rechecks.** Define checks, evidence queries, rechecks, rule applicability, and evidence versions in the TypeScript contracts. Start with TypeScript adapters for Codex, Claude Code, and DSH that discover workspace files and supply supported read-only observations. Return findings and proposed diffs through the existing structured CLI entry. Verify the initial scope below against a working project, a broken verification reference, and a repair followed by a recheck under the original conditions. Preserve the existing Codex trial flow.
 2. **Deliver Skill creation and updates.** Create or update one Skill from a task the user selects in Codex. Use the same release scenario to exercise basic checks, Skill creation, and the existing Codex comparison trial.
 3. **Separate static checks from execution.** Keep Codex-specific launch and load evidence outside shared orchestration. Enable only static checks for Claude Code and DSH.
 4. **Expand coverage around workspace tasks.** Use observed problems to add rules and components. Qualify additional hosts such as OpenCode by version and platform. Report verification results separately for each host. Deliver multi-file changes and experience reuse under their subsequent acceptance criteria.
@@ -111,7 +111,7 @@ On delivery, this proposal supersedes the general product scope of [on-demand ch
 ## Acceptance criteria
 
 - **Skill creation and updates.** Create a Skill from a selected release task. Also verify the flow for updating an existing Skill. Check evidence for the steps, references, duplication, and conflicts. Use an independent task of the same type in a new session on the target host to verify discovery, triggering, and the deliverable. Keep the candidate as a draft without a verification task. Obtain user confirmation before application.
-- **Three user intents.** Use one Codex conversation entry to repair and recheck a broken reference, turn a proven release procedure into a Skill, and compare changes for a release task that misses installation verification. Confirm that inspection, improvement, and evaluation can each run independently. Show diffs and evidence for review. Distinguish writing, loading, and effects observed in later tasks.
+- **Three user intents.** Use one Codex conversation entry to repair and recheck a broken reference, turn a proven release procedure into a Skill, and compare changes for a release task that misses installation verification. Confirm that checks, improvement, and evaluation can each run independently. Show diffs and evidence for review. Distinguish writing, loading, and effects observed in later tasks.
 - **Multiple hosts.** Cover isolation failures, missing load evidence, version drift, and missing artifacts on Codex. For Claude Code and DSH, verify static discovery and rechecks. Trial requests must retain the candidate and report the missing capability without launching a host or switching to Codex.
 - **Product retirement.** Remove retired commands, structured methods, Skill routes, dedicated storage and dependencies, checks, and release contents. Verify that a clean installation starts the new workflow. Preserve user data when removing retired capabilities.
 - **Runner gate.** On a clean installation of the target platform, start actual Codex sessions from the normal entry, reuse the existing sign-in, and write readable deliverables in both copies. Use synthetic files to verify isolation of data and temporary directories, restrictions on the original project and sibling workspaces, unauthorized tool access, timeouts, cancellation, and cleanup. Preflight reports an actionable error before execution.

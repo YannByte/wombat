@@ -1,4 +1,4 @@
-export { preferenceOf, blindOutcome, taskScore, summarizePairs, type Sample, type CasePurpose, type CaseOutcome } from './summary.js';
+export { validationSample, blindOutcome, taskScore, summarizePairs, type Sample, type CasePurpose, type CaseOutcome } from './summary.js';
 export {caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin,humanReviewPlugin,trialNeeds,evaluationNeeds,evaluationPlugin,type EvaluationNeeds,type EvaluationLookup,type HumanReviewService} from './plugin.js';
 export {evaluationOperations,type EvaluationRequest,type Execution} from './operations.js';
 export { type EvaluationOptions } from './services/task-plan.js';

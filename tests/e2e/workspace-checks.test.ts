@@ -8,7 +8,7 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathS
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import type { CheckResult, ChangeResult } from '@wombat/protocol';
+import type { CheckResult, ImprovementResult, ChangeResult } from '@wombat/protocol';
 import type { AgentRequest as Request } from '@wombat/protocol';
 import { validateHarnessResult as validate } from '@wombat/protocol';
 
@@ -64,8 +64,31 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.equal(check.findings.length, 1);
   const [broken] = check.findings;
   assert.equal(broken?.status, 'issue');
-  assert.ok(broken.changeId);
-  const first = call({ action: 'change_review', changeId: broken.changeId }) as ChangeResult;
+  assert.ok(broken.repairable);
+  assert.equal('changeId' in broken,false);
+  const request={action:'improvement_repair' as const,project,checkId:check.checkId,findingId:broken.id};
+  const attempt=call(request) as ImprovementResult;
+  assert.equal(attempt.reason,'RECHECK_PASSED',JSON.stringify(attempt));
+  assert.ok(attempt.candidates[0] && attempt.attempts[0].recheckId);
+  assert.deepEqual(call(request),attempt);
+  const command=(...args:string[])=>{
+    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,'--json'],{
+      cwd:project,env:{...process.env,WOMBAT_DATA_HOME:data},encoding:'utf8',timeout:12000});
+    assert.equal(child.status,0,child.stdout+child.stderr);
+    return JSON.parse(child.stdout).data;
+  };
+  assert.deepEqual(call({action:'improvement_status',project,explorationId:attempt.explorationId}),attempt);
+  assert.deepEqual(command('status',attempt.explorationId),attempt);
+  const source=check.checkId+':'+broken.id;
+  assert.equal(command('view',source).findings[0].id,broken.id);
+  assert.equal(command('improve','--from',source).explorationId,attempt.explorationId);
+  assert.deepEqual(command('improve','--method','rules','--from',source).candidates[0],attempt.candidates[0]);
+  assert.equal(command('check','--recheck',source).findings[0].status,'issue');
+  const proof=call({action:'check_findings',project,checkId:attempt.attempts[0].recheckId,findingId:broken.id}) as CheckResult;
+  assert.equal(proof.findings[0].status,'passed');
+  assert.deepEqual(proof.candidate,attempt.candidates[0]);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),before);
+  const first = call({ action: 'change_review', ...attempt.candidates[0] }) as ChangeResult;
   const alternative = call({ action: 'propose', changeId: first.changeId, activationVersion: first.activationVersion,
     content: before.replace('verify:installation', 'custom-check') }) as ChangeResult;
   assert.equal(alternative.activationVersion, first.activationVersion + 1);
@@ -328,7 +351,7 @@ test('read-only checks preserve unknown and inapplicable states and report scope
   const record=JSON.parse(readFileSync(sub.summary!.reportPath,'utf8'));
   record.result.findings[0].revision='0';
   const body=JSON.stringify(record);
-  db.prepare("UPDATE records SET body=?,sha256=? WHERE owner='inspection' AND kind='check' AND id=?")
+  db.prepare("UPDATE records SET body=?,sha256=? WHERE owner='rules' AND kind='check' AND id=?")
     .run(body,createHash('sha256').update(body).digest('hex'),sub.checkId);
   db.close();
   writeFileSync(sub.summary!.reportPath,'untrusted edited report');
@@ -626,3 +649,22 @@ test('writing and undoing require separate trusted decisions bound to exact vers
   call(apply,1,false);
   assert.notEqual(pending({...apply,activationVersion:2}),approved);
 });
+
+for (const added of ['run-job.js','runjob.js']) {
+  test('recheck a unique workflow replacement before applying after adding '+added,t=>{
+    const {project,write,call}=setup(t);
+    const original='Run `node scripts/run-job.js`.';
+    write('AGENTS.md',original);
+    write('scripts/run_job.js','// Existing workflow');
+    const check=call({action:'check',project,configurationAgents:['codex'],rules:['workflow.entry']}) as CheckResult;
+    const finding=check.findings.find(row=>row.repairable);
+    assert.ok(finding);
+    const repair=call({action:'improvement_repair',project,checkId:check.checkId,findingId:finding.id}) as ImprovementResult;
+    assert.ok(repair.candidates[0]);
+    const review=call({action:'change_review',...repair.candidates[0]}) as ChangeResult;
+    write('scripts/'+added,'// User change');
+    const result=call({action:'change_apply',...repair.candidates[0],activationVersion:review.activationVersion},1) as {error:{code:string}};
+    assert.equal(result.error.code,'CHANGE_CONFLICT');
+    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),original);
+  });
+}

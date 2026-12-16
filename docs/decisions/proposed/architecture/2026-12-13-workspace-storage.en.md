@@ -54,14 +54,14 @@ For example, a user edits the amount check after plan A freezes a monthly report
 
 ### One database with separate record owners
 
-Runtime uses Cordis to load the Local Storage plugin. It supplies each of the [four core plugins](2026-12-13-core-plugins.en.md) and the interactive entry point with the ports they need. They share the SQLite and file access implementation. Modules cannot query one another's tables or bypass public services to read materials.
+Runtime uses Cordis to load the Local Storage plugin. It supplies the [three core plugins](2026-12-13-core-plugins.en.md), Rules and the interactive entry point with the ports they need. They share the SQLite and file access implementation. Modules cannot query one another's tables or bypass public services to read materials.
 
 | Owner | Database records |
 |---|---|
 | Workspace | Workspace identity, real task execution records and corrections, source and material references, changes and revision references, write intents, receipts, lesson approvals, and reasons for invalidation. |
-| [Inspection](2026-12-13-inspection.en.md) | Immutable results with targets, rules, fact fingerprints, coverage, findings and recheck references. |
+| [Rules](2026-12-14-rule-based-improvement.en.md) | Immutable results with targets, rules, fact fingerprints, coverage, findings and recheck references. |
 | Evaluation | Plans, evaluation and suite runs, allocations, usage and checkpoints, trials, assessments, comparisons, and execution material references. |
-| Improvement | Explorations, proposals, selections, reflections, budgets, and checkpoints. |
+| Improvement | Explorations, attempts, budgets and method checkpoints, with related proposals, composition decisions, optional selections and reflections. Keep only references to revisions and trials. |
 | Trusted entry point | Pending operations and their references, user decisions, and Approval records. Business records reference the applicable approvals. The Agent manages conversations. Runtime retains no separate business history. |
 
 Use short transactions for related state within a module. Keep model calls, Agent processes, and large file copies outside transactions. Cross-module calls use operation IDs and return references only after commit. Services pass an ArtifactRef with a material ID, content digest, and byte count. The owning module resolves the location and checks authorization, ownership, and integrity.
@@ -99,6 +99,6 @@ Retain user assets and required business records for the long term. Keep full ex
 2. Change Suite membership, cases, inputs, or fixtures after freezing. The original run and resume use the original snapshots. New plans read new definitions or report drift. After snapshot tampering, never fall back to current files.
 3. Edit a Lesson's body and front matter before and after confirmation. Reject stale approvals and self-approval in files. Preserve earlier approvals and prevent reuse of unapproved versions.
 4. Interrupt before and after material publication and database commit. Verify partial outputs, unreferenced files, and idempotent recovery. Concurrent executions keep materials isolated. Short summaries preserve authorized access to full traces.
-5. Initialize an empty directory and complete inspection, evaluation, improvement, and undo. Verify port isolation, continuation across requests, backup recovery, and reference protection. Report unsupported storage versions and leave original files unchanged.
+5. Initialize an empty directory and complete checks, evaluation, improvement, and undo. Verify port isolation, continuation across requests, backup recovery, and reference protection. Report unsupported storage versions and leave original files unchanged.
 6. Let two processes resume the same run concurrently. Only one may advance. Exercise process exit, PID reuse, lease expiry, and late commits by the old holder. Interrupt before dispatch, after Agent acceptance, and before parent settlement. Check slots, elapsed time, references, and unresolved operations.
 7. Archive selected real tasks separately from controlled trials and leave source sessions read-only. After source removal, verify captured snapshots and report gaps for reference-only materials. On resume, resolve approval references and verify again without trusting a previous success flag.

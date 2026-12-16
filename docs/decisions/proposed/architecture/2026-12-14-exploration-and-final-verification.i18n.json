@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification": {
+      "zh": "6f887a5a0217a03e61590a23aa23ebbad39e2bbb95361e419e5fe41e0c9a9d9b",
+      "en": "4147f047f7c705439ad1972588517c4ad1853c008514d659697caa08d4fc3591"
+    },
+    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/problem": {
+      "zh": "630b97314555acdaad12a4e14d5ebdfd032ec3c5bb8f6bf8bce4a8f36e2791f7",
+      "en": "97cd65184bbd04b04cbc40c193b17524699a1e2d9ee65db02cba00065f568548"
+    },
+    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/proposal": {
+      "zh": "c80c05fbe59d21ce57cc9b5209842ba3b505d4bc6bbfa898b1d54ba1e55505c2",
+      "en": "eb678ea2431523b3f8b0660dfb985020e523ab75bfdd4853e526ac7f0bf6f629"
+    },
+    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/alternatives-considered": {
+      "zh": "5e571a4764002fbe9bedc8284bfd44935121f3957130f4d028a3d206e1a5564d",
+      "en": "04237d176258002a02a2a57e890746ff80534642ffabe7a87884422ca30ba967"
+    },
+    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/acceptance-criteria": {
+      "zh": "ce678c71463aba8468618d9b7e9c9cb2c23168108a3b579089b8300ae09001f7",
+      "en": "953839a00b426d991913fa9738567a0e712fff5a80f5fe7016200158ca3f2ca3"
+    }
+  }
+}

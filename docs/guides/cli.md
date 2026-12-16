@@ -17,14 +17,14 @@
 
 请 Wombat 主 Skill 检查月报流程。说明要检查哪份报告、必须列出哪些来源、哪些合计金额要保持正确。试跑前核对材料、模型服务和预算，排除凭据与无关文件。详见[隐私与本地数据](../reference/privacy.md)。
 
-只检查本机配置时，在项目目录执行 `wombat check`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。
+只检查本机配置时，在项目目录执行 `wombat check`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。 用 `wombat view CHECK_ID:FINDING_ID` 查看证据。要生成修复候选，运行 `wombat improve --from CHECK_ID:FINDING_ID`。Rules 会在隔离副本复查，工作区保持原样。
 
 ## 从已保存的任务开始
 
-先试 `wombat eval 月报 --agent codex --model MODEL`，把 `MODEL` 换成执行模型。也可用 `--case CASE_ID` 精确选择任务，或用 `--suite SUITE_ID` 选择回归集。若任务名匹配多项，按提示选择。要改进月报，先预览目标、保留项、文件和预算。
+先试 `wombat eval 月报 --executor-agent codex --executor-model MODEL`，把 `MODEL` 换成执行模型。也可用 `--case CASE_ID` 精确选择任务，或用 `--suite SUITE_ID` 选择回归集。若任务名匹配多项，按提示选择。要改进月报，先预览目标、保留项、文件和预算。
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --agent codex --model MODEL --rounds 2
+wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex --executor-model MODEL --strategy sequential --steps 1
 wombat status ID
 wombat resume ID
 ```
@@ -36,19 +36,19 @@ wombat resume ID
 先用 `wombat agents` 查看各产品的可用状态与能力，再用 `wombat models --agent codex` 查询模型 ID、推理强度和 Fast 支持情况。`unknown` 表示尚未确认。查询不会试跑任务。请将示例中的模型 ID 换成本机可用的型号。
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --agent codex \
-  --model EXECUTOR --effort medium --speed fast \
-  --improver-agent codex --improver-model IMPROVER --improver-effort high --improver-speed fast \
+wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex \
+  --executor-model EXECUTOR --executor-effort medium --executor-fast \
+  --improver-agent codex --improver-model IMPROVER --improver-effort high --improver-fast \
   --reviewer-agent codex --reviewer-model REVIEWER --reviewer-effort medium
 ```
 
-执行方决定使用哪种 Harness 布局。示例为执行方和改进方开启 Fast，评阅方单独设置。未指定的角色沿用执行配置。切换 Agent 时须指定该产品的模型。切换 Agent 或模型后，未指定的强度和速度回到新模型的默认值。要加速评阅，加 `--reviewer-speed fast`。若无法确认选项，请核对对应角色后重新规划。使用 `--improver current` 时省略其他改进方选项。单独运行 `wombat eval` 无需改进方。
+执行方决定使用哪种 Harness 布局。示例为执行方和改进方开启 Fast，评阅方单独设置。未指定的角色沿用执行配置。切换 Agent 时须指定该产品的模型。切换 Agent 或模型后，未指定的强度和速度回到新模型的默认值。要加速评阅，加 `--reviewer-speed fast`。若无法确认选项，请核对对应角色后重新规划。使用 `--improver-agent current` 时省略其他改进方选项。单独运行 `wombat eval` 无需改进方。
 
 脚本通过 `wombat system call` 调用 `agent_list` 和 `model_list`。在 `improvement_plan` 中用 `agent`、`model`、`effort` 和 `speed` 设置执行方，用 `improverAgent`、`improverModel`、`improverEffort` 和 `improverSpeed` 设置改进方。`baseline` 模式下，改进方的四个字段放入 `exploration`。评阅方使用 `reviewerAgent`、`reviewerModel`、`reviewerEffort` 和 `reviewerSpeed`。恢复时沿用已冻结的设置。
 
-要验证其他任务是否受到影响，在 `wombat improve` 命令中加入 `--suite SUITE_ID`。例如，主任务要求月报列出来源，回归集检查总额和格式。可用 `--repetitions 3` 将每个用例重复三次，支持 1、3、5 次。计划固定同一目标文件的任务用例、输入、用途和次数。主任务也在回归集中时只计一次。主任务首次对照通过后，Wombat 只补跑其余配对。必要证据不齐、预算不足或保留项退步时，该候选不能获选或写回。
+要验证其他任务是否受到影响，在 `wombat improve` 命令中加入 `--suite SUITE_ID`。例如，主任务要求月报列出来源，回归集检查总额和格式。可用 `--repetitions 3` 将每个用例重复三次，支持 1、3、5 次。计划固定同一目标文件的任务用例、输入、用途和次数。主任务也在回归集中时只计一次。回选后，Wombat 对获选修订重新执行配对验证，包括主任务。必要证据不齐、预算不足或保留项退步时，保留已封存的交付物选择，禁止推荐和写回。
 
-脚本调用 `improvement_plan` 时，可传入 `suiteId` 或用 `caseSettings` 指定其他用例。主任务用途为 `improve`，其他任务默认为 `preserve`。可逐项设置 `purpose`、`repetitions` 和变化阈值 `threshold`。用途为 `observe` 的结果仅供查看。若多个改善目标各有取舍，可在计划中用 `priority` 按优先顺序列出用例 ID。候选的 `summary` 按用例汇总，`samples` 列出补跑的证据引用。
+脚本调用 `improvement_plan` 时，可传入 `suiteId` 或用 `caseSettings` 指定其他用例。主任务用途为 `improve`，其他任务默认为 `preserve`。可逐项设置 `purpose`、`repetitions` 和变化阈值 `threshold`。用途为 `observe` 的结果仅供查看。获选修订的 `summary` 按用例汇总，`samples` 列出各次配对的证据引用。
 
 在另一个终端用 `wombat status ID` 核对运行，再按需要选择操作。
 
@@ -89,7 +89,7 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 | 一共发现了多少问题 | `summary.totals` 统计整次检查。`summary.matched` 是本次匹配数，`summary.returned` 是摘要实际返回数。 |
 | 是否漏查了文件 | `truncated` 表示扫描触及限制。`summary.coverage` 给出覆盖统计。`summary.reportPath` 指向包含全部发现项、已读文件和已查文档的本地记录。 |
 | 某个问题有什么证据 | 用 `check_findings` 传入 `project` 和 `checkId`，可按相对路径 `path`、规则 `rule` 或状态 `status` 筛选。默认显示已确认问题和未确认项。用 `findingId` 取单条证据。 |
-| 是否已有修复建议 | 发现项含 `changeId` 时，用 `change_review` 查看差异。 |
+| 如何取得修复建议 | 发现项标记为 `repairable` 时，向 `improvement_repair` 提交项目、检查和发现项标识。向 `improvement_status` 提交同一项目的 `project` 和返回的 `explorationId`，查询规则修复或任务改进的记录。 |
 | 修改后问题是否解决 | 用 `recheck` 传入 `project` 和原 `checkId`。加 `findingId` 只复查一项。整次复查的 `changes` 区分新增、已解决、已移除、仍存在和无法匹配的发现项。 |
 
 ### 检查范围与限制
@@ -102,7 +102,7 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 
 ## 准备候选修订
 
-如果检查已返回 `changeId`，可直接审阅。要修改项目的 `AGENTS.md`、`CLAUDE.md` 或 Agent 目录中的 `SKILL.md`，用 `propose` 提交项目绝对路径 `project`、文件相对路径 `path`、改进目标 `goal` 和完整的新内容 `content`。已有文件须提供原文的 SHA-256 摘要 `expectedSha256`。新建文件时传入 `expectedSha256: null`。
+如果 Rules 返回了候选，用 `change_review` 审阅差异。要修改项目的 `AGENTS.md`、`CLAUDE.md` 或 Agent 目录中的 `SKILL.md`，用 `propose` 提交项目绝对路径 `project`、文件相对路径 `path`、改进目标 `goal` 和完整的新内容 `content`。已有文件须提供原文的 SHA-256 摘要 `expectedSha256`。新建文件时传入 `expectedSha256: null`。
 
 若要一起更新项目指令和 Skill，可在首次提案中通过 `additionalFiles` 添加最多七份文件，每份提供 `path`、`expectedSha256` 和 `content`。审阅 `files` 和完整差异后再决定是否应用。试跑结论适用于整组修改。若写入中断，先检查每项的 `written` 状态，再用原修订续写，或凭回执撤销已写入的部分。
 
@@ -129,6 +129,8 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 ### 先确定验收标准
 
 假设你已核对过 `ledger.csv`，本月总额为 12500。在 `criteria` 中，给“标明来源”设置 `purpose: "improve"`，给“总额正确”设置 `purpose: "preserve"`。参考答案只写进验收项，避免在 `prompt` 中透露答案。
+
+验收项默认必选。若只想观察报告是否更易读，可为这项设置 `mandatory: false`。它会出现在对照结果中，不能单独证明改善或否决候选。每个计划至少需要一个必选项。自动改进必须同时有必选的改善目标和保留项。
 
 下面的请求只为原版创建基线计划。把 JSON 保存为 `plan.json`，按实际情况替换项目路径、`MODEL_ID`、文件名和预期总额。在 macOS 或 Linux 中运行 `wombat system call --json < plan.json`。
 
@@ -219,7 +221,7 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 应用与撤销分别批准。探索获批后，实际写入仍须审阅。
 
 1. 用 `change_review` 再次核对差异。需要回选旧修订时，确认它有检查证据或有效的试跑证据。经确认后用 `change_reselect` 提交同一改动的 `changeId`、目标 `revision`、当前 `activationVersion`、`reason` 和 `requestId`。重复发送相同请求会返回原切换结果。
-2. 单独确认写入。用 `change_apply` 提交审阅过的 `changeId`、`revision` 和最新的 `activationVersion`。引用试跑证据时，把候选的 `evaluationId`、`runId`、`trialId` 和 `assessmentId` 放入 `verification`。回选或应用探索生成的候选时，须提供对应修订的 `verification`。
+2. 单独确认写入。用 `change_apply` 提交审阅过的 `changeId`、`revision` 和最新的 `activationVersion`。引用试跑证据时，把候选的 `evaluationId`、`runId`、`trialId` 和 `assessmentId` 放入 `verification`。回选或应用探索推荐的修订时，用 `recommendation.verification` 提供最终验证依据。
 3. 保存返回的 `receiptId`。用 `change_recheck` 和该回执核对文件。要撤销时，用 `change_undo` 提交同一回执。写入前会检查目标和依赖，撤销前会核对已写入的内容。发生冲突时，先查看后续编辑，再决定如何处理。
 
 ## 收藏任务，下次直接复跑
@@ -261,28 +263,26 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 
 ## 还没有候选时，探索多种改法
 
-已有用例时，向 `improvement_plan` 提交用例 ID、修订和目标。直接提供任务时，在 `improvement_plan` 中设置 `mode` 为 `baseline`，在 `exploration` 中写明改进目标 `goal`、要保留的行为 `preserve`、探索方向 `directions` 和预算上限 `maxRounds`、`maxSessions`、`timeoutMs`。改善项和保留项至少各设一条。会话预算包含基线、候选执行和各角色的模型调用。用 `exploration.improverModel` 指定提案模型，`reviewerModel` 指定评阅模型，`model` 指定执行模型。
+已有用例时，向 `improvement_plan` 提交用例 ID、修订和目标。直接提供任务时，在 `improvement_plan` 中设置 `mode` 为 `baseline`，在 `exploration` 中写明改进目标 `goal`、要保留的行为 `preserve`、预算上限 `steps`、`maxSessions`、`timeoutMs`。改善项和保留项至少各设一条。会话预算包含基线、候选执行和各角色的模型调用。用 `exploration.improverModel` 指定提案模型，`reviewerModel` 指定评阅模型，`model` 指定执行模型。
 
 执行前核对 `improvement.budget` 和多用例计划中的 `improvement.validation`。`plan.contextSha256` 关联冻结的改进计划。单独评测用 `evaluation_plan`，该操作不接受 `exploration`。
 
 | 方向 | 适用情形 | 所需证据 |
 |---|---|---|
-| `invariant` | 需要一条通用规则，例如交付前核对来源 | 基线失败的证据 |
-| `domain-specific` | 需要一条业务规则，例如按指定台账列标注来源 | 用 `source.path` 和 `source.line` 选定获准使用的纠正原文 |
+| `invariant` | 需要一条通用规则，例如交付前核对来源 | 任务要求、基线证据或检查发现 |
+| `domain-specific` | 需要一条业务规则，例如按指定台账列标注来源 | 任务材料、轨迹或 `source.path` 和 `source.line` 指定的获准纠正 |
 
-**用当前会话提案。** 在 `wombat improve` 后加 `--improver current`，或在基线计划的 `exploration` 中设 `improverSource` 为 `current`，只选一个方向，省略 `improverModel`。若要先让两个方向独立提案，再由当前会话组合，设 `composerSource` 为 `current`。
+**用当前会话提案。** 在 `wombat improve` 后加 `--improver-agent current`，或设 `improverSource` 为 `current` 并省略提案模型参数。双方向提案也由当前会话组合。若只想接手组合，将 `currentRoles` 设为 `["composer"]`。
 
 出现 `awaiting_proposal` 时，请当前会话读取 `handoff.inputPath` 指向的本地文件，按需查看其中列出的证据。用 `exploration_submit` 传回 `baseline`、`handoffId`、`role` 和符合文件中契约的 `result`。同一提交可重发。当前会话不消耗额外模型会话，无法代交执行、评分或盲比结果。
 
-运行基线后，把 `run.baseline` 作为 `baseline`，连同 `requestId` 传给 `exploration_run`。两个方向各自提案，与同一基线比较。两份对照都有明确结果时，组合评阅可建议保留原版、选用已有候选或合并改法。合并后的候选要单独试跑。同轮提案全部冻结后再验证。`exploration.maxConcurrency` 为 1 时顺序验证，为 2 时最多并行验证两份。组合产生新修订时占用下一轮。剩余轮数或会话不足时停止。
+基线完成后，带上 `run.baseline` 和唯一的 `requestId` 调用 `exploration_run`。用 `exploration_status` 查询进度。`batches` 中每批的 `attempts` 记录各个改法和证据，`calls` 单独记录角色调用。用 `final.attemptId` 查找送验的尝试。同一请求可以重试。要改变条件，请新建计划。
 
-如果需要自动修订，把 `maxRounds` 设为至少 2，并为提案、执行和评阅预留会话和时间。没有合格版本且某个方向有明确的退步或未通过项时，引擎会在同一请求内继续探索。该方向的提案方可以对照基线和上次失败的修订，查看逐项判定、轨迹和交付物。新修订要从干净的工作区重新执行，仍与原始基线比较。被拒版本不能用作 `startFrom`。
+Harness² 默认采用两个方向，顺序执行一步。用 JSON 调用时，在改进设置中用 `options.directions` 指定方向列表，用 `options.strategy` 指定策略。单方向对照省略策略和 `steps`。用 `--strategy sequential --steps 3` 连续改进三步，或用 `--strategy parallel --steps 3` 让三个组合方独立读取相同的六份试跑结果。两种策略都为三次基线、六次方向试跑和三次组合试跑安排预算。另计提案、组合、回选和最终验证的调用。
 
-自动修订沿用同一 `requestId`，每轮单独记录。证据未确认的方向不会触发修订。没有新提案、已找到合格版本或预算不足时，自动修订结束。把 `maxRounds` 设为 1 可以只执行一轮。
+当前会话组合时，提交 `action`、`parents`、`reason` 和 `proposal`。合并时用 `merge`，列出至少两个父尝试并给出新提案。采用某个版本时用 `adopt`，列出一个父尝试。保留起点时用 `keep`，父列表为空。后两种操作的 `proposal` 为 `null`。三种决定都要重新执行任务。
 
-用 `exploration_status` 和 `baseline` 查看历轮记录。`current` 指向当前选择，`rounds[].selection` 记录候选资格、排除理由和所选版本。若启用盲比，合格候选在各改善目标上同分时，按主用例的相同执行序号两两比较交付物。`rounds[].comparisons` 记录引用与偏好。只有胜过其余每个并列候选的版本才能胜出。证据不足或仍并列时，保留仍合格的当前版本，否则保留基线。按候选的 `evaluationId` 查询逐项证据。
-
-用新的 `requestId` 继续，默认从 `current` 起步。要换起点，把合格候选的 `verification` 作为 `startFrom` 并提供 `reason`。对照始终使用原始基线。
+查看 `selection.selected` 确认获选交付物。回选只比较有效的组合交付物。可在 `exploration.deliveryChecks` 中指定公开要求。查看 `final` 了解最终验证结果。只有 `recommendation` 中的修订通过了推荐所需的验证。写回前仍需审阅差异并单独授权。
 
 进程意外退出后，用 `wombat status ID` 查看状态。若显示 `paused` 和 `EXPLORATION_WORKER_LOST`，用 `wombat resume ID` 继续原轮次。脚本可用 `exploration_status` 取得暂停时的 `segmentId`，再与 `baseline` 一起传给 `exploration_resume`。查询状态不会启动任务。恢复时先核对子运行，保留完成的分支，只补未完成的步骤。已用会话和时间仍计入预算。总时限耗尽时显示 `stopped`。
 
@@ -290,7 +290,9 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 
 ### 先复盘，再确认做法
 
-用 `reflection` 提交候选试跑的 `verification`。可用 `alternatives` 引用对照过同一基线的其他候选，用 `feedback` 记录取舍理由。只复盘一次用户纠正时，传入 `project`、`source`、`agent` 和 `model`。用 `reflection_review` 和 `reflectionId` 查看观察、可能成因、后续验证和局限。无法单独解释某项改动的作用时，只保留分析。当前会话也可以在 `reflection` 的 `suggestion` 中提交 `observation`、`evidence`、`hypothesis`、`nextTest` 和 `limitation`。引用已核验的验收项标识或 `correction`，单独批准后保存。
+交付选择封存后，向 `reflection` 提交 `baseline` 和 `attemptIds`。把主要尝试放在首位，其余位置只列出允许复盘的对照尝试。可以选择落选的尝试或保留原版的试跑。用 `selection` 引用回选理由，用 `尝试标识/验收项标识` 引用试跑观察。仅凭回选结果无法确认任务质量提升。
+
+复盘正式评测时，向 `reflection` 提交候选的 `verification`。可用 `alternatives` 引用对照过同一基线的其他候选，用 `feedback` 记录取舍理由。只复盘一次用户纠正时，传入 `project`、`source`、`agent` 和 `model`。用 `reflection_review` 和 `reflectionId` 查看观察、可能成因、后续验证和局限。无法单独解释某项改动的作用时，只保留分析。当前会话也可以在 `reflection` 的 `suggestion` 中提交适用条件 `cue`、做法 `practice`、`observation`、`evidence`、`hypothesis`、`nextTest` 和 `limitation`。引用已核验的验收项标识或 `correction`，单独批准后保存。没有可迁移的经验时，用 `noEntry` 说明原因。多项改动无法独立归因时，还要按组件顺序提交 `edits`，逐项填写行号、证据、变化与局限。
 
 1. 用 `lesson_propose` 指定 `project`、`agent`、`target` 和任务类别 `taskKey`。写明主题 `topic`、做法 `practice`、反例 `counterexample` 和失效条件 `invalidWhen`。可用 `dependencies` 锁定依赖文件，用 `criterion` 建议新增验收项。
 2. 为用户约定提供 `source`。为试跑观察提供 `verification` 和改善项 `criterionId`。两者都可附上同一证据的 `reflectionId`。

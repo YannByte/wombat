@@ -78,7 +78,7 @@ export async function availableModels(home:string,cwd:string,signal:AbortSignal)
 }
 
 async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, profile: IsolatedProfile, approved:string[] = [],
-  settings:ModelSettings={}): Promise<string> {
+  settings:ModelSettings={}) {
   // A native thread must attest the exact model and tier even if discovery succeeded.
   if (settings.effort || settings.speed) {
     const selected=(await listModels(rpc)).find(item=>item.model===model);
@@ -108,7 +108,9 @@ async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, pr
       start.instructionSources.some(value => typeof value !== 'string' || !path.isAbsolute(value) || (!within(cwd, value) && !approved.includes(value)))) {
     throw new CoreError('ISOLATION_UNCONFIRMED', 'The agent could not attest to an isolated workspace session.');
   }
-  return start.thread.id;
+  return {id:start.thread.id,actual:{agent:'codex' as const,model:start.model,
+    effort:typeof start.reasoningEffort==='string'?start.reasoningEffort:undefined,
+    serviceTier:typeof start.serviceTier==='string'?start.serviceTier:undefined}};
 }
 
 export async function attestIsolation(home: string, cwd: string, model: string, binary: string, signal: AbortSignal,profile:IsolatedProfile,settings?:ModelSettings): Promise<void> {
@@ -137,7 +139,11 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
     publish({method,params});
     onEvent?.(method,params);
   });
-  try { threadId=await startIsolatedThread(rpc,cwd,model,profile,approved,settings); }
+  let opened:Awaited<ReturnType<typeof startIsolatedThread>>;
+  try {
+    opened=await startIsolatedThread(rpc,cwd,model,profile,approved,settings);
+    threadId=opened.id;
+  }
   catch(error) { await rpc.close(); throw error; }
 
   const result = (status: NativeTurn['status'], reason?: string): NativeTurn => ({
@@ -171,7 +177,7 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
       return result(error.code === 'CODEX_DISCONNECTED' ? 'interrupted' : 'failed', error.code);
     }
   }
-  return {send,close:rpc.close};
+  return {send,close:rpc.close,actual:opened.actual};
 }
 
 function waitForCompletion(disconnected: Promise<Error>, signal: AbortSignal,

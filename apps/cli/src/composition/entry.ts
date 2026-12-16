@@ -1,5 +1,5 @@
 import { localStorage } from '@wombat/storage';
-import { proposer } from '@wombat/improvement';
+import { improverProfile } from '@wombat/improvement';
 import { reviewer } from '@wombat/evaluation';
 import { type Result } from '@wombat/runtime';
 import { CoreError, type AgentId, type AgentRequest, type HarnessResult } from '@wombat/protocol';
@@ -11,10 +11,11 @@ import { withHarness } from './harness.js';
 
 export type Command='agents'|'models'|'eval'|'improve'|'resume'|'pause'|'stop'|'cancel'|'status'|'apply'|'undo';
 export type Options={
+  method?:string; finding?:{checkId:string;findingId:string};
   project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; target?:string;
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
   effort?:string;reviewerEffort?:string;improverEffort?:string;speed?:string;
-  improverSource?:string; improverModel?:string; reviewerModel?:string; rounds?:number; sessions?:number; repetitions?:number;
+  improverSource?:string; improverModel?:string; reviewerModel?:string; steps?:number; strategy?:'sequential'|'parallel'; sessions?:number; repetitions?:number;
   stepBudgetMs?:number; continueToken?:string; runId?:string; evaluationId?:string; assessmentId?:string; revision?:string;
 };
 
@@ -37,8 +38,8 @@ function preview(value:Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   const limits=value.improvement?.budget;
   if (!limits) return '';
   const overview=t('cli.task.plan',{goal:limits.goal,preserve:limits.preserve,target:plan.target,agent:plan.agent,
-    model:display({model:plan.model,effort:plan.effort,speed:plan.speed}),proposer:limits.improverSource==='current'?t('cli.task.current'):display(proposer({...plan,exploration:limits})),reviewer:plan.reviews?.content||plan.reviews?.blind?display(reviewer(plan)):t('cli.task.deterministic'),
-    rounds:String(limits.maxRounds),sessions:String(limits.maxSessions),seconds:String(limits.timeoutMs/1000)});
+    model:display({model:plan.model,effort:plan.effort,speed:plan.speed}),proposer:limits.improverSource==='current'?t('cli.task.current'):display(improverProfile({...plan,exploration:limits})),reviewer:plan.reviews?.content||plan.reviews?.blind?display(reviewer(plan)):t('cli.task.deterministic'),
+    strategy:String(limits.options?.strategy??'control'),steps:String(limits.steps??0),sessions:String(limits.maxSessions),seconds:String(limits.timeoutMs/1000)});
   if (value.improvement?.improverGap) return overview+'\n'+t('cli.task.improverGap',{agent:limits.improverAgent??plan.agent});
   if (!value.improvement?.validation) return overview;
   const cases=value.improvement.validation.cases.map(item=>item.title+' × '+item.repetitions+' ('+item.purpose+')').join(', ');
@@ -62,11 +63,17 @@ const action=(value:HarnessResult):Result<HarnessResult>=>{
         summary:[status(plan.evaluationId,run?.reason??run?.status??plan.capabilityGap??plan.status),preview(value)].filter(Boolean).join('\n'),
         data:value,...pending?{next:next(plan.evaluationId,state?.continueToken)}:{}};
     }
+    case 'improvement':return {
+      status:value.status==='stopped'?'completed':value.status==='running'?'in_progress':'waiting',
+      summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):status(value.explorationId,value.reason??value.status),data:value,
+      ...value.handoff?{next:{operation:'exploration.submit',id:value.handoff.handoffId}}:
+        value.status==='paused'?{next:next(value.explorationId,value.runState?.continueToken)}:{},
+    };
     case 'exploration':return {status:value.runState?.continueToken||value.status==='running'?'in_progress':
       value.runState?.status==='failed'?'failed':value.status==='stopped'?'completed':'waiting',
-      summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):status(value.baseline.evaluationId,value.reason??value.status),data:value,
+      summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):status(value.explorationId,value.reason??value.status),data:value,
       ...value.handoff?{next:{operation:'exploration.submit',id:value.handoff.handoffId}}:
-        ['ready','paused'].includes(value.status)?{next:next(value.baseline.evaluationId,value.runState?.continueToken)}:{}};
+        ['ready','paused'].includes(value.status)?{next:next(value.segmentId?value.explorationId:value.baseline.evaluationId,value.runState?.continueToken)}:{}};
     default:throw invalid();
   }
 };
@@ -120,6 +127,21 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
     if (response.kind!=='evaluation') throw invalid();
     return response;
   };
+  if (command==='improve' && options.method==='rules') {
+    if (!options.finding) throw invalid();
+    const result=await call({action:'improvement_repair',project,...options.finding});
+    if (result.kind!=='improvement'||!('findingId' in result.source)) throw invalid();
+    if (result.status!=='stopped') return action(result);
+    const [candidate]=result.candidates;
+    const recheckId=result.attempts[0]?.recheckId;
+    if (!candidate||!recheckId)
+      return {status:'completed',summary:[t('cli.task.noRepair',{reason:result.reason??''}),'wombat status '+result.explorationId].join('\n'),data:result};
+    const review=await call({action:'change_review',...candidate});
+    if (review.kind!=='change' || review.project!==project) throw invalid();
+    const summary=[t('cli.task.repaired'),'wombat status '+result.explorationId,review.diff,'wombat view '+recheckId+':'+result.source.findingId,
+      'wombat view --change '+review.changeId+' --revision '+review.revision].join('\n');
+    return {status:'completed',summary,data:{...result,diff:review.diff}};
+  }
   if (command==='eval'||command==='improve') {
     const agent=product(options.agent)??currentAgent();
     const reviewerAgent=product(options.reviewerAgent),improverAgent=product(options.improverAgent);
@@ -149,8 +171,8 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
       const improverSource=options.improverSource;
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
       return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,suiteId:suite,repetitions,
-        caseId:selected.caseId,revision:selected.revision,target:options.target,reviewerModel,speed,effort,reviewerEffort,improverEffort,
-        improverModel:options.improverModel,maxRounds:options.rounds,maxSessions:options.sessions}));
+        caseId:selected.caseId,revision:selected.revision,findings:options.finding?[options.finding]:undefined,target:options.target,reviewerModel,speed,effort,reviewerEffort,improverEffort,
+        improverModel:options.improverModel,options:options.strategy?{strategy:options.strategy}:undefined,steps:options.steps,maxSessions:options.sessions}));
     }
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,
       caseIds:selected?[selected.caseId]:undefined,repetitions,maxSessions:options.sessions}));
@@ -169,6 +191,22 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
         ...verification,assessmentId:options.assessmentId??verification.assessmentId}}));
   }
   const control=command==='pause'||command==='cancel'||command==='stop'?command:undefined;
+  if (/^[a-f0-9]{64}$/.test(value)) {
+    if (runId) throw invalid();
+    const record=await call({action:'improvement_status',project,explorationId:value});
+    if (record.kind!=='improvement') throw invalid();
+    const {source,segmentId}=record;
+    if (command==='status'||!segmentId||record.status==='stopped') return action(record);
+    if (control==='stop') return action(await call({action:'improvement_stop',project,explorationId:value,segmentId}));
+    if (continueToken && continueToken!==record.runState?.continueToken) return replay(record);
+    if (command==='resume' && record.status==='paused')
+      return action(await call('baseline' in source?
+        {action:'exploration_resume',stepBudgetMs,continueToken,baseline:source.baseline,segmentId}:
+        {action:'improvement_repair',project,...source}));
+    if (control && record.status==='running' && 'baseline' in source)
+      return action(await call({action:`exploration_${control}`,baseline:source.baseline,segmentId}));
+    return action(record);
+  }
   if (uuid.test(value)) {
     if (runId) throw invalid();
     const state=await call({action:'suite_status',project,suiteRunId:value});
@@ -201,5 +239,5 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
   if (command==='resume'&&exploration.status==='paused'&&exploration.segmentId)
     return action(await call({action:'exploration_resume',stepBudgetMs,continueToken,baseline,segmentId:exploration.segmentId}));
   if (command==='status'||exploration.status!=='ready') return action(exploration);
-  return action(await call({action:'exploration_run',stepBudgetMs,baseline,requestId:'round-'+(exploration.rounds.length+1)}));
+  return action(await call({action:'exploration_run',stepBudgetMs,baseline,requestId:exploration.explorationId}));
 }

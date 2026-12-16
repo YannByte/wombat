@@ -1,3 +1,4 @@
+import {checkReference} from './finding.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
@@ -14,34 +15,44 @@ function write(value: unknown) {
   process.stdout.write(encoded);
 }
 
-function displayCheck(value: CheckResult, json: boolean) {
+function displayCheck(value: CheckResult, json: boolean, focused=false) {
   const totals = value.summary?.totals;
   const count = (status: string) => value.findings.filter(f => f.status === status).length;
   const summary = t('cli.check.summary', {
     issues: totals?.issue ?? count('issue'), unknown: totals?.unconfirmed ?? count('unconfirmed'),
   });
   if (json) return write({ status:'completed', summary, data:value } satisfies Result<CheckResult>);
-  const lines = value.findings.filter(f => f.status === 'issue' || f.status === 'unconfirmed')
-    .map(f => [f.status, f.subject, f.message].join('  '));
+  const lines = value.findings.filter(f => focused || f.status === 'issue' || f.status === 'unconfirmed')
+    .map(f => {
+      const ref=value.checkId+':'+f.id;
+      const source=f.evidence[0];
+      const location=source?[source.source,source.line].filter(Boolean).join(':'):f.subject;
+      return [[f.status,location,f.message].join('  '),'  wombat view '+ref,
+        ...f.repairable?['  wombat improve --from '+ref]:[]].join('\n');
+    });
+  lines.push('wombat check --recheck '+value.checkId);
   if (value.summary) lines.push(value.summary.reportPath);
   process.stdout.write([summary,...lines].join('\n').replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,'')+'\n');
 }
 
 export async function workspaceCli(command:'check'|'view', args:string[]) {
   const view = command === 'view';
-  const {get,positionals,json,help,flags} = parseOptions(args, ['--project', ...view ?
-    ['--evaluation','--run','--skill','--suite','--change','--revision','--trial','--assessment'] : ['--agent']], view ? ['--open'] : []);
+  const {get,positionals,json,help,flags,values} = parseOptions(args, ['--project', ...view ?
+    ['--evaluation','--run','--skill','--suite','--change','--revision','--trial','--assessment'] : ['--agent','--recheck']], view ? ['--open'] : []);
   if (help) {
     const text = t(view ? 'cli.view.help' : 'cli.check.help');
     if (json) write({outputVersion:1,command:'wombat '+command,commands:[],help:text,examples:[],next:[]});
     else process.stdout.write(text+'\n');
     return 0;
   }
-  if (positionals.length) invalidInput(command);
+  if (positionals.length>1 || positionals.length && (!view || flags.has('--open') ||
+      [...values.keys()].some(k=>k!=='--project')) || get('--recheck') && get('--agent')) invalidInput(command);
   const project = resolve(get('--project') ?? process.cwd());
   const assessmentId=get('--assessment'),trialId = get('--trial'), evaluationId = get('--evaluation'), runId = get('--run');
   if (!!trialId!==!!assessmentId || trialId && (!evaluationId || !runId) || runId && !evaluationId || get('--revision') && !get('--change')) invalidInput(command);
-  const params = view ? {
+  const params = positionals.length ? {action:'check_findings',project,...checkReference(positionals[0])}
+    : get('--recheck') ? {action:'recheck',project,...checkReference(get('--recheck')!)}
+    : view ? {
     action:'report_render',project,changeId:get('--change'),revision:get('--revision'),
     skillEvaluationId:get('--skill'),suiteRunId:get('--suite'),
     ...(trialId ? {baseline:{evaluationId,runId,trialId,assessmentId}} : {evaluationId,runId}),
@@ -51,7 +62,7 @@ export async function workspaceCli(command:'check'|'view', args:string[]) {
   return withCancellation(async signal => {
     try {
       const result = await requestHarness(request.params,{signal});
-      if (result.kind === 'check') displayCheck(result, json);
+      if (result.kind === 'check') displayCheck(result,json,positionals.length>0);
       else if (result.kind === 'report') {
         if (json) write(result);
         else process.stdout.write((result.reportPath ?? result.gap)+'\n');

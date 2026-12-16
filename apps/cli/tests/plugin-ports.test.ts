@@ -1,16 +1,15 @@
+import {harness2Plugin,harness2Binding} from '@wombat/harness2';
 import {callPlugin} from '@wombat/runtime';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mount, runRequest} from '@wombat/runtime';
 import {workspacePlugin} from '@wombat/workspace';
-import {inspectionReaderPlugin} from '@wombat/inspection';
+import {rulesReaderPlugin} from '@wombat/rules';
 import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin, type Evaluator} from '@wombat/evaluation';
-import {improvementEvidencePlugin,improvementPlugin, improvementServicePlugin, type Strategy} from '@wombat/improvement';
+import {type Improver,improvementEvidencePlugin,improvementPlugin, improvementServicePlugin} from '@wombat/improvement';
 import {workspaceAgents, sessionsFor, readSessionsFor} from '@wombat/agents';
 import {executorPlugin} from '@wombat/executors';
 import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/evaluators';
-import {parallelComposePlugin} from '@wombat/strategies';
-import {proposerPlugin} from '@wombat/proposers';
 
 const denied=():never=>assert.fail('Unexpected access to storage, an approval or a native process');
 const memory=Object.assign(denied,{
@@ -26,7 +25,7 @@ const store=(owner:string)=>({name:'test.'+owner,revision:1,apply(ctx:Context){c
 const handoff={name:'test.handoff',revision:1,apply(ctx:Context){ctx.provide('handoffFiles',{handoff:denied});}};
 const assets=[store('workspace'),workspacePlugin(denied,[])];
 const trials=[callPlugin,executorPlugin,contentPlugin,blindPlugin,store('evaluation'),evaluationPlugin(denied,()=>denied,{agent:true,execute:true,judge:true,grade:true,blind:true})];
-const loop=[handoff,store('improvement'),proposerPlugin(false,true),improvementServicePlugin,improvementPlugin(denied,false,denied)];
+const loop=[handoff,store('improvement'),improvementServicePlugin,improvementPlugin(denied,false,true,denied)];
 
 test('Workspace and Evaluation resolve without Improvement or a model session',async()=>{
   for (const agent of ['dsh','claude-code'] as const) {
@@ -56,10 +55,10 @@ test('Workspace and Evaluation resolve without Improvement or a model session',a
 
 test('only the selected Evaluator and Strategy change their consumers’ fingerprints',async()=>{
   let calls=0;
-  const replacement:Evaluator={grade:denied,blindReview:denied,judge(){calls++;return [];}};
+  const replacement:Evaluator={grade:denied,reviewPool:denied,blindReview:denied,judge(){calls++;return [];}};
   const fake={name:'test.judge',revision:1,apply(ctx:Context){ctx.provide('judge',replacement.judge);}};
-  const sequential:Strategy={batch:({available})=>available.slice(0,1),next:()=>({kind:'stop',reason:'test'})};
-  const alternative={name:'test.sequential',revision:1,apply(ctx:Context){ctx.provide('strategy',sequential);}};
+  const parallelComposePlugin=harness2Plugin(true);
+  const alternative=harness2Plugin(false);
   const bind=(judge:typeof deterministicPlugin|typeof fake,strategy:typeof parallelComposePlugin|typeof alternative)=>
     runRequest(undefined,async ctx=>{
       const workspace=await mount(ctx,assets);
@@ -81,15 +80,48 @@ test('only the selected Evaluator and Strategy change their consumers’ fingerp
   await assert.rejects(runRequest(undefined,ctx=>mount(ctx,[...assets,...workspaceAgents(['dsh']),sessionsFor('dsh'),readSessionsFor('dsh','review'),...trials])),/judge/);
 });
 
+test('a method mounts without model roles or delivery selection and cannot resume under another binding',async()=>{
+  assert.throws(()=>harness2Binding({method:'simplify',budget:{goal:'Simplify',preserve:'Keep behavior',
+    maxSessions:4,timeoutMs:30000,options:{trim:'space'}}}),{code:'CAPABILITY_UNAVAILABLE'});
+  const simplify:Improver={
+    id:'simplify',
+    task:{plan:()=>({sessions:[],deliveryRoles:[],probeOnly:false,blind:false})},
+    async improve(context) {
+      const {task}=context;
+      assert.ok(task);
+      await task.dispatch({role:'simplify',reserve:0,prepare(view) {
+        const content=view.current?.trim();
+        if (!content || content===view.current) return [];
+        return [{decision:{kind:'edit',action:'trim',parents:[],reason:'Remove surrounding whitespace',
+          edit:{content,evidence:view.task.id}}}];
+      }});
+      const result=await task.probe();
+      return {candidates:context.history().flatMap(a=>a.revision?[a.revision]:[]),
+        verify:result?.verified[0],gaps:[]};
+    },
+  };
+  await runRequest(undefined,async ctx=>{
+    const workspace=await mount(ctx,assets);
+    const evaluation=await mount(ctx,[...workspaceAgents(['dsh']),sessionsFor('dsh'),readSessionsFor('dsh','review'),
+      ...trials,deterministicPlugin],workspace);
+    const method={name:'test.simplify',revision:1,apply(ctx:Context){ctx.provide('improver',simplify);}};
+    await mount(ctx,[store('improvement'),improvementServicePlugin,method,improvementPlugin(denied,false,false,denied)],evaluation);
+    assert.equal(ctx.improver.id,'simplify');
+    assert.equal(typeof ctx.improvement.invoke,'function');
+    assert.equal(ctx.get('handoffFiles'),undefined);
+    assert.equal(ctx.improver.task?.instructions,undefined);
+  });
+});
+
 test('committed evidence is readable without agents, rule groups, models or execution',async()=>{
   await runRequest(undefined,async ctx=>{
-    await mount(ctx,[store('inspection'),inspectionReaderPlugin]);
-    assert.equal(typeof ctx.inspectionReader.findings,'function');
+    await mount(ctx,[store('rules'),rulesReaderPlugin]);
+    assert.equal(typeof ctx.rulesReader.read,'function');
     assert.equal(ctx.get('workspace'),undefined);
     await mount(ctx,[...assets,store('evaluation'),evaluationLookupPlugin,evaluationEvidencePlugin,
       store('improvement'),improvementEvidencePlugin]);
     assert.equal(typeof ctx.improvementEvidence.state,'function');
-    for (const name of ['inspection','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','executor','strategy','proposer'])
+    for (const name of ['rules','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','executor','improver'])
       assert.equal(ctx.get(name),undefined);
   });
 });

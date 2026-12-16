@@ -572,6 +572,7 @@ export const contracts = {
       { $ref: '#/definitions/AgentList' },
       { $ref: '#/definitions/ModelList' },
       { $ref: '#/definitions/CheckResult' },
+      { $ref: '#/definitions/ImprovementResult' },
       { $ref: '#/definitions/AssessmentResult' },
       { $ref: '#/definitions/ApprovalResult' },
       { $ref: '#/definitions/ChangeResult' },

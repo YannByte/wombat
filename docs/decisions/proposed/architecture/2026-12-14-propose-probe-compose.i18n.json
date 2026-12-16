@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-orchestrate-propose-probe-and-compose-directly": {
+      "zh": "fb9a778c2e8d845628464d406a96ca235f00e7c00d1d46d6fde0955506aabb47",
+      "en": "bab045c94d885f373581722cf60a90abf7d1e71b9fb6207e677e38280a6ebfae"
+    },
+    "/decision-note-orchestrate-propose-probe-and-compose-directly/problem": {
+      "zh": "2c1d2a412de1ac2a3a5544935de34ec9a1e02df65e0e4635adedc9a6f314902a",
+      "en": "d45fd89047b04806f22c2338cb1fa1e1782686d39ec1842b2911d284bd763393"
+    },
+    "/decision-note-orchestrate-propose-probe-and-compose-directly/proposal": {
+      "zh": "ec597741a9b160be5fe66f79566b3e9029f4212a76243430dfc88858199120d2",
+      "en": "49bb86735aec1acee1cb61f0792578bc503423d9f7fed67db3b22987c209697a"
+    },
+    "/decision-note-orchestrate-propose-probe-and-compose-directly/alternatives-considered": {
+      "zh": "54e1f4813a832a90f8013c9b5e901cde44cffaaa816a4dfd7fafd74ac4e85d1c",
+      "en": "d8cc7d75bcc0120509b097be0eb471eea4ae5f0480551b3558252fe3771ec1fa"
+    },
+    "/decision-note-orchestrate-propose-probe-and-compose-directly/acceptance-criteria": {
+      "zh": "364c5d9227bd9fc4d8c601d487fce6207f84bc0ca00ec30465a207811db286ea",
+      "en": "87ca8c8577013e5749deb2ed984c4cf95e747c2c6c57fb632b08176a02b29158"
+    }
+  }
+}

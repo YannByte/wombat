@@ -11,30 +11,44 @@ import { overlay, fingerprints, verifiedOverlay } from './overlay.js';
 import {note} from '@wombat/runtime';
 import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, storedPlan, type CandidateSnapshot, type EvaluationRecord, type PlanRequest } from './records.js';
 
-type InspectionBinding=NonNullable<EvaluationPlan['inspection']>;
-type InspectionEvidence=Readonly<{
+type CheckBinding=NonNullable<EvaluationPlan['staticCheck']>;
+type CheckEvidence=Readonly<{
   project:string; agent:EvaluationPlan['agent']; agentVersion?:string;
   candidate?:{changeId:string;revision:string};
-  binding:InspectionBinding;
+  binding:CheckBinding;
 }>;
 
-function prerequisite(request:PlanRequest,project:string,proof?:InspectionEvidence):InspectionBinding|undefined {
-  if (!request.inspection) return;
+function prerequisite(request:PlanRequest,project:string,proof?:CheckEvidence):CheckBinding|undefined {
+  if (!request.staticCheck) return;
   const candidate=request.mode==='baseline'?undefined:request;
   if (!proof || project!==proof.project || request.agent!==proof.agent || request.effectiveScope==='workspace+user' ||
       candidate?.changeId!==proof.candidate?.changeId || candidate?.revision!==proof.candidate?.revision ||
-      proof.binding.reference.checkId!==request.inspection.checkId ||
-      JSON.stringify(proof.binding.reference.rules)!==JSON.stringify(request.inspection.rules) ||
-      proof.binding.revisions.length!==request.inspection.rules.length ||
-      proof.binding.revisions.some(({rule,revision},index)=>!revision || rule!==request.inspection!.rules[index]))
-    throw conflict('The inspection does not cover this evaluation target, agent or scope.');
+      proof.binding.reference.checkId!==request.staticCheck.checkId ||
+      JSON.stringify(proof.binding.reference.rules)!==JSON.stringify(request.staticCheck.rules) ||
+      proof.binding.revisions.length!==request.staticCheck.rules.length ||
+      proof.binding.revisions.some(({rule,revision},index)=>!revision || rule!==request.staticCheck!.rules[index]))
+    throw conflict('The check does not cover this evaluation target, agent or scope.');
   return proof.binding;
+}
+
+function verifyMaterials(check:CheckBinding|undefined,candidate:CandidateSnapshot,inputs:EvaluationPlan['inputs'],baseline:boolean) {
+  if (!check) return;
+  const mounted=new Map(inputs.map(file=>[file.path,file.sha256]));
+  const text=baseline?candidate.baseline:candidate.candidate;
+  if (text!==null) mounted.set(safeCandidate(candidate),digest(text));
+  for (const file of candidate.additionalFiles??[]) {
+    const content=baseline?file.before:file.after;
+    if (content!==null) mounted.set(file.path,digest(content));
+  }
+  if (check.materials.some(file=>mounted.get(file.path)!==file.sha256))
+    throw new CoreError('CHECK_CONFLICT','Required check evidence is not mounted in the frozen trial.');
 }
 
 export type EvaluationOptions={
   prerequisiteGap?:string;
-  inspectionProof?:InspectionEvidence;
+  checkProof?:CheckEvidence;
   step?:StepWindow;
+  probeOnly?:boolean;
   contextSha256?:string;
   timeLimitMs?:number;
   reviews?:EvaluationPlan['reviews'];
@@ -58,6 +72,7 @@ export type EvaluationPorts = EvaluationOptions & {
   authorize?:Authorize;
 
   assemblySha256?:string;
+  lessonBinding?:string;
 
   plannedAssembly?(needs:{content:boolean;blind:boolean;task:boolean;skill:boolean}):string;
   scoring?(content:boolean,agent:EvaluationPlan['agent']):string;
@@ -74,10 +89,10 @@ function snapshot(request: PlanRequest, ports: EvaluationPorts) {
 
 export function baselineKey(plan: EvaluationPlan, includeLessons = true): string {
   return digest(JSON.stringify([plan.project, plan.snapshotSha256, plan.promptSha256, plan.assemblySha256,
-    plan.effort,plan.speed,plan.reviewerBinding ? [plan.reviewerAgent??plan.agent,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
+    plan.effort,plan.speed,plan.reviewerBinding ? [plan.reviewerAgent??plan.agent,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessonBinding : null, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
     plan.agent, plan.agentVersion, plan.isolation, plan.model, plan.trialTimeoutMs, plan.blind?.path, plan.blind?.dimensions,
-    plan.criteria.map(item => item.kind === 'command' ? [item.id, item.kind, item.purpose, item.command] :
-      [item.id, item.kind, item.purpose, item.path, item.kind === 'content' ? item.rubric : item.expectedSha256])]));
+    plan.criteria.map(item => item.kind === 'command' ? [item.id, item.kind, item.purpose, item.mandatory!==false, item.command] :
+      [item.id, item.kind, item.purpose, item.mandatory!==false, item.path, item.kind === 'content' ? item.rubric : item.expectedSha256])]));
 }
 
 export function referencedBaseline(transaction: EvaluationStorage, plan: EvaluationPlan): EvaluationTrial | undefined {
@@ -112,10 +127,10 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     throw invalid('Choose a fixed reviewer model.');
   const candidate = snapshot(request, ports);
   outsideProject(transaction.files, candidate.project);
-  const inspection=prerequisite(request,candidate.project,ports.inspectionProof);
+  const staticCheck=prerequisite(request,candidate.project,ports.checkProof);
   const op=operation(ports.parentRun?'child.plan':'evaluation.plan',request.operationId,{
-    request,parent:ports.parentRun,fixture:ports.fixture?.revision,reviewer:ports.reviewerModel,edit:ports.edit,
-    assembly:ports.assemblySha256,context:ports.contextSha256,
+    request,probeOnly:ports.probeOnly,parent:ports.parentRun,fixture:ports.fixture?.revision,reviewer:ports.reviewerModel,edit:ports.edit,
+    assembly:ports.assemblySha256,lessonBinding:request.lessons?.length?ports.lessonBinding:undefined,context:ports.contextSha256,
   });
   const prior=op && storedPlan(transaction, candidate.project,op);
   if (prior) return result(prior);
@@ -126,6 +141,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const { criteria, uses } = ports.lessons({ project: candidate.project, target, agent: request.agent,
     lessons, taskKey, criteria: request.criteria }, !!ports.edit, edit);
   const seen = new Set<string>();
+  if (!criteria.some(item=>item.mandatory!==false)) throw invalid('Specify at least one mandatory criterion.');
   const artifacts = new Set<string>();
   for (const item of criteria) {
     validateCriterion(item, target);
@@ -144,6 +160,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const userFiles = supported?fingerprints(overlay(transaction.files, ports.staticAgent,request.agent,effectiveScope, request.userFiles)):[];
   const files = collectInputs(transaction.files, candidate, request.files ?? [],ports.fixture,ports.staticAgent.directories(request.agent));
   const inputs = inputIdentities(files);
+  verifyMaterials(staticCheck,candidate,inputs,request.mode==='baseline');
   if (ports.parentRun && !ports.fixture) {
     const approved=new Set(request.files);
     if (request.mode!=='baseline' && request.baseline) for (const input of readEvaluation(transaction,request.baseline.evaluationId).plan.inputs) approved.add(input.path);
@@ -162,13 +179,16 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     ...(request.mode === 'baseline' ? [] : [{ specId: 'candidate', variant: 'candidate' as const, revision: request.revision }]),
   ];
   const trialTimeoutMs = request.trialTimeoutMs ?? 30000;
-  const runTimeoutMs = Math.min(ports.timeLimitMs??Infinity, request.runTimeoutMs ?? Math.min(300000, trialTimeoutMs * (specs.length * (criteria.some(item => item.kind === 'content') ? 3 : 1) + (request.blind ? 2 : 1))));
+  const maxRunMs=1200000;
+  if (trialTimeoutMs<1000 || trialTimeoutMs>240000 || !Number.isInteger(trialTimeoutMs))
+    throw invalid('The trial timeout must be between 1000 and 240000 milliseconds.');
+  const runTimeoutMs = Math.min(ports.timeLimitMs??Infinity, request.runTimeoutMs ?? Math.min(maxRunMs, trialTimeoutMs * (specs.length * (criteria.some(item => item.kind === 'content') ? 3 : 1) + (request.blind ? 2 : 1))));
   const maxAttempts = request.maxAttempts ?? specs.length * 2;
   const maxSessions=request.maxSessions??
     maxAttempts*(criteria.some(item=>item.kind==='content')?5:1)+(request.blind?2:0);
   if (maxSessions<specs.length)
     throw invalid('The session budget must cover the trials.');
-  if (maxAttempts < specs.length || runTimeoutMs < trialTimeoutMs || runTimeoutMs > 300000) {
+  if (maxAttempts < specs.length || runTimeoutMs < trialTimeoutMs || runTimeoutMs > maxRunMs) {
     throw invalid('The evaluation budget cannot start all planned trials.');
   }
 
@@ -181,6 +201,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const review=reviewer({...request,reviewerModel:ports.reviewerModel??request.reviewerModel});
   if (ports.prerequisiteGap) capabilityGap=ports.prerequisiteGap;
   else if ((reviews.content || reviews.blind) && !ports.role(review.agent)) capabilityGap='REVIEW_SESSION_UNAVAILABLE';
+  else if (reviews.content && !ports.role(review.agent)?.reviewFiles) capabilityGap='REVIEW_SESSION_UNAVAILABLE';
   else if (!supported) capabilityGap = 'OVERLAY_UNAVAILABLE';
   else if (!agent) capabilityGap = 'ISOLATED_EXECUTION_UNAVAILABLE';
   else if (!ports.staticAgent.matchesLayout(request.agent,target) || candidate.additionalFiles?.some(f=>!ports.staticAgent.matchesLayout(request.agent,f.path))) {
@@ -199,13 +220,14 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     }
   }
   if (signal?.aborted) throw new CoreError('CANCELLED', 'Evaluation planning was cancelled.');
-  if (inspection && binding && ports.inspectionProof?.agentVersion && binding.version!==ports.inspectionProof.agentVersion)
-    throw conflict('The inspection was collected for another agent version.');
+  if (staticCheck && binding && ports.checkProof?.agentVersion && binding.version!==ports.checkProof.agentVersion)
+    throw conflict('The check was collected for another agent version.');
   const plan: EvaluationPlan = {
-    inspection,
-    contextSha256:ports.contextSha256,effort:request.effort,speed:request.speed,reviewerEffort:review.effort,reviewerSpeed:review.speed,
+    staticCheck,
+    probeOnly:ports.probeOnly,contextSha256:ports.contextSha256,effort:request.effort,speed:request.speed,reviewerEffort:review.effort,reviewerSpeed:review.speed,
     ...(ports.fixture?{fixture:{caseId:ports.fixture.caseId,revision:ports.fixture.revision}}:{}),
     reviewerBinding,reviews,scoringSha256:ports.scoring?.(content,review.agent),reviewerAgent:review.agent,
+    lessonBinding:lessons?.length?ports.lessonBinding:undefined,
     assemblySha256:ports.plannedAssembly?.({...reviews,task:true,skill:false})??ports.assemblySha256,
     parentRun:ports.parentRun,reviewerModel:review.model,effectiveScope,userFiles,evaluationId: transaction.files.workspaceRecordId(candidate.project), ...(request.mode === 'baseline' ? {} :
       { changeId: request.changeId, revision: request.revision, activationVersion: candidate.activationVersion }),
@@ -228,14 +250,16 @@ export function verifyWorkspace(io:EvaluationFiles, { plan, request }: Evaluatio
   try {
     const candidate = snapshot(request, ports);
     outsideProject(io, candidate.project);
-    const inspection=prerequisite(request,candidate.project,ports.inspectionProof);
-    if (inspection?.factsSha256!==plan.inspection?.factsSha256 ||
-        inspection?.assemblySha256!==plan.inspection?.assemblySha256 ||
-        inspection?.revisions.length!==plan.inspection?.revisions.length ||
-        inspection?.revisions.some(({rule,revision},index)=>rule!==plan.inspection?.revisions[index]?.rule ||
-          revision!==plan.inspection.revisions[index].revision)) throw replan();
+    const staticCheck=prerequisite(request,candidate.project,ports.checkProof);
+    if (JSON.stringify(staticCheck?.materials)!==JSON.stringify(plan.staticCheck?.materials) || staticCheck?.factsSha256!==plan.staticCheck?.factsSha256 ||
+        staticCheck?.assemblySha256!==plan.staticCheck?.assemblySha256 ||
+        staticCheck?.revisions.length!==plan.staticCheck?.revisions.length ||
+        staticCheck?.revisions.some(({rule,revision},index)=>rule!==plan.staticCheck?.revisions[index]?.rule ||
+          revision!==plan.staticCheck.revisions[index].revision)) throw replan();
+    if (plan.lessons?.length && plan.lessonBinding!==ports.lessonBinding) throw replan();
     if (plan.lessons) ports.lessons(plan, true);
     const inputs = collectInputs(io, candidate, request.files ?? [],plan.fixture && {...plan.fixture,inputs:plan.inputs},ports.staticAgent.directories(plan.agent));
+    verifyMaterials(staticCheck,candidate,inputIdentities(inputs),request.mode==='baseline');
     if (candidate.project !== plan.project || (plan.mode !== 'baseline' && candidate.activationVersion !== plan.activationVersion) || snapshotDigest(candidate, inputIdentities(inputs)) !== plan.snapshotSha256 ||
         JSON.stringify(ports.assets.sourceIdentity(request, candidate.project)) !== JSON.stringify(plan.source)) throw replan();
     const mounted = verifiedOverlay(io, ports.staticAgent,plan.agent,plan.effectiveScope,plan.userFiles,request.userFiles);

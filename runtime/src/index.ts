@@ -1,3 +1,4 @@
+export {materialIndex,roleView} from './materials.js';
 export {type StructuredCall,type CallContext,InputPending,settings,exact,note} from './call.js';
 export {callPlugin} from './cordis.js';
 export * from './session.js';

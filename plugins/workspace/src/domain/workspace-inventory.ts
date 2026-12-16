@@ -1,4 +1,4 @@
-import type { Inventory } from '@wombat/runtime';
+import type { Inventory, WorkspaceFiles } from '@wombat/runtime';
 import { CoreError, type Evidence, type AgentId } from '@wombat/protocol/contracts';
 import { digest, isMissing, within } from '@wombat/runtime';
 export {object} from '@wombat/runtime';
@@ -22,7 +22,8 @@ export function evidence(fact: Fact, line?: number, column?: number): Evidence {
     ...(line ? { line } : {}), ...(column ? { column } : {}),
   };
 }
-export function collectFiles(io:Inventory, project: string, signal?: AbortSignal, overlay:ReadonlyMap<string,string>=new Map()) {
+type FileReader = Inventory & Partial<Pick<WorkspaceFiles,'readRegularBytes'>>;
+export function collectFiles(io:FileReader, project: string, signal?: AbortSignal, overlay:ReadonlyMap<string,string>=new Map()) {
   const sources = new Map<string, Source>();
   const added=new Map<string,Set<string>>();
   for (const file of overlay.keys()) {
@@ -66,6 +67,10 @@ export function collectFiles(io:Inventory, project: string, signal?: AbortSignal
           value = { state: 'present', source: name, directory: true, detail: 'Workspace directory exists. Its contents were not read.' };
         } else if (!info.isFile() || io.canonical(name) !== name) {
           value = { state: 'unknown', source: name, detail: 'The path is not a regular file in the readable scope.' };
+        } else if (io.readRegularBytes && /\.(?:pdf|docx?|xlsx?|pptx?|png|jpe?g|webp|zip|parquet|csv|jsonl)$/i.test(name)) {
+          // Bind task materials by bytes. They are not instruction or configuration text.
+          const { bytes } = io.readRegularBytes(name, 1024 * 1024);
+          value = { state: 'present', source: name, detail: 'Verified workspace material.', fingerprint: digest(bytes) };
         } else {
           const { text } = io.readRegular(name, 128 * 1024);
           value = { state: 'present', source: name, detail: 'Readable workspace file.', text, fingerprint: digest(text) };

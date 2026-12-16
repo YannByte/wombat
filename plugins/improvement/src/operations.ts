@@ -1,12 +1,15 @@
+import {sessionSource} from './services/advice.js';
 import type {ImprovementService} from './service.js';
-import type {Proposer} from './services/advice.js';
 import type {WorkspaceService,LessonResolver,StaticWorkspaceAgent} from '@wombat/workspace';
 import type {EvaluationClient} from '@wombat/evaluation';
 import { operation, type ReadAgent,type ApprovalProvider, type RunContext } from '@wombat/runtime';
 import { type EvaluationResult, type ExplorationResult, type Command } from '@wombat/protocol/contracts';
-import type { Strategy } from './strategy.js';
+import type {Improver} from './improver.js';
 
 export const improvementOperations = {
+  improvement_status: operation('improvement.status','Read an exploration by ID','improvement_status','ImprovementResult','read'),
+  improvement_repair: operation('improvement.repair','Propose and recheck a deterministic repair','improvement_repair','ImprovementResult','read'),
+  improvement_stop: operation('improvement.stop','End a selected exploration','improvement_stop','ImprovementResult','execute'),
   improvement_plan: operation('improvement.plan','Freeze the goal and budget for an improvement','improvement_plan','EvaluationResult','read'),
   exploration_run: operation('exploration.run', 'Explore revisions against a baseline', 'exploration_run', 'ExplorationResult', 'read', 'model', 'execute'),
   exploration_submit: operation('exploration.submit','Submit advice for the pending role','exploration_submit','ExplorationResult','read','model','execute'),
@@ -19,35 +22,36 @@ export const improvementOperations = {
   reflection_review: operation('reflection.review', 'Review a saved reflection', 'reflection_review', 'ReflectionResult', 'read'),
 };
 export type ImprovementRequest = Extract<Command, {action: keyof typeof improvementOperations}>;
+export type TaskRequest=Exclude<ImprovementRequest,{action:'improvement_repair'|'improvement_status'|'improvement_stop'}>;
 
 export function improvementOperationsFor(workspace:Pick<WorkspaceService,'proposeExploration'|'assets'|'candidateForEvaluation'|'archivedRevision'>,
   instructionTarget:StaticWorkspaceAgent['instructionTarget'],lessons:LessonResolver,
-  evaluation:EvaluationClient,strategy:Strategy,proposer:Proposer,{explore,plan}:Pick<ImprovementService,'plan'|'explore'>,
-  approvalFor:ApprovalProvider,signal:AbortSignal,fingerprint:string,readAgent:ReadAgent|undefined) {
+  evaluation:EvaluationClient,method:Improver,{explore,plan}:Pick<ImprovementService,'plan'|'explore'>,
+  approvalFor:ApprovalProvider,signal:AbortSignal,fingerprint:string,readAgent:ReadAgent|undefined,advice:import('./services/advice.js').AdvicePorts) {
   const {evaluationAction:evaluateTask}=evaluation;
   return {
-    async invoke(request: Exclude<ImprovementRequest,{action:'reflection'|'reflection_review'}>, query: Pick<RunContext,'progress'|'step'>,
-      evidence:Pick<import('@wombat/evaluation').EvaluationOptions,'inspectionProof'> & Pick<import('./services/plan-exploration.js').ImprovementContext,'inspectCandidate'|'findingForProposal'>={}): Promise<EvaluationResult|ExplorationResult> {
-      const {inspectionProof,...inspection}=evidence;
+    async invoke(request: Exclude<TaskRequest,{action:'reflection'|'reflection_review'}>, query: Pick<RunContext,'progress'|'step'>,
+      evidence:Pick<import('@wombat/evaluation').EvaluationOptions,'checkProof'> & Pick<import('./services/plan-exploration.js').ImprovementPorts,'inspectCandidate'|'findingForProposal'>={}): Promise<EvaluationResult|ExplorationResult> {
+      const {checkProof,...staticCheck}=evidence;
       const ports={assets:workspace.assets,candidateForEvaluation:workspace.candidateForEvaluation,archivedRevision:workspace.archivedRevision,instructionTarget,lessons,
-        assemblySha256:evaluation.assemblySha256,...inspection,readAgent,trial:{inspectionProof,step:query.step},
-        improvementSha256:fingerprint,authorize:approvalFor(improvementOperations[request.action],fingerprint,{
+        assemblySha256:evaluation.assemblySha256,...staticCheck,readAgent,trial:{checkProof,step:query.step},
+        method,advice,improvementSha256:fingerprint,authorize:approvalFor(improvementOperations[request.action],fingerprint,{
           reusable:true,continues:request.action==='exploration_resume'||request.action==='exploration_submit'
             ?[improvementOperations.exploration_run]:undefined,
         })};
       switch (request.action) {
         case 'improvement_plan': return plan(request,ports,signal);
         case 'exploration_run': case 'exploration_status': case 'exploration_pause': case 'exploration_cancel': case 'exploration_stop': case 'exploration_resume': case 'exploration_submit':
-          return explore(request,ports,{strategy,proposer,registerRevision:workspace.proposeExploration,
+          return explore(request,ports,{registerRevision:workspace.proposeExploration,
             evaluateTask},signal,query.progress);
       }
     },
   };
 }
 
-export function proposalNeeds(request:Extract<ImprovementRequest,{action:'improvement_plan'}>|import('./services/improvement-plan.js').ImprovementPlan['budget']) {
+export function sessionNeeds(sessions:readonly NonNullable<ExplorationResult['handoff']>['role'][],request:Extract<ImprovementRequest,{action:'improvement_plan'}>|import('./services/improvement-plan.js').ImprovementPlan['budget']) {
   const plan='exploration' in request?request.exploration:request;
-  const parallel='directions' in plan && plan.directions.length>1;
-  return {parallel,choice:{agent:plan.improverAgent,model:plan.improverModel,effort:plan.improverEffort,speed:plan.improverSpeed},isolated:plan.improverSource!=='current',findings:plan.findings,
-    handoff:plan.improverSource==='current'||parallel && 'composerSource' in plan && plan.composerSource==='current'};
+  const sources=sessions.map(role=>sessionSource(plan,role));
+  return {choice:{agent:plan.improverAgent,model:plan.improverModel,effort:plan.improverEffort,speed:plan.improverSpeed},isolated:sources.includes('isolated'),findings:plan.findings,
+    handoff:sources.includes('current')};
 }

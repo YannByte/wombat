@@ -12,6 +12,9 @@
       "$ref": "#/definitions/CheckResult"
     },
     {
+      "$ref": "#/definitions/ImprovementResult"
+    },
+    {
       "$ref": "#/definitions/AssessmentResult"
     },
     {
@@ -297,14 +300,7 @@
         },
         "role": {
           "type": "string",
-          "enum": [
-            "drafter",
-            "proposer",
-            "grader",
-            "comparator",
-            "composer",
-            "reflector"
-          ]
+          "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
         },
         "inputSha256": {
           "type": "string",
@@ -409,7 +405,7 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
-            "maxRounds": {
+            "steps": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
@@ -440,7 +436,7 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
-            "rounds": {
+            "steps": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
@@ -806,6 +802,9 @@
                       "preserve"
                     ]
                   },
+                  "mandatory": {
+                    "type": "boolean"
+                  },
                   "kind": {
                     "type": "string",
                     "const": "command"
@@ -838,6 +837,9 @@
                       "improve",
                       "preserve"
                     ]
+                  },
+                  "mandatory": {
+                    "type": "boolean"
                   },
                   "kind": {
                     "type": "string",
@@ -876,6 +878,9 @@
                       "improve",
                       "preserve"
                     ]
+                  },
+                  "mandatory": {
+                    "type": "boolean"
                   },
                   "kind": {
                     "type": "string",
@@ -1140,6 +1145,9 @@
                           "preserve"
                         ]
                       },
+                      "mandatory": {
+                        "type": "boolean"
+                      },
                       "kind": {
                         "type": "string",
                         "const": "command"
@@ -1172,6 +1180,9 @@
                           "improve",
                           "preserve"
                         ]
+                      },
+                      "mandatory": {
+                        "type": "boolean"
                       },
                       "kind": {
                         "type": "string",
@@ -1210,6 +1221,9 @@
                           "improve",
                           "preserve"
                         ]
+                      },
+                      "mandatory": {
+                        "type": "boolean"
                       },
                       "kind": {
                         "type": "string",
@@ -1622,6 +1636,9 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 512
+              },
+              "mandatory": {
+                "type": "boolean"
               },
               "status": {
                 "type": "string",
@@ -2045,6 +2062,7 @@
                     "type": "string",
                     "enum": [
                       "task_pass",
+                      "target_pass",
                       "activation"
                     ]
                   },
@@ -2196,6 +2214,7 @@
                     "type": "string",
                     "enum": [
                       "task_pass",
+                      "target_pass",
                       "activation"
                     ]
                   },
@@ -2688,8 +2707,8 @@
           },
           "maxItems": 12
         },
-        "changeId": {
-          "type": "string"
+        "repairable": {
+          "type": "boolean"
         },
         "approval": {
           "type": "boolean"
@@ -2894,6 +2913,286 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "ImprovementResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "project",
+        "method",
+        "explorationId",
+        "assemblySha256",
+        "source",
+        "status",
+        "attempts",
+        "candidates"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "improvement"
+        },
+        "project": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "explorationId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "assemblySha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "baseline"
+              ],
+              "properties": {
+                "baseline": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "evaluationId",
+                    "runId",
+                    "trialId",
+                    "assessmentId"
+                  ],
+                  "properties": {
+                    "evaluationId": {
+                      "type": "string"
+                    },
+                    "runId": {
+                      "type": "string"
+                    },
+                    "trialId": {
+                      "type": "string"
+                    },
+                    "assessmentId": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "checkId",
+                "findingId"
+              ],
+              "properties": {
+                "checkId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "findingId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "running",
+            "paused",
+            "awaiting_review",
+            "awaiting_proposal",
+            "stopped"
+          ]
+        },
+        "segmentId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "runState": {
+          "$ref": "#/definitions/RunState"
+        },
+        "handoff": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handoffId",
+            "role",
+            "inputPath"
+          ],
+          "properties": {
+            "handoffId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            },
+            "inputPath": {
+              "type": "string"
+            }
+          }
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "attemptId",
+              "role",
+              "reason"
+            ],
+            "properties": {
+              "attemptId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "revision": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "changeId",
+                  "revision"
+                ],
+                "properties": {
+                  "changeId": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "evidence": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "evaluationId",
+                  "runId",
+                  "trialId"
+                ],
+                "properties": {
+                  "evaluationId": {
+                    "type": "string"
+                  },
+                  "runId": {
+                    "type": "string"
+                  },
+                  "trialId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "recheckId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            }
+          },
+          "maxItems": 10000
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "changeId",
+              "revision"
+            ],
+            "properties": {
+              "changeId": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "maxItems": 10000
+        },
+        "selection": {
+          "$ref": "#/definitions/DeliverySelection"
+        },
+        "recommendation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "changeId",
+            "revision",
+            "verification"
+          ],
+          "properties": {
+            "changeId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "verification": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evaluationId",
+                "runId",
+                "trialId",
+                "assessmentId"
+              ],
+              "properties": {
+                "evaluationId": {
+                  "type": "string"
+                },
+                "runId": {
+                  "type": "string"
+                },
+                "trialId": {
+                  "type": "string"
+                },
+                "assessmentId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
           }
         }
       }
@@ -3265,6 +3564,9 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "explorationId",
+        "method",
+        "completedSteps",
         "kind",
         "outputVersion",
         "baseline",
@@ -3272,85 +3574,141 @@
         "sessions",
         "elapsedMs",
         "status",
-        "rounds",
-        "current"
+        "batches"
       ],
       "properties": {
         "runState": {
           "$ref": "#/definitions/RunState"
         },
-        "recheck": {
+        "explorationId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "completedSteps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ControlTrial"
+          },
+          "maxItems": 50
+        },
+        "final": {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "previous",
-            "selected",
-            "reason",
-            "eligible",
-            "excluded"
+            "status",
+            "reason"
           ],
           "properties": {
-            "previous": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "evaluationId",
-                "runId",
-                "trialId",
-                "assessmentId"
-              ],
-              "properties": {
-                "evaluationId": {
-                  "type": "string"
-                },
-                "runId": {
-                  "type": "string"
-                },
-                "trialId": {
-                  "type": "string"
-                },
-                "assessmentId": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                }
-              }
+            "attemptId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
             },
-            "selected": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "evaluationId",
-                "runId",
-                "trialId",
-                "assessmentId"
-              ],
-              "properties": {
-                "evaluationId": {
-                  "type": "string"
-                },
-                "runId": {
-                  "type": "string"
-                },
-                "trialId": {
-                  "type": "string"
-                },
-                "assessmentId": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                }
-              }
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "recommended",
+                "retained",
+                "unverified"
+              ]
             },
             "reason": {
               "type": "string",
-              "enum": [
-                "retain_current",
-                "improved",
-                "tie",
-                "retain_baseline",
-                "blind_preference"
-              ]
+              "minLength": 1,
+              "maxLength": 512
             },
-            "eligible": {
+            "verification": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evaluationId",
+                "runId",
+                "trialId",
+                "assessmentId"
+              ],
+              "properties": {
+                "evaluationId": {
+                  "type": "string"
+                },
+                "runId": {
+                  "type": "string"
+                },
+                "trialId": {
+                  "type": "string"
+                },
+                "assessmentId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "recommendation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "changeId",
+            "revision",
+            "verification"
+          ],
+          "properties": {
+            "changeId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "verification": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evaluationId",
+                "runId",
+                "trialId",
+                "assessmentId"
+              ],
+              "properties": {
+                "evaluationId": {
+                  "type": "string"
+                },
+                "runId": {
+                  "type": "string"
+                },
+                "trialId": {
+                  "type": "string"
+                },
+                "assessmentId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "pendingSelection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pool",
+            "attempts"
+          ],
+          "properties": {
+            "pool": {
               "type": "array",
               "items": {
                 "type": "object",
@@ -3358,8 +3716,7 @@
                 "required": [
                   "evaluationId",
                   "runId",
-                  "trialId",
-                  "assessmentId"
+                  "trialId"
                 ],
                 "properties": {
                   "evaluationId": {
@@ -3370,38 +3727,17 @@
                   },
                   "trialId": {
                     "type": "string"
-                  },
-                  "assessmentId": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{64}$"
                   }
                 }
               },
-              "maxItems": 15
+              "maxItems": 100
             },
-            "excluded": {
+            "attempts": {
               "type": "array",
               "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "proposalId",
-                  "reason"
-                ],
-                "properties": {
-                  "proposalId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  }
-                }
+                "$ref": "#/definitions/RoleAttempt"
               },
-              "maxItems": 15
+              "maxItems": 100
             }
           }
         },
@@ -3420,10 +3756,7 @@
             },
             "role": {
               "type": "string",
-              "enum": [
-                "proposer",
-                "composer"
-              ]
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
             },
             "inputPath": {
               "type": "string"
@@ -3435,7 +3768,7 @@
           "const": "exploration"
         },
         "outputVersion": {
-          "const": 1,
+          "const": 3,
           "type": "integer"
         },
         "baseline": {
@@ -3477,12 +3810,50 @@
           "required": [
             "goal",
             "preserve",
-            "directions",
-            "maxRounds",
             "maxSessions",
             "timeoutMs"
           ],
           "properties": {
+            "options": {
+              "type": "object",
+              "maxProperties": 24,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+              },
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "maxItems": 100
+                  }
+                ]
+              }
+            },
+            "currentRoles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+              },
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
             "findings": {
               "type": "array",
               "items": {
@@ -3507,6 +3878,11 @@
               "maxItems": 8,
               "minItems": 1
             },
+            "deliveryChecks": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
             "improverAgent": {
               "type": "string",
               "enum": [
@@ -3530,17 +3906,10 @@
                 "isolated"
               ]
             },
-            "composerSource": {
-              "type": "string",
-              "enum": [
-                "current",
-                "isolated"
-              ]
-            },
             "maxConcurrency": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 2
+              "maximum": 100
             },
             "improverModel": {
               "type": "string",
@@ -3557,24 +3926,6 @@
               "minLength": 1,
               "maxLength": 512
             },
-            "directions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "invariant",
-                  "domain-specific"
-                ]
-              },
-              "maxItems": 2,
-              "minItems": 1,
-              "uniqueItems": true
-            },
-            "maxRounds": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 5
-            },
             "maxSessions": {
               "type": "integer",
               "minimum": 1,
@@ -3583,7 +3934,7 @@
             "timeoutMs": {
               "type": "integer",
               "minimum": 1000,
-              "maximum": 1800000
+              "maximum": 3600000
             }
           }
         },
@@ -3611,228 +3962,121 @@
         "reason": {
           "type": "string"
         },
-        "rounds": {
+        "batches": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/ExplorationRound"
+            "$ref": "#/definitions/ExplorationBatch"
           },
-          "maxItems": 5
+          "maxItems": 100
         },
-        "current": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "evaluationId",
-            "runId",
-            "trialId",
-            "assessmentId"
-          ],
-          "properties": {
-            "evaluationId": {
-              "type": "string"
-            },
-            "runId": {
-              "type": "string"
-            },
-            "trialId": {
-              "type": "string"
-            },
-            "assessmentId": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
-          }
+        "selection": {
+          "$ref": "#/definitions/DeliverySelection"
         }
       }
     },
-    "ComparisonRef": {
+    "DeliverySelection": {
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "seal",
         "comparisonId",
-        "left",
-        "right",
-        "preference"
+        "pool",
+        "reason",
+        "excluded",
+        "attempts"
       ],
       "properties": {
+        "seal": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
         "comparisonId": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
         },
-        "left": {
+        "revision": {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "evaluationId",
-            "runId",
-            "trialId",
-            "assessmentId"
+            "changeId",
+            "revision"
           ],
           "properties": {
-            "evaluationId": {
+            "changeId": {
               "type": "string"
             },
-            "runId": {
-              "type": "string"
-            },
-            "trialId": {
-              "type": "string"
-            },
-            "assessmentId": {
+            "revision": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
             }
           }
         },
-        "right": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "evaluationId",
-            "runId",
-            "trialId",
-            "assessmentId"
-          ],
-          "properties": {
-            "evaluationId": {
-              "type": "string"
-            },
-            "runId": {
-              "type": "string"
-            },
-            "trialId": {
-              "type": "string"
-            },
-            "assessmentId": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
-          }
-        },
-        "preference": {
-          "type": "string",
-          "enum": [
-            "left",
-            "right",
-            "tie",
-            "unconfirmed"
-          ]
-        },
-        "gap": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512
-        }
-      }
-    },
-    "ExplorationRound": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "requestId",
-        "attempts",
-        "candidates",
-        "gaps"
-      ],
-      "properties": {
-        "strategyReason": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512
-        },
-        "proposed": {
+        "pool": {
           "type": "array",
           "items": {
-            "type": "string",
-            "enum": [
-              "invariant",
-              "domain-specific"
-            ]
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "evaluationId",
+              "runId",
+              "trialId"
+            ],
+            "properties": {
+              "evaluationId": {
+                "type": "string"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "trialId": {
+                "type": "string"
+              }
+            }
           },
-          "maxItems": 2,
-          "uniqueItems": true
+          "maxItems": 100
         },
-        "selection": {
+        "selected": {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "previous",
-            "selected",
-            "reason",
-            "eligible",
-            "excluded"
+            "evaluationId",
+            "runId",
+            "trialId"
           ],
           "properties": {
-            "previous": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "evaluationId",
-                "runId",
-                "trialId",
-                "assessmentId"
-              ],
-              "properties": {
-                "evaluationId": {
-                  "type": "string"
-                },
-                "runId": {
-                  "type": "string"
-                },
-                "trialId": {
-                  "type": "string"
-                },
-                "assessmentId": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                }
-              }
+            "evaluationId": {
+              "type": "string"
             },
-            "selected": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "evaluationId",
-                "runId",
-                "trialId",
-                "assessmentId"
-              ],
-              "properties": {
-                "evaluationId": {
-                  "type": "string"
-                },
-                "runId": {
-                  "type": "string"
-                },
-                "trialId": {
-                  "type": "string"
-                },
-                "assessmentId": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                }
-              }
+            "runId": {
+              "type": "string"
             },
-            "reason": {
-              "type": "string",
-              "enum": [
-                "retain_current",
-                "improved",
-                "tie",
-                "retain_baseline",
-                "blind_preference"
-              ]
-            },
-            "eligible": {
-              "type": "array",
-              "items": {
+            "trialId": {
+              "type": "string"
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "trial",
+              "reason"
+            ],
+            "properties": {
+              "trial": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
                   "evaluationId",
                   "runId",
-                  "trialId",
-                  "assessmentId"
+                  "trialId"
                 ],
                 "properties": {
                   "evaluationId": {
@@ -3843,61 +4087,74 @@
                   },
                   "trialId": {
                     "type": "string"
-                  },
-                  "assessmentId": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{64}$"
                   }
                 }
               },
-              "maxItems": 15
-            },
-            "excluded": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "proposalId",
-                  "reason"
-                ],
-                "properties": {
-                  "proposalId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  }
-                }
-              },
-              "maxItems": 15
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
             }
-          }
-        },
-        "comparisons": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ComparisonRef"
           },
           "maxItems": 100
         },
-        "requestId": {
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RoleAttempt"
+          },
+          "maxItems": 100
+        }
+      }
+    },
+    "ControlTrial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "evaluationId",
+        "allocation"
+      ],
+      "properties": {
+        "operationId": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 512
+          "pattern": "^[a-f0-9]{64}$"
         },
-        "startFrom": {
+        "evaluationId": {
+          "type": "string"
+        },
+        "allocation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "allocated",
+            "spent",
+            "closed"
+          ],
+          "properties": {
+            "allocated": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "spent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "closed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "trial": {
           "type": "object",
           "additionalProperties": false,
           "required": [
             "evaluationId",
             "runId",
-            "trialId",
-            "assessmentId"
+            "trialId"
           ],
           "properties": {
             "evaluationId": {
@@ -3908,10 +4165,6 @@
             },
             "trialId": {
               "type": "string"
-            },
-            "assessmentId": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
             }
           }
         },
@@ -3919,221 +4172,225 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512
+        }
+      }
+    },
+    "ExplorationBatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "calls",
+        "attempts",
+        "gaps"
+      ],
+      "properties": {
+        "completed": {
+          "type": "boolean"
         },
-        "attempts": {
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "origin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "evaluationId",
+            "runId",
+            "trialId"
+          ],
+          "properties": {
+            "evaluationId": {
+              "type": "string"
+            },
+            "runId": {
+              "type": "string"
+            },
+            "trialId": {
+              "type": "string"
+            }
+          }
+        },
+        "cursor": {
+          "type": "object",
+          "maxProperties": 24,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "maxItems": 100
+              }
+            ]
+          }
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "calls": {
           "type": "array",
           "items": {
             "$ref": "#/definitions/RoleAttempt"
           },
           "maxItems": 100
         },
-        "candidates": {
+        "attempts": {
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "proposalId",
-              "method",
-              "changeId",
-              "revision",
-              "direction",
-              "parents",
-              "hypothesis",
-              "evidence",
-              "scope",
-              "counterexample",
-              "eligible",
-              "reason"
-            ],
-            "properties": {
-              "source": {
-                "type": "string",
-                "enum": [
-                  "current",
-                  "isolated"
-                ]
-              },
-              "proposalId": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512
-              },
-              "allocation": {
+            "oneOf": [
+              {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                  "allocated",
-                  "spent",
-                  "closed"
+                  "attemptId",
+                  "role",
+                  "source",
+                  "inputSha256",
+                  "action",
+                  "explanation",
+                  "reason",
+                  "parents",
+                  "kind",
+                  "changeId",
+                  "revision",
+                  "evidence",
+                  "eligible"
                 ],
                 "properties": {
-                  "allocated": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991
+                  "attemptId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
                   },
-                  "spent": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991
+                  "role": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
                   },
-                  "closed": {
-                    "type": "boolean"
-                  }
-                }
-              },
-              "method": {
-                "type": "string",
-                "enum": [
-                  "create",
-                  "refine",
-                  "compose",
-                  "simplify"
-                ]
-              },
-              "changeId": {
-                "type": "string"
-              },
-              "revision": {
-                "type": "string",
-                "pattern": "^[a-f0-9]{64}$"
-              },
-              "direction": {
-                "type": "string",
-                "enum": [
-                  "invariant",
-                  "domain-specific",
-                  "combined"
-                ]
-              },
-              "parents": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "changeId",
-                    "revision"
-                  ],
-                  "properties": {
-                    "changeId": {
-                      "type": "string"
-                    },
-                    "revision": {
-                      "type": "string",
-                      "pattern": "^[a-f0-9]{64}$"
-                    }
-                  }
-                },
-                "maxItems": 2
-              },
-              "references": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "evaluationId",
-                    "runId",
-                    "trialId",
-                    "assessmentId"
-                  ],
-                  "properties": {
-                    "evaluationId": {
-                      "type": "string"
-                    },
-                    "runId": {
-                      "type": "string"
-                    },
-                    "trialId": {
-                      "type": "string"
-                    },
-                    "assessmentId": {
-                      "type": "string",
-                      "pattern": "^[a-f0-9]{64}$"
-                    }
-                  }
-                },
-                "maxItems": 2
-              },
-              "hypothesis": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512
-              },
-              "evidence": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512
-              },
-              "scope": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512
-              },
-              "counterexample": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512
-              },
-              "samples": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "caseId",
-                    "repetition",
-                    "evaluationId",
-                    "allocation"
-                  ],
-                  "properties": {
-                    "caseId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 512
-                    },
-                    "repetition": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 1000000
-                    },
-                    "evaluationId": {
-                      "type": "string"
-                    },
-                    "allocation": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "current",
+                      "isolated",
+                      "method"
+                    ]
+                  },
+                  "inputSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "explanation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "parents": {
+                    "type": "array",
+                    "items": {
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "allocated",
-                        "spent",
-                        "closed"
+                        "changeId",
+                        "revision"
                       ],
                       "properties": {
-                        "allocated": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
+                        "changeId": {
+                          "type": "string"
                         },
-                        "spent": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "closed": {
-                          "type": "boolean"
+                        "revision": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
                         }
                       }
                     },
-                    "verification": {
+                    "maxItems": 100
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 24,
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "edit",
+                      "reuse"
+                    ]
+                  },
+                  "changeId": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "allocation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "allocated",
+                      "spent",
+                      "closed"
+                    ],
+                    "properties": {
+                      "allocated": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "spent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "closed": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "references": {
+                    "type": "array",
+                    "items": {
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
                         "evaluationId",
                         "runId",
-                        "trialId",
-                        "assessmentId"
+                        "trialId"
                       ],
                       "properties": {
                         "evaluationId": {
@@ -4151,110 +4408,249 @@
                         }
                       }
                     },
-                    "reason": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 512
-                    }
-                  }
-                },
-                "maxItems": 319
-              },
-              "summary": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "cases",
-                  "totals"
-                ],
-                "properties": {
-                  "cases": {
+                    "maxItems": 16
+                  },
+                  "citations": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "purpose",
-                        "metric",
-                        "planned",
-                        "valid",
-                        "caseId",
-                        "revision",
-                        "outcome",
-                        "failures",
-                        "regressions",
-                        "gaps"
+                        "reference",
+                        "criterionId"
                       ],
                       "properties": {
-                        "purpose": {
+                        "reference": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "evaluationId",
+                            "runId",
+                            "trialId"
+                          ],
+                          "properties": {
+                            "evaluationId": {
+                              "type": "string"
+                            },
+                            "runId": {
+                              "type": "string"
+                            },
+                            "trialId": {
+                              "type": "string"
+                            },
+                            "assessmentId": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          }
+                        },
+                        "criterionId": {
                           "type": "string",
-                          "enum": [
-                            "improve",
-                            "preserve",
-                            "observe"
-                          ]
+                          "minLength": 1,
+                          "maxLength": 512
                         },
-                        "metric": {
-                          "type": "string",
-                          "enum": [
-                            "task_pass",
-                            "activation"
-                          ]
-                        },
-                        "planned": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "valid": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "delta": {
-                          "type": "number",
-                          "minimum": -1,
-                          "maximum": 1
-                        },
+                        "attemptId": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "maxItems": 16
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "samples": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "caseId",
+                        "repetition",
+                        "evaluationId",
+                        "allocation"
+                      ],
+                      "properties": {
                         "caseId": {
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 512
                         },
-                        "revision": {
-                          "type": "string",
-                          "pattern": "^[a-f0-9]{64}$"
+                        "repetition": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
                         },
-                        "preference": {
+                        "evaluationId": {
+                          "type": "string"
+                        },
+                        "allocation": {
                           "type": "object",
                           "additionalProperties": false,
                           "required": [
-                            "wins",
-                            "ties",
-                            "losses",
-                            "unconfirmed",
-                            "outcome"
+                            "allocated",
+                            "spent",
+                            "closed"
                           ],
                           "properties": {
-                            "wins": {
+                            "allocated": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
-                            "ties": {
+                            "spent": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
-                            "losses": {
+                            "closed": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "verification": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "evaluationId",
+                            "runId",
+                            "trialId",
+                            "assessmentId"
+                          ],
+                          "properties": {
+                            "evaluationId": {
+                              "type": "string"
+                            },
+                            "runId": {
+                              "type": "string"
+                            },
+                            "trialId": {
+                              "type": "string"
+                            },
+                            "assessmentId": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          }
+                        },
+                        "reason": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      }
+                    },
+                    "maxItems": 320
+                  },
+                  "summary": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "cases",
+                      "totals"
+                    ],
+                    "properties": {
+                      "cases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "purpose",
+                            "metric",
+                            "planned",
+                            "valid",
+                            "caseId",
+                            "revision",
+                            "outcome",
+                            "failures",
+                            "regressions",
+                            "gaps"
+                          ],
+                          "properties": {
+                            "purpose": {
+                              "type": "string",
+                              "enum": [
+                                "improve",
+                                "preserve",
+                                "observe"
+                              ]
+                            },
+                            "metric": {
+                              "type": "string",
+                              "enum": [
+                                "task_pass",
+                                "target_pass",
+                                "activation"
+                              ]
+                            },
+                            "planned": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
-                            "unconfirmed": {
+                            "valid": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991
+                            },
+                            "delta": {
+                              "type": "number",
+                              "minimum": -1,
+                              "maximum": 1
+                            },
+                            "caseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512
+                            },
+                            "revision": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "preference": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "wins",
+                                "ties",
+                                "losses",
+                                "unconfirmed",
+                                "outcome"
+                              ],
+                              "properties": {
+                                "wins": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "ties": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "losses": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "unconfirmed": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "outcome": {
+                                  "type": "string",
+                                  "enum": [
+                                    "improved",
+                                    "unchanged",
+                                    "regressed",
+                                    "unconfirmed"
+                                  ]
+                                }
+                              }
                             },
                             "outcome": {
                               "type": "string",
@@ -4262,235 +4658,401 @@
                                 "improved",
                                 "unchanged",
                                 "regressed",
+                                "incomparable",
                                 "unconfirmed"
                               ]
+                            },
+                            "baseline": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "candidate": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "minimum": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "failures": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000000
+                              },
+                              "maxItems": 5
+                            },
+                            "regressions": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000000
+                              },
+                              "maxItems": 5
+                            },
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 512
+                              },
+                              "maxItems": 5
                             }
                           }
                         },
-                        "outcome": {
-                          "type": "string",
-                          "enum": [
-                            "improved",
-                            "unchanged",
-                            "regressed",
-                            "incomparable",
-                            "unconfirmed"
-                          ]
+                        "maxItems": 64
+                      },
+                      "totals": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "purpose",
+                            "metric",
+                            "planned",
+                            "valid",
+                            "completeCases",
+                            "counts"
+                          ],
+                          "properties": {
+                            "purpose": {
+                              "type": "string",
+                              "enum": [
+                                "improve",
+                                "preserve",
+                                "observe"
+                              ]
+                            },
+                            "metric": {
+                              "type": "string",
+                              "enum": [
+                                "task_pass",
+                                "target_pass",
+                                "activation"
+                              ]
+                            },
+                            "planned": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "valid": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "delta": {
+                              "type": "number",
+                              "minimum": -1,
+                              "maximum": 1
+                            },
+                            "completeCases": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "counts": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "improved",
+                                "unchanged",
+                                "regressed",
+                                "incomparable",
+                                "unconfirmed"
+                              ],
+                              "properties": {
+                                "improved": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "unchanged": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "regressed": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "incomparable": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "unconfirmed": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              }
+                            }
+                          }
                         },
-                        "baseline": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1
-                        },
-                        "candidate": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1
-                        },
-                        "minimum": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1
-                        },
-                        "failures": {
-                          "type": "array",
-                          "items": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 1000000
-                          },
-                          "maxItems": 5
-                        },
-                        "regressions": {
-                          "type": "array",
-                          "items": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 1000000
-                          },
-                          "maxItems": 5
-                        },
-                        "gaps": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 512
-                          },
-                          "maxItems": 5
-                        }
+                        "maxItems": 6
                       }
-                    },
-                    "maxItems": 64
+                    }
                   },
-                  "totals": {
+                  "evaluationId": {
+                    "type": "string"
+                  },
+                  "probe": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "evaluationId",
+                      "runId",
+                      "trialId"
+                    ],
+                    "properties": {
+                      "evaluationId": {
+                        "type": "string"
+                      },
+                      "runId": {
+                        "type": "string"
+                      },
+                      "trialId": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "verification": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "evaluationId",
+                      "runId",
+                      "trialId",
+                      "assessmentId"
+                    ],
+                    "properties": {
+                      "evaluationId": {
+                        "type": "string"
+                      },
+                      "runId": {
+                        "type": "string"
+                      },
+                      "trialId": {
+                        "type": "string"
+                      },
+                      "assessmentId": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  },
+                  "eligible": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "attemptId",
+                  "role",
+                  "source",
+                  "inputSha256",
+                  "action",
+                  "explanation",
+                  "reason",
+                  "parents",
+                  "kind"
+                ],
+                "properties": {
+                  "attemptId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "role": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "current",
+                      "isolated",
+                      "method"
+                    ]
+                  },
+                  "inputSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "explanation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "parents": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "purpose",
-                        "metric",
-                        "planned",
-                        "valid",
-                        "completeCases",
-                        "counts"
+                        "changeId",
+                        "revision"
                       ],
                       "properties": {
-                        "purpose": {
+                        "changeId": {
+                          "type": "string"
+                        },
+                        "revision": {
                           "type": "string",
-                          "enum": [
-                            "improve",
-                            "preserve",
-                            "observe"
-                          ]
-                        },
-                        "metric": {
-                          "type": "string",
-                          "enum": [
-                            "task_pass",
-                            "activation"
-                          ]
-                        },
-                        "planned": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "valid": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "delta": {
-                          "type": "number",
-                          "minimum": -1,
-                          "maximum": 1
-                        },
-                        "completeCases": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "counts": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "required": [
-                            "improved",
-                            "unchanged",
-                            "regressed",
-                            "incomparable",
-                            "unconfirmed"
-                          ],
-                          "properties": {
-                            "improved": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "unchanged": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "regressed": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "incomparable": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "unconfirmed": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            }
-                          }
+                          "pattern": "^[a-f0-9]{64}$"
                         }
                       }
                     },
-                    "maxItems": 6
+                    "maxItems": 100
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 24,
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "original"
+                  },
+                  "control": {
+                    "$ref": "#/definitions/ControlTrial"
                   }
                 }
               },
-              "evaluationId": {
-                "type": "string"
-              },
-              "verification": {
+              {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                  "evaluationId",
-                  "runId",
-                  "trialId",
-                  "assessmentId"
+                  "attemptId",
+                  "role",
+                  "source",
+                  "inputSha256",
+                  "action",
+                  "explanation",
+                  "reason",
+                  "parents",
+                  "kind"
                 ],
                 "properties": {
-                  "evaluationId": {
-                    "type": "string"
+                  "attemptId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
                   },
-                  "runId": {
-                    "type": "string"
+                  "role": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
                   },
-                  "trialId": {
-                    "type": "string"
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "current",
+                      "isolated",
+                      "method"
+                    ]
                   },
-                  "assessmentId": {
+                  "inputSha256": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "explanation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "parents": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "changeId",
+                        "revision"
+                      ],
+                      "properties": {
+                        "changeId": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        }
+                      }
+                    },
+                    "maxItems": 100
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 24,
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "skip",
+                      "pending"
+                    ]
                   }
                 }
-              },
-              "eligible": {
-                "type": "boolean"
-              },
-              "reason": {
-                "type": "string"
               }
-            }
+            ]
           },
-          "maxItems": 2
+          "maxItems": 100
         },
         "gaps": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "maxItems": 16
-        },
-        "composition": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "choice",
-            "reason"
-          ],
-          "properties": {
-            "source": {
-              "type": "string",
-              "enum": [
-                "current",
-                "isolated"
-              ]
-            },
-            "choice": {
-              "type": "string",
-              "enum": [
-                "baseline",
-                "first",
-                "second",
-                "combine"
-              ]
-            },
-            "reason": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 512
-            }
-          }
+          "maxItems": 200
         }
       }
     },
@@ -4650,7 +5212,7 @@
               }
             }
           },
-          "maxItems": 2
+          "maxItems": 100
         },
         "components": {
           "type": "array",
@@ -4858,6 +5420,9 @@
                     "preserve"
                   ]
                 },
+                "mandatory": {
+                  "type": "boolean"
+                },
                 "kind": {
                   "type": "string",
                   "const": "command"
@@ -4890,6 +5455,9 @@
                     "improve",
                     "preserve"
                   ]
+                },
+                "mandatory": {
+                  "type": "boolean"
                 },
                 "kind": {
                   "type": "string",
@@ -4928,6 +5496,9 @@
                     "improve",
                     "preserve"
                   ]
+                },
+                "mandatory": {
+                  "type": "boolean"
                 },
                 "kind": {
                   "type": "string",
@@ -5203,6 +5774,141 @@
         "attempts"
       ],
       "properties": {
+        "exploration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "explorationId",
+            "baseline",
+            "seal",
+            "reason",
+            "attempts"
+          ],
+          "properties": {
+            "explorationId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "baseline": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evaluationId",
+                "runId",
+                "trialId",
+                "assessmentId"
+              ],
+              "properties": {
+                "evaluationId": {
+                  "type": "string"
+                },
+                "runId": {
+                  "type": "string"
+                },
+                "trialId": {
+                  "type": "string"
+                },
+                "assessmentId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "seal": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "attempts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "attemptId",
+                  "trial",
+                  "selected",
+                  "components"
+                ],
+                "properties": {
+                  "attemptId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "trial": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "evaluationId",
+                      "runId",
+                      "trialId"
+                    ],
+                    "properties": {
+                      "evaluationId": {
+                        "type": "string"
+                      },
+                      "runId": {
+                        "type": "string"
+                      },
+                      "trialId": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "revision": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "changeId",
+                      "revision"
+                    ],
+                    "properties": {
+                      "changeId": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  },
+                  "selected": {
+                    "type": "boolean"
+                  },
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "line",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "line": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        }
+                      }
+                    },
+                    "maxItems": 64
+                  }
+                }
+              },
+              "maxItems": 15
+            }
+          }
+        },
         "origin": {
           "type": "string",
           "enum": [
@@ -5313,6 +6019,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "cue",
+            "practice",
             "observation",
             "evidence",
             "hypothesis",
@@ -5320,6 +6028,16 @@
             "limitation"
           ],
           "properties": {
+            "cue": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "practice": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
             "observation": {
               "type": "string",
               "minLength": 1,
@@ -5346,6 +6064,47 @@
               "maxLength": 512
             }
           }
+        },
+        "noEntry": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "line",
+              "evidence",
+              "delta",
+              "limitation"
+            ],
+            "properties": {
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "delta": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "limitation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            }
+          },
+          "maxItems": 64
         }
       }
     },
@@ -5529,22 +6288,87 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "method",
+            "deliveryRoles",
+            "sessions",
             "budget",
             "assemblySha256"
           ],
           "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "deliveryRoles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "sessions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+              },
+              "maxItems": 16,
+              "uniqueItems": true
+            },
             "budget": {
               "type": "object",
               "additionalProperties": false,
               "required": [
                 "goal",
                 "preserve",
-                "directions",
-                "maxRounds",
                 "maxSessions",
                 "timeoutMs"
               ],
               "properties": {
+                "options": {
+                  "type": "object",
+                  "maxProperties": 24,
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+                  },
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        },
+                        "maxItems": 100
+                      }
+                    ]
+                  }
+                },
+                "currentRoles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+                  },
+                  "maxItems": 16,
+                  "uniqueItems": true
+                },
+                "steps": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 50
+                },
                 "findings": {
                   "type": "array",
                   "items": {
@@ -5569,6 +6393,11 @@
                   "maxItems": 8,
                   "minItems": 1
                 },
+                "deliveryChecks": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
                 "improverAgent": {
                   "type": "string",
                   "enum": [
@@ -5592,17 +6421,10 @@
                     "isolated"
                   ]
                 },
-                "composerSource": {
-                  "type": "string",
-                  "enum": [
-                    "current",
-                    "isolated"
-                  ]
-                },
                 "maxConcurrency": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 2
+                  "maximum": 100
                 },
                 "improverModel": {
                   "type": "string",
@@ -5619,24 +6441,6 @@
                   "minLength": 1,
                   "maxLength": 512
                 },
-                "directions": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": [
-                      "invariant",
-                      "domain-specific"
-                    ]
-                  },
-                  "maxItems": 2,
-                  "minItems": 1,
-                  "uniqueItems": true
-                },
-                "maxRounds": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 5
-                },
                 "maxSessions": {
                   "type": "integer",
                   "minimum": 1,
@@ -5645,11 +6449,11 @@
                 "timeoutMs": {
                   "type": "integer",
                   "minimum": 1000,
-                  "maximum": 1800000
+                  "maximum": 3600000
                 }
               }
             },
-            "proposerBinding": {
+            "sessionBinding": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
             },
@@ -5736,15 +6540,6 @@
                     }
                   },
                   "maxItems": 64
-                },
-                "priority": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  },
-                  "maxItems": 64
                 }
               }
             },
@@ -5779,6 +6574,10 @@
         "specs"
       ],
       "properties": {
+        "lessonBinding": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
         "reviews": {
           "type": "object",
           "additionalProperties": false,
@@ -5795,16 +6594,38 @@
             }
           }
         },
-        "inspection": {
+        "staticCheck": {
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "materials",
             "reference",
             "factsSha256",
             "assemblySha256",
             "revisions"
           ],
           "properties": {
+            "materials": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "maxItems": 64
+            },
             "reference": {
               "type": "object",
               "additionalProperties": false,
@@ -5893,6 +6714,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512
+        },
+        "probeOnly": {
+          "type": "boolean"
         },
         "reviewerBinding": {
           "type": "string",
@@ -6181,7 +7005,7 @@
               }
             }
           },
-          "maxItems": 32
+          "maxItems": 128
         },
         "criteria": {
           "type": "array",
@@ -6210,6 +7034,9 @@
                       "improve",
                       "preserve"
                     ]
+                  },
+                  "mandatory": {
+                    "type": "boolean"
                   },
                   "kind": {
                     "type": "string",
@@ -6243,6 +7070,9 @@
                       "improve",
                       "preserve"
                     ]
+                  },
+                  "mandatory": {
+                    "type": "boolean"
                   },
                   "kind": {
                     "type": "string",
@@ -6282,6 +7112,9 @@
                       "preserve"
                     ]
                   },
+                  "mandatory": {
+                    "type": "boolean"
+                  },
                   "kind": {
                     "type": "string",
                     "const": "content"
@@ -6304,12 +7137,12 @@
         "trialTimeoutMs": {
           "type": "integer",
           "minimum": 1000,
-          "maximum": 120000
+          "maximum": 240000
         },
         "runTimeoutMs": {
           "type": "integer",
           "minimum": 1000,
-          "maximum": 300000
+          "maximum": 1200000
         },
         "maxSessions": {
           "type": "integer",
@@ -6371,6 +7204,40 @@
       "properties": {
         "runState": {
           "$ref": "#/definitions/RunState"
+        },
+        "probe": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reference",
+            "sha256"
+          ],
+          "properties": {
+            "reference": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evaluationId",
+                "runId",
+                "trialId"
+              ],
+              "properties": {
+                "evaluationId": {
+                  "type": "string"
+                },
+                "runId": {
+                  "type": "string"
+                },
+                "trialId": {
+                  "type": "string"
+                }
+              }
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
         },
         "segmentId": {
           "type": "string",
@@ -6761,6 +7628,39 @@
         "reviewPending": {
           "type": "boolean"
         },
+        "actual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agent",
+            "model"
+          ],
+          "properties": {
+            "agent": {
+              "type": "string",
+              "enum": [
+                "codex",
+                "claude-code",
+                "dsh"
+              ]
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "effort": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "serviceTier": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        },
         "usage": {
           "type": "object",
           "additionalProperties": false,
@@ -6982,6 +7882,85 @@
         "reason"
       ],
       "properties": {
+        "mandatory": {
+          "type": "boolean"
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "stage",
+              "attemptId",
+              "status",
+              "reason",
+              "quote"
+            ],
+            "properties": {
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "initial",
+                  "followup",
+                  "conflict"
+                ]
+              },
+              "disputed": {
+                "type": "boolean"
+              },
+              "attemptId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "unconfirmed"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "beforeQuote": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "gap": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "artifactPath": {
+                "type": "string"
+              },
+              "itemIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 12
+              },
+              "leads": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "maxItems": 12
+              }
+            }
+          },
+          "maxItems": 3
+        },
         "criterionId": {
           "type": "string"
         },
@@ -7038,6 +8017,9 @@
         "baseline"
       ],
       "properties": {
+        "mandatory": {
+          "type": "boolean"
+        },
         "criterionId": {
           "type": "string"
         },
@@ -7607,7 +8589,7 @@
               }
             }
           },
-          "maxItems": 2
+          "maxItems": 100
         },
         "lessonUses": {
           "type": "array",

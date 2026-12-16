@@ -1,45 +1,45 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-agent-integration-and-shared-operations": {
-      "zh": "89f8623b34a5a2e66375f0f0c2d60f9493788b6c3570c98dda216a62472896b3",
-      "en": "0aa01d3e5f8ec424056de88653368544731520428b2debe251a1f32d3eec4ff9"
+    "/decision-note-task-oriented-cli-and-agent-operations": {
+      "zh": "37481950224eea567f07824a72810316eb9426ed30d95dc8748cf6f5b7d846b2",
+      "en": "d63411666835cba2dbc8f51ee1edc08ec163c21858071d06819db05f72e25f71"
     },
-    "/decision-note-agent-integration-and-shared-operations/problem": {
+    "/decision-note-task-oriented-cli-and-agent-operations/problem": {
       "zh": "34693cf646f5b11ccf18ed2ab08a20ad3ea7e6ee2d53efdcf3782a75691c853e",
       "en": "92c63f538ffd4acd51737c351fd84ff1d165a8a7547526f664d05a61228bf1c0"
     },
-    "/decision-note-agent-integration-and-shared-operations/proposal": {
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal": {
       "zh": "0086123dfeadd1e5a28bd2fe67c36de2635e521b007f5bb64e4b278abcdc0a9b",
       "en": "2969fd489163c8b1810018007eec0ffc84b6e0d70e88adb89d834d853621b65d"
     },
-    "/decision-note-agent-integration-and-shared-operations/proposal/where-users-start": {
-      "zh": "d2e0bccadf7331d83a787d583e9030a54bb4379101ef026c8ae25a080bf9fd10",
-      "en": "182614572cb18eedb32b6cad8d5e028008a6e29177e8d6ea65362c5aa46ea653"
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/cli-draft-for-user-tasks": {
+      "zh": "f6914f13584936058c9e52cd915f64d40915ffb1f9a2bb430bcc1a4a7cafd6d7",
+      "en": "34e28d9abdfea78fc7837e8bc20c8f9abf1eab98c45e35e2507fc064e206a350"
     },
-    "/decision-note-agent-integration-and-shared-operations/proposal/choose-the-executor-and-then-the-improver": {
-      "zh": "35223db83201caa1991ebe82325b61947207b06839f2e1f2b95bcaf8f2c500c2",
-      "en": "dea60a427a20360b58764b6147783a11eb1b58bc88289729f714404df41835d8"
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/configure-only-the-roles-the-task-needs": {
+      "zh": "5ef557dc3f045b7d60d80533dbe0a6100d33ea47aece70ecd81446b132737b64",
+      "en": "88702b9dda948c25edb25697864726dcd248228657b105e1348f70a085dd7bf2"
     },
-    "/decision-note-agent-integration-and-shared-operations/proposal/one-declaration-across-interfaces": {
-      "zh": "2e74f5b46b14066fefbe7197bd231add77b9d3a3b9a32bc2608a50e134185d85",
-      "en": "f6b20e9c5a70ad68560e0ab50e877704eac1de492cb799a57b891c89c0c3dc44"
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/one-declaration-across-interfaces": {
+      "zh": "a4bdfe9e9251e5af30e149306763063e92cba44af65972e05a3eb1e264b260cd",
+      "en": "dcd6dc2992461b858a9e60218e24abcaec97d33c0e2fc12d188435e6aa86fbad"
     },
-    "/decision-note-agent-integration-and-shared-operations/proposal/from-preview-to-results": {
-      "zh": "43a9fcf811f58bc3809e478a4b3a9c0dcd2ddc050a1ab784d353e7022cfaac6c",
-      "en": "77344cf2ef0f8f9c803c8509c2b86f77072c74e7cc8722a50b35ef46ac1c978b"
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/from-preview-to-results": {
+      "zh": "4375f70180dcbdc79480fe68614c30627d03a568d38f5e8274dc1f3d239ccad1",
+      "en": "ae36d43786c106a60ee20c77e6a3469eab719f50e3d7948f121b7376bf00b121"
     },
-    "/decision-note-agent-integration-and-shared-operations/proposal/continuing-after-a-request": {
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/continuing-after-a-request": {
       "zh": "0513f875e92a39fb930bb55f3e152e903764e39b6d2b96d3ccc1ef47359bbcc5",
       "en": "bb366d0e299e156ba4d9c2e993fe238d1628f900dfb7744f48142b6d9d738d40"
     },
-    "/decision-note-agent-integration-and-shared-operations/alternatives-considered": {
+    "/decision-note-task-oriented-cli-and-agent-operations/alternatives-considered": {
       "zh": "adcbec1226762b008218bf9f765287c704136902dec486a8acf37ccd891b54fc",
       "en": "0aa1a09188c9951f0b660070179fa6a444ef63e843c761ccf21d306ead902b76"
     },
-    "/decision-note-agent-integration-and-shared-operations/acceptance-criteria": {
-      "zh": "df6e3a9c3097429aedb71f43a76d0ee7f1402bccaee98f281edd8f4abcd0d13c",
-      "en": "3fb2193a96de701266e38964678d4c0e37123a85f30eb49c0c57329cbcd44390"
+    "/decision-note-task-oriented-cli-and-agent-operations/acceptance-criteria": {
+      "zh": "24d83ca0d40c751348fa84d74b92a5ae2adba6979e39af248aecebc86b14b6be",
+      "en": "526c5ff1631f1c145461d63617d73f46909e91aae062fc68098bd9e1695fb2d5"
     }
   }
 }

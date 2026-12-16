@@ -7,11 +7,11 @@
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/problem": {
       "zh": "f9ed94a403c209ce3e51001c3b63d964efc7ae1de8b23d736f9fc711550715e1",
-      "en": "0ae2de217aeee3b8ec72acb7106bc93abb61733705afd0a840af003ed5c02b05"
+      "en": "0db377486f48b181d5c87b3cf61986794e6682efec88d59234ad00e96b2bb093"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal": {
-      "zh": "7a5d64f13ec87ee617eaaf4a9d2508af8424857b2b173df0de8e105c8cef9f5b",
-      "en": "744e18a85636089fa88cee4659e81eaa86627b7b8225ef808328988e0466e7bb"
+      "zh": "360bd7d7425d7f35b7d29adf9ca52e84ef8474aadaddf2f988f2356dec746913",
+      "en": "4beddf8359d0432a9752c46bd1953432dd29a83d2ff670af6486cee9f4879d5e"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/three-domain-objects": {
       "zh": "fef0b7caa9695c615182659c00b5b6e7408ec16ad43c7e58e550efcd999e7161",
@@ -20,6 +20,10 @@
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/eight-asset-types-and-four-behavioral-responsibilities": {
       "zh": "bbd32fc0706dc2062b7885094bc9aaf99f1149a8408c549ea575c1d3976b5768",
       "en": "fd5a33882ca729d1bb113225eec1099cb18f04b58a155012bf170f440634609a"
+    },
+    "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/execution-harness-and-improvement-harness": {
+      "zh": "f5d02d6fa933f4ed04b45c960a4d3205ef23a81aa4ad9652ddd4f1c50e58816a",
+      "en": "a54c366deffc282595f76f2b084452e0d8cf36bb18efd18b7f4b5f99a7f3589b"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/applicability-and-activation": {
       "zh": "ecd498cf621db89ef280014715c5f9fc9f953cdda12127a246faf9cbd9f0e72e",
@@ -31,7 +35,7 @@
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/relationships-and-impact-analysis": {
       "zh": "61561096c2764821d4c5308e3610e4910372e5dbc17b525da9d37ca4bebf6274",
-      "en": "3258798212648ef8512c1a26d1bd52be9a1ac92bd5f21bfe90e4b880be06be39"
+      "en": "4acdd102f3575fdca915b18a009645edbbae543cf79c645a4feef95fdde1dc5c"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/improve-one-revision-at-a-time": {
       "zh": "ddebf53ee60ccba1cf1465bd581f1751a6f3ce29764325c9d9a6a9a781add62f",
@@ -43,7 +47,7 @@
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/acceptance-criteria": {
       "zh": "ba594dd53c908bc2a48db90b548437e820da60a165e18f6798d16aee2cc92000",
-      "en": "3a8f06a53a7ed33ea07f85505369c27d30f4dbc78c7881f5b2e1f05ec15c0a2c"
+      "en": "b71334de84b6103fab14d387c387326f60155b126b107b348830beb0fc16e810"
     }
   }
 }

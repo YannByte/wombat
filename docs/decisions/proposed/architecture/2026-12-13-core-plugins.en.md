@@ -1,4 +1,4 @@
-# Decision note: Organize Wombat around four core plugins
+# Decision note: Organize Wombat around three core plugins
 
 [中文](2026-12-13-core-plugins.md) | English
 
@@ -8,20 +8,19 @@ Status: proposed
 
 The same monthly report case can support a single check, a model upgrade regression, and automatic improvement. The first two tasks need no proposal. All three require consistent execution conditions and verdicts. If evaluation depends on the improvement loop, even checking a known revision starts exploration. If a case and its runs share a mutable record, editing the case makes earlier results hard to reproduce.
 
-Agents, exploration strategies, and evaluation methods must be independently replaceable. If only extensions use plugin registration, each entry point must still connect the core modules and manage dependencies and cleanup separately for the CLI, main Skill, and benchmark runner.
+Agents, improvement methods, and evaluation methods must be independently replaceable. If only extensions use plugin registration, each entry point must still connect the core modules and manage dependencies and cleanup separately for the CLI, main Skill, and benchmark runner.
 
 ## Proposal
 
-Wombat remains a local modular TypeScript monolith. Workspace, Inspection, Evaluation, and Improvement register as core plugins through Cordis Core. Each task selects the plugins it needs. Core plugins own business rules. Capability plugins provide replaceable implementations. See [Wombat architecture](../../../development/architecture.en.md) for request flows.
+Wombat remains a local modular TypeScript monolith. Workspace, Evaluation and Improvement register as core plugins through Cordis Core. Each task selects the plugins it needs. Core plugins own business rules. Capability plugins provide replaceable implementations. See [Wombat architecture](../../../development/architecture.en.md) for request flows.
 
 ### Business dependencies and record ownership
 
-The [Inspection decision](2026-12-13-inspection.en.md) transfers inspection plans, findings and records from Workspace to Inspection.
+[Rules](2026-12-14-rule-based-improvement.en.md) provides checks, queries and rechecks directly and can also serve as an improvement method. The diagram shows dependencies among core plugins only.
 
 Arrows point from service consumers to providers. Only the dependencies below are allowed.
 
 ```text
-Improvement → Inspection → Workspace
 Improvement → Evaluation → Workspace
 Improvement → Workspace
 ```
@@ -29,9 +28,8 @@ Improvement → Workspace
 | Core plugin | State and decisions it owns | Services it can use |
 |---|---|---|
 | Workspace | Assets and their scope, including Harness, Revision, Task, Case, Suite, Fixture, and Lesson. Handles revisions, lesson confirmation, writes, and undo. | Uses Agent plugins and Storage without other core plugins. |
-| Inspection | Owns inspection plans, coverage, findings, repair suggestions and rechecks. | Reads versioned facts from Workspace and applies Inspector rule groups. |
 | Evaluation | Owns plans, trials, assessments, and comparisons under the [evaluation model](2026-12-13-evaluation-model.en.md). Verifies evidence and manages recovery. | Reads exact versions and authorized materials from Workspace. Single evaluations and regressions can run independently. |
-| Improvement | Owns explorations, proposals, and selections under the [improvement loop model](2026-12-13-harness-improvement-loop.en.md). Manages budgets, rounds, stopping, and recovery. | Reads findings from Inspection as needed. Reads assets and registers candidates and lesson drafts through Workspace. Uses Evaluation to execute, evaluate, and compare. |
+| Improvement | Manage Exploration and its attempts under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal and Improvement Harness. Check budget, authorization and outcomes. Own recovery, stopping, sealing and recommendations. | Use the injected Improver. Reference Rules findings as needed, register revisions and draft lessons through Workspace and request trials, assessment and comparison through Evaluation. |
 
 ### Object identity and references
 
@@ -40,14 +38,14 @@ Identity distinguishes objects. A revision fixes a specific change. A reference 
 | Object | How to reference it | What happens when it changes |
 |---|---|---|
 | Evolving assets | Identify a HarnessAsset by source and asset ID. Verify its version with a content or provider fingerprint. Use a stable ID and version or content fingerprint for a Case, Suite, Fixture, or Lesson. | Browsing can show the latest version. Plans and explorations pin the versions they use. Editing a Case leaves a frozen SuiteRun unchanged. |
-| Immutable records | Use `changeId` and `revision` together for a complete revision. Each Receipt, InspectionResult, frozen Plan, finished Trial, Assessment, Comparison, committed Proposal, and committed Selection has its own reference. | Reassessment creates a new Assessment. The original Comparison still points to the earlier verdict. Two executions retain separate Trials even if their outputs match. |
+| Immutable records | Use `changeId` and `revision` together for a complete revision. Each Receipt, CheckResult, frozen Plan, finished Trial, Assessment, Comparison, committed Proposal, and committed Selection has its own reference. | Reassessment creates a new Assessment. The original Comparison still points to the earlier verdict. Two executions retain separate Trials even if their outputs match. |
 | Runs in progress | Each evaluation run, SuiteRun, and Exploration has a stable identity. Checkpoints record progress and result references. | Resume retains the identity. Starting a new run assigns a new one. Keep concurrency control versions separate from asset revisions. |
 
 References identify the object type. For example, `CaseRef` specifies a case and version. `RevisionRef` specifies a change and revision. `TrialRef`, `AssessmentRef`, and `ComparisonRef` identify an execution, a verdict, and a comparison respectively. Check workspace ownership on every lookup. A transfer across workspaces requires an explicit source and separate authorization. Report invalid references without substituting the latest version.
 
-Pass references across modules by default. Workspace owns selected real task materials. Inspection owns results and findings. Evaluation owns controlled trial traces, deliverables, and verdicts. Improvement owns proposals, selections, and reflections. Each provides authorized read-only access through public services. References grant no permissions. Use snapshots for reproduction and [execution records and evidence](2026-12-11-harness-rsi-framework-design.en.md) to check claims.
+Pass references across modules by default. Workspace owns selected real task materials. Rules owns results and findings. Evaluation owns controlled trial traces, deliverables, and verdicts. Improvement owns explorations, attempts and related proposals, selections and reflections. Each provides authorized read-only access through public services. References grant no permissions. Use snapshots for reproduction and [execution records and evidence](2026-12-11-harness-rsi-framework-design.en.md) to check claims.
 
-### Four public service entries
+### Core services and the optional Rules operations
 
 Improvement uses EvaluationClient to request a trial, verification or comparison. EvaluationOptions lists the conditions that the caller can supply. Evaluation binds execution, review and storage internally. A new evaluation capability therefore grants no additional access to Improvement.
 
@@ -56,9 +54,9 @@ Each core plugin exposes one public service grouped by responsibility. Consumers
 | Service | Groups and main operations | Exchange |
 |---|---|---|
 | Workspace | `tasks` resolve / read, `assets` resolve / snapshot, save and maintain cases, suites, and fixtures. `changes` propose / review / reselect / apply / undo. `lessons` query / propose / confirm. | Returns real task and source references, asset versions, snapshots, revision references, receipts, or lesson versions. Registration checks the starting version, diff, dependencies, and edit scope. |
-| Inspection | `inspection` inspect / read / recheck. | Returns InspectionResultRef and FindingRef. Verifies references against the target, scope, rules and facts before use. |
+| Rules | `rules` check / read / recheck. | Return CheckResultRef and FindingRef. Verify the target, scope, rules and facts. Checks require no method selection. |
 | Evaluation | `plans` create. `runs` run / resume / rerun / cancel / status. `assessments` assess / reassess / compare. `evidence` read / verify. | Takes the exact task, versions under test, and evaluation requirements. Returns references to plans, runs, trials, assessments, and comparisons, plus evidence gaps. Direct blind comparisons can reference trials. |
-| Improvement | `explorations` start / resume / stop / status. `proposals` submit. `selections` read. `reflection` reflect. | Accepts proposals from the current session or other authorized sources. Returns progress, selection reasons, and a recommended revision or reason to keep the original. Can draft lessons after sealing. External callers cannot designate winners or change verdicts. |
+| Improvement | `explorations` start / resume / stop / status. `proposals` submit. `selections` read. `reflection` reflect. | Accept proposals from the current session or an approved source. Report progress and candidates. Include delivery selection and verified recommendation evidence when applicable. Draft lessons after sealing. Callers cannot designate a winner or rewrite verdicts. |
 
 ### How evidence reaches Workspace
 
@@ -69,7 +67,7 @@ Only the source plugin can verify its records. External callers submit object re
 Workspace checks the handoff against the actual target, version, and authorization during the operation. It never reads higher-level storage or calls higher-level services. If required evidence cannot be verified, report the gap and block the affected operation.
 
 - **Save a case.** Workspace obtains selected real task materials, or the entry asks Evaluation to verify a completed trial and supply the authorized snapshot and provenance. Save a separate [Case](2026-12-12-evaluation-cases-design.en.md) after user approval. Keep the source record read-only.
-- **Adopt a revision.** The entry reads the Selection from Improvement and asks Evaluation to verify the exact Assessment or Comparison as needed. After reassessment, a trial ID alone cannot identify the reviewed verdict. Workspace presents the cumulative diff under the [revision rules](2026-12-13-harness-assets.en.md). After approval, the entry rechecks the evidence. Under lock, Workspace verifies versions, targets, and dependencies before writing and issuing a receipt. A static issue with one deterministic fix can use the corresponding inspection evidence directly.
+- **Adopt a revision.** The entry checks the candidate revision and evidence. For a delivery choice, it reads the Selection sealed by Improvement. It asks Evaluation to verify the exact Assessment or Comparison as needed. After reassessment, a trial ID alone cannot identify the reviewed verdict. Workspace presents the cumulative diff under the [revision rules](2026-12-13-harness-assets.en.md). After approval, the entry rechecks the evidence. Under lock, Workspace verifies versions, targets, and dependencies before writing and issuing a receipt. A static issue with one deterministic fix can use the corresponding evidence from Rules directly.
 - **Confirm and reuse lessons.** Improvement drafts a lesson from sealed results. Workspace registers the draft and accepts user confirmation. For a later exploration, Improvement retrieves applicable lessons, asks Evaluation to verify supporting evidence as needed, and supplies the results to Workspace. Reject reuse when evidence is insufficient.
 
 ### User approval and operation scope
@@ -78,7 +76,7 @@ Approval records a user decision for a specific operation. Store its ID, workspa
 
 | Operation | Scope of approval |
 |---|---|
-| Read and analyze | Static inspection, status queries, reading authorized evidence, and local drafts without model calls can proceed within scope. Confirm additional private material access. Local read access grants no permission to send content to a model service. |
+| Read and analyze | Static checks, status queries, reading authorized evidence, and local drafts without model calls can proceed within scope. Confirm additional private material access. Local read access grants no permission to send content to a model service. |
 | Evaluate and explore | Bind the plan or exploration, goal and cases, input and derived material scope, roles, Agents and model services, tools, permissions, isolation, and budget. One approval can cover proposals, composition, trials, review, retries, and allocation within scope. Include reflection explicitly if authorized. |
 | Persist assets and export | Require approval for saving, changing assets, confirming lessons, or exporting. Verify asset content versions. Also verify selected material and destination for export. |
 | Apply and undo | Exploration approval always excludes real writes. Bind separate apply approval to targets, exact revision, activation version, cumulative diff, write scope, and required evidence references. Undo requires separate approval bound to the original receipt and actual affected scope. |
@@ -89,7 +87,7 @@ The design draws on pause and resume in the OpenAI Agents SDK and independent re
 
 ### Persistent runs and checkpoints
 
-EvaluationRun and SuiteRun in Evaluation and Exploration in Improvement each embed RunState. It holds a stable ID, optional parent reference, status and reason, budget and usage, state version, and creation and update times. Rounds, trials, assessments, and selections keep their own records. Workspace uses write intents and receipts for apply and undo. No global run manager is required.
+EvaluationRun and SuiteRun in Evaluation and Exploration in Improvement each embed RunState. It holds a stable ID, optional parent reference, status and reason, budget and usage, state version, and creation and update times. Attempts, trials, assessments, and selections keep their own records. Workspace uses write intents and receipts for apply and undo. No global run manager is required.
 
 | Status | Meaning and permitted actions |
 |---|---|
@@ -104,7 +102,7 @@ Each module’s committed business state and references form its checkpoint. Par
 
 ### Allocate budget on demand
 
-An independent evaluation, suite, or exploration owns its root Budget. It limits model sessions with `maxSessions` and cumulative active time with `timeoutMs`. An exploration also limits rounds with `maxRounds`. The concurrency limit `maxConcurrency` controls only simultaneous work. [Runtime](2026-12-13-cordis-host-plugins.en.md) enforces timing and cancellation.
+An independent evaluation, suite, or exploration owns its root Budget. It limits model sessions with `maxSessions` and cumulative active time with `timeoutMs`. Harness² uses `steps` to limit complete improvement steps. The concurrency limit `maxConcurrency` controls only simultaneous work. [Runtime](2026-12-13-cordis-host-plugins.en.md) enforces timing and cancellation.
 
 1. **Reserve.** The parent atomically reserves slots by stage from `available = maxSessions - spent - reserved`. Child allocations remain committed at the parent. A child can spend only its allowance. It reports a shortfall to the parent, which can allocate free slots or end the branch. Resuming a child retains the original parent authorization.
 2. **Use.** Usage distinguishes spent and reserved slots. Each independent model session actually started converts one reservation into a spent slot, including model retries. Tool turns within an Agent session add no slots. Deterministic checks, record reads, reused results, human input, and direct submissions from the current session start no new model sessions. Report observed token counts separately and leave missing counts unknown.
@@ -118,7 +116,7 @@ For a cross-module operation with a persistent result, the caller first saves an
 
 If the owner committed before the caller saved the reference, resume by querying the original operation ID or replaying the same request. If the outcome is uncertain, preserve the gap and verify what happened before dispatching more work or writing again.
 
-Workspace grants write access to real targets only for authorized write operations. Proposals can only register revisions. Evaluation operates on isolated copies. Selection changes only the improvement run's `current`. Apply and undo check user authorization, exact versions, and the relevant file preconditions or receipt.
+Workspace grants write access to real targets only for authorized writes. Proposals can register revisions. Trials run only in isolated copies. Under the [separation of exploration and final verification](2026-12-14-exploration-and-final-verification.en.md), selection seals the delivery and its revision. Application and undo check user approval, exact versions, file preconditions or receipts separately.
 
 ### Plugin registration and source dependencies
 
@@ -130,9 +128,9 @@ The [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md)
 
 ### Scope of supersession
 
-This decision replaces the top-level module split and dependency graph in [state ownership and module boundaries](2026-12-13-module-boundaries.en.md). The four core plugins and their internal services retain single-writer ownership, authorization boundaries, recovery, and conflict protection. Earlier directory assignments provide historical context.
+This decision replaces the top-level module split and dependency graph in [state ownership and module boundaries](2026-12-13-module-boundaries.en.md). The three core plugins and their internal services retain single-writer ownership, authorization boundaries, recovery, and conflict protection. Earlier directory assignments provide historical context.
 
-The [improvement loop](2026-12-13-harness-improvement-loop.en.md) still defines the three nodes, strategies, selection, and budgets. [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. The [main Skill and CLI](2026-12-13-host-operations.en.md) share operation contracts and approval procedures. Services can be released when a request ends. Durable runs resume from their own checkpoints.
+The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategies, selection and budget requirements for that method. [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. The [main Skill and CLI](2026-12-13-host-operations.en.md) share operation contracts and approval procedures. Services can be released when a request ends. Durable runs resume from their own checkpoints.
 
 ## Alternatives considered
 
@@ -143,11 +141,11 @@ The [improvement loop](2026-12-13-harness-improvement-loop.en.md) still defines 
 
 ## Acceptance criteria
 
-1. Load Workspace alone to resolve assets. Add Inspection and rule groups to report findings on a static-only Agent. Requests with missing execution capabilities stop before any model call and never switch Agents.
+1. Load Workspace alone to resolve assets. Add Rules to report findings on a static-only Agent. Requests with missing execution capabilities stop before any model call and never switch Agents.
 2. With Workspace and Evaluation, complete a single evaluation, a model comparison, and suite recovery without Improvement or a conversational Agent. After a Case edit, an earlier SuiteRun still resolves the original version.
-3. Load all four core plugins. Direct evaluation, suites, and improvement return consistent verdicts for the same frozen conditions and evidence. Changing strategies preserves required checks. Benchmark judge results remain hidden from proposers.
-4. Boundary checks reject reverse core dependencies, imports of other plugin implementations, and Cordis imports in business code. Test all four core services with substitute ports and no Cordis, then use real registration to check missing, duplicate, and cyclic dependencies.
-5. Resume after interruptions during review and round selection without duplicate execution, budget charges, or selections. After a change to an approved target, apply or undo preserves later edits. Cancelling a request leaves concurrent requests unaffected.
+3. Load all three core plugins. Direct evaluation, suites, and improvement return consistent verdicts for the same frozen conditions and evidence. Changing strategies preserves required checks. Benchmark judge results remain hidden from proposers.
+4. Boundary checks reject reverse core dependencies, imports of other plugin implementations, and Cordis imports in business code. Test all three core services with substitute ports and no Cordis, then use real registration to check missing, duplicate, and cyclic dependencies.
+5. Resume interrupted grading, selection and final verification without repeating execution, charges or selection. Preserve edits made after approval during application and undo. Cancelling one request leaves concurrent requests unaffected.
 6. Assess one trial twice. Verify that historical comparisons, reviews, and lessons resolve their exact supporting records. Reject reuse for missing references, version mismatches, or unauthorized transfers across workspaces. Never substitute the latest result.
 7. Save a case, adopt a revision, and confirm a lesson through public services. Prevent Workspace from reading evaluation storage. A trial ID alone or a fabricated pass cannot satisfy a write that requires an independent verdict.
 8. Interrupt after the owner commits a revision, trial, or lesson draft but before the caller saves the reference. Resume returns the original reference without duplicate records or execution. Reusing the operation ID with different input causes a conflict.

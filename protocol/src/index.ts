@@ -1,8 +1,8 @@
 export { CoreError } from './errors.js';
 export type { Request as AgentRequest } from './generated/agent-request.js';
-export type { Response as HarnessResult, Harness, HarnessAsset, CheckResult, ApprovalResult, AssessmentResult, ChangeResult, Finding, Evidence,
-  SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, ComparisonRef, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
-  EvaluationArtifact, EvaluationCriterionResult, EvaluationComparison, TrialSpec, ExplorationResult, ExplorationRound, ReflectionResult,
+export type { Response as HarnessResult, Harness, HarnessAsset, CheckResult, ImprovementResult, ApprovalResult, AssessmentResult, ChangeResult, Finding, Evidence,
+  SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
+  EvaluationArtifact, EvaluationCriterionResult, EvaluationComparison, TrialSpec, ExplorationResult, DeliverySelection, ExplorationBatch, ReflectionResult,
   LessonRevision, LessonResult, LessonUse, Attribution, TaskResult, CaseResult, EvaluationCase, AgentId, AgentList, ModelList, RoleAttempt, RunState, SuiteResult, SuiteRow, ReportResult } from './generated/harness-response.js';
 export type { Description as AgentDescription } from './generated/agent-description.js';
 export type { ErrorOutput as AgentErrorOutput } from './generated/agent-error.js';

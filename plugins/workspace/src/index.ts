@@ -7,6 +7,7 @@ export { type FactState, type Files, type Agent, type Scope, type Source, type N
 export { type CandidateSnapshot, type SnapshotInput, collectInputs, inputIdentities, safeCandidate, outsideProject, safeFile, validateCriterion } from './services/snapshot.js';
 export { type CaseSource, validateDraft } from './services/cases.js';
 
+export { delta as revisionDelta } from './domain/lesson/attribution.js';
 export { type LessonEvidence, attribute } from './domain/lesson/index.js';
 export {snapshotPath} from './domain/material-path.js';
 export { skillTarget, type Layout } from './domain/workspace-target.js';

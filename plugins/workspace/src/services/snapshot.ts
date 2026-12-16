@@ -29,7 +29,7 @@ export function collectInputs(io:WorkspaceFiles, candidate: CandidateSnapshot, c
   const guards = new Map(candidate.dependencies.filter(item => item.sha256 !== null)
     .map(item => [path.relative(candidate.project, item.path).split(path.sep).join('/'), item.sha256]));
   const selected = [...new Set([...chosen, ...guards.keys()])].sort();
-  if (selected.length > 32) throw new CoreError('RESOURCE_LIMIT', 'The task snapshot exceeds 32 files.');
+  if (selected.length > 128) throw new CoreError('RESOURCE_LIMIT', 'The task snapshot exceeds 128 files.');
   const spellings = new Set<string>([...target?[target.normalize('NFC').toLowerCase()]:[],...candidate.additionalFiles?.map(f=>snapshotPath(f.path).toLowerCase())??[]]);
   let total = 0;
   return selected.map(name => {

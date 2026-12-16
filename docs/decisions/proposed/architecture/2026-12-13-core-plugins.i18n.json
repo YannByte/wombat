@@ -1,65 +1,65 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-organize-wombat-around-four-core-plugins": {
-      "zh": "91f413b545b12f212ccd8c21c9a86eeb2a6b0be3438f4912769ffbe637999088",
-      "en": "1c551ec1fe9019b6930cd90044bc415b0ef1485f5d9f8c2a9f9eaf65d13e45f9"
+    "/decision-note-organize-wombat-around-three-core-plugins": {
+      "zh": "6aa03f8e0c01a4f3fe650f5ce93b83d9996cc0b06d2944339914564da8ac399c",
+      "en": "a74714828294ca6c0c3ad7eddabcf0e0281cb187727dc71fbf384996a4bb75e6"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/problem": {
-      "zh": "dccddbb70803a56d10a5105b279206f2a0728c8d9445a847eb5387edc0d07705",
-      "en": "c95ab1d7a7edcba0d1fbf84eea896b5f8ded76ab2c0924600847205f70c3d26f"
+    "/decision-note-organize-wombat-around-three-core-plugins/problem": {
+      "zh": "2a23648ff3213aa03e58a0b35c759bf21be081a71c382d4a69e3d804dda5e7b6",
+      "en": "67a67ad8619c5e51cb5e426845ef6c9603be4a2b6d68ab295cab2a00e4262d37"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal": {
-      "zh": "1078b4942da785441efb8fefea52bce574b91116c6d4cd177a822468759012d1",
-      "en": "77decbd01ffcaf2fefc8d5e5fa9e47bf3071a62098d6952448a6d4092a273e6f"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal": {
+      "zh": "622dcf26133c6703fb49f04ee63c92016c713e6599b42b00b81ceeb1b20d4ebc",
+      "en": "9f08e80e5859081544ae1af8821030830f154ce0c8ac2696c5fb74a1c777349c"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/business-dependencies-and-record-ownership": {
-      "zh": "0e7132f72cbd25c410934ce654f1f35b7f9c8b294cc0f0a63c23cfab522dcd43",
-      "en": "bd9aeac241d3cf4b27faba8e117a2db5c0564e46e1594dded84eb82d3c3e8f99"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/business-dependencies-and-record-ownership": {
+      "zh": "39ad1ee96d7ba1646d39a9f394405de5b7bd8bc4720195a1fbd66b379bb89384",
+      "en": "fccaedcaddde85f18e26fad61eb2ddf0a844b44d16141874d0647101cfa360d8"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/object-identity-and-references": {
-      "zh": "3b6baef34224b8bf8360501531556b2d7cd5e998d669aa2b741a882c666af297",
-      "en": "21e93851df25e0d4f1beaffe59b139138493750b852e6d7e230bd5e8d8e225f5"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/object-identity-and-references": {
+      "zh": "c5c880daa848aa555c6a9c4fffdb327d245b345d46627d46938884380477ae0d",
+      "en": "d2509fa96f69424d57da4d6299b6929f66573a71d4ac35a1182c222243ad99d9"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/four-public-service-entries": {
-      "zh": "1e72d0e538bf917aadcd14b2263a0162bfa61c4fc85d7992ba556897865cf604",
-      "en": "053f7b12664eb92153413fab6707fedaadffea28c2df7e4af9d2608ee157b24f"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/core-services-and-the-optional-rules-operations": {
+      "zh": "afb757c2869d2f405aac31a689c66990a1f8fccdbc2dfaa01c35826e938bb822",
+      "en": "e7bafe0338b7e8df4f7665ea0543c07eb216cb4123b418a49a948533e571c981"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/how-evidence-reaches-workspace": {
-      "zh": "8a09c30dd2f5afac1be7eb86df634a06fd2e05af8c8f2cd49ea9d39e400c97df",
-      "en": "d3e1f7daaff5b812022f11e3b250eb60bfc46f11534f587f7d4b50aefb1a177e"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/how-evidence-reaches-workspace": {
+      "zh": "64298b2f5c3301da77fa061a8a3e0cdb1bdf88105704612ed5d972cd7d4b0c3b",
+      "en": "4562946a262ba658d2fec767f407b5ae552c8ecb5d9010afb2086ee0cc497a05"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/user-approval-and-operation-scope": {
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/user-approval-and-operation-scope": {
       "zh": "3245449a2f7618fbb30f1578e3c408e013bf67566f81762f6b8b8266f44349ff",
-      "en": "840e42933fbe7b37fc033e85b0f16829c936f4059238efcb405b32e6d85eedb2"
+      "en": "d932821bff99211e88e14b974b967b353b91ddc426bcf8a808077ccce149db0b"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/persistent-runs-and-checkpoints": {
-      "zh": "ff4bed5200f4de20ef9bfbf45b29b97e65be31c4f5c97a811c6e68427d35fccd",
-      "en": "e367aeca3e2cd8859613659c0ae43b3a1a4e87cdfad3ffc7f2e6d32d09608ed6"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/persistent-runs-and-checkpoints": {
+      "zh": "9ff453422c2a9936ca25aa005cea63608298172067cc93406d51c850cd0bbddc",
+      "en": "af500965af21024cb347e1fd94dbb3e4fd60d480a4c7f7c39987e2e3af4a4aac"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/allocate-budget-on-demand": {
-      "zh": "2bbfa63c77439d1a4e8d04231302b841d2c3078c16e0c7fa5792d916fc8025b6",
-      "en": "d441f84ff005d3405048386cd875a06e4974fafd41f3db6f733fbff395256050"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/allocate-budget-on-demand": {
+      "zh": "35280466ae109f5e412db06cb36365b3ce0af23515e978898adc8444389f83d5",
+      "en": "beac003783a060d20ef5bfeed6d640806398ea2afaffc042364f7d44435cb060"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/commit-and-retry": {
-      "zh": "5a25ae0503d06b138639389a3e5fda8a28c7150457df7e8470cab5c54605dc19",
-      "en": "8adc58cbb5db5e4c73b1b1ed4fb9b0908d76d13fa6e07c3e2fad19c76b93ef0d"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/commit-and-retry": {
+      "zh": "a7a76285bd2b55a360bb41099620d0dcd10bb2d043524321b9d6c7e3b8cc54ff",
+      "en": "1584447b5dfcd68d1e1d342e4c396e9bbc9b5617320f669aae761f1ed7fdc1c6"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/plugin-registration-and-source-dependencies": {
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/plugin-registration-and-source-dependencies": {
       "zh": "09951784fcddb93de03ddf1140423adfa92ca0a4dc471b073a9985e6009a4e27",
       "en": "976ae3461ad87e64695c99bad6ec3714c8883f9165a9a1c427cfc5376da3a7fe"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/proposal/scope-of-supersession": {
-      "zh": "84e8d07ff8bb628bfe4b0c0ca6978f63e8dcb6b73429605fcc6426cac84d8faf",
-      "en": "f12f6e683c8c82404ac3f684e3044e4df0c7a153a867efae78d23c00c539200e"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/scope-of-supersession": {
+      "zh": "45bda793293a8684897ffacd88535d9cfaac0fef0a357d405cdd93e0cce74581",
+      "en": "b80fbad51165d54fdabcf72aec0db313ea02bc85af1c68a6a02644582eed3333"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/alternatives-considered": {
+    "/decision-note-organize-wombat-around-three-core-plugins/alternatives-considered": {
       "zh": "19a03e7f2996377564f1c0454af6636638fdfeb4ac4aee16eb5e09aaee271fc8",
       "en": "43e69e43eedcf28aeba33e1e924b847c6c2e6e912a76480719914c76a8206a83"
     },
-    "/decision-note-organize-wombat-around-four-core-plugins/acceptance-criteria": {
-      "zh": "e49be7619943e80890c923c894853d1b64b56512c8e7af4038965a1d163a9997",
-      "en": "3280268f9bf514717e381579ceb10923ef9954e67d946b12f5a09b50846b3ad0"
+    "/decision-note-organize-wombat-around-three-core-plugins/acceptance-criteria": {
+      "zh": "2f173d206412f7f9ffa882224e3a6b841a95ba8f9b744722561829fc7e7f4867",
+      "en": "31eb1ffd8d18d9a2d66b47e9273601badbb5017a12b929277189ab59e33687bb"
     }
   }
 }

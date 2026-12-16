@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 
 import { baselineKey, type EvaluationPorts } from './task-plan.js';
 import { artifactsIntact } from './task-files.js';
-import { compare } from './judgement.js';
+import { compare,comparableProfiles } from './judgement.js';
 import { evaluateSkill, skillStats } from './skill.js';
 import { evaluationAction } from './task-run.js';
 import { fingerprints, verifiedOverlay, overlay } from './overlay.js';
@@ -229,17 +229,17 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     checkpoint();
   }
   if (trials.length===2) {
-    const incomparable=new Set(conditions).size!==1;
+    const incomparable=new Set(conditions).size!==1 || !comparableProfiles(trials[0].actual,trials[1].actual,s.models.length===2);
     row.pair={preference,before:taskScore(trials[0]),after:taskScore(trials[1]),incomparable,
-      failure:trials[1].criteria.some(c=>c.status==='fail'),regression:false};
+      failure:trials[1].criteria.some(c=>c.mandatory!==false && c.status==='fail'),regression:false};
     if (incomparable) row.pair.gap='CONDITIONS_CHANGED';
     else {
-      row.comparisons=compare(item.criteria!,{ref:row.trials[0],trial:trials[0]},{ref:row.trials[1],trial:trials[1]});
-      row.pair.regression=row.comparisons.some(c=>c.outcome==='regressed');
-      if (row.comparisons.some(c=>c.outcome==='unconfirmed')) row.pair.gap='UNCONFIRMED_CRITERION';
+      row.comparisons=compare(item.criteria!,{ref:row.trials[0],trial:trials[0]},{ref:row.trials[1],trial:trials[1]},s.models.length===2);
+      row.pair.regression=row.comparisons.some(c=>c.mandatory!==false && c.outcome==='regressed');
+      if (row.comparisons.some(c=>c.mandatory!==false && c.outcome==='unconfirmed')) row.pair.gap='UNCONFIRMED_CRITERION';
     }
   }
-  row.criteria=trials.at(-1)!.criteria.map(({criterionId,status})=>({criterionId,status}));
+  row.criteria=trials.at(-1)!.criteria.map(({criterionId,status,mandatory})=>({criterionId,status,...(mandatory===false?{mandatory}:{} )}));
   row.usage={execution:sumUsage(trials.map(t=>t.usage)),baseline:trials[0].usage,candidate:trials[1]?.usage,
     overhead:reviewUsage(overhead.map(a=>a.usage))};
 }

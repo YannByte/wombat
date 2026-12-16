@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-The same workspace files can produce different results across hosts, versions, and working directories. Users need evidence that locates a break in instructions, Skills, hooks, or permissions, and a way to recheck a repair under the original conditions. This proposal owns static inspection in the [Harness RSI plan](2026-11-20-harness-improvement.en.md).
+The same workspace files can produce different results across hosts, versions, and working directories. Users need evidence that locates a break in instructions, Skills, hooks, or permissions, and a way to recheck a repair under the original conditions. This proposal owns static checks in the [Harness RSI plan](2026-11-20-harness-improvement.en.md).
 
 ## Proposal
 
@@ -16,7 +16,7 @@ The workspace Harness includes the files and settings that determine what an Age
 
 ### Initial rule catalog
 
-See the [Harness rule catalog architecture decision](../architecture/2026-12-09-harness-rule-catalog.en.md) for rule definitions, fact collection, and execution. Maintain supported host versions, platforms, and scopes for host-specific rules against official specifications and fixtures with expected outcomes.
+See the [Rules decision](../architecture/2026-12-14-rule-based-improvement.en.md) for rule definitions, fact collection, and execution. Maintain supported host versions, platforms, and scopes for host-specific rules against official specifications and fixtures with expected outcomes.
 
 Ship ten built-in rules initially. Eight are part of the default read-only check. Host, version, and discovered components determine applicability. Two run for a selected task or subject and require additional evidence for conclusions about effective state. First exercise check, repair, and recheck with `workflow.entry`. Then add `config.structure`, `skill.manifest`, and `hook.target`.
 
@@ -37,11 +37,11 @@ Start with configuration syntax and discovery scope, then check components and r
 
 Use observed failures to qualify Skill ID conflicts, required task tools, and MCP declaration integrity next. Report a Skill ID conflict only within one host discovery scope when the specification or host evidence shows ambiguity. Keep description quality, token scores, and inferred instruction conflicts as review questions.
 
-Inspection provides inspection, evidence queries, and rechecks under the [inspection output contract](../architecture/2026-12-10-check-output-contract.en.md). Each result records rule revision, applicable host and version, scope, location, evidence, effect, and any minimal fix. Distinguish pass, issue, unconfirmed, and not applicable. State static declarations, host observations, and execution evidence separately. Run rules with reliable criteria by default. Missing optional components are acceptable. Add MCP, subagent, memory, and execution environment rules based on observed failures.
+[Rules](../architecture/2026-12-14-rule-based-improvement.en.md) provides checks, evidence queries and rechecks. Each result records rule revision, applicable host and version, scope, location, evidence, effect, and any minimal fix. Distinguish pass, issue, unconfirmed, and not applicable. State static declarations, host observations, and execution evidence separately. Run rules with reliable criteria by default. Missing optional components are acceptable. Add MCP, subagent, memory, and execution environment rules based on observed failures.
 
 Before adding a rule, require a reproducible issue, a valid counterexample, and a case with insufficient evidence or where the rule does not apply. Rules that provide a fix also cover conflict, application, and recheck within the original scope. Compare host-specific rules with actual host behavior in fixtures on pinned versions. Use sentinel fixtures to verify that default checks execute no repository commands or hooks. First deliver the broken release verification case for `workflow.entry`, then qualify the remaining rules. New experience can propose a rule. Fixtures and review determine whether to ship it.
 
-For example, a declared hook points to a missing script. Inspection reports the configuration location. If the evidence identifies a unique repair, Workspace presents the diff and applies it after approval. Inspection rechecks the reference with the original rule and scope. Registration and firing require separate evidence. Apply and undo use version checks. Checks do not grant permissions, trust hooks, or change user or organizational settings. Fix and recheck issues with a deterministic answer. Use the controlled trial for changes whose effect on task behavior needs comparison.
+For example, a declared hook points to a missing script. Rules reports the configuration location. If the evidence identifies a unique repair, Workspace presents the diff and applies it after approval. Rules rechecks the reference with the original rule and scope. Registration and firing require separate evidence. Apply and undo use version checks. Checks do not grant permissions, trust hooks, or change user or organizational settings. Fix and recheck issues with a deterministic answer. Use the controlled trial for changes whose effect on task behavior needs comparison.
 
 ### First implementation
 

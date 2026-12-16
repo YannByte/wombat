@@ -1,3 +1,4 @@
+import {roleView} from './materials.js';
 import type {ExecutionScope} from './operations.js';
 import {randomUUID} from 'node:crypto';
 import {CoreError,type AgentId,type RoleAttempt} from '@wombat/protocol/shared';
@@ -41,8 +42,11 @@ export function structuredCall(scope:ExecutionScope) {
     contract: string, accept: (value: unknown) => T | undefined): Promise<T | undefined> {
     const { agent, session, model, signal, timeoutMs } = context;
     const profile={agent,model,...settings(context)};
-    const files=session.reviewFiles ? context.materials : undefined;
-    const task = { role, contract, data, ...(files ? {evidenceSha256:digest(JSON.stringify(files))} : {}) };
+    if (context.materials && !session.reviewFiles)
+      throw new CoreError('CAPABILITY_UNAVAILABLE','This role needs read-only access to its evidence.');
+    const view=context.materials && roleView(context.materials);
+    const files=view?.files;
+    const task = { role, contract, data, ...(view ? {evidenceSha256:view.sha256} : {}) };
     const inputSha256 = digest(JSON.stringify(task));
     // Cancellation consumes a session, not an invalid-output retry.
     const prior = attempts.filter(item => item.role === role && item.reason !== 'CANCELLED' &&
@@ -87,14 +91,17 @@ export function structuredCall(scope:ExecutionScope) {
           }
         }
       } catch (error) {
-        if (!(error instanceof CoreError) || !reserved && signal.aborted) throw error;
-        reason = error.code;
+        // A transport can reject with its own error when its process is
+        // cancelled. The scope owns the distinction between stop and expiry.
+        if (error instanceof InputPending || !reserved && signal.aborted) throw error;
+        if (error instanceof CoreError) reason = error.code;
+        else if (!reserved || !current.aborted) throw error;
       }
       if (current.aborted) reason = signal.aborted ? 'CANCELLED' : 'ROLE_TIMEOUT';
       attempts.push({ source:'isolated',...profile,attemptId, role, inputSha256, usage, status: 'rejected', reason });
       if (reason==='MODEL_PROFILE_UNSUPPORTED'||reason==='MODEL_PROFILE_UNCONFIRMED')
         throw new CoreError(reason,'The agent did not confirm the requested role profile.');
-      if (['ISOLATION_UNCONFIRMED', 'SESSION_LIMIT', 'ROLE_UNEXPECTED_EVENT'].includes(reason)) break;
+      if (['ISOLATION_UNCONFIRMED', 'SESSION_LIMIT', 'ROLE_UNEXPECTED_EVENT', 'ROLE_TIMEOUT'].includes(reason)) break;
     }
     return;
   };

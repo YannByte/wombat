@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin": {
+      "zh": "45fe4bb3aaafcbc4917f21573211a841cccec49f9be8f33f09887b7b1579d404",
+      "en": "0c76112e9b2be9c30aca97e19b11495d1f404f63b98d4db6bcbb72aadc3c13d5"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/problem": {
+      "zh": "5b2592886931e7ba538c019973510b3f3fb33d9c134117e734237a3b69f9f831",
+      "en": "a32a95a48d6c5772fc859b940162acc98a238c43e445a608e1fae6e7667d87ff"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal": {
+      "zh": "816951c86a657f382ab39eb298db591ea2d4939cb8abf8ec6406ae4431ec28e1",
+      "en": "a4a09692eb1816498d506c21f9a030f61cc503a04c850a12f5041781139d7792"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/how-exploration-manages-attempts": {
+      "zh": "73f36cf56f3b50a422e38ca9973a88e20ace66213bb91aef883fa7fb3efcb068",
+      "en": "251ef7e5a4e5340d562af57b39a7518c91e88faf5b6165ec8302c83de82e801a"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/minimal-core-service-contract": {
+      "zh": "f0e9f14d8d23299e5d085b5e7c800bee9d8c4e2a632954f72d7f26cd8b8b1107",
+      "en": "ee69f9a8949daca53132c09982ef54f300f1773484b4b25ffc7f07e444fc8f2a"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/minimal-method-contract": {
+      "zh": "8981687840382aca5082573f6dbb92ea1ffde6597e5b263738317f4c268b1877",
+      "en": "0799a27a54ded94cba0a5aa025a8083d5e036c4a875f1c8099a3ceb5411bbbaa"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/two-levels-of-feedback": {
+      "zh": "82e2141b78ba52e65c522ec9e2b6a35c3dc9486d63d9bc785ad97bc1d7c8262d",
+      "en": "24efd828ce5e043b3b064666a37f194f97aa09a88ab1d194ab6744bdf5d5ac62"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/alternatives-considered": {
+      "zh": "a39ceefab38a8d9062bd171e34a9993dec9b2d37bb0a294b3fb56d72a50eb811",
+      "en": "0e8f1b592c8033ce88226fa7f7dd0afc090c728ac3f543ecfb781e517a706500"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/acceptance-criteria": {
+      "zh": "09369623bdb067e1486be20dd5c6fd88a4661f5b66c55a2f96c36ad7bb8f0559",
+      "en": "3196bc4fcfc150061f6b993be02b2b988ca0864058ca9b6667e5f64cff95d163"
+    }
+  }
+}

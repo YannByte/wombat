@@ -7,14 +7,14 @@ export type CommandFact=NativeFact & {
   target?:{source:Source;name:string;offset:number} & ({kind:'package';scripts:string[]}|{kind:'script';alternatives?:Source[]});
 };
 
-// The inventory supplies only locally equivalent names. The Inspector decides
+// The inventory supplies only locally equivalent names. The RuleGroup decides
 // whether the evidence is sufficient for a replacement.
 export function equivalentName(name:string,other:string) {
   const clean=(s:string)=>s.toLowerCase().replace(/[-_:.]/g,'').replace(/ation$/,'');
   return name!==other && clean(name)===clean(other);
 }
 
-function scriptAlternatives(files:Files,target:string) {
+export function scriptAlternatives(files:Files,target:string) {
   const {dir,name,ext}=path.parse(target);
   const inventory=files.list(dir);
   if (!inventory?.complete) return;

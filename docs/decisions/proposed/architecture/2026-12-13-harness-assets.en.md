@@ -8,11 +8,11 @@ Status: proposed
 
 A monthly report Skill calls a script to check totals. Project instructions say when to use the Skill. A Hook calls the same script before delivery. Testing only the new `SKILL.md` can miss changes to triggers or scripts. A file list alone cannot establish whether user rules apply, the script can run, or the report has correct totals.
 
-One instruction file can contain procedures, constraints, and tool guidance. An extension can provide a Skill at runtime without a local file. How can inspection, proposals, evaluation, and writes refer to the same assets while showing what the Agent actually used?
+One instruction file can contain procedures, constraints, and tool guidance. An extension can provide a Skill at runtime without a local file. How can checks, proposals, evaluation, and writes refer to the same assets while showing what the Agent actually used?
 
 ## Proposal
 
-Keep the responsibilities of the [four core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, Agent resolution, and runtime evidence. This design draws on complete revisions in Harness², resource loading in Pi, and providers in dsh. See the [decision references](../../REFERENCES.md) for the implementations.
+Keep the responsibilities of the [three core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, Agent resolution, and runtime evidence. This design draws on complete revisions in Harness², resource loading in Pi, and providers in dsh. See the [decision references](../../REFERENCES.md) for the implementations.
 
 ### Three domain objects
 
@@ -41,6 +41,25 @@ The Agent plugin supplies versioned `HarnessSurface` rules for layout, naming, f
 
 Classify each independently identifiable asset. Then analyze how it affects **context construction, tool interfaces, orchestration, and runtime control**. One asset can serve several purposes. For example, an extension can provide tools and change the prompt before execution. These responsibilities need no separate component records.
 
+### Execution Harness and Improvement Harness
+
+The Execution Harness determines how an Agent performs a task. The Improvement Harness determines how the improvement role proposes and tests changes. Both can reference the same asset version for different purposes. The executing Agent loads only the assets specified in the plan.
+
+[Improvement](2026-12-14-improvement-contract.en.md) freezes an Improvement Harness snapshot at the start of an exploration. Fix the method and select roles, capabilities and experience as needed. These four groups reuse existing asset types and version references.
+
+| Purpose | What the snapshot fixes | Source |
+|---|---|---|
+| Method | Improver plugin ID, behavior revision and effective settings, such as the Harness² strategy and step count | Runtime Binding and configuration fingerprint |
+| Role | Required roles, prompts, visibility, Agent and model selections or the current conversation as source | Agent definitions, instructions, configuration and session bindings |
+| Capability | Available Skills, tools and dependencies, such as a workbook verification script or read-only trace access | Asset references resolved by Workspace and authorized capability bindings |
+| Experience | Confirmed practices, conditions and counterexamples, with reusable historical revisions or components | Lesson versions, revision references, component locations and fingerprints |
+
+Workspace holds assets and lessons. Runtime resolves bindings. Improvement stores references and fingerprints in Exploration. Source plugins retain original traces and deliverables. A reference grants no permissions. Verify original versions and dependencies on resume. Never substitute the latest version. Check current task facts and paths before reusing a component. Register a new revision to include it in the target.
+
+**Keep snapshots and checkpoints separate.** The snapshot identifies the method and materials for the run. Candidate sets, step numbers, branch progress and pending predictions are run state. Improvement saves the method state needed for recovery in the Exploration checkpoint and references history by attempt ID. A new exploration selects authorized reusable assets and starts with fresh progress.
+
+Initially, only confirmed lessons and linked components update the materials available to later explorations. New lessons cannot enter the current exploration. Future changes to role prompts, Skills or method settings require separate proposals and verification. Methods cannot rewrite plugin code, authorization boundaries or evaluation rules.
+
 ### Applicability and activation
 
 An asset specifies the target Agents, workspaces, directories, or subagents where it applies. Activation conditions identify the caller and timing. A user, model, or Agent can activate an asset. An asset can stay active, load on demand, require an explicit call, respond to an event, or depend on a condition. The Agent plugin interprets the conditions and execution context. For a Skill restricted to user invocation, test the explicit entry point. A positive test for automatic model activation is inapplicable. Still check for false activation.
@@ -64,7 +83,7 @@ When discovery is incomplete, a missing entry remains unconfirmed. Record which 
 
 Workspace derives relationships on demand from the file tree, provider declarations, and native Agent rules. It retains the source, conditions, and basis for each relationship. Identical inputs, rule versions, and resolution conditions must reproduce the same static relationships. Evaluation records capabilities added or withdrawn at runtime for each execution.
 
-| Relationship | Direction | Inspection use |
+| Relationship | Direction | Use in checks |
 |---|---|---|
 | `contains` | Skill → bundled template or script | Check ownership and installation completeness. |
 | `provides` | Extension → Skill or tool | Find capabilities affected by a provider upgrade or deactivation. |
@@ -90,9 +109,9 @@ This decision details the multi-file design reserved by the [revision framework]
 
 ## Acceptance criteria
 
-1. Represent the same responsibilities in two Agent layouts. Cover one file with multiple responsibilities and a Skill with multiple files. Repeated resolution gives identical results for identical inputs. Changes after a rule version switch are explainable. Inspection works without an executor.
+1. Represent the same responsibilities in two Agent layouts. Cover one file with multiple responsibilities and a Skill with multiple files. Repeated resolution gives identical results for identical inputs. Changes after a rule version switch are explainable. Checks work without an executor.
 2. Vary the working directory and both layer selections. Verify duplicate names, merges, overrides, and read-only sources. New targets are reviewable. Reject edits outside scope. Unexpected instructions from outside scope block the trial.
-3. Exercise all six relationships with an extension, a report Skill, a Hook, and a shared script. Disabling the extension identifies the Skill that needs its tool. Changing the script identifies both callers. Test missing dependencies, cycles, dynamic references, and insufficient permissions. Static inspection runs no scripts.
+3. Exercise all six relationships with an extension, a report Skill, a Hook, and a shared script. Disabling the extension identifies the Skill that needs its tool. Changing the script identifies both callers. Test missing dependencies, cycles, dynamic references, and insufficient permissions. Static checks run no scripts.
 4. Test a Skill without files, incomplete discovery, user-only invocation, directory triggers, partial instruction loading, and trust restrictions. Simulate external tool drift. Exclude affected results from selection.
 5. Use a monthly report to distinguish a reference without loading, loading without activation, and successful script execution with an incorrect total. An improvement for the set alone cannot establish the effect of one edit.
 6. Simulate dependency drift, an occupied new path, interrupted writes, and user edits after application. Verify that a conflict detected during preflight prevents all writes. Partial progress is verifiable. Recovery avoids duplicate writes. Undo preserves subsequent edits.

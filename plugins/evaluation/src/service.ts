@@ -1,11 +1,11 @@
 import {reviewSuite} from './services/suite-review.js';
 import {lessonTrials} from './services/lesson-evidence.js';
 import type {EvaluationStorage} from './storage.js';
-import {compareBlind,readComparison} from './services/direct-comparison.js';
+import {compareDeliveries,readDeliveryComparison} from './services/delivery.js';
 import { reviewEvidence } from './services/review-files.js';
 import { reviewText } from './services/task-files.js';
 import { verifyWorkspace, verifyAgent } from './services/task-plan.js';
-import { trialEvidence } from './services/evidence.js';
+import { probeEvidence,trialEvidence } from './services/evidence.js';
 import { evaluateSkill } from './services/skill.js';
 import { evaluationAction, requireVerifiedChange } from './services/task-run.js';
 import { openSuite } from './services/suite-record.js';
@@ -17,8 +17,8 @@ import { suiteAction } from './services/suites.js';
 
 export function evaluationEvidence(transaction:EvaluationStorage) {
   return {
+    readDeliveryComparison:readDeliveryComparison.bind(null,transaction),
     reviewEvidence:reviewEvidence.bind(null,transaction.files),
-    readComparison:readComparison.bind(null,transaction),
     reviewText: reviewText.bind(null, transaction.files),
     reviewSuite:reviewSuite.bind(null,transaction),
     openSuite: openSuite.bind(null, transaction),
@@ -34,18 +34,20 @@ export function evaluationEvidence(transaction:EvaluationStorage) {
         throw invalid('Select a completed baseline with a frozen exploration budget.');
       return {plan,sessions:run.sessions,elapsedMs:run.elapsedMs};
     },
-    childSessions(id:string,expected:{project:string;parentRunId:string;changeId:string;revision:string} &
-        ({caseId:string}|{baseline:TrialReference})) {
+    childSessions(id:string,expected:{project:string;parentRunId:string} &
+        ({control:true}|({changeId:string;revision:string} & ({caseId:string}|{baseline:TrialReference}))) ) {
       const {plan,runs}=readEvaluation(transaction,id);
       if (plan.parentRun?.kind!=='exploration'||plan.parentRun.id!==expected.parentRunId||
-          plan.project!==expected.project||plan.changeId!==expected.changeId||plan.revision!==expected.revision||
-          ('caseId' in expected ? plan.fixture?.caseId!==expected.caseId : !sameAssessment(plan.baseline,expected.baseline))||
+          plan.project!==expected.project||
+          ('control' in expected ? plan.mode!=='baseline' || !plan.probeOnly : plan.changeId!==expected.changeId||plan.revision!==expected.revision||
+          ('caseId' in expected ? plan.fixture?.caseId!==expected.caseId : !sameAssessment(plan.baseline,expected.baseline)))||
           runs.length>1) throw replan();
       return runs[0]?.sessions??0;
     },
     requireVerifiedChange: requireVerifiedChange.bind(null, transaction),
     skillRecord: skillRecord.bind(null, transaction),
     lessonTrials:lessonTrials.bind(null,transaction),
+    probeEvidence:probeEvidence.bind(null,transaction),
     trialEvidence: trialEvidence.bind(null, transaction),
     verifiedCaseSource: verifiedCaseSource.bind(null, transaction),
   };
@@ -54,7 +56,7 @@ export function evaluationEvidence(transaction:EvaluationStorage) {
 export function createEvaluationService(transaction: EvaluationStorage) {
   return {
     ...evaluationEvidence(transaction),
-    compareBlind:compareBlind.bind(null,transaction),
+    compareDeliveries:compareDeliveries.bind(null,transaction),
     taskInputs(id:string) {
       const {request:{prompt,source,userFiles,criteria}}=readEvaluation(transaction,id);
       return {prompt,source,userFiles,criteria};

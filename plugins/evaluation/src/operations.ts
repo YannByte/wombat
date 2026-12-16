@@ -38,7 +38,7 @@ export type PrepareLessons=(workspace:WorkspaceReader,evaluation:Pick<Evaluation
 export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent:StaticWorkspaceAgent},
   executor:Execution,evaluator:Evaluator,storage:EvaluationStorage,approvalFor:ApprovalProvider,
   prepareLessons:PrepareLessons,signal:AbortSignal,fingerprint:string,
-  bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'>) {
+  bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>) {
   const service=createEvaluationService(storage);
   const {evaluateSkill,suiteAction,evaluationAction}=service;
   const evidence={trialEvidence:service.trialEvidence,lessonTrials:service.lessonTrials};
@@ -48,8 +48,8 @@ export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent
     agent: executor.task,role:executor.role,assemblySha256:fingerprint };
   return {
     client:evaluationClient(service,ports),evidence,fingerprint,
-    async invoke(request: Exclude<EvaluationRequest,{action:'evaluation_assessment'|'evaluation_rescore'}>, query: Pick<RunContext,'progress'|'step'>,inspectionProof?:EvaluationPorts['inspectionProof']): Promise<SkillEvaluation|SuiteResult|EvaluationResult> {
-      const authorized={...ports,inspectionProof,step:query.step,authorize:approvalFor(evaluationOperations[request.action],fingerprint,{
+    async invoke(request: Exclude<EvaluationRequest,{action:'evaluation_assessment'|'evaluation_rescore'}>, query: Pick<RunContext,'progress'|'step'>,checkProof?:EvaluationPorts['checkProof']): Promise<SkillEvaluation|SuiteResult|EvaluationResult> {
+      const authorized={...ports,checkProof,step:query.step,authorize:approvalFor(evaluationOperations[request.action],fingerprint,{
         reusable:['evaluation_run','evaluation_rerun','evaluation_resume','suite_run','suite_resume'].includes(request.action),
         continues:request.action==='evaluation_resume'?[evaluationOperations.evaluation_run,evaluationOperations.evaluation_rerun]:
           request.action==='suite_resume'?[evaluationOperations.suite_run]:undefined,

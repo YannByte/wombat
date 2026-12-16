@@ -9,7 +9,7 @@ import { safeFile } from '../material-path.js';
 type Dependency={path:string;sha256:string|null;required?:boolean;executable?:boolean};
 type RevisionFile={path:string;after:string};
 
-// Pin each frozen input in the inventory used by the inspectors. A later
+// Pin each frozen input in the inventory used by the groups. A later
 // read in the same check must not fetch a different copy from disk.
 export function revisionView(io:Inventory,project:string,edits:RevisionFile[],guards:Dependency[],signal?:AbortSignal) {
   const files=collectFiles(io,project,signal,new Map(edits.map(edit=>[edit.path,edit.after])));
@@ -18,7 +18,7 @@ export function revisionView(io:Inventory,project:string,edits:RevisionFile[],gu
     const matches=guard.sha256===null ? observed.state==='missing' :
       observed.fingerprint===guard.sha256 && (guard.executable===undefined ||
         Boolean(io.stat(guard.path).mode&0o111)===guard.executable);
-    if (!matches) throw new CoreError('CHANGE_CONFLICT','A revision dependency changed before inspection.');
+    if (!matches) throw new CoreError('CHANGE_CONFLICT','A revision dependency changed before checking.');
   }
   return files;
 }
@@ -87,5 +87,7 @@ export function revisionDependencies(io:Inventory & {layout:import('../workspace
     for (const file of affected) for (const parent of dependents.get(file)??[]) affected.add(parent);
     return {path,affected:[...affected]};
   });
-  return {guards:[...guards.values()],gaps};
+  // Reconstructing required dependencies can insert them in a different
+  // order than the explicit guards supplied with an edit.
+  return {guards:[...guards.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),gaps};
 }

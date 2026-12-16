@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {CoreError} from '@wombat/protocol/contracts';
 import {executionCandidate} from '../src/services/prerequisite.js';
-import {archivedContent} from '../src/services/round.js';
+import {archivedContent} from '../src/services/batch-context.js';
 
 test('proposal history uses the exact archived revision, even with a missing required file',()=>{
   const scope={project:'/project',target:'ENTRY.md'};
   const ref={changeId:'change',revision:'rejected'};
-  const archived={...scope,after:'Read [guide](guide.md)',before:null,multiple:false,parents:[],phase:undefined,
+  const archived={...scope,after:'Read [guide](guide.md)',before:null,multiple:false,baseline:undefined,parents:[],phase:undefined,
     guards:[{path:'/project/guide.md',sha256:null,required:true}]};
   const read=(changeId:string,revision:string)=>{
     assert.deepEqual({changeId,revision},ref);

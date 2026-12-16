@@ -17,7 +17,7 @@ declare module 'cordis' {
 }
 
 export const callPlugin=defineComponent({
-  name:'runtime.structured-call',revision:3,inject:['executionScope'],
+  name:'runtime.structured-call',revision:4,inject:['executionScope'],
   apply(ctx){ctx.provide('structuredCall',structuredCall(ctx.executionScope));},
 });
 

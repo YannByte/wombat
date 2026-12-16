@@ -1,6 +1,6 @@
 import type {EvaluationFiles} from '../storage.js';
 import type { EvaluationTrial } from '@wombat/protocol/contracts';
-import { digest } from '@wombat/runtime';
+import { digest, materialIndex } from '@wombat/runtime';
 import { isUtf8 } from 'node:buffer';
 import type { ReviewFiles, SessionDocument } from '@wombat/runtime';
 import { trialArtifact, trialDetails } from './task-files.js';
@@ -29,10 +29,10 @@ export function reviewEvidence(io:EvaluationFiles, trial:EvaluationTrial, prefix
   const trace=prefix+'-trace.json';
   files[trace]=encode(JSON.stringify({
     complete:trial.trace?.complete ?? false,events,
-    timeline:details?.timeline,commands,
+    timeline:details?.timeline,commands,response:details?.response,
   },null,2));
   const {texts,entries}=packDocuments(files,prefix,documents);
-  files[prefix+'-index.json']=encode(JSON.stringify({trace,documents:entries},null,2));
+  Object.assign(files,materialIndex(prefix,{trace,documents:entries}));
   return {files,commands,texts,trace:{complete:trial.trace?.complete ?? false,events:events.length,
     index:'evidence/'+prefix+'-index.json'}};
 }
@@ -47,11 +47,11 @@ export function priorOutputs(io:EvaluationFiles, trial:EvaluationTrial,bundle:bo
       return bytes ? [{name:item.path,kind:'output' as const,base64:bytes.toString('base64')}] : [];
     });
   const {texts,entries}=packDocuments(files,'prior',outputs);
-  files['prior-index.json']=encode(JSON.stringify({documents:entries},null,2));
+  Object.assign(files,materialIndex('prior',{documents:entries}));
   return {files,texts};
 }
 
-function packDocuments(files:ReviewFiles,prefix:string,documents:SessionDocument[]) {
+export function packDocuments(files:ReviewFiles,prefix:string,documents:SessionDocument[]) {
   const texts:{name:string;kind:string;text:string}[]=[];
   const entries=documents.map(({name,kind,base64,view},i)=>{
     const suffix=/\.[a-z0-9]{1,10}$/i.exec(name)?.[0] ?? '.bin';

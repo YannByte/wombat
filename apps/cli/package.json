@@ -33,14 +33,11 @@
     "@wombat/improvement": "workspace:*",
     "@wombat/agents": "workspace:*",
     "@wombat/storage": "workspace:*",
-    "@wombat/inspectors": "workspace:*",
     "@wombat/executors": "workspace:*",
     "@wombat/evaluators": "workspace:*",
-    "@wombat/strategies": "workspace:*",
-    "@wombat/proposers": "workspace:*",
-    "@wombat/reflectors": "workspace:*",
+    "@wombat/harness2": "workspace:*",
     "@wombat/renderers": "workspace:*",
-    "@wombat/inspection": "workspace:*"
+    "@wombat/rules": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.4",

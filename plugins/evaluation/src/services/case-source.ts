@@ -30,7 +30,7 @@ export function verifiedFailures(transaction: EvaluationStorage, request:Extract
     if (!ref || ref.evaluationId!==plan.evaluationId) return [];
     const trial=run.trials.find(t=>t.trialId===ref.trialId);
     if (!trial) throw storageError();
-    const failures=assessmentFor(transaction, plan,run,trial,ref).criteria.filter(c=>c.status==='fail');
+    const failures=assessmentFor(transaction, plan,run,trial,ref).criteria.filter(c=>c.mandatory!==false && c.status==='fail');
     return failures.length?[{reference:ref,failures}]:[];
   });
   if (!failed.length) throw invalid('Select a failed task in this project.');

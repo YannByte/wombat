@@ -35,14 +35,14 @@ test('assembled runtime exposes only Harness operations and preserves legacy dat
   assert.deepEqual(api.methods, ['harness']);
   assert.equal(api.inputSchema.properties.method.const, 'harness');
   assert.ok(api.outputSchema);
-  assert.deepEqual(api.operations.find((o:{name:string})=>o.name==='inspection.inspect').effects,['read']);
+  assert.deepEqual(api.operations.find((o:{name:string})=>o.name==='rules.check').effects,['read']);
   assert.equal(cli(['check','--host','codex'],1).error.code,'INVALID_ARGUMENT');
   assert.equal(call('harness',{action:'check',project,configurationHosts:['codex']},1).error.code,'INVALID_ARGUMENT');
   assert.equal(cli(['improve','Goal','--proposer-model','old'],1).error.code,'INVALID_ARGUMENT');
-  const inspection = cli(['check']);
-  assert.equal(inspection.status,'completed');
-  assert.equal(inspection.data.kind,'check');
-  assert.equal(inspection.data.project,realpathSync(project));
+  const staticCheck = cli(['check']);
+  assert.equal(staticCheck.status,'completed');
+  assert.equal(staticCheck.data.kind,'check');
+  assert.equal(staticCheck.data.project,realpathSync(project));
   assert.equal(call('harness',{action:'agent_step',project,agent:'codex'},1).error.code,'INVALID_ARGUMENT');
   for (const command of ['usage', 'history', 'agent', 'clean']) {
     assert.equal(cli([command], 1).error.code, 'INVALID_ARGUMENT');

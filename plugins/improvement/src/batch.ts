@@ -1,24 +1,17 @@
-import type {ExplorationResult,ExplorationRound,EvaluationPlan} from '@wombat/protocol/contracts';
+import {originals,revisions,type Choice} from './services/batch-context.js';
+import type {ExplorationResult} from '@wombat/protocol/contracts';
 import {CoreError} from '@wombat/protocol/contracts';
 import {allocate,available,settle,type Allocation} from '@wombat/runtime';
 
-type Choice=ExplorationRound['candidates'][number];
 const budget=(report:ExplorationResult)=>({sessions:report.sessions,maxSessions:report.budget.maxSessions});
 
-// Reserve one shared review per new unordered pair and primary repetition.
-// Earlier rounds already own the comparisons between their eligible revisions.
-export function reviewMinimum(report:ExplorationResult,plan:EvaluationPlan,round:ExplorationRound|undefined,
-  incoming:number,repetitions:number) {
-  if (!plan.blind || !incoming) return 0;
-  const previous=report.rounds.filter(item=>item!==round && item.selection).at(-1)?.selection;
-  const count=previous?.eligible.length??0;
-  return (incoming*count+incoming*(incoming-1)/2)*repetitions;
-}
-
 export function allocations(report:ExplorationResult) {
-  return report.rounds.flatMap(round=>round.candidates.flatMap(c=>[
+  return [
+    ...report.controls?.map(c=>c.allocation)??[],
+    ...report.batches.flatMap(r=>originals(r).flatMap(d=>d.control?[d.control.allocation]:[])??[]),
+    ...report.batches.flatMap(round=>revisions(round).flatMap(c=>[
     ...c.allocation?[c.allocation]:[], ...c.samples?.map(sample=>sample.allocation)??[],
-  ]));
+  ]))];
 }
 
 // Full validation is sequential. Only reserve the remaining calls for the

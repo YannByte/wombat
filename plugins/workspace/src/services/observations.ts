@@ -4,7 +4,7 @@ import {within} from '@wombat/runtime';
 import type {StaticWorkspaceAgent} from '../ports/agent.js';
 import type {WorkspaceStorage} from '../domain/workspace-target.js';
 import {object,scopedPath,type Files,type Scope,type Source} from '../domain/workspace-inventory.js';
-import {inspectionFiles} from '../domain/change/index.js';
+import {checkFiles} from '../domain/change/index.js';
 import {staticHarness,type FactSource} from './static-harness.js';
 
 type Query=Omit<Extract<Command,{action:'check'}>,'rules'|'action'>;
@@ -53,7 +53,7 @@ export function observeAgent(files:Files,scope:Scope,agent:StaticWorkspaceAgent,
     records:config.records.map(({source,invalid})=>({source,invalid}))};
   const inputs=freezeFacts({
     configuration:[...config.facts,...manifest && needs.has('configuration')?agent.bundle(files,scope,manifest):[]],
-    instructions:{observed:discovery.observed,instructions:discovery.instructions,uncertain:discovery.uncertain,required},
+    instructions:{dependencies:discovery.dependencies,observed:discovery.observed,instructions:discovery.instructions,uncertain:discovery.uncertain,required},
     imports:imports.facts,
     manifests:manifests.facts,
     references:dependencies.links,
@@ -75,7 +75,7 @@ export type WorkspaceFacts=ReturnType<typeof observeAgent>['inputs'];
 export function observeWorkspace(storage:WorkspaceStorage,agent:StaticWorkspaceAgent,query:Query,
     needs:ReadonlySet<FactSource>,signal?:AbortSignal) {
   const {project,cwd=project,configurationAgents,agentVersions={}}=query;
-  const files=inspectionFiles(storage,project,signal,query.candidate);
+  const files=checkFiles(storage,project,signal,query.candidate);
   const agents=configurationAgents??[agent.defaultAgent(files,project,agentVersions)];
   const roots=[...new Set((query.sourceSkillRoots??[]).map(value=>path.resolve(project,value)))];
   const conventional=path.join(project,'skills');

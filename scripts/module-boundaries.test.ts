@@ -26,31 +26,39 @@ test('package exports, portable protocol and plugin ownership enforce import bou
     write('plugins/agents/src/session.ts', "import type {SessionProvider} from '@wombat/runtime';");
     write('plugins/storage/src/index.ts', "import {DatabaseSync} from 'node:sqlite';");
     write('plugins/workspace/src/domain/check.ts', "import type {StoragePort} from '@wombat/runtime';");
-    write('plugins/proposers/src/call.ts', "import type {StructuredCall} from '@wombat/runtime';");
-    write('plugins/reflectors/src/call.ts', "import type {CallContext} from '@wombat/runtime';");
+    write('plugins/improvers/harness2/src/proposals/call.ts', "import type {StructuredCall} from '@wombat/runtime';");
+    write('plugins/improvers/harness2/src/reflection/call.ts', "import type {CallContext} from '@wombat/runtime';");
     write('plugins/evaluators/src/grade.ts', "import type {ReviewSample,ContentVerdict} from '@wombat/evaluation';");
-    write('plugins/inspectors/src/hooks.ts', "const id='hook.activation';");
+    write('plugins/improvers/rules/src/groups/hooks.ts', "const id='hook.activation';");
     write('plugins/improvement/src/client.ts', "import type {EvaluationClient} from '@wombat/evaluation';");
+    write('plugins/improvers/harness2/src/strategy.ts', "const parallelCompose=['merge','adopt','keep'];");
+    write('protocol/contracts/workspace.ts', 'type Options=Record<string,string|string[]>;');
+    write('plugins/improvement/src/decision.ts', "type Decision='edit'|'reuse'|'original'|'skip';");
     const script = fileURLToPath(new URL('./check-module-boundaries.mjs', import.meta.url));
     const run = () => spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8', timeout: 10000, maxBuffer: 65536 });
     const valid = run();
     assert.equal(valid.status, 0, valid.stderr);
 
     const invalid = [
+      ['protocol/contracts/workspace.ts', "const strategy='parallel';", /Harness² scheduling/],
       ['runtime/src/storage.ts', 'interface EvaluationFiles {}', /domain contracts/],
       ['plugins/improvement/src/leak.ts', "type Ports=Omit<EvaluationPorts,'execute'>;", /evaluation client/],
-      ['plugins/agents/src/rule.ts', "const name='hook.activation';", /inspection rule/],
-      ['plugins/workspace/src/rule.ts', "const name='permission.task';", /inspection rule/],
+      ['plugins/improvement/src/backdoor.ts', "import '@wombat/harness2';", /non-public package import/],
+      ['plugins/improvement/src/options.ts', "const labels=budget.options.directions;", /Harness² scheduling/],
+      ['plugins/improvement/src/strategy.ts', 'const parallelCompose=()=>[];', /Harness² scheduling/],
+      ['plugins/improvement/src/action.ts', "const direction='invariant';", /Harness² policy/],
+      ['plugins/agents/src/rule.ts', "const name='hook.activation';", /static rule/],
+      ['plugins/workspace/src/rule.ts', "const name='permission.task';", /static rule/],
       ['plugins/workspace/src/lessons.ts','type EvidenceResolver=()=>void;', /verified lesson evidence/],
       ['plugins/evaluation/src/role.ts','interface RoleContext {}', /common call contracts/],
       ['plugins/evaluators/src/leak.ts','type Grade=(t:EvaluationTrial)=>void;', /return verdicts/],
-      ['plugins/proposers/src/leak.ts',"import type {Advise} from '@wombat/evaluation';",/non-public package import/],
-      ['plugins/reflectors/src/leak.ts',"export * from '@wombat/evaluation';",/non-public package import/],
-      ['plugins/inspection/src/foreign-port.ts', "import type {WorkspaceStorage as Port} from '@wombat/runtime';", /foreign storage/],
+      ['plugins/improvers/harness2/src/proposals/leak.ts',"import type {Advise} from '@wombat/evaluation';",/non-public package import/],
+      ['plugins/improvers/harness2/src/reflection/leak.ts',"export * from '@wombat/evaluation';",/non-public package import/],
+      ['plugins/improvers/rules/src/foreign-port.ts', "import type {WorkspaceStorage as Port} from '@wombat/runtime';", /foreign storage/],
       ['plugins/improvement/src/foreign-owner.ts', "const read = ctx => ctx.get('evaluationStorage');", /foreign storage/],
-      ['plugins/workspace/src/reverse.ts', "import '@wombat/inspection';", /non-public package import/],
-      ['plugins/inspection/src/reverse.ts', "import '@wombat/evaluation';", /non-public package import/],
-      ['plugins/evaluation/src/reverse.ts', "import '@wombat/inspection';", /non-public package import/],
+      ['plugins/workspace/src/reverse.ts', "import '@wombat/rules';", /non-public package import/],
+      ['plugins/improvers/rules/src/reverse.ts', "import '@wombat/evaluation';", /non-public package import/],
+      ['plugins/evaluation/src/reverse.ts', "import '@wombat/rules';", /non-public package import/],
       ['plugins/agents/src/plugin.ts', "import type {Context} from 'cordis';", /register services directly/],
       ['plugins/storage/src/nested/plugin.ts', "import 'cordis';", /Cordis outside composition/],
       ['runtime/src/command.ts', "import type {AgentRequest} from '@wombat/protocol';", /public transport belongs at the entry/],
@@ -74,7 +82,7 @@ test('package exports, portable protocol and plugin ownership enforce import bou
       ['plugins/agents/src/session.ts', "import type {SessionProvider} from '@wombat/evaluation';", /non-public package import/],
       ['plugins/agents/src/link.ts', "export * from '@wombat/executors';", /non-public package import/],
       ['plugins/renderers/src/write.ts', "import '@wombat/workspace';", /non-public package import/],
-      ['plugins/inspectors/src/domain.ts', "import 'cordis';", /Cordis outside composition/],
+      ['plugins/improvers/rules/src/groups/domain.ts', "import 'cordis';", /Cordis outside composition/],
     ] as const;
     for (const [file, contents] of invalid) write(file, contents);
     write('plugins/undeclared/package.json','{}');

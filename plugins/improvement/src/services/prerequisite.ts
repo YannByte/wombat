@@ -1,20 +1,20 @@
 import type {EvaluationPlan} from '@wombat/protocol/contracts';
 import {CoreError} from '@wombat/protocol/shared';
-import type {ImprovementContext} from './plan-exploration.js';
-import type {Choice} from './round.js';
+import type {ImprovementPorts} from './plan-exploration.js';
+import type {Choice} from './batch-context.js';
 
-// Only Improvement may ask Inspection to interpret a proposed revision.
-// Never pass the baseline proof or the Inspection reader to a child trial.
-export function candidateEvidence(plan:EvaluationPlan,choice:Choice,inspect:ImprovementContext['inspectCandidate']) {
-  if (!plan.inspection) return {inspectionProof:undefined};
-  if (!inspect) throw new CoreError('CHECK_CONFLICT','Missing inspection service for this revision.');
+// Only Improvement may ask Rules to interpret a proposed revision.
+// Never pass the baseline proof or the Rules reader to a child trial.
+export function candidateEvidence(plan:EvaluationPlan,choice:Choice,inspect:ImprovementPorts['inspectCandidate']) {
+  if (!plan.staticCheck) return {checkProof:undefined};
+  if (!inspect) throw new CoreError('CHECK_CONFLICT','Missing Rules service for this revision.');
   try {
     const proof=inspect({changeId:choice.changeId,revision:choice.revision});
-    const frozen=plan.inspection;
+    const frozen=plan.staticCheck;
     if (proof.binding.assemblySha256!==frozen.assemblySha256 ||
         JSON.stringify(proof.binding.revisions)!==JSON.stringify(frozen.revisions))
-      throw new CoreError('CHECK_CONFLICT','Inspection rules changed.');
-    return {inspectionProof:proof};
+      throw new CoreError('CHECK_CONFLICT','Rule revisions changed.');
+    return {checkProof:proof};
   } catch (error) {
     if (!(error instanceof CoreError) || error.code!=='CHECK_CONFLICT') throw error;
     choice.eligible=false;
@@ -25,7 +25,7 @@ export function candidateEvidence(plan:EvaluationPlan,choice:Choice,inspect:Impr
 
 // A draft can be inspected even when one of its required files is absent.
 // Reject that draft before allocating sessions. A frozen trial must still fail on drift.
-export function executionCandidate(read:ImprovementContext['candidateForEvaluation'],
+export function executionCandidate(read:ImprovementPorts['candidateForEvaluation'],
     choice:Pick<Choice,'changeId'|'revision'|'evaluationId'|'eligible'|'reason'>) {
   try {
     return read(choice.changeId,choice.revision);

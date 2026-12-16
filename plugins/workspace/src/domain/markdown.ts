@@ -18,6 +18,8 @@ const shell = /^(?:sh|bash|shell|zsh|console|powershell|ps1)$/;
 const executed = /(?:\b(?:run|execute|invoke)\b|运行|执行|调用)\s*[:：]?\s*$/i;
 const reading = /(?:\b(?:read|see|open|consult)\b|读取|阅读|参阅|参见|参考|打开)\s*[:：]?\s*$/i;
 const dependency = /(?:\b(?:read|use|follow|consult|open|load)\b|读取|阅读|使用|查阅|打开|加载|按|遵循)\s*[:：]?\s*$/i;
+const declaresOutput = /(?:\b(?:create|generate|write|deliver|save as|output)\b|新建|创建|生成|写入|交付|输出|另存为)\s*[:：]?\s*$/i;
+const afterSave = /(?:\bafter (?:saving|writing|creating)\b|(?:保存|写入|创建)(?:完成)?后)[^。！？.!?;；\n]*$/i;
 const conditional = /\b(?:if|when|optional|may|generated)\b|如果|若|可选|按需|生成后/i;
 const toolCommand = /^(?:(?:corepack\s+pnpm|npm|pnpm)\s+run\b|(?:g?make|bash|sh|node|python3?|pwsh)\s+\S)/;
 
@@ -36,6 +38,7 @@ export function scanDocument(file: Source): { commands: Reference[]; links: Link
 
   const commands: Reference[] = [], links: Link[] = [];
   let skip = false, exampleNext = false, heading = '';
+  const outputs = new Set<string>();
   const positions = new Map<string, number>();
   const locator = (kind: string) => {
     const key = heading + '/' + kind;
@@ -51,7 +54,7 @@ export function scanDocument(file: Source): { commands: Reference[]; links: Link
   };
   const addLink = (target: string, offset: number, context: string) => {
     if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) return;
-    links.push({ target, offset, locator: locator('link'), conditional: conditional.test(context),
+    links.push({ target, offset, locator: locator('link'), conditional: conditional.test(context) || (outputs.has(target) && afterSave.test(context)),
       dependency: dependency.test(context) });
   };
   const visit = (node: MarkdownNode, paragraphStart = 0) => {
@@ -64,6 +67,8 @@ export function scanDocument(file: Source): { commands: Reference[]; links: Link
       return;
     }
     if (node.type === 'inlineCode' && node.value) {
+      // Only a prior declaration of this exact output can qualify its post-save read.
+      if (declaresOutput.test(before)) outputs.add(node.value);
       if (reading.test(before) && /^[^\s]+\.[a-z0-9]{1,8}(?:#[^\s]+)?$/i.test(node.value)) addLink(node.value, start, before);
       else if (!reading.test(before)) addCommand(node.value, start + 1, !/\b(?:cd|pushd)\b/i.test(before), executed.test(before));
       return;

@@ -17,6 +17,7 @@
   "include": [
     "tests",
     "plugins/*/tests",
+    "plugins/improvers/*/tests",
     "runtime/tests",
     "scripts/*.ts",
     ".agents/skills/*/scripts/*.ts"

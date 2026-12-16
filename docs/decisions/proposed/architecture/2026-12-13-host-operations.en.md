@@ -1,4 +1,4 @@
-# Decision Note: Agent integration and shared operations
+# Decision note: Task-oriented CLI and Agent operations
 
 [中文](2026-12-13-host-operations.md) | English
 
@@ -12,25 +12,32 @@ A user who asks “Monthly reports keep missing refunds. Can you fix that?” wa
 
 The current Agent interprets the request and calls the CLI through the single main Wombat Skill. Users and scripts can also call the CLI directly. This decision supersedes the [standalone Agent proposal](../../rejected/architecture/2026-12-12-wombat-agent-runtime.en.md). Defer a separate chat process, a second model call to interpret intent, and a Wombat session tree.
 
-### Where users start
+### CLI draft for user tasks
+
+The commands below are proposals. See the [CLI guide](../../../guides/cli.en.md) for current usage. CLI commands describe user tasks. Plugins supply capabilities. Adding an improvement method requires no new top-level command.
 
 | Request in the Agent | Direct CLI command | First result |
 |---|---|---|
-| Check this project | `wombat check` | Findings, locations, and evidence in scope. Inspection calls no model. |
+| Check this project | `wombat check` | Issues, locations, coverage gaps and finding references. Read-only checks start no model or exploration |
+| Suggest a fix for this finding | `wombat improve --from <finding>` | Rules checks the finding against the current version and returns a minimal diff and recheck result, or explains why the fix is uncertain |
 | Include refunds in the monthly report | `wombat improve "Include refunds in the monthly report"` | Behaviors to improve and preserve, selected tasks, edit scope, and budget |
 | Check for omissions in the monthly report | `wombat eval monthly` | Matching Case or Suite, comparison conditions, and gaps. Evaluation can run independently. |
 
-“Turn that procedure into a Skill” and “Remember this lesson” are improvement requests. Users can review a draft without starting an exploration. Saving a Lesson and writing a Skill each require confirmation.
+`check` calls [Rules](2026-12-14-rule-based-improvement.en.md). `view <ref>` reads the original record. `check --recheck <ref>` collects fresh evidence for a result or finding and returns a new reference. A summary includes the next applicable command with its reference. Use `--agent` to select the target Agent. Checks reject model and execution options.
 
-With no arguments, `wombat` shows brief usage and three examples. Use `status` for progress, `resume` to continue, `view` for a report, `apply` to apply a change, and `undo` to reverse it. Keep maintenance and protocol discovery under `wombat system`. These are proposed commands.
+Improvement manages every `improve` request. A finding alone defaults to Rules. A task goal defaults to Harness². With both, the finding supplies evidence for the goal. Use `--method` to select an available method explicitly. Show the method, materials, permissions and budget before dispatch. Report unavailable methods, insufficient inputs and inapplicable options. Never switch methods, add trials or write changes implicitly. `eval` runs independently without starting an improvement.
 
-Default to the current directory. Match cases to the task or selected materials. Users can override rounds and repetitions. Ask only for required information, disambiguation or approval. Resume, apply and undo require a unique run, reviewed revision or receipt in this project. Never infer the target from recency.
+Bare `wombat` shows brief help and three common examples. Default to the current directory and match cases by task or materials. Use `status` for progress, `resume` for a paused run, `view` for evidence, diffs and reports, `apply` for a reviewed revision and `undo` for its receipt. Resolve references uniquely within the workspace. Never infer a target from recency. Keep maintenance and protocol discovery under `wombat system`.
 
-### Choose the executor and then the improver
+Requests to turn a procedure into a Skill or remember a lesson belong to improvement. Users can review a draft without starting an exploration. Confirm saving a lesson and writing a Skill separately.
 
-Two read-only queries are proposed. `wombat agents` lists registered Agents, availability, capabilities and gaps. `wombat models --agent codex` queries the selected product for available models, reasoning efforts and Fast support. The CLI and main Skill use the same public operations. Neither query starts a trial. Static inspection requires no model selection.
+### Configure only the roles the task needs
+
+Two read-only queries are proposed. `wombat agents` lists registered Agents, availability, capabilities and gaps. `wombat models --agent codex` queries the selected product for available models, reasoning efforts and Fast support. The CLI and main Skill use the same public operations. Neither query starts a trial. Static checks require no model selection.
 
 For example, a user asks “Run with Codex using GPT-6.1 Terra at medium effort. Improve with GPT-6.3 Astra at high effort. Enable Fast for both.” Verify both choices and preview the [role selections](2026-12-13-plugin-responsibilities.en.md). Model names are illustrative. Users can also request improvement in the current conversation. Standalone evaluation asks only for the choices it needs. If an option cannot be verified, identify the affected role, show available choices and wait for an explicit selection.
+
+The draft uses `--executor-agent` and `--executor-model` for execution, and `--improver-agent` and `--improver-model` for improvement. Use `--executor-effort` and `--executor-fast` for execution, `--improver-effort` and `--improver-fast` for improvement. `--improver-agent current` requires an authorized conversation that can receive role requests. Reject model overrides for that conversation. Show advanced options such as rounds and repetitions only where the selected method or evaluation supports them.
 
 ### One declaration across interfaces
 
@@ -43,14 +50,14 @@ Result<T>   { status, summary, data?: T, next? }
 status      completed | in_progress | waiting | failed
 ```
 
-The stable `name` identifies an operation such as `inspection.inspect`, `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Short CLI commands and the main Skill use the same defaults, validation, and dispatch. The Skill can discover contracts with `wombat system api` and invoke them with `wombat system call --json`. Users need no JSON.
+The stable `name` identifies an operation such as `rules.check`, `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Short CLI commands and the main Skill use the same defaults, validation, and dispatch. The Skill can discover contracts with `wombat system api` and invoke them with `wombat system call --json`. Users need no JSON.
 
 The `effects` list can combine reads, model calls, task execution, durable asset changes, real workspace writes, and exports. Reject missing, empty, or unknown effects at registration. Block undeclared effects at execution. Effects inform the preview. Apply the [core plugin approval rules](2026-12-13-core-plugins.en.md) to actual arguments, materials, and scope at each dispatch. Callers cannot override declarations or grant themselves permission.
 
 ### From preview to results
 
 1. **Preview the plan.** Run read-only steps immediately within authorized scope. Show materials, model services, tools, permissions, isolation, and budget before execution. A trusted entry records a verifiable user decision. If the Agent cannot verify confirmation, show how to review the same operation in a terminal. Model text, operation IDs, and continuation tokens cannot grant approval.
-2. **Follow the plan.** The Skill shows progress and supplies requested input. With approval, the current session can submit proposals, combinations, or reflections under the [role contracts](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). Improvement controls rounds and selection. Evaluation runs and assesses tasks independently. The main conversation cannot supply trial results, grade work, or select the winner.
+2. **Follow the plan.** The Skill shows progress and supplies requested input. With approval, the current session can submit proposals, combinations, or reflections under the [role contracts](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). The selected method organizes attempts. Improvement verifies budget and selection eligibility. Evaluation runs and assesses tasks independently. The main conversation cannot supply trial results, grade work, or select the winner.
 3. **Lead with the result.** For example, “Omissions fell from two to zero. One behavior still needs verification. Wait before applying.” Show coverage, regressions, evidence gaps, the diff, and the [review report](2026-12-12-local-review-report.en.md). Approve apply and undo separately. Distinguish a file change, loading in a fresh session, and better task performance.
 
 ### Continuing after a request
@@ -72,8 +79,9 @@ A standalone chat could handle natural language outside the Agent but would requ
 
 ## Acceptance criteria
 
-1. Start the same monthly report task from an Agent and the CLI. Verify identical scope, budget, approval conditions, and evidence. Inspection uses no model. Evaluation works without a proposer. Starting with no arguments opens no chat.
+1. Start the same monthly report task from an Agent and the CLI. Verify identical scope, budget, approval conditions, and evidence. Checks use no model. Evaluation works without a proposer. Starting with no arguments opens no chat.
 2. Register a new operation once. Reject duplicate names, missing effects, unknown operations, unauthorized arguments, and forged approvals. Offer a choice for multiple candidates or receipts. Scripts receive a structured waiting result without unintended writes.
 3. Switch interfaces during approval and after a time slice yield. Test repeated continuation, cancellation, changed conditions, and exhausted budgets. Never double-count usage, dispatch or write twice, or restore permissions from conversation summaries.
 4. Test improvement, no gain, regression, and insufficient evidence. Keep review results after a declined change. Edit a target after approval and verify that both apply and undo protect later edits.
-5. Verify that the CLI and main Skill show the same options and role settings for identical inputs. Cover different models on one product, different products, the current conversation and static inspection alone. A missing capability must never cause an automatic Agent or model switch.
+5. Verify that the CLI and main Skill show the same options and role settings for identical inputs. Cover different models on one product, different products, the current conversation and static checks alone. A missing capability must never cause an automatic Agent or model switch.
+6. Check a broken Hook, view the record, request a rule-based repair and recheck. Viewing never rescans, repairs leave the target untouched and rechecks return new references. Submit the same finding with a task goal and verify method selection and authorization. Removing the chosen method preserves historical reads and never triggers a fallback.

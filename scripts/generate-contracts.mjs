@@ -53,9 +53,9 @@ function recordValidators() {
   const ajv=new Ajv({code:{source:true,esm:true},strict:true,inlineRefs:false});
   const actions=contracts['agent-request'].definitions.Request.oneOf;
   const definitions=contracts['harness-response'].definitions;
-  const targets=['EvaluationCase','CaseResult','CheckResult','TaskResult','LessonRevision',
+  const targets=['EvaluationCase','CaseResult','CheckResult','ImprovementResult','TaskResult','LessonRevision',
     'EvaluationPlan','EvaluationRun','SkillEvaluation','AssessmentResult','SuiteResult',
-    'ReflectionResult','ExplorationResult','ComparisonRef'];
+    'ReflectionResult','ExplorationResult','DeliverySelection'];
   const records={...definitions,ImprovementPlan:definitions.EvaluationResult.properties.improvement};
   const exports={};
   const declarations=[

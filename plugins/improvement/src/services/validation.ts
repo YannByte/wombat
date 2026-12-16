@@ -1,4 +1,6 @@
-import type {ImprovementContext} from './plan-exploration.js';
+import {revisions,type Choice} from './batch-context.js';
+import type {ImprovementPorts} from './plan-exploration.js';
+import {sameTrial} from './selection.js';
 import {candidateEvidence} from './prerequisite.js';
 import {readImprovement,type ValidationPlan} from './improvement-plan.js';
 import type { WorkspaceService } from '@wombat/workspace';
@@ -8,27 +10,25 @@ import type { EvaluationEvidence,EvaluationReader } from '../service.js';
 import type { EvaluateTask } from '@wombat/evaluation';
 import {settings} from '@wombat/runtime';
 import { fingerprint } from '@wombat/runtime';
-import { CoreError, type EvaluationPlan, type ExplorationResult, type ExplorationRound } from '@wombat/protocol/contracts';
-import {blindOutcome,sameAssessment,summarizePairs,taskScore,type Sample} from '@wombat/evaluation';
+import { CoreError, type EvaluationPlan, type ExplorationResult } from '@wombat/protocol/contracts';
+import {validationSample,sameAssessment,summarizePairs,type Sample} from '@wombat/evaluation';
 import {InputPending} from '@wombat/runtime';
-import { reservePair, settleBranch, reviewMinimum } from '../batch.js';
-import {recheckPreference} from './preferences.js';
-import { validationDecision, rankRevisions } from '../selection.js';
+import { reservePair, settleBranch } from '../batch.js';
+import { validationDecision } from '../selection.js';
 import { openExploration } from './exploration-record.js';
 
-type Choice=ExplorationRound['candidates'][number];
 type Ref=ExplorationResult['baseline'];
 type Case=NonNullable<ValidationPlan['validation']>['cases'][number];
 const invalid=()=>new CoreError('CHANGE_UNVERIFIED','The frozen validation set has no complete qualifying comparison.');
 
 function pairs(plan:ValidationPlan) {
   return plan.validation!.cases.flatMap(item=>Array.from({length:item.repetitions},(_,i)=>({
-    item,repetition:i+1,targeted:item.caseId===plan.fixture?.caseId && i===0,
+    item,repetition:i+1,targeted:!plan.probeOnly && item.caseId===plan.fixture?.caseId && i===0,
   })));
 }
 
 function checkPair(plan:ValidationPlan,baseline:Ref,choice:Choice,item:Case,child:EvaluationPlan) {
-  if (child.parentRun?.kind!=='exploration'||child.parentRun.id!==baseline.runId ||
+  if (child.probeOnly || child.parentRun?.kind!=='exploration'||child.parentRun.id!==baseline.runId ||
       child.effort!==plan.effort || child.speed!==plan.speed || child.reviewerEffort!==plan.reviewerEffort || child.reviewerSpeed!==plan.reviewerSpeed ||
       child.project!==plan.project || child.agent!==plan.agent || child.model!==plan.model ||
       child.target!==plan.target || child.changeId!==choice.changeId || child.revision!==choice.revision ||
@@ -44,7 +44,7 @@ function checkPair(plan:ValidationPlan,baseline:Ref,choice:Choice,item:Case,chil
 function summarize(assets:Cases, evaluation: EvaluationEvidence, plan:ValidationPlan,baseline:Ref,choice:Choice) {
   const seen=new Set<string>();
   const rows:Sample[]=pairs(plan).map(({item,repetition,targeted})=>{
-    const row={...item,repetition,metric:'task_pass' as const};
+    const row={...item,repetition,metric:item.purpose==='improve'?'target_pass' as const:'task_pass' as const};
     const sample=choice.samples?.find(s=>s.caseId===item.caseId && s.repetition===repetition);
     const ref=targeted?choice.verification:sample?.verification;
     if (!ref) return {...row,gap:sample?.reason??'MISSING_PAIR'};
@@ -55,9 +55,7 @@ function summarize(assets:Cases, evaluation: EvaluationEvidence, plan:Validation
       if (!base || !run.baseline || targeted && !sameAssessment(run.baseline,baseline)) throw invalid();
       checkPair(plan,baseline,choice,item,child);
       assets.frozenCase(plan.project,item,plan.validation!.suite);
-      return {...row,...(child.blind?{preference:blindOutcome(run.blind)}:{}),before:taskScore(base),after:taskScore(trial),failure:trial.criteria.some(c=>c.status==='fail'),
-        regression:run.comparisons.some(c=>c.outcome==='regressed'),
-        gap:run.comparisons.some(c=>c.outcome==='unconfirmed')?'UNCONFIRMED_CRITERION':undefined};
+      return {...row,...validationSample(child,run,base,trial,item.purpose)};
     } catch (error) {
       if (!(error instanceof CoreError)) throw error;
       return {...row,gap:error.code};
@@ -72,62 +70,64 @@ export function verifyCoverage(assets:Cases, evaluation: EvaluationEvidence, pla
   if (!choice.summary || validationDecision(summary)!=='improved' || fingerprint(summary)!==fingerprint(choice.summary)) throw invalid();
 }
 
-// Recheck a finished recommendation without mutating the original decision
-// or giving an unfinished attempt a chance to enter the selection.
-export function reviewedExploration(transaction:ImprovementStorage,assets:Cases, evaluation: EvaluationEvidence, report:ExplorationResult) {
-  if (report.status!=='stopped') return report;
-  const rounds=report.rounds.filter(r=>r.selection);
-  const last=rounds.at(-1)?.selection;
-  if (!last?.eligible.length) return report;
-  const {baseline}=report;
-  const base=evaluation.readPlan(baseline.evaluationId);
+function selectedChoice(report:ExplorationResult) {
+  const choices=report.batches.flatMap(revisions);
+  if (!report.selection) return choices.find(c=>c.attemptId===report.final?.attemptId && c.verification);
+  const ref=report.selection?.selected;
+  return ref && report.selection?.pool.some(t=>sameTrial(t,ref))?
+    choices.find(c=>sameTrial(c.probe,ref)):undefined;
+}
+
+function recommendationValid(report:ExplorationResult,plan:ValidationPlan,assets:Cases,evaluation:EvaluationEvidence,ref:Ref,
+    change:{changeId:string;revision:string}) {
+  const c=selectedChoice(report);
+  const evidence=plan.probeOnly?c?.samples?.find(s=>s.caseId===plan.fixture?.caseId && s.repetition===1)?.verification:c?.verification;
+  if (!c?.eligible || report.final?.attemptId!==c.attemptId || c.changeId!==change.changeId || c.revision!==change.revision || report.status!=='stopped' ||
+      report.final?.status!=='recommended' || !sameAssessment(report.final.verification,ref) ||
+      !sameAssessment(evidence,ref) || !sameAssessment(report.recommendation?.verification,ref)) throw invalid();
+  verifyCoverage(assets,evaluation,plan,report.baseline,c);
+}
+
+// Evidence can go stale. Never replace a sealed winner with another candidate.
+export function reviewedExploration(transaction:ImprovementStorage,assets:Cases,evaluation:EvaluationEvidence,report:ExplorationResult):ExplorationResult {
+  const rec=report.recommendation;
+  if (!rec || report.status!=='stopped') return report;
+  const base=evaluation.readPlan(report.baseline.evaluationId);
   const plan={...base,validation:readImprovement(transaction,base).validation};
-  const approved=rounds.flatMap(r=>r.candidates).filter(choice=>choice.verification &&
-    last.eligible.some(ref=>sameAssessment(ref,choice.verification)));
-  const rank=rankRevisions(baseline,last.previous,approved,choice=>{
-    try {
-      evaluation.requireVerifiedChange(choice.verification!,{changeId:choice.changeId,revision:choice.revision,project:plan.project,baseline});
-      verifyCoverage(assets, evaluation, plan,baseline,choice);
-    } catch (error) {
-      if (!(error instanceof CoreError)) throw error;
-      return error.code;
-    }
-  },plan.validation?.priority);
-  const recheck=recheckPreference(plan,rank,evaluation,rounds.flatMap(r=>r.comparisons??[]));
-  if (!recheck.excluded.length && sameAssessment(report.current,recheck.selected)) return report;
-  return {...report,current:recheck.selected,recheck};
+  try {
+    evaluation.requireVerifiedChange(rec.verification,{...rec,project:plan.project,baseline:report.baseline},!!plan.probeOnly && !!plan.validation);
+    recommendationValid(report,plan,assets,evaluation,rec.verification,rec);
+    return report;
+  } catch (error) {
+    if (!(error instanceof CoreError)) throw error;
+    return {...report,recommendation:undefined,final:{status:'unverified',reason:error.code}};
+  }
 }
 
 export function requireQualifiedChange(transaction: ImprovementStorage, evaluation: EvaluationEvidence, assets:Cases, ref:Ref,change:Parameters<EvaluationEvidence['requireVerifiedChange']>[1]) {
-  const child=evaluation.requireVerifiedChange(ref,change);
-  if (!change.baseline) return child;
+  if (!change.baseline) return evaluation.requireVerifiedChange(ref,change);
   const base=evaluation.readPlan(change.baseline.evaluationId);
   if (base.contextSha256) {
     const plan={...base,validation:readImprovement(transaction,base).validation};
     const {report}=openExploration(transaction, evaluation, change.baseline);
-    const choice=report.rounds.flatMap(round=>round.candidates).find(c=>c.changeId===change.changeId &&
-      c.revision===change.revision && c.eligible && sameAssessment(c.verification,ref));
-    if (!choice || !report.rounds.some(round=>round.selection?.eligible.some(row=>sameAssessment(row,ref)))) throw invalid();
-    verifyCoverage(assets, evaluation, plan,change.baseline,choice);
+    recommendationValid(report,plan,assets,evaluation,ref,change);
+    return evaluation.requireVerifiedChange(ref,change,!!plan.probeOnly && !!plan.validation);
   }
-  return child;
+  return evaluation.requireVerifiedChange(ref,change);
 }
 
 type Context={
-  inspectCandidate?:import('./plan-exploration.js').ImprovementContext['inspectCandidate'];
-  plan:ValidationPlan;report:ExplorationResult;ports:ImprovementContext;evaluate:EvaluateTask;
+  inspectCandidate?:import('./plan-exploration.js').ImprovementPorts['inspectCandidate'];
+  plan:ValidationPlan;report:ExplorationResult;ports:ImprovementPorts;evaluate:EvaluateTask;
   checkpoint():void;check():void;signal:AbortSignal;
 };
 
-// The targeted comparison is the first pair, already paid by the caller.
-// Finish required pairs before observations. References survive a process exit.
+// A probe never substitutes for a graded primary pair. Only the selected revision
+// receives the frozen primary Case, repetitions and regression Cases.
 export async function validateChoices(assets:Cases, evaluation: EvaluationReader, ctx:Context,choices:Choice[]) {
   const {plan,report,ports,evaluate,checkpoint,check,signal}=ctx;
   const {baseline}=report;
   if (!plan.validation) return;
-  const primary=plan.validation.cases.find(item=>item.caseId===plan.fixture?.caseId);
-  const reserve=()=>reviewMinimum(report,plan,report.rounds.at(-1),
-    choices.filter(c=>c.eligible || c.reason==='PENDING_VALIDATION').length,primary?.repetitions??1);
   const remaining=pairs(plan).filter(p=>!p.targeted)
     .sort((a,b)=>Number(a.item.purpose==='observe')-Number(b.item.purpose==='observe'));
   for (const {item,repetition} of remaining) for (const choice of choices) {
@@ -141,17 +141,12 @@ export async function validateChoices(assets:Cases, evaluation: EvaluationReader
     const fixture=assets.frozenCase(plan.project,item,plan.validation.suite);
     const evidence=candidateEvidence(plan,choice,ctx.inspectCandidate);
     if (!evidence) {checkpoint();continue;}
-    const scoped={...ports.trial,...evidence,fixture};
+    const scoped={...ports.trial,...evidence,fixture,probeOnly:undefined};
     if (!sample) {
       if (report.sessions>=report.budget.maxSessions) continue;
-      // Later candidates may reuse this exact repetition's baseline, never
-      // the result of another repetition or a different Case revision.
-      const prior=report.rounds.flatMap(r=>r.candidates).flatMap(c=>c.samples??[])
-        .find(s=>s.caseId===caseId&&s.repetition===repetition&&s.verification);
-      const reused=prior?.verification && evaluation.trialEvidence(prior.verification).run.baseline;
-      const operationId=fingerprint({proposal:choice.proposalId,caseId,repetition});
-      const {plan:child}=await evaluate({action:'evaluation_plan',operationId,inspection:plan.inspection?.reference,agent:plan.agent,model:plan.model,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,
-        changeId:choice.changeId,revision:choice.revision,baseline:reused,trialTimeoutMs:plan.trialTimeoutMs,
+      const operationId=fingerprint({proposal:choice.attemptId,caseId,repetition});
+      const {plan:child}=await evaluate({action:'evaluation_plan',operationId,staticCheck:plan.staticCheck?.reference,agent:plan.agent,model:plan.model,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,
+        changeId:choice.changeId,revision:choice.revision,trialTimeoutMs:plan.trialTimeoutMs,
         ...(caseId===plan.fixture?.caseId?{lessons:plan.lessons,taskKey:plan.taskKey}:{}),
         prompt:fixture.prompt!,criteria:fixture.criteria!,blind:fixture.blind,files:fixture.inputs.map(f=>f.path)},scoped,signal);
       checkPair(plan,baseline,choice,item,child);
@@ -167,7 +162,7 @@ export async function validateChoices(assets:Cases, evaluation: EvaluationReader
     if (run) settleBranch(report,sample,run.sessions,false);
     if (!run || run.recoverable) {
       const minimum=child.specs.length*(child.criteria.some(c=>c.kind==='content')?2:1)+Number(!!child.blind);
-      if (!reservePair(report,allocation,child.maxSessions,reserve()) || !run && allocation.allocated<minimum) {
+      if (!reservePair(report,allocation,child.maxSessions) || !run && allocation.allocated<minimum) {
         allocation.closed=true;
         sample.reason='SESSION_LIMIT';
         checkpoint();
@@ -175,7 +170,7 @@ export async function validateChoices(assets:Cases, evaluation: EvaluationReader
       }
       checkpoint();
       const request=run?{action:'evaluation_resume' as const,evaluationId,runId:run.runId,requestId:'resume-'+run.segmentId}:
-        {action:'evaluation_run' as const,evaluationId,requestId:choice.proposalId};
+        {action:'evaluation_run' as const,evaluationId,requestId:choice.attemptId};
       run=(await evaluate(request,{...scoped,sessionAllowance:allocation.allocated},signal)).run;
     }
     if (!run) throw invalid();
@@ -191,10 +186,43 @@ export async function validateChoices(assets:Cases, evaluation: EvaluationReader
     if (waiting) throw new InputPending();
   }
   for (const choice of choices) {
-    if (choice.reason!=='PENDING_VALIDATION') continue;
+    if (choice.reason!=='PENDING_VALIDATION' || signal.aborted) continue;
     choice.summary=summarize(assets, evaluation, plan,baseline,choice);
     choice.reason=validationDecision(choice.summary);
     choice.eligible=choice.reason==='improved';
     checkpoint();
   }
+}
+
+export async function finalize(assets:Cases,evaluation:EvaluationReader,ctx:Context) {
+  const {plan,report,checkpoint,signal}=ctx;
+  if (report.final && report.final.status!=='pending') return;
+  const choice=selectedChoice(report);
+  if (!choice) {
+    const original=!!report.selection?.selected;
+    report.final={status:original?'retained':'unverified',reason:original?'KEPT_ORIGINAL':report.selection?.reason??'NO_CANDIDATE'};
+    return;
+  }
+  if (plan.probeOnly && !plan.validation) {
+    report.final={status:'unverified',reason:'NO_VALIDATION_PLAN'};
+    return;
+  }
+  if (!report.final) {
+    report.final={attemptId:choice.attemptId,status:'pending',reason:'PENDING_VALIDATION'};
+    if (plan.probeOnly) choice.reason='PENDING_VALIDATION';
+    checkpoint();
+  }
+  if (choice.reason==='PENDING_VALIDATION') await validateChoices(assets,evaluation,ctx,[choice]);
+  if (signal.aborted) return;
+  const verification=plan.probeOnly?choice.samples?.find(s=>s.caseId===plan.fixture?.caseId && s.repetition===1)?.verification:choice.verification;
+  if (choice.eligible && verification) {
+    evaluation.requireVerifiedChange(verification,{project:plan.project,baseline:report.baseline,changeId:choice.changeId,revision:choice.revision},!!plan.probeOnly && !!plan.validation);
+    verifyCoverage(assets,evaluation,plan,report.baseline,choice);
+    report.final={attemptId:choice.attemptId,status:'recommended',reason:choice.reason,verification};
+    report.recommendation={changeId:choice.changeId,revision:choice.revision,verification};
+  } else {
+    const retained=['regressed','criterion_failed','VALIDATION_REGRESSION','VALIDATION_FAILED','NO_IMPROVEMENT'].includes(choice.reason);
+    report.final={attemptId:choice.attemptId,status:retained?'retained':'unverified',reason:choice.reason,verification};
+  }
+  checkpoint();
 }

@@ -44,7 +44,7 @@ export function attribute(evidence: Evidence, feedback?: string): Attribution {
   const { added, removed } = delta(edit.before, edit.after);
   // Without an ablation, even a winning multi-edit version supports only a joint observation.
   const isolated = !edit.multiple && !!base && added.length === 1 && removed.length <= 1 && edit.parents.length < 2;
-  const effects = new Set(observations.map(item => item.effect));
+  const effects = new Set(observations.filter(item=>item.after.mandatory!==false).map(item => item.effect));
   let effect: Impact = 'unattributed';
   if (isolated && observations.length === plan.criteria.length && !effects.has('unattributed')) {
     if (effects.has('harmful')) effect = 'harmful';
@@ -61,8 +61,8 @@ export function attribute(evidence: Evidence, feedback?: string): Attribution {
 export function supportedComponent(evidence: Evidence, criterionId: string): LessonRevision['component'] {
   const analysis = attribute(evidence);
   if (!analysis.isolated || analysis.components[0].effect !== 'helpful' ||
-      !evidence.run.comparisons.some(item => item.criterionId === criterionId && item.outcome === 'improved') ||
-      evidence.trial.criteria.some(item => item.status !== 'pass')) return;
+      !evidence.run.comparisons.some(item => item.mandatory!==false && item.criterionId === criterionId && item.outcome === 'improved') ||
+      evidence.trial.criteria.some(item => item.mandatory!==false && item.status !== 'pass')) return;
   const { line, sha256 } = analysis.components[0];
   return { changeId: analysis.changeId, revision: analysis.revision, path: analysis.target, line, sha256 };
 }

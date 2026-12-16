@@ -54,14 +54,14 @@ workspaces/<slug>-<hash>/
 
 ### 一个数据库，分别管理记录
 
-Runtime 通过 Cordis 装配本地存储插件（Local Storage）。插件向[四个核心插件](2026-12-13-core-plugins.md)和交互入口注入各自所需的端口。共享 SQLite 和文件操作的实现，禁止跨模块查询表或绕过公开服务读取材料。
+Runtime 通过 Cordis 装配本地存储插件（Local Storage）。插件向[三个核心插件](2026-12-13-core-plugins.md)、Rules 和交互入口注入各自所需的端口。共享 SQLite 和文件操作的实现，禁止跨模块查询表或绕过公开服务读取材料。
 
 | 所有者 | 写入数据库的记录 |
 |---|---|
 | Workspace | 工作区身份、真实任务执行记录与纠正、来源和材料引用、改动和修订引用、写入意图、回执、经验确认与失效依据。 |
-| [Inspection](2026-12-13-inspection.md) | 不可变检查结果，含目标、规则、事实指纹、覆盖、发现及复查来源。 |
+| [Rules](2026-12-14-rule-based-improvement.md) | 不可变检查结果，含目标、规则、事实指纹、覆盖、发现及复查来源。 |
 | Evaluation | Plan、评测与回归集运行、分配额度、消耗和检查点、Trial、Assessment、Comparison、执行材料引用。 |
-| Improvement | Exploration、Proposal、Selection、反思、预算与检查点。 |
+| Improvement | Exploration、Attempt、预算与方法检查点，以及关联的提案、组合决定、可选的 Selection 和反思。修订与试跑仅存引用。 |
 | 可信入口 | 待确认操作及其引用、用户决定和 Approval。业务记录引用对应的批准。对话由 Agent 管理。Runtime 不另存业务历史。 |
 
 使用短事务提交同一模块的关联状态。模型调用、Agent 进程和大文件复制在事务外执行。跨模块调用沿用操作标识和提交后返回引用的约定。服务对外传递文件材料引用（ArtifactRef），包含材料标识、内容指纹和字节数。所属模块解析实际位置并核对授权、归属和完整性。

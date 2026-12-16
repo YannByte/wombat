@@ -1,4 +1,4 @@
-# 决策记录：Agent 协作与统一操作契约
+# 决策记录：面向任务的 CLI 与 Agent 操作契约
 
 中文 | [English](2026-12-13-host-operations.en.md)
 
@@ -12,25 +12,32 @@ Status: proposed
 
 当前 Agent 理解请求，通过唯一的 Wombat 主 Skill 调用 CLI。CLI 也供用户和脚本直接使用。本决定取代[独立 Agent 方案](../../rejected/architecture/2026-12-12-wombat-agent-runtime.md)。当前阶段不增加对话进程、第二次意图推理或 Wombat 会话树。
 
-### 用户从哪里开始
+### CLI 草案：从用户目标开始
+
+下列命令是设计草案。已发布用法见 [CLI 指南](../../../guides/cli.md)。CLI 按用户要做的事组织，插件按能力装配。增加一种改进方法无需新增顶层命令。
 
 | 用户在 Agent 中说 | 直接使用 CLI | 首先看到什么 |
 |---|---|---|
-| 检查这个项目 | `wombat check` | 当前范围内的发现、位置和证据，检查不调用模型 |
+| 检查这个项目 | `wombat check` | 问题、位置、覆盖缺口和发现引用。只读检查，不启动模型或探索 |
+| 针对这条发现提出修复 | `wombat improve --from <finding>` | Rules 核验发现与当前版本，给出最小差异与复查结果，或说明无法确定修法的原因 |
 | 改进月报，别漏退款 | `wombat improve "月报别漏退款"` | 要改善和保留的行为、选用的任务、允许改动的范围及预算 |
 | 验证月报是否还会漏项 | `wombat eval 月报` | 匹配的 Case 或 Suite、对照条件及缺口，可独立评测 |
 
+`check` 调用 [Rules](2026-12-14-rule-based-improvement.md)。`view <ref>` 读取原记录，`check --recheck <ref>` 对检查结果或发现重新取证，返回新引用。检查摘要把可用的下一条命令连同引用一起给出。用 `--agent` 指定要检查的 Agent，检查不接受模型或执行参数。
+
+`improve` 始终由 Improvement 管理。只给发现时默认用 Rules，给出任务目标时默认用 Harness²。两者同时给出时，发现是任务的证据。可用 `--method` 明确选择可用方法。入口在派发前展示方法、材料、授权和预算。所选方法不可用、输入不足或参数不适用时说明缺口，禁止自动换方法、增加试跑或写回。`eval` 独立评测，不创建改进。
+
+裸命令 `wombat` 只显示简短用法和三个常用示例。默认使用当前目录，按任务或材料匹配用例。`status` 查进度，`resume` 继续已暂停的运行，`view` 查证据、差异和报告，`apply` 应用已审阅修订，`undo` 按回执撤销。引用必须在当前工作区唯一可核验，不能按时间猜测。维护和协议发现放在 `wombat system`。
+
 “把刚才的做法做成 Skill”和“记住这条经验”归入改进。用户可以只审阅草案，不启动探索。保存经验和写入 Skill 各自确认。
 
-裸命令 `wombat` 只展示简短用法与三个示例。用 `status` 查进度、`resume` 继续、`view` 看报告、`apply` 应用、`undo` 撤销。维护和协议发现放在 `wombat system` 下。以上为目标设计。
-
-默认使用当前目录。根据任务或选定材料匹配用例，允许覆盖轮数和重复次数。只在缺少必要信息、有多个匹配或需要批准时询问。恢复、应用和撤销须唯一定位本项目的运行、审阅版本或回执，不能按时间猜测。
-
-### 先选执行方，再选改进方
+### 只配置任务需要的角色
 
 拟增加两个只读查询。`wombat agents` 列出已注册的 Agent、可用状态、能力和缺口。`wombat models --agent codex` 查询所选产品当前可用的模型、推理强度和 Fast 支持情况。CLI 与主 Skill 通过相同的公开操作读取结果。查询不启动试跑，不要求静态检查用户先选模型。
 
 例如用户说“用 Codex 的 GPT-6.1 Terra 中等推理执行，GPT-6.3 Astra 高推理改进，两边都开 Fast”。入口先核实两组设置，按[角色选择](2026-12-13-plugin-responsibilities.md)展示计划。模型名仅为示例。用户也可以指定“用当前对话改进”。单独评测时只询问评测所需的选择。无法确认某个选项时，说明受影响的角色和可用选项，等待明确选择。
+
+草案用 `--executor-agent`、`--executor-model` 指定执行方，用 `--improver-agent`、`--improver-model` 指定改进方。执行方用 `--executor-effort`、`--executor-fast`，改进方用 `--improver-effort`、`--improver-fast`。`--improver-agent current` 仅在已授权的当前对话可接收角色请求时有效，不能再指定其模型参数。轮数、重复次数等高级选项仅在所选方法或评测支持时展示。
 
 ### 一次声明，多个入口
 
@@ -43,14 +50,14 @@ Result<T>   { status, summary, data?: T, next? }
 status      completed | in_progress | waiting | failed
 ```
 
-`name` 是稳定操作名，如 `inspection.inspect`、`evaluation.run`、`change.apply`。名称区别于一次调用的操作标识。`description` 说明用途，`input` 和 `output` 约束参数与返回数据。CLI 短命令和主 Skill 经同一入口解析默认值、校验和调用。Skill 按需用 `wombat system api` 发现契约，用 `wombat system call --json` 调用，用户无需拼装 JSON。
+`name` 是稳定操作名，如 `rules.check`、`evaluation.run`、`change.apply`。名称区别于一次调用的操作标识。`description` 说明用途，`input` 和 `output` 约束参数与返回数据。CLI 短命令和主 Skill 经同一入口解析默认值、校验和调用。Skill 按需用 `wombat system api` 发现契约，用 `wombat system call --json` 调用，用户无需拼装 JSON。
 
 `effects` 列出操作可能涉及的读取、模型调用、任务执行、长期资产变更、真实工作区写入和导出，可组合。缺失、为空或未知时拒绝注册，执行时拒绝未声明的影响。影响用于预览，授权以[核心插件的批准规则](2026-12-13-core-plugins.md)为准。每次派发均核验实际参数、材料与范围。调用方不能覆盖声明或自行授予权限。
 
 ### 从预览到结果
 
 1. **先看计划。** 只读步骤在获准范围内直接完成。执行前列出材料、模型服务、工具、权限、隔离和预算。可信入口记录可核验的用户决定。Agent 无法提供可信确认时，给出在终端审阅同一操作的方法。模型的文字、操作标识或续接令牌均不能代批。
-2. **按计划推进。** Skill 展示进度，转交所需输入。当前会话获准后可按[角色契约](2026-12-12-harness-rsi-orchestration-and-reflection.md)提交提案、组合建议或复盘。Improvement 控制轮次和筛选，Evaluation 独立执行与判定。主对话不能代交试跑、评分或指定胜者。
+2. **按计划推进。** Skill 展示进度，转交所需输入。当前会话获准后可按[角色契约](2026-12-12-harness-rsi-orchestration-and-reflection.md)提交提案、组合建议或复盘。所选方法组织尝试，Improvement 核验预算与回选资格，Evaluation 独立执行与判定。主对话不能代交试跑、评分或指定胜者。
 3. **先说结果。** 例如“漏项从两次降到零次，但有一项保留行为尚未验证，暂不建议应用”。列出覆盖、退步和证据缺口，提供差异与[审阅页](2026-12-12-local-review-report.md)。写回和撤销分别批准。写入后区分文件已变更、新会话已加载和任务已改善。
 
 ### 请求结束后如何继续
@@ -77,3 +84,4 @@ status      completed | in_progress | waiting | failed
 3. 在等待批准和时间片让出后分别切换入口。验证重复续接、取消、条件漂移及预算耗尽。不得重复派发、写入或计算消耗，不能凭对话摘要恢复权限。
 4. 验证改进、无提升、退步和证据不足四种结论。拒绝应用时保留可审阅结果。批准后修改目标文件，应用与撤销均须保护后续编辑。
 5. CLI 和主 Skill 对同一输入展示相同的可用选项与分角色配置。验证同产品不同模型、跨产品、当前对话和仅静态检查四种路径。缺失能力不得导致自动换用其他 Agent 或模型。
+6. 对同一失效 Hook 依次检查、查看、发起规则修复并复查。查看不重扫，修复不写回，复查返回新引用。再用这条发现和任务目标发起改进，核对方法及授权。移除所选方法后，历史仍可读，发起请求不得自动换用另一方法。

@@ -1,6 +1,6 @@
 import {defineComponent,type Context} from 'cordis';
 import type {Agent} from '@wombat/workspace';
-import {readSessions,type AgentSessions,type SessionProvider,type Binding} from '@wombat/runtime';
+import {type AgentSessions,type Binding} from '@wombat/runtime';
 import type {AgentCapabilities} from './surface.js';
 import {workspaceSurface} from './native.js';
 import {codexPlugin} from './codex/plugin.js';
@@ -74,21 +74,6 @@ export function readSessionsFor(id:Agent,role:'proposal'|'reflection'|'review'|'
     apply(ctx) {
       const reader=ctx[`agent.${id}`].readOnly;
       ctx.provide(role==='review'?'reviewAgent':'readAgent',name=>name===id?reader:undefined);
-    },
-  });
-}
-
-export function experimentAgent(sessions:SessionProvider,reviewerModel:string) {
-  return defineComponent({
-    name:'experiment.agent',revision:6,configuration:{reviewerModel},
-    apply(ctx) {
-      const read=(id:Agent)=>id==='codex'?readSessions(sessions):undefined;
-      ctx.provide('readAgent',read);
-      ctx.provide('reviewAgent',read);
-      provideSessions(ctx,'codex',{
-        session:id=>id==='codex'?sessions:undefined,
-        discovery:()=>undefined,
-      });
     },
   });
 }

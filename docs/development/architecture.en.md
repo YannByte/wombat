@@ -2,14 +2,13 @@
 
 [中文](architecture.md) | English
 
-Wombat compares task outcomes to improve the workspace Harness. The local TypeScript monolith follows the [core plugin decision](../decisions/proposed/architecture/2026-12-13-core-plugins.en.md). See [Workspace](../../plugins/workspace/README.md) for asset and write rules.
+Wombat is a framework for improving a workspace’s Harness. Core plugins define domain contracts and combine capabilities. Capability plugins supply implementations. The local TypeScript monolith follows the [core plugin decision](../decisions/proposed/architecture/2026-12-13-core-plugins.en.md). See [Workspace](../../plugins/workspace/README.md) for asset and write rules.
 
 ## Core modules and dependency direction
 
 Arrows point from callers to the public services they need.
 
 ```text
-Improvement → Inspection → Workspace
 Improvement → Evaluation → Workspace
 Improvement → Workspace
 ```
@@ -17,25 +16,24 @@ Improvement → Workspace
 | Core plugin | Decisions | Records |
 |---|---|---|
 | Workspace | Which assets are effective and which revision can be applied or undone | Harness, HarnessAsset, Revision, Task, Case, Suite, Fixture, Lesson, Receipt |
-| Inspection | Whether configuration is sound and which issues remain unconfirmed | InspectionResult, Finding |
 | Evaluation | How well the Agent completed the task, which results are comparable, and how quality, behavior, and efficiency changed | Plan, Trial, Assessment, Comparison, execution evidence, and run progress |
-| Improvement | Which batch to try, whether the budget is sufficient, which version to retain, and when to stop | Exploration, Proposal, Selection |
+| Improvement | Manage explorations and attempts, check authorization, budget and results, seal outcomes and issue recommendations | Exploration, Attempt and optional Selection |
 
 Workspace reads selected tasks through the source Agent plugin. Evaluation manages trials. Each owns its execution records. The entry passes references for the source to verify. Reassessment preserves prior verdicts.
 
 ## Composition by task
 
-The current Agent uses the [main Skill](../../plugin/README.md) to call [public operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) through the CLI. Users and scripts can invoke it directly. Plugins declare operations and effects. Runtime binds handlers. A trusted entry records approval. Business modules verify it per operation. Apply and undo each require separate approval.
+Users, scripts and the [main Skill](../../plugin/README.md) use the CLI to call [public operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) for checks, improvement and evaluation. Plugins declare operations and effects. Runtime binds handlers. A trusted entry records approval. Business modules verify each operation. Apply and undo require separate approval.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
 | Read configuration | Workspace | Agent plugin, Storage |
-| Inspect or recheck | Workspace, Inspection | Agent plugin, Inspector, Storage |
-| Review, apply, and undo | Workspace | Storage, locks, and controlled file operations. As needed, the entry point retrieves the selection from Improvement and asks Evaluation to verify evidence. Workspace checks approval of the cumulative diff or the receipt for undo |
+| Check or recheck | Workspace | Rules, Agent plugin, Storage |
+| Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains selection and final verification evidence as needed. Workspace checks approval for the cumulative diff or the undo receipt. |
 | Query status or generate reports | Read services of the record owners | Storage, plus Renderer for reports |
 | Rescore archived evidence | Evaluation | Storage, selected Evaluators and a review Agent if needed |
-| Verify activation, compare versions, or run a regression suite | Workspace, Evaluation and optional Inspection | Executor for new trials. Evaluator for assessment |
-| Improve iteratively | Workspace, Evaluation, Improvement and optional Inspection | Use Strategy and Proposer. Use Reflector with approval |
+| Verify triggers, compare versions or run suites | Workspace and Evaluation | Use Rules for prerequisites, Executor for trials and Evaluator for verdicts as needed |
+| Run an improvement | Workspace and Improvement, plus Evaluation as needed | Select Rules or Harness². Bind checks, execution and review as needed |
 
 Renderer generates reports from committed results. External benchmarks score independently after selection is sealed. Proposers cannot see judge results.
 
@@ -43,39 +41,43 @@ Renderer generates reports from committed results. External benchmarks score ind
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md) uses Cordis for composition. A Binding fixes the plugin, behavior revision and effective settings.
 
-[Plugins](../decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md) can share a source package. Register an Agent plugin per product, an Inspector per rule group, an Evaluator per assessment method and a Strategy per exploration policy.
+[Plugins](../decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md) can share a source package. Register an Agent per product, an Evaluator per assessment method and an Improver per improvement method.
 
 Register components with `ctx.use` per request. Cordis activates and releases services by dependency. Dispatch when the required Fibers are ready. Child scopes reuse services and isolate sessions, processes and copies. RunContext carries cancellation, deadlines, progress and budget.
 
 ### Choosing Agents and models
 
-Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals and reflections from the current conversation.
+Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals, compositions or reflections from the current conversation.
 
 Runtime defines Session and StructuredCall interfaces and verifies each role’s AgentSelection without silent substitution. Cordis injects execution session access into Executor and independent read-only session access into the improver and reviewer.
 
 Workspace resolves [assets and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md) using the target Agent’s rules. Revisions fix edits and dependencies. Evaluation records assembly, loading and outcomes separately.
 
-## Static inspection
+## Static checks and rule-based repair
 
-[Inspection](../decisions/proposed/architecture/2026-12-13-inspection.en.md) applies Inspector rule groups to read-only facts from Workspace and records coverage, findings and suggestions. Checks and rechecks call no model. Improvement can cite findings. For static prerequisites, the caller supplies verified evidence for Evaluation to check before dispatch.
+[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) uses `check` to read Workspace facts and record coverage and findings. `read` retrieves the stored result. `recheck` collects fresh evidence. None requires an exploration or model. As an Improver, Rules proposes deterministic repairs and rechecks isolated revisions. Harness² can request checks as needed. For trials with static prerequisites, Evaluation verifies evidence supplied by the caller before execution.
 
 ## Independent evaluation
 
-The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md) focuses on task quality. A Plan fixes the task, case purposes, repetitions, versions, variables and rules. Each Trial has one ExecutionSpec. The local Executor runs the task in an isolated copy, seals evidence from the SessionTurn and deliverables, and cleans up. Evaluation checks the ExecutionResult against sealed evidence and validates each Evaluator verdict before it saves an Assessment.
+The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md) separates execution from assessment. Plan fixes the task, conditions and rules. Each Trial has one ExecutionSpec. Executor seals SessionTurn records and outputs before removing the isolated copy. Evaluation checks the ExecutionResult and returns evidence references. It verifies Evaluator verdicts and records an Assessment as needed.
 
 Comparison aligns verdicts or compares anonymous deliverables blindly. Pair by case and repetition. Aggregate within each case, then weight comparable cases equally. List coverage gaps separately. Measure quality, behavior and efficiency separately. Reassessment and comparisons can reuse verified materials. Individual and batch runs share progress, cancellation and checkpoint handling.
 
-## One improvement round
+## Improvement runs and methods
 
-[An Exploration](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) pursues one goal and can span several cases. Improvement freezes the edit scope, behavior to preserve, evaluation requirements, available lessons, strategy, and budget. The baseline references the original and its evaluation evidence throughout. The current version starts at the original. Each round has three nodes.
+[Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) manages each run as an Exploration. It fixes the goal, scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness. Each Attempt records one approach and links any resulting revision and verification evidence. Checkpoints store method progress.
 
-1. **Propose.** Strategy suggests a batch based on history and budget. Improvement checks scope and reserves budget. A Proposer or the current session submits a Proposal with a hypothesis, supporting evidence, change, and verification method. Workspace registers the exact revision.
-2. **Execute.** Executor prepares isolated copies in the target layout, runs with identical inputs, settings, tools and permissions and saves traces and deliverables.
-3. **Evaluate.** Evaluation runs deterministic checks, then independent review or blind comparison as needed. It assesses loading, behavior changes, and output quality separately and determines eligibility for comparison.
+Cordis binds one Improver per exploration. The method organizes attempts through restricted operations and returns suggestions. Improvement verifies and seals results. The method interprets its options, checkpoint cursor and attempt annotations. It nominates an attempt for verification or submits deliveries for selection. The core records attempts and role calls separately and checks ownership, budget and verification requirements. Reading a record requires no method plugin.
 
-Targeted verification can eliminate candidates. After full verification, Improvement checks gains against the baseline, mandatory criteria, and protected behavior before considering a replacement for the current version. It commits one Selection per round. The proposal cites inspiration. The revision records parents whose content it merged. A new composition requires independent verification in the next round.
+[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) runs K baseline trials before the following steps.
 
-Selection only updates the current version within the exploration. Improvement decides separately whether to continue. After the final selection is sealed, an authorized Reflector can draft lessons for Workspace to store. Reuse requires user confirmation and an applicability check.
+1. **Propose** generates invariant and domain changes in parallel. Workspace registers revisions.
+2. **Probe** requests isolated trials from Evaluation. It returns trial and evidence references with deterministic checks. Grading is off by default.
+3. **Compose** uses diffs, traces and outputs to merge, adopt or keep. Run Probe again after Workspace resolves the revision.
+
+Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. Evaluation compares multiple outputs blindly. Improvement checks the proposal and seals the Selection.
+
+Final verification compares the selected revision with the original. Grade, review disputes and run regressions as needed. Recommend only after verification passes. Retain the original on failure. Missing evidence leaves verification pending. Selection stays sealed. Authorized reflection can draft lessons for later explorations after confirmation.
 
 ## Runs, storage, and recovery
 
@@ -93,12 +95,13 @@ Record the operation ID and input fingerprint before cross-module calls. The own
 runtime/
 protocol/
 plugins/
-  workspace/      inspection/   evaluation/    improvement/
+  workspace/      evaluation/   improvement/
   agents/
     codex/        claude-code/  dsh/
-  inspectors/     storage/
+  storage/
   executors/      evaluators/   renderers/
-  strategies/     proposers/    reflectors/
+  improvers/
+    rules/        harness2/
 apps/
   cli/
 plugin/skills/wombat/

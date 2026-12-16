@@ -39,6 +39,7 @@ export type SessionTraceEvent={
 };
 
 export interface SessionTurn {
+  actual?:{agent:AgentId;model:string;effort?:string;serviceTier?:string};
   status: 'completed' | 'failed' | 'aborted' | 'interrupted';
   threadId?: string;
   turnId?: string;
@@ -143,5 +144,5 @@ export async function bindReadSession(probe:Probe,provider:ReadProvider|undefine
     signal?AbortSignal.any([deadline,signal]):deadline,{effort:profile.effort,speed:profile.speed}));
   const {version,isolation}=binding;
   return {agent:profile.agent,session:readTurn(probe,provider,binding,profile),binding:{version,isolation},
-    fingerprint:digest(JSON.stringify([profile.agent,version,isolation,profile.model,profile.effort,profile.speed]))};
+    fingerprint:digest(JSON.stringify([profile.agent,version,isolation,profile.model,profile.effort,profile.speed,!!provider.reviewFiles,!!provider.bundleReview]))};
 }

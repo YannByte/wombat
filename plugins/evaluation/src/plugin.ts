@@ -23,6 +23,7 @@ declare module 'cordis' {
     executor:import('./ports/executor.js').Executor;
     judge:Evaluator['judge'];
     grade:Evaluator['grade'];
+    reviewPool:Evaluator['reviewPool'];
     blindReview:Evaluator['blindReview'];
     evaluationStorage:EvaluationStorage;
     evaluationEvidence:ReturnType<typeof evaluationEvidence>;
@@ -41,7 +42,7 @@ function lookup(storage:EvaluationStorage) {
     suiteState:suiteState.bind(null,storage),
     plan(id:string) {
       const {plan,runs}=readEvaluation(storage,id);
-      return {project:plan.project,inspection:plan.inspection?.reference,agent:plan.agent,runCount:runs.length,content:plan.criteria.some(c=>c.kind==='content'),blind:!!plan.blind,
+      return {project:plan.project,staticCheck:plan.staticCheck?.reference,agent:plan.agent,runCount:runs.length,content:plan.criteria.some(c=>c.kind==='content'),blind:!!plan.blind,
         reviews:plan.reviews,lessons:!!plan.lessons?.length,models:[plan.model],effort:plan.effort,speed:plan.speed,
         reviewerModel:plan.reviewerModel,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,reviewerAgent:plan.reviewerAgent};
     },
@@ -58,7 +59,7 @@ export const evaluationLookupPlugin=defineComponent({
 });
 
 export const evaluationEvidencePlugin=defineComponent({
-  name:'evaluation.evidence',revision:4,inject:['evaluationStorage'],
+  name:'evaluation.evidence',revision:7,inject:['evaluationStorage'],
   apply(ctx){ctx.provide('evaluationEvidence',evaluationEvidence(ctx.evaluationStorage));},
 });
 
@@ -68,7 +69,7 @@ function review(storage:EvaluationStorage) {
 export type HumanReviewService=ReturnType<typeof review>;
 
 export const humanReviewPlugin=defineComponent({
-  name:'evaluation.human', revision:1, inject:['evaluationStorage'],
+  name:'evaluation.human', revision:2, inject:['evaluationStorage'],
   apply(ctx) { ctx.provide('humanReview',review(ctx.evaluationStorage)); },
 });
 
@@ -92,7 +93,7 @@ export function caseDraftPlugin(approvalFor:ApprovalProvider) {
 
 export function rescorePlugin(approvalFor:ApprovalProvider,content:boolean,scoring:NonNullable<EvaluationPorts['scoring']>) {
   return defineComponent({
-    name:'evaluation.rescore',revision:3,
+    name:'evaluation.rescore',revision:6,
     inject:['evaluationStorage','requestSignal','judge',...content?['reviewAgent','grade']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {evaluationStorage:storage,requestSignal,judge}=ctx;
@@ -125,16 +126,16 @@ export type EvaluationNeeds={
   blind:boolean;
 };
 
-export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'>={}) {
+export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>={}) {
   const review=needs.grade || needs.blind || !!bindings.plannedAssembly;
   return defineComponent({
-    name:'core.evaluation', revision:11,
+    name:'core.evaluation', revision:19,
     inject:['workspace','workspaceAgent','evaluationStorage','requestSignal',
       ...needs.agent?['sessionChecks']:[],...review?['reviewAgent']:[],
       ...needs.execute?['executor','openSkill']:[],
       ...needs.judge?['judge']:[],
       ...needs.grade?['grade']:[],
-      ...needs.blind?['blindReview']:[]],
+      ...needs.blind?['blindReview','reviewPool']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const sessions=needs.agent?ctx.sessionChecks:undefined;
       const execution:Execution={
@@ -147,6 +148,7 @@ export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:Pre
       const evaluator:Evaluator={
         judge:needs.judge?ctx.judge:unavailable,
         grade:needs.grade?ctx.grade:unavailable,
+        reviewPool:needs.blind?ctx.reviewPool:unavailable,
         blindReview:needs.blind?ctx.blindReview:unavailable,
       };
       ctx.provide('evaluation',evaluationOperationsFor({service:ctx.workspace.service,agent:ctx.workspaceAgent.static},

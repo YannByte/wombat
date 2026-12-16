@@ -12,7 +12,7 @@ Single checks, regression tests, and automatic improvement share four questions.
 
 ## Proposal
 
-Start with how well the Agent completes a task. Execution records facts, assessment interprets them, and comparison measures change. Each can run independently of the improvement loop. The design draws on rescoring in Inspect AI, direct comparison in LangSmith, outcome checks in τ²-bench, and score isolation in Harness². See the [decision references](../../REFERENCES.md).
+Start with task quality. Execution records facts, assessment interprets one trial and comparison measures change. Each can run independently of Improvement. Under the [separation of exploration and final verification](2026-12-14-exploration-and-final-verification.en.md), a completed trial can supply evidence immediately. Invoke model grading only when the plan requires it. See the [references](../../REFERENCES.md) for Inspect AI, LangSmith, τ²-bench and Harness².
 
 ### Four core objects
 
@@ -23,11 +23,30 @@ Start with how well the Agent completes a task. Execution records facts, assessm
 | Assessment | Verdicts for one trial under fixed rules, with evidence references, reasons, reviewer sources, and optional scores. Track review status and overhead separately. | Each reassessment creates a separately addressable version linked to the trial and rule version. Human review records the reviewer, reason, and superseded verdict. Preserve history. |
 | Comparison | Subjects, comparability, quality and efficiency changes, regressions, evidence gaps, and optional preferences. | A comparison by criterion cites exact Assessment versions. Direct blind comparison cites trials and anonymous material. Earlier comparisons retain their original references after reassessment. |
 
-A single check can examine one report. Several comparisons can reuse that report as a reference. Each comparison designates its own baseline. When execution is necessary, schedule trials by task, version, and repetition number. A retry keeps the original repetition number. Reassessment or comparison alone can proceed without new trials.
+A Trial can have no model verdict. Several Assessments or Comparisons can cite it. A deliberate new execution of identical content creates a new Trial. Recovery retrieves committed results and fills gaps. Reassessment and direct blind comparison need no repeat execution. For criterion comparisons pin both assessment versions.
 
 The plan references specific versions of a task or case, inputs, and Harness from Workspace. Execution conditions include the executing Agent, model, reasoning effort, speed, permissions, and dependencies. Assessment rules include reviewer methods, versions, thresholds, and evidence requirements. Check these groups separately to determine whether a different review method can reuse the deliverables.
 
-Run management handles progress, cancellation, retries, and recovery. Batches maintain checkpoints by case. A plan can compare several versions. Run records do not determine domain object identity.
+Run management handles progress, cancellation, retries and recovery. Batches maintain checkpoints by case. A plan can compare several versions. Run records do not determine domain object identity.
+
+### Evaluation by purpose
+
+| Purpose | Inputs and results | Limits |
+|---|---|---|
+| Exploration probe | Improvement submits a frozen plan, exact revision and allowance through the public service. Evaluation runs the ExecutionSpec in isolation. It returns a Trial reference, actual assembly, loading evidence, trace, outputs, usage, deterministic checks and gaps. | Probes of candidates and compositions share this contract. Evaluation needs no proposal direction or composition rationale. No automatic grading, follow-up, dispute review or semantic baseline comparison. Unknown loading cannot prove activation. |
+| Blind selection | Receive authorized trials and public checks. Verify the task and frozen conditions. An independent Selector compares anonymous deliverables and cites the decisive evidence. | Compare the pool once without prior grades. Evaluation seals the Comparison before resolving the mapping. Improvement owns the Selection. |
+| Final verification | Compare the fixed original and selected revision under the agreed targeted and full checks. Report criteria, coverage, regressions and uncertainty. | Verify only that revision. Winning one delivery cannot establish sustained gains. Evaluation cannot recommend revisions or authorize writes. |
+| Standalone evaluation | Check one result, compare versions, reassess or run a Suite on request. | Requires no exploration or selection. Identical evidence and rules give identical deterministic verdicts. |
+
+### How final verification works
+
+1. **Set the scope.** Before improvement, fix the original, cases, repetition numbers, protected behavior, thresholds and review conditions. Bind the selected revision after sealing. Keep the K exploratory baseline samples distinct from verification repetitions. Isolate holdouts from proposals and selection.
+
+2. **Run targeted checks if planned.** Check the agreed subset first. A confirmed mandatory failure or preservation regression can end verification early. Passing the subset permits further checks only. Full verification reuses only authorized matching samples and fills missing repetition numbers. Exploration samples cannot serve as independent holdouts.
+
+3. **Complete the comparison.** Use grading, evidence follow-up, preservation dispute review, blind quality comparison and repeated cases as needed here or in standalone evaluation. Independent review checks only the dispute without repeating the trial. Report results under the pairing and aggregation rules below.
+
+4. **Return evidence.** Passing requires all mandatory checks, no preservation regression, complete comparable coverage and at least one qualifying gain with no other target regression. Pruning can target efficiency while protecting quality. Means, preferences and savings cannot offset a mandatory failure. Retain known failures. Report mismatches, missing evidence and insufficient budget without claiming success.
 
 ### Freeze cases and repetitions
 
@@ -55,10 +74,18 @@ Specify the expectation, method, required evidence, improvement or preservation 
 
 ### Two capability interfaces
 
-Evaluation checks commands, status, trace and artifacts against the receipt for this execution. Content review receives unresolved criteria, sample copies and access to evidence for the selected executions. Blind review receives the task, dimensions and two anonymous texts. Each Evaluator returns verdicts and new attempts. Evaluation checks count, order, evidence type, blind quotations and call identity before merging results. Duplicate call IDs, out-of-scope verdicts and missing rows block the update. Reassessment uses the same path.
+Evaluation checks commands, status, traces and artifacts against the execution receipt. Reviewers receive only the requested criteria, samples and evidence. Check counts, order, evidence type, citations and call identity before merging results. Duplicate call IDs, unauthorized verdicts or missing rows block updates. Apply the same checks on reassessment.
 
 - **Executor** registers independently under the [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md). It prepares an isolated copy from the specification, calls the selected Agent plugin to run the task, checks the actual installation and permissions, and returns an execution record. Keep authorized original material locally. Callers use references to read it on demand.
 - **Evaluator** receives criteria and permitted evidence. It can assess one result or compare several directly. Implementations can use rules, models including vision models, Agents, human review, or benchmark adapters. Evaluation checks evidence, applies fixed rules, and aggregates results. Evidence extraction, comparison, and statistics need no separate plugin types.
+
+### Grading records for standalone evaluation and final verification
+
+Invoke a Grader only for content criteria in the plan. Each criterion has one final verdict per assessment and can retain multiple reviews. A counterexample can establish failure. Record unverified leads separately. Store source, call ID, proposed verdict, rationale, evidence locations and gaps. Locate each record by assessment version, criterion and call ID. If the plan permits follow-up for insufficient evidence, review only unresolved criteria without repeating the trial.
+
+When a candidate fixes a target but the initial grade fails a previously passing mandatory preservation check, save the initial grade first. Use an independent session to review the disputed criterion. Under the frozen rules, supply both deliverables for the same case and repetition, necessary inputs, relevant traces and the disputed location. The reviewer checks the obligation, prior behavior and candidate change independently. The location is only a lead. Withhold the initial verdict and explanation under review. This review has an explicit reference. Anonymous preference comparison is separate.
+
+After verifying the evidence, Evaluation records the final verdict, the review it relied on and its reason. Fail a confirmed regression. Pass only if evidence shows that the candidate still meets the requirement. Keep the verdict unconfirmed if required evidence is missing or the review is incomplete. An independent review addresses only the disputed criteria. Keep the original records for leads it does not address. Count the final verdict once per comparison. Authorized later calls can follow the assessment reference to each review and its evidence. Standalone evaluation uses the same rules without the improvement loop.
 
 ### How to compare
 
@@ -72,7 +99,7 @@ Follow Inspect AI in combining repeated results for each sample before aggregati
 
 1. **Within a case.** By default, require all planned pairs for mandatory coverage. For each metric, calculate changes only from pairs with applicable criteria and valid evidence on both sides. List inapplicable criteria separately. Compute pass rates and numeric means separately for each side. Count blind wins, ties, and losses from the candidate’s perspective. Apply the planned preference rule. By default, more wins than losses indicate improvement and more losses indicate regression. Retain individual results, minimum scores, and error counts. Report any failure of a criterion that must pass every time.
 2. **Classify change.** Use the direction and thresholds of each case’s primary metric. Record a qualifying gain as `improved`, a qualifying loss as `regressed`, and other changes as `unchanged`. Equal values or equal win and loss counts mean unchanged. Use `incomparable` for mismatched conditions and `unconfirmed` for missing required pairs or evidence. Even with gaps, show known failures, regressions, and descriptive results for valid pairs. Partial samples cannot establish an overall gain.
-3. **Across cases.** Report planned and valid pairs, counts for all five case conclusions, and reasons for missing or excluded results by purpose. Average cases equally when units, direction, and scoring conventions match. More repetitions give a case no extra weight. List incompatible measures separately without a combined score. Report observation cases separately. Supply coverage and criterion results to the [improvement loop](2026-12-13-harness-improvement-loop.en.md) for selection. Standalone evaluation can end here.
+3. **Across cases.** Report planned and valid pairs, counts for all five conclusions and reasons for omissions by purpose. Weight cases equally when units, direction and scoring conventions match. Repetitions add no weight. Report incompatible measures and observations separately. Return coverage and evidence to the [improvement loop](2026-12-13-harness-improvement-loop.en.md) for final verification of the selected revision. Standalone evaluation can end here.
 
 For example, monthly report scores change from 60, 80, 70 to 85, 90, 80. The mean rises from 70 to 85. With a passing score of 80, the pass rate rises from 1/3 to 3/3. If a second case on the same scale has one planned repetition with no change, the mean gain across cases is +7.5 points. If only one monthly report pair is valid, report coverage of 1/3 and mark the case unconfirmed.
 
@@ -80,7 +107,7 @@ External benchmarks use their own scoring and aggregation rules. Use external sc
 
 ### Resume, rerun, and reassess
 
-Preflight execution and review sessions separately, even on the same Agent. Reassessment checks the selected scoring methods and any required read-only binding. A replacement Executor leaves archived evidence available for reassessment. A change to the selected method or review binding prevents reuse of the original rules. Evaluation summarizes suite outcomes and evidence. Applying a candidate still requires checks of selection eligibility and the current revision.
+Check execution and review capabilities separately. Verify a read-only binding only when the plan needs that review. A replacement Executor leaves archived evidence available for reassessment. A changed review method or binding prevents reuse of the original rules. Evaluation reports regression results and evidence. Application still requires verification of the recommendation, current revision and approval.
 
 Evaluation owns the budget of a standalone EvaluationRun or SuiteRun. For a run started by an exploration or suite, retain the parent reference, operation ID, and allowance. SuiteRun can allocate slots to cases. Each level manages only its immediate children. Return progress, result references, cumulative usage, and shortfalls under the [run contract](2026-12-13-core-plugins.en.md). Querying a child does not start its parent. Direct resume requires the entry point to verify the original parent’s active authorization, balance, and time limits. A child cannot dispatch independently while its parent is paused or after it ends.
 
@@ -110,3 +137,6 @@ The [core plugin decision](2026-12-13-core-plugins.en.md) defines service bounda
 6. Verify equal weighting for three monthly report pairs and one pair for another case. Remove two scores on one side and verify coverage and an unconfirmed result. Change a fixed condition other than the model and verify incomparability. List cases with different units separately.
 7. Test pass rates, mandatory success on every repetition, mean scores, and blind wins, ties, and losses. Retries, reassessment, and recovery add no samples. Later success cannot overwrite an ordinary failure. An inapplicable criterion does not count as a pass.
 8. Run three cases concurrently and interrupt after two commit while the third needs human review. Resume only the review without charging execution slots again. Test standalone runs, additional parent allocations, and rejection of direct child resume after parent termination.
+9. Supply an initial grade with one verified regression and two additional leads. Have the independent review confirm the regression, overturn it or stop midway in separate tests. Locate each record independently. Verify that the review request omits the initial verdict and that unaddressed leads remain readable. Count only the final verdict once. Resume only unfinished review work. Reassess and verify that earlier references still resolve to their original records.
+10. Probe the same revision as a candidate and as a composition. Verify distinct trials, matching execution conditions and zero grading calls. Recovery by operation ID adds no trial. Compare anonymous trials without assessment IDs. Reject leaked identities or invalid references. A failed comparison cannot trigger execution.
+11. Verify only the winning revision. For ten cases with three repetitions per version, reuse three eligible candidate samples and run the remaining 27 on that side. Count baseline costs separately. Missing pairs prevent a recommendation. A gain in efficiency cannot offset a mandatory regression.

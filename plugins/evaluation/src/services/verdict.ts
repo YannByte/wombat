@@ -1,6 +1,6 @@
 import {CoreError,type RoleAttempt,type EvaluationTrial,type EvaluationCriterionResult as Row} from '@wombat/protocol/contracts';
 import {digest,type CallContext} from '@wombat/runtime';
-import type {Evaluator,ReviewSample} from '../ports/evaluator.js';
+import type {ContentVerdict,Evaluator,ReviewSample} from '../ports/evaluator.js';
 import type {reviewMaterials} from './review-input.js';
 
 function invalid():never {
@@ -49,43 +49,120 @@ export function judgeTrial(evaluator:Pick<Evaluator,'judge'>,...args:Parameters<
             criterion.kind==='content' && artifact.status!=='missing') invalid();
       }
     }
+    // The frozen plan owns the gate, including when a plugin returns a different flag.
+    delete row.mandatory;
+    if (criterion.mandatory===false) row.mandatory=false;
     return row;
   });
 }
 
 export async function gradeTrial(evaluator:Pick<Evaluator,'grade'>,context:CallContext,
-    materials:ReturnType<typeof reviewMaterials>,trial:EvaluationTrial,base?:EvaluationTrial) {
+    materials:ReturnType<typeof reviewMaterials>,trial:EvaluationTrial,base?:EvaluationTrial,
+    checkpoint?:(patch:Required<Pick<EvaluationTrial,'criteria'|'attempts'>>)=>void) {
   const {plan}=materials;
   const criteria=plan.criteria.filter((c):c is Extract<typeof c,{kind:'content'}>=>c.kind==='content' &&
     trial.criteria.some(row=>row.criterionId===c.id && row.status==='unconfirmed'));
   if (!criteria.length) return;
-  const sample=({specId,criteria:rows,attempts}:EvaluationTrial):ReviewSample=>
-    structuredClone({specId,criteria:rows.filter(r=>criteria.some(c=>r.criterionId===c.id)),attempts});
   const bundle=!!context.session.bundleReview;
-  const evidence=context.session.reviewFiles?materials.reviewEvidence(trial,'trial',bundle):undefined;
-  const outputs=new Set(evidence?.texts.filter(doc=>doc.kind==='output').map(doc=>doc.name));
-  const commands=new Set(evidence?.commands.map(command=>command.itemId));
-  const verdict=await evaluator.grade(context,{
-    prompt:materials.request.prompt,criteria:structuredClone(criteria),
-    reviewText(name) {
-      if (!criteria.some(c=>c.path===name)) return invalid();
-      return materials.reviewText(trial.trialId,trial.artifacts,name);
-    },
-    reviewEvidence:()=>evidence,
-    priorOutputs:()=>base && evidence ? materials.priorOutputs(base,bundle) : undefined,
-  },sample(trial),base && sample(base));
-  const rows=structuredClone(verdict.criteria);
-  if (!Array.isArray(rows) || rows.length!==criteria.length) invalid();
-  const replacements=new Map<string,Row>();
-  for (const [i,c] of criteria.entries()) {
-    const row=rows[i];
-    checked(row,c.id);
-    if (!['content','insufficient'].includes(row.evidence) ||
-        row.evidence==='content' && !row.quote?.trim() ||
-        row.itemIds?.some(id=>!commands.has(id)) ||
-        row.artifactPath && row.artifactPath!==c.path && !(bundle && outputs.has(row.artifactPath))) invalid();
-    replacements.set(c.id,row);
+  if (!context.session.reviewFiles) throw new CoreError('CAPABILITY_UNAVAILABLE','The reviewer needs read-only evidence access.');
+  const evidence=materials.reviewEvidence(trial,'trial',bundle);
+  const prior=base && materials.priorOutputs(base,bundle);
+  let attempts=structuredClone(trial.attempts??[]);
+  const rows=structuredClone(trial.criteria);
+  type Rule=typeof criteria[number];
+  type Stage='initial'|'followup'|'conflict';
+  const result=(c:Rule)=>rows.find(r=>r.criterionId===c.id)!;
+  const original=(id:string)=>base?.criteria.find(r=>r.criterionId===id);
+  const patch=()=>structuredClone({criteria:rows,attempts});
+  const pending=()=>({pending:true as const,patch:patch()});
+  const required=(c:Rule)=>c.mandatory!==false;
+  async function review(stage:Stage,selected:Rule[]) {
+    if (!selected.length || context.signal.aborted) return;
+    const sample=(source:EvaluationTrial):ReviewSample=>structuredClone({
+      specId:source.specId,attempts:source===trial?attempts:undefined,
+      criteria:source===trial?selected.map(c=>stage==='conflict'
+        ? {criterionId:c.id,status:'unconfirmed' as const,evidence:'insufficient' as const,reason:'Check the cited location.'}
+        : result(c)):source.criteria.filter(row=>selected.some(c=>c.id===row.criterionId)),
+    });
+    const verdict=await evaluator.grade(context,{
+      stage,criteria:structuredClone(selected),prompt:materials.request.prompt,
+      locations:stage==='conflict'?selected.map(c=>({id:c.id,quote:result(c).reviews?.at(-1)?.quote})):[],
+      reviewText(name) {
+        if (!selected.some(c=>c.path===name)) return invalid();
+        return materials.reviewText(trial.trialId,trial.artifacts,name);
+      },
+      reviewEvidence:()=>structuredClone(evidence),priorOutputs:()=>structuredClone(prior),
+    },sample(trial),base && sample(base));
+    attempts=appendAttempts(attempts,verdict.attempts,'grader');
+    if (!Array.isArray(verdict.criteria) || verdict.criteria.length!==selected.length) invalid();
+    for (const [index,c] of selected.entries()) {
+      const current=result(c);
+      const row=structuredClone(verdict.criteria[index]);
+      checked(row,c.id);
+      const entry=row.reviews?.at(-1);
+      if (row.evidence!=='content' || !entry || entry.stage!==stage) {
+        if (row.status!=='unconfirmed') invalid();
+        if (stage==='initial') current.reason=row.reason;
+        continue;
+      }
+      const call=verdict.attempts.find(a=>a.attemptId===entry.attemptId);
+      const output=evidence.texts.find(d=>d.kind==='output' && d.name===(row.artifactPath??c.path) && d.text.includes(entry.quote));
+      const event=evidence.commands.find(item=>row.itemIds?.includes(item.itemId) &&
+        (row.status==='pass'?item.exitCode===0 && item.output.includes(entry.quote)
+          :item.output.includes(entry.quote) || item.command.includes(entry.quote)));
+      const excerpt=!bundle && materials.reviewText(trial.trialId,trial.artifacts,c.path)?.includes(entry.quote);
+      if (!call || !entry.reason?.trim() || !entry.quote?.trim() || row.quote!==entry.quote ||
+          row.status!=='unconfirmed' && row.status!==entry.status ||
+          row.artifactPath && row.artifactPath!==c.path && !bundle ||
+          row.itemIds?.some(id=>!evidence.commands.some(item=>item.itemId===id)) ||
+          !output && !event && !excerpt ||
+          entry.beforeQuote && !prior?.texts.some(d=>d.name===(row.artifactPath??c.path) && d.text.includes(entry.beforeQuote!)) ||
+          stage==='conflict' && (call.status!=='accepted' || row.status!=='unconfirmed' && !entry.beforeQuote)) invalid();
+      row.reviews=[...current.reviews??[],entry];
+      delete row.mandatory;
+      if (!required(c)) row.mandatory=false;
+      rows[rows.indexOf(current)]=row;
+    }
+    return verdict.pending;
   }
-  const attempts=appendAttempts(trial.attempts??[],verdict.attempts,'grader');
-  return {pending:verdict.pending,patch:{criteria:trial.criteria.map(row=>replacements.get(row.criterionId)??row),attempts}};
+
+  // The owner schedules one pass at a time. A checkpoint includes any
+  // outstanding dispute, so resumption cannot publish the initial loss.
+  const fresh=criteria.filter(c=>!result(c).reviews?.length);
+  if (await review('initial',fresh)) return pending();
+  const discovery=trial.specId==='baseline' && bundle;
+  if (discovery && fresh.filter(required).every(c=>result(c).reviews?.length) &&
+      fresh.some(c=>required(c) && c.purpose==='improve') &&
+      fresh.some(c=>required(c) && (c.purpose==='improve'?result(c).status==='pass' && result(c).gap:result(c).status==='fail'))) {
+    for (const c of fresh.filter(required)) {
+      const row=result(c);
+      if (c.purpose==='improve'?row.status==='pass':row.status==='fail') {
+        row.status='unconfirmed';
+        row.gap??='Check the quality finding against the observed failure to preserve working behavior.';
+      }
+    }
+  }
+  const followup=criteria.filter(c=>required(c) && result(c).status==='unconfirmed' &&
+    result(c).reviews?.at(-1)?.stage==='initial' && !result(c).reviews?.at(-1)?.disputed);
+  if (await review('followup',followup)) return pending();
+  if (trial.specId==='candidate' && base) {
+    const improved=plan.criteria.some(c=>c.mandatory!==false && c.purpose==='improve' &&
+      original(c.id)?.status==='fail' && rows.some(r=>r.criterionId===c.id && r.status==='pass'));
+    const disputed=criteria.filter(c=>required(c) && c.purpose==='preserve' &&
+      original(c.id)?.status==='pass' && (result(c).reviews?.at(-1)?.disputed || improved && result(c).status==='fail'));
+    for (const c of disputed) {
+      const row=result(c);
+      const entry=row.reviews?.at(-1);
+      if (!entry) invalid();
+      entry.disputed=true;
+      row.status='unconfirmed';
+      row.reason='Independent preservation review required.';
+      delete row.gap;
+    }
+    if (disputed.length) {
+      checkpoint?.(patch());
+      if (prior && await review('conflict',disputed)) return pending();
+    }
+  }
+  return {patch:patch(),pending:undefined};
 }

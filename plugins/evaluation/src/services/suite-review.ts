@@ -22,10 +22,11 @@ export function reviewSuite(storage:EvaluationStorage,s:SuiteResult,assets:Param
   const references:NonNullable<EvaluationRun['candidate']>[]=[];
   const rows=[];
   for (const row of s.rows) {
-    const comparisons=row.comparisons??[];
+    const comparisons=row.comparisons?.filter(c=>c.mandatory!==false)??[];
+    const required=row.criteria?.filter(c=>c.mandatory!==false)??[];
     let status=row.reason??comparisons.find(c=>c.outcome==='regressed')?.outcome??
       comparisons.find(c=>c.outcome==='criterion_failed'||c.outcome==='unconfirmed')?.outcome??
-      row.criteria?.find(c=>c.status!=='pass')?.status??row.status;
+      required.find(c=>c.status!=='pass')?.status??row.status;
     const sides:{trial:EvaluationTrial;label:string}[]=[];
     if (row.status==='completed') {
       if (row.stats) {
@@ -38,8 +39,8 @@ export function reviewSuite(storage:EvaluationStorage,s:SuiteResult,assets:Param
           status='unconfirmed';
         }
       } else {
-        for (const c of row.criteria??[]) count(c.status==='pass');
-        if (status==='completed') status=!row.criteria?.length?'unconfirmed':
+        for (const c of required) count(c.status==='pass');
+        if (status==='completed') status=!required.length?'unconfirmed':
           comparisons.some(c=>c.outcome==='improved')?'improved':'pass';
         for (const [i,reference] of (row.trials??[]).entries()) {
           try {
@@ -63,7 +64,7 @@ export function reviewSuite(storage:EvaluationStorage,s:SuiteResult,assets:Param
       }
     }
     if (row.status!=='completed'||!['pass','improved'].includes(status)) verified=false;
-    rows.push({row,sides,status,comparisons});
+    rows.push({row,sides,status,comparisons:row.comparisons??[]});
   }
   const eligible=verified && s.mode==='harness_pruning' && (references.length>0 || s.rows.every(row=>row.caseType==='skill_trigger'));
   return {rows,counts,references,eligible};

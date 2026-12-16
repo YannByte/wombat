@@ -1,65 +1,89 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness": {
-      "zh": "f2ecc1a634fed66d0b0c14bf7db00f773e4940ca473f450359b8a8d42c35903a",
-      "en": "8862500e5270174c0b8e8e0d70b546c19b411335b1f1affd940eb44e24a7c53a"
+    "/decision-note-propose-probe-and-compose-in-harness²": {
+      "zh": "f55dfeb68c915d9fc5fb9cf7c3e34ceb30d19ac4e83ede06262e6cdfd5038cd5",
+      "en": "3b58fadfca9a045eff635fd1d8016c9b5ddb8c4aab4437548941502e634caf46"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/problem": {
-      "zh": "36fb0d407c1d48678cc38d6ffa9ace27c93f58c674789276ad648dc541672d3b",
-      "en": "0f802b28c9142de73f1b0fde1c856555646ae34ce039ff41097e697ac1f24a48"
+    "/decision-note-propose-probe-and-compose-in-harness²/problem": {
+      "zh": "9e61687671df60130923c18c48e4efd7960caf61f3d65de9edb6881c883df621",
+      "en": "44bfeeb7a6f837407ff79b2447e0652096fb3cf947c70208ad8a7cb91f4d9ec3"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal": {
-      "zh": "39efcf23f4a851fe52074d2f326363fdec6ba4cd45e58addcdb6ed1da62f6e24",
-      "en": "d3b8b75d5194b62866e5700e5ceff92301090fe232c95567bc7069ff4824104a"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal": {
+      "zh": "8c1f75ff1130eae92ed789f51e68da8b32eafe2ccdee49634222d8ed224a87a5",
+      "en": "e440a0c339dcedf9a93f53c2693d4cd5e882742f0400261263e879dd889db4d0"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/architecture-principles-and-layers": {
-      "zh": "9b0f2644ec34d0958718bfa5ce02d997e3c10e3d67423668f1ac417226eedda3",
-      "en": "59289fed60173da5e885cdbec8b6c27994da37ae69f306e5781e75d6806511f8"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/architecture-principles-and-layers": {
+      "zh": "7ffd92205e6f487660990771463d606ebd320b7e7d0e61f2b97496b6c48093cf",
+      "en": "a7d714e615d8c492f779d9900b5f13fc2ae8dd020c14319f5f922ffb4724682b"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/how-plugins-orchestrate-an-improvement": {
-      "zh": "4451b5439eb74aed9c98afe272a5aed49ccb943dd5aff801d36be161b2867eeb",
-      "en": "3ebac0d56e9c0e65ec4e1b1564c9a3ae8cc28e07e605dc9853249f0fa427dd46"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/how-plugins-orchestrate-an-improvement": {
+      "zh": "d3127e025e3f5a613ed22b11082cd4892bc83e362bb4ba08e24f309495510753",
+      "en": "28d7eedfa918ac8e978d221a78a3a5509a32babc72b6669dd088053ec2f5c412"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/three-core-objects": {
-      "zh": "4ef84700364c6e6d765035b3b254ab1926e4be1b083b53e7e9ec51d66c0415b5",
-      "en": "e133376c77e921cf383eb8761e733e2e8e9cf7d515453306fdb780174d947bd9"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/exploration-and-related-records": {
+      "zh": "16f6bedae0d483556cfd2c2264e7c11506110f6dc7759d98b5444d785142ad10",
+      "en": "55a92835647b34a995a312636c98f5d485d1f737c02a29ca84f93e28177ceaee"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/three-nodes": {
-      "zh": "97183667f6e236313bb790b22b09482448a065463a220a9d158b62f2cfc5f0e3",
-      "en": "8a0e93910bbaf9cdbf7246f60d26c3bf674f47d88b9b714533b25f599009ba9e"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/how-a-step-advances": {
+      "zh": "4b8977d77e733fdc2d5e7c1b967f1b0851e564cef2247e048a7b9d606f156ce4",
+      "en": "eddac2bda43e3e18daa3f21b300e0570e6097f87488bd907abfe7740a35800c1"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/exploration-and-composition": {
-      "zh": "6708f508bacbc2c7a130e77c480c9f8a7d978e050e101b7261366d62244f173f",
-      "en": "766040dfdc868d90c63084208011c396482630b1276586cac8bb8e1854f5f07c"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role": {
+      "zh": "3d46e9fdb44cd2153bfe70e319ff223183ecea598a26e11a56ba32a3ff5f177b",
+      "en": "6b5c20289a48be8c79c9d494c219b8c9ee7ac09115f75931970814a785380d6f"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/evaluation-and-selection": {
-      "zh": "3d3d7f5b3b8b5db7c5815759442fde7ee783935e50402ab0212b41dccbab52d9",
-      "en": "7f00c3b2204dcb478e52fe07329a28f9e86d34b82867da1624c95784da8da4ad"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/contents-of-the-context": {
+      "zh": "1e9df34ce00549588a7e77656af520ab9208769daf05a97401b07727e6dd3c67",
+      "en": "3526f8c56b4759ab6e6c72448d17d367ea26b592c0be1796ff3d5bee9972cae5"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/select-a-version-at-round-end": {
-      "zh": "852239cd2647086dd20714d0a2ff846ef0b9bd63194c447d247ac73cbcf6d163",
-      "en": "2f3b6c09b5da33b330b99a0e7443e6a6485ad46393f5684289f95ac5bd9a5a25"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/read-materials-and-return-results-for-one-call": {
+      "zh": "d2915aabd48b63c0f10043a51e11a52fd2e30f4af0c36a01bbe2da5ed971bdb4",
+      "en": "15debbf21b06288b5a0791f41d73ce0507827ce51672fd064681cb733be97cd9"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/budget-stopping-and-recovery": {
-      "zh": "dcd3d29c1176bc54e44767f4add2ad65a1f04102c668c24967775f2d422fc0ea",
-      "en": "0d741ba1d054e1f04fb500dfe235d7dd4034ed9a66640ac0cae8e72756b9616b"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/access-for-each-role": {
+      "zh": "d3246123076dc7591030b79c35c2b6ae2188a5dae3674e2e25f81abd9798573c",
+      "en": "4e3c475eaf8825b6f85aa30a25b6e46862a668500844fecd9568c17114ffaf56"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/reflection-and-lessons": {
-      "zh": "c35ec9ddfbed8c988756ecd0ab06f2f9cb6d716da13f1b415aad43c1347b243a",
-      "en": "436fc9dd685f91db86df9d23b64bcedc0ef7cfd5d660b85ba3678d530ff0bdc0"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/how-to-use-historical-evidence": {
+      "zh": "17aee698a159688c7064b996c09b790ea0ee5a062445d029f327335a0b80fc49",
+      "en": "3f2afbc689da3ce85061608f0d96619f7e1df3d59c3417becae6d355f1de3978"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/proposal/external-evaluation": {
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/failure-handling-and-implementation-order": {
+      "zh": "abc6016ab1fa9356902b3ee1d739c074c022082d2dbf66c60d59535ac1dec998",
+      "en": "b4803fee65b34b0b4e7b72e408f4eed715c77b6d18ea10c659869f82938ac67f"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/applying-the-harness²-improvement-method": {
+      "zh": "0a461cf616ba80c37c38c199777873a66fa46fabdedb6586e933ace3c55825b2",
+      "en": "3e3c9cbd8ec33784de7713b618f9439936d62fd53d973e4437a3fc53c8ebcd5b"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/composition-decisions-and-revision-origins": {
+      "zh": "3fd36da947688dc228a4f1b7d4901d9e3cc723e7c62dc77a907641e1c9f34a97",
+      "en": "94e286e86e5a84cd70ed7e14b704f7edd1f1789bfb29d1383d9691bdea34ab84"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-selection-and-final-verification": {
+      "zh": "4e2fc9128ffd74a034e537a5762d963e21fa528aaeb4cbf9c2bd13ffabd14eb2",
+      "en": "665c401cf9fd8e17cb36de650b268c934fc8b130f8a6922a9adaa265186515e9"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/budget-stopping-and-recovery": {
+      "zh": "dc6076c63dea9c096fd64fd51b5fdce33c35297ed4d1507c44598f612b9bd5ca",
+      "en": "96ea4eaf73c2cf7dc9ee98dd0424f475dac456c13a98883c766e0d860a7308a6"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/reflection-and-lessons": {
+      "zh": "bf12d11c2e1ae172ecd6772535395f6100bc16f78f613d6e09180cb8d17cb3fd",
+      "en": "2323af261cee2838fe170c00b6a118b4165e5f7fb7affc39d91d275e0c66ad43"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/external-evaluation": {
       "zh": "8dfe6e2a2bd6e86699fb5dee71cb3acfae02de8d904c3e640712391ba1e38f34",
       "en": "6727b717bbce368f74fd33e1ddcd8661d437ad510ecf3f76a3408ce02975ac1a"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/alternatives-considered": {
-      "zh": "ab2808ac192183f9a772b81e2fc740ae703dc445a919b078c036a6a3e13d5037",
-      "en": "d4c24ce677e2d682366b2af283fad18f8f73ea7a03c8059e8c942e6e7bc52e40"
+    "/decision-note-propose-probe-and-compose-in-harness²/alternatives-considered": {
+      "zh": "ab972d26f587547cdbb75c9c8d6c4b5cdb678f5d7287ff00c0c7d51bfd786a87",
+      "en": "6f7010d1eef8899701163cf04219d4e6512bdf6bef537d028bda83d323a79bf1"
     },
-    "/decision-note-propose-execute-and-evaluate-changes-to-the-workspace-harness/acceptance-criteria": {
-      "zh": "0ad844695da57fbacc0de3fce117b1477a27af9e3d6b5db47fcc5cc68a8d6c13",
-      "en": "c944434e8bebb5a979d29ecbe999d139306b16031e6443a163d317c23efd0863"
+    "/decision-note-propose-probe-and-compose-in-harness²/acceptance-criteria": {
+      "zh": "f4eb572f880c9d015dc16ab4654ba55d6c558f9c85dd4c51a102d9a93d5c7d81",
+      "en": "a3774626b6b94fba02928807489023a2b8fd32acc6e43f8ae5e6cb378ee31411"
     }
   }
 }

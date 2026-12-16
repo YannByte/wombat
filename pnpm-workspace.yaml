@@ -2,4 +2,5 @@ packages:
   - protocol
   - 'apps/*'
   - 'plugins/*'
+  - 'plugins/improvers/*'
   - runtime

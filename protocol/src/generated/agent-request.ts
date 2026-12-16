@@ -74,12 +74,14 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "command";
             command: string;
           }
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "artifact";
             path: string;
             expectedSha256?: string;
@@ -87,6 +89,7 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "content";
             path: string;
             rubric: string;
@@ -153,12 +156,14 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "command";
             command: string;
           }
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "artifact";
             path: string;
             expectedSha256?: string;
@@ -166,6 +171,7 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "content";
             path: string;
             rubric: string;
@@ -236,12 +242,14 @@ export type Request1 =
           | {
               id: string;
               purpose: "improve" | "preserve";
+              mandatory?: boolean;
               kind: "command";
               command: string;
             }
           | {
               id: string;
               purpose: "improve" | "preserve";
+              mandatory?: boolean;
               kind: "artifact";
               path: string;
               expectedSha256?: string;
@@ -249,6 +257,7 @@ export type Request1 =
           | {
               id: string;
               purpose: "improve" | "preserve";
+              mandatory?: boolean;
               kind: "content";
               path: string;
               rubric: string;
@@ -432,6 +441,23 @@ export type Request1 =
       };
     }
   | {
+      action: "improvement_status";
+      project: string;
+      explorationId: string;
+    }
+  | {
+      action: "improvement_stop";
+      project: string;
+      explorationId: string;
+      segmentId: string;
+    }
+  | {
+      action: "improvement_repair";
+      project: string;
+      checkId: string;
+      findingId: string;
+    }
+  | {
       action: "recheck";
       project: string;
       checkId: string;
@@ -529,12 +555,14 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "command";
             command: string;
           }
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "artifact";
             path: string;
             expectedSha256?: string;
@@ -542,6 +570,7 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "content";
             path: string;
             rubric: string;
@@ -575,12 +604,14 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "command";
             command: string;
           }
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "artifact";
             path: string;
             expectedSha256?: string;
@@ -588,6 +619,7 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "content";
             path: string;
             rubric: string;
@@ -685,7 +717,7 @@ export type Request1 =
       action: "evaluation_plan";
       changeId: string;
       revision: string;
-      inspection?: {
+      staticCheck?: {
         checkId: string;
         /**
          * @minItems 1
@@ -718,7 +750,7 @@ export type Request1 =
       model: string;
       prompt: string;
       /**
-       * @maxItems 32
+       * @maxItems 128
        */
       files?: string[];
       /**
@@ -729,12 +761,14 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "command";
             command: string;
           }
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "artifact";
             path: string;
             expectedSha256?: string;
@@ -742,6 +776,7 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "content";
             path: string;
             rubric: string;
@@ -776,7 +811,7 @@ export type Request1 =
       mode: "baseline";
       project: string;
       target: string;
-      inspection?: {
+      staticCheck?: {
         checkId: string;
         /**
          * @minItems 1
@@ -809,7 +844,7 @@ export type Request1 =
       model: string;
       prompt: string;
       /**
-       * @maxItems 32
+       * @maxItems 128
        */
       files?: string[];
       /**
@@ -820,12 +855,14 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "command";
             command: string;
           }
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "artifact";
             path: string;
             expectedSha256?: string;
@@ -833,6 +870,7 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "content";
             path: string;
             rubric: string;
@@ -860,7 +898,7 @@ export type Request1 =
       mode: "baseline";
       project: string;
       target: string;
-      inspection?: {
+      staticCheck?: {
         checkId: string;
         /**
          * @minItems 1
@@ -893,7 +931,7 @@ export type Request1 =
       model: string;
       prompt: string;
       /**
-       * @maxItems 32
+       * @maxItems 128
        */
       files?: string[];
       /**
@@ -904,12 +942,14 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "command";
             command: string;
           }
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "artifact";
             path: string;
             expectedSha256?: string;
@@ -917,6 +957,7 @@ export type Request1 =
         | {
             id: string;
             purpose: "improve" | "preserve";
+            mandatory?: boolean;
             kind: "content";
             path: string;
             rubric: string;
@@ -939,6 +980,14 @@ export type Request1 =
       maxSessions?: number;
       maxAttempts?: number;
       exploration: {
+        options?: {
+          [k: string]: string | string[];
+        };
+        /**
+         * @maxItems 16
+         */
+        currentRoles?: string[];
+        steps?: number;
         /**
          * @minItems 1
          * @maxItems 8
@@ -947,21 +996,15 @@ export type Request1 =
           checkId: string;
           findingId: string;
         }[];
+        deliveryChecks?: string;
         improverAgent?: "codex" | "claude-code" | "dsh";
         improverEffort?: string;
         improverSpeed?: "fast";
         improverSource?: "current" | "isolated";
-        composerSource?: "current" | "isolated";
         maxConcurrency?: number;
         improverModel?: string;
         goal: string;
         preserve: string;
-        /**
-         * @minItems 1
-         * @maxItems 2
-         */
-        directions: ("invariant" | "domain-specific")[];
-        maxRounds: number;
         maxSessions: number;
         timeoutMs: number;
       };
@@ -979,7 +1022,7 @@ export type Request1 =
         checkId: string;
         findingId: string;
       }[];
-      inspection?: {
+      staticCheck?: {
         checkId: string;
         /**
          * @minItems 1
@@ -1017,16 +1060,19 @@ export type Request1 =
         threshold?: number;
       }[];
       repetitions?: 1 | 3 | 5;
-      /**
-       * @maxItems 64
-       */
-      priority?: string[];
       improverAgent?: "codex" | "claude-code" | "dsh";
       improverEffort?: string;
       improverSpeed?: "fast";
       improverSource?: "current" | "isolated";
       improverModel?: string;
-      maxRounds?: number;
+      options?: {
+        [k: string]: string | string[];
+      };
+      /**
+       * @maxItems 16
+       */
+      currentRoles?: string[];
+      steps?: number;
       maxSessions?: number;
       timeoutMs?: number;
     }
@@ -1040,13 +1086,6 @@ export type Request1 =
         assessmentId: string;
       };
       requestId: string;
-      startFrom?: {
-        evaluationId: string;
-        runId: string;
-        trialId: string;
-        assessmentId: string;
-      };
-      reason?: string;
     }
   | {
       action: "exploration_submit";
@@ -1058,40 +1097,9 @@ export type Request1 =
         assessmentId: string;
       };
       handoffId: string;
-      role: "proposer";
-      result:
-        | {
-            content: string;
-            hypothesis: string;
-            scope: string;
-            counterexample: string;
-            evidence: string;
-          }
-        | {
-            keep: string;
-          };
-    }
-  | {
-      action: "exploration_submit";
-      stepBudgetMs?: number;
-      baseline: {
-        evaluationId: string;
-        runId: string;
-        trialId: string;
-        assessmentId: string;
-      };
-      handoffId: string;
-      role: "composer";
+      role: string;
       result: {
-        choice: "baseline" | "first" | "second" | "combine";
-        reason: string;
-        proposal: {
-          content: string;
-          hypothesis: string;
-          scope: string;
-          counterexample: string;
-          evidence: string;
-        } | null;
+        [k: string]: unknown;
       };
     }
   | {
@@ -1147,13 +1155,69 @@ export type Request1 =
     }
   | {
       action: "reflection";
-      suggestion?: {
-        observation: string;
-        evidence: string;
-        hypothesis: string;
-        nextTest: string;
-        limitation: string;
+      baseline: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
       };
+      /**
+       * @minItems 1
+       * @maxItems 15
+       */
+      attemptIds: string[];
+      suggestion?:
+        | {
+            cue: string;
+            practice: string;
+            observation: string;
+            evidence: string;
+            hypothesis: string;
+            nextTest: string;
+            limitation: string;
+          }
+        | {
+            noEntry: string;
+            /**
+             * @maxItems 64
+             */
+            edits?: {
+              line: number;
+              evidence: string;
+              delta: string;
+              limitation: string;
+            }[];
+          };
+      feedback?: string;
+      reflectorAgent?: "codex" | "claude-code" | "dsh";
+      reflectorModel?: string;
+      reflectorEffort?: string;
+      reflectorSpeed?: "fast";
+    }
+  | {
+      action: "reflection";
+      suggestion?:
+        | {
+            cue: string;
+            practice: string;
+            observation: string;
+            evidence: string;
+            hypothesis: string;
+            nextTest: string;
+            limitation: string;
+          }
+        | {
+            noEntry: string;
+            /**
+             * @maxItems 64
+             */
+            edits?: {
+              line: number;
+              evidence: string;
+              delta: string;
+              limitation: string;
+            }[];
+          };
       verification: {
         evaluationId: string;
         runId: string;
@@ -1181,13 +1245,28 @@ export type Request1 =
     }
   | {
       action: "reflection";
-      suggestion?: {
-        observation: string;
-        evidence: string;
-        hypothesis: string;
-        nextTest: string;
-        limitation: string;
-      };
+      suggestion?:
+        | {
+            cue: string;
+            practice: string;
+            observation: string;
+            evidence: string;
+            hypothesis: string;
+            nextTest: string;
+            limitation: string;
+          }
+        | {
+            noEntry: string;
+            /**
+             * @maxItems 64
+             */
+            edits?: {
+              line: number;
+              evidence: string;
+              delta: string;
+              limitation: string;
+            }[];
+          };
       project: string;
       source: {
         path: string;

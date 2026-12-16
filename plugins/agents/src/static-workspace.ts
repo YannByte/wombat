@@ -109,7 +109,8 @@ export function discoverInstructions(profile:Surface,files: Files, scope: Scope,
     }
   }
   const uncertain=!!firstOnly && config.facts.some(item=>item.state==='invalid' || (item.state==='unknown' && !settings));
-  return {instructions,observed,equivalent,truncated,uncertain};
+  const dependencies=firstOnly && settings && (Array.isArray(fallback) || typeof budget==='number')?[settings.source]:[];
+  return {instructions,observed,equivalent,truncated,uncertain,dependencies};
 }
 
 export function skills(profile:Surface,files: Files, scope: Scope, sourceRoots: string[]): {

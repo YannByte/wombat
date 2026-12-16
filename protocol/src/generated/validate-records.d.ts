@@ -3,6 +3,7 @@ import type { Command } from '../contracts.js';
 export function isEvaluationCase(value: unknown): value is Model.EvaluationCase;
 export function isCaseResult(value: unknown): value is Model.CaseResult;
 export function isCheckResult(value: unknown): value is Model.CheckResult;
+export function isImprovementResult(value: unknown): value is Model.ImprovementResult;
 export function isTaskResult(value: unknown): value is Model.TaskResult;
 export function isLessonRevision(value: unknown): value is Model.LessonRevision;
 export function isEvaluationPlan(value: unknown): value is Model.EvaluationPlan;
@@ -12,7 +13,7 @@ export function isAssessmentResult(value: unknown): value is Model.AssessmentRes
 export function isSuiteResult(value: unknown): value is Model.SuiteResult;
 export function isReflectionResult(value: unknown): value is Model.ReflectionResult;
 export function isExplorationResult(value: unknown): value is Model.ExplorationResult;
-export function isComparisonRef(value: unknown): value is Model.ComparisonRef;
+export function isDeliverySelection(value: unknown): value is Model.DeliverySelection;
 export function isImprovementPlan(value: unknown): value is NonNullable<Model.EvaluationResult['improvement']>;
 export function isCheckQuery(value: unknown): value is Extract<Command,{action:'check'}>;
 export function isPlanRequest(value: unknown): value is Extract<Command,{action:'evaluation_plan'}>;

@@ -30,6 +30,6 @@ const codex={
   },
 } satisfies AgentCapabilities;
 export const codexPlugin=defineComponent({
-  name:'agent.codex',isCurrent:()=>!!process.env.CODEX_THREAD_ID,revision:8,product:codex.id,layout:{instructionTarget:codex.surface.instructionTarget,skillDirectories:codex.surface.skillDirectories},canExecute:!!codex.sessions,
+  name:'agent.codex',isCurrent:()=>!!process.env.CODEX_THREAD_ID,revision:9,product:codex.id,layout:{instructionTarget:codex.surface.instructionTarget,skillDirectories:codex.surface.skillDirectories},canExecute:!!codex.sessions,
   apply(ctx){ctx.provide('agent.codex',codex);},
 });

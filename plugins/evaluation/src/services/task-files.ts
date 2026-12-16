@@ -124,7 +124,7 @@ function sealedDetails(io:EvaluationFiles, id:string, seal:string) {
 export function trialDetails(io:EvaluationFiles, trial:EvaluationTrial) {
   const seal=trial.trace?.detailSha256;
   if (!seal) return;
-  return JSON.parse(sealedDetails(io, trial.trialId,seal).toString()) as NonNullable<SessionTurn['details']> & Pick<SessionTurn,'events'>;
+  return JSON.parse(sealedDetails(io, trial.trialId,seal).toString()) as NonNullable<SessionTurn['details']> & Pick<SessionTurn,'events'|'response'>;
 }
 
 export function trialArtifact(io:EvaluationFiles, trial:EvaluationTrial, item:EvaluationArtifact) {

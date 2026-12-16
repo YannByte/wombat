@@ -18,20 +18,20 @@
       "en": "3ce52b9460564895edfe3f4210c2f583123db7e26754f02cb1925c5135cbba8d"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/subdomains-and-bounded-contexts": {
-      "zh": "b93f88fbbd6f6ad7b38c5078aa56d2306ab3aef69c4559917c1ef36270643e33",
-      "en": "c4b5313e77655ba055fb9ebc3078537ff2300e2eabdb7c5169aec87be19dfc7c"
+      "zh": "531fd06c629e04db1af7f9af3ac52033c5cec27c172e93df2a8480d8a157a10e",
+      "en": "0fd986eec4a0a329bb8b23f9acbcca44ac0e2e9ac85a4ca7152adec2564e81e2"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/aggregates-and-consistency-boundaries": {
-      "zh": "ecaf7e37efee0c32261bd02bd0f35d3cef6b08514b98a4b968aa08231148f789",
-      "en": "e3eec61c040e77a0a0d9f486a1a81a3a05363b2a96e4100dc4c3b958e80c802b"
+      "zh": "91c4b38ad7820ee93149f66e3bff54d81269387df67b4341b5874da49291a99c",
+      "en": "58f08f4acb3c8145f4609830aded0e318ebd681161566f0aa63d6824508ee370"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/entities-value-objects-and-relationships": {
       "zh": "98e7526977ea5f419e085e1d367db54f7d6f5e7bf1a476863dc43d6d1e8a2dd3",
       "en": "ad09fe0ee48358eb88feedee80a8a535bb7d04ec21f417cb34313039b157faaf"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/execution-records-evidence-and-aggregate-handoffs": {
-      "zh": "8508e15c1d9f91b9727f19e513fedd67c4f1a9eb7589fefc3256156872290101",
-      "en": "c85bf5e7b2a8256bc0243f57eb85418230e34903c47030d8b1e48ce56f9b8bdf"
+      "zh": "c5e442a1f91b46cbf5c7cca77e41979b7fe35d930657110ded96d773c703315a",
+      "en": "6be8d784fb72139dcc4438e2551e8d365647a265665279bca27ea9c443388b13"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/candidate-lifecycle-and-application": {
       "zh": "037bada88db721c927fec04ae1126401d2f70d6239fcec8e49632392779e376b",
@@ -42,8 +42,8 @@
       "en": "18fad48dbe91b55e6a712e66e35c70f0554bca64597ba390a92159fde9078c2b"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts": {
-      "zh": "2f0db53a24c984527ad66a42467daea53877b8ad8862a53dadc2cdfc4e062776",
-      "en": "9cd311f66d5bfe717b7f3df45a96ccfc0e351a3fc5ff5464620f85312025adb3"
+      "zh": "1133dd47526355e5d1cb9e1f2efc2755b809e6574ba0ed0c33a60f0fb66444a8",
+      "en": "29ac599a2cfd7f08a31d21e8c88a51f5bd66ba54252bdf0e80e8c585e240dc37"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts/evaluation-run-call-contracts": {
       "zh": "e0060d4ebd351294f9cf0e2fb480b9a78760b4a7777fa2d1a15e7aed0cd6510b",
@@ -54,16 +54,16 @@
       "en": "a47d9d1997972f404b7ea341caa35e576feec3da97d5eefbac4e478659daa8dd"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/multi-host-integration": {
-      "zh": "7121de26ed01b53afa5e6d76c02a37b17dcac912b892ebab2a696295d5f6cbfa",
-      "en": "25da18bc986825f942ad4be8424aad0947f047ffa0751abbfe40c78cbeec336d"
+      "zh": "974a776c6da3e492bb2d5a6c3be86e50e1ed9560da4e246404609c9417a4a571",
+      "en": "147492e679fcc437a4846ae985e79d3984c7e9773ffea99cebf2cfc891495b32"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/delivery-order-and-companion-designs": {
-      "zh": "8414e1924113fd111f34a7d55d97e50ee2e9e87ed9738f4b6c37f66aa926fba0",
-      "en": "41118030547d7c3a9243773b3b493a7f970188e78d5b80a3a815beff7e04c17b"
+      "zh": "686e05b05f2e0109e37428a73c8929e20c456bc1b509285361f02b08f0dc089e",
+      "en": "f400344a2b3e8671c0fd248748e486bf2e1031e97f0b2da9c6f5a5a43ad0e1fc"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/implementation-and-acceptance-for-slices-6-13": {
       "zh": "2f5fcb4d02979fb4ddeedd4ba4411bc9fcf652ac3b5414f0e312e9846ad05b0c",
-      "en": "fbd281d6a9d9341d337f1c1ccb72d4b7fd7bdfce9056010641f07c85ba29909b"
+      "en": "b16ecb20535c57acbceaef054dab6b0f60a5959f79040e536fd28c842a8db853"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/interfaces-that-must-change-together": {
       "zh": "2b6276f3923cab211203a6ddada9e9ce4287ffae0bafce868af951fb60d44b55",

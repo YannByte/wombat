@@ -10,12 +10,20 @@
       "en": "deca9a7c683a46b04591d0d3e8726ffe7e26d02c3adec05788c747581f486927"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal": {
-      "zh": "657b71856c2436f489ac14f9b3976e6508ec49f1cc2c08dfbf2d715b172ecc8c",
-      "en": "d00a2307af70d99001cb68a5f668d112af59b9a2e144e4e8eac7740c2a292ecb"
+      "zh": "9d91a5eebd8405fa467befe76a3a312f1979b89f6eee243cff2b282445a11548",
+      "en": "574a39480943e302923c81c4ddde51d168d16ee34c08bbb32c90230cf157f157"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/four-core-objects": {
-      "zh": "cd69b74ce9a742cb1493691c2320dbd1ed170eb388a48bec1542740ac5d8cade",
-      "en": "009959f165a7c49cb28f5918170a5b5ae881eaa2b70dc017b645b2163ddef2c9"
+      "zh": "f7b3eba0a9e0a1a9fbc19283a7ac89f0757801f1530490b974c82a0cc8627dda",
+      "en": "2f44f6605f415f4146be311f9e4e3a47b2379805b9b2b1f31dfad38c1ac7c310"
+    },
+    "/decision-record-four-core-objects-for-workspace-evaluation/proposal/evaluation-by-purpose": {
+      "zh": "04c4b1502cb6ca8bbe902c3b03162a7417579390f8a2e7111741681197847f12",
+      "en": "51b0104e9fa2c96a69cee59d236973a04059530af0ed974e4b111e220e2b2cd9"
+    },
+    "/decision-record-four-core-objects-for-workspace-evaluation/proposal/how-final-verification-works": {
+      "zh": "c38f2b82c175b45281cc044d4974d755f179f16cb7d23531ba8de60449f3ff4c",
+      "en": "e96c1d7614671c300ddabd89d4960866d46f59d85a91f565ad638de67315292f"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/freeze-cases-and-repetitions": {
       "zh": "c1a8fc7d69ab2c39ae90a3b9c186bdfa802f4e6d78ef39784c1bf65a1fc5fd90",
@@ -26,28 +34,32 @@
       "en": "23091c86eea6cfeaf6a303a99676071e29a16ad38c29e7c1c08b57770c366082"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/two-capability-interfaces": {
-      "zh": "f74c142688980d7bd1b713358f946db302466126f14eea49eca4efc744746af1",
-      "en": "1f5092f0f8f9158c44ea9abbc58db2a1ec6f4936a450c03a795f4dbd1b4084f3"
+      "zh": "a34d949a6a56589f7be9f36315770fb363ac04c99f6e14b37698832bc20fff2a",
+      "en": "a5354a7f447158becb29633f46a28108f38ec64b31ab59c3634b91272f063ffe"
+    },
+    "/decision-record-four-core-objects-for-workspace-evaluation/proposal/grading-records-for-standalone-evaluation-and-final-verification": {
+      "zh": "8934cba3178f747b616d7eee8ac163d10a19ada503546f49452f5012bd5fba57",
+      "en": "ddc3b99ccde794ffa095fbab9fd9542231f906c1f6a67b8473c1162588d2daf3"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/how-to-compare": {
       "zh": "2855a693c5abb14cf36b20a07c4cb729a8e93291a5373a18173fdad084e1c44e",
       "en": "1cd7533d8c32029e349e11b2a24c51a8d9d0bcc4c85dab7e38ffa762ecc261e2"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/aggregate-repetitions-and-cases": {
-      "zh": "5d049df43be1b9a529ccffa5d7c7f20285f5ac654e0910b4173e098cab72ade1",
-      "en": "d459af7d22d3c3042359530476707d36c67f03e4826f49353486a6a48b25a003"
+      "zh": "90505a6cba25a56974b2a7b42408b6235ec3f87f905757ec39b5014abd7dd820",
+      "en": "e599681da6ca9b42f44e0ec3151def626b4dbc6781b4a77f0c08cf6358807241"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/proposal/resume-rerun-and-reassess": {
-      "zh": "04a9768d68d9ba25b4cc6ef2d037d90d610c6708e3bc59989658b09be023d1d8",
-      "en": "c9c7ca8ee5d993b2b84c990fe5817fc24d1bb95033c8ae62ebcc0ed1186e295a"
+      "zh": "87b948e1ba854a13775f780dc58bda830468e597efb080999c8a77c1a6f24a70",
+      "en": "0b59678f699fa90a16c6eaaf51e1bdcb044d5a86763ed4e1792b26e9ae957837"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/alternatives-considered": {
       "zh": "46b2f31fdca4577a2b401015aa03c88cf8c867e7999b713662273a86ca6a479a",
       "en": "f437356df480297d28301a1f51171845270aba3cdf8169cea058ebdf8fe8b4c4"
     },
     "/decision-record-four-core-objects-for-workspace-evaluation/acceptance-criteria": {
-      "zh": "9b43dc69e8c045c3ea147e3f69f62e89a820625c7277e76c48307b32478a0be6",
-      "en": "ef9979d399e8254da86cd465dd88d256a20ba1c1bc6f0cf668cdd80d6e8df820"
+      "zh": "329a04105086d206a8e0a9d2cf1148d11f7701f193a213351761606f91bf4f06",
+      "en": "fe441f7d2103a6b8daaf9e21d4f184dd71c3a91553669c3749303059a68f5b90"
     }
   }
 }

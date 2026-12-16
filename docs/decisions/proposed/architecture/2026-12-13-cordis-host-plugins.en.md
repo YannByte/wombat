@@ -103,7 +103,7 @@ Sharing one Agent and one set of options simplifies configuration. It also chang
 
 ## Acceptance criteria
 
-1. Replace the strategy plugin and Agent plugin separately and run the same task. Keep the core loop and domain rules unchanged. Use module boundary checks to reject imports of concrete plugins by the core and direct implementation dependencies between plugins.
+1. Replace the Improver plugin and Agent plugin separately and run the same task. Keep the core loop and domain rules unchanged. Use module boundary checks to reject imports of concrete plugins by the core and direct implementation dependencies between plugins.
 2. Test missing dependencies, duplicate bindings, cycles, and an Agent with static checks only. Unrelated checks remain available. Blocked operations cause no model calls, implicit fallback, or workspace writes.
 3. Run two concurrent requests with different Agents and parallel trials within one request. Test cancellation of a branch and a whole request separately. Verify that only the target scope and its children receive cancellation. Cover partial initialization failure, execution errors, and pending user approval. Release each acquired resource exactly once.
 4. Rebuild the scope after interruption and complete only unfinished steps. Reordering configuration fields, updating unrelated plugins, or installing an unrelated patch must permit recovery. Reject reuse of the plan if a selected plugin's behavior revision, model, or review order changes. Verify the same evidence and authorization boundaries through the CLI, main Skill, and experiment entry points.

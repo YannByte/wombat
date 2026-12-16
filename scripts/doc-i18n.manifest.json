@@ -1,9 +1,24 @@
 {
   "pairs": [
     {
-      "zh": "docs/decisions/proposed/architecture/2026-12-13-inspection.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-13-inspection.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-13-inspection.i18n.json"
+      "zh": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-14-improvement-contract.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-14-improvement-contract.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-14-improvement-contract.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-14-propose-probe-compose.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-14-propose-probe-compose.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-14-propose-probe-compose.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-14-exploration-and-final-verification.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-14-exploration-and-final-verification.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-14-exploration-and-final-verification.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.md",
@@ -66,19 +81,9 @@
       "record": "docs/decisions/proposed/architecture/2026-12-11-harness-rsi-framework-design.i18n.json"
     },
     {
-      "zh": "docs/decisions/proposed/architecture/2026-12-10-check-output-contract.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-10-check-output-contract.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-10-check-output-contract.i18n.json"
-    },
-    {
       "zh": "docs/decisions/proposed/architecture/2026-12-09-harness-rsi-application-architecture.md",
       "en": "docs/decisions/proposed/architecture/2026-12-09-harness-rsi-application-architecture.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-09-harness-rsi-application-architecture.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-09-harness-rule-catalog.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-09-harness-rule-catalog.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-09-harness-rule-catalog.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/architecture/2026-09-30-live-usage.md",
@@ -436,17 +441,14 @@
     "apps/cli/AGENTS.md",
     "runtime/AGENTS.md",
     "plugins/AGENTS.md",
-    "plugins/inspection/AGENTS.md",
+    "plugins/improvers/rules/AGENTS.md",
     "plugins/evaluation/AGENTS.md",
     "plugins/improvement/AGENTS.md",
     "plugins/agents/AGENTS.md",
     "plugins/storage/AGENTS.md",
-    "plugins/inspectors/AGENTS.md",
     "plugins/executors/AGENTS.md",
     "plugins/evaluators/AGENTS.md",
-    "plugins/strategies/AGENTS.md",
-    "plugins/proposers/AGENTS.md",
-    "plugins/reflectors/AGENTS.md",
+    "plugins/improvers/harness2/AGENTS.md",
     "plugins/renderers/AGENTS.md",
     "plugins/workspace/AGENTS.md",
     "protocol/AGENTS.md",

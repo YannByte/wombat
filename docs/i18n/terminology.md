@@ -16,8 +16,8 @@ A user wants the monthly report to cite its sources and keep the total correct. 
 |---|---|---|
 | Task → Case → Suite | 把本次月报任务保存为可重复的用例，加入财务回归集。 | Save the task as a repeatable case and include it in a finance suite. |
 | Proposal → Revision → Trial | 提议补充引用规则，保存具体的 Skill 差异，用该修订试跑。 | Propose a citation rule, save the exact Skill change, and try that revision. |
-| Trial → Assessment → Comparison | 从两次试跑中核对月报金额和来源，逐项判定后对照。 | Check totals and sources for each trial, then compare the assessments. |
-| Selection → Review → Apply | 推荐候选，审阅差异。用户确认后才能写入。 | Recommend a candidate and review the diff. Applying it requires approval. |
+| Trial → Assessment / Comparison | 试跑先交付证据。可逐项判定后对照，也可直接盲比交付物。 | A trial supplies evidence. Compare verdicts by criterion or compare deliverables blindly. |
+| Selection → 最终验证 / final verification → Review → Apply | 从获选交付物定位修订。验证通过后推荐，审阅差异并获准后才能写入。 | Trace the chosen output to its revision. Recommend it after verification. Review and obtain approval before applying. |
 | Reflection → Lesson → Holdout | 提炼做法，确认经验，再用未参与改进的下月台账检验。 | Extract a practice, confirm the lesson, then test it on a new month's ledger. |
 
 <a id="assets"></a>
@@ -26,6 +26,7 @@ A user wants the monthly report to cite its sources and keep the total correct. 
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
+| Wombat | Wombat | 改进工作区 Harness 的框架。核心插件按领域契约组合能力，用任务结果检验改动。 | A framework for improving a workspace’s Harness. Core plugins combine capabilities through domain contracts and use task outcomes to test changes. |
 | 工作区 | workspace | Agent 完成任务的项目环境。工作目录影响哪些指令生效。 | Project environment where the Agent works. The working directory affects which instructions apply. |
 | 项目专属 Wombat 工作区 | Wombat workspace | 与项目一一对应的本机私有目录，位于项目外。[工作区存储](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)管理其中的文件和数据库。 | Private local directory outside a single project. [Workspace storage](../decisions/proposed/architecture/2026-12-13-workspace-storage.en.md) manages its files and database. |
 | Agent | Agent | Wombat 接入的产品，如 Codex、Claude Code 或 DSH。用 `AgentId` 标识产品，同一产品可以承担不同角色。 | A product Wombat integrates with, such as Codex, Claude Code or DSH. `AgentId` identifies the product. One product can serve several roles. |
@@ -108,14 +109,15 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 
 <a id="checks"></a>
 
-## 检查与生效 / Inspection and actual behavior
+## 检查与生效 / Checks and actual behavior
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
-| 静态检查 | Inspection | 独立核心插件，基于 Workspace 的只读事实检查当前 Harness 或隔离的候选修订。无需模型或试跑。 | The core plugin checks the current Harness or an isolated candidate revision using read-only facts from Workspace. It calls no model and runs no task. |
+| 静态检查 | static check | Rules 依据 Workspace 的版本化事实检查当前 Harness 或隔离修订。无需模型或探索，不能证明实际触发或任务效果。 | Rules checks the current Harness or an isolated revision using versioned Workspace facts. This requires no model or exploration and cannot establish activation or task outcomes. |
+| 规则驱动改进 | Rules | 负责静态检查、发现、结果读取与复查的插件。作为 Improver，依据发现提出确定性修复并复查。 | Plugin that owns static checks, findings, result queries and rechecks. As an Improver, it proposes and verifies deterministic repairs based on findings. |
 | 检查规则 | Rule | 定义适用条件、所需事实和确定性判定。以规则标识和修订号引用。 | Defines applicability, required facts, and a deterministic check. Refer to it by rule ID and revision. |
 | 检查发现 | Finding | 一条规则对一个对象的判定，含位置、证据和可选建议。`FindingRef` 定位原结果中的发现。 | One rule's verdict for one subject, with location, evidence, and optional advice. `FindingRef` locates it in the original result. |
-| 检查结果 | InspectionResult | 一次检查的完整记录，含目标版本、范围、规则版本、事实指纹、覆盖情况和发现。读取原记录用 `InspectionResultRef`，复查生成新记录。 | A record of the target version, scope, rule revisions, fact fingerprints, coverage, and findings. Use `InspectionResultRef` to read it. Recheck creates a new record. |
+| 检查结果 | CheckResult | 一次检查的完整记录，含目标版本、范围、规则版本、事实指纹、覆盖情况和发现。读取原记录用 `CheckResultRef`，复查生成新记录。 | A record of the target version, scope, rule revisions, fact fingerprints, coverage, and findings. Use `CheckResultRef` to read it. Recheck creates a new record. |
 | 静态发现 / 原生发现 | static discovery / native discovery | 静态发现依据文件布局识别资源。原生发现需要产品记录证明 Agent 找到了资源。 | Static discovery identifies resources by layout. Native discovery requires evidence from the product that the Agent found the resource. |
 | 可用性 | availability | 给定调用者在当前条件下能否使用资产。仅用户可用的 Skill 不要求模型自动触发。 | Whether a caller can use an asset under current conditions. A user-only Skill need not activate automatically. |
 | 加载 | loading | 运行证据表明 Agent 读入了哪些内容。区分完整加载、部分加载、未加载和证据不足。 | Runtime evidence of what the Agent read. Distinguish complete loading, partial loading, no loading, and insufficient evidence. |
@@ -138,7 +140,7 @@ The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
 | 评测计划 | Plan | 冻结任务输入、被测版本、执行条件、用例用途、重复次数和判定与汇总规则。对照时指定允许变化的因素。 | Fixes inputs, versions, execution conditions, case purposes, repetitions, assessment and aggregation rules, and permitted variables for comparison. |
-| 试跑 | Trial | 一个版本的一次实际执行，可含多轮交互。记录状态、轨迹、产物与消耗。 | One actual execution of one version, possibly over multiple turns. Records status, trace, artifacts, and usage. |
+| 试跑记录 | Trial | 一个版本的一次实际执行，可含多轮交互。保留状态、轨迹、交付物与消耗。相同修订再次执行产生新记录。 | One actual execution of a version, possibly over several turns. Records status, trace, deliverables and usage. Executing the same revision again creates a distinct record. |
 | 评测结果 | Assessment | 在一套规则下对一次试跑的逐项判定和证据。一次试跑可有多份评测结果。 | Verdicts and evidence for one trial under a set of rules. One trial can have multiple assessments. |
 | 对照结果 | Comparison | 对齐评测结果或直接盲比。保留逐项证据、用例结论、整体变化和覆盖缺口。 | Aligns assessments or compares deliverables blindly. Retains criterion evidence, case conclusions, overall changes, and gaps in coverage. |
 | 结果 | Outcome | 任务实际达成的效果，如交付物金额正确且原始文件完好。 | What the task achieved, such as correct totals and intact source files. |
@@ -153,7 +155,8 @@ The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-
 | 评测运行 | evaluation run | 一次计划运行，管理进度、取消与恢复。恢复保留运行身份，重跑创建新运行。 | One run of a plan, with progress, cancellation, and recovery. Resume keeps the run identity. A rerun starts a new run. |
 | 回归集运行 | suite run | 一批已选用例的运行，按用例记录检查点和汇总结果。 | A batch of selected cases with per-case checkpoints and aggregate results. |
 | 用例用途 | case purpose | 本次计划指定改善（`improve`）、保留（`preserve`）或观察（`observe`）。仅观察的用例不参与筛选。 | The plan marks a case for improvement (`improve`), preservation (`preserve`), or observation (`observe`). Observation cases do not affect selection. |
-| 定向验证 / 完整验证 | targeted verification / full verification | 前者在计划选定的子集上筛查候选，后者覆盖推荐所需的全部验证要求。 | The first screens candidates on a planned subset. The second covers all checks required for a recommendation. |
+| 定向验证 / 完整验证 | targeted verification / full verification | 前者检查预定子集，后者核对全部要求。仅通过子集不能获得推荐。 | The first checks a planned subset. The second covers all requirements. Passing a subset cannot earn a recommendation. |
+| 最终验证 | final verification | 回选封存后，按预定范围对照获选修订和固定原版，判断能否推荐。可先定向验证，再补齐完整验证。 | After sealing, compare the selected revision with the original under the agreed scope to determine whether to recommend it. Targeted checks can precede full verification. |
 | 重评 | reassessment | 按指定规则重新判断已核验的试跑，生成独立的评测结果，保留原判定。 | Assesses a verified trial again under specified rules. Creates a separate assessment and preserves previous verdicts. |
 | 重复 / 重试 | repetition / retry | 重复是计划内的独立样本。重试补做发生故障的步骤，仍属于同一份样本。 | A repetition is a planned independent sample. A retry repeats a failed step for the same sample. |
 | 有效配对 | valid pair | 同一用例版本与重复编号下，双方条件可比、所需证据齐全的一对结果。 | Two results for the same case version and repetition number with comparable conditions and sufficient evidence. |
@@ -187,23 +190,37 @@ A case can improve, remain unchanged, or regress on its primary metric. Insuffic
 
 ## 改进循环 / Improvement loop
 
-[改进循环](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md)采用递归自我改进（RSI，recursive self-improvement），用已有证据指导后续 Harness 改动。Improvement 管理探索、提案和选择三个对象。完整的一轮经过提案、执行、评测三个节点。轮末提交选择，再决定是否继续。最终选择封存后才可反思。
+[改进服务](../decisions/proposed/architecture/2026-12-14-improvement-contract.md)用 Exploration 管理一次改进，用 Attempt 记录每个改法。每次探索绑定一个 Improver。[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 根据规则修复并复查。[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按 `Propose → Probe → Compose → Probe` 推进，探索结束后回选一次。
 
-The [improvement loop](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) uses evidence from earlier attempts to guide later Harness changes through recursive self-improvement (RSI). Improvement owns Exploration, Proposal, and Selection. A complete round goes through Propose, Execute, and Evaluate. Commit a selection at round end, then decide whether to continue. Reflection follows the sealed final selection.
+The [improvement service](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) manages a run as an Exploration and records each approach as an Attempt. Each exploration binds one Improver. [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) proposes and rechecks repairs. [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) follows `Propose → Probe → Compose → Probe` and selects once at the end.
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
-| 探索 | Exploration | 为一个目标在限定范围和预算内寻找更好版本。固定基线，跟踪当前版本、尝试与选择。 | Searches for a better version within a scope and budget for one goal. Fixes the baseline and tracks the current version, attempts, and selections. |
-| 策略 | Strategy | 根据历史和剩余预算建议下一批尝试或停止。Improvement 决定是否执行。 | Uses history and remaining budget to suggest a batch or a stop. Improvement decides whether to proceed. |
-| 轮次 | round | 从发出一批提案请求到汇总结果并作出一次选择。基线不占候选轮次。 | One batch of requests through one selection. The baseline takes no candidate round. |
-| 尝试 | iteration | 探索历史中的一条记录，关联请求、提案及已有的修订和评测记录。一次尝试可涉及多次试跑。 | A history entry linking a request, proposal, and available revision and evaluation records. One attempt can span multiple trials. |
-| 提案 | Proposal / Propose | Proposal 记录依据、假设、拟议改动和验证方法。Propose 是提出改法的节点。提案经校验后可关联确切修订。 | A Proposal records evidence, a hypothesis, intended edits, and how to test them. Propose is the node that suggests changes. A validated proposal can reference an exact revision. |
-| 提案方向 / 提案方式 | direction / method | 方向表示关注点，如通用或领域。方式表示怎么改，如新建、修正、组合或精简。 | A direction sets a general or domain focus. A method describes how to create, refine, compose, or simplify. |
+| 改进服务 | Improvement | 管理探索的核心插件。核验权限、预算与结果，管理恢复、封存和推荐。 | Core plugin that manages explorations. Checks permissions, budget and results. Owns recovery, sealing and recommendations. |
+| 改进方法插件 | Improver | 实现 `improve(context)` 的能力插件。根据反馈组织尝试，给出结果建议与依据。 | Capability plugin that implements `improve(context)`. It uses feedback to organize attempts and justify a proposed outcome. |
+| 执行 Harness | Execution Harness | 执行方完成任务时使用的 Harness，是本次改进的目标。 | The Harness the Agent uses to perform the task. It is the target of this improvement run. |
+| 改进 Harness | Improvement Harness | 探索开始时冻结的方法、角色、能力和经验快照。候选集合与推进位置归运行检查点。 | Snapshot of the method, roles, capabilities and experience at the start of an exploration. Checkpoints hold the candidate set and current progress. |
+| 递归自我改进 | recursive self-improvement (RSI) | 用改进结果指导后续改进。任务内继承修订和证据，跨任务复用确认的经验与组件。改进能力是否提高需另行验证。 | Results guide subsequent improvement. Revisions and evidence carry forward within a task. Confirmed lessons and components can transfer across tasks. Gains in the ability to improve require separate verification. |
+| 探索 | Exploration | 一次改进的核心记录。以稳定标识关联目标、起点、冻结快照、尝试历史、预算、检查点和可选的最终回选。 | Central record for one improvement run. A stable ID links the goal, origin, frozen snapshot, attempts, budget, checkpoints and optional final selection. |
+| 探索上下文 | exploration context | Improvement 从探索检查点和版本引用重建的目标、约束、预算与历史。运行控制由 RunContext 负责。 | Goals, constraints, budget and history that Improvement reconstructs from the exploration checkpoint and versioned references. RunContext handles run control. |
+| 改进上下文 | ImprovementContext | 方法使用的只读探索视图、运行控制与受限操作。按授权提供所需能力。 | Read-only exploration view, run controls and restricted operations available to the method within its authorization. |
+| 方法返回值 | ImprovementOutcome | 方法给出的候选、依据、停止原因、缺口和可选回选建议。由 Improvement 核验。 | Candidates, evidence, stop reason, gaps and optional selection proposal from the method. Improvement verifies them. |
+| 改进结果 | ImprovementResult | 核心服务核验后提供的探索与候选引用，可附封存的回选、验证后的推荐和经验引用。 | Verified exploration and candidate references from the service, optionally with a sealed selection, verified recommendation and lesson references. |
+| 角色视图 | role view | 一次调用获准接收的任务说明、材料索引和受限读取入口。各角色独立获取。 | Instructions, a material index and restricted read access approved for one call. Each role receives its own view. |
+| 材料索引 | material index | 按角色列出可按需读取的材料及其定位方式。原件由来源插件保管。 | Lists materials a role can read on demand and how to locate them. The source plugin retains the originals. |
+| 探索策略 | exploration strategy | 方法内部安排尝试的方式。Harness² 支持顺序与并行。 | How a method schedules attempts. Harness² supports sequential and parallel strategies. |
+| 改进步骤 / 批次 | improvement step / batch | Harness² 的一步包括通用与领域提案、候选试跑、组合和组合试跑。批次是一组可并行调度的工作。 | A Harness² step covers invariant and domain proposals, probes, composition and a composition trial. A batch groups work that can run concurrently. |
+| 尝试 | Attempt | 一次探索中针对一个改法或组合决定的记录。关联起点、依据、至多一个确切修订和零到多份验证记录。 | Record of one approach or composition decision within an exploration. Links origins, evidence, at most one exact revision and any number of verification records. |
+| 提案 | Propose / Proposal | Propose 根据同一起点与证据提出改法。Proposal 记录假设、依据、拟议差异和验证方法，经核对后关联修订。 | Propose generates changes from a common origin and evidence. A Proposal records the hypothesis, evidence, intended diff and test method. It links to a revision after verification. |
+| 提案方向 / 提案方式 | direction / method | 方向指定通用流程（INV）或领域做法（DOM）。方式说明如何新建、修正或精简。 | The direction selects an invariant procedure (INV) or a domain practice (DOM). The method describes creation, refinement or simplification. |
 | 父版本 / 参考版本 | parent / reference | 修订从父版本继承或合并内容。仅启发改法的版本列为提案依据。 | A revision inherits or merges content from parents. The proposal cites versions that only inspired the change. |
-| 执行 | execution / Execute | 用指定版本在隔离环境完成任务，留下轨迹和产物。 | Performs the task in isolation with a specific version and records traces and outputs. |
-| 评测 | evaluation / Evaluate | 作为循环节点，检查本次证据并与基线对照。作为核心插件，Evaluation 还负责计划、执行和运行管理。 | The node assesses evidence against the baseline. The Evaluation plugin also manages plans, execution, and runs. |
-| 组合 | composition / Compose | 依据多个候选的互补证据提出下一版。产生新差异就要另行执行与评测。 | Uses complementary evidence from several candidates to propose a revision. A new diff needs its own trial and verdicts. |
-| 选择 / 筛选 | Selection / selection process | 选择记录轮末保留的版本、候选集合、对照和理由。筛选先核验相对基线的改善，再判断能否替换当前版本。 | A Selection records the retained version, candidates, comparisons, and reasons. Selection checks gains over the baseline before considering a replacement for the current version. |
+| 试跑 | Probe | Harness² 请求 Evaluation 隔离执行确切版本，取回 Trial 和证据引用。 | Harness² requests an isolated execution of an exact version from Evaluation and receives trial and evidence references. |
+| 执行 / 评测 | execution / evaluation | Evaluation 调度 Executor 执行任务，核对试跑证据并按需调用 Evaluator 判定或比较。 | Evaluation schedules an Executor to perform a task, checks trial evidence and invokes an Evaluator for assessment or comparison as needed. |
+| 组合 / 组合决定 | Compose / Composition | Compose 依据试跑证据决定合并改动、原样采用本批或历史修订、或保留起点。Composition 记录决定、来源与理由。每项决定均须另行试跑。 | Compose uses trial evidence to merge edits, adopt a current or historical revision, or keep the origin. A Composition records the decision, sources and rationale. Each decision requires a fresh trial. |
+| 探索起点 | exploration origin | 本步改动的起始修订。顺序探索可从暂时退步的组合继续，基线保持不变。 | Starting revision for a step. Sequential exploration can continue from a regression while the baseline stays fixed. |
+| 策略 / 步数 | strategy / steps | K 表示顺序探索的连续步数或并行探索的独立组合数。并发上限另行控制。 | K counts successive steps in sequential exploration or independent compositions in parallel exploration. Concurrency is a separate limit. |
+| 交付物回选 / 回选方 | deliverable selection / Selector | Harness² 仅从组合试跑中回选。Selector 匿名比较多份有效交付物，Improvement 核验建议并封存 Selection。 | Harness² considers only composition trials. Selector compares multiple eligible deliverables blindly. Improvement checks the proposal and seals the Selection. |
+| 选择 | Selection | 探索结束时封存一次的回选记录。关联候选池、排除理由、对照依据、获选试跑与确切修订。 | The record sealed once at the end of exploration. Links the pool, exclusions, comparison evidence, winning trial and exact revision. |
 | 尝试历史 | history | 本次改进中已发生的尝试及其引用，包括落选和中断记录。 | References to attempts in this improvement, including rejected and interrupted attempts. |
 | 公开操作 | Operation | CLI 和主 Skill 共用的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) shared by the CLI and main Skill. It declares a name, purpose, input, output, and possible effects. |
 | 操作影响 | Effect | 操作可能读取材料、调用模型、执行任务、变更资产、写入工作区或导出。用于预览，授权另行核验。 | A possible read, model call, task execution, asset change, workspace write, or export. Used for previews. Authorization is checked separately. |
@@ -213,16 +230,16 @@ The [improvement loop](../decisions/proposed/architecture/2026-12-13-harness-imp
 | 运行 / 运行状态 | run / RunState | 一次可跨请求推进的业务过程。EvaluationRun、SuiteRun 和 Exploration 各自保存身份、父运行引用、状态、原因、预算、消耗、版本和时间。 | A business process that can span requests. EvaluationRun, SuiteRun, and Exploration each retain identity, parent reference if any, status, reason, budget, usage, version, and timestamps. |
 | 暂停 / 取消 / 停止 | pause / cancel / stop | 暂停在安全点让出，取消中止在途操作并暂停，停止结束本次运行。仅 `paused` 可恢复。运行状态与任务成败分开。 | Pause yields at a safe point. Cancel aborts in-flight work and pauses. Stop ends the run. Only `paused` can resume. Run status is separate from task success. |
 | 操作标识 / 幂等 | operation ID / idempotency | 调用方用同一标识和输入重试同一操作时，取回原进度或结果。相同标识配不同输入会产生冲突。 | Retrying an operation with the same ID and input retrieves existing progress or results. Different input for the same ID causes a conflict. |
-| 预算 | Budget | 允许的模型会话数、累计执行时间及探索轮次。并发上限另行限制同时执行的数量。 | Limits on model sessions, cumulative active time, and exploration rounds. A separate concurrency limit bounds simultaneous work. |
+| 预算 | Budget | 允许的模型会话数、累计执行时间及改进步数。并发上限单列。 | Limits on model sessions, cumulative active time and improvement steps. Concurrency has its own limit. |
 | 消耗记录 | Usage | 区分已用和预留名额、累计耗时及实际观测的 Token。父运行按子运行新增消耗结算。 | Distinguishes spent and reserved slots, accumulated time, and observed tokens. The parent settles only increases in child usage. |
 | 累计执行时间 | cumulative active time | 各段运行时间之和。并行期间父级按经过时间计一次，暂停期间冻结剩余时间。 | Sum of active intervals. The parent counts concurrent elapsed time once. Pausing freezes remaining time. |
 | 运行租约 | Lease | 限时授予一个执行者推进权。提交时核对有效租约和状态版本。 | Grants one worker temporary authority to advance a run. Commit checks both a valid lease and the state version. |
 | 检查点 | checkpoint | 用已提交的业务记录和引用定位恢复位置。并行分支可分别保存结果。 | Committed records and references that identify where to resume. Parallel branches can save results independently. |
 | 恢复 / 重跑 | resume / rerun | 恢复沿用原 `runId`，只补缺口。重跑在相同计划下新建运行。冻结条件改变需新建计划。 | Resume fills gaps in the original run. Rerun creates a new run of the same plan. Changed frozen conditions require a new plan. |
 
-**如何计数。** 原版先跑一次，首轮并行试跑通用和领域两个候选，第二轮试跑一个新组合。没有重试时，共 **2 轮、3 次候选尝试、4 次任务执行**。提案和评阅可能另开模型会话。
+**如何计数。** Harness² 在 K 为 1 且无重试时，两个方向各尝试一次，组合再尝试一次。加上基线，共 **1 步、3 次尝试、4 次任务执行**。只有一份有效交付物时无需另调回选方。
 
-**Counting example.** Run the baseline once, two candidates in parallel, then one new composition. Without retries, that is **2 rounds, 3 candidate attempts, and 4 task executions**. Proposals and reviews may use additional model sessions.
+**Counting example.** At K = 1 without retries, Harness² makes one attempt per direction and one composition attempt. Including the baseline, this gives **one step, three attempts and four task executions**. A sole valid output needs no Selector call.
 
 <a id="changes"></a>
 
@@ -232,11 +249,11 @@ The [improvement loop](../decisions/proposed/architecture/2026-12-13-harness-imp
 |---|---|---|---|
 | 改动 | change | 一项可审阅的修改，由 `changeId` 标识。一个改动可以有多份修订。 | A reviewable change with one identity and potentially multiple revisions. |
 | 候选 / 修订 | candidate / revision | 候选表示待比较或采用的版本。修订固定整组改动的确切内容及依赖前提。用 `changeId` 和 `revision` 一起定位。 | A candidate is a version under consideration. A revision fixes the complete set of edits and dependency conditions. Identify it by `changeId` and `revision` together. |
-| 差异 / 累计差异 | diff / cumulative diff | 与父版本对比可解释本轮改动。从原始快照到完整修订的累计差异用于审阅和授权写回。 | A diff from a parent explains one round. The cumulative diff from the original snapshot to the full revision supports review and write approval. |
-| 当前选中版本 | current | 探索从原版开始，仅在提交选择时更新 `current`。选中不切换活跃修订，也不写入项目。 | Starts at the original. Only a committed selection updates `current` in an exploration. The active revision and project files stay unchanged. |
+| 差异 / 累计差异 | diff / cumulative diff | 与父版本对比可解释本步改动。从原始快照到完整修订的累计差异用于审阅和授权写回。 | A diff from a parent explains one step. The cumulative diff from the original snapshot to the full revision supports review and write approval. |
+| 获选修订 / 推荐修订 | selected revision / recommended revision | 获选修订产生了本次选中的交付物。完整验证通过后才可推荐它用于工作区。两者均不改变活跃修订。 | The selected revision produced the chosen delivery. Only full verification can support recommending it for the workspace. Neither action changes the active revision. |
 | 活跃修订 / 活跃版本号 | active revision / activation version | 某项改动当前准备采用的修订。每次切换都会更新 `activationVersion`，即使切回同一内容。 | The revision currently active for a change. Each switch advances the activation version, even when returning to earlier content. |
 | 审阅 / 评阅 | review / grading | 审阅查看改动与证据，支持用户作决定。评阅按验收项判断产物质量。 | Review informs a user's decision about a change. Grading assesses output against criteria. |
-| 回选 | reselect | 经确认后把同一改动的旧修订重新设为活跃修订，文件保持原样。 | Makes an earlier revision active again after confirmation. Files stay unchanged. |
+| 修订回选 | revision reselection | 经确认后把同一改动的旧修订重新设为活跃修订。区别于交付物回选，文件保持原样。 | After confirmation, reactivate an earlier revision of a change. This differs from delivery selection and leaves files unchanged. |
 | 应用 | apply | 用户批准后，核对版本和文件前提，将审阅过的差异写入真实工作区。 | Checks the approved version and file preconditions, then writes the reviewed change. |
 | 回执 | receipt | 记录一次实际写入的对象和前后状态，供复查或撤销使用。 | Records the target and states before and after an actual write for later checks or undo. |
 | 复查 / 撤销 | recheck / undo | 复查重新核实原问题或写入状态。撤销按回执逆转一次写入，遇到后续编辑须保护新内容。 | Recheck verifies a finding or write state. Undo reverses a recorded write while protecting later edits. |
@@ -260,26 +277,26 @@ These terms follow the [target architecture](../development/architecture.en.md) 
 |---|---|---|---|
 | 公开服务 | public service | 每个核心插件通过一个[服务入口](../decisions/proposed/architecture/2026-12-13-core-plugins.md)提供分组操作。调用方只取得所需端口。 | Each core plugin groups operations under [one public service](../decisions/proposed/architecture/2026-12-13-core-plugins.en.md). Callers receive only required ports. |
 | 插件 | Plugin | 用 Cordis 注册服务和声明依赖的单元。Wombat 为它标明身份、行为修订号和能力。 | A unit that registers services and declares dependencies through Cordis. Wombat specifies its ID, behavior revision, and capabilities. |
-| 核心插件 | core plugin | 拥有领域规则和记录。Workspace 管资产，Inspection 管静态检查，Evaluation 管评测运行，Improvement 管探索。 | Owns rules and records. Workspace manages assets, Inspection owns static checks, Evaluation manages runs, and Improvement manages exploration. |
+| 核心插件 | core plugin | 拥有领域规则和记录。Workspace 管资产，Evaluation 管评测运行，Improvement 管探索。 | Owns domain rules and records. Workspace manages assets, Evaluation manages evaluation runs and Improvement manages explorations. |
 | 能力插件 | capability plugin | 提供可替换的具体能力，如配置检查、模型执行、评阅、存储或报告渲染。 | Supplies a replaceable implementation for checks, execution, grading, storage, or rendering. |
 | Agent 插件 | Agent plugin | 一个插件适配一个产品，声明可用状态、模型选项以及支持的 Harness、轨迹和会话能力。 | Adapts one product and declares availability, model options and supported Harness, trace and session capabilities. |
 | 目标 Agent | target Agent | 用户希望改善其表现的产品。它决定 Harness 的原生布局和加载规则，试跑时默认为执行方选用的产品。 | The product whose performance the user wants to improve. It determines native Harness layout and loading rules. Trials default to the executing Agent. |
 | Agent 选择 | AgentSelection | 某一角色选用的产品 `agent`、模型 `model` 和可选的推理强度 `effort`、速度 `speed`。Runtime 核验后生成绑定。 | A role’s choice of product `agent`, model `model` and optional `effort` and `speed`. Runtime verifies the selection before binding. |
 | 当前 Agent | current Agent | 接收用户请求、调用主 Skill 的产品。它可以与目标 Agent 不同。 | The product that receives the user request and invokes the main Skill. It can differ from the target Agent. |
 | 主 Skill | main Skill | 引导当前 Agent 通过 CLI 调用公开操作，展示计划与结果，转交用户决定。 | Guides the current Agent to call public operations through the CLI, present plans and results, and relay user decisions. |
-| 改进方 | Improver | 依据获准证据提出修订或复盘。可独立选择 Agent 和模型，也可直接使用当前对话。 | Proposes revisions or reflects on approved evidence. Can use a separate Agent and model or the current conversation. |
+| 改进方 | improvement role | 负责分析证据、提案、组合或反思的 Agent 或当前对话。Agent 和模型选择独立于方法插件。 | Agent or current conversation that analyzes evidence, proposes, composes or reflects. Agent and model selection is independent of the method plugin. |
 | 执行方 | executing Agent | 用冻结的模型和设置完成试跑任务的 Agent。 | The Agent that runs the task with the model and settings fixed in the plan. |
 | 评阅方 | reviewer | 依据获准材料独立评阅结果。需要模型时使用单独的只读会话。 | Assesses results independently from approved evidence. Uses a separate read-only session when a model is needed. |
 | 执行器 | Executor | 为一次执行准备隔离环境，调用执行方的会话并收集证据的插件。 | A plugin that prepares isolation, uses the executing Agent’s session and collects evidence for one execution. |
 | 执行规格 / 执行结果 | ExecutionSpec / ExecutionResult | Evaluation 为一次执行冻结条件。Executor 返回运行事实和证据引用，判定另存。 | Evaluation fixes the conditions for one execution. Executor returns observations and evidence references. Assessment is separate. |
 | 会话提供者 | SessionProvider | Runtime 定义接口，Agent 插件实现。按选定的模型和权限打开会话，调用方决定角色。 | Runtime defines the interface. The Agent plugin opens a session with the selected model and permissions. The caller assigns the role. |
 | 结构化调用 | StructuredCall | Runtime 通过只读会话请求结构化结果。角色定义材料与验收方式。 | Runtime requests a structured result through a read-only session. The role defines the materials and validation. |
-| 角色调用记录 | RoleAttempt | 标识一次调用及其输入摘要、结果和消耗。提案、评阅与反思各自保存。 | Identifies an attempt, input digest, result and usage. Proposal, review and reflection keep separate records. |
+| 角色调用记录 | RoleAttempt | 一次角色调用的输入摘要、结果和消耗。一个改进尝试可关联多次调用，也可不调用模型。 | Input summary, result and usage of one role call. An Attempt can involve several calls or run without a model. |
 | 会话轮次结果 | SessionTurn | Agent 插件返回一次交互的响应与可观察事实。Executor 据此采集执行证据并返回 ExecutionResult。 | The response and observations from one Agent interaction. Executor uses them to collect evidence and return an ExecutionResult. |
 | 角色 | role | 一次调用的职责与可见材料范围。提案方建议修改，执行方完成任务，评阅方独立判断。 | A responsibility and a view of the evidence. The proposer suggests edits, the executor performs the task, and the grader assesses it independently. |
 | 模型 | model | 某个 Agent 提供的模型，按产品核实其标识和可用性。 | A model offered through an Agent. Verify its ID and availability for that product. |
 | 推理强度与速度 | reasoning effort and speed | 每个角色按所选 Agent 和模型支持的选项分别设置，如中等推理强度和 Fast 模式。 | Settings selected per role from the options supported by the Agent and model, such as medium effort and Fast mode. |
-| 会话 / 对话轮次 | session / turn | 会话承载交互或角色调用。turn 是一次对话推进。一个改进轮次可以包含多个会话。 | A session holds an interaction or a role call. A turn advances a conversation. One improvement round can use several sessions. |
+| 会话 / 对话轮次 | session / turn | 会话承载交互或角色调用，turn 是一次对话推进。一个改进步骤可以包含多个会话。 | A session holds an interaction or role call. A turn advances the conversation once. One improvement step can use multiple sessions. |
 | 运行时 | Runtime | 按操作装配服务，管理请求、进程和资源回收。业务模块各自管理运行历史。 | Composes services for an operation and manages requests, processes, and cleanup. Business modules own their run histories. |
 | 运行上下文 | RunContext | 当前执行使用的取消信号、截止时间、进度出口和预算端口。恢复时重新创建。 | Cancellation signal, deadline, progress sink, and budget port for the current execution. Rebuilt on resume. |
 | 端口 | port | 由消费方定义的最小接口，如执行任务所需的操作。能力插件实现端口。 | A narrow interface defined by a consumer and implemented by a provider. |
@@ -298,14 +315,16 @@ A role describes a responsibility in a call. A plugin name identifies a capabili
 | 消费方 / Consumer | 能力插件 / Provider | 职责 | Responsibility |
 |---|---|---|---|
 | Workspace、Executor、Improvement、Evaluator | Agent 插件 / Agent plugin | 各消费方分别取得获准的原生规则、轨迹读取或会话能力。 | Each consumer receives only the authorized native rules, trace access or session capabilities it needs. |
-| Inspection | Inspector | 提供一组只读规则。Inspection 选取规则，按对象检查并汇总结果。 | Provides a read-only rule group. Inspection selects rules, checks each subject and collects results. |
+| 入口、Improvement / Entry points, Improvement | Rules | `check` 检查，`read` 读原记录，`recheck` 重新取证。均不改变所选改进方法。 | `check` runs checks, `read` retrieves stored evidence and `recheck` collects fresh facts. All preserve the selected improvement method. |
 | Evaluation | Executor | 按计划准备隔离副本，调用选定的 Agent 插件执行任务，交回实际条件、轨迹和产物。 | Prepares an isolated copy from the plan, calls the selected Agent plugin to run the task and returns actual conditions, traces and artifacts. |
 | Evaluation | Evaluator | 根据获准证据评阅单次试跑或直接比较多份结果。Evaluation 核验判定。 | Assesses one trial or compares results directly using permitted evidence. Evaluation verifies the verdicts. |
-| Improvement | Strategy | 建议一批提案请求或停止，不能指定胜者。 | Suggests a batch of proposal requests or a stop. Cannot designate a winner. |
-| Improvement | Proposer | 提交可验证的改法，或说明为何没有可行改法。组合也由提案方完成。 | Offers a testable proposal or explains why no change is viable. Also handles composition. |
-| Improvement | Reflector | 反思方从封存的结果提炼经验草案，交由用户确认。 | Extracts draft lessons from sealed results for user confirmation. |
+| Improvement | Improver | 接收改进上下文，编排方法并交回建议与依据。 | Receives the improvement context, orchestrates the method and returns proposals with evidence. |
 | 核心插件与交互入口 / Core plugins and interfaces | Storage | 本地存储插件（Local Storage）为每个工作区管理文件和一个 SQLite 数据库。各模块通过独立端口读写，决定各自的状态变化。 | Local Storage manages files and one SQLite database per workspace. Each module uses its own ports and owns its state transitions. |
 | 交互入口 / Interfaces | Renderer | 从已有结果生成报告。打开报告不会发起试跑。 | Renders recorded results. Opening a report starts no trial. |
+
+Harness² 的 Proposer（提案方）、Composer（组合方）和 Reflector（反思方）是方法内部角色。各自按授权读取证据，分别提交改法、组合决定或待确认的经验草案。
+
+Proposer, Composer and Reflector are internal roles of Harness². Each reads authorized evidence and returns a proposed change, a composition decision or a draft lesson for confirmation, respectively.
 
 <a id="usage"></a>
 

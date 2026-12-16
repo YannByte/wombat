@@ -6,13 +6,14 @@ import { treeFingerprint } from '../../harness.js';
 import type { WorkspaceLayout } from '../workspace-target.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import {scriptAlternatives} from '../command.js';
 import { revisionDependencies, revisionView } from './dependencies.js';
 import { collectFiles, object } from '../workspace-inventory.js';
 
 type Action = Command;
 type Propose = Extract<Action, { action: 'propose' }>;
 type ChangeAction = Extract<Action, { action: 'change_review' | 'change_reselect' | 'change_apply' | 'change_undo' | 'change_recheck' }>;
-type Guard = { path: string; sha256: string | null; required?:boolean; executable?:boolean };
+type Guard = { path: string; alternative?:string; sha256: string | null; required?:boolean; executable?:boolean };
 type Evidence = NonNullable<ChangeResult['checkEvidence']>;
 type ApplyRequest = Extract<ChangeAction, { action: 'change_apply' }>;
 type TrialReference = NonNullable<ApplyRequest['verification']>;
@@ -80,12 +81,13 @@ function revisionOf(project: string, target: string, candidate: Omit<Candidate, 
   return digest(JSON.stringify([
     project, path.relative(project, target), digestOrAbsent(before), digest(after), origin, goal, candidate.parentRevision,
     candidate.additionalFiles?.map(item=>[item.path,digestOrAbsent(item.before),digest(item.after)]),
-    guards.map(guard => [guard.path, guard.sha256,guard.required,guard.executable]), checkEvidence?.checkId, checkEvidence?.findingId, ...(candidate.lineage ? [candidate.lineage] : []),
+    guards.map(guard => [guard.path, guard.sha256,guard.required,guard.executable,guard.alternative]), checkEvidence?.checkId, checkEvidence?.findingId, ...(candidate.lineage ? [candidate.lineage] : []),
   ]));
 }
 
 function isGuard(project: string, value: unknown): value is Guard {
   return object(value) && targetIn(project, value.path) &&
+    (value.alternative===undefined || value.sha256===null && targetIn(project,value.alternative)) &&
     (value.required===undefined && value.executable===undefined || value.required===true && typeof value.executable==='boolean') && (value.sha256 === null || validDigest(value.sha256));
 }
 
@@ -105,7 +107,7 @@ function validLineage(value: unknown): value is Lineage {
         validDigest(use.revision) && ['observation','convention','holdout'].some(kind => kind === use.basis) &&
         (use.effect === 'criterion' ? validText(use.criterionId, 512) :
           ((use.effect === 'practice' || use.effect === 'component') && validDigest(use.sha256)))))) &&
-    Array.isArray(value.parents) && value.parents.length <= 2 &&
+    Array.isArray(value.parents) && value.parents.length <= 100 &&
     value.parents.every(item => object(item) && typeof item.changeId === 'string' && scopedId.test(item.changeId) && validDigest(item.revision));
 }
 
@@ -265,7 +267,11 @@ function verifyBefore(io:AssetFiles, change: Change, candidate: Candidate,writte
     checkAncestors(io, change.project, guard.path);
     if (guard.sha256 === null) {
       if (io.stat(guard.path, { throwIfNoEntry: false })) throw conflict();
-    } else if (digest(io.readRegular(guard.path, 256 * 1024).text) !== guard.sha256) throw conflict();
+      if (guard.alternative) {
+        const matches=scriptAlternatives(collectFiles(io,change.project),guard.path);
+        if (matches?.length!==1 || matches[0].source!==guard.alternative) throw conflict();
+      }
+    } else if (digest(io.readRegularBytes(guard.path, 1024 * 1024).bytes) !== guard.sha256) throw conflict();
   }
 }
 
@@ -652,9 +658,9 @@ export function changeAction(transaction: WorkspaceStorage, request: ChangeActio
   });
 }
 
-// Inspection may report unresolved requirements, but must never silently
+// Rules may report unresolved requirements, but must never silently
 // substitute new contents for a dependency already bound to the revision.
-export function inspectionFiles(transaction:WorkspaceStorage,project:string,signal?:AbortSignal,
+export function checkFiles(transaction:WorkspaceStorage,project:string,signal?:AbortSignal,
     ref?:{changeId:string;revision:string}) {
   const io=transaction.files;
   if (!ref) return collectFiles(io,project,signal);
@@ -703,5 +709,5 @@ export function archivedRevision(transaction: WorkspaceStorage, changeId: string
   const receipt = change.applications.filter(item => item.revision === revision).at(-1);
   const target = path.relative(change.project, change.path).split(path.sep).join('/');
   return { project: change.project, target, before: candidate.before, after: candidate.after,
-    multiple:!!candidate.additionalFiles?.length,parents: candidate.lineage?.parents ?? [], phase: receipt?.phase, guards: candidate.guards };
+    multiple:!!candidate.additionalFiles?.length,baseline:candidate.lineage?.baseline,parents: candidate.lineage?.parents ?? [], phase: receipt?.phase, guards: candidate.guards };
 }

@@ -1,4 +1,4 @@
-import type {ComparisonRef} from '@wombat/protocol/contracts';
+import type {ExplorationResult} from '@wombat/protocol/contracts';
 import type { EvaluationService } from './service.js';
 import type {EvaluationOptions,EvaluationPorts} from './services/task-plan.js';
 
@@ -6,18 +6,18 @@ type Action = EvaluationService['evaluationAction'];
 
 // Callers can request a frozen evaluation. Only Evaluation can dispatch a trial or judge its output.
 export function evaluationClient(service: EvaluationService, providers: EvaluationPorts) {
-  const bind=({inspectionProof,prerequisiteGap,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,parentRun,reserveSession,reviewerModel,fixture,edit,step}:EvaluationOptions):EvaluationPorts=>({
+  const bind=({checkProof,prerequisiteGap,probeOnly,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,parentRun,reserveSession,reviewerModel,fixture,edit,step}:EvaluationOptions):EvaluationPorts=>({
     ...providers,
-    inspectionProof,prerequisiteGap,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,
+    checkProof,prerequisiteGap,probeOnly,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,
     parentRun,reserveSession,reviewerModel,fixture,edit,step,
   });
   const {reviewEvidence, readPlan, taskInputs, baselineUsage, childSessions, trialEvidence, referencedBaseline, requireVerifiedChange} = service;
   return {
     assemblySha256:providers.assemblySha256,
-    reviewEvidence, readPlan, taskInputs, baselineUsage, childSessions, trialEvidence, referencedBaseline, requireVerifiedChange,
-    readComparison:service.readComparison,
-    compareBlind(project:string,left:ComparisonRef['left'],right:ComparisonRef['right'],context:EvaluationOptions,signal:AbortSignal) {
-      return service.compareBlind(project,left,right,bind(context),signal);
+    probeEvidence:service.probeEvidence,readDeliveryComparison:service.readDeliveryComparison,reviewEvidence, readPlan, taskInputs, baselineUsage, childSessions, trialEvidence, referencedBaseline, requireVerifiedChange,
+    compareDeliveries(baseline:ExplorationResult['baseline'],pool:Parameters<EvaluationService['compareDeliveries']>[1],
+        attempts:Parameters<EvaluationService['compareDeliveries']>[2],context:EvaluationOptions,signal:AbortSignal,checks?:string) {
+      return service.compareDeliveries(baseline,pool,attempts,bind(context),signal,checks);
     },
     verifyWorkspace(id:string, context: EvaluationOptions) {
       return service.verifyWorkspace(id,bind(context));

@@ -16,15 +16,15 @@ By default, the user invokes Wombat through a plugin or Skill in their current h
 
 ### Shared boundaries
 
-1. **Create a candidate before evaluation.** A candidate describes a specific, reviewable workspace change identified by `changeId` and `revision`. Workspace registers a candidate from an inspection recommendation, an Agent proposal, or a user edit. Evaluation, review, and application each reference that revision. Iterating on one candidate creates a new revision while existing evidence stays with the original revision; combining distinct candidates creates a new change that cites its parent revisions without overwriting the originals.
+1. **Create a candidate before evaluation.** A candidate describes a specific, reviewable workspace change identified by `changeId` and `revision`. Workspace registers a candidate from a repair suggested by Rules, an Agent proposal, or a user edit. Evaluation, review, and application each reference that revision. Iterating on one candidate creates a new revision while existing evidence stays with the original revision; combining distinct candidates creates a new change that cites its parent revisions without overwriting the originals.
 2. **Match evidence to the claim.** Rules judge configuration and references. Host observations establish actual loading, triggering, or execution. To compare task behavior, use baseline and candidate deliverables under fixed conditions. Orchestration selects evidence for the claim and reports gaps.
 3. **Apply changes in a separate operation.** Candidate editing and task execution run in isolated or controlled environments. After the user confirms the specific revision, the shared write entry checks target and dependency versions, writes to the workspace, and returns an undo receipt. Lessons extracted by reflection must reference their source evidence and check applicability before reuse.
 
 ### Two levels of improvement
 
-Draw on Harness² for within-task comparisons and cross-task lesson feedback. The execution Harness consists of the instructions, Skills, scripts, tools, and settings that tasks in the current project actually use. The improvement Harness comprises the Wombat Skill, TypeScript orchestration, and lesson records, scheduling rule checks, candidate generation, trials, and review according to the user's goal. Inspection, improvement, and evaluation can start independently. See the [references](../../REFERENCES.md) for the upstream method and implementation.
+Draw on Harness² for within-task comparisons and cross-task lesson feedback. The execution Harness consists of the instructions, Skills, scripts, tools, and settings that tasks in the current project actually use. The improvement Harness comprises the Wombat Skill, TypeScript orchestration, and lesson records, scheduling rule checks, candidate generation, trials, and review according to the user's goal. Checks, improvement, and evaluation can start independently. See the [references](../../REFERENCES.md) for the upstream method and implementation.
 
-Use the [improvement loop](2026-12-13-harness-improvement-loop.en.md) for proposal, execution, and evaluation. Composition is optional in a later round. Compare a single existing candidate directly with the baseline. With multiple candidates, use trial results to select or combine changes. Verify a composition when it produces a different revision. Across tasks, retain applicability, reasons for acceptance or rejection, and evidence for later proposals and checks. Keep lesson references and acceptance conditions fixed during a comparison, then update lesson records after it completes.
+Each step follows `Propose → Probe → Compose → Probe` in the [improvement loop](2026-12-13-harness-improvement-loop.en.md). Candidate trials inform composition. Composition trials inform later steps and final selection. Existing revisions can undergo independent verification. Retain applicability, reasons for acceptance or rejection and evidence across tasks. Freeze lesson references and acceptance conditions during a comparison. Update lessons afterward.
 
 ### Module boundaries
 
@@ -32,15 +32,15 @@ The [core plugin decision](2026-12-13-core-plugins.en.md) supersedes the origina
 
 ### Agent responsibilities and invocation
 
-The [improvement loop](2026-12-13-harness-improvement-loop.en.md) schedules proposal, execution, and evaluation. The table gives the responsibilities within these nodes and during subsequent reflection. One host can perform multiple roles. TypeScript executes deterministic rules, command-event and structured-artifact checks, freezes criteria, and applies confirmed changes, so configuration checks and rechecks require no model calls. The current session can submit structured proposals, compositions, and reflections, while task execution, semantic grading, and blind comparison each run in fresh isolated sessions.
+The [improvement loop](2026-12-13-harness-improvement-loop.en.md) calls the roles below as needed. One Agent can serve multiple roles. TypeScript checks deterministic rules, command events and structured artifacts directly. Configuration checks and rechecks need no model. The current conversation can submit structured proposals, compositions and reflections. Task execution, semantic review and blind comparison each use an isolated session.
 
 | Role | Inputs and outputs |
 |---|---|
 | Proposer | Reads the user's goal, current Harness, relevant rule results, selected task evidence, and applicable lessons; returns candidate diffs with provenance, expected behavior, and behavior to preserve, or recommends keeping the current Harness. WikiSkill is one method for turning lessons into a Skill candidate. |
 | Executor | Uses the fixed task, inputs, and Harness for the run; completes the task in an independent session and produces execution events and deliverables. The baseline and candidates use the same host, model, and permissions. |
 | Grader | Invoked only when a frozen criterion requires semantic or content judgment; reads task requirements, grading instructions, artifacts, and authorized trace excerpts for a single trial, returning itemized verdict suggestions with evidence locations. |
-| Comparator | Invoked only when the plan specifies an open-ended quality comparison; compares neutrally labeled artifacts with identities and prior verdicts isolated, returning per-dimension quality preferences to supplement comparison verdicts. |
-| Composer | Reads diffs, execution records, deliverables, comparison verdicts (and unblinded blind-review results when used) across multiple candidates, recommending whether to keep the baseline, select a candidate, or combine changes with supporting evidence. |
+| Blind comparison (Comparator / Selector) | Evaluation compares anonymous outputs according to the plan. When exploration yields multiple eligible composition deliverables, Selector chooses one in a single comparison and explains why. |
+| Composer | Use batch diffs, trial evidence and history to merge changes, adopt a revision unchanged or keep the origin. Give sources and reasons. Each decision requires a fresh trial. |
 | Reflector | Reads verification results, human corrections, and adoption or rejection reasons; separates observed facts from testable hypotheses, extracts lessons with applicability, evidence, and counterexamples, and distinguishes user conventions from observed runs. |
 
 ### Host capabilities and binding
@@ -56,7 +56,7 @@ A plugin or Skill defaults to its current host as the target. Standalone CLI cal
 | Load observation | An observation adapter collects evidence of actual discovery, loading, or triggering for the selected host and version. Bind the evidence to the session and file revision. |
 | Isolated task execution | An execution adapter runs the fixed task, returns execution events and deliverables, and handles cancellation and cleanup. A comparison fixes the host, version, model, configuration, and permissions. |
 
-Qualify host capabilities separately by version and platform. Report static checks separately for each selected configuration format. If the current target cannot execute, report the missing capability and retain the candidate for verification. When the user explicitly selects another host for verification, create a plan and verdict for that target. Limit DSH Bundle checks to static inspection.
+Qualify host capabilities separately by version and platform. Report static checks separately for each selected configuration format. If the current target cannot execute, report the missing capability and retain the candidate for verification. When the user explicitly selects another host for verification, create a plan and verdict for that target. Use only static checks for DSH Bundle.
 
 ### Entry points and domain operations
 
@@ -65,14 +65,14 @@ Host conversations and automation share the [public operation contract](2026-12-
 | Task | Input and result |
 |---|---|
 | Checks and evidence | Check a workspace or candidate revision, retrieve evidence from a check record, and recheck the original subject. |
-| Candidate creation | Read the goal, scope, and evidence selected by the user. Return a candidate revision or a reason to keep the current state. Workspace can register a revision based on an inspection recommendation. |
+| Candidate creation | Read the goal, scope, and evidence selected by the user. Return a candidate revision or a reason to keep the current state. Workspace can register a revision based on a repair suggested by Rules. |
 | Triggering, comparison, and exploration | Verify Skill discovery and activation, create a frozen plan, start, resume, or rerun comparisons, and run budgeted multi-round exploration. The detailed framework defines trial specifications, run identities, and retry behavior. |
 | Review and application | Review an exact revision and its evidence. Reselect or apply after confirmation, and undo or recheck disk state by a receipt issued by this system. The detailed framework defines identity checks for reselection and application approval. |
 | Reflection and lessons | Perform edit-level attribution and reflection, and propose, confirm, query, suspend, and holdout-verify reusable lesson revisions. |
 | Case assets and regression suites | Maintain lightweight regression Cases and micro-fixtures in the dedicated Wombat workspace and run cross-model upgrade and Harness pruning comparisons. See [evaluation Case technical design](2026-12-12-evaluation-cases-design.en.md). |
 | Review report | Generate a [local static review report](2026-12-12-local-review-report.en.md) from committed workspace records. |
 
-An inspection returns a result reference and summary. See the [inspection output decision](2026-12-10-check-output-contract.en.md) for the complete record and on-demand evidence. A configuration repair can go through check, review, application, and recheck. Create an evaluation plan when a candidate needs runtime verification or behavior comparison. Clients discover available actions and result contracts through the structured API.
+[Rules](2026-12-14-rule-based-improvement.en.md) returns a summary and a result reference. After requesting a repair, users can review the revision, approve application and recheck. Create an evaluation plan when runtime evidence or a task comparison is needed. Clients discover operations and result contracts through the structured API.
 
 ### Detailed design
 
@@ -87,4 +87,4 @@ Separate write flows could ship independently, but would split ownership of vers
 - Verify that each use case completes independently through the assembled structured CLI and installed plugin. Use a new trial to verify state reads, application, and undo. The product proposals own full rule and host acceptance.
 - Invoke the default use case from an installed plugin or Skill. Verify that it targets the current workspace and its host. Verify static checks for Codex, Claude Code, and DSH. Verify Skill activation and isolated execution only on Codex. Trial requests for the other hosts must retain the candidate and report the capability gap.
 - Specify a verification host from the standalone CLI and verify that the plan binds that target.
-- Verify the current contract through the structured entry. Verify that inspection returns a result reference and summary and that change actions use proposal revisions and receipts. Send equivalent requests from different entries and verify consistent host selection and results.
+- Verify the current contract through the structured entry. Verify that a check returns a result reference and summary and that change actions use proposal revisions and receipts. Send equivalent requests from different entries and verify consistent host selection and results.

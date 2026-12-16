@@ -6,44 +6,44 @@
       "en": "5317053c6bed37614e8bf1de7b1e3fab94d11b11df9435d4a874d5bd7254b755"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/problem": {
-      "zh": "df167c33be0772bab10ac2fcef90cc4d63502e6fc986fa0676ef78a8b42a145d",
-      "en": "224550d2a297979ba44feb5966876c8a86f07c452ce9aa7789a83cd2230dcd08"
+      "zh": "fae5e843a969b35d9e57b5e0a041cf914c47db9d00717869d161b7fc94dee7b4",
+      "en": "0e5ca7446fd9ee203ef6a3c9f3c25ed79fcf1301af7a19ce303fa4bcf4859e2a"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal": {
-      "zh": "c0b4e896d7293c9d24cdca61a08857a08be6363a580c8ad7cf33dc55dc4cd395",
-      "en": "1c64cad569569f331667c50012a6e921ec07af1666f84ebffb973336d83205eb"
+      "zh": "f85792f8b9b13b26ade779e2c5d8601e30a2891d225959996b3eaa9406197e68",
+      "en": "80360469e45a371f35ec2162e9bc4800e3cfad1458b22c85670ff8e6a746913e"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/when-to-split": {
       "zh": "82e1a4392a41f1fb0ccef5ea19aaa728ce588a3692520f69f3bef2eb77e818de",
       "en": "34ada4738793bb999a7c292c8318dbb874ca09f58554365bd1bcebf16d39dc00"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/core-and-capability-plugins": {
-      "zh": "c7f533ddf4066477f82b810d64ed6037f0940a2746e18d7f7ae249b832afa084",
-      "en": "db9b7495db5b4708d6fde583a9d50e7b07d7df87eddc130b7682027ff15ef5ed"
+      "zh": "62804f9cedbbd9b1374dfbb8c9ffb82301dbc1752652281b832833e6cc8f0feb",
+      "en": "98ba533f45d79d4f30091e15eed28a3c9401cb7742f9c24bddc84bbdeb6f57ce"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/target-agent-and-role-selection": {
-      "zh": "792e86aa28f69aa15f39da6dd5703661e73de6e501bb151102d0f562569d3cbb",
-      "en": "312434046b8ec945821f90a0489e47277231d5c14252eb4e8409de0bcec1dca5"
+      "zh": "b5d4d53304828f0b3047d3445140593acbedce041573216085e44ec1c1232642",
+      "en": "5f8efb8963767a2cf60977cbbac9c16dcfa797ae7f955541d0141539915369ce"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/session-isolation-for-improvement-and-execution": {
-      "zh": "e5b4d645cec9bd89d60c365be90a77403a8776d87160666110a650f31179d834",
-      "en": "5b7b3016cd790c1fb6d472896d5b4475668fec13e711e5be609fffe1391949f4"
+      "zh": "b8c66312322dce17567465f7034a803b59e2b36381e5957fd74e720364881a83",
+      "en": "e84012ed1806feea371a8ffdafefe9e2b41b0f6af8046df6ca938ebab225551f"
     },
-    "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/exploration-and-selection": {
-      "zh": "c3e51ab187019f75a06756c49b0c3235097384ff09cc671f8dd3d1043a4f9075",
-      "en": "d8ec944c01b4e6c407108f5852493208d86b064666cfb387596a12c5c8b7c1b1"
+    "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/improvement-methods-and-roles": {
+      "zh": "60f9c00f09b323979b2759d90a12f8e229c7342554871f2fe47cb500b69c23b3",
+      "en": "4ee8d769605c784515aec1a4796d51c5280cbc1d6c15a5a9163e3232d6bcd6df"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/composition-by-operation": {
-      "zh": "26777a162104ac96bb4f9dc04454ddaeb58286cedfa6c51d35849d57d65dc74e",
-      "en": "aa2e6251ac4c5afe6f4542110f930e7ce68ad0e3b2866ca276cb84c0603b3e56"
+      "zh": "a2bfc32c6b02c0eb84af9c1db94ea566326cf2779d467e834110818fc6b47b5b",
+      "en": "7894b4361c1230e6fc05d95c85d11153f4b0f0df8dd20c95cb840727dd2b2ea2"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/alternatives-considered": {
-      "zh": "b338f5b52c6261dbe4d8f0cba23fed87dcfaf73ea4ca2e10b910c5326a8ee0e5",
-      "en": "f44e4cb62fdd0bf48174f963c17d29b92a55947901efe78832f382959dec5d23"
+      "zh": "8dc8d51d813015712432abf9ff02fd9bc6f24e317804f8884410b4e7fff881e5",
+      "en": "e37bbb5d5970157dfb0cc18f00d4aac105701ba8da1d0fb035fb81d2884b7adb"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/acceptance-criteria": {
-      "zh": "d82cc1b35c03ef76ecd26ff8257ab0c121ea469a5b36b4961636ff5dcdcc1cbb",
-      "en": "700fbc7d37f615443f514c757a7a98f09e34c3d360b4ae6ae32cc6e833a39df8"
+      "zh": "714edbbefac6c34a0aede3bd07acb68c05363fb41104dbb0fd1d6d854e8c294e",
+      "en": "8cde6a9186a66a4c53e662803859a70a58787718c2cde06c65e29281f5870a76"
     }
   }
 }

@@ -17,9 +17,9 @@ Harness² separates Propose–Probe–Compose within a single task from lesson r
 ```mermaid
 flowchart LR
     User["Workspace task or user correction"] --> Intake["Skill and CLI"]
-    Intake --> Inspection["Inspection: rules and evidence"]
+    Intake --> Rules["Rules"]
     Intake --> Propose["Propose: a candidate revision"]
-    Inspection -->|Repair available| Change["Change: reviewable revision"]
+    Rules -->|Improvement requested| Propose
     Propose --> Change
     Change --> Eval["Evaluation: baseline and candidate"]
     Eval --> Review["User review"]
@@ -40,7 +40,7 @@ The core domain uses evidence to improve the current workspace's Harness and con
 
 | Bounded context | Authority and public contract |
 |---|---|
-| Workspace checks | Own check scope, rules, findings, and recheck correspondence, publishing check records and suggested repairs under the [rule catalog domain model](2026-12-09-harness-rule-catalog.en.md). The application layer converts selected repair suggestions into change candidates. |
+| [Rules](2026-12-14-rule-based-improvement.en.md) | Check the selected scope and store findings. When the user requests improvement, propose a repair, request revision registration from Workspace through the improvement context and recheck. |
 | Harness changes | Own candidate revisions, review, rollback selection, application, and undo. Expose a specified revision and its write preconditions to evaluation, accept revision-bound verification verdicts, and provide receipts for rechecks and post-application observations. |
 | Task evaluation | Own task snapshots, plans, trials, independent verdicts, and comparability checks. Read the exact candidate revision and relevant evidence, freeze conditions, execute through host ports, and publish revision- and run-bound verdicts and evidence references. |
 | Lessons | Own lesson extraction, filtering, reuse, and retirement. Read user corrections, run outcomes, and adoption or rejection reasons, supplying applicable lessons and their sources to later proposals and evaluation plans. |
@@ -57,7 +57,7 @@ The core domain uses three independently mutable aggregates, while checks use a 
 | `Evaluation`, identified by `evaluationId` | Zero or more `EvaluationRun` entities, each with zero or more `Trial` entities | Hold one immutable `EvaluationPlan`, with at most one active run per plan. Each trial uses the snapshot pinned in the plan and one specified baseline or candidate revision, and a plan may also explicitly reference an earlier completed baseline trial whose conditions match. Completion, interruption, and cancellation retain recorded evidence, and verdicts cite the specific trials that produced the evidence. |
 | `Lesson`, identified by `lessonId` | One or more `LessonRevision` entities | Maintain the current revision, with every reusable revision carrying applicability conditions, evidence sources, and invalidation prerequisites. Updating the practice or its applicability creates a new revision; plans pin the revision they use, and later revisions preserve traceability to earlier revisions. |
 
-Aggregates define consistency boundaries. Read records by identity and retrieve historical revisions, runs, and large artifacts on demand. The [Inspection decision](2026-12-09-harness-rule-catalog.en.md) defines how to identify results and findings and match subjects on recheck.
+Aggregates define consistency boundaries. Read records by identity and retrieve historical revisions, runs, and large artifacts on demand. The [Rules decision](2026-12-14-rule-based-improvement.en.md) defines how to identify results and findings and match subjects on recheck.
 
 ### Entities, value objects, and relationships
 
@@ -93,7 +93,7 @@ Task describes the work the user wants done. A read-only ExecutionRecord capture
 
 Source identity follows the [session event fact model](../../implemented/architecture/2026-10-04-event-foundation.en.md). Retention and reads follow the [workspace storage decision](2026-12-13-workspace-storage.en.md).
 
-Material is readable source content. An ArtifactRef identifies an archived file for verification. Evidence supports a specific claim. An EvidenceRef locates support through a versioned source reference and an optional location within it, such as an execution event, message, spreadsheet cell, inspection finding, or criterion in an Assessment. A reference alone cannot establish a claim.
+Material is readable source content. An ArtifactRef identifies an archived file for verification. Evidence supports a specific claim. An EvidenceRef locates support through a versioned source reference and an optional location within it, such as an execution event, message, spreadsheet cell, finding, or criterion in an Assessment. A reference alone cannot establish a claim.
 
 User corrections establish requirements. A file establishes its contents at the time. Host records can establish actual loading, traces document observed actions, and deliverables support quality checks. One assessment applies only to its trial. Improvement needs a valid comparison. A gain for a set of edits cannot establish the effect of one component. Independent holdout results apply only to the tested cases and conditions.
 
@@ -106,13 +106,13 @@ User corrections establish requirements. A file establishes its contents at the 
 | Handoff | References and constraints |
 |---|---|
 | Actual task execution → change or lesson | Cite observed behavior or a user correction by session and excerpt; multiple candidates or lessons can cite the same observation. |
-| Inspection → change | The revision cites a `FindingRef` as evidence for a repair and stores separate write preconditions. |
+| Finding → change | The revision cites a `FindingRef` as evidence for a repair and stores separate write preconditions. |
 | Change → evaluation | `changeId + revision` identifies the candidate under test; the baseline uses the task snapshot, and each candidate applies that revision to the same snapshot. |
 | Evaluation → change | A verdict cites the candidate revision and actual trial evidence; before application, check the workspace, exact revision, user confirmation, and use-case evidence, while review queries combine candidate, verdicts, and receipt. |
 | Check or evaluation → lesson → later task | A lesson revision cites check findings, trial evidence, or user corrections; a later candidate or plan pins the lesson revision and records which practice or criterion it changed. |
 | Change → recheck or post-application observation | The receipt identifies the applied revision and file fingerprint; a recheck reads the current workspace and produces a new observation record. |
 
-The application service reads evidence and invokes aggregates following these relationships. Durable write intent enables recovery across workspace file updates and change records, and references are returned only after their records are readable on disk. TypeScript contracts in `protocol/` generate public types, JSON Schema, and validators; the CLI returns byte-bounded summaries and evidence references following the [Check output decision](2026-12-10-check-output-contract.en.md).
+The application service reads evidence and invokes aggregates following these relationships. Durable write intent enables recovery across workspace file updates and change records, and references are returned only after their records are readable on disk. TypeScript contracts in `protocol/` generate public types, JSON Schema, and validators; the CLI returns byte-bounded summaries and evidence references following the [Rules decision](2026-12-14-rule-based-improvement.en.md).
 
 ### Candidate lifecycle and application
 
@@ -146,7 +146,7 @@ Determine execution completion and acceptance separately. When the baseline alre
 
 | Step | Design |
 |---|---|
-| Static inspection | Workspace resolves references in the real workspace or a complete isolated candidate. Inspection uses the target layout and read-only facts to report coverage, missing dependencies and uncertainty. After repair, recheck the original subject and rule in the workspace. |
+| Static checks | Workspace resolves references in the real workspace or a complete isolated candidate. Rules uses the target layout and read-only facts to report coverage, missing dependencies and uncertainty. After repair, recheck the original subject and rule in the workspace. |
 | Freeze the plan | `evaluation_plan` takes the behavior to observe or verify, pins the baseline, candidate revisions, or both, resolves required host capabilities, freezes the task snapshot, host and model, permissions, independent criteria, lesson references, and budget, and reports planned sessions and capability gaps. |
 | Verify one candidate | Load the candidate in a fresh isolated session using the target host's native layout, observing discovery, triggering, and deliverables separately; the representative task states the business goal without forcing a manual trigger, confirming load or trigger only with host evidence. |
 | Baseline comparison | Prepare independent copies from one task snapshot and run baseline and candidate under identical model, host version, config, and permissions so the Harness change is the sole controlled variable. Multiple candidates share the pinned baseline, later plans may reuse a matching baseline trial, and new composite revisions require their own trials. |
@@ -197,7 +197,7 @@ The default use case starts from a plugin or Skill in the current host to check,
 
 | Port | Input | Facts or results |
 |---|---|---|
-| Workspace interpretation | Configuration format, workspace scope, working directory, and selected version | Instructions, Skills, Hooks, workflow entries, references, and coverage gaps; parsers own host syntax and discovery order, and Inspection rules consume typed facts. |
+| Workspace interpretation | Configuration format, workspace scope, working directory, and selected version | Instructions, Skills, Hooks, workflow entries, references, and coverage gaps; parsers own host syntax and discovery order, and Rules consumes typed facts. |
 | Evidence reading | User-selected historical records, read-only host observations, or current trial events | Sourced `Observation` values identifying static discovery, actual loading, task triggering, or command completion, reporting observed absences separately from unobservable events alongside host-reported observed Token usage (marked `unavailable` when unreported). |
 | Role suggestions and reviews | Role task, authorized materials, edit scope, and output contract from the application service | Proposal, grading, blind comparison, composition, or suggested lesson plus host-reported Token usage for that role turn; the adapter handles host session protocols, and domain entries validate results and attach usage to each `roleAttempt` as Wombat overhead. |
 | Isolated trials | Frozen `TrialSpec` and `HostBinding` | Assemble isolated copies in target host layout and `effectiveScope`, check effective config and permissions, start and stop sessions, and collect artifacts, host-reported Token usage, and `ExecutionRecord` while handling cancellation, timeouts, and cleanup; `Evaluation` aggregates execution usage directly onto `EvaluationTrial` so downstream report layers never estimate counts. |
@@ -217,7 +217,7 @@ This proposal starts with a single interface and versioned record format, supers
 1. **Slice 1: Independent candidates and shared writes.** Deliver multi-revision `Change`, explicit rollback selection, single-file creation and replacement, review, and recoverable undo exercised via Check's repair path.
 2. **Slice 2: Skill candidate layout and trigger verification.** Decouple editing from execution to verify `SKILL.md` discovery, triggering, misrouting, artifact-feedback iteration, and trigger-description tuning in native host layouts; see [Skill candidate structure and trigger verification](2026-12-12-skill-candidate-and-trigger-evaluation.en.md) for detailed design and acceptance.
 3. **Slice 3: Single-candidate comparison and recovery.** Run baseline and candidate on the synthetic release case to verify missed installation verification improves while packaging survives, alongside partial artifact recording and trial-level resume.
-4. **Successive trials in Slice 4.** Follow the [improvement loop](2026-12-13-harness-improvement-loop.en.md) to schedule proposals, execution, and evaluation. Two proposal directions and composition remain optional strategies. See the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md) for grading, blind comparison, reselection, and acceptance of the four-run composition scenario.
+4. **Continuous exploration in slice 4.** The [improvement loop](2026-12-13-harness-improvement-loop.en.md) uses Propose, Probe and Compose. Each step probes candidates and then the composition. See [role orchestration](2026-12-12-harness-rsi-orchestration-and-reflection.en.md) for isolation, four task executions including the baseline, and final selection.
 5. **Slice 5: Edit-level reflection, lesson feedback, and component reuse.** Deliver edit-level attribution, lesson confirmation and retirement, and component fingerprint reuse verified on held-out non-coding tasks; see [multi-role orchestration, review isolation, and lesson feedback](2026-12-12-harness-rsi-orchestration-and-reflection.en.md) for detailed design and acceptance.
 
 Plugins generate public operation validators from TypeScript contracts. The main Skill calls the CLI and uses the same handlers as direct CLI users. Persistence and recovery follow the [Storage decision](2026-12-13-workspace-storage.en.md).
@@ -235,7 +235,7 @@ First let users save a real task and run it again safely. Then deliver compariso
 | **10 · Assisted drafting**, requires 8 and can run alongside 9 | Add `drafter` to the isolated role channel. Draft tasks from approved corrections or failure evidence. Draft probes from the target Skill and nearby Skills. Show the material and model service for approval before sending data. Return drafts for selection. | Keep correction text out of executor files. Separate development and holdout probes. Declining transmission makes no model call. Declining to save creates no Case or fixture. Only a separately approved `case_save` stores the draft. |
 | **11 · Offline review**, full acceptance requires 9 | Follow the [review report design](2026-12-12-local-review-report.en.md). Connect `report_render` and `wombat view` to a trial and a candidate first. Then add trigger, exploration, and suite results. Engine assembles the redacted view and saves the file. CLI injects `ReportRendererPort`. | Open the single file offline. Show regressions first, filters, keyboard navigation, quote locations, revision diffs, scope, and both usage categories. Test truncation, escaping of unsafe text, fallback without a renderer, and trigger prompt privacy. Copied approval commands identify the exact revision. The page cannot apply edits. |
 | **12 · Operations and approvals**, requires 6 and 9–11 | Connect registration, discovery, effect checks, approval waits, and continuation under the [shared operation contract](2026-12-13-host-operations.en.md). | Block undeclared effects. Recover pending operations in another process. Do not execute after refusal, expiry, or changed materials. Test duplicate requests, stalls, exhausted budgets, and report paths. |
-| **13 · Host and CLI**, requires 12 | The main Skill uses the CLI to select operations, submit user-selected materials, present results, and relay decisions. Scripts use the structured interface directly. | Complete the same task from the installed Skill and CLI. Compare scope and approval conditions and resume the same run across interfaces. If authentication or isolation is missing, block affected steps and keep inspection available. |
+| **13 · Host and CLI**, requires 12 | The main Skill uses the CLI to select operations, submit user-selected materials, present results, and relay decisions. Scripts use the structured interface directly. | Complete the same task from the installed Skill and CLI. Compare scope and approval conditions and resume the same run across interfaces. If authentication or isolation is missing, block affected steps and keep checks available. |
 
 ### Interfaces that must change together
 

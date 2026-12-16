@@ -14,7 +14,7 @@ import { verifyRecordedFiles } from './overlay.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {InputPending} from '@wombat/runtime';
-import { compare } from './judgement.js';
+import { compare, comparableProfiles } from './judgement.js';
 import { archiveTrace, artifactsIntact, clearTrial, captureArtifact,outputs,sandbox, safeFile } from './task-files.js';
 import { createPlan, referencedBaseline, verifyAgent,verifyReviewer, verifyWorkspace, type EvaluationPorts } from './task-plan.js';
 import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, updateEvaluation, type EvaluationRecord, type EvaluationRequest, type RunRecord, type RuntimeRequest, type TrialReference } from './records.js';
@@ -23,7 +23,7 @@ const now = () => new Date().toISOString();
 const failedLease = () => conflict('The active evaluation worker changed.');
 
 function interruptedChecks(plan:EvaluationPlan):EvaluationTrial['criteria'] {
-  return plan.criteria.map(item=>({criterionId:item.id,status:'unconfirmed',evidence:'insufficient',
+  return plan.criteria.map(item=>({criterionId:item.id,...(item.mandatory===false?{mandatory:false}:{}),status:'unconfirmed',evidence:'insufficient',
     artifactPath:item.kind==='command'?undefined:item.path,reason:'Execution was interrupted before evidence was complete.'}));
 }
 
@@ -168,10 +168,18 @@ function addVerdicts(transaction: EvaluationStorage, plan: EvaluationPlan, run: 
   if ((base && !artifactsIntact(transaction.files, base)) || (candidate && !artifactsIntact(transaction.files, candidate))) {
     throw conflict('Trial artifacts changed before comparison.');
   }
+  if (plan.probeOnly && plan.parentRun?.kind==='exploration') {
+    const trial=candidate??base;
+    if (!trial || trial.specId!==(plan.mode==='baseline'?'baseline':'candidate')) throw replan();
+    const reference={evaluationId:plan.evaluationId,runId:run.runId,trialId:trial.trialId};
+    run.probe={reference,sha256:fingerprint({reference,snapshot:plan.snapshotSha256,trial})};
+    run.baseline=plan.baseline;
+    return;
+  }
   if (base) run.baseline = plan.baseline ?? ref(base);
   if (!candidate) return;
   run.candidate = ref(candidate);
-  if (base) run.comparisons = compare(plan.criteria, { ref: plan.baseline ?? ref(base), trial: base }, { ref: ref(candidate), trial: candidate });
+  if (base && !plan.probeOnly) run.comparisons = compare(plan.criteria, { ref: plan.baseline ?? ref(base), trial: base }, { ref: ref(candidate), trial: candidate });
 }
 
 async function start(transaction: EvaluationStorage, request: RuntimeRequest, ports: EvaluationPorts, outer?: AbortSignal) {
@@ -190,7 +198,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
       plan.parentRun.kind!==ports.parentRun.kind)) throw conflict('Resume the parent run to continue a child evaluation.');
   const executor=await verifyAgent(plan, ports, outer);
   const {binding}=executor;
-  const review=plan.criteria.some(item=>item.kind==='content') || plan.mode==='compare' && plan.blind
+  const review=!plan.probeOnly && (plan.criteria.some(item=>item.kind==='content') || plan.mode==='compare' && plan.blind)
     ? await verifyReviewer(plan,ports,outer):undefined;
   const { candidate, inputs, mounted } = verifyWorkspace(transaction.files, original, ports);
   if (outer?.aborted) throw new CoreError('CANCELLED', 'Evaluation was cancelled before execution.');
@@ -239,23 +247,29 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
     const context = review && { ...review,...reviewer(plan), timeoutMs: plan.trialTimeoutMs, signal: executionSignal, reserveSession };
 
     const reviewTrial = async (archived: EvaluationTrial) => {
-      if (!plan.criteria.some(item => item.kind === 'content')) return;
+      const persist=(pending:boolean)=>{
+        commit(current => {
+          const trial = current.trials.find(item => item.trialId === archived.trialId)!;
+          trial.criteria = archived.criteria;
+          trial.attempts = archived.attempts;
+          trial.reviewPending = pending || undefined;
+        });
+      };
+      if (plan.probeOnly || !plan.criteria.some(item => item.kind === 'content')) return;
       try {
         if (!context) throw replan();
         const base=context.session.reviewFiles && archived.specId==='candidate'
           ? plan.baseline ? referencedBaseline(transaction, plan) : latestCompleted(commit(current=>current),'baseline')
           : undefined;
-        const verdict=await gradeTrial(ports.evaluator,context,reviewMaterials(transaction.files,original,archived,base),archived,base);
+        const verdict=await gradeTrial(ports.evaluator,context,reviewMaterials(transaction.files,original,archived,base),archived,base,patch=>{
+          Object.assign(archived,patch);
+          persist(true);
+        });
         if (verdict) Object.assign(archived,verdict.patch);
         if (verdict?.pending) throw new InputPending();
       }
       finally {
-        commit(current => {
-          const trial = current.trials.find(item => item.trialId === archived.trialId)!;
-          trial.criteria = archived.criteria;
-          trial.attempts = archived.attempts;
-          trial.reviewPending = executionSignal.aborted || undefined;
-        });
+        persist(executionSignal.aborted || archived.criteria.some(row=>row.reviews?.at(-1)?.disputed));
       }
     };
     try {
@@ -303,24 +317,31 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
           seal:turn=>{
             if (receipt) throw replan();
             const trace=archiveTrace(transaction.files,trialId,turn,inputs);
-            receipt=fingerprint({trace,commands:turn.commands,status:turn.status});
+            receipt=fingerprint({trace,commands:turn.commands,status:turn.status,actual:turn.actual});
             return trace;
           },
           clear:()=>clearTrial(transaction.files,trialId),
         });
-        if (receipt!==fingerprint({trace:execution.trace,commands:execution.commands,status:execution.status}) ||
+        if (receipt!==fingerprint({trace:execution.trace,commands:execution.commands,status:execution.status,actual:execution.actual}) ||
             execution.artifacts.length!==paths.length || paths.some((name,i)=>captured.get(name)!==fingerprint(execution.artifacts[i])))
           throw replan();
+        const actual=execution.actual;
+        const reference=baseline?undefined:plan.baseline?referencedBaseline(transaction,plan):
+          latestCompleted(commit(current=>current),'baseline');
+        const drift=execution.status==='completed' && (!actual || actual.agent!==plan.agent || actual.model!==plan.model ||
+          !!plan.effort && actual.effort!==plan.effort || plan.speed==='fast' && actual.serviceTier!=='priority' ||
+          !!reference && !comparableProfiles(reference.actual,actual));
         const status:EvaluationTrial['status']=cancellation.aborted?'cancelled':
           budget.aborted||execution.reason==='EVALUATION_TIMEOUT'?'timed_out':
-          execution.status==='aborted'?'interrupted':execution.status;
+          execution.status==='aborted'?'interrupted':drift?'failed':execution.status;
         const artifacts=status==='completed'?execution.artifacts:execution.artifacts.map(item=>({...item,partial:true}));
         const archived = commit(current => {
           const trial = current.trials.find(item => item.trialId === trialId)!;
+          trial.actual=actual;
           trial.usage = execution.usage ?? missing;
           trial.status = status;
           trial.finishedAt = now();
-          trial.reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : execution.reason;
+          trial.reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : drift?'MODEL_PROFILE_UNCONFIRMED':execution.reason;
           trial.threadId = execution.threadId;
           trial.turnId = execution.turnId;
           trial.trace = execution.trace;
@@ -334,12 +355,12 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         if (status === 'completed') await reviewTrial(archived);
         if (status !== 'completed') {
           state = status === 'timed_out' ? 'failed' : status;
-          reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : execution.reason;
+          reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : drift?'MODEL_PROFILE_UNCONFIRMED':execution.reason;
           recoverable = !['ISOLATION_UNCONFIRMED','EVALUATION_EXECUTION_FAILED','MODEL_PROFILE_UNSUPPORTED','MODEL_PROFILE_UNCONFIRMED'].includes(reason??'');
           break;
         }
       }
-      if (state === 'completed' && plan.blind && plan.mode === 'compare' && !executionSignal.aborted) {
+      if (!plan.probeOnly && state === 'completed' && plan.blind && plan.mode === 'compare' && !executionSignal.aborted) {
         const current = commit(value => value);
         const base = plan.baseline ? referencedBaseline(transaction, plan) : latestCompleted(current, 'baseline');
         const after = latestCompleted(current, 'candidate');
@@ -449,7 +470,7 @@ export function evaluationAction(transaction: EvaluationStorage, request: Evalua
 }
 
 export function requireVerifiedChange(transaction: EvaluationStorage, reference: TrialReference,
-  change: { changeId: string; project: string; revision: string; activationVersion?: number; baseline?: TrialReference }): EvaluationPlan {
+  change: { changeId: string; project: string; revision: string; activationVersion?: number; baseline?: TrialReference }, aggregate=false): EvaluationPlan {
   const record = readEvaluation(transaction, reference.evaluationId);
   const { plan } = record;
   const run = select(record, reference.runId);
@@ -459,12 +480,18 @@ export function requireVerifiedChange(transaction: EvaluationStorage, reference:
   const base=run?.baseline && (plan.baseline?referencedBaseline(transaction, plan):latestCompleted(run,'baseline'));
   const comparisons=trial && base && run?.baseline ? compare(plan.criteria,
     {ref:run.baseline,trial:base},{ref:reference,trial}):[];
-  if (plan.changeId !== change.changeId || plan.project !== change.project || plan.revision !== change.revision ||
+  const required=comparisons.filter(item=>item.mandatory!==false);
+  // Only the aggregate verifier can qualify an independent validation pair.
+  // A single pair binds evidence and hard constraints, never the required gain.
+  const freshPair=aggregate && change.baseline && !plan.baseline && plan.mode==='compare' &&
+    plan.parentRun?.kind==='exploration' && plan.parentRun.id===change.baseline.runId &&
+    !!referencedBaseline(transaction,{...plan,baseline:change.baseline});
+  if (plan.probeOnly || plan.changeId !== change.changeId || plan.project !== change.project || plan.revision !== change.revision ||
       (change.activationVersion !== undefined && plan.activationVersion !== change.activationVersion) ||
-      (change.baseline && (!sameAssessment(plan.baseline,change.baseline) || !comparisons.some(item=>item.outcome==='improved'))) ||
+      (change.baseline && (!freshPair && (!sameAssessment(plan.baseline,change.baseline) || !required.some(item=>item.outcome==='improved')))) ||
       run?.status !== 'completed' || trial?.trialId !== reference.trialId ||
-      !plan.criteria.every(item => trial.criteria.find(criterion => criterion.criterionId === item.id)?.status === 'pass') ||
-      !artifactsIntact(transaction.files, trial) || comparisons.some(item => item.outcome === 'regressed' ||
+      !plan.criteria.every(item => item.mandatory===false || trial.criteria.find(criterion => criterion.criterionId === item.id)?.status === 'pass') ||
+      !artifactsIntact(transaction.files, trial) || required.some(item => item.outcome === 'regressed' ||
         item.outcome === 'criterion_failed' || item.outcome === 'unconfirmed')) {
     throw new CoreError('CHANGE_UNVERIFIED', 'The supplied trial does not verify this candidate revision.');
   }

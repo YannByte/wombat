@@ -10,24 +10,24 @@
       "en": "afd9405149fc9d45548850c50409ec681f7ded1627d897780e8ffbcda554755d"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal": {
-      "zh": "46a4f6dc3d05cd8e66d86e13c239fc466d2ce9ca277f0b8c6a5bcb5aa18dd533",
-      "en": "adbce169ab978edef225535bc2be345f253e748e42342269f028a6cbe5ef94f8"
+      "zh": "280e9a88d008a2c48454f4c8ffa740dd3b08e6b7438a16bba060546dfd8a4857",
+      "en": "6d9c1ec99961cc3ccd200e669c6a759d0ea6c9ae7e5daf29eb63f17c9cf7f532"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/six-agent-invocation-contracts": {
-      "zh": "6e9f538583a5773fbdfc454da373067c349cbe1d50cf4bdbf210d35cfc1d0c42",
-      "en": "c93383b36744d90760c80341c4c941b0d719d90159971d53f560208731aefae7"
+      "zh": "e32952acb6dfa36b3d2f02c28ef58e075472b0f6d27fc1d132d846a149debf33",
+      "en": "e7625e599a973de6ce2b8068455fadd4ba493fe6e171cd6709c4deb8762e0415"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/dual-direction-proposals-and-context-isolation": {
-      "zh": "5b04325a246811c5339543e5f9c37d7d376a0ef0539edf3730bce887934ebfe5",
-      "en": "15fb85611360de29a212af1fea5a57c438a22d8736896cad2194b304897d3ef3"
+      "zh": "456b5fa6a78287d3a29d7f84b66a62f833bf854925a1845487ce53b59967ab16",
+      "en": "b10ed4a4c0baa7faeac889df1cffd7ad09324bbaa9d83a88cdd5ee41761e13c3"
     },
-    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/final-selection-and-successive-trials": {
-      "zh": "37eace3c64e80c93423910ff2f58e21e3128ebf071785399853e17037216be26",
-      "en": "2cb0db7c242619988f85c38c3ac8818934050b5e8bf33e98e8039f765ff746aa"
+    "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/continuous-exploration-and-final-selection": {
+      "zh": "d21534acc22eb48525a5aaa28d06f117c95f9f4672187a3875cee7f629099675",
+      "en": "caa3e10fffbe200e2f016088edb99a2526347b7e525870b787e772b19eb99300"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/orchestration-by-use-case": {
-      "zh": "17e8fc5a90ae010f3ec9bef76dc744afe84a6f9e79045f67ec98e07fe7890f6e",
-      "en": "254e2a06215a2f10c76ec63e844a5258515c7fe18b801426a09d86f379aaa130"
+      "zh": "14885d88f98e235ac9b36c3f93b44a8585dc28c56ed7d7626c62d0e079317037",
+      "en": "a9db0a6815d29f2d652bdd64ff5d870e053377ceb546dd2676279aad2af65834"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/proposal/reflection-and-lesson-feedback": {
       "zh": "786271c5cc3af56c1d4f039241a257cf3467667c6e45e4233e4d451ef102be56",
@@ -38,8 +38,8 @@
       "en": "9adfdc706e62bf0d9333c5bc4a09f2e5060c8d8c83c91715d8bb373d1373ebfd"
     },
     "/decision-note-multi-role-orchestration-review-isolation-and-lesson-feedback/acceptance-criteria": {
-      "zh": "d804fbad46d46c11704cb56336b287fa0e2cc4bfc14f0b2b16344e592acc11c4",
-      "en": "13d65be50e680691fd29c2526c5088e7c27add6aabeff4f2a310fd219b2aa73a"
+      "zh": "d0e50f85719f70f89f6505563fecfb92e458701e3ac2b80bcafaddab5a917035",
+      "en": "9d36f653acb54f986a57e13cfc5758c6e2d962596c83ff062c7dbf4368dbee53"
     }
   }
 }

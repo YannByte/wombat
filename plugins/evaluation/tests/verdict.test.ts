@@ -24,6 +24,11 @@ test('review contracts expose only selected data and reject mismatched verdicts'
   }},[criterion],{...execution,commands:[]},[{...artifact,partial}]);
   assert.deepEqual(verdict(criterion.id,false),[row]);
   assert.equal(criterion.id,'delivery');
+  for (const mandatory of [true,false]) {
+    const actual=judgeTrial({judge:()=>[{...row,mandatory:!mandatory}]},[{...criterion,mandatory}],
+      {...execution,commands:[]},[{...artifact}]);
+    assert.equal(actual[0].mandatory!==false,mandatory);
+  }
   assert.throws(()=>verdict('another',false),/selected evidence/);
   assert.throws(()=>verdict(criterion.id,true),/selected evidence/);
 });

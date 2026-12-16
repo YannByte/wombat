@@ -1,3 +1,4 @@
+import {checkReference} from './finding.js';
 import {resolve} from 'node:path';
 import {workspaceCommand,type Command,type Result} from './composition/index.js';
 import {t} from '@wombat/protocol/locale';
@@ -6,11 +7,11 @@ import {agentErrorOutput} from './agent-cli.js';
 import {OUTPUT_BYTES} from './agent-limits.js';
 import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 
-const planning=['--case','--agent','--model','--sessions','--effort','--speed','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
+const planning=['--case','--executor-agent','--executor-model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
 const valued={
   agents:[],models:['--agent'],
   eval:[...planning,'--suite','--repetitions'],
-  improve:[...planning,'--suite','--repetitions','--improver','--improver-agent','--improver-speed','--improver-effort','--improver-model','--target','--rounds'],
+  improve:[...planning,'--suite','--repetitions','--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy'],
   status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--evaluation','--run','--assessment'],undo:[],
 };
 
@@ -26,13 +27,27 @@ function show(result:Result<unknown>,json:boolean) {
 }
 
 export async function taskCli(command:Command,args:string[]) {
-  const {get,positionals,json,help}=parseOptions(args,command==='agents'||command==='models'?valued[command]:['--project',...valued[command]]);
+  const fast=command==='improve'?['--executor-fast','--improver-fast']:command==='eval'?['--executor-fast']:[];
+  const {get,positionals,json,help,flags,values}=parseOptions(args,
+    command==='agents'||command==='models'?valued[command]:['--project',...valued[command]],fast);
   if (help) {
     const text=t('cli.task.help');
     process.stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:[],help:text,examples:[],next:[]}):text)+'\n');
     return 0;
   }
   if (positionals.length && (command==='agents'||command==='models') || positionals.length>1||command==='eval'&&positionals.length&&get('--case')) invalidInput(command);
+  const from=get('--from');
+  const ref=from?checkReference(from):undefined;
+  if (ref && !ref.findingId) invalidInput('--from');
+  const method=get('--method')??(ref && !positionals.length?'rules':'harness2');
+  if (!['rules','harness2'].includes(method)) invalidInput('--method');
+  if (method==='rules' && (!ref || positionals.length ||
+      [...values.keys()].some(k=>!['--project','--method','--from'].includes(k)) ||
+      fast.some(k=>flags.has(k)))) invalidInput('--method rules');
+  const current=get('--improver-agent')==='current';
+  if (current && (get('--improver-model') || get('--improver-effort') || flags.has('--improver-fast'))) invalidInput('--improver-agent current');
+  const strategy=get('--strategy');
+  if (strategy!==undefined && strategy!=='sequential' && strategy!=='parallel') invalidInput('--strategy');
   const number=(key:string)=>{
     const value=get(key);
     if (!value) return;
@@ -42,12 +57,13 @@ export async function taskCli(command:Command,args:string[]) {
   return withCancellation(async signal=>{
     try {
       const options={project:resolve(get('--project')??process.cwd()),value:positionals[0],
-        agent:get('--agent'),model:get('--model'),suite:get('--suite'),caseId:get('--case'),target:get('--target'),
-        repetitions:number('--repetitions'),rounds:number('--rounds'),sessions:number('--sessions'),
-        improverAgent:get('--improver-agent'),improverSpeed:get('--improver-speed'),
+        method,finding:ref?.findingId?{checkId:ref.checkId,findingId:ref.findingId}:undefined,
+        agent:get(command==='models'?'--agent':'--executor-agent'),model:get('--executor-model'),suite:get('--suite'),caseId:get('--case'),target:get('--target'),
+        repetitions:number('--repetitions'),steps:number('--steps'),strategy:strategy==='parallel'?'parallel' as const:strategy==='sequential'?'sequential' as const:undefined,sessions:number('--sessions'),
+        improverAgent:current?undefined:get('--improver-agent'),improverSpeed:flags.has('--improver-fast')?'fast':undefined,
         reviewerAgent:get('--reviewer-agent'),reviewerSpeed:get('--reviewer-speed'),
-        speed:get('--speed'),effort:get('--effort'),reviewerEffort:get('--reviewer-effort'),improverEffort:get('--improver-effort'),
-        reviewerModel:get('--reviewer-model'),improverSource:get('--improver'),improverModel:get('--improver-model'),runId:get('--run'),
+        speed:flags.has('--executor-fast')?'fast':undefined,effort:get('--executor-effort'),reviewerEffort:get('--reviewer-effort'),improverEffort:get('--improver-effort'),
+        reviewerModel:get('--reviewer-model'),improverSource:current?'current':undefined,improverModel:get('--improver-model'),runId:get('--run'),
         evaluationId:get('--evaluation'),assessmentId:get('--assessment'),revision:get('--revision'),
         stepBudgetMs:number('--step-budget-ms'),continueToken:get('--continue')};
       let result=await workspaceCommand(command,options,{signal});

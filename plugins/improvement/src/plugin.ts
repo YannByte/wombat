@@ -1,51 +1,76 @@
+import {readProgress} from './services/lifecycle.js';
+import {runRepair,repairEvidence,type RepairRequest} from './services/repair.js';
 import {defineComponent} from 'cordis';
 import type {ApprovalProvider} from '@wombat/runtime';
 import type {ImprovementStorage} from './storage.js';
-import type {EvaluationResult} from '@wombat/protocol/contracts';
-import type {Strategy} from './strategy.js';
-import type {Proposer} from './services/advice.js';
+import {type EvaluationResult} from '@wombat/protocol/contracts';
+import type {Improver} from './improver.js';
 import {describeEvaluation} from './services/improvement-plan.js';
 import {createImprovementService,improvementEvidence,type ImprovementService} from './service.js';
 import {improvementOperationsFor} from './operations.js';
 
 declare module 'cordis' {
   interface Context {
+    handoffFiles:import('./services/advice.js').HandoffFiles;
     improvementStorage:ImprovementStorage;
+    improver:Improver;
+    repair(request:RepairRequest):ReturnType<typeof runRepair>;
+    improvementHistory:ReturnType<typeof history>;
     improvements:ImprovementService;
     improvementEvidence:ReturnType<typeof improvementEvidence>;
     improvementPlan(result:EvaluationResult):EvaluationResult;
-    strategy:Strategy;
-    proposer:Proposer;
     improvement:ReturnType<typeof improvementOperationsFor>;
   }
 }
 
 export const improvementEvidencePlugin=defineComponent({
-  name:'improvement.evidence',revision:4,inject:['workspace','evaluationEvidence','improvementStorage'],
+  name:'improvement.evidence',revision:10,inject:['workspace','evaluationEvidence','improvementStorage'],
   apply(ctx){ctx.provide('improvementEvidence',improvementEvidence(ctx.improvementStorage,ctx.evaluationEvidence,ctx.workspace.service.assets));},
 });
 
 export const improvementServicePlugin=defineComponent({
-  name:'improvement.service', revision:4, inject:['workspace','evaluation','improvementStorage'],
+  name:'improvement.service', revision:9, inject:['workspace','evaluation','improvementStorage'],
   apply(ctx) {
     ctx.provide('improvements',createImprovementService(ctx.improvementStorage,ctx.evaluation.client,ctx.workspace.service.assets));
   },
 });
 
 export const improvementPlanPlugin=defineComponent({
-  name:'improvement.plan', revision:1, inject:['improvementStorage'],
+  name:'improvement.plan', revision:3, inject:['improvementStorage'],
   apply(ctx) {
     ctx.provide('improvementPlan',(value:EvaluationResult)=>describeEvaluation(ctx.improvementStorage,value));
   },
 });
 
-export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,lessons:import('@wombat/workspace').LessonResolver) {
+export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:14,
-    inject:['workspace','workspaceAgent','evaluation','improvements','strategy','proposer','requestSignal',...isolated?['readAgent']:[]],
+    name:'core.improvement', revision:26,
+    inject:['workspace','workspaceAgent','evaluation','improvements','improver','requestSignal',...isolated?['readAgent','structuredCall']:[],...handoff?['handoffFiles']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
+      const {improver}=ctx;
       ctx.provide('improvement',improvementOperationsFor(ctx.workspace.service,ctx.workspaceAgent.static.instructionTarget,lessons,ctx.evaluation.client,
-        ctx.strategy,ctx.proposer,ctx.improvements,approvalFor,ctx.requestSignal,fingerprint,isolated?ctx.readAgent:undefined));
+        improver,ctx.improvements,approvalFor,ctx.requestSignal,fingerprint,isolated?ctx.readAgent:undefined,
+        {call:isolated?ctx.structuredCall:undefined,handoff:handoff?ctx.handoffFiles:undefined}));
     },
   });
 }
+
+function history(storage:ImprovementStorage) {
+  return {
+    progress:readProgress.bind(null,storage),
+    repairEvidence:repairEvidence.bind(null,storage),
+  };
+}
+
+export const improvementHistoryPlugin=defineComponent({
+  name:'improvement.history',revision:3,inject:['improvementStorage'],
+  apply(ctx){ctx.provide('improvementHistory',history(ctx.improvementStorage));},
+});
+
+export const repairPlugin=defineComponent({
+  name:'improvement.repair',revision:5,inject:['improvementStorage','workspace','improver','requestSignal'],
+  apply(ctx,{fingerprint}:{fingerprint:string}) {
+    const {improvementStorage,workspace,improver,requestSignal}=ctx;
+    ctx.provide('repair',(request:RepairRequest)=>runRepair(improvementStorage,improver,workspace.service.registerRepair,request,requestSignal,fingerprint));
+  },
+});

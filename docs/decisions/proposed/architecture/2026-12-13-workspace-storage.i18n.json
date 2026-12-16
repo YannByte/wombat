@@ -22,8 +22,8 @@
       "en": "c67d206c552b09a8e7da640582e6736a8b1645173f2ff2cdc9c33499037fc60b"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/one-database-with-separate-record-owners": {
-      "zh": "2bc7c0360c916e289c95af46658405d422fbe22b8b386bccac9fd23de8c94ce1",
-      "en": "40a4a31a925731666ed1ebbfd95f6e24d8fd26638f6c33d12c93351f828ddf2b"
+      "zh": "b0add611e8b439872cdde1bddf144e1a14db348830e294694fbdf64f50bbe5b3",
+      "en": "f12b2742b316bd45b694882c3121c0621337a9d66003939f5c91a49dbf8d9ffa"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/run-leases-and-concurrent-updates": {
       "zh": "3567eeeb1e7da4f1da89fe7eee0c6db1ae16e8d9110953dadaef0d6c7e503269",
@@ -39,7 +39,7 @@
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/acceptance-criteria": {
       "zh": "6bdf7c96e9375ad5d9887939b3588b238c0f395a33badb15f717e0b3945457cc",
-      "en": "242df3c02cffa7a9db2fcec06aece1f0bc8bfff16abaf9954c8cd3a2c00e3759"
+      "en": "b5d302245476015a0391c7eab34628186184c1af207157949d0b6a79349733f8"
     }
   }
 }

@@ -1,14 +1,11 @@
 export const workspacePackages = [
-  'protocol', 'runtime', 'plugins/workspace', 'plugins/inspection', 'plugins/evaluation',
+  'protocol', 'runtime', 'plugins/workspace', 'plugins/improvers/rules', 'plugins/evaluation',
   'plugins/improvement',
   'plugins/agents',
   'plugins/storage',
-  'plugins/inspectors',
   'plugins/executors',
   'plugins/evaluators',
-  'plugins/strategies',
-  'plugins/proposers',
-  'plugins/reflectors',
+  'plugins/improvers/harness2',
   'plugins/renderers',
   'apps/cli',
 ] as const;

@@ -19,8 +19,7 @@
     "@wombat/protocol": "workspace:*",
     "@wombat/runtime": "workspace:*",
     "@wombat/workspace": "workspace:*",
-    "@wombat/evaluation": "workspace:*",
-    "@wombat/inspection": "workspace:*"
+    "@wombat/evaluation": "workspace:*"
   },
   "license": "MIT",
   "devDependencies": {

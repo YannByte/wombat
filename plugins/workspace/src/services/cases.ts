@@ -133,6 +133,7 @@ export function validateDraft(layout:WorkspaceLayout,draft:Draft,source?:string)
   const target = draft.target;
   if (target !== '*' && !layout.accepts(target)) throw invalid('Invalid Case target.');
   const files = (draft.files ?? []).map(name=>safeFile(name,layout.directories)).map(canonical);
+  if (files.length>32) throw invalid('Select up to 32 inputs for a Case.');
   if (new Set(files).size!==files.length || files.includes(canonical(target)) || (source && files.includes(canonical(source)))) throw invalid('Conflicting Case inputs.');
   if (draft.caseType==='skill_trigger') {
     const probes = draft.probes ?? [];
@@ -142,7 +143,7 @@ export function validateDraft(layout:WorkspaceLayout,draft:Draft,source?:string)
       throw invalid('Supply distinct probes with explicit splits for a native Skill.');
     }
   } else {
-    if (!draft.prompt?.trim() || !draft.criteria?.length || draft.probes ||
+    if (!draft.prompt?.trim() || !draft.criteria?.some(c=>c.mandatory!==false) || draft.probes ||
       new Set(draft.criteria.map(c=>c.id)).size!==draft.criteria.length) throw invalid('Supply a task and distinct criteria.');
     const paths = new Set<string>();
     for (const rule of draft.criteria) {

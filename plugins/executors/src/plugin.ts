@@ -3,7 +3,7 @@ import {openSkill} from './skill.js';
 import {localExecutor} from './trial.js';
 
 export const executorPlugin=defineComponent({
-  name:'executor.isolated',revision:7,inject:['agentSessions','executionScope'],
+  name:'executor.isolated',revision:8,inject:['agentSessions','executionScope'],
   apply(ctx) {
     const sessions=ctx.agentSessions;
     ctx.provide('executor',localExecutor(id=>sessions.session(id),ctx.executionScope));

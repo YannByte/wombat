@@ -16,7 +16,7 @@ declare module 'cordis' {
 
 // Bind discovery only for operations that need current workspace facts.
 export const workspaceFactsPlugin=defineComponent({
-  name:'workspace.facts',revision:1,inject:['workspace','workspaceAgent'],
+  name:'workspace.facts',revision:2,inject:['workspace','workspaceAgent'],
   apply(ctx) {
     ctx.provide('workspaceFacts',ctx.workspace.service.facts.forAgent(ctx.workspaceAgent.static));
   },
@@ -25,7 +25,7 @@ export const workspaceFactsPlugin=defineComponent({
 export function workspacePlugin(approvalFor:ApprovalProvider,layouts:readonly Layout[]) {
   const layout=workspaceLayout(layouts);
   return defineComponent({
-    name:'core.workspace', revision:10,configuration:{
+    name:'core.workspace', revision:17,configuration:{
       imports:JSON.stringify(layout.imports.map(({entries,revision})=>[entries,revision])),
       instructions:JSON.stringify([...new Set(layouts.map(item=>item.instructionTarget))].sort()),
       directories:JSON.stringify([...layout.directories].sort()),
