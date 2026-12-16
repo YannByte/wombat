@@ -3,11 +3,11 @@ import {callPlugin,selectAgent} from '@wombat/runtime';
 import {rendererPlugin} from '@wombat/renderers';
 import {executorPlugin} from '@wombat/executors';
 import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/evaluators';
-import {rulesOperations,rulesPlugin,rulesReaderPlugin} from '@wombat/rules';
+import {rulesOperations,rulesPlugin,rulesMethodPlugin,rulesReaderPlugin} from '@wombat/rules';
 import { localStorage, handoffPlugin, storagePlugin } from '@wombat/storage';
 import {
-  repairPlugin,improvementHistoryPlugin,improvementServicePlugin, improvementEvidencePlugin, improvementPlanPlugin, improvementOperations, improvementPlugin,
-  type TaskRequest,
+  staticImprovementPlugin,improvementHistoryPlugin,improvementServicePlugin, improvementEvidencePlugin, improvementPlanPlugin, improvementOperations, improvementPlugin,
+  type TaskRequest,type ResumeCommand,
 } from '@wombat/improvement';
 import { CoreError, type AgentRequest, type HarnessResult, validateAgentRequest, validateHarnessResult } from '@wombat/protocol';
 import { operation, assemblyFingerprint, mount, runRequest, stepWindow, validateCatalog } from '@wombat/runtime';
@@ -56,13 +56,13 @@ export function assessmentComponents(id:Agent,profile:Parameters<typeof readSess
   return {reader,reviewer,grade,components,scoring};
 }
 
-function evaluationComponents(request:Request,lookup:EvaluationLookup,
+function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
     reflections:Parameters<typeof lessonBridge>[2]) {
   const agent=agentFor(request,lookup);
   const surfaces=workspaceAgents(agent?[agent]:products);
   const id=(
     request.action==='evaluation_run'||request.action==='evaluation_resume'||request.action==='evaluation_rerun'?request.evaluationId:
-    request.action==='exploration_run'||request.action==='exploration_resume'||request.action==='exploration_submit'?request.baseline.evaluationId:undefined);
+    'baseline' in request && (request.action==='improvement_start'||request.action==='improvement_resume'||request.action==='exploration_submit')?request.baseline.evaluationId:undefined);
   const plan=id?lookup.plan(id):undefined;
   const suite=request.action==='suite_resume'||request.action==='suite_run'?lookup.suitePlan(request.project,request.suiteRunId):undefined;
   const planning=request.action==='evaluation_plan'||request.action==='improvement_plan'||request.action==='suite_plan';
@@ -104,6 +104,7 @@ function evaluationComponents(request:Request,lookup:EvaluationLookup,
   return select(evaluationNeeds(execution??(planning?'plan':'skill')),planning);
 }
 type Request = AgentRequest['params'];
+type DispatchRequest=Exclude<Request,{action:'improvement_resume'}>|ResumeCommand;
 function belongs<T extends Request>(request: Request, group: Record<T['action'], unknown>): request is T {
   return Object.hasOwn(group, request.action);
 }
@@ -130,20 +131,20 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       if (!ctx.get('rulesReader')) await mount(ctx,[rulesReaderPlugin]);
       return ctx.rulesReader;
     }
-    async function rulesFor(scope:Extract<Request,{action:'check'}>,asMethod=false) {
+    async function rulesFor(scope:Extract<Request,{action:'check'}>) {
       if (!ctx.get('rulesStorage')) await mount(ctx,[rulesStore]);
       const selected=scope.configurationAgents??products;
       const rules=rulesPlugin(agents=>
-        assemblyFingerprint([rulesStore,...workspaceAgents(agents),workspaceFactsPlugin,rules],workspaceId),asMethod);
+        assemblyFingerprint([rulesStore,...workspaceAgents(agents),workspaceFactsPlugin,rules],workspaceId));
       if (!ctx.get('workspaceAgent')) await mount(ctx,workspaceAgents(selected));
       if (!ctx.get('rules')) await mount(ctx,[workspaceFactsPlugin,rules],assemblyFingerprint([rulesStore],workspaceId));
       return ctx.rules;
     }
-    async function staticEvidence(request:Request,lookup:EvaluationLookup) {
+    async function staticEvidence(request:DispatchRequest,lookup:EvaluationLookup) {
       const target=request.action==='evaluation_plan'||request.action==='improvement_plan'?request:
         request.action==='evaluation_run'||request.action==='evaluation_resume'||request.action==='evaluation_rerun'
           ? lookup.plan(request.evaluationId):
-        request.action==='exploration_run'||request.action==='exploration_resume'||request.action==='exploration_submit'
+        'baseline' in request && (request.action==='improvement_start'||request.action==='improvement_resume'||request.action==='exploration_submit')
           ? lookup.plan(request.baseline.evaluationId):undefined;
       if (!target?.staticCheck) return;
       const project='project' in target ? ctx.workspace.service.facts.canonical(target.project)
@@ -157,7 +158,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       if (!ctx.get('evaluationLookup')) await mount(ctx,[evaluationStore,evaluationLookupPlugin]);
       return ctx.evaluationLookup;
     }
-    async function dispatch(request:Request,query:QueryOptions):Promise<HarnessResult> {
+    async function dispatch(request:DispatchRequest,query:QueryOptions):Promise<HarnessResult> {
       switch (request.action) {
         case 'agent_list': {
           await mount(ctx,Object.values(providers));
@@ -200,12 +201,12 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         const service=await rulesFor(scope);
         return request.action==='check'?service.check(request):service.recheck(request);
       }
-      if (request.action==='improvement_repair') {
+      if ((request.action==='improvement_start'||request.action==='improvement_resume') && 'checkId' in request) {
         const scope=(await rulesReader()).scope(request.project,request.checkId);
-        const selected=await rulesFor(scope,true);
+        const selected=await rulesFor(scope);
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
-        if (!ctx.get('repair')) await mount(ctx,[repairPlugin],assemblyFingerprint([improvementStore],selected.binding(scope)));
-        return ctx.repair(request);
+        if (!ctx.get('staticImprovement')) await mount(ctx,[rulesMethodPlugin,staticImprovementPlugin(selected)],assemblyFingerprint([improvementStore],selected.binding(scope)));
+        return ctx.staticImprovement(request,query.step);
       }
       const repair=request.action==='change_apply'||request.action==='change_reselect'
         ? ctx.workspace.service.repairForWrite(request) : undefined;
@@ -274,14 +275,41 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           assemblyFingerprint([evaluationStore],workspaceId));
         return ctx.caseDraft(request);
       }
-      const checkProof=await staticEvidence(request,await lookup());
+      // Mount the surfaces for every selected finding before binding the task Agent.
+      // A multi-Agent Check retains its original scope on candidate rechecks.
+      const lookupReader=await lookup();
+      const task=belongs<TaskRequest>(request,improvementOperations)?request:undefined;
+      let binding:ReturnType<typeof harness2Binding>|undefined;
+      let findingReader:Awaited<ReturnType<typeof rulesReader>>|undefined;
+      if (task) {
+        if (task.action==='improvement_plan') binding=harness2Binding(task);
+        else {
+          if (!ctx.get('evaluationEvidence')) await mount(ctx,[evaluationEvidencePlugin]);
+          if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
+          if (!ctx.get('improvementEvidence')) await mount(ctx,[improvementEvidencePlugin]);
+          binding=harness2Binding(ctx.improvementEvidence.binding(task.baseline.evaluationId));
+        }
+        if (binding.findings?.length) {
+          const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.baseline.evaluationId);
+          const reader=await rulesReader();
+          const agents=new Set([profile.agent]);
+          for (const {checkId} of binding.findings) {
+            const scope=reader.scope(profile.project,checkId);
+            for (const agent of scope.configurationAgents??products) agents.add(agent);
+          }
+          if (!ctx.get('workspaceAgent')) await mount(ctx,workspaceAgents([...agents]));
+          await rulesFor(reader.scope(profile.project,binding.findings[0].checkId));
+          findingReader=reader;
+        }
+      }
+      const checkProof=await staticEvidence(request,lookupReader);
       if (!ctx.get('evaluation')) {
         const reader=await lookup();
         const wantsLessons=request.action==='improvement_plan' ||
           (request.action==='evaluation_plan' && !!request.lessons?.length) ||
           ((request.action==='evaluation_run'||request.action==='evaluation_resume'||request.action==='evaluation_rerun')
             && reader.plan(request.evaluationId).lessons) ||
-          ((request.action==='exploration_run'||request.action==='exploration_resume'||request.action==='exploration_submit')
+          (('baseline' in request && (request.action==='improvement_start'||request.action==='improvement_resume'||request.action==='exploration_submit'))
             && reader.plan(request.baseline.evaluationId).lessons);
         if (wantsLessons) {
           if (!ctx.get('evaluationEvidence')) await mount(ctx,[evaluationEvidencePlugin]);
@@ -291,7 +319,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         const {surfaces,extra,selected,parent}=evaluationComponents(request,reader,
           wantsLessons?ctx.improvementEvidence.lessonReflections:undefined);
         if (!ctx.get('workspaceAgent')) await mount(ctx,surfaces);
-        if (extra.length) await mount(ctx,extra);
+        if (extra.length && !ctx.get(extra[0].name)) await mount(ctx,extra);
         await mount(ctx,selected,parent);
       }
       const {workspace:assets,evaluation:trials}=ctx;
@@ -304,11 +332,10 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       if (!ctx.get('improvements')) await mount(ctx,[improvementServicePlugin],evaluationId);
       const service=ctx.improvements;
       const bridge=lessonBridge(assets.service,trials.evidence,service.lessonReflections);
-      if (belongs<TaskRequest>(request,improvementOperations)) {
-        const settings=request.action==='improvement_plan'?request:service.binding(request.baseline.evaluationId);
-        const {isolated,choice,handoff,findings,method}=harness2Binding(settings);
+      if (task && binding) {
+        const {isolated,choice,handoff,method}=binding;
         if (!ctx.get('improvement')) {
-          const profile=request.action==='improvement_plan'?request:(await lookup()).plan(request.baseline.evaluationId);
+          const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.baseline.evaluationId);
           const selection=isolated?selectAgent({...profile,model:'models' in profile?profile.models[0]:profile.model},choice):undefined;
           const id=selection?.agent??profile.agent;
           const evidenceId=assemblyFingerprint([improvementStore,improvementServicePlugin],workspaceId);
@@ -320,10 +347,11 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           if (isolated && !ctx.get('structuredCall')) await mount(ctx,[callPlugin]);
           await mount(ctx,[...readers,...handoff?[handoffPlugin]:[],method,improvementPlugin(approvalFor,isolated,handoff,bridge.prepareLessons)],assemblyFingerprint(isolated?[callPlugin,providers[id]]:[],evidenceId));
         }
-        const findingForProposal=findings?.length?(await rulesReader()).findingForProposal:undefined;
+        const findingForProposal=findingReader?.findingForProposal;
+        const recheckFinding=findingReader && ctx.rules.recheckFinding;
         const inspectCandidate=checkProof ? (candidate:{changeId:string;revision:string})=>
           ctx.rules.verify(checkProof.project,checkProof.binding.reference,candidate):undefined;
-        return ctx.improvement.invoke(request,query,{checkProof,inspectCandidate,findingForProposal});
+        return ctx.improvement.invoke(task,query,{checkProof,inspectCandidate,findingForProposal,recheckFinding});
       }
       throw new CoreError('INVALID_ARGUMENT','Unsupported Harness operation.');
     }
@@ -332,7 +360,12 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         throw new CoreError('INVALID_ARGUMENT','Invalid Harness request');
       const query='stepBudgetMs' in request && request.stepBudgetMs
         ? {...options,step:stepWindow(request.stepBudgetMs)} : options;
-      let response=await dispatch(request,query).catch(error=>{
+      if (request.action==='improvement_resume') {
+        if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
+        if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
+      }
+      const resolved=request.action==='improvement_resume'?ctx.improvementHistory.resolve(request):request;
+      let response=await dispatch(resolved,query).catch(error=>{
         if (error instanceof WaitingForApproval) return error.result();
         throw error;
       });

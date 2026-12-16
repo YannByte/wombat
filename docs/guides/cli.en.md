@@ -89,7 +89,7 @@ In the full report, `harnesses` lists assets, references, dependencies, and gaps
 | How many issues did the check find? | `summary.totals` covers the entire check. Compare the match count in `summary.matched` with the number of findings in the response, `summary.returned`. |
 | Did the scan miss files? | `truncated` indicates a scan limit. See `summary.coverage` for counts. Open `summary.reportPath` for all findings, files read, and documents inspected. |
 | What evidence supports a finding? | Call `check_findings` with `project` and `checkId`. Filter by relative `path`, `rule`, or `status`. The default includes confirmed issues and unconfirmed findings. Use `findingId` for one finding. |
-| How do I request a fix? | For a `repairable` finding, send the project, check ID and finding ID to `improvement_repair`. Use `improvement_status` with the same `project` and the returned `explorationId` to read a rule repair or task exploration. |
+| How do I request a fix? | For a `repairable` finding, send the project, check ID and finding ID to `improvement_start`. Use `improvement_status` with the same `project` and the returned `explorationId` to read a rule repair or task exploration. |
 | Did the change fix the issue? | Call `recheck` with `project` and the original `checkId`. Add `findingId` to check one item. For a full check, `changes` distinguishes new, resolved, removed, open, and unmatched findings. |
 
 ### What the check can establish
@@ -171,7 +171,7 @@ For a blind comparison of text quality, select the file in `blind.path` and the 
 - **Codex** supports commands and file outputs. Select `AGENTS.md` or `.agents/skills/<name>/SKILL.md` as the baseline target. The default `effectiveScope` is `workspace`. To test personal settings too, submit a plan through `wombat system call --json` with `effectiveScope` set to `workspace+user`. List paths relative to your home directory in `userFiles`. You can select `.codex/AGENTS.md`, `.codex/AGENTS.override.md`, or `.codex/skills/<name>/SKILL.md`.
 - **Claude Code and DSH** support static inspection, static Skill discovery and reading selected native records. They cannot open execution or review sessions. Choose an Agent with the required session access explicitly. Wombat never switches automatically.
 
-Use `files` to select the materials the task needs. Use `source.path` and an optional `source.line` to identify a correction. Keep the correction file separate from the execution materials.
+Use `files` to select the materials the task needs. Use `source.path` and an optional `source.line` to identify a correction. Keep the correction file separate from the execution materials. For a `domain-specific` proposal, the selected line or file must contain nonblank text of at most 4096 bytes. Planning checks this limit before starting a baseline. An `invariant` proposal does not use the correction text.
 
 ### Start, resume, or repeat a run
 
@@ -192,7 +192,9 @@ When anonymity is unavailable, run `wombat system review EVALUATION_ID` in the p
 
 Rescoring uses the frozen criteria. Content review requires fresh approval for a model call. The resulting `reference` identifies a new assessment. The original assessment and comparison remain unchanged. Resume a child evaluation through its parent suite or exploration.
 
-For scripted run control, read the active parent’s `segmentId`. Use `evaluation_cancel` with `evaluationId` and `runId`, `suite_cancel` with `project` and `suiteRunId`, or `exploration_cancel` with `baseline`. For pause or stop, replace `_cancel` with `_pause` or `_stop`. Include the observed `segmentId` in each request. An old ID cannot affect a later segment. Continue a paused exploration with `exploration_resume`, `baseline` and the paused `segmentId`. Replaying the original request only returns existing progress.
+For a static repair, `improvement_start` accepts a total `timeoutMs` (default 60000). Start and resume accept `stepBudgetMs`. A pause preserves the original time limit and completed operations. A stopped or interrupted task has no recommendation unless final verification and successful completion were recorded together. The status query checks the evidence again.
+
+For scripted run control, read the active parent’s `segmentId`. Use `evaluation_cancel` with `evaluationId` and `runId`, `suite_cancel` with `project` and `suiteRunId`, or `exploration_cancel` with `baseline`. For pause or stop, replace `_cancel` with `_pause` or `_stop`. Include the observed `segmentId` in each request. An old ID cannot affect a later segment. Send `project`, `explorationId` and the paused `segmentId` to `improvement_resume`. Replaying the original request only returns existing progress.
 
 **Recover a committed result.** Before calling `propose`, `evaluation_plan`, or `lesson_propose`, a script can generate and save an `operationId` such as `monthly.2026-12.1`. Use 1 to 128 ASCII letters, digits, periods, underscores, colons, or hyphens. If the response is lost, repeat the same operation with the same ID and inputs in the same workspace to recover the original reference. Use a new ID for different inputs to avoid `CHANGE_CONFLICT`. An ID conveys no approval.
 
@@ -263,6 +265,8 @@ Check the estimated session count, time limit, and reasons for skipped Cases. Wo
 
 ## Explore alternatives when you have no candidate
 
+To include static findings, pass `findings` with up to eight `checkId` and `findingId` pairs. For a direct task, put the list in `exploration`. Harness² can recheck those findings on candidate revisions. Read `attempts[].rechecks` for the evidence. An unresolved finding does not block a trial. Use `staticCheck` for required prerequisites. The session estimate includes scheduled trials and reviews, excludes retries and can exceed the approved budget. The budget still limits actual use.
+
 For a saved Case, give `improvement_plan` the Case ID, revision and goal. To supply a task directly, set `mode` to `baseline` in `improvement_plan`. In `exploration`, specify the `goal`, behavior to `preserve`, and the limits `steps`, `maxSessions`, and `timeoutMs`. Include at least one improvement criterion and one preservation criterion. The session budget includes baseline and candidate executions and model calls for all roles. Use `exploration.improverModel` for proposals, `reviewerModel` for review and `model` for execution.
 
 Check `improvement.budget` and, for multiple Cases, `improvement.validation` before running. The fingerprint in `plan.contextSha256` links the frozen improvement plan. For a standalone evaluation use `evaluation_plan`, which excludes `exploration`.
@@ -276,15 +280,15 @@ Check `improvement.budget` and, for multiple Cases, `improvement.validation` bef
 
 When the status is `awaiting_proposal`, ask the current session to read the local file at `handoff.inputPath` and inspect the listed evidence as needed. Use `exploration_submit` with `baseline`, `handoffId`, `role` and a `result` matching the file’s contract. Identical submissions are safe to retry. The current session consumes no extra model session and cannot submit executions, grades or blind comparisons.
 
-After the baseline completes, pass `run.baseline` and a unique `requestId` to `exploration_run`. Use `exploration_status` to check progress. Each entry in `batches` lists approaches and evidence in `attempts` and role calls in `calls`. Look up the attempt submitted for verification by `final.attemptId`. You can retry the same request. Create a new plan to change conditions.
+After the baseline completes, pass `run.baseline` and a unique `requestId` to `improvement_start`. Both methods return `ImprovementResult`. Send `project` and `explorationId` to `improvement_status` for the method revision, usage, candidates and evidence gaps. Send the baseline to `exploration_status` for batch details. Each entry in `batches` lists approaches and evidence in `attempts` and role calls in `calls`. Look up the attempt submitted for verification by `final.attemptId`. You can retry the same request. Create a new plan to change conditions.
 
 Harness² defaults to both directions and one sequential step. For JSON requests, set `options.directions` to a list of directions and `options.strategy` to the strategy in the improvement settings. Omit the strategy and `steps` for a single-direction control. Use `--strategy sequential --steps 3` to build on successive compositions. Use `--strategy parallel --steps 3` for three independent composers with the same six probe results. Both strategies budget for three baseline runs, six directional probes and three composition runs. Include calls for proposals, composition, selection and final verification in your budget.
 
 For current-session composition, supply `action`, `parents`, `reason` and `proposal`. For `merge`, list at least two parent attempts and provide a new proposal. For `adopt`, list one parent. For `keep`, leave the parent list empty. Use `proposal: null` for the last two actions. All three decisions require a fresh task run.
 
-Read `selection.selected` for the chosen delivery. Selection compares only valid composition outputs. Use `exploration.deliveryChecks` for public requirements. Read `final` for the verification outcome. Only a revision in `recommendation` passed the required verification. Review the diff and get separate approval before writing.
+Read `selection.selected` for the chosen delivery. Selection compares only valid composition outputs. Use `exploration.deliveryChecks` for public requirements. Read `verification.status` and `verification.reason` for the verdict. A successful static recheck establishes only that the original finding was resolved. Only a revision in `recommendation` passed the required verification. Review the diff and get separate approval before writing.
 
-If the process exits unexpectedly, run `wombat status ID`. For `paused` with `EXPLORATION_WORKER_LOST`, run `wombat resume ID` to continue the same round. Scripts can get the paused `segmentId` from `exploration_status` and pass it with `baseline` to `exploration_resume`. A status query starts no work. On resume, Wombat checks child runs, keeps completed branches, and finishes pending steps. Elapsed time and spent sessions still count. The exploration stops when its time budget runs out.
+If the process exits unexpectedly, run `wombat status ID`. For `paused` with `EXPLORATION_WORKER_LOST`, run `wombat resume ID` to continue the same round. Scripts can get the paused `segmentId` from `improvement_status` and pass it with the project and exploration ID to `improvement_resume`. A status query starts no work. On resume, Wombat checks child runs, keeps completed branches, and finishes pending steps. Elapsed time and spent sessions still count. The exploration stops when its time budget runs out.
 
 ## Reuse verified lessons in a new task
 

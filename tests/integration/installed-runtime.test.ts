@@ -35,7 +35,7 @@ test('installed runtime discovers the Harness contract and runs outside the repo
     const check = call({ action: 'check', project, rules: ['workflow.entry'] });
     const finding = check.findings[0];
     assert.equal(finding.repairable,true);
-    const repair=call({action:'improvement_repair',project,checkId:check.checkId,findingId:finding.id});
+    const repair=call({action:'improvement_start',project,checkId:check.checkId,findingId:finding.id});
     assert.equal(repair.reason,'RECHECK_PASSED');
     const review = call({action:'change_review',...repair.candidates[0]});
     const applied = call({ action: 'change_apply', changeId: review.changeId, revision: review.revision, activationVersion: review.activationVersion });

@@ -40,9 +40,9 @@ These domain operations describe collaboration. Public entry points follow the [
 | Contract | Data and meaning |
 |---|---|
 | `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, findings or trial evidence. `budget` limits usage. Configuration selects the method and roles with explicit overrides |
-| `start(request)` | Verify the target, authorization and bindings. Freeze conditions and return an `ExplorationRef` |
-| `resume(id)` / `stop(id)` / `status(id)` | Resume pending operations only. Account for work already started on stop. Queries read committed progress and results only |
-| `ImprovementResult` | Always include `exploration`. List revisions available for review in `candidates`, which can be empty. Optional `selection` references a sealed delivery choice. Optional `recommendation` references a revision that passed final verification. The `lessons` list distinguishes drafts from confirmed lessons and can be empty |
+| `improvement_start` | Start from a finding or a completed baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
+| `improvement_status`, `improvement_resume`, `improvement_stop` | Look up a run by project and exploration ID. Resume and stop also require a segment ID. Resume only unfinished operations and account for started operations on stop |
+| `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `verification` reports the independent verdict, `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
 
 Keep existing operations for suggestions from the current conversation, selection queries and reflection requests. Delivery selection grants no permission to change the active revision or write to the workspace. If verification fails or evidence is missing, retain the result and reason. Make no recommendation.
 
@@ -51,12 +51,24 @@ Keep existing operations for suggestions from the current conversation, selectio
 Improvement defines one method interface. Cordis injects one trusted implementation for the selected binding.
 
 ```text
-Improver.improve(context: ImprovementContext) → ImprovementOutcome
+Improver.plan(request, options) → ImprovementRequirements
+Improver.improve(context) → ImprovementOutcome
 ```
 
+- **Plan.** Declare capabilities, session roles, estimated cost and verification mode before dispatch. Freeze the method version and requirements. The approved budget caps actual use.
 - **Input.** `ImprovementContext` contains a read-only exploration view, remaining budget, run controls and restricted operations for this run. Methods read evidence by reference. The context exposes no full core services, storage or session providers.
 - **Calls.** Methods schedule attempts, record progress and register revisions through restricted operations. They can request static rechecks, trials or comparisons as needed. Model roles read only authorized materials. Improvement checks access, reserves budget and commits result references for each call.
-- **Return.** `ImprovementOutcome` contains candidate revision references, evidence, a stop reason, gaps and an optional selection proposal. Improvement verifies ownership and eligibility, then creates and seals a Selection when applicable. Methods cannot issue a Selection, change verdicts or approve writes. Final verification and authorized reflection can proceed independently after the exploration is sealed.
+- **Return.** A method submits attempt IDs, reasons, gaps and one decision. The core resolves candidates against committed history and rejects foreign references, duplicate nominations and incomplete delivery pools. Methods cannot seal selections or authorize writes.
+
+| Decision | Checks and next action |
+|---|---|
+| `no_change` | Require an empty candidate list. Keep evidence of skipped attempts or failed rechecks |
+| `review` | Require a static recheck for the original finding and exact revision. Offer the attempt for review only |
+| `verify` | Verify one attempt with execution evidence under the frozen criteria |
+| `select` | Require the complete delivery pool from authorized roles, including controls. Compare and seal the selection before independent verification |
+
+Only a revision that passes final behavioral verification can receive a `recommendation`. Failed and inconclusive runs keep their `selection` and reason, and cannot claim goal attainment.
+
 - **Recovery.** Verify authorization and the snapshot again. Call `improve` with the same method and committed history. Retrieve completed results by operation ID. Method instances and role sessions need not stay alive. Reject a changed configuration on resume. Never substitute another implementation silently.
 
 ### Two levels of feedback

@@ -49,7 +49,7 @@ try {
  assert.ifError(check.error);assert.equal(check.status,0,check.stderr);
  const checkReport=JSON.parse(check.stdout);
  assert.equal(checkReport.findings[0].status,'issue');assert.ok(checkReport.findings[0].repairable);
- const repair=spawnProductCli(path.join(root,'dist/wombat.js'),{method:'harness',params:{action:'improvement_repair',
+ const repair=spawnProductCli(path.join(root,'dist/wombat.js'),{method:'harness',params:{action:'improvement_start',
    project,checkId:checkReport.checkId,findingId:checkReport.findings[0].id}},
    {cwd:project,env,encoding:'utf8',timeout:15000,maxBuffer:512*1024});
  assert.ifError(repair.error);assert.equal(repair.status,0,repair.stderr);

@@ -84,20 +84,21 @@ test('a method mounts without model roles or delivery selection and cannot resum
   assert.throws(()=>harness2Binding({method:'simplify',budget:{goal:'Simplify',preserve:'Keep behavior',
     maxSessions:4,timeoutMs:30000,options:{trim:'space'}}}),{code:'CAPABILITY_UNAVAILABLE'});
   const simplify:Improver={
-    id:'simplify',
-    task:{plan:()=>({sessions:[],deliveryRoles:[],probeOnly:false,blind:false})},
+    id:'simplify',revision:'1',
+    plan:()=>({roles:[],deliveryRoles:[],probeOnly:false,blind:false,verification:'behavioral',
+      estimate:{sessions:2},capabilities:['revision.register','evidence.read','evaluation.execute']}),
     async improve(context) {
-      const {task}=context;
-      assert.ok(task);
-      await task.dispatch({role:'simplify',reserve:0,prepare(view) {
+      const {evaluation,revisions}=context;
+      assert.ok(evaluation);
+      await revisions.register({role:'simplify',reserve:0,prepare(view) {
         const content=view.current?.trim();
         if (!content || content===view.current) return [];
         return [{decision:{kind:'edit',action:'trim',parents:[],reason:'Remove surrounding whitespace',
           edit:{content,evidence:view.task.id}}}];
       }});
-      const result=await task.probe();
-      return {candidates:context.history().flatMap(a=>a.revision?[a.revision]:[]),
-        verify:result?.verified[0],gaps:[]};
+      const attempt=(await evaluation.probe())?.verified[0];
+      return {candidates:attempt?[attempt]:[],reason:'Trimmed',gaps:[],
+        decision:attempt?{kind:'verify',attempt}:{kind:'no_change'}};
     },
   };
   await runRequest(undefined,async ctx=>{
@@ -109,7 +110,7 @@ test('a method mounts without model roles or delivery selection and cannot resum
     assert.equal(ctx.improver.id,'simplify');
     assert.equal(typeof ctx.improvement.invoke,'function');
     assert.equal(ctx.get('handoffFiles'),undefined);
-    assert.equal(ctx.improver.task?.instructions,undefined);
+    assert.equal(ctx.improver.instructions,undefined);
   });
 });
 

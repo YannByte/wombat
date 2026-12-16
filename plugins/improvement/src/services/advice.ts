@@ -36,7 +36,7 @@ export interface HandoffFiles {
   handoff(project:string,id:string,input:string,files:Record<string,string>,verify:boolean):string;
 }
 export type AdvicePorts={handoff?:HandoffFiles;call?:StructuredCall};
-export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:import('../task-context.js').TaskPolicy['instructions']):AdviceCall=>(project,report,submission)=>{
+export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:import('../improver.js').Improver['instructions']):AdviceCall=>(project,report,submission)=>{
   let pending=submission;
   return async (context,attempts,role,data,batch,accept)=>{
     if (!instructions) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing session instructions.');

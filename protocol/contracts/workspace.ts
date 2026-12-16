@@ -148,12 +148,13 @@ const validation=shape({
 });
 const sample=shape({caseId:note,repetition:integer,evaluationId:text,allocation,
   verification:optional(evaluationRef),reason:optional(note)});
+const rechecks=optional(list(shape({checkId:note,findingId:digest,recheckId:note,passed:bool}),8));
 const attemptFields={
   attemptId:note,role,source:attemptSource,inputSha256:digest,action:note,explanation:note,reason:note,
   parents:list(parent,100),metadata:optional(annotations),
 };
 const attempt={oneOf:[
-  shape({...attemptFields,kind:enumOf('edit','reuse'),changeId:text,revision:digest,
+  shape({...attemptFields,kind:enumOf('edit','reuse'),rechecks,changeId:text,revision:digest,
     allocation:optional(allocation),references:optional(list(evidenceRef,16)),
     citations:optional(list(shape({reference:evidenceRef,criterionId:note,attemptId:optional(text)}),16)),evidence:note,
     samples:optional(list(sample,320)),summary:optional(pairedSummary),
@@ -203,6 +204,11 @@ const projectActions = [
   shape({action:property('report_render'),...reportKeys}),
 ];
 const runState=optional(ref('RunState'));
+const capability=enumOf('evidence.read','evidence.correction','revision.register','check.recheck','evaluation.execute','evaluation.compare','agent.invoke');
+const verification=shape({
+  kind:enumOf('behavioral','static'),status:enumOf('pending','passed','failed','unverified','unchanged'),
+  reason:note,attemptId:optional(note),reference:optional(evaluationRef),recheckId:optional(note),
+});
 const projectResults = {
   RunState:shape({
     id:note,parent:optional(shape({kind:enumOf('suite','exploration'),id:note})),
@@ -243,7 +249,8 @@ export const workspaceActions = [
   shape({ action: property('check'), ...scope, candidate:optional(parent) }),
   shape({action:property('improvement_status'),project:text,explorationId:digest}),
   shape({action:property('improvement_stop'),project:text,explorationId:digest,segmentId:digest}),
-  shape({ action: property('improvement_repair'), project:text, checkId:note, findingId:digest }),
+  shape({action:property('improvement_start'),stepBudgetMs,timeoutMs:optional(explorationTimeout),project:text,checkId:note,findingId:digest}),
+  shape({action:property('improvement_resume'),project:text,explorationId:digest,segmentId:digest,stepBudgetMs,continueToken}),
   shape({ action: property('recheck'), project:text, checkId: text, findingId: optional(text) }),
   shape({ action: property('check_findings'), project:text, checkId: text, findingId: optional(text),
     path: optional(text), rule: optional(text), status: optional(status) }),
@@ -277,13 +284,12 @@ export const workspaceActions = [
     suiteId:optional(note),caseSettings,repetitions:optional(repetitions),
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
     maxSessions:optional({type:'integer',minimum:1,maximum:100}),timeoutMs:optional(explorationTimeout)}),
-  shape({ action: property('exploration_run'), stepBudgetMs, baseline: evaluationRef, requestId: note }),
+  shape({ action: property('improvement_start'), stepBudgetMs, baseline: evaluationRef, requestId: note }),
   shape({action:property('exploration_submit'),stepBudgetMs,baseline:evaluationRef,handoffId:digest,role,
     result:{type:'object',maxProperties:32,additionalProperties:true}}),
   shape({ action: property('exploration_pause'), baseline: evaluationRef, segmentId:digest }),
   shape({ action: property('exploration_cancel'), baseline: evaluationRef, segmentId:digest }),
   shape({ action: property('exploration_stop'), baseline: evaluationRef, segmentId:digest }),
-  shape({ action: property('exploration_resume'), stepBudgetMs, continueToken, baseline: evaluationRef, segmentId:digest }),
   shape({ action: property('exploration_status'), baseline: evaluationRef }),
   shape({action:property('reflection'),baseline:evaluationRef,attemptIds:{...list(note,15),minItems:1,uniqueItems:true},
     suggestion:optional(reflectionAdvice),feedback:optional(note),reflectorAgent:optional(agent),
@@ -342,12 +348,13 @@ export const workspaceResultDefinitions = {
     gaps:{type:'array',items:text},
   }),
   ImprovementResult:shape({
-    kind:property('improvement'),project:text,method:note,explorationId:digest,assemblySha256:digest,
+    kind:property('improvement'),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
+    verification,gaps:list(note,256),lessons:list(lessonRef,4),decision:optional(enumOf('no_change','review','verify','select')),
     source:{oneOf:[shape({baseline:evaluationRef}),shape({checkId:note,findingId:digest})]},
     status:enumOf('ready','running','paused','awaiting_review','awaiting_proposal','stopped'),
     segmentId:optional(digest),reason:optional(note),runState,handoff,
     attempts:list(shape({attemptId:note,role:note,reason:note,revision:optional(parent),
-      evidence:optional(trialRef),recheckId:optional(note)}),10000),
+      evidence:optional(trialRef),recheckId:optional(note),rechecks}),10000),
     candidates:list(parent,10000),selection:optional(ref('DeliverySelection')),
     recommendation:optional(shape({changeId:note,revision:digest,verification:evaluationRef})),
   }),
@@ -372,14 +379,16 @@ export const workspaceResultDefinitions = {
     })),
   }),
   ExplorationResult: shape({runState,
-    explorationId:digest,method:note,completedSteps:count,
+    explorationId:digest,method:note,methodRevision:note,completedSteps:count,
+    lessons:list(lessonRef,4),decision:optional(enumOf('no_change','select','verify')),
+    nominations:optional({...list(note,10000),uniqueItems:true}),
     controls:optional(list(ref('ControlTrial'),50)),
     final:optional(shape({attemptId:optional(note),status:enumOf('pending','recommended','retained','unverified'),reason:note,
       verification:optional(evaluationRef)})),
     recommendation:optional(shape({changeId:note,revision:digest,verification:evaluationRef})),
     pendingSelection:optional(shape({pool:list(trialRef,100),attempts:list(ref('RoleAttempt'),100)})),
     handoff,
-    kind: property('exploration'), outputVersion: { const: 3, type: 'integer' }, baseline: evaluationRef,
+    kind: property('exploration'), outputVersion: { const: 4, type: 'integer' }, baseline: evaluationRef,
     segmentId:optional(digest),assemblySha256:optional(digest),budget: exploration, sessions: count, elapsedMs: count, status: enumOf('running','ready','stopped','awaiting_review','paused','awaiting_proposal'),
     reason: optional(text), batches: list(ref('ExplorationBatch'), 100),
     selection:optional(ref('DeliverySelection')),
@@ -441,7 +450,8 @@ export const workspaceResultDefinitions = {
   EvaluationResult: shape({
     kind: property('evaluation'), outputVersion: { const: 1, type: 'integer' },
     plan: ref('EvaluationPlan'), run: optional(ref('EvaluationRun')),
-    improvement:optional(shape({method:note,deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),validation:optional(validation),assemblySha256:digest})),
+    improvement:optional(shape({method:note,methodRevision:note,capabilities:{...list(capability,7),uniqueItems:true},
+      estimate:shape({sessions:count}),verification:enumOf('behavioral','static'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),validation:optional(validation),assemblySha256:digest})),
   }),
   EvaluationPlan: shape({
     lessonBinding:optional(digest),

@@ -1,5 +1,5 @@
 import {settingsFor} from './policy.js';
-import {sessionNeeds,type ImprovementRequest,type ImprovementPlan} from '@wombat/improvement';
+import {sessionNeeds,type ImprovementCommand,type ImprovementPlan} from '@wombat/improvement';
 import {CoreError} from '@wombat/protocol/contracts';
 import {instructions} from './instructions.js';
 import {fingerprint} from '@wombat/runtime';
@@ -10,7 +10,7 @@ import {harnessSquared,methodId} from './method.js';
 
 export function harness2Plugin(parallel:boolean) {
   return defineComponent({
-    name:methodId,revision:8,configuration:{parallel,
+    name:methodId,revision:10,configuration:{parallel,
       prompts:fingerprint([instructions('proposer',{direction:'invariant'}),
         instructions('proposer',{direction:'domain-specific'}),instructions('composer',{})])},
     apply(ctx) {
@@ -19,7 +19,7 @@ export function harness2Plugin(parallel:boolean) {
   });
 }
 
-export function harness2Binding(input:Extract<ImprovementRequest,{action:'improvement_plan'}>|Pick<ImprovementPlan,'method'|'budget'>) {
+export function harness2Binding(input:Extract<ImprovementCommand,{action:'improvement_plan'}>|Pick<ImprovementPlan,'method'|'budget'>) {
   if ('method' in input && input.method!==methodId)
     throw new CoreError('CAPABILITY_UNAVAILABLE','The frozen task method is not available.');
   const request='budget' in input?input.budget:input;

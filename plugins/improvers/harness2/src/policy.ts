@@ -1,8 +1,8 @@
 import {CoreError} from '@wombat/protocol/contracts';
-import type {TaskContext,TaskPolicy} from '@wombat/improvement';
+import type {Improver,MethodOptions} from '@wombat/improvement';
 import {instructions} from './instructions.js';
 
-type Settings=Pick<TaskContext['budget'],'steps'|'options'>;
+type Settings={steps?:number;options?:MethodOptions};
 export type Direction='invariant'|'domain-specific';
 
 export function settingsFor(input:Settings) {
@@ -22,13 +22,31 @@ export function settingsFor(input:Settings) {
   return {full,directions,sessions,strategy:full?strategy??'sequential':undefined};
 }
 
-export const policy:TaskPolicy={
+export const policy:Pick<Improver,'plan'|'instructions'>={
   instructions,
-  plan(input) {
+  plan(request,config) {
+    const input={steps:request.budget.steps,options:config};
     const {directions,full,sessions,strategy}=settingsFor(input);
     const options:NonNullable<Settings['options']>={directions};
     if (strategy) options.strategy=strategy;
+    const capabilities:ReturnType<Improver['plan']>['capabilities']=[
+      'evidence.read','revision.register','agent.invoke','evaluation.execute',
+    ];
+    if (full) capabilities.push('evaluation.compare');
+    if (directions.includes('domain-specific') && request.feedback.some(f=>f.kind==='correction'))
+      capabilities.push('evidence.correction');
+    if (request.feedback.some(f=>f.kind==='finding')) capabilities.push('check.recheck');
+    const {costs}=request;
+    const isolated=(role:string)=>Number(!costs?.currentByDefault && !costs?.currentRoles.includes(role));
+    const k=input.steps??1;
+    // Each full step includes the control, both probes and a fresh composition.
+    // A single direction grades the primary pair directly.
+    const search=full?k*(4+2*isolated('proposer')+isolated('composer'))+Number(k>1):isolated('proposer');
+    const verification=costs?.validation || (full?0:costs?.pair??2);
     return {options,steps:full?input.steps??1:undefined,
-      sessions,probeOnly:full,blind:full,deliveryRoles:full?['composition']:[]};
+      roles:sessions,verification:'behavioral',
+      capabilities,
+      estimate:{sessions:search+verification},
+      probeOnly:full,blind:full,deliveryRoles:full?['composition']:[]};
   },
 };

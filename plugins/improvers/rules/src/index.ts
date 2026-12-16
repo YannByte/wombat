@@ -1,2 +1,2 @@
-export {rulesPlugin,rulesReaderPlugin} from './plugin.js';
+export {rulesPlugin,rulesMethodPlugin,rulesReaderPlugin} from './plugin.js';
 export {rulesOperations,type RulesRequest} from './operations.js';

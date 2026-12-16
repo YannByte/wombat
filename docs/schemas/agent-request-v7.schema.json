@@ -1,5 +1,5 @@
 {
-  "$comment": "Wombat request protocol 6",
+  "$comment": "Wombat request protocol 7",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "oneOf": [
     {
@@ -1903,7 +1903,17 @@
           "properties": {
             "action": {
               "type": "string",
-              "const": "improvement_repair"
+              "const": "improvement_start"
+            },
+            "stepBudgetMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1800000
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 3600000
             },
             "project": {
               "type": "string"
@@ -1914,6 +1924,42 @@
               "maxLength": 512
             },
             "findingId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "project",
+            "explorationId",
+            "segmentId"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "improvement_resume"
+            },
+            "project": {
+              "type": "string"
+            },
+            "explorationId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "segmentId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "stepBudgetMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1800000
+            },
+            "continueToken": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
             }
@@ -4643,7 +4689,7 @@
           "properties": {
             "action": {
               "type": "string",
-              "const": "exploration_run"
+              "const": "improvement_start"
             },
             "stepBudgetMs": {
               "type": "integer",
@@ -4842,59 +4888,6 @@
             "action": {
               "type": "string",
               "const": "exploration_stop"
-            },
-            "baseline": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "evaluationId",
-                "runId",
-                "trialId",
-                "assessmentId"
-              ],
-              "properties": {
-                "evaluationId": {
-                  "type": "string"
-                },
-                "runId": {
-                  "type": "string"
-                },
-                "trialId": {
-                  "type": "string"
-                },
-                "assessmentId": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
-                }
-              }
-            },
-            "segmentId": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "action",
-            "baseline",
-            "segmentId"
-          ],
-          "properties": {
-            "action": {
-              "type": "string",
-              "const": "exploration_resume"
-            },
-            "stepBudgetMs": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1800000
-            },
-            "continueToken": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
             },
             "baseline": {
               "type": "object",

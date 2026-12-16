@@ -6,11 +6,12 @@ import {CoreError, type ExplorationBatch} from '@wombat/protocol/contracts';
 import {sameAssessment} from '@wombat/evaluation';
 import {note,fingerprint,type CallContext} from '@wombat/runtime';
 import type {WorkspaceService} from '@wombat/workspace';
-import type {AttemptBatch,AttemptDecision,AttemptRequest} from '../task-context.js';
+import type {AttemptBatch,AttemptDecision,AttemptRequest} from '../attempt.js';
 import {sessionSource,type AdviceCall} from './advice.js';
 import type {RevisionIntent,AdviceJournal} from './exploration-record.js';
 
 interface DispatchContext extends BatchContext {
+  correctionAllowed:boolean;
   findings:ReturnType<typeof import('./plan-exploration.js').proposalFindings>;
   context?:CallContext;
   original:string|null;
@@ -154,12 +155,19 @@ export function prepareDispatch(input:DispatchContext) {
     const available=prior.map(c=>({attempt:view.branch(c),id:c.attemptId,metadata:c.metadata}));
     const facts=observations.map(item=>({id:item.criterionId,observation:item.reason,path:item.artifactPath,
       quote:item.quote,items:item.itemIds,gap:item.gap}));
-    const correction=plan.source?.line?[{id:'correction',observation:ports.assets.correctionText(plan.project,plan.source)}]:[];
-    const permitted=new Set([...input.findings,...facts,...correction,...plan.criteria,{id:'task'}].map(x=>x.id));
+    const permitted=new Set([...input.findings,...facts,...plan.criteria,{id:'task'}].map(x=>x.id));
+    const correction=()=>{
+      if (!plan.source) return [];
+      if (!input.correctionAllowed) throw new CoreError('CAPABILITY_UNAVAILABLE','Correction was not requested.');
+      const observation=ports.assets.correctionText(plan.project,plan.source);
+      permitted.add('correction');
+      return [{id:'correction',observation}];
+    };
     const requests=batch.prepare({
       ...structuredClone({current:start,original,parent:parent && view.branch(parent),materials:common(view),available,
-        findings:input.findings,failures:facts,correction,task:{id:'task',observation:task.prompt},
+        findings:input.findings,failures:facts,task:{id:'task',observation:task.prompt},
         uncertain:!!unknown.length,criteria:plan.criteria.map(c=>c.id)}),
+      correction,
       content:label=>archivedContent(ports.archivedRevision,plan,lookup(label)),
       citations:keys=>structuredClone(view.resolve(keys)),
     });

@@ -1,4 +1,4 @@
-import {invokeTaskMethod} from './method-run.js';
+import {runTrials,trialSessions} from './trial-ports.js';
 import {selectDelivery,trialRef} from './selection.js';
 import type {ImprovementStorage} from '../storage.js';
 import type { EvaluationEvidence, EvaluationReader } from '../service.js';
@@ -7,14 +7,14 @@ import type { WorkspaceService } from '@wombat/workspace';
 import { proposalFindings, type ImprovementPorts } from './plan-exploration.js';
 import {readImprovement} from './improvement-plan.js';
 import { heartbeat, requestControl, watchCancellation } from '@wombat/runtime';
-import { CoreError, type Command } from '@wombat/protocol/contracts';
-import {fingerprint,InputPending} from '@wombat/runtime';
+import { CoreError } from '@wombat/protocol/contracts';
+import {InputPending} from '@wombat/runtime';
 import { reviewedExploration,finalize } from './validation.js';
 import { AwaitingAdvice, submitted } from './advice.js';
-import { permittedTrials, openExploration } from './exploration-record.js';
+import { openExploration } from './exploration-record.js';
 import {allocations} from '../batch.js';
 
-type Request = Extract<Command, { action: 'exploration_run' | 'exploration_status' | 'exploration_cancel' | 'exploration_pause' | 'exploration_stop' | 'exploration_resume' | 'exploration_submit' }>;
+type Request = Extract<import('../operations.js').TaskRequest,{baseline:object}>;
 type ExplorationServices = {
   registerRevision: WorkspaceService['proposeExploration'];
   evaluateTask: EvaluateTask;
@@ -49,28 +49,26 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const findings=proposalFindings(ports,frozen.project,frozen.agent,policy.budget);
   const submission=request.action==='exploration_submit'?request:undefined;
   if (submission && submitted(previous,submission)) return previous;
-  if (request.action==='exploration_resume' && request.continueToken && request.continueToken!==previous.runState?.continueToken) return previous;
-  const resume=request.action==='exploration_resume'?request.segmentId:undefined;
+  if (request.action==='improvement_resume' && request.continueToken && request.continueToken!==previous.runState?.continueToken) return previous;
+  const resume=request.action==='improvement_resume'?request.segmentId:undefined;
   if (resume && (previous.status!=='paused'||resume!==previous.segmentId)) return previous;
-  const round=request.action==='exploration_run'?request:previous.batches.at(-1);
+  const round=request.action==='improvement_start'?request:previous.batches.at(-1);
   if (!round) throw new CoreError('CHANGE_CONFLICT','No paused exploration.');
   const {requestId}=round;
   const prior=previous.batches.find(item=>item.requestId===requestId);
   const launching=previous.status==='ready'&&!prior || previous.status==='awaiting_review'&&prior || !!resume || !!submission;
-  const policyForTask=method.task;
-  if (!policyForTask) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing task policy.');
   const assembly=ports.improvementSha256;
   let approval=snapshot.approval;
   if (launching) {
-    if (method.id!==policy.method || frozen.assemblySha256!==ports.assemblySha256 ||
+    if (method.id!==policy.method || method.revision!==policy.methodRevision || frozen.assemblySha256!==ports.assemblySha256 ||
         policy.assemblySha256!==assembly)
       throw new CoreError('CHANGE_CONFLICT','The frozen bindings changed. Create another plan.');
     if (ports.authorize) {
       if (prior && !approval) throw new CoreError('CHANGE_CONFLICT','Missing original exploration approval.');
       const scope=prior&&approval?approval:{version:snapshot.version!,current:previous.baseline,sessions:previous.sessions};
       const {version,current,sessions}=scope;
-      const id=ports.authorize({effects:['model','execute'],project:frozen.project,operation:'exploration.run',details:{
-        request:{action:'exploration_run',baseline,requestId},plan:frozen,budget:policy.budget,version,current,sessions,findings,
+      const id=ports.authorize({effects:['model','execute'],project:frozen.project,operation:'improvement.start',details:{
+        request:{action:'improvement_start',baseline,requestId},plan:frozen,budget:policy.budget,version,current,sessions,findings,
         validation:policy.validation?.cases.map(item=>{
           const task=ports.assets.frozenCase(frozen.project,item,policy.validation?.suite);
           return {caseId:item.caseId,prompt:task.prompt,inputs:task.inputs,criteria:task.criteria,blind:task.blind};
@@ -123,21 +121,19 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     // Once the method hands off the pool, recovery only completes the owner's
     // outstanding comparison or independent verification. Never reopen search.
     if (!report.pendingSelection && !report.selection && !report.final) {
-      const outcome=await invokeTaskMethod(transaction,execution,work.round,{
-        policy,policyForTask,registration,registerRevision,findings,submission,
+      const {decision:outcome,candidates}=await runTrials(transaction,execution,work.round,{
+        policy,registration,registerRevision,findings,submission,
         protect(sessions){protectedSessions=sessions;},
       });
-      if (!signal.aborted && outcome.verify) {
-        report.final={attemptId:outcome.verify,status:'pending',reason:'PENDING_VALIDATION'};
+      if (outcome.kind==='review') throw new CoreError('CHANGE_UNVERIFIED','Unexpected static decision.');
+      report.decision=outcome.kind;
+      report.nominations=[...candidates];
+      if (!signal.aborted && outcome.kind==='verify') {
+        report.final={attemptId:outcome.attempt,status:'pending',reason:'PENDING_VALIDATION'};
         checkpoint();
       }
-      if (!signal.aborted && outcome.deliveries) {
-        const permitted=permittedTrials(report,policy.deliveryRoles);
-        const refs=outcome.deliveries.map(trialRef);
-        if (new Set(refs.map(t=>t.trialId)).size!==refs.length ||
-            refs.some(t=>!permitted.some(p=>fingerprint(p)===fingerprint(t))))
-          throw new CoreError('CHANGE_CONFLICT','The method returned unregistered trials.');
-        report.pendingSelection={pool:refs,attempts:[]};
+      if (!signal.aborted && outcome.kind==='select') {
+        report.pendingSelection={pool:outcome.deliveries.map(trialRef),attempts:[]};
         checkpoint();
       }
     }
@@ -169,7 +165,12 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     else if (report.selection) stop(report.selection?.selected?'DELIVERY_SELECTED':report.selection?.reason??'NO_DELIVERY');
     else if (report.recommendation) stop('REVISION_VERIFIED');
     else if (report.sessions >= maxSessions) stop('SESSION_LIMIT');
-    else if (!report.batches.some(b=>b.attempts.some(a=>'revision' in a))) stop(report.batches.at(-1)!.gaps.find(gap=>['REVIEW_UNAVAILABLE','INSUFFICIENT_EVIDENCE'].includes(gap)) ?? 'NO_CANDIDATE');
+    else if (!report.batches.some(b=>b.attempts.some(a=>'revision' in a))) {
+      // Skipped attempts spend nothing. Keep the evidence gap even if the
+      // remaining sessions cannot fund another trial and its required reviews.
+      const gap=report.batches.at(-1)!.gaps.find(g=>g==='REVIEW_UNAVAILABLE'||g==='INSUFFICIENT_EVIDENCE');
+      stop(report.sessions+trialSessions(plan)>maxSessions?'SESSION_LIMIT':gap??'NO_CANDIDATE');
+    }
     else stop('RETAIN_BASELINE');
   } catch (error) {
     if (cancellation.aborted && error instanceof CoreError && error.code==='CANCELLED') return pause();
@@ -195,7 +196,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     }
     if (error instanceof CoreError && ['CHANGE_CONFLICT', 'WORKSPACE_CONFLICT', 'CHANGE_UNVERIFIED'].includes(error.code)) {
       delete report.recommendation;
-      if (report.final) report.final={status:'unverified',reason:error.code};
+      if (report.final) report.final={status:'unverified',attemptId:report.final.attemptId,reason:error.code};
     }
     stop(error instanceof CoreError ? error.code : 'EXPLORATION_FAILED');
     if (!(error instanceof CoreError)) throw error;

@@ -40,9 +40,9 @@ Attempt 按改法划分。一个改法可以经过多次角色调用和多次试
 | 契约 | 数据与语义 |
 |---|---|
 | `ImprovementRequest` | `target` 指向目标 Harness，`goal` 绑定任务、期望改善的行为、保留项和范围，`feedback` 引用获准的任务记录、用户纠正、检查发现或试跑证据，`budget` 限定消耗。按配置选择方法和角色，允许显式覆盖 |
-| `start(request)` | 核验目标、授权与绑定，冻结条件，返回 `ExplorationRef` |
-| `resume(id)` / `stop(id)` / `status(id)` | 恢复只补未完成操作。停止后结算已启动的工作。查询只读已提交的探索进度和结果 |
-| `ImprovementResult` | `exploration` 必有。`candidates` 列出可审阅的修订，可为空。`selection` 只引用已封存的交付物回选。`recommendation` 仅引用通过最终验证的修订。`lessons` 区分草案和已确认经验，可为空 |
+| `improvement_start` | 按检查发现或已完成基线启动。核验范围、授权和绑定，返回 `ImprovementResult` |
+| `improvement_status`、`improvement_resume`、`improvement_stop` | 按项目和探索 ID 查询。恢复和停止还要指定段 ID。恢复只补未完成操作，停止时结算已启动的工作 |
+| `ImprovementResult` | `explorationId` 标识探索，`methodRevision` 固定方法版本。`runState` 给出进度与消耗，`attempts` 保留尝试，`candidates` 列出提名修订。`verification` 独立记录验证结论，`gaps` 列出证据缺口，`lessons` 引用本次使用的已确认经验。另行保存反思草案 |
 
 提交当前会话建议、读取回选和请求反思沿用已有入口。交付物获选不能授权切换活跃修订或写入工作区。验证未通过或缺证时保留结果和原因，不给出推荐。
 
@@ -51,12 +51,24 @@ Attempt 按改法划分。一个改法可以经过多次角色调用和多次试
 Improvement 定义一个方法接口。Cordis 按本次绑定注入一个受信实现。
 
 ```text
-Improver.improve(context: ImprovementContext) → ImprovementOutcome
+Improver.plan(request, options) → ImprovementRequirements
+Improver.improve(context) → ImprovementOutcome
 ```
 
+- **计划。** 方法先声明能力、角色、会话估算和验证方式。核心冻结方法版本与需求。实际消耗受批准的预算约束。
 - **输入。** `ImprovementContext` 包含只读探索视图、剩余预算、运行控制和本次获准的窄接口。方法按引用读取证据。上下文不暴露完整的核心服务、存储或会话提供者。
 - **调用。** 方法安排尝试，通过受限接口记录进度、登记修订，按需请求静态复查、试跑或比较。使用模型时，角色只读获准材料。Improvement 逐次核验权限、预留预算并提交结果引用。
-- **返回。** `ImprovementOutcome` 给出候选修订引用、证据、停止原因、缺口和可选的回选建议。Improvement 核对归属与资格，按需生成并封存 Selection。方法不能签发 Selection、修改判定或批准写入。最终验证与获准反思可在探索封存后分别进行。
+- **返回。** 方法只提交尝试 ID、理由、缺口和一个决定。核心按已提交记录解析候选，拒绝跨探索引用、重复提名和残缺回选池。方法无权签发 Selection 或批准写入。
+
+| 决定 | 核心核验与后续动作 |
+|---|---|
+| `no_change` | 候选为空。保留未形成改法或复查失败的依据 |
+| `review` | 指定一次尝试。静态复查须对应原发现及确切修订，只供审阅 |
+| `verify` | 指定有执行证据的一次尝试，按冻结条件验证 |
+| `select` | 提交获准角色的完整交付物引用，含保留原版的试跑。核心请求比较，先封存回选，再独立验证 |
+
+只有通过最终行为验证的修订能进入 `recommendation`。验证失败或缺证时保留 `selection` 和具体原因，运行状态不得宣称目标达成。
+
 - **恢复。** 重新核验授权和快照，用同一方法与已提交历史再次调用 `improve`。已完成的操作按标识取回结果。方法实现和角色会话无需常驻。配置漂移时拒绝续接，不静默换用其他实现。
 
 ### 两层反馈

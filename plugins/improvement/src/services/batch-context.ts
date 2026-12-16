@@ -6,7 +6,7 @@ import type {EvaluationReader} from '../service.js';
 export type Entry=ExplorationBatch['attempts'][number];
 export type Choice=Extract<Entry,{revision:string}>;
 export const revisions=(batch:ExplorationBatch)=>batch.attempts.filter(a=>'revision' in a);
-export const originals=(batch:ExplorationBatch)=>batch.attempts.filter(a=>a.kind==='original');
+export const originals=(batch:ExplorationBatch):Extract<Entry,{kind:'original'}>[]=>batch.attempts.filter(a=>a.kind==='original');
 export const assessed=(choice:Choice)=>choice.probe??choice.verification;
 export const parentOf = ({changeId,revision}:Choice) => ({changeId,revision});
 

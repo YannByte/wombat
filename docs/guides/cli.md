@@ -62,6 +62,8 @@ wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-ag
 
 Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 60000 --json` 将一次请求限制在 60 秒内。只有 `status` 为 `in_progress`、`next.operation` 为 `resume` 且返回了 `next.continueToken`，才用 `wombat resume ID --continue TOKEN --step-budget-ms 60000 --json` 自动续接。正在执行时只查进度。时间片连一次调用和清理都容纳不下时，增大时限后手动恢复。普通终端省略 `--json` 时会自动续接。
 
+静态修复可在 `improvement_start` 中指定总时限 `timeoutMs`，默认 60000 毫秒。启动和恢复均可传入 `stepBudgetMs`。暂停后保留原时限和已完成的操作。只有最终验证通过并同时记录成功结束的任务才会返回推荐。查询状态时会再次核验证据。
+
 脚本可在评测、回归集或探索的执行和恢复请求中传入 `stepBudgetMs`。评测返回的 `run.runState`、回归集和探索返回的 `runState` 记录状态、版本、累计用时、已用和预留会话数。仅当原运行因 `yielded` 暂停且有 `continueToken` 时，将令牌随原运行引用传给对应的恢复操作。重复使用旧令牌只查询进度。
 
 审阅差异后，用 `wombat apply CHANGE_ID --revision REVISION` 申请写入。探索修订还要加上 `--evaluation ID --run RUN_ID --assessment ID`，引用所选候选的确切判定。用 `wombat undo RECEIPT_ID` 申请撤销。两次写入各自需要批准。
@@ -89,7 +91,7 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 | 一共发现了多少问题 | `summary.totals` 统计整次检查。`summary.matched` 是本次匹配数，`summary.returned` 是摘要实际返回数。 |
 | 是否漏查了文件 | `truncated` 表示扫描触及限制。`summary.coverage` 给出覆盖统计。`summary.reportPath` 指向包含全部发现项、已读文件和已查文档的本地记录。 |
 | 某个问题有什么证据 | 用 `check_findings` 传入 `project` 和 `checkId`，可按相对路径 `path`、规则 `rule` 或状态 `status` 筛选。默认显示已确认问题和未确认项。用 `findingId` 取单条证据。 |
-| 如何取得修复建议 | 发现项标记为 `repairable` 时，向 `improvement_repair` 提交项目、检查和发现项标识。向 `improvement_status` 提交同一项目的 `project` 和返回的 `explorationId`，查询规则修复或任务改进的记录。 |
+| 如何取得修复建议 | 发现项标记为 `repairable` 时，向 `improvement_start` 提交项目、检查和发现项标识。向 `improvement_status` 提交同一项目的 `project` 和返回的 `explorationId`，查询规则修复或任务改进的记录。 |
 | 修改后问题是否解决 | 用 `recheck` 传入 `project` 和原 `checkId`。加 `findingId` 只复查一项。整次复查的 `changes` 区分新增、已解决、已移除、仍存在和无法匹配的发现项。 |
 
 ### 检查范围与限制
@@ -171,7 +173,7 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 - **Codex** 支持命令和文件产物。基线目标可以是 `AGENTS.md` 或 `.agents/skills/<name>/SKILL.md`。默认范围 `effectiveScope` 为 `workspace`。若要同时测试个人配置，请通过 `wombat system call --json` 提交计划，将 `effectiveScope` 设为 `workspace+user`，并用 `userFiles` 列出相对个人主目录的路径。可选 `.codex/AGENTS.md`、`.codex/AGENTS.override.md` 或 `.codex/skills/<name>/SKILL.md`。
 - **Claude Code 和 DSH** 支持静态检查、Skill 静态发现和选定原生记录的读取。它们无法开启执行或只读评阅会话。请明确选择具备所需会话能力的 Agent。Wombat 不会自动切换。
 
-用 `files` 选择执行任务所需的材料。用 `source.path` 和可选的 `source.line` 记录纠正意见的出处。纠正文件须与执行材料分开。
+用 `files` 选择执行任务所需的材料。用 `source.path` 和可选的 `source.line` 记录纠正意见的出处。纠正文件须与执行材料分开。若提案包含 `domain-specific` 方向，选定行或全文须含非空白内容，且不超过 4096 字节。规划时会在执行基线前校验。仅使用 `invariant` 方向时，提案不读取纠正正文。
 
 ### 运行、恢复或重跑
 
@@ -188,7 +190,7 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 | 查阅指定判定 | `evaluation_assessment` | 用 `reference` 传入完整的 `run.baseline` 或 `run.candidate` |
 | 用原证据重评 | `evaluation_rescore` | 同一 `reference` 和新的 `requestId` |
 
-从脚本控制运行时，先查父运行的 `segmentId`。单次评测用 `evaluation_cancel` 加 `evaluationId` 和 `runId`，回归集用 `suite_cancel` 加 `project` 和 `suiteRunId`，探索用 `exploration_cancel` 加 `baseline`。要暂停或结束，将操作名中的 `_cancel` 换成 `_pause` 或 `_stop`。每次都要带上所查执行段的 `segmentId`，旧标识不会影响新一段。探索暂停后用 `exploration_resume`、`baseline` 和暂停时的 `segmentId` 继续。重新提交原请求只返回已有进度。
+从脚本控制运行时，先查父运行的 `segmentId`。单次评测用 `evaluation_cancel` 加 `evaluationId` 和 `runId`，回归集用 `suite_cancel` 加 `project` 和 `suiteRunId`，探索用 `exploration_cancel` 加 `baseline`。要暂停或结束，将操作名中的 `_cancel` 换成 `_pause` 或 `_stop`。每次都要带上所查执行段的 `segmentId`，旧标识不会影响新一段。探索暂停后，向 `improvement_resume` 提交 `project`、`explorationId` 和暂停时的 `segmentId`。重新提交原请求只返回已有进度。
 
 若不能匿名比较，用户可在项目终端运行 `wombat system review EVALUATION_ID`。有多次运行时加 `--run RUN_ID`。默认审阅候选，只有基线时审阅基线。可用 `--side baseline` 或 `--assessment ID` 指定要复核的版本。先核对试跑引用和文件，再输入审阅人、意见。内容标准可逐项输入 `pass` 或 `fail`，附上文件原文和理由。回车保留原判定，最后输入 `yes` 另存。人工判定记录来源和被复核的版本，保留原盲比缺口，不能补写 Agent 事件。
 
@@ -263,6 +265,8 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 
 ## 还没有候选时，探索多种改法
 
+要让改进方法参考静态发现，在 `findings` 中传入最多八组 `checkId` 和 `findingId`。直接提供任务时，将列表放在 `exploration` 中。Harness² 可针对候选修订复查这些发现，证据见 `attempts[].rechecks`。尚未解决的发现不阻止试跑。需要强制满足的前提用 `staticCheck` 指定。会话估算包括计划中的试跑和评阅，不含重试，可能高于批准的预算。实际消耗仍受预算限制。
+
 已有用例时，向 `improvement_plan` 提交用例 ID、修订和目标。直接提供任务时，在 `improvement_plan` 中设置 `mode` 为 `baseline`，在 `exploration` 中写明改进目标 `goal`、要保留的行为 `preserve`、预算上限 `steps`、`maxSessions`、`timeoutMs`。改善项和保留项至少各设一条。会话预算包含基线、候选执行和各角色的模型调用。用 `exploration.improverModel` 指定提案模型，`reviewerModel` 指定评阅模型，`model` 指定执行模型。
 
 执行前核对 `improvement.budget` 和多用例计划中的 `improvement.validation`。`plan.contextSha256` 关联冻结的改进计划。单独评测用 `evaluation_plan`，该操作不接受 `exploration`。
@@ -276,15 +280,15 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 
 出现 `awaiting_proposal` 时，请当前会话读取 `handoff.inputPath` 指向的本地文件，按需查看其中列出的证据。用 `exploration_submit` 传回 `baseline`、`handoffId`、`role` 和符合文件中契约的 `result`。同一提交可重发。当前会话不消耗额外模型会话，无法代交执行、评分或盲比结果。
 
-基线完成后，带上 `run.baseline` 和唯一的 `requestId` 调用 `exploration_run`。用 `exploration_status` 查询进度。`batches` 中每批的 `attempts` 记录各个改法和证据，`calls` 单独记录角色调用。用 `final.attemptId` 查找送验的尝试。同一请求可以重试。要改变条件，请新建计划。
+基线完成后，带上 `run.baseline` 和唯一的 `requestId` 调用 `improvement_start`。两种方法都返回 `ImprovementResult`。用 `project` 和 `explorationId` 调用 `improvement_status`，查看方法版本、消耗、候选和证据缺口。需要逐批明细时，向 `exploration_status` 提交基线。`batches` 中每批的 `attempts` 记录各个改法和证据，`calls` 单独记录角色调用。用 `final.attemptId` 查找送验的尝试。同一请求可以重试。要改变条件，请新建计划。
 
 Harness² 默认采用两个方向，顺序执行一步。用 JSON 调用时，在改进设置中用 `options.directions` 指定方向列表，用 `options.strategy` 指定策略。单方向对照省略策略和 `steps`。用 `--strategy sequential --steps 3` 连续改进三步，或用 `--strategy parallel --steps 3` 让三个组合方独立读取相同的六份试跑结果。两种策略都为三次基线、六次方向试跑和三次组合试跑安排预算。另计提案、组合、回选和最终验证的调用。
 
 当前会话组合时，提交 `action`、`parents`、`reason` 和 `proposal`。合并时用 `merge`，列出至少两个父尝试并给出新提案。采用某个版本时用 `adopt`，列出一个父尝试。保留起点时用 `keep`，父列表为空。后两种操作的 `proposal` 为 `null`。三种决定都要重新执行任务。
 
-查看 `selection.selected` 确认获选交付物。回选只比较有效的组合交付物。可在 `exploration.deliveryChecks` 中指定公开要求。查看 `final` 了解最终验证结果。只有 `recommendation` 中的修订通过了推荐所需的验证。写回前仍需审阅差异并单独授权。
+查看 `selection.selected` 确认获选交付物。回选只比较有效的组合交付物。可在 `exploration.deliveryChecks` 中指定公开要求。查看 `verification.status` 和 `verification.reason` 了解验证结果。静态复查通过只代表原发现已解决。只有 `recommendation` 中的修订通过了推荐所需的验证。写回前仍需审阅差异并单独授权。
 
-进程意外退出后，用 `wombat status ID` 查看状态。若显示 `paused` 和 `EXPLORATION_WORKER_LOST`，用 `wombat resume ID` 继续原轮次。脚本可用 `exploration_status` 取得暂停时的 `segmentId`，再与 `baseline` 一起传给 `exploration_resume`。查询状态不会启动任务。恢复时先核对子运行，保留完成的分支，只补未完成的步骤。已用会话和时间仍计入预算。总时限耗尽时显示 `stopped`。
+进程意外退出后，用 `wombat status ID` 查看状态。若显示 `paused` 和 `EXPLORATION_WORKER_LOST`，用 `wombat resume ID` 继续原轮次。脚本用 `improvement_status` 读取 `segmentId`，再与项目和探索 ID 一起传给 `improvement_resume`。查询状态不会启动任务。恢复时先核对子运行，保留完成的分支，只补未完成的步骤。已用会话和时间仍计入预算。总时限耗尽时显示 `stopped`。
 
 ## 让下一次任务复用已验证的经验
 

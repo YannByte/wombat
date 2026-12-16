@@ -26,7 +26,7 @@ export function proposals(directions:readonly Direction[],width:number,reserve:n
       const method=view.current===null?'create':'refine';
       const evidence=direction==='invariant'
         ? [...view.findings,...view.failures,...(!view.failures.length && directions.length===2?[view.task]:[])]
-        : [...view.correction,view.task,...view.failures];
+        : [...view.correction(),view.task,...view.failures];
       if (!evidence.length) return {metadata:{direction,method},gap:view.uncertain?'INSUFFICIENT_EVIDENCE':'NO_OBSERVED_FAILURE'};
       return {metadata:{direction,method},data:{...view.materials,direction,method,evidence},decode(value) {
         if (exact(value,['keep']) && note(value.keep))

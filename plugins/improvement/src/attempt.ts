@@ -1,9 +1,7 @@
-import type {ExplorationResult,ExplorationBatch} from '@wombat/protocol/contracts';
+import type {ExplorationResult} from '@wombat/protocol/contracts';
 
 type Session=NonNullable<ExplorationResult['handoff']>['role'];
-type Budget=ExplorationResult['budget'];
 import type {Choice} from './services/batch-context.js';
-type Cursor=ExplorationBatch['cursor'];
 type RevisionLabel=Readonly<{attempt:string;id:string;metadata?:Readonly<Record<string,string>>}>;
 type Observation=Readonly<{id:string;observation:string}>;
 
@@ -16,7 +14,7 @@ export type BatchView=Readonly<{
   available:readonly RevisionLabel[];
   findings:readonly Observation[];
   failures:readonly Observation[];
-  correction:readonly Observation[];
+  correction():readonly Observation[];
   task:Observation;
   uncertain:boolean;
   criteria:readonly string[];
@@ -48,22 +46,3 @@ export type AttemptBatch=Readonly<{
   reserve:number;
   prepare(view:BatchView):readonly AttemptRequest[];
 }>;
-export interface TaskContext {
-  readonly steps:number;
-  readonly budget:Readonly<Budget>;
-  sessionCost(role:Session):number;
-  baseline(repetitions:number):Promise<void>;
-  checkpoint():Readonly<{closed:boolean;cursor?:Cursor;origin?:string;completedSteps:number}>;
-  dispatch(batch:AttemptBatch):Promise<void>;
-  probe():Promise<Readonly<{verified:readonly string[];trialCost:number}>|undefined>;
-  progress(steps:number):void;
-  advance(next:{cursor?:Cursor;origin?:string;reason:string}):void;
-}
-
-export interface TaskPolicy {
-  plan(input:Readonly<Budget>):{
-    options?:Budget['options'];steps?:number;
-    sessions:Session[];probeOnly:boolean;blind:boolean;deliveryRoles:string[];
-  };
-  instructions?(role:Session,data:object):string;
-}

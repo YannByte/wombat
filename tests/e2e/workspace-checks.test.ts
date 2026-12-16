@@ -66,11 +66,19 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.equal(broken?.status, 'issue');
   assert.ok(broken.repairable);
   assert.equal('changeId' in broken,false);
-  const request={action:'improvement_repair' as const,project,checkId:check.checkId,findingId:broken.id};
+  const request={action:'improvement_start' as const,project,checkId:check.checkId,findingId:broken.id};
   const attempt=call(request) as ImprovementResult;
   assert.equal(attempt.reason,'RECHECK_PASSED',JSON.stringify(attempt));
   assert.ok(attempt.candidates[0] && attempt.attempts[0].recheckId);
+  assert.equal(attempt.decision,'review');
+  assert.equal(attempt.method,'rules');
+  assert.equal(attempt.verification.kind,'static');
+  assert.equal(attempt.verification.status,'passed');
+  assert.equal(attempt.verification.recheckId,attempt.attempts[0].recheckId);
+  assert.equal(attempt.runState?.usage.sessions,0);
+  assert.equal(attempt.recommendation,undefined);
   assert.deepEqual(call(request),attempt);
+  assert.deepEqual(call({action:'improvement_resume',project,explorationId:attempt.explorationId,segmentId:attempt.segmentId!}),attempt);
   const command=(...args:string[])=>{
     const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,'--json'],{
       cwd:project,env:{...process.env,WOMBAT_DATA_HOME:data},encoding:'utf8',timeout:12000});
@@ -152,6 +160,60 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.equal((call({ action: 'change_review', changeId: change.changeId }) as ChangeResult).status, 'applied');
   assert.equal((call({ action: 'change_undo', receiptId: applied.receiptId }) as ChangeResult).status, 'undone');
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), before);
+});
+
+test('static method yields to the step window and resumes with its frozen budget',t=>{
+  const {project,write,call}=setup(t);
+  write('AGENTS.md','Run `pnpm run verify:installation`.');
+  write('package.json',{scripts:{'verify:install':'touch unexpected'}});
+  const {checkId,findings}=call({action:'check',project,rules:['workflow.entry']}) as CheckResult;
+  const start={action:'improvement_start' as const,project,checkId,findingId:findings[0].id,timeoutMs:45000,stepBudgetMs:1};
+  const paused=call(start) as ImprovementResult;
+  assert.equal(paused.runState?.reason,'step_budget_too_small');
+  assert.equal(paused.attempts.length,0);
+  const resume={action:'improvement_resume' as const,project,explorationId:paused.explorationId,segmentId:paused.segmentId!};
+  assert.deepEqual(call({...resume,continueToken:'0'.repeat(64)}),paused);
+  const done=call(resume) as ImprovementResult;
+  assert.equal(done.runState?.budget.timeoutMs,45000);
+  assert.equal(done.verification.status,'passed');
+  assert.equal(done.attempts.length,1);
+  assert.deepEqual(call(resume),done);
+});
+
+test('a static recheck survives a lost checkpoint and resumes by exploration ID without a second revision', t=>{
+  const {project,data,write,call}=setup(t);
+  const before='Run `pnpm run verify:installation`.';
+  write('AGENTS.md',before);
+  write('package.json',{scripts:{'verify:install':'touch unexpected'}});
+  const check=call({action:'check',project,rules:['workflow.entry']}) as CheckResult;
+  const finding=check.findings.find(f=>f.repairable);
+  assert.ok(finding);
+  const start={action:'improvement_start' as const,project,checkId:check.checkId,findingId:finding.id};
+  const root=path.join(data,'workspaces');
+  using db=new DatabaseSync(path.join(root,readdirSync(root)[0],'workspace.db'));
+  db.exec(`CREATE TRIGGER lost BEFORE UPDATE ON records
+    WHEN OLD.owner='improvement' AND OLD.kind='exploration' AND
+      json_type(NEW.body,'$.report.attempts[0].recheckId')='text'
+    BEGIN SELECT RAISE(ABORT,'lost parent write'); END`);
+  try { call(start,1); } finally { db.exec('DROP TRIGGER lost'); }
+  const paused=call(start) as ImprovementResult;
+  assert.equal(paused.status,'paused');
+  assert.equal(paused.runState?.status,'paused');
+  assert.equal(paused.attempts.length,1);
+  assert.equal(paused.candidates.length,0);
+  const request={action:'improvement_resume' as const,project,explorationId:paused.explorationId,segmentId:paused.segmentId!};
+  assert.deepEqual(call({...request,segmentId:'0'.repeat(64)}),paused);
+  const count=()=>db.prepare("SELECT owner,kind,count(*) AS n FROM records GROUP BY owner,kind ORDER BY owner,kind").all();
+  const records=count();
+  const done=call(request) as ImprovementResult;
+  assert.equal(done.decision,'review');
+  assert.equal(done.verification.status,'passed');
+  assert.deepEqual(done.candidates,[paused.attempts[0].revision]);
+  assert.equal(done.attempts[0].attemptId,paused.attempts[0].attemptId);
+  assert.deepEqual(call(request),done);
+  assert.deepEqual(count(),records);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),before);
+  assert.equal(existsSync(path.join(project,'unexpected')),false);
 });
 
 test('a complete revision checks every target and resumes only a verified prefix of writes',t=>{
@@ -659,7 +721,7 @@ for (const added of ['run-job.js','runjob.js']) {
     const check=call({action:'check',project,configurationAgents:['codex'],rules:['workflow.entry']}) as CheckResult;
     const finding=check.findings.find(row=>row.repairable);
     assert.ok(finding);
-    const repair=call({action:'improvement_repair',project,checkId:check.checkId,findingId:finding.id}) as ImprovementResult;
+    const repair=call({action:'improvement_start',project,checkId:check.checkId,findingId:finding.id}) as ImprovementResult;
     assert.ok(repair.candidates[0]);
     const review=call({action:'change_review',...repair.candidates[0]}) as ChangeResult;
     write('scripts/'+added,'// User change');

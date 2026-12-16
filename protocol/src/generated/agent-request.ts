@@ -452,10 +452,20 @@ export type Request1 =
       segmentId: string;
     }
   | {
-      action: "improvement_repair";
+      action: "improvement_start";
+      stepBudgetMs?: number;
+      timeoutMs?: number;
       project: string;
       checkId: string;
       findingId: string;
+    }
+  | {
+      action: "improvement_resume";
+      project: string;
+      explorationId: string;
+      segmentId: string;
+      stepBudgetMs?: number;
+      continueToken?: string;
     }
   | {
       action: "recheck";
@@ -1077,7 +1087,7 @@ export type Request1 =
       timeoutMs?: number;
     }
   | {
-      action: "exploration_run";
+      action: "improvement_start";
       stepBudgetMs?: number;
       baseline: {
         evaluationId: string;
@@ -1124,18 +1134,6 @@ export type Request1 =
     }
   | {
       action: "exploration_stop";
-      baseline: {
-        evaluationId: string;
-        runId: string;
-        trialId: string;
-        assessmentId: string;
-      };
-      segmentId: string;
-    }
-  | {
-      action: "exploration_resume";
-      stepBudgetMs?: number;
-      continueToken?: string;
       baseline: {
         evaluationId: string;
         runId: string;

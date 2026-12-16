@@ -201,8 +201,34 @@ export interface ImprovementResult {
   kind: "improvement";
   project: string;
   method: string;
+  methodRevision: string;
   explorationId: string;
   assemblySha256: string;
+  verification: {
+    kind: "behavioral" | "static";
+    status: "pending" | "passed" | "failed" | "unverified" | "unchanged";
+    reason: string;
+    attemptId?: string;
+    reference?: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
+    recheckId?: string;
+  };
+  /**
+   * @maxItems 256
+   */
+  gaps: string[];
+  /**
+   * @maxItems 4
+   */
+  lessons: {
+    lessonId: string;
+    revision: string;
+  }[];
+  decision?: "no_change" | "review" | "verify" | "select";
   source:
     | {
         baseline: {
@@ -242,6 +268,15 @@ export interface ImprovementResult {
       trialId: string;
     };
     recheckId?: string;
+    /**
+     * @maxItems 8
+     */
+    rechecks?: {
+      checkId: string;
+      findingId: string;
+      recheckId: string;
+      passed: boolean;
+    }[];
   }[];
   /**
    * @maxItems 10000
@@ -596,6 +631,23 @@ export interface EvaluationResult {
   run?: EvaluationRun;
   improvement?: {
     method: string;
+    methodRevision: string;
+    /**
+     * @maxItems 7
+     */
+    capabilities: (
+      | "evidence.read"
+      | "evidence.correction"
+      | "revision.register"
+      | "check.recheck"
+      | "evaluation.execute"
+      | "evaluation.compare"
+      | "agent.invoke"
+    )[];
+    estimate: {
+      sessions: number;
+    };
+    verification: "behavioral" | "static";
     /**
      * @maxItems 100
      */
@@ -981,7 +1033,20 @@ export interface ExplorationResult {
   runState?: RunState;
   explorationId: string;
   method: string;
+  methodRevision: string;
   completedSteps: number;
+  /**
+   * @maxItems 4
+   */
+  lessons: {
+    lessonId: string;
+    revision: string;
+  }[];
+  decision?: "no_change" | "select" | "verify";
+  /**
+   * @maxItems 10000
+   */
+  nominations?: string[];
   /**
    * @maxItems 50
    */
@@ -1027,7 +1092,7 @@ export interface ExplorationResult {
     inputPath: string;
   };
   kind: "exploration";
-  outputVersion: 3;
+  outputVersion: 4;
   baseline: {
     evaluationId: string;
     runId: string;
@@ -1129,6 +1194,15 @@ export interface ExplorationBatch {
           [k: string]: string;
         };
         kind: "edit" | "reuse";
+        /**
+         * @maxItems 8
+         */
+        rechecks?: {
+          checkId: string;
+          findingId: string;
+          recheckId: string;
+          passed: boolean;
+        }[];
         changeId: string;
         revision: string;
         allocation?: {

@@ -64,8 +64,10 @@ const action=(value:HarnessResult):Result<HarnessResult>=>{
         data:value,...pending?{next:next(plan.evaluationId,state?.continueToken)}:{}};
     }
     case 'improvement':return {
-      status:value.status==='stopped'?'completed':value.status==='running'?'in_progress':'waiting',
-      summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):status(value.explorationId,value.reason??value.status),data:value,
+      status:value.runState?.continueToken||value.status==='running'?'in_progress':
+        value.runState?.status==='failed'?'failed':value.status==='stopped'?'completed':'waiting',
+      summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):
+        status(value.explorationId,[value.reason??value.status,value.verification.status,value.verification.reason].join(' · ')),data:value,
       ...value.handoff?{next:{operation:'exploration.submit',id:value.handoff.handoffId}}:
         value.status==='paused'?{next:next(value.explorationId,value.runState?.continueToken)}:{},
     };
@@ -129,7 +131,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
   };
   if (command==='improve' && options.method==='rules') {
     if (!options.finding) throw invalid();
-    const result=await call({action:'improvement_repair',project,...options.finding});
+    const result=await call({action:'improvement_start',project,...options.finding});
     if (result.kind!=='improvement'||!('findingId' in result.source)) throw invalid();
     if (result.status!=='stopped') return action(result);
     const [candidate]=result.candidates;
@@ -200,9 +202,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
     if (control==='stop') return action(await call({action:'improvement_stop',project,explorationId:value,segmentId}));
     if (continueToken && continueToken!==record.runState?.continueToken) return replay(record);
     if (command==='resume' && record.status==='paused')
-      return action(await call('baseline' in source?
-        {action:'exploration_resume',stepBudgetMs,continueToken,baseline:source.baseline,segmentId}:
-        {action:'improvement_repair',project,...source}));
+      return action(await call({action:'improvement_resume',project,explorationId:value,stepBudgetMs,continueToken,segmentId}));
     if (control && record.status==='running' && 'baseline' in source)
       return action(await call({action:`exploration_${control}`,baseline:source.baseline,segmentId}));
     return action(record);
@@ -237,7 +237,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
     action(await call({action:`exploration_${control}`,baseline,segmentId:exploration.segmentId})):action(exploration);
   if (continueToken && continueToken!==exploration.runState?.continueToken) return replay(exploration);
   if (command==='resume'&&exploration.status==='paused'&&exploration.segmentId)
-    return action(await call({action:'exploration_resume',stepBudgetMs,continueToken,baseline,segmentId:exploration.segmentId}));
+    return action(await call({action:'improvement_resume',project,explorationId:exploration.explorationId,stepBudgetMs,continueToken,segmentId:exploration.segmentId}));
   if (command==='status'||exploration.status!=='ready') return action(exploration);
-  return action(await call({action:'exploration_run',stepBudgetMs,baseline,requestId:exploration.explorationId}));
+  return action(await call({action:'improvement_start',stepBudgetMs,baseline,requestId:exploration.explorationId}));
 }

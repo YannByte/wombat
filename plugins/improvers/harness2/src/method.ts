@@ -30,47 +30,67 @@ export interface Strategy {
 export const methodId='harness2';
 export function harnessSquared(strategy:Strategy):Improver {
   return {
-    id:methodId,task:policy,reflection:reflectionInstructions,
+    id:methodId,revision:'10',...policy,reflection:reflectionInstructions,
     async improve(context) {
-      const task=context.task;
-      if (!task) throw new CoreError('CAPABILITY_UNAVAILABLE','Task trials are required.');
-      const {steps,budget,sessionCost:cost}=task;
-      const {directions,full,strategy:mode}=settingsFor(budget);
+      const {agents,evaluation,exploration}=context;
+      if (!agents || !evaluation) throw new CoreError('CAPABILITY_UNAVAILABLE','Task trials are required.');
+      const {budget,options,goal}=exploration;
+      const steps=budget.steps??1;
+      const cost=agents.sessionCost;
+      const {directions,full,strategy:mode}=settingsFor({steps:budget.steps,options});
       const width=mode==='parallel'?steps:1;
-      if (full && !task.checkpoint().closed) await task.baseline(steps);
+      if (full && !context.checkpoint.load().closed) await evaluation.baseline(steps);
+      const findings=context.evidence.list().filter(f=>f.kind==='finding');
+      const gaps=new Set<string>();
       let reason:string|undefined;
       for (;;) {
-        const checkpoint=task.checkpoint();
+        const checkpoint=context.checkpoint.load();
         if (checkpoint.closed || context.signal.aborted) break;
         const pool=checkpoint.cursor?.pool;
         if (checkpoint.cursor && (!Array.isArray(pool) || !pool.length || new Set(pool).size!==pool.length ||
             Object.keys(checkpoint.cursor).length!==1 || pool.length!==directions.length*width))
           throw new CoreError('INVALID_RECORD','Invalid Harness² composition checkpoint.');
         const composing=Array.isArray(pool);
-        const hasDelivery=()=>context.history().some(a=>a.role==='composition' && a.evidence);
+        const hasDelivery=()=>context.evidence.history().some(a=>a.role==='composition' && a.evidence);
         const vote=Number(full && (width>1 || hasDelivery()));
         const reserve=vote+(full && !composing?width*(1+cost('composer')):0);
-        await task.dispatch(composing?compositions(pool,width,reserve):proposals(directions,width,reserve,strategy.batch));
-        const result=await task.probe();
+        await agents.invoke(composing?compositions(pool,width,reserve):proposals(directions,width,reserve,strategy.batch));
+        // Findings inform the proposal. Only frozen trial prerequisites can block a probe.
+        if (context.checks && !context.signal.aborted) {
+          for (const attempt of context.evidence.history()) {
+            if (!attempt.revision || attempt.reason!=='PENDING_EXECUTION') continue;
+            for (const {ref} of findings) {
+              try {
+                if (!context.checks.recheck(attempt.attemptId,ref)) gaps.add('FINDING_UNRESOLVED');
+              } catch (error) {
+                if (!(error instanceof CoreError) || error.code!=='CHECK_CONFLICT') throw error;
+                gaps.add(error.code);
+              }
+            }
+          }
+        }
+        const result=await evaluation.probe();
         if (!result) break;
-        const count=context.history().filter(a=>a.role==='composition' && a.evidence).length;
-        task.progress(count);
+        const count=context.evidence.history().filter(a=>a.role==='composition' && a.evidence).length;
+        context.attempts.progress(count);
         if (!full || count>=steps) break;
         // Reserve the vote for the prospective pool before starting the next step.
-        const sessions=context.remaining().sessions-Number(width>1 || hasDelivery());
-        const next=strategy.next({verified:result.verified,goal:budget.goal,
+        const sessions=context.budget.remaining().sessions-Number(width>1 || hasDelivery());
+        const next=strategy.next({verified:result.verified,goal:goal.description,
           branchCost:result.trialCost+cost('proposer'),
           composeCost:result.trialCost+cost('composer'),stage:composing?'compose':'probe',
           directions,width,remainingSteps:steps-count,sessions});
         if (next.kind==='stop') {reason=next.reason;break;}
-        task.advance(next.kind==='compose'?{cursor:{pool:[...next.pool]},origin:checkpoint.origin,reason:next.reason}:{origin:next.origin,reason:next.reason});
+        context.checkpoint.save(next.kind==='compose'?{cursor:{pool:[...next.pool]},origin:checkpoint.origin,reason:next.reason}:{origin:next.origin,reason:next.reason});
       }
-      const history=context.history();
+      const history=context.evidence.history();
+      const nomination=history.find(a=>a.evidence && a.revision);
+      const deliveries=history.flatMap(a=>a.role==='composition' && a.evidence?[a.evidence]:[]);
       return {
-        candidates:history.flatMap(a=>a.revision?[a.revision]:[]),
-        verify:full?undefined:history.find(a=>a.evidence && a.revision)?.attemptId,
-        deliveries:full?history.flatMap(a=>a.role==='composition' && a.evidence?[a.evidence]:[]):undefined,
-        gaps:history.flatMap(a=>a.evidence?[]:[a.reason]),reason,
+        candidates:full || nomination?history.flatMap(a=>a.revision?[a.attemptId]:[]):[],
+        decision:full?{kind:'select',deliveries}:nomination?{kind:'verify',attempt:nomination.attemptId}:{kind:'no_change'},
+        gaps:[...gaps,...history.flatMap(a=>a.evidence?[]:[a.reason])],
+        reason:reason??(full?'DELIVERY_POOL_READY':nomination?'TRIAL_READY':'NO_CANDIDATE'),
       };
     },
   };

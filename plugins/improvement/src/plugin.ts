@@ -1,5 +1,5 @@
-import {readProgress} from './services/lifecycle.js';
-import {runRepair,repairEvidence,type RepairRequest} from './services/repair.js';
+import {readProgress,resolveResume} from './services/lifecycle.js';
+import {staticExploration,repairEvidence,type StaticRequest,type StaticChecks} from './services/static-exploration.js';
 import {defineComponent} from 'cordis';
 import type {ApprovalProvider} from '@wombat/runtime';
 import type {ImprovementStorage} from './storage.js';
@@ -14,7 +14,7 @@ declare module 'cordis' {
     handoffFiles:import('./services/advice.js').HandoffFiles;
     improvementStorage:ImprovementStorage;
     improver:Improver;
-    repair(request:RepairRequest):ReturnType<typeof runRepair>;
+    staticImprovement(request:StaticRequest,step?:import('@wombat/runtime').StepWindow):ReturnType<typeof staticExploration>;
     improvementHistory:ReturnType<typeof history>;
     improvements:ImprovementService;
     improvementEvidence:ReturnType<typeof improvementEvidence>;
@@ -44,7 +44,7 @@ export const improvementPlanPlugin=defineComponent({
 
 export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:26,
+    name:'core.improvement', revision:28,
     inject:['workspace','workspaceAgent','evaluation','improvements','improver','requestSignal',...isolated?['readAgent','structuredCall']:[],...handoff?['handoffFiles']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {improver}=ctx;
@@ -57,6 +57,7 @@ export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,
 
 function history(storage:ImprovementStorage) {
   return {
+    resolve:resolveResume.bind(null,storage),
     progress:readProgress.bind(null,storage),
     repairEvidence:repairEvidence.bind(null,storage),
   };
@@ -67,10 +68,13 @@ export const improvementHistoryPlugin=defineComponent({
   apply(ctx){ctx.provide('improvementHistory',history(ctx.improvementStorage));},
 });
 
-export const repairPlugin=defineComponent({
-  name:'improvement.repair',revision:5,inject:['improvementStorage','workspace','improver','requestSignal'],
-  apply(ctx,{fingerprint}:{fingerprint:string}) {
-    const {improvementStorage,workspace,improver,requestSignal}=ctx;
-    ctx.provide('repair',(request:RepairRequest)=>runRepair(improvementStorage,improver,workspace.service.registerRepair,request,requestSignal,fingerprint));
-  },
-});
+export function staticImprovementPlugin(checks:StaticChecks) {
+  return defineComponent({
+    name:'improvement.static',revision:2,inject:['improvementStorage','workspace','improver','requestSignal'],
+    apply(ctx,{fingerprint}:{fingerprint:string}) {
+      const {improvementStorage,workspace,improver,requestSignal}=ctx;
+      ctx.provide('staticImprovement',(request:StaticRequest,step?:import('@wombat/runtime').StepWindow)=>staticExploration(improvementStorage,improver,checks,
+        workspace.service.registerRepair,request,requestSignal,fingerprint,step));
+    },
+  });
+}

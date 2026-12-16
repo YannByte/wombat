@@ -1,3 +1,4 @@
+import {completedVerification,withholdRecommendation} from './run-state.js';
 import {revisions,type Choice} from './batch-context.js';
 import type {ImprovementPorts} from './plan-exploration.js';
 import {sameTrial} from './selection.js';
@@ -36,6 +37,7 @@ function checkPair(plan:ValidationPlan,baseline:Ref,choice:Choice,item:Case,chil
       child.reviewerAgent!==plan.reviewerAgent || child.reviewerBinding!==plan.reviewerBinding ||
       child.isolation!==plan.isolation || child.reviewerModel!==plan.reviewerModel ||
       child.effectiveScope!==plan.effectiveScope || child.trialTimeoutMs!==plan.trialTimeoutMs ||
+      (item.caseId===plan.fixture?.caseId && fingerprint([child.source])!==fingerprint([plan.source])) ||
       child.fixture?.caseId!==item.caseId || child.fixture.revision!==item.revision) throw invalid();
 }
 
@@ -82,7 +84,7 @@ function recommendationValid(report:ExplorationResult,plan:ValidationPlan,assets
     change:{changeId:string;revision:string}) {
   const c=selectedChoice(report);
   const evidence=plan.probeOnly?c?.samples?.find(s=>s.caseId===plan.fixture?.caseId && s.repetition===1)?.verification:c?.verification;
-  if (!c?.eligible || report.final?.attemptId!==c.attemptId || c.changeId!==change.changeId || c.revision!==change.revision || report.status!=='stopped' ||
+  if (!c?.eligible || report.final?.attemptId!==c.attemptId || c.changeId!==change.changeId || c.revision!==change.revision || !completedVerification(report) ||
       report.final?.status!=='recommended' || !sameAssessment(report.final.verification,ref) ||
       !sameAssessment(evidence,ref) || !sameAssessment(report.recommendation?.verification,ref)) throw invalid();
   verifyCoverage(assets,evaluation,plan,report.baseline,c);
@@ -90,8 +92,9 @@ function recommendationValid(report:ExplorationResult,plan:ValidationPlan,assets
 
 // Evidence can go stale. Never replace a sealed winner with another candidate.
 export function reviewedExploration(transaction:ImprovementStorage,assets:Cases,evaluation:EvaluationEvidence,report:ExplorationResult):ExplorationResult {
+  withholdRecommendation(report);
   const rec=report.recommendation;
-  if (!rec || report.status!=='stopped') return report;
+  if (!rec) return report;
   const base=evaluation.readPlan(report.baseline.evaluationId);
   const plan={...base,validation:readImprovement(transaction,base).validation};
   try {
@@ -100,7 +103,8 @@ export function reviewedExploration(transaction:ImprovementStorage,assets:Cases,
     return report;
   } catch (error) {
     if (!(error instanceof CoreError)) throw error;
-    return {...report,recommendation:undefined,final:{status:'unverified',reason:error.code}};
+    return {...report,recommendation:undefined,final:{status:'unverified',attemptId:report.final?.attemptId,reason:error.code},
+      runState:report.runState && {...report.runState,reason:'no_progress'}};
   }
 }
 
@@ -147,7 +151,8 @@ export async function validateChoices(assets:Cases, evaluation: EvaluationReader
       const operationId=fingerprint({proposal:choice.attemptId,caseId,repetition});
       const {plan:child}=await evaluate({action:'evaluation_plan',operationId,staticCheck:plan.staticCheck?.reference,agent:plan.agent,model:plan.model,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,
         changeId:choice.changeId,revision:choice.revision,trialTimeoutMs:plan.trialTimeoutMs,
-        ...(caseId===plan.fixture?.caseId?{lessons:plan.lessons,taskKey:plan.taskKey}:{}),
+        ...(caseId===plan.fixture?.caseId?{lessons:plan.lessons,taskKey:plan.taskKey,
+          source:plan.source && {path:plan.source.path,line:plan.source.line}}:{}),
         prompt:fixture.prompt!,criteria:fixture.criteria!,blind:fixture.blind,files:fixture.inputs.map(f=>f.path)},scoped,signal);
       checkPair(plan,baseline,choice,item,child);
       sample={caseId,repetition,evaluationId:child.evaluationId,allocation:{allocated:0,spent:0,closed:false}};
@@ -224,5 +229,5 @@ export async function finalize(assets:Cases,evaluation:EvaluationReader,ctx:Cont
     const retained=['regressed','criterion_failed','VALIDATION_REGRESSION','VALIDATION_FAILED','NO_IMPROVEMENT'].includes(choice.reason);
     report.final={attemptId:choice.attemptId,status:retained?'retained':'unverified',reason:choice.reason,verification};
   }
-  checkpoint();
+  // The owner commits the result after the last workspace and cancellation checks.
 }

@@ -31,7 +31,7 @@ const size = 2 * 1024 * 1024;
 function read(value:unknown,baseline:TrialReference):Journal|undefined {
   if (value===undefined) return;
   if (!object(value) || !isExplorationResult(value.report) || value.report.kind!=='exploration' ||
-      value.report.outputVersion!==3 || (value.report.status==='running')!==(value.lease!==undefined) ||
+      value.report.outputVersion!==4 || (value.report.status==='running')!==(value.lease!==undefined) ||
       value.lease!==undefined && !validLease(value.lease) || !sameAssessment(value.report.baseline,baseline)) throw bad();
   if (value.advice!==undefined && (!object(value.advice) || Object.entries(value.advice).some(([key,row])=>
       !object(row) || typeof row.input!=='string' || fingerprint([key,row.input,row.value])!==row.seal))) throw bad();
@@ -58,7 +58,7 @@ export function attemptsOf(report:ExplorationResult):readonly import('../improve
     if (seen.has(attemptId) || item.kind==='pending' && batch.completed) throw bad();
     seen.add(attemptId);
     const control=item.kind==='original'?item.control:undefined;
-    return {attemptId,role,metadata,parents,
+    return {attemptId,role,metadata,parents,rechecks:'revision' in item?item.rechecks:undefined,
       revision:'revision' in item?{changeId:item.changeId,revision:item.revision}:undefined,
       evidence:'revision' in item?item.probe??item.verification:control?.trial,
       reason:control?.reason??item.reason};
@@ -73,7 +73,7 @@ export function permittedTrials(report:ExplorationResult,roles:readonly string[]
 export function openExploration(transaction: ImprovementStorage, evaluation: EvaluationEvidence, baseline: TrialReference,
   request?: Pick<ExplorationBatch, 'requestId'>, dispatch?:Dispatch,stopSegment?:string) {
   const {plan,sessions,elapsedMs}=evaluation.baselineUsage(baseline);
-  const {budget,method,deliveryRoles,assemblySha256}=readImprovement(transaction,plan);
+  const {budget,method,methodRevision,deliveryRoles,assemblySha256}=readImprovement(transaction,plan);
   const workspace=transaction.files.open(plan.project);
   const id=explorationId(plan.project,{baseline});
   // Read children outside the parent write transaction. Reconcile only if
@@ -82,7 +82,14 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
   const previous=read(snapshot?.value,baseline);
   if (previous) {
     const {report}=previous;
-    attemptsOf(report);
+    const history=attemptsOf(report);
+    const registered=new Set(history.flatMap(a=>a.revision?[a.attemptId]:[]));
+    const nominated=new Set(report.nominations);
+    if (!!report.decision!==!!report.nominations ||
+        report.decision==='no_change' && nominated.size ||
+        report.nominations?.some(id=>!registered.has(id)) ||
+        report.decision==='verify' && (!report.final?.attemptId || !nominated.has(report.final.attemptId)) ||
+        (report.pendingSelection || report.selection) && report.decision!=='select') throw bad();
     if (!deliveryRoles.length && (report.pendingSelection || report.selection) ||
         deliveryRoles.length && report.final?.attemptId && !report.selection ||
         report.final?.attemptId && !report.batches.flatMap(revisions).some(c=>c.attemptId===report.final?.attemptId))
@@ -91,14 +98,14 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
   if (previous?.report.pendingSelection) {
     const {pool}=previous.report.pendingSelection;
     const permitted=permittedTrials(previous.report,deliveryRoles);
-    if (previous.report.selection || new Set(pool.map(t=>t.trialId)).size!==pool.length ||
+    if (previous.report.selection || pool.length!==permitted.length || new Set(pool.map(t=>t.trialId)).size!==pool.length ||
         pool.some(ref=>!permitted.some(t=>fingerprint(t)===fingerprint(ref)))) throw bad();
   }
   if (previous?.report.selection) {
     const {pool,excluded}=previous.report.selection;
     const refs=[...pool,...excluded.map(row=>row.trial)];
     const permitted=permittedTrials(previous.report,deliveryRoles);
-    if (refs.some(ref=>!permitted.some(t=>fingerprint(t)===fingerprint(ref)))) throw bad();
+    if (refs.length!==permitted.length || new Set(refs.map(r=>r.trialId)).size!==refs.length || refs.some(ref=>!permitted.some(t=>fingerprint(t)===fingerprint(ref)))) throw bad();
     const record=evaluation.readDeliveryComparison(plan.project,baseline,refs);
     if (fingerprint(selectDelivery(previous.report,record))!==fingerprint(previous.report.selection)) throw bad();
   }
@@ -129,10 +136,11 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
       version=store.save('exploration',id,next,version);
     };
     const report: ExplorationResult = journal?.report ?? {
-      kind: 'exploration', outputVersion: 3, explorationId:id,method,completedSteps:0,baseline, budget, status: 'ready', batches: [],
+      kind: 'exploration', outputVersion: 4, explorationId:id,method,methodRevision,lessons:plan.lessons??[],completedSteps:0,baseline, budget, status: 'ready', batches: [],
       sessions, elapsedMs,
     };
-    if (journal && (journal.report.method!==method || journal.report.assemblySha256!==assemblySha256 ||
+    if (journal && (journal.report.method!==method || journal.report.methodRevision!==methodRevision ||
+        fingerprint(journal.report.lessons)!==fingerprint(plan.lessons??[]) || journal.report.assemblySha256!==assemblySha256 ||
         fingerprint(journal.report.budget)!==fingerprint(budget))) throw bad();
     const owner = journal?.lease;
     if (owner && !transaction.leases.live(plan.project,owner)) {

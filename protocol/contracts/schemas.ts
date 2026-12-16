@@ -177,7 +177,7 @@ const original = {
     "type": "object"
   },
   "agent-request": {
-    "$comment": "Wombat request protocol 6",
+    "$comment": "Wombat request protocol 7",
     "$schema": "http://json-schema.org/draft-07/schema#",
     "oneOf": [
       {
@@ -567,7 +567,7 @@ export const contracts = {
   ...original,
   'agent-request': { ...request, definitions: { Request: { oneOf: workspaceActions } } },
   'harness-response': {
-    $schema: request.$schema, $comment: 'Wombat result protocol 4',
+    $schema: request.$schema, $comment: 'Wombat result protocol 5',
     oneOf: [
       { $ref: '#/definitions/AgentList' },
       { $ref: '#/definitions/ModelList' },

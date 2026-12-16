@@ -10,7 +10,7 @@
       "en": "9febdc90ac41d1e6826c148f273b30fc08867e0a0ce3a6c2c08c47a4651dd504"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
-      "zh": "c4458be7d3936cacd5c8e2769f281649e95b515d31478b22ef58a231956e1473",
+      "zh": "9cfb546719ea818b28b6dbd67bbdec4330bcbe5a79116e06cf610ddfaf18860a",
       "en": "ad68425802f4d6a5edfa297f2a98e54470f18b1b4fc6dbd875f4cafd5ffec6b0"
     },
     "/wombat-cli-guide/check-a-workspace-locally": {
@@ -18,8 +18,8 @@
       "en": "a6a3d15c52c2f2eb7b7c56fd884f1de03cc019e5be8835533b19a577a966e5dc"
     },
     "/wombat-cli-guide/check-a-workspace-locally/decide-what-to-do-with-the-findings": {
-      "zh": "a6ab6fecb4406bddd5545efa0cdc0efea803d95cccbd2840e6199da2c94e4655",
-      "en": "1c3fd8f4ae6012ebb200585453129283d5ce17b6a8d192518737f2e50a44284c"
+      "zh": "b1f48e255bda0d407cdf727ce3c1acf5081fb49e0561e7b5a709123859118ae2",
+      "en": "cd25878654ef7bbb0b449fbff08520c6e62f05cbdfe94bdccd8de46915c937c4"
     },
     "/wombat-cli-guide/check-a-workspace-locally/what-the-check-can-establish": {
       "zh": "8d349aa998b33de92d63a5bd4980996e38d2211e5042e75650419fb3caa0ea97",
@@ -42,12 +42,12 @@
       "en": "59d5010e52ef7ccc06c30436f9d0d1cbb5160f64b378359ea8a77d0b62dfe260"
     },
     "/wombat-cli-guide/compare-two-runs-with-the-same-ledger/select-the-evidence-and-scope": {
-      "zh": "317cf6d83ec54a84382a2b01a656fa916d752dd6c16658607a414346097f872d",
-      "en": "5b3660efeb25c74b1e296122840961db4359787dddef024c94d9a74b59eb5be9"
+      "zh": "6b149876dccfe73074932c6f977cc505dfe72fda9505d150cd2007e345fca156",
+      "en": "992695d29a6594ecc602231e29faaa263cd62f0d30c58a637707c8302dd69b01"
     },
     "/wombat-cli-guide/compare-two-runs-with-the-same-ledger/start-resume-or-repeat-a-run": {
-      "zh": "a512fe98bb4b4a3cb3a5851942e5328ef8602ac9e9f069eac43b413402c2b535",
-      "en": "6ec7b60e1cc130138932d52db36ac21a1d35238a26b8d12d1f8ab8678d3ea75f"
+      "zh": "cb52f94a2bb1fadeb75302776be1acc7afaa5ab19b6a8939843cf35b9831bb62",
+      "en": "d69c5229af13d3ad384d3c4257eaf137914aba05f8d7c8dd47c7ebcc994e664f"
     },
     "/wombat-cli-guide/review-the-offline-report-and-decide-whether-to-adopt-the-change": {
       "zh": "01d75193de82093cf9fa4a1331728e6bc34031ccdfb8f8ee53d45e20c12f5930",
@@ -74,8 +74,8 @@
       "en": "58d0ffa4244f8187efdbdb3cab8642db031e6670318a97217ed1e5b9dec7790b"
     },
     "/wombat-cli-guide/explore-alternatives-when-you-have-no-candidate": {
-      "zh": "c6be64ceed4068d3dfe0c95ce6fdf706fe937ac7f92670167e8d7e993344c2c9",
-      "en": "00bdc0591c27eb4fdd2a2c326a6712ae01c9eac2f98601497291e86ed8242fda"
+      "zh": "7b278d2172cd0d559431625ae4d9aa07719427b553c1c7ec56ea072731eaece6",
+      "en": "e1b547926f9f5e579fdec12500b523598d721b142342072539c1c1a27207d634"
     },
     "/wombat-cli-guide/reuse-verified-lessons-in-a-new-task": {
       "zh": "81891442d656da00e5582b7a381cfe16ce63d7ea0f330dd9f80b1afcb0c429ad",
