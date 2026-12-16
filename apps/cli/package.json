@@ -15,10 +15,6 @@
       "types": "./dist/composition/index.d.ts",
       "import": "./dist/composition/index.js"
     },
-    "./experiment": {
-      "types": "./dist/composition/experiment.d.ts",
-      "import": "./dist/composition/experiment.js"
-    },
     "./runtime": {
       "types": "./dist/infra/runtime.d.ts",
       "import": "./dist/infra/runtime.js"

@@ -35,7 +35,7 @@ Workspace 通过来源 Agent 插件读取选定任务，Evaluation 管理试跑�
 | 查询状态、生成报告 | 记录所属插件的读取服务 | Storage，生成报告另取 Renderer |
 | 重评归档证据 | Evaluation | Storage、所选 Evaluator，按需绑定评阅 Agent |
 | 验证触发、比较版本、运行回归集 | Workspace、Evaluation，按需加 Inspection | 新试跑用 Executor，判定用 Evaluator |
-| 连续改进或 WorkBuddy 前后对照 | Workspace、Evaluation、Improvement，按需加 Inspection | Strategy、Proposer，获准后使用 Reflector |
+| 连续改进 | Workspace、Evaluation、Improvement，按需加 Inspection | Strategy、Proposer，获准后使用 Reflector |
 
 报告只读已提交结果。外部基准在选择封存后独立评分，提案方看不到裁判结果。
 
@@ -102,7 +102,6 @@ plugins/
 apps/
   cli/
 plugin/skills/wombat/
-benchmarks/workbuddy/
 ```
 
 `protocol/` 定义可移植契约。入口校验完整请求与响应，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。改进预算与验证范围归 Improvement，基线计划只存关联指纹，入口核对后附上改进计划。

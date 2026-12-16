@@ -156,11 +156,6 @@
       "record": "docs/development/architecture.i18n.json"
     },
     {
-      "zh": "docs/development/workbuddy.md",
-      "en": "docs/development/workbuddy.en.md",
-      "record": "docs/development/workbuddy.i18n.json"
-    },
-    {
       "zh": "docs/development/workflow.md",
       "en": "docs/development/workflow.en.md",
       "record": "docs/development/workflow.i18n.json"
@@ -319,11 +314,6 @@
       "zh": "docs/decisions/proposed/architecture/2026-12-12-local-review-report.md",
       "en": "docs/decisions/proposed/architecture/2026-12-12-local-review-report.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-12-local-review-report.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/process/2026-12-12-workbuddy-benchmark.md",
-      "en": "docs/decisions/proposed/process/2026-12-12-workbuddy-benchmark.en.md",
-      "record": "docs/decisions/proposed/process/2026-12-12-workbuddy-benchmark.i18n.json"
     },
     {
       "zh": "docs/decisions/implemented/product/2026-11-01-extension-review.md",

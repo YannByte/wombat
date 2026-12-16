@@ -76,7 +76,7 @@ Follow Inspect AI in combining repeated results for each sample before aggregati
 
 For example, monthly report scores change from 60, 80, 70 to 85, 90, 80. The mean rises from 70 to 85. With a passing score of 80, the pass rate rises from 1/3 to 3/3. If a second case on the same scale has one planned repetition with no change, the mean gain across cases is +7.5 points. If only one monthly report pair is valid, report coverage of 1/3 and mark the case unconfirmed.
 
-Workspace evaluations can guide the next round. External benchmarks retain their own scoring and aggregation rules. Use [external WorkBuddy scores](../process/2026-12-12-workbuddy-benchmark.en.md) to measure gains only after sealing the final selection and deliverables. Keep hidden tests, reference answers, and official scores out of proposals, selection, solution retries, and lesson generation. Check judge status, retain genuine zeros, and report scoring errors separately.
+External benchmarks use their own scoring and aggregation rules. Use external scores to measure delivery quality only after sealing the selection. Withhold hidden tests, answers and official scores from proposals, composition, selection, retries and lesson generation. Check judge status, retain genuine zeros and report scoring failures separately.
 
 ### Resume, rerun, and reassess
 

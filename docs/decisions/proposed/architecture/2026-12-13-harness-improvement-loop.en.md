@@ -117,7 +117,7 @@ Workspace stores cross-task knowledge in Lesson records. At startup, retrieve le
 
 ### External evaluation
 
-Follow the [WorkBuddy-Bench decision](../process/2026-12-12-workbuddy-benchmark.en.md) to separate internal feedback from the official judge. Seal the selection before scoring the baseline and final deliverables. Withhold official scores and hidden answers from the Proposer. Measure the change in quality on paired tasks. Assess the cost of gains using improvement and regression rates, first-attempt success, additional gains from later rounds, and separate token and time totals for execution and improvement.
+Keep internal feedback separate from external scoring. Seal the selection before scoring the baseline and final deliverables. Withhold official scores and hidden answers from the Proposer. Measure the change in quality on paired tasks. Assess the cost of gains using improvement and regression rates, first-attempt success, additional gains from later steps, and separate token and time totals for execution and improvement.
 
 ## Alternatives considered
 

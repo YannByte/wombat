@@ -19,8 +19,6 @@ Module responsibilities belong in [architecture](architecture.en.md), product fi
 
 ## Verification
 
-Use [WorkBuddy-Bench](workbuddy.en.md) to compare the baseline with one RSI round on Office tasks. This experiment runs separately from repository checks.
-
 Run `corepack pnpm repo:check` for source rules without dist; CI runs it independently of platform builds. Follow [scripts/AGENTS.md](../../scripts/AGENTS.md) for check scripts and [wombat-verify](../../.agents/skills/wombat-verify/SKILL.md) for scope selection. Code review and relevant behavior tests verify the semantic conventions above; static checks do not claim complete coverage.
 
 ```sh

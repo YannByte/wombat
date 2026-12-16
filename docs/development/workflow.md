@@ -19,8 +19,6 @@
 
 ## 验证
 
-用 [WorkBuddy-Bench](workbuddy.md) 对比 Office 任务的基线与单轮 RSI。该实验独立于常规仓库检查。
-
 `corepack pnpm repo:check` 独立于平台构建和 dist。脚本见 [scripts/AGENTS.md](../../scripts/AGENTS.md)，范围见 [wombat-verify](../../.agents/skills/wombat-verify/SKILL.md)。审阅及行为测试验证语义，静态检查不能全覆盖。
 
 ```sh

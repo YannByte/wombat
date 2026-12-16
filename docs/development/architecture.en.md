@@ -35,7 +35,7 @@ The current Agent uses the [main Skill](../../plugin/README.md) to call [public 
 | Query status or generate reports | Read services of the record owners | Storage, plus Renderer for reports |
 | Rescore archived evidence | Evaluation | Storage, selected Evaluators and a review Agent if needed |
 | Verify activation, compare versions, or run a regression suite | Workspace, Evaluation and optional Inspection | Executor for new trials. Evaluator for assessment |
-| Improve iteratively or compare before and after with WorkBuddy | Workspace, Evaluation, Improvement and optional Inspection | Use Strategy and Proposer. Use Reflector with approval |
+| Improve iteratively | Workspace, Evaluation, Improvement and optional Inspection | Use Strategy and Proposer. Use Reflector with approval |
 
 Renderer generates reports from committed results. External benchmarks score independently after selection is sealed. Proposers cannot see judge results.
 
@@ -102,7 +102,6 @@ plugins/
 apps/
   cli/
 plugin/skills/wombat/
-benchmarks/workbuddy/
 ```
 
 `protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Improvement owns its budget and validation scope. The baseline plan stores only their fingerprint. The entry checks it before attaching the improvement plan.
