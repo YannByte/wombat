@@ -18,8 +18,18 @@ The preflight follows GitHub's secure-use guidance: third-party Actions remain p
 
 ## Recovery
 
+### Local CLI and Codex plugin upgrades
+
+When the user requests a local upgrade, follow the [installation guide](../../../../docs/guides/installation.en.md). Check the CLI and the installed plugin separately. If the runtime upgraded but plugin setup failed, keep the runtime and inspect the reported stage.
+
+If `catalogs` failed, use `codex plugin marketplace list --json` to identify the failing source. If an unrelated source has a broken manifest, leave it untouched. Check `codex plugin list --marketplace wombat-local --json` and confirm the existing local source and the new managed release’s bundled marketplace before switching. Stop if either source is ambiguous. Save the previous source, change only `wombat-local`, then run `codex plugin add wombat@wombat-local --json`. Restore the previous source if registration or installation fails.
+
+Verify the target version with `wombat --version` and the scoped plugin list. Run `wombat system doctor --project PATH --json` in the target project. Confirm one enabled Wombat Skill at the expected version and no compatibility errors. Discovery alone cannot prove that an existing conversation loaded the new Skill.
+
+### Published releases
+
 After a repository rename, obtain archive attestation bundles from the current repository. Verify the exact signer workflow, tag, and commit against the package metadata at the immutable release source; historical signing identities do not change with the current namespace. Keep the current repository's signed release manifest and all size/hash checks. Never rewrite certificates or accept a broader owner identity to bypass a mismatch.
 
 Use `corepack pnpm release:publish -- --status` to inspect remote state without mutation, then rerun `release:publish` to resume. A matching local tag whose push was interrupted can be pushed after preflight. Existing remote tags must match HEAD; active workflows can finish, complete immutable Releases proceed to verification, and failed tagged workflows require a new version. Draft or missing assets do not count as publication. Expired CI artifacts must be renewed for the same source before tagging. Authentication, network and unknown API failures stop the current stage; they are never treated as missing Releases or successful checks. Keep complete verified cache files across failures; temporary downloads and isolated installs are cleaned.
 
-To rerun only post-publication acceptance, use `corepack pnpm release:publish -- --verify-published`. It requires the immutable published tag to be an ancestor of the checkout and uses the public latest-stable installer route, then checks installed identity and public updates. It never commits, tags, or republishes. When local GitHub transport is unavailable, add `--hosted`: the same entry dispatches the free public CI `published-release` scope on the exact pushed source and requires its dedicated installation/update job to succeed. This scope performs no builds or platform-suite reruns.
+To rerun only post-publication acceptance, use `corepack pnpm release:publish -- --verify-published`. It requires the immutable published tag to be an ancestor of the checkout and checks the public installer and verifies the installed version and update response. Previews use the explicit release version. Only stable releases use the latest stable endpoint. It never commits, tags, or republishes. When local GitHub transport is unavailable, add `--hosted`: the same entry dispatches the free public CI `published-release` scope on the exact pushed source and requires its dedicated installation/update job to succeed. This scope performs no builds or platform-suite reruns.
