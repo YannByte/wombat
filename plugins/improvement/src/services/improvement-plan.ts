@@ -5,7 +5,6 @@ import {fingerprint} from '@wombat/runtime';
 import {type ImprovementStorage} from '../storage.js';
 
 export type ImprovementPlan=NonNullable<EvaluationResult['improvement']>;
-export type ValidationPlan=EvaluationPlan & Pick<ImprovementPlan,'validation'>;
 const damaged=()=>new CoreError('INVALID_RECORD','The frozen improvement plan cannot be verified.');
 
 // Save the immutable policy before publishing a baseline that refers to it.

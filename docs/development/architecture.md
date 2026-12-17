@@ -17,7 +17,7 @@ Improvement → Workspace
 |---|---|---|
 | Workspace | 哪些资产生效，哪个修订获准写入或撤销 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
 | Evaluation | 任务完成得怎样，哪些结果可比，质量、行为和效率如何变化 | Plan、Trial、Assessment、Comparison，执行证据和运行进度 |
-| Improvement | 管理探索与尝试，核验授权、预算和结果，负责封存和推荐 | Exploration、Attempt、可选的 Selection |
+| Improvement | 管理探索与尝试，核验授权、预算和结果，封存并返回结果 | Exploration、Attempt、可选的 Selection |
 
 Workspace 通过来源 Agent 插件读取选定任务，Evaluation 管理试跑。两者各存执行记录，入口传引用，来源方核验。重评保留原判定。
 
@@ -29,7 +29,7 @@ Workspace 通过来源 Agent 插件读取选定任务，Evaluation 管理试跑�
 |---|---|---|
 | 查看配置 | Workspace | Agent 插件、Storage |
 | 静态检查与复查 | Workspace | Rules、Agent 插件、Storage |
-| 审阅、应用、撤销 | Workspace | 存储、锁和受控文件操作。入口按需取得回选和最终验证依据。Workspace 核对累计差异授权或撤销回执 |
+| 审阅、应用、撤销 | Workspace | 存储、锁和受控文件操作。入口按需取得确切修订的独立对照证据。Workspace 核对累计差异授权或撤销回执 |
 | 查询状态、生成报告 | 记录所属插件的读取服务 | Storage，生成报告另取 Renderer |
 | 重评归档证据 | Evaluation | Storage、所选 Evaluator，按需绑定评阅 Agent |
 | 验证触发、比较版本、运行回归集 | Workspace、Evaluation | 按需使用 Rules 检查前提、Executor 试跑、Evaluator 判定 |
@@ -77,7 +77,7 @@ Cordis 为每次探索绑定一个 Improver。方法通过受限接口组织尝�
 
 顺序探索继承上步组合与历史。并行探索的 K 个组合方共享 2K 份候选结果。结束只回选组合交付物，多份由 Evaluation 盲比。Improvement 核验建议，封存 Selection。
 
-最终验证对照获选修订和原版，按需评阅、复核争议和回归。通过才推荐，失败保留原版，缺证待验证。回选不变。获准反思可提炼经验，确认后供后续探索复用。
+Harness² 回选后直接交付入选试跑的文件引用和来源。探索到此结束。外部评测按引用对原始文件评分。用户若要采用修订，可另行对照原版和确切修订、审阅差异并批准写入。独立评测与获准的反思均不改变回选。
 
 ## 运行、存储与恢复
 
@@ -107,7 +107,7 @@ apps/
 plugin/skills/wombat/
 ```
 
-`protocol/` 定义可移植契约。入口校验完整请求与响应，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。改进预算与验证范围归 Improvement，基线计划只存关联指纹，入口核对后附上改进计划。
+`protocol/` 定义可移植契约。入口校验完整请求与响应，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管理改进预算，Evaluation 管理独立评测范围，基线计划只存关联指纹，入口核对后附上改进计划。
 
 核心插件通过 `index.ts` 公开接口。`services/` 调用 `domain/` 的规则并使用 `ports/` 定义的窄接口。能力插件实现端口。跨插件只用公开契约，禁止导入对方实现或直读其存储。
 

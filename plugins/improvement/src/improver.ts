@@ -21,7 +21,7 @@ export interface ImprovementRequest {
   readonly workspace:string;
   readonly target:string;
   // Planning costs exclude retries. The owner still reserves each actual call.
-  readonly costs?:{pair:number;validation:number;currentRoles:readonly string[];currentByDefault:boolean};
+  readonly costs?:{pair:number;currentRoles:readonly string[];currentByDefault:boolean};
   readonly goal:{description:string; preserve:string};
   readonly scope:{editable:readonly string[]};
   readonly feedback:readonly FeedbackRef[];

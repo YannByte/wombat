@@ -72,11 +72,11 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.ok(attempt.candidates[0] && attempt.attempts[0].recheckId);
   assert.equal(attempt.decision,'review');
   assert.equal(attempt.method,'rules');
-  assert.equal(attempt.verification.kind,'static');
-  assert.equal(attempt.verification.status,'passed');
-  assert.equal(attempt.verification.recheckId,attempt.attempts[0].recheckId);
+  assert.equal(attempt.verification?.kind,'static');
+  assert.equal(attempt.verification?.status,'passed');
+  assert.equal(attempt.verification?.recheckId,attempt.attempts[0].recheckId);
   assert.equal(attempt.runState?.usage.sessions,0);
-  assert.equal(attempt.recommendation,undefined);
+  assert.ok(!('recommendation' in attempt));
   assert.deepEqual(call(request),attempt);
   assert.deepEqual(call({action:'improvement_resume',project,explorationId:attempt.explorationId,segmentId:attempt.segmentId!}),attempt);
   const command=(...args:string[])=>{
@@ -175,7 +175,7 @@ test('static method yields to the step window and resumes with its frozen budget
   assert.deepEqual(call({...resume,continueToken:'0'.repeat(64)}),paused);
   const done=call(resume) as ImprovementResult;
   assert.equal(done.runState?.budget.timeoutMs,45000);
-  assert.equal(done.verification.status,'passed');
+  assert.equal(done.verification?.status,'passed');
   assert.equal(done.attempts.length,1);
   assert.deepEqual(call(resume),done);
 });
@@ -207,7 +207,7 @@ test('a static recheck survives a lost checkpoint and resumes by exploration ID 
   const records=count();
   const done=call(request) as ImprovementResult;
   assert.equal(done.decision,'review');
-  assert.equal(done.verification.status,'passed');
+  assert.equal(done.verification?.status,'passed');
   assert.deepEqual(done.candidates,[paused.attempts[0].revision]);
   assert.equal(done.attempts[0].attemptId,paused.attempts[0].attemptId);
   assert.deepEqual(call(request),done);

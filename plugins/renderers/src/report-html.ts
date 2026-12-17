@@ -15,7 +15,7 @@ const labels=()=>{
     pass:t('report.good'),fail:t('report.failed'),criterion_failed:t('report.failed'),failed:t('report.failed'),
     preserved:t('report.preserved'),restored:t('report.restored'),improved:t('report.improved'),baseline_passed:t('report.baseline_passed'),
     unconfirmed:t('report.unknown'),CASE_STALE:t('report.stale'),proposed:t('report.proposed'),
-    recommended:t('report.recommended'),skipped:t('report.skipped'),applied:t('report.applied'),
+    selected:t('report.selected'),skipped:t('report.skipped'),applied:t('report.applied'),
     undone:t('report.undone'),completed:t('report.completed'),reviewed:t('report.blind'),
     missed_trigger:t('report.missed_trigger'),false_trigger:t('report.false_trigger'),explicit_load:t('report.explicit_load'),
     correct_trigger:t('report.correct_trigger'),correct_non_trigger:t('report.correct_non_trigger'),
@@ -25,7 +25,7 @@ const labels=()=>{
 
 function group(s:string){
   if (['regressed','fail','failed','criterion_failed','missed_trigger','false_trigger'].includes(s)) return 'bad';
-  if (['pass','improved','preserved','restored','baseline_passed','explicit_load','correct_trigger','correct_non_trigger','recommended','completed'].includes(s)) return 'good';
+  if (['pass','improved','preserved','restored','baseline_passed','explicit_load','correct_trigger','correct_non_trigger','selected','completed'].includes(s)) return 'good';
   if (s==='CASE_STALE') return 'stale';
   if (['proposed','applied','undone','reviewed','skipped'].includes(s)) return 'neutral';
   return 'unknown';
@@ -120,7 +120,7 @@ function lineage(cards:ReviewReportModel['cards']) {
       <text x="${root.x+12}" y="${root.y+22}" fill="var(--muted)">${escape(t('report.dag.baseline'))}</text></g>
     ${graph.map(c=>{
       const stroke=toneColor(group(c.status));
-      const text=clip(c.title+(c.status==='recommended'?' ✓':''),24);
+      const text=clip(c.title+(c.status==='selected'?' ✓':''),24);
       return `<g tabindex="0" role="button" data-card="${c.i}"><title>${escape(c.title)} · ${escape(c.status)}</title>
         <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="8" fill="var(--paper)" stroke="${stroke}" stroke-width="1.8"/>
         <text x="${c.x+10}" y="${c.y+22}" fill="var(--ink)">${escape(text)}</text></g>`;

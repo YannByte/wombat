@@ -10,8 +10,8 @@
       "en": "9febdc90ac41d1e6826c148f273b30fc08867e0a0ce3a6c2c08c47a4651dd504"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
-      "zh": "9cfb546719ea818b28b6dbd67bbdec4330bcbe5a79116e06cf610ddfaf18860a",
-      "en": "ad68425802f4d6a5edfa297f2a98e54470f18b1b4fc6dbd875f4cafd5ffec6b0"
+      "zh": "286102c4f5225d5ba58192f7a81e860592e7264a9f25df6d373a8115a9d9fe91",
+      "en": "dcf2dfc70496ee7d200030d674e242d845268cd31cd69cfedf3f3ab6ef259840"
     },
     "/wombat-cli-guide/check-a-workspace-locally": {
       "zh": "06b67badd52cc36cb1b7a6e7cfdc8a875839caf37eedd7e86348d17ba9cb47cc",
@@ -47,15 +47,15 @@
     },
     "/wombat-cli-guide/compare-two-runs-with-the-same-ledger/start-resume-or-repeat-a-run": {
       "zh": "cb52f94a2bb1fadeb75302776be1acc7afaa5ab19b6a8939843cf35b9831bb62",
-      "en": "d69c5229af13d3ad384d3c4257eaf137914aba05f8d7c8dd47c7ebcc994e664f"
+      "en": "0d6a1593ecb0a57d8c45d61247f40536d87613788a339815a66a9e20201de4f3"
     },
     "/wombat-cli-guide/review-the-offline-report-and-decide-whether-to-adopt-the-change": {
       "zh": "01d75193de82093cf9fa4a1331728e6bc34031ccdfb8f8ee53d45e20c12f5930",
       "en": "9abe2f508607395ee977fa2dd3f27d5a5bc5762e910f82721f8143d45e93a48e"
     },
     "/wombat-cli-guide/review-the-offline-report-and-decide-whether-to-adopt-the-change/use-a-receipt-to-verify-or-undo-a-change": {
-      "zh": "0170f3005c93cb08ec5e1eccb77cb286b1ef5b14dea55dd38bb2e563719e24ee",
-      "en": "444cd8c5042c9403eb84a70ece05117af6b71c285aa032183954bf2cab6b830d"
+      "zh": "5af3381609b4aeeb081764021e5fdc906ba7199d542ade7a7902a853222a6043",
+      "en": "002f40fdb5272095a1fa210499c7026bf9aeecedf92e089421ca60abcb4335c2"
     },
     "/wombat-cli-guide/save-a-task-to-repeat-later": {
       "zh": "11f1d9db0a8454ae2548d54c51f56323dd25eaefa8e8fac28837f75b7fbbcccc",
@@ -74,8 +74,8 @@
       "en": "58d0ffa4244f8187efdbdb3cab8642db031e6670318a97217ed1e5b9dec7790b"
     },
     "/wombat-cli-guide/explore-alternatives-when-you-have-no-candidate": {
-      "zh": "7b278d2172cd0d559431625ae4d9aa07719427b553c1c7ec56ea072731eaece6",
-      "en": "e1b547926f9f5e579fdec12500b523598d721b142342072539c1c1a27207d634"
+      "zh": "8c5b8e0ab9d15a1d416322d67d8cecfcee47155e05ea71a98a4cad886cb8a3c8",
+      "en": "9d980db1c1361541e3a9bca247ba263ea48f8845f3321afa4715a8921f313c51"
     },
     "/wombat-cli-guide/reuse-verified-lessons-in-a-new-task": {
       "zh": "81891442d656da00e5582b7a381cfe16ce63d7ea0f330dd9f80b1afcb0c429ad",

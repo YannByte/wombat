@@ -6,12 +6,12 @@
       "en": "1a56cc3aab5cf753e0004f65f911ce7b54962b0d5bffef43e03e47dec3101427"
     },
     "/wombat-architecture/core-modules-and-dependency-direction": {
-      "zh": "f9d2d1eed30bd41efa70260b5cc220521537421b9f261bd5f1f7b87618d053db",
-      "en": "b416b7d7083be9389a8d69878ed6c4407148447380d26c250296378a87620fef"
+      "zh": "0b3da23ed92c731dea8a211eb1986bb4a251b4958cf10aad4bb859f073a38a44",
+      "en": "b7c74400e8cdc8cd4841891f5963900e84d528f71fe169dcd8c379caa96e2898"
     },
     "/wombat-architecture/composition-by-task": {
-      "zh": "5d6e5f387520cc1201d4a1782332dcb34ca41eb81038264b7f339ab974cb27c9",
-      "en": "b9ca2e79ca883cd85701af9ecc982288e4ce5ff63f1df5d959b8bba408aa8a1c"
+      "zh": "f78e2fd124f7282c7d74daa454000fd4dabdb53a312bd8d197e66c80eddcbe32",
+      "en": "9c6698f38eee92d3bca4a7d94436f4517ba47a744a285ec7f892f85279426e4a"
     },
     "/wombat-architecture/runtime-and-plugins": {
       "zh": "6f60810b8b8dc299420b6f496b21587def3bbc3ade5f6b92d53fead215121e38",
@@ -30,16 +30,16 @@
       "en": "c3c8897fb230ae8e082e7f955ed89c3ee14191916ca81c8702e9ae8084cef21b"
     },
     "/wombat-architecture/improvement-runs-and-methods": {
-      "zh": "36cd0404557acc5bd893e4713599dd43daf2d0cec7281186ea8d02c7169726ac",
-      "en": "82d55e2a56fd1dff739d2fbaffd75f2f267b4808a45debc7d7560a0ff5c09209"
+      "zh": "6ffc45e7b315a4a758a3d6cf3059ceddfb2e54e94a53a951d9b0f695f7c8cea0",
+      "en": "6a8b3216b91bfdd987ffdec7cae4619f124473bfe558a72efd420f68babd6688"
     },
     "/wombat-architecture/runs-storage-and-recovery": {
       "zh": "812f2b86687bb1f76b90bc057c0f5f1d80e5f787805fb6984bf4944ec02fd2c9",
       "en": "8fa853a8aa5fc6c3203933754bc18bad008605d9293a8394250b135e311535d2"
     },
     "/wombat-architecture/source-layout-and-dependencies": {
-      "zh": "1b5712befe2494aa24266cb00c3385eb1acd000b95d0ef3f213a3564d70b1f4b",
-      "en": "2e838927faa89b9e35b9a36884e89f2d50a1681cf574c32b9dfcec611ac7708c"
+      "zh": "8feabd4a1dda1c6b1d64e16c75ea0ef32aeaaaad4a89959f199dc96232d3aed1",
+      "en": "b1dc18186023bc78cd8495ef8c54a30b378049c1fda7a63f2bd01c05d2fa8e38"
     }
   }
 }

@@ -1059,17 +1059,7 @@ export type Request1 =
         lessonId: string;
         revision: string;
       }[];
-      suiteId?: string;
-      /**
-       * @maxItems 64
-       */
-      caseSettings?: {
-        caseId: string;
-        repetitions?: 1 | 3 | 5;
-        purpose?: "improve" | "preserve" | "observe";
-        threshold?: number;
-      }[];
-      repetitions?: 1 | 3 | 5;
+      trialTimeoutMs?: number;
       improverAgent?: "codex" | "claude-code" | "dsh";
       improverEffort?: string;
       improverSpeed?: "fast";

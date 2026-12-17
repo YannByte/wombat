@@ -24,14 +24,14 @@ declare module 'cordis' {
 }
 
 export const improvementEvidencePlugin=defineComponent({
-  name:'improvement.evidence',revision:10,inject:['workspace','evaluationEvidence','improvementStorage'],
-  apply(ctx){ctx.provide('improvementEvidence',improvementEvidence(ctx.improvementStorage,ctx.evaluationEvidence,ctx.workspace.service.assets));},
+  name:'improvement.evidence',revision:11,inject:['evaluationEvidence','improvementStorage'],
+  apply(ctx){ctx.provide('improvementEvidence',improvementEvidence(ctx.improvementStorage,ctx.evaluationEvidence));},
 });
 
 export const improvementServicePlugin=defineComponent({
-  name:'improvement.service', revision:9, inject:['workspace','evaluation','improvementStorage'],
+  name:'improvement.service', revision:10, inject:['evaluation','improvementStorage'],
   apply(ctx) {
-    ctx.provide('improvements',createImprovementService(ctx.improvementStorage,ctx.evaluation.client,ctx.workspace.service.assets));
+    ctx.provide('improvements',createImprovementService(ctx.improvementStorage,ctx.evaluation.client));
   },
 });
 
@@ -44,7 +44,7 @@ export const improvementPlanPlugin=defineComponent({
 
 export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:28,
+    name:'core.improvement', revision:30,
     inject:['workspace','workspaceAgent','evaluation','improvements','improver','requestSignal',...isolated?['readAgent','structuredCall']:[],...handoff?['handoffFiles']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {improver}=ctx;

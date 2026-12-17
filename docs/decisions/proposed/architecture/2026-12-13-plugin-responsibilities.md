@@ -24,11 +24,11 @@ Status: proposed
 |---|---|
 | Workspace | 管理 Harness 资产、Task、Case、Suite、Lesson 和修订。提供只读事实，核准写入与撤销。 |
 | Evaluation | 冻结计划，调度试跑与评阅，核验证据，判断可比性并保存判定和对照结果。可独立运行。 |
-| Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 和 Attempt。冻结目标，核验权限和预算，负责派发、停止、恢复、封存与推荐。 |
+| Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 和 Attempt。冻结目标，核验权限和预算，负责派发、停止、恢复、封存与交付。 |
 | Agents | 每个 Agent 产品注册一个适配器。按[运行时契约](2026-12-13-cordis-host-plugins.md)提供可用性、模型发现、Harness 解析、轨迹读取和会话能力。 |
 | Executors | 隔离执行插件按冻结规格准备副本，调用选定的 Agent 插件，交回实际条件、轨迹与产物。判定归 Evaluation。 |
 | Evaluators | 确定性检查、内容评分、盲评分别注册。各自只读获准证据。Evaluation 决定顺序、必选项与汇总方法。 |
-| Improver | 每种方法提供一个实现。[Rules](2026-12-14-rule-based-improvement.md) 依据内部规则组修复配置，Harness² 根据执行反馈迭代。两者通过受限操作组织尝试并返回建议。Rules 还可直接检查、按引用读取和复查，无需启动改进。 |
+| Improver | 每种方法提供一个实现。[Rules](2026-12-14-rule-based-improvement.md) 依据内部规则组修复配置，Harness² 根据执行反馈迭代。两者通过受限操作组织尝试并返回结果。Rules 还可直接检查、按引用读取和复查，无需启动改进。 |
 | Storage | 本地存储统一管理文件、数据库、事务、锁、租约和证据文件。按记录归属提供受限端口。 |
 | Renderers | 按输出格式装配。离线 HTML 渲染器只接收已核验的只读报告模型，无权发起试跑或写回修订。 |
 

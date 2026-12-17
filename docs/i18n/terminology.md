@@ -17,7 +17,7 @@ A user wants the monthly report to cite its sources and keep the total correct. 
 | Task → Case → Suite | 把本次月报任务保存为可重复的用例，加入财务回归集。 | Save the task as a repeatable case and include it in a finance suite. |
 | Proposal → Revision → Trial | 提议补充引用规则，保存具体的 Skill 差异，用该修订试跑。 | Propose a citation rule, save the exact Skill change, and try that revision. |
 | Trial → Assessment / Comparison | 试跑先交付证据。可逐项判定后对照，也可直接盲比交付物。 | A trial supplies evidence. Compare verdicts by criterion or compare deliverables blindly. |
-| Selection → 最终验证 / final verification → Review → Apply | 从获选交付物定位修订。验证通过后推荐，审阅差异并获准后才能写入。 | Trace the chosen output to its revision. Recommend it after verification. Review and obtain approval before applying. |
+| Selection → Delivery | 回选确定交付物。用户另行决定是否对照修订、审阅差异并授权写入。 | Selection determines which files to deliver. Users decide separately whether to compare revisions, review the diff and authorize a write. |
 | Reflection → Lesson → Holdout | 提炼做法，确认经验，再用未参与改进的下月台账检验。 | Extract a practice, confirm the lesson, then test it on a new month's ledger. |
 
 <a id="assets"></a>
@@ -155,8 +155,8 @@ The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-
 | 评测运行 | evaluation run | 一次计划运行，管理进度、取消与恢复。恢复保留运行身份，重跑创建新运行。 | One run of a plan, with progress, cancellation, and recovery. Resume keeps the run identity. A rerun starts a new run. |
 | 回归集运行 | suite run | 一批已选用例的运行，按用例记录检查点和汇总结果。 | A batch of selected cases with per-case checkpoints and aggregate results. |
 | 用例用途 | case purpose | 本次计划指定改善（`improve`）、保留（`preserve`）或观察（`observe`）。仅观察的用例不参与筛选。 | The plan marks a case for improvement (`improve`), preservation (`preserve`), or observation (`observe`). Observation cases do not affect selection. |
-| 定向验证 / 完整验证 | targeted verification / full verification | 前者检查预定子集，后者核对全部要求。仅通过子集不能获得推荐。 | The first checks a planned subset. The second covers all requirements. Passing a subset cannot earn a recommendation. |
-| 最终验证 | final verification | 回选封存后，按预定范围对照获选修订和固定原版，判断能否推荐。可先定向验证，再补齐完整验证。 | After sealing, compare the selected revision with the original under the agreed scope to determine whether to recommend it. Targeted checks can precede full verification. |
+| 定向验证 / 完整验证 | targeted verification / full verification | 前者检查预定子集，后者核对全部要求。 | The first checks a planned subset. The second covers all requirements. |
+| 独立评测 | standalone evaluation | 用户单独发起的检查、对照、重评或回归。结果不改变已封存的回选。 | A separate request to check, compare, reassess or run a suite. Results leave a sealed selection intact. |
 | 重评 | reassessment | 按指定规则重新判断已核验的试跑，生成独立的评测结果，保留原判定。 | Assesses a verified trial again under specified rules. Creates a separate assessment and preserves previous verdicts. |
 | 重复 / 重试 | repetition / retry | 重复是计划内的独立样本。重试补做发生故障的步骤，仍属于同一份样本。 | A repetition is a planned independent sample. A retry repeats a failed step for the same sample. |
 | 有效配对 | valid pair | 同一用例版本与重复编号下，双方条件可比、所需证据齐全的一对结果。 | Two results for the same case version and repetition number with comparable conditions and sufficient evidence. |
@@ -196,7 +196,7 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
-| 改进服务 | Improvement | 管理探索的核心插件。核验权限、预算与结果，管理恢复、封存和推荐。 | Core plugin that manages explorations. Checks permissions, budget and results. Owns recovery, sealing and recommendations. |
+| 改进服务 | Improvement | 管理探索的核心插件。核验权限、预算与结果，负责恢复、封存和交付。 | Core plugin that manages explorations. Checks permissions, budget and results. Owns recovery, sealing and delivery. |
 | 改进方法插件 | Improver | 实现 `improve(context)` 的能力插件。根据反馈组织尝试，给出结果建议与依据。 | Capability plugin that implements `improve(context)`. It uses feedback to organize attempts and justify a proposed outcome. |
 | 执行 Harness | Execution Harness | 执行方完成任务时使用的 Harness，是本次改进的目标。 | The Harness the Agent uses to perform the task. It is the target of this improvement run. |
 | 改进 Harness | Improvement Harness | 探索开始时冻结的方法、角色、能力和经验快照。候选集合与推进位置归运行检查点。 | Snapshot of the method, roles, capabilities and experience at the start of an exploration. Checkpoints hold the candidate set and current progress. |
@@ -205,7 +205,7 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 探索上下文 | exploration context | Improvement 从探索检查点和版本引用重建的目标、约束、预算与历史。运行控制由 RunContext 负责。 | Goals, constraints, budget and history that Improvement reconstructs from the exploration checkpoint and versioned references. RunContext handles run control. |
 | 改进上下文 | ImprovementContext | 方法使用的只读探索视图、运行控制与受限操作。按授权提供所需能力。 | Read-only exploration view, run controls and restricted operations available to the method within its authorization. |
 | 方法返回值 | ImprovementOutcome | 方法给出的候选、依据、停止原因、缺口和可选回选建议。由 Improvement 核验。 | Candidates, evidence, stop reason, gaps and optional selection proposal from the method. Improvement verifies them. |
-| 改进结果 | ImprovementResult | 核心服务核验后提供的探索与候选引用，可附封存的回选、验证后的推荐和经验引用。 | Verified exploration and candidate references from the service, optionally with a sealed selection, verified recommendation and lesson references. |
+| 改进结果 | ImprovementResult | 经核验的探索与候选引用，可附封存的回选、交付物和经验引用。 | Verified exploration and candidate references with optional sealed selection, file references and lessons. |
 | 角色视图 | role view | 一次调用获准接收的任务说明、材料索引和受限读取入口。各角色独立获取。 | Instructions, a material index and restricted read access approved for one call. Each role receives its own view. |
 | 材料索引 | material index | 按角色列出可按需读取的材料及其定位方式。原件由来源插件保管。 | Lists materials a role can read on demand and how to locate them. The source plugin retains the originals. |
 | 探索策略 | exploration strategy | 方法内部安排尝试的方式。Harness² 支持顺序与并行。 | How a method schedules attempts. Harness² supports sequential and parallel strategies. |
@@ -250,7 +250,7 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 改动 | change | 一项可审阅的修改，由 `changeId` 标识。一个改动可以有多份修订。 | A reviewable change with one identity and potentially multiple revisions. |
 | 候选 / 修订 | candidate / revision | 候选表示待比较或采用的版本。修订固定整组改动的确切内容及依赖前提。用 `changeId` 和 `revision` 一起定位。 | A candidate is a version under consideration. A revision fixes the complete set of edits and dependency conditions. Identify it by `changeId` and `revision` together. |
 | 差异 / 累计差异 | diff / cumulative diff | 与父版本对比可解释本步改动。从原始快照到完整修订的累计差异用于审阅和授权写回。 | A diff from a parent explains one step. The cumulative diff from the original snapshot to the full revision supports review and write approval. |
-| 获选修订 / 推荐修订 | selected revision / recommended revision | 获选修订产生了本次选中的交付物。完整验证通过后才可推荐它用于工作区。两者均不改变活跃修订。 | The selected revision produced the chosen delivery. Only full verification can support recommending it for the workspace. Neither action changes the active revision. |
+| 获选修订 | selected revision | 产生入选交付物的修订。回选不会切换活跃修订。 | The revision that produced the selected delivery. Selection leaves the active revision unchanged. |
 | 活跃修订 / 活跃版本号 | active revision / activation version | 某项改动当前准备采用的修订。每次切换都会更新 `activationVersion`，即使切回同一内容。 | The revision currently active for a change. Each switch advances the activation version, even when returning to earlier content. |
 | 审阅 / 评阅 | review / grading | 审阅查看改动与证据，支持用户作决定。评阅按验收项判断产物质量。 | Review informs a user's decision about a change. Grading assesses output against criteria. |
 | 修订回选 | revision reselection | 经确认后把同一改动的旧修订重新设为活跃修订。区别于交付物回选，文件保持原样。 | After confirmation, reactivate an earlier revision of a change. This differs from delivery selection and leaves files unchanged. |
@@ -261,9 +261,9 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 经验 | lesson | 有来源、适用范围和失效条件的可复用做法。草案须经用户确认，后续任务复用前还要核验证据。 | A reusable practice with provenance, scope, and invalidation conditions. A draft needs confirmation and later evidence checks. |
 | 留出验证 | holdout validation | 用没有参与提案或筛选的独立任务检验经验能否迁移。 | Tests whether a lesson transfers to a task kept out of proposal and selection. |
 
-**三个版本可能不同。** 改进循环推荐修订 A，改动的活跃修订仍是 B，磁盘上还是原版。要采用 A，先确认回选并重新审阅，再单独批准应用。若已经写入 B，先按 B 的回执处理已写入的内容。
+**三个版本可能不同。** 入选文件来自修订 A，改动的活跃修订仍是 B，磁盘上还是原版。要采用 A，先确认回选并重新审阅，再单独批准应用。若已经写入 B，先按 B 的回执处理已写入的内容。
 
-**Three versions can differ.** The loop recommends A, the change still has B active, and the original remains on disk. To use A, confirm reselection, review it, and approve application separately. If B was already applied, use its receipt to address that write first.
+**Three versions can differ.** The selected files came from revision A, the change still has B active, and the original remains on disk. To use A, confirm reselection, review it, and approve application separately. If B was already applied, use its receipt to address that write first.
 
 <a id="plugins"></a>
 

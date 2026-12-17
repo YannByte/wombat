@@ -10,7 +10,7 @@ export function sameTrial(a:Trial|undefined,b:Trial) {
   return !!a && a.evaluationId===b.evaluationId && a.runId===b.runId && a.trialId===b.trialId;
 }
 
-export function selectDelivery(report:ExplorationResult,comparison:Comparison):DeliverySelection {
+export function selectDelivery(report:ExplorationResult,comparison:Comparison,evaluation:EvaluationEvidence):DeliverySelection {
   const {comparisonId,pool,excluded,attempts,preferred}=comparison;
   const selected=pool.length<2?pool[0]:preferred;
   const candidates=report.batches.flatMap(round=>revisions(round));
@@ -20,6 +20,8 @@ export function selectDelivery(report:ExplorationResult,comparison:Comparison):D
     throw new CoreError('CHANGE_UNVERIFIED','No committed attempt matches this comparison.');
   const revision=match && {changeId:match.changeId,revision:match.revision};
   const reason=comparison.reason??(selected?'ONLY_DELIVERY':'NO_DELIVERY');
-  const result={comparisonId,pool,excluded,attempts,selected,revision,reason};
+  const artifacts=selected?evaluation.probeEvidence(selected,report.baseline).trial.artifacts
+    .filter(a=>!a.partial && (a.status==='new'||a.status==='changed')):[];
+  const result={artifacts,comparisonId,pool,excluded,attempts,selected,revision,reason};
   return {...result,seal:fingerprint(result)};
 }

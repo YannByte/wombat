@@ -9,7 +9,6 @@ import {readImprovement} from './improvement-plan.js';
 import { heartbeat, requestControl, watchCancellation } from '@wombat/runtime';
 import { CoreError } from '@wombat/protocol/contracts';
 import {InputPending} from '@wombat/runtime';
-import { reviewedExploration,finalize } from './validation.js';
 import { AwaitingAdvice, submitted } from './advice.js';
 import { openExploration } from './exploration-record.js';
 import {allocations} from '../batch.js';
@@ -22,10 +21,10 @@ type ExplorationServices = {
 
 type StateRequest=Extract<Request,{action:'exploration_status'|'exploration_cancel'|'exploration_pause'|'exploration_stop'}>;
 
-export function explorationState(transaction:ImprovementStorage,evaluation:EvaluationEvidence,assets:WorkspaceService['assets'],request:StateRequest) {
+export function explorationState(transaction:ImprovementStorage,evaluation:EvaluationEvidence,request:StateRequest) {
   const {baseline}=request;
   const snapshot=openExploration(transaction,evaluation,baseline,undefined,undefined,request.action==='exploration_stop'?request.segmentId:undefined);
-  const previous=reviewedExploration(transaction,assets,evaluation,snapshot.report);
+  const previous=snapshot.report;
   if (request.action==='exploration_status' ||
       request.action==='exploration_stop' && previous.status==='stopped' && previous.segmentId===request.segmentId) return previous;
   const plan=evaluation.readPlan(baseline.evaluationId);
@@ -40,9 +39,9 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const {method}=ports;
   const { baseline } = request;
   if (request.action==='exploration_status'||request.action==='exploration_cancel'||request.action==='exploration_pause'||request.action==='exploration_stop')
-    return explorationState(transaction,evaluation,ports.assets,request);
+    return explorationState(transaction,evaluation,request);
   const snapshot=openExploration(transaction,evaluation,baseline);
-  const previous=reviewedExploration(transaction,ports.assets,evaluation,snapshot.report);
+  const previous=snapshot.report;
   const frozen=evaluation.readPlan(baseline.evaluationId);
   const source=evaluation.taskInputs(frozen.evaluationId);
   const policy=readImprovement(transaction,frozen);
@@ -69,11 +68,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
       const {version,current,sessions}=scope;
       const id=ports.authorize({effects:['model','execute'],project:frozen.project,operation:'improvement.start',details:{
         request:{action:'improvement_start',baseline,requestId},plan:frozen,budget:policy.budget,version,current,sessions,findings,
-        validation:policy.validation?.cases.map(item=>{
-          const task=ports.assets.frozenCase(frozen.project,item,policy.validation?.suite);
-          return {caseId:item.caseId,prompt:task.prompt,inputs:task.inputs,criteria:task.criteria,blind:task.blind};
-        }),
-        prompt:source.prompt,roles:[...policy.sessions,'executor','grader','comparator'],
+        prompt:source.prompt,roles:[...policy.sessions,'executor',...!frozen.probeOnly && frozen.reviews?.content?['grader']:[],...frozen.reviews?.blind?['comparator']:[]],
         materials:['selected inputs','trace','deliverables','reviewed lessons','candidate revisions','completed attempts, assessment history and selections'],
         permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
       }},prior?approval?.id:undefined);
@@ -82,7 +77,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   }
   const {report,work}=openExploration(transaction, evaluation, baseline,{requestId},
     {version:snapshot.version!,resume,handoffId:submission?.handoffId,approval,assembly});
-  if (!work) return reviewedExploration(transaction, ports.assets, evaluation, report);
+  if (!work) return report;
   const { checkpoint, remaining, registration } = work;
   const beat=heartbeat(checkpoint);
   const plan=frozen;
@@ -114,25 +109,21 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const scoped = { ...ports.trial,reviews:plan.reviews,checkCancellation:control.childBoundary,fixture:plan.fixture && {...plan.fixture,inputs:plan.inputs}, reviewerModel:plan.reviewerModel, parentRun:{kind:'exploration' as const,id:baseline.runId} };
   const stop = (reason: string) => { report.status = 'stopped'; report.reason = reason; };
   try {
-    const repetitions=policy.validation?.cases.find(item=>item.caseId===plan.fixture?.caseId)?.repetitions??1;
-    const shared={evaluation,plan,task:source,report,checkpoint,signal,progress,repetitions};
-    const execution={...shared,inspectCandidate,reserveSession,validation:policy.validation,ports:{...ports,trial:scoped},cancellation,remaining,evaluateTask,check:control.check,
+    const shared={evaluation,plan,task:source,report,checkpoint,signal,progress};
+    const execution={...shared,inspectCandidate,reserveSession,ports:{...ports,trial:scoped},cancellation,remaining,evaluateTask,check:control.check,
       pendingReview:()=>{pendingChild=true;}};
     // Once the method hands off the pool, recovery only completes the owner's
-    // outstanding comparison or independent verification. Never reopen search.
-    if (!report.pendingSelection && !report.selection && !report.final) {
+    // outstanding comparison. Never reopen search.
+    if (!report.decision) {
       const {decision:outcome,candidates}=await runTrials(transaction,execution,work.round,{
         policy,registration,registerRevision,findings,submission,
         protect(sessions){protectedSessions=sessions;},
       });
       if (outcome.kind==='review') throw new CoreError('CHANGE_UNVERIFIED','Unexpected static decision.');
+      if (cancellation.aborted) return pause();
       report.decision=outcome.kind;
       report.nominations=[...candidates];
-      if (!signal.aborted && outcome.kind==='verify') {
-        report.final={attemptId:outcome.attempt,status:'pending',reason:'PENDING_VALIDATION'};
-        checkpoint();
-      }
-      if (!signal.aborted && outcome.kind==='select') {
+      if (outcome.kind==='select') {
         report.pendingSelection={pool:outcome.deliveries.map(trialRef),attempts:[]};
         checkpoint();
       }
@@ -146,24 +137,16 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
           else {report.status='paused'; report.reason=delivery?.gap??'COMPARISON_UNAVAILABLE';}
           return report;
         }
-        report.selection=selectDelivery(report,delivery);
+        report.selection=selectDelivery(report,delivery,evaluation);
         delete report.pendingSelection;
         checkpoint();
-      }
-    }
-    if (!signal.aborted) {
-      try {
-        await finalize(ports.assets,evaluation,{...execution,plan:{...plan,validation:policy.validation},evaluate:evaluateTask});
-      } catch (error) {
-        if (error instanceof InputPending) pendingChild=true;
-        throw error;
       }
     }
     evaluation.verifyWorkspace(plan.evaluationId, scoped);
     if (cancellation.aborted) return pause();
     if (signal.aborted) stop('EXPLORATION_EXPIRED');
     else if (report.selection) stop(report.selection?.selected?'DELIVERY_SELECTED':report.selection?.reason??'NO_DELIVERY');
-    else if (report.recommendation) stop('REVISION_VERIFIED');
+    else if (report.decision==='verify') stop('TRIAL_READY');
     else if (report.sessions >= maxSessions) stop('SESSION_LIMIT');
     else if (!report.batches.some(b=>b.attempts.some(a=>'revision' in a))) {
       // Skipped attempts spend nothing. Keep the evidence gap even if the
@@ -194,12 +177,8 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
       report.reason='AWAITING_REVIEW';
       return report;
     }
-    if (error instanceof CoreError && ['CHANGE_CONFLICT', 'WORKSPACE_CONFLICT', 'CHANGE_UNVERIFIED'].includes(error.code)) {
-      delete report.recommendation;
-      if (report.final) report.final={status:'unverified',attemptId:report.final.attemptId,reason:error.code};
-    }
     stop(error instanceof CoreError ? error.code : 'EXPLORATION_FAILED');
     if (!(error instanceof CoreError)) throw error;
   } finally { control.close();beat.close();try {checkpoint();} finally {work.close();} }
-  return reviewedExploration(transaction, ports.assets, evaluation, report);
+  return report;
 }

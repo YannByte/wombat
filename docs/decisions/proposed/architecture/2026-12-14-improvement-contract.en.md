@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-Different methods can improve the same monthly report workflow. If the core service requires two proposal directions, composition and blind comparison, a change of method also requires changes to run management. If methods control authorization and final verification, each can apply different standards to workspace recommendations.
+Different methods can improve the same monthly report workflow. If the core service requires two proposal directions, composition and blind comparison, a change of method also requires changes to run management. The core service checks authorization for all methods.
 
 ## Proposal
 
@@ -42,9 +42,9 @@ These domain operations describe collaboration. Public entry points follow the [
 | `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, findings or trial evidence. `budget` limits usage. Configuration selects the method and roles with explicit overrides |
 | `improvement_start` | Start from a finding or a completed baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
 | `improvement_status`, `improvement_resume`, `improvement_stop` | Look up a run by project and exploration ID. Resume and stop also require a segment ID. Resume only unfinished operations and account for started operations on stop |
-| `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `verification` reports the independent verdict, `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
+| `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `selection` identifies the selected trial and its files. Only static rechecks use `verification`. `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
 
-Keep existing operations for suggestions from the current conversation, selection queries and reflection requests. Delivery selection grants no permission to change the active revision or write to the workspace. If verification fails or evidence is missing, retain the result and reason. Make no recommendation.
+Keep existing operations for suggestions from the current conversation, selection queries and reflection requests. Delivery selection grants no permission to change the active revision or write to the workspace.
 
 ### Minimal method contract
 
@@ -65,9 +65,9 @@ Improver.improve(context) → ImprovementOutcome
 | `no_change` | Require an empty candidate list. Keep evidence of skipped attempts or failed rechecks |
 | `review` | Require a static recheck for the original finding and exact revision. Offer the attempt for review only |
 | `verify` | Verify one attempt with execution evidence under the frozen criteria |
-| `select` | Require the complete delivery pool from authorized roles, including controls. Compare and seal the selection before independent verification |
+| `select` | Require the complete delivery pool from authorized roles, including controls. Compare, seal the selection and return references to the delivery |
 
-Only a revision that passes final behavioral verification can receive a `recommendation`. Failed and inconclusive runs keep their `selection` and reason, and cannot claim goal attainment.
+Harness² ends exploration when it seals the selection. Report the reason if no delivery is available. Improvement neither decides whether to change the workspace nor starts another evaluation automatically.
 
 - **Recovery.** Verify authorization and the snapshot again. Call `improve` with the same method and committed history. Retrieve completed results by operation ID. Method instances and role sessions need not stay alive. Reject a changed configuration on resume. Never substitute another implementation silently.
 

@@ -12,7 +12,7 @@ Status: proposed
 
 本决策局部替代[改进循环](2026-12-13-harness-improvement-loop.md)中的通用节点设计和[插件职责](2026-12-13-plugin-responsibilities.md)中组合共用提案契约的约定。删除统一节点接口、通用输入输出和节点调度器。按后续[最小契约](2026-12-14-improvement-contract.md)，直接编排归 Harness² 方法。它调用 Proposer 和 Composer，通过受控接口请求 Evaluation 试跑。各自的契约表达所需证据与交付物。
 
-Wombat 聚焦工作区 Harness 改进。核心插件定义所需能力并编排业务流程，能力插件提供实现，Cordis 负责装配和生命周期。保留角色视图、证据引用、预算和检查点。沿用[探索与最终验证的分工](2026-12-14-exploration-and-final-verification.md)。
+Wombat 聚焦工作区 Harness 改进。核心插件定义所需能力并编排业务流程，能力插件提供实现，Cordis 负责装配和生命周期。保留角色视图、证据引用、预算和检查点。沿用[探索与独立评测的分工](2026-12-14-exploration-and-final-verification.md)。
 
 ## 考虑过的方案
 

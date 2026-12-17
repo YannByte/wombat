@@ -1,7 +1,7 @@
 import type {Strategy} from './method.js';
 
 // A probe and its composition occupy separate rounds. Never promote a
-// revision here. An exploratory origin can be worse than the recommendation.
+// revision here. The next starting point can differ from the final selection.
 export const sequential:Strategy={
   batch({available}) { return available; },
   next(state) {

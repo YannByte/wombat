@@ -83,7 +83,7 @@ test('renderReport renders exploration lineage with baseline root and no session
           parents: [],
           round: 1,
           title: '1 → invariant with a very long branch title',
-          status: 'recommended',
+          status: 'selected',
           diff: '+line',
           evidence: '{}',
         },

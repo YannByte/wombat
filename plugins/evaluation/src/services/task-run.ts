@@ -470,7 +470,7 @@ export function evaluationAction(transaction: EvaluationStorage, request: Evalua
 }
 
 export function requireVerifiedChange(transaction: EvaluationStorage, reference: TrialReference,
-  change: { changeId: string; project: string; revision: string; activationVersion?: number; baseline?: TrialReference }, aggregate=false): EvaluationPlan {
+  change: { changeId: string; project: string; revision: string; activationVersion?: number; baseline?: TrialReference }): EvaluationPlan {
   const record = readEvaluation(transaction, reference.evaluationId);
   const { plan } = record;
   const run = select(record, reference.runId);
@@ -481,14 +481,24 @@ export function requireVerifiedChange(transaction: EvaluationStorage, reference:
   const comparisons=trial && base && run?.baseline ? compare(plan.criteria,
     {ref:run.baseline,trial:base},{ref:reference,trial}):[];
   const required=comparisons.filter(item=>item.mandatory!==false);
-  // Only the aggregate verifier can qualify an independent validation pair.
-  // A single pair binds evidence and hard constraints, never the required gain.
-  const freshPair=aggregate && change.baseline && !plan.baseline && plan.mode==='compare' &&
-    plan.parentRun?.kind==='exploration' && plan.parentRun.id===change.baseline.runId &&
-    !!referencedBaseline(transaction,{...plan,baseline:change.baseline});
+  // A user-requested comparison may verify the selected revision after delivery.
+  // Bind it to the original task and constraints, never to a probe assessment.
+  if (change.baseline && !plan.baseline) {
+    const source=readEvaluation(transaction,change.baseline.evaluationId).plan;
+    if (plan.mode!=='compare' || !source.probeOnly || plan.parentRun?.kind==='exploration' ||
+        source.snapshotSha256!==plan.snapshotSha256 || source.promptSha256!==plan.promptSha256 ||
+        source.target!==plan.target || source.project!==plan.project || source.agent!==plan.agent ||
+        source.model!==plan.model || source.effort!==plan.effort || source.speed!==plan.speed ||
+        source.agentVersion!==plan.agentVersion || source.isolation!==plan.isolation ||
+        source.effectiveScope!==plan.effectiveScope || source.trialTimeoutMs!==plan.trialTimeoutMs ||
+        fingerprint([source.criteria,source.source,source.userFiles,source.blind,source.reviewerAgent,source.reviewerModel,source.reviewerEffort,source.reviewerSpeed])!==
+          fingerprint([plan.criteria,plan.source,plan.userFiles,plan.blind,plan.reviewerAgent,plan.reviewerModel,plan.reviewerEffort,plan.reviewerSpeed]) ||
+        !referencedBaseline(transaction,{...source,baseline:change.baseline}))
+      throw new CoreError('CHANGE_UNVERIFIED','Use a comparison of the same task and execution conditions.');
+  }
   if (plan.probeOnly || plan.changeId !== change.changeId || plan.project !== change.project || plan.revision !== change.revision ||
       (change.activationVersion !== undefined && plan.activationVersion !== change.activationVersion) ||
-      (change.baseline && (!freshPair && (!sameAssessment(plan.baseline,change.baseline) || !required.some(item=>item.outcome==='improved')))) ||
+      (change.baseline && plan.baseline && !sameAssessment(plan.baseline,change.baseline)) ||
       run?.status !== 'completed' || trial?.trialId !== reference.trialId ||
       !plan.criteria.every(item => item.mandatory===false || trial.criteria.find(criterion => criterion.criterionId === item.id)?.status === 'pass') ||
       !artifactsIntact(transaction.files, trial) || required.some(item => item.outcome === 'regressed' ||

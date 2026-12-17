@@ -24,11 +24,11 @@ Directories group responsibilities. Each independently selectable implementation
 |---|---|
 | Workspace | Manages Harness assets, Tasks, Cases, Suites, Lessons and revisions. Provides read-only facts and enforces authorization for writes and undo. |
 | Evaluation | Freezes plans, schedules trials and reviews, checks evidence, determines comparability and records assessments and comparisons. Can run independently. |
-| Improvement | Manage Exploration and Attempt under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal, check access and budget, dispatch work, stop, resume, seal results and issue recommendations. |
+| Improvement | Manage Exploration and Attempt under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal, check access and budget, dispatch work, stop, resume, seal and return results. |
 | Agents | Register one adapter per Agent product. Expose availability, model discovery, Harness interpretation, trace access and sessions under the [Runtime contract](2026-12-13-cordis-host-plugins.en.md). |
 | Executors | The isolated execution plugin prepares a copy from the frozen specification, calls the selected Agent plugin and returns actual conditions, traces and deliverables. Evaluation owns the verdict. |
 | Evaluators | Register deterministic checks, content grading and blind review separately. Each sees only authorized evidence. Evaluation sets the order, required checks and aggregation method. |
-| Improver | Each method provides one implementation. [Rules](2026-12-14-rule-based-improvement.en.md) uses internal rule groups to repair configuration. Harness² iterates on execution feedback. Both organize attempts through restricted operations and return recommendations. Rules can also check, read by reference and recheck without starting an improvement. |
+| Improver | Each method provides one implementation. [Rules](2026-12-14-rule-based-improvement.en.md) uses internal rule groups to repair configuration. Harness² iterates on execution feedback. Both organize attempts through restricted operations and return results. Rules can also check, read by reference and recheck without starting an improvement. |
 | Storage | Local storage manages files, the database, transactions, locks, leases and evidence files. Each record owner gets a restricted port. |
 | Renderers | Select by output format. The offline HTML renderer receives only a verified, read-only report model. It cannot start trials or apply revisions. |
 

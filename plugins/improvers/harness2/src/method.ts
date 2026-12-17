@@ -30,7 +30,7 @@ export interface Strategy {
 export const methodId='harness2';
 export function harnessSquared(strategy:Strategy):Improver {
   return {
-    id:methodId,revision:'10',...policy,reflection:reflectionInstructions,
+    id:methodId,revision:'11',...policy,reflection:reflectionInstructions,
     async improve(context) {
       const {agents,evaluation,exploration}=context;
       if (!agents || !evaluation) throw new CoreError('CAPABILITY_UNAVAILABLE','Task trials are required.');

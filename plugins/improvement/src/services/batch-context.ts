@@ -24,8 +24,6 @@ export function archivedContent(...args:Parameters<typeof archivedEdit>) {
 }
 
 export interface BatchContext {
-  repetitions:number;
-  validation?:import('./improvement-plan.js').ImprovementPlan['validation'];
   plan:ReturnType<EvaluationReader['readPlan']>;
   task:ReturnType<EvaluationReader['taskInputs']>;
   report:ExplorationResult;

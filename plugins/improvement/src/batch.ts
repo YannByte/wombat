@@ -9,13 +9,10 @@ export function allocations(report:ExplorationResult) {
   return [
     ...report.controls?.map(c=>c.allocation)??[],
     ...report.batches.flatMap(r=>originals(r).flatMap(d=>d.control?[d.control.allocation]:[])??[]),
-    ...report.batches.flatMap(round=>revisions(round).flatMap(c=>[
-    ...c.allocation?[c.allocation]:[], ...c.samples?.map(sample=>sample.allocation)??[],
-  ]))];
+    ...report.batches.flatMap(round=>revisions(round).flatMap(c=>c.allocation?[c.allocation]:[]))];
 }
 
-// Full validation is sequential. Only reserve the remaining calls for the
-// current pair, after all targeted branches have released their grants.
+// Reserve one independent control execution against the remaining budget.
 export function reservePair(report:ExplorationResult,grant:Allocation,limit:number,reserved=0) {
   const ledger=allocations(report);
   const free=Math.max(0,available(budget(report),ledger)-reserved);

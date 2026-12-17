@@ -98,17 +98,15 @@ export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lesson
 }
 
 export async function planExploration(storage:ImprovementStorage,request:Omit<BaselineRequest,'exploration'> & {exploration:ImprovementPlan['budget']}, ports:ImprovementPorts, signal:AbortSignal,
-  evaluate:EvaluateTask, validation?:ImprovementPlan['validation']) {
+  evaluate:EvaluateTask) {
   const {exploration:settings,...trial}=request;
   if (!settings) throw invalid('Choose a task method and supply an exploration budget.');
   const lessons=discoverLessons(request,ports);
-  const fixtures=validation?.cases.map(item=>ports.assets.frozenCase(request.project,item,validation.suite))??[];
-  const primary=fixtures.find(item=>item.caseId===ports.trial.fixture?.caseId);
+  const primary=ports.trial.fixture && ports.assets.frozenCase(request.project,ports.trial.fixture);
   const pair=(item:Pick<typeof request,'criteria'|'blind'>)=>
     2*(1+Number(item.criteria.some(c=>c.kind==='content')))+Number(!!item.blind);
   const costs={
     pair:pair(request),currentRoles:settings.currentRoles??[],currentByDefault:settings.improverSource==='current',
-    validation:fixtures.reduce((total,f,i)=>total+validation!.cases[i].repetitions*pair({criteria:f.criteria!,blind:f.blind}),0),
   };
   const {options,steps,probeOnly,blind,deliveryRoles,roles:sessions,capabilities,estimate,verification}=
     planMethod(ports.method,{...trialRequest({...request,lessons},settings,undefined,primary),costs},settings.options);
@@ -149,11 +147,8 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   } catch (error) {
     improverGap=bindingGap(error,signal);
   }
-  const reviews={
-    content:fixtures.some(f=>f.criteria?.some(c=>c.kind==='content')),
-    blind:blind || fixtures.some(f=>!!f.blind),
-  };
-  const contextSha256=freezeImprovement(storage,request.project,{method:ports.method.id,methodRevision:ports.method.revision,capabilities,estimate,verification,deliveryRoles,sessions,budget,validation,sessionBinding,improverGap,assemblySha256:ports.improvementSha256});
+  const reviews={content:false,blind};
+  const contextSha256=freezeImprovement(storage,request.project,{method:ports.method.id,methodRevision:ports.method.revision,capabilities,estimate,verification,deliveryRoles,sessions,budget,sessionBinding,improverGap,assemblySha256:ports.improvementSha256});
   return evaluate({...trial,action:'evaluation_plan',maxSessions,lessons}, {
     ...ports.trial,probeOnly:probeOnly||undefined,reviews,prerequisiteGap:improverGap,timeLimitMs:exploration.timeoutMs,
     contextSha256,

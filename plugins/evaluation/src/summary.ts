@@ -1,30 +1,9 @@
-import {CoreError,type EvaluationPlan,type EvaluationRun,type EvaluationTrial} from '@wombat/protocol/contracts';
+import {CoreError,type EvaluationRun,type EvaluationTrial} from '@wombat/protocol/contracts';
 
 export function taskScore(trial:EvaluationTrial) {
   const required=trial.criteria.filter(c=>c.mandatory!==false);
   if (!required.length || required.some(c=>c.status==='unconfirmed')) return;
   return Number(required.every(c=>c.status==='pass'));
-}
-
-// Hard constraints can veto a revision. Only frozen improvement criteria
-// contribute to its measured gain, including across repeated executions.
-export function validationSample(plan:EvaluationPlan,run:EvaluationRun,base:EvaluationTrial,trial:EvaluationTrial,purpose:CasePurpose) {
-  const targets=plan.criteria.filter(c=>c.mandatory!==false && c.purpose==='improve');
-  function score(sample:EvaluationTrial) {
-    if (purpose!=='improve') return taskScore(sample);
-    if (!targets.length) return;
-    const rows=targets.map(t=>sample.criteria.find(row=>row.criterionId===t.id));
-    if (rows.some(row=>!row || row.status==='unconfirmed')) return;
-    return Number(rows.every(row=>row?.status==='pass'));
-  }
-  const required=run.comparisons.filter(c=>c.mandatory!==false);
-  return {
-    before:score(base),after:score(trial),
-    ...(plan.blind?{preference:blindOutcome(run.blind)}:{}),
-    failure:trial.criteria.some(c=>c.mandatory!==false && c.status==='fail'),
-    regression:required.some(c=>c.outcome==='regressed'),
-    gap:required.some(c=>c.outcome==='unconfirmed')?'UNCONFIRMED_CRITERION':undefined,
-  };
 }
 
 export type CasePurpose='improve'|'preserve'|'observe';
@@ -40,7 +19,7 @@ export function blindOutcome(result:EvaluationRun['blind']) {
 export type Sample={
   preference?:ReturnType<typeof blindOutcome>;
   caseId:string;revision:string;purpose:CasePurpose;repetition:number;repetitions:number;
-  metric:'task_pass'|'target_pass'|'activation';threshold:number;before?:number;after?:number;
+  metric:'task_pass'|'activation';threshold:number;before?:number;after?:number;
   failure?:boolean;regression?:boolean;gap?:string;incomparable?:boolean;
 };
 const mean=(values:number[])=>values.reduce((sum,value)=>sum+value,0)/values.length;
@@ -98,7 +77,7 @@ export function summarizePairs(samples:Sample[]) {
   const cases=Array.from(groups.values(),summarizeCase);
   const totals=[];
   for (const purpose of ['improve','preserve','observe'] as const) {
-    for (const metric of ['task_pass','target_pass','activation'] as const) {
+    for (const metric of ['task_pass','activation'] as const) {
       const selected=cases.filter(item=>item.purpose===purpose&&item.metric===metric);
       if (!selected.length) continue;
       const counts={improved:0,regressed:0,unchanged:0,incomparable:0,unconfirmed:0};

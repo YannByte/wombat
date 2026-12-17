@@ -12,7 +12,7 @@ The earlier design used three generic nodes for proposals, execution and evaluat
 
 This decision replaces the generic nodes in the [improvement loop](2026-12-13-harness-improvement-loop.en.md) and the shared proposal and composition contract in [plugin responsibilities](2026-12-13-plugin-responsibilities.en.md). Remove the common node interface, generic inputs and outputs, and node scheduler. Under the subsequent [minimal contract](2026-12-14-improvement-contract.en.md), the Harness² method owns direct orchestration. It calls Proposer and Composer and requests Evaluation trials through a restricted interface. Each contract specifies its evidence and outputs.
 
-Wombat focuses on improving the workspace Harness. Core plugins define the capabilities they need and orchestrate domain operations. Capability plugins supply implementations. Cordis manages assembly and lifetimes. Retain role views, evidence references, budgets and checkpoints. Keep the [division between exploration and final verification](2026-12-14-exploration-and-final-verification.en.md).
+Wombat focuses on improving the workspace Harness. Core plugins define the capabilities they need and orchestrate domain operations. Capability plugins supply implementations. Cordis manages assembly and lifetimes. Retain role views, evidence references, budgets and checkpoints. Keep the [division between exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md).
 
 ## Alternatives considered
 

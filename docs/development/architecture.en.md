@@ -17,7 +17,7 @@ Improvement → Workspace
 |---|---|---|
 | Workspace | Which assets are effective and which revision can be applied or undone | Harness, HarnessAsset, Revision, Task, Case, Suite, Fixture, Lesson, Receipt |
 | Evaluation | How well the Agent completed the task, which results are comparable, and how quality, behavior, and efficiency changed | Plan, Trial, Assessment, Comparison, execution evidence, and run progress |
-| Improvement | Manage explorations and attempts, check authorization, budget and results, seal outcomes and issue recommendations | Exploration, Attempt and optional Selection |
+| Improvement | Manage explorations and attempts, check authorization, budget and results, seal and return results | Exploration, Attempt and optional Selection |
 
 Workspace reads selected tasks through the source Agent plugin. Evaluation manages trials. Each owns its execution records. The entry passes references for the source to verify. Reassessment preserves prior verdicts.
 
@@ -29,7 +29,7 @@ Users, scripts and the [main Skill](../../plugin/README.md) use the CLI to call 
 |---|---|---|
 | Read configuration | Workspace | Agent plugin, Storage |
 | Check or recheck | Workspace | Rules, Agent plugin, Storage |
-| Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains selection and final verification evidence as needed. Workspace checks approval for the cumulative diff or the undo receipt. |
+| Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains independent comparison evidence for the exact revision as needed. Workspace checks approval for the cumulative diff or the undo receipt. |
 | Query status or generate reports | Read services of the record owners | Storage, plus Renderer for reports |
 | Rescore archived evidence | Evaluation | Storage, selected Evaluators and a review Agent if needed |
 | Verify triggers, compare versions or run suites | Workspace and Evaluation | Use Rules for prerequisites, Executor for trials and Evaluator for verdicts as needed |
@@ -77,7 +77,7 @@ Cordis binds one Improver per exploration. The method organizes attempts through
 
 Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. Evaluation compares multiple outputs blindly. Improvement checks the proposal and seals the Selection.
 
-Final verification compares the selected revision with the original. Grade, review disputes and run regressions as needed. Recommend only after verification passes. Retain the original on failure. Missing evidence leaves verification pending. Selection stays sealed. Authorized reflection can draft lessons for later explorations after confirmation.
+Harness² returns references to the files from the selected trial and identifies their source. This ends exploration. External judges score those exact files. Users who want to apply a revision can separately compare it with the original, review the diff and authorize the write. Independent evaluation and authorized reflection leave selection intact.
 
 ## Runs, storage, and recovery
 
@@ -107,7 +107,7 @@ apps/
 plugin/skills/wombat/
 ```
 
-`protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Improvement owns its budget and validation scope. The baseline plan stores only their fingerprint. The entry checks it before attaching the improvement plan.
+`protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Evaluation owns the scope of independent evaluations. Improvement owns its budget. The baseline plan stores only the improvement plan fingerprint. The entry checks it before attaching the improvement plan.
 
 Each core plugin exposes public interfaces through `index.ts`. Code in `services/` calls rules in `domain/` and uses narrow interfaces in `ports/`. Capability plugins implement these ports. Plugins use public contracts and cannot import each other’s implementations or read each other’s storage directly.
 

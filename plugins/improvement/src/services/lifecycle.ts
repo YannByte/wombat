@@ -11,24 +11,16 @@ const invalid=()=>new CoreError('INVALID_RECORD','Invalid exploration identity o
 
 // Project the task journal on demand. Never persist a second copy of trial facts.
 export function taskResult(project:string,report:ExplorationResult):ImprovementResult {
-  const {baseline,method,explorationId,assemblySha256,status,segmentId,reason,runState,handoff,selection,recommendation}=report;
+  const {baseline,method,explorationId,assemblySha256,status,segmentId,reason,runState,handoff,selection}=report;
   if (!assemblySha256) throw invalid();
   const attempts=attemptsOf(report).map(({attemptId,role,reason,revision,rechecks,evidence})=>({attemptId,role,reason,revision,rechecks,evidence:evidence && trialRef(evidence)}));
   const nominations=new Set(report.nominations);
   const candidates=new Map(attempts.flatMap(a=>a.revision && nominations.has(a.attemptId)?[[fingerprint(a.revision),a.revision] as const]:[]));
-  const {methodRevision,lessons,decision,final}=report;
-  const verification:ImprovementResult['verification']={
-    kind:'behavioral',attemptId:final?.attemptId,reference:final?.verification,
-    reason:final?.reason??reason??status,
-    status:recommendation?'passed':final?.status==='retained'?
-      ['KEPT_ORIGINAL','NO_IMPROVEMENT'].includes(final.reason)?'unchanged':'failed':
-      status==='stopped'||final?.status==='unverified'?'unverified':'pending',
-  };
-  const gaps=[...new Set([...report.batches.flatMap(b=>b.gaps),
-    ...verification.status==='unverified'?[verification.reason]:[]])];
+  const {methodRevision,lessons,decision}=report;
+  const gaps=[...new Set(report.batches.flatMap(b=>b.gaps))];
   return {kind:'improvement',project,source:{baseline},method,explorationId,assemblySha256,
-    methodRevision,lessons,decision,verification,gaps,
-    status,segmentId,reason,runState,handoff,attempts,candidates:[...candidates.values()],selection,recommendation};
+    methodRevision,lessons,decision,gaps,
+    status,segmentId,reason,runState,handoff,attempts,candidates:[...candidates.values()],selection};
 }
 
 export function explorationById(storage:ImprovementStorage,requested:string,id:string,stopSegment?:string) {
@@ -42,13 +34,13 @@ export function explorationById(storage:ImprovementStorage,requested:string,id:s
   if (isExplorationResult(report)) {
     if (report.explorationId!==id || explorationId(project,{baseline:report.baseline})!==id ||
         storage.files.locate(report.baseline.evaluationId)?.project!==project) throw invalid();
-    // The task owner revalidates its comparison, trial references and recommendation.
+    // The task owner revalidates its comparison, trial references and selected artifacts.
     return report;
   }
   if (!isImprovementResult(report) || report.explorationId!==id || report.project!==project ||
       !('findingId' in report.source) || explorationId(project,report.source)!==id ||
-      report.handoff || report.selection || report.recommendation || report.attempts.length>1 || report.candidates.length>1 ||
-      report.verification.kind!=='static' || report.verification.reference || report.lessons.length ||
+      report.handoff || report.selection || report.attempts.length>1 || report.candidates.length>1 ||
+      report.verification?.kind!=='static' || report.verification.reference || report.lessons.length ||
       report.decision && report.decision!=='review' && report.decision!=='no_change' ||
       (report.decision==='review')!==!!report.candidates.length ||
       report.decision==='review' && (report.status!=='stopped' || report.verification.status!=='passed' ||

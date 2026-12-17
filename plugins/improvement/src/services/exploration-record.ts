@@ -88,11 +88,9 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
     if (!!report.decision!==!!report.nominations ||
         report.decision==='no_change' && nominated.size ||
         report.nominations?.some(id=>!registered.has(id)) ||
-        report.decision==='verify' && (!report.final?.attemptId || !nominated.has(report.final.attemptId)) ||
+        report.decision==='verify' && !nominated.size ||
         (report.pendingSelection || report.selection) && report.decision!=='select') throw bad();
-    if (!deliveryRoles.length && (report.pendingSelection || report.selection) ||
-        deliveryRoles.length && report.final?.attemptId && !report.selection ||
-        report.final?.attemptId && !report.batches.flatMap(revisions).some(c=>c.attemptId===report.final?.attemptId))
+    if (!deliveryRoles.length && (report.pendingSelection || report.selection))
       throw bad();
   }
   if (previous?.report.pendingSelection) {
@@ -107,7 +105,7 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
     const permitted=permittedTrials(previous.report,deliveryRoles);
     if (refs.length!==permitted.length || new Set(refs.map(r=>r.trialId)).size!==refs.length || refs.some(ref=>!permitted.some(t=>fingerprint(t)===fingerprint(ref)))) throw bad();
     const record=evaluation.readDeliveryComparison(plan.project,baseline,refs);
-    if (fingerprint(selectDelivery(previous.report,record))!==fingerprint(previous.report.selection)) throw bad();
+    if (fingerprint(selectDelivery(previous.report,record,evaluation))!==fingerprint(previous.report.selection)) throw bad();
   }
   const controls=(report:ExplorationResult)=>[...report.controls??[],
     ...report.batches.flatMap(r=>originals(r).flatMap(d=>d.control?[d.control]:[])??[])];
@@ -117,10 +115,6 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
       charges.set(c.evaluationId,evaluation.childSessions(c.evaluationId,{project:plan.project,parentRunId:baseline.runId,control:true}));
     for (const choice of previous.report.batches.flatMap(revisions)) {
       const expected={project:plan.project,parentRunId:baseline.runId,changeId:choice.changeId,revision:choice.revision};
-      for (const sample of choice.samples??[]) {
-        if (!sample.allocation.closed)
-          charges.set(sample.evaluationId,evaluation.childSessions(sample.evaluationId,{...expected,caseId:sample.caseId}));
-      }
       if (choice.evaluationId && choice.allocation && !choice.allocation.closed)
         charges.set(choice.attemptId,evaluation.childSessions(choice.evaluationId,{...expected,baseline}));
     }
@@ -155,12 +149,6 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
         settleBranch(report,c,spent,expired||stopped);
       }
       for (const choice of report.batches.flatMap(revisions)) {
-        for (const sample of choice.samples??[]) {
-          if (sample.allocation.closed) continue;
-          const spent=charges.get(sample.evaluationId);
-          if (snapshot?.version!==version || spent===undefined) throw conflict('Recheck the interrupted validation.');
-          settleBranch(report,sample,spent,expired||stopped);
-        }
         if (!choice.allocation || choice.allocation.closed) continue;
         const spent=charges.get(choice.attemptId);
         if (snapshot?.version!==version || spent===undefined) throw conflict('Recheck the interrupted exploration.');

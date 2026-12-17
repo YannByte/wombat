@@ -86,7 +86,7 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
   }
   let start:string|null=original;
   const trials={
-    checkpoint:()=>({closed:signal.aborted || !!(report.selection || report.pendingSelection || report.final),
+    checkpoint:()=>({closed:signal.aborted || !!(report.selection || report.pendingSelection || report.decision),
       cursor:structuredClone(current.cursor),completedSteps:report.completedSteps,
       origin:current.origin && attemptsOf(report).find(a=>sameTrial(a.evidence,current.origin!))?.attemptId}),
     progress(count:number) {
@@ -136,7 +136,7 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
       checkpoint();
     },
   };
-  const fixture=plan.fixture && ports.assets.frozenCase(plan.project,plan.fixture,policy.validation?.suite);
+  const fixture=plan.fixture && ports.assets.frozenCase(plan.project,plan.fixture);
   const request=trialRequest(plan,policy.budget,baseline,fixture);
   const matches=(ref:import('../improver.js').FindingRef)=>policy.budget.findings?.some(item=>
     item.checkId===ref.checkId && item.findingId===ref.findingId)??false;

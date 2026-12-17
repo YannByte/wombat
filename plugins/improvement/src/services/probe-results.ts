@@ -22,7 +22,6 @@ export function probeResults(input:ExecutionContext) {
     }
     else {
       choice.reason=eligibility(run);
-      if (choice.reason==='improved' && input.validation) choice.reason='PENDING_VALIDATION';
       choice.eligible=choice.reason==='improved';
     }
     checkpoint();

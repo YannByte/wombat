@@ -1,25 +1,25 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification": {
-      "zh": "6f887a5a0217a03e61590a23aa23ebbad39e2bbb95361e419e5fe41e0c9a9d9b",
-      "en": "4147f047f7c705439ad1972588517c4ad1853c008514d659697caa08d4fc3591"
+    "/decision-record-for-delivery-selection-and-independent-evaluation": {
+      "zh": "51d6b37e7a01d4413d2da1a2513c896aeec2b5331b6efef24788bbbe0aed4a58",
+      "en": "9e6c9ed3e49a101bcc1fd4d975dbc7a95ac582a96ace951f2b026fbd0230cc87"
     },
-    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/problem": {
+    "/decision-record-for-delivery-selection-and-independent-evaluation/problem": {
       "zh": "630b97314555acdaad12a4e14d5ebdfd032ec3c5bb8f6bf8bce4a8f36e2791f7",
       "en": "97cd65184bbd04b04cbc40c193b17524699a1e2d9ee65db02cba00065f568548"
     },
-    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/proposal": {
-      "zh": "c80c05fbe59d21ce57cc9b5209842ba3b505d4bc6bbfa898b1d54ba1e55505c2",
-      "en": "eb678ea2431523b3f8b0660dfb985020e523ab75bfdd4853e526ac7f0bf6f629"
+    "/decision-record-for-delivery-selection-and-independent-evaluation/proposal": {
+      "zh": "b1e82bb5e4efbe4338fc5498b032918ffd7b01731521298c34348433a843f077",
+      "en": "8143d3ee434c16963fedefb43d81681715fd635107e085c5682509f590df677e"
     },
-    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/alternatives-considered": {
-      "zh": "5e571a4764002fbe9bedc8284bfd44935121f3957130f4d028a3d206e1a5564d",
-      "en": "04237d176258002a02a2a57e890746ff80534642ffabe7a87884422ca30ba967"
+    "/decision-record-for-delivery-selection-and-independent-evaluation/alternatives-considered": {
+      "zh": "e3b091ff611d2b7d00ce7cc8f67b9490c45dd0d50d967563db1368a4643deb69",
+      "en": "34ba0331ecec27446ff29a14b7efc893079f9fb3668e74d4b6f6bc593197106d"
     },
-    "/decision-note-separate-exploration-delivery-selection-and-final-workspace-verification/acceptance-criteria": {
-      "zh": "ce678c71463aba8468618d9b7e9c9cb2c23168108a3b579089b8300ae09001f7",
-      "en": "953839a00b426d991913fa9738567a0e712fff5a80f5fe7016200158ca3f2ca3"
+    "/decision-record-for-delivery-selection-and-independent-evaluation/acceptance-criteria": {
+      "zh": "6171d7f3e35cad417ab7efb5103203c723df1e1e8509f588e31a5fcbd97ffeec",
+      "en": "d67fdad7a617af745f944c7eedc9cba0b9f50a6ad9a65ebe5c0b9de1a53ff38b"
     }
   }
 }

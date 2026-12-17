@@ -41,16 +41,13 @@ export async function reflect(transaction: ImprovementStorage, evaluation: Evalu
     for (const ref of [request.verification,...request.alternatives??[]]) {
       const {plan,changeId,revision}=evaluation.trialEvidence(ref);
       if (plan.parentRun?.kind!=='exploration') continue;
-      // A final pair has its own freshly executed baseline. The immutable
-      // revision lineage identifies the exploration that authorized the pair.
       const {baseline}=archivedEdit(ports.archivedRevision,plan,{changeId,revision});
       if (!baseline || baseline.runId!==plan.parentRun.id)
         throw invalid('Choose a comparison with a verifiable exploration.');
       const {report}=openExploration(transaction,evaluation,baseline);
       if (method && method.id!==report.method) throw invalid('Use the original improvement method for reflection.');
       const recorded=report.batches.some(round=>round.completed && revisions(round).some(c=>
-        c.changeId===changeId && c.revision===revision && (sameAssessment(c.verification,ref) ||
-          c.samples?.some(sample=>sameAssessment(sample.verification,ref)))));
+        c.changeId===changeId && c.revision===revision && sameAssessment(c.verification,ref)));
       if (report.status!=='stopped' || !recorded || !report.selection?.selected && evaluation.readPlan(baseline.evaluationId).probeOnly)
         throw invalid('Finish the exploration and seal the selection before reflection.');
     }

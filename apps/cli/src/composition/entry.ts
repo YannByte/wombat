@@ -41,9 +41,7 @@ function preview(value:Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
     model:display({model:plan.model,effort:plan.effort,speed:plan.speed}),proposer:limits.improverSource==='current'?t('cli.task.current'):display(improverProfile({...plan,exploration:limits})),reviewer:plan.reviews?.content||plan.reviews?.blind?display(reviewer(plan)):t('cli.task.deterministic'),
     strategy:String(limits.options?.strategy??'control'),steps:String(limits.steps??0),sessions:String(limits.maxSessions),seconds:String(limits.timeoutMs/1000)});
   if (value.improvement?.improverGap) return overview+'\n'+t('cli.task.improverGap',{agent:limits.improverAgent??plan.agent});
-  if (!value.improvement?.validation) return overview;
-  const cases=value.improvement.validation.cases.map(item=>item.title+' × '+item.repetitions+' ('+item.purpose+')').join(', ');
-  return overview+'\n'+t('cli.task.validation',{cases});
+  return overview;
 }
 const action=(value:HarnessResult):Result<HarnessResult>=>{
   switch (value.kind) {
@@ -67,7 +65,8 @@ const action=(value:HarnessResult):Result<HarnessResult>=>{
       status:value.runState?.continueToken||value.status==='running'?'in_progress':
         value.runState?.status==='failed'?'failed':value.status==='stopped'?'completed':'waiting',
       summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):
-        status(value.explorationId,[value.reason??value.status,value.verification.status,value.verification.reason].join(' · ')),data:value,
+        [status(value.explorationId,[value.reason??value.status,value.verification?.status,value.verification?.reason].filter(Boolean).join(' · ')),
+          ...value.selection?.artifacts.map(a=>a.path+' → '+(a.storedPath??a.sha256))??[]].join('\n'),data:value,
       ...value.handoff?{next:{operation:'exploration.submit',id:value.handoff.handoffId}}:
         value.status==='paused'?{next:next(value.explorationId,value.runState?.continueToken)}:{},
     };
@@ -172,7 +171,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
     if (command==='improve'&&selected&&value) {
       const improverSource=options.improverSource;
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
-      return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,suiteId:suite,repetitions,
+      return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
         caseId:selected.caseId,revision:selected.revision,findings:options.finding?[options.finding]:undefined,target:options.target,reviewerModel,speed,effort,reviewerEffort,improverEffort,
         improverModel:options.improverModel,options:options.strategy?{strategy:options.strategy}:undefined,steps:options.steps,maxSessions:options.sessions}));
     }

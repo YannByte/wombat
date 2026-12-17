@@ -4546,57 +4546,10 @@
               "maxItems": 4,
               "minItems": 1
             },
-            "suiteId": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 512
-            },
-            "caseSettings": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "caseId"
-                ],
-                "properties": {
-                  "caseId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  },
-                  "repetitions": {
-                    "type": "integer",
-                    "enum": [
-                      1,
-                      3,
-                      5
-                    ]
-                  },
-                  "purpose": {
-                    "type": "string",
-                    "enum": [
-                      "improve",
-                      "preserve",
-                      "observe"
-                    ]
-                  },
-                  "threshold": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  }
-                }
-              },
-              "maxItems": 64
-            },
-            "repetitions": {
+            "trialTimeoutMs": {
               "type": "integer",
-              "enum": [
-                1,
-                3,
-                5
-              ]
+              "minimum": 1000,
+              "maximum": 240000
             },
             "improverAgent": {
               "type": "string",

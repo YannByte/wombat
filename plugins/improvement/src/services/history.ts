@@ -66,7 +66,7 @@ export function assessmentView(evaluation:EvaluationEvidence,bundle=false) {
 // a partially registered proposal can add a file to this batch's view.
 export function explorationView(input:BatchContext,round:ExplorationBatch,
     original:EvaluationTrial,originalContent:string|null,parent:Choice|undefined,bundle?:boolean) {
-  const {report,plan,evaluation,ports,validation}=input;
+  const {report,plan,evaluation,ports}=input;
   const {baseline}=report;
   const view=assessmentView(evaluation,bundle);
   const base=view.add(parent?'baseline':'trial',baseline,original);
@@ -84,8 +84,7 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
     const content=archivedContent(ports.archivedRevision,plan,choice);
     const samples:SampleEntry[]=[];
     const seen=new Set<string>();
-    const repetitions=new Set<string>();
-    const add=(ref:Ref,prefix:string,evaluationId?:string,sample?:NonNullable<Choice['samples']>[number])=>{
+    const add=(ref:Ref,prefix:string,evaluationId?:string)=>{
       if (seen.has(ref.trialId)) return invalid();
       seen.add(ref.trialId);
       const {plan:child,run,trial,base:prior}=evaluation.trialEvidence(ref);
@@ -93,19 +92,11 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
           child.parentRun?.kind!=='exploration' || child.parentRun.id!==baseline.runId ||
           child.changeId!==choice.changeId || child.revision!==choice.revision ||
           child.evaluationId!==evaluationId || !prior || !run.baseline) return invalid();
-      if (sample) {
-        const item=validation?.cases.find(c=>c.caseId===sample.caseId);
-        const slot=JSON.stringify([sample.caseId,sample.repetition]);
-        if (repetitions.has(slot)) return invalid();
-        repetitions.add(slot);
-        if (!item || child.fixture?.caseId!==item.caseId || child.fixture.revision!==item.revision ||
-            sample.repetition>item.repetitions || sample.caseId===plan.fixture?.caseId && sample.repetition===1) return invalid();
-      } else if (!sameAssessment(child.baseline,baseline) ||
+      if (!sameAssessment(child.baseline,baseline) ||
           (reason==='regressed' || reason==='criterion_failed') && eligibility(run)!==reason) return invalid();
-      const purpose=validation?.cases.find(item=>item.caseId===child.fixture?.caseId)?.purpose??'improve';
       const before=view.add(prefix+'base',run.baseline,prior);
       const after=view.add(prefix,ref,trial);
-      samples.push({purpose,caseId:child.fixture?.caseId,version:child.fixture?.revision,repetition:sample?.repetition??1,
+      samples.push({purpose:'improve',caseId:child.fixture?.caseId,version:child.fixture?.revision,repetition:1,
         before,after,comparisons:run.comparisons.map(({criterionId,outcome,mandatory})=>({criterionId,outcome,mandatory})),
         quality:run.blind?.results});
     };
@@ -118,18 +109,6 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
       samples.push({purpose:'improve',caseId:child.fixture?.caseId,version:child.fixture?.revision,
         repetition:1,before:base,after,comparisons:[]});
     } else if (verification) add(verification,id,choice.evaluationId);
-    for (const [i,sample] of (choice.samples??[]).entries()) {
-      const item=validation?.cases.find(c=>c.caseId===sample.caseId);
-      if (!item) return invalid();
-      if (sample.verification) {
-        try { add(sample.verification,id+'s'+(i+1),sample.evaluationId,sample); }
-        catch (error) {
-          if (item.purpose!=='observe' || !(error instanceof CoreError) ||
-              !['CHANGE_UNVERIFIED','INVALID_ARGUMENT','INVALID_RECORD'].includes(error.code)) throw error;
-          samples.push({caseId:item.caseId,repetition:sample.repetition,gap:error.code});
-        }
-      } else samples.push({caseId:sample.caseId,repetition:sample.repetition,gap:sample.reason??'MISSING_PAIR'});
-    }
     const citations=choice.citations?.map(item=>view.localKey(item)??{gap:'CITATION_UNAVAILABLE'});
     Object.assign(view.files,materialIndex(id+'proposal',{content,metadata,explanation,citations,
       evidence:choice.evidence,parents:choice.parents.map(p=>byRevision.get(p.changeId+p.revision)??invalid()),samples}));

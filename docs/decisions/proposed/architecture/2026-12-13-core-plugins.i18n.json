@@ -14,16 +14,16 @@
       "en": "9f08e80e5859081544ae1af8821030830f154ce0c8ac2696c5fb74a1c777349c"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/business-dependencies-and-record-ownership": {
-      "zh": "39ad1ee96d7ba1646d39a9f394405de5b7bd8bc4720195a1fbd66b379bb89384",
-      "en": "fccaedcaddde85f18e26fad61eb2ddf0a844b44d16141874d0647101cfa360d8"
+      "zh": "f8f1dea38f68ac679862021e23f88ec6c557b50a988722f7a4af613da4a25520",
+      "en": "be732b25521e79270b661bfa9c3c0104d4d16776c12257ed9781ced111aae036"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/object-identity-and-references": {
       "zh": "c5c880daa848aa555c6a9c4fffdb327d245b345d46627d46938884380477ae0d",
       "en": "d2509fa96f69424d57da4d6299b6929f66573a71d4ac35a1182c222243ad99d9"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/core-services-and-the-optional-rules-operations": {
-      "zh": "afb757c2869d2f405aac31a689c66990a1f8fccdbc2dfaa01c35826e938bb822",
-      "en": "e7bafe0338b7e8df4f7665ea0543c07eb216cb4123b418a49a948533e571c981"
+      "zh": "6923ab2be3b60c9790ab8aa985cb2343f02ba048ba77be06c309f104ea8fb4db",
+      "en": "1d560db89970f462e502a4b6c61ca3b0262c7b5b67f47d87106dfbd6c4167af1"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/how-evidence-reaches-workspace": {
       "zh": "64298b2f5c3301da77fa061a8a3e0cdb1bdf88105704612ed5d972cd7d4b0c3b",
@@ -42,8 +42,8 @@
       "en": "beac003783a060d20ef5bfeed6d640806398ea2afaffc042364f7d44435cb060"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/commit-and-retry": {
-      "zh": "a7a76285bd2b55a360bb41099620d0dcd10bb2d043524321b9d6c7e3b8cc54ff",
-      "en": "1584447b5dfcd68d1e1d342e4c396e9bbc9b5617320f669aae761f1ed7fdc1c6"
+      "zh": "c847e0e8d02df7f306bf9aad11ff031e8977f8a20c7f13d47d77d91d07131b86",
+      "en": "e9ddf485aa52d032c5908001fc4e8b28c776c8c5074dcd0b713bccde9998b91f"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/plugin-registration-and-source-dependencies": {
       "zh": "09951784fcddb93de03ddf1140423adfa92ca0a4dc471b073a9985e6009a4e27",
@@ -58,8 +58,8 @@
       "en": "43e69e43eedcf28aeba33e1e924b847c6c2e6e912a76480719914c76a8206a83"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/acceptance-criteria": {
-      "zh": "2f173d206412f7f9ffa882224e3a6b841a95ba8f9b744722561829fc7e7f4867",
-      "en": "31eb1ffd8d18d9a2d66b47e9273601badbb5017a12b929277189ab59e33687bb"
+      "zh": "ec62493c17377802da7844786874536928b521d4003e3724a6ac06e472fc696a",
+      "en": "07f8bff6c81d4e9f6c4edbc6ed7c2e79932e7143c2e19735a8b95a304ae4931b"
     }
   }
 }

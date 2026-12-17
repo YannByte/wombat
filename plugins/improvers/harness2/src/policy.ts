@@ -42,11 +42,11 @@ export const policy:Pick<Improver,'plan'|'instructions'>={
     // Each full step includes the control, both probes and a fresh composition.
     // A single direction grades the primary pair directly.
     const search=full?k*(4+2*isolated('proposer')+isolated('composer'))+Number(k>1):isolated('proposer');
-    const verification=costs?.validation || (full?0:costs?.pair??2);
+    const assessment=full?0:costs?.pair??2;
     return {options,steps:full?input.steps??1:undefined,
       roles:sessions,verification:'behavioral',
       capabilities,
-      estimate:{sessions:search+verification},
+      estimate:{sessions:search+assessment},
       probeOnly:full,blind:full,deliveryRoles:full?['composition']:[]};
   },
 };

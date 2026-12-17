@@ -204,7 +204,7 @@ export interface ImprovementResult {
   methodRevision: string;
   explorationId: string;
   assemblySha256: string;
-  verification: {
+  verification?: {
     kind: "behavioral" | "static";
     status: "pending" | "passed" | "failed" | "unverified" | "unchanged";
     reason: string;
@@ -286,16 +286,6 @@ export interface ImprovementResult {
     revision: string;
   }[];
   selection?: DeliverySelection;
-  recommendation?: {
-    changeId: string;
-    revision: string;
-    verification: {
-      evaluationId: string;
-      runId: string;
-      trialId: string;
-      assessmentId: string;
-    };
-  };
 }
 export interface RunState {
   id: string;
@@ -323,6 +313,10 @@ export interface RunState {
 }
 export interface DeliverySelection {
   seal: string;
+  /**
+   * @maxItems 4
+   */
+  artifacts: EvaluationArtifact[];
   comparisonId: string;
   revision?: {
     changeId: string;
@@ -357,6 +351,14 @@ export interface DeliverySelection {
    * @maxItems 100
    */
   attempts: RoleAttempt[];
+}
+export interface EvaluationArtifact {
+  path: string;
+  status: "new" | "changed" | "unchanged" | "missing" | "unreadable";
+  partial: boolean;
+  sha256?: string;
+  bytes?: number;
+  storedPath?: string;
 }
 export interface RoleAttempt {
   agent?: AgentId;
@@ -687,23 +689,6 @@ export interface EvaluationResult {
     };
     sessionBinding?: string;
     improverGap?: string;
-    validation?: {
-      suite?: {
-        id: string;
-        revision: string;
-      };
-      /**
-       * @maxItems 64
-       */
-      cases: {
-        caseId: string;
-        title: string;
-        revision: string;
-        purpose: "improve" | "preserve" | "observe";
-        repetitions: 1 | 3 | 5;
-        threshold: number;
-      }[];
-    };
     assemblySha256: string;
   };
 }
@@ -1021,14 +1006,6 @@ export interface EvaluationTrial {
    */
   criteria: EvaluationCriterionResult[];
 }
-export interface EvaluationArtifact {
-  path: string;
-  status: "new" | "changed" | "unchanged" | "missing" | "unreadable";
-  partial: boolean;
-  sha256?: string;
-  bytes?: number;
-  storedPath?: string;
-}
 export interface ExplorationResult {
   runState?: RunState;
   explorationId: string;
@@ -1051,27 +1028,6 @@ export interface ExplorationResult {
    * @maxItems 50
    */
   controls?: ControlTrial[];
-  final?: {
-    attemptId?: string;
-    status: "pending" | "recommended" | "retained" | "unverified";
-    reason: string;
-    verification?: {
-      evaluationId: string;
-      runId: string;
-      trialId: string;
-      assessmentId: string;
-    };
-  };
-  recommendation?: {
-    changeId: string;
-    revision: string;
-    verification: {
-      evaluationId: string;
-      runId: string;
-      trialId: string;
-      assessmentId: string;
-    };
-  };
   pendingSelection?: {
     /**
      * @maxItems 100
@@ -1233,81 +1189,6 @@ export interface ExplorationBatch {
           attemptId?: string;
         }[];
         evidence: string;
-        /**
-         * @maxItems 320
-         */
-        samples?: {
-          caseId: string;
-          repetition: number;
-          evaluationId: string;
-          allocation: {
-            allocated: number;
-            spent: number;
-            closed: boolean;
-          };
-          verification?: {
-            evaluationId: string;
-            runId: string;
-            trialId: string;
-            assessmentId: string;
-          };
-          reason?: string;
-        }[];
-        summary?: {
-          /**
-           * @maxItems 64
-           */
-          cases: {
-            purpose: "improve" | "preserve" | "observe";
-            metric: "task_pass" | "target_pass" | "activation";
-            planned: number;
-            valid: number;
-            delta?: number;
-            caseId: string;
-            revision: string;
-            preference?: {
-              wins: number;
-              ties: number;
-              losses: number;
-              unconfirmed: number;
-              outcome: "improved" | "unchanged" | "regressed" | "unconfirmed";
-            };
-            outcome: "improved" | "unchanged" | "regressed" | "incomparable" | "unconfirmed";
-            baseline?: number;
-            candidate?: number;
-            minimum?: number;
-            /**
-             * @maxItems 5
-             */
-            failures: number[];
-            /**
-             * @maxItems 5
-             */
-            regressions: number[];
-            /**
-             * @maxItems 5
-             */
-            gaps: string[];
-          }[];
-          /**
-           * @maxItems 6
-           */
-          totals: {
-            purpose: "improve" | "preserve" | "observe";
-            metric: "task_pass" | "target_pass" | "activation";
-            planned: number;
-            valid: number;
-            delta?: number;
-            completeCases: number;
-            counts: {
-              improved: number;
-              unchanged: number;
-              regressed: number;
-              incomparable: number;
-              unconfirmed: number;
-            };
-          }[];
-        };
         evaluationId?: string;
         probe?: {
           evaluationId: string;
@@ -1864,7 +1745,7 @@ export interface SuiteResult {
      */
     cases: {
       purpose: "improve" | "preserve" | "observe";
-      metric: "task_pass" | "target_pass" | "activation";
+      metric: "task_pass" | "activation";
       planned: number;
       valid: number;
       delta?: number;
@@ -1899,7 +1780,7 @@ export interface SuiteResult {
      */
     totals: {
       purpose: "improve" | "preserve" | "observe";
-      metric: "task_pass" | "target_pass" | "activation";
+      metric: "task_pass" | "activation";
       planned: number;
       valid: number;
       delta?: number;

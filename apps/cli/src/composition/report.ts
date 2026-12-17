@@ -39,10 +39,10 @@ function application(c:ChangeResult,verification?:EvaluationRun['candidate']) {
 export function report(io:ReportFiles,request:Request,
     workspaceService:Pick<WorkspaceService,'assets'|'archivedRevision'|'candidateForEvaluation'|'reviewChange'>,
     evaluation:Pick<EvaluationEvidence,'reviewText'|'reviewSuite'|'openSuite'|'readPlan'|'readRun'|'skillRecord'>,
-    improvement:Pick<ImprovementService,'openExploration'|'requireQualifiedChange'|'reviewedExploration'>, render?:ReportRendererPort):ReportResult {
+    improvement:Pick<ImprovementService,'openExploration'|'requireQualifiedChange'>, render?:ReportRendererPort):ReportResult {
   const {archivedRevision,candidateForEvaluation,reviewChange:change}=workspaceService;
   const {reviewSuite,openSuite,readPlan,readRun,skillRecord}=evaluation;
-  const {openExploration,requireQualifiedChange,reviewedExploration}=improvement;
+  const {openExploration,requireQualifiedChange}=improvement;
   function verifiedApplication(c:ChangeResult,reference:NonNullable<EvaluationRun['candidate']>) {
     try {
       requireQualifiedChange(reference,c);
@@ -135,23 +135,22 @@ export function report(io:ReportFiles,request:Request,
     }
   } else if (ref.baseline) {
     if (readPlan(ref.baseline.evaluationId).project!==project) throw invalid();
-    const e=reviewedExploration(openExploration(ref.baseline).report);
+    const e=openExploration(ref.baseline).report;
     model.subject='exploration';
     model.title=e.status;
     if (e.selection) add({title:t('report.delivery'),status:e.selection.selected?'selected':'unconfirmed',
-      body:e.selection.reason,evidence:pretty({pool:e.selection.pool,selected:e.selection.selected,recommendation:e.recommendation,final:e.final})});
+      body:e.selection.reason,evidence:pretty(e.selection)});
     const plan=readPlan(ref.baseline.evaluationId);
     model.scope=[plan.agent,plan.model,plan.effectiveScope??'workspace',...plan.userFiles?.map(f=>f.path)??[]].join(' · ');
     for (const [i,round] of e.batches.entries()) for(const option of round.attempts) {
       if (!('revision' in option)) continue;
       const c=change(option.changeId,option.revision);
       if(c.project!==project) throw invalid();
-      const selected=e.recommendation?.changeId===option.changeId && e.recommendation.revision===option.revision;
+      const selected=!!option.probe && e.selection?.selected?.trialId===option.probe.trialId;
       const excluded=e.selection?.excluded?.find(row=>row.trial.trialId===option.probe?.trialId);
-      add({revision:option.revision,parents:option.parents.map(p=>p.revision),round:i+1,title:(i+1)+' → '+option.role,status:selected?'recommended':excluded?.reason??option.reason,diff:c.diff,
+      add({revision:option.revision,parents:option.parents.map(p=>p.revision),round:i+1,title:(i+1)+' → '+option.role,status:selected?'selected':excluded?.reason??option.reason,diff:c.diff,
         body:option.parents.map(p=>p.revision.slice(0,8)).join(' + ')+' → '+option.revision.slice(0,8),
-        evidence:pretty({metadata:option.metadata,parents:option.parents,probe:option.probe,verification:option.verification,summary:option.summary,samples:option.samples,selection:e.selection,final:e.final,gaps:round.gaps}),
-        approval:selected&&e.recommendation?verifiedApplication(c,e.recommendation.verification):undefined});
+        evidence:pretty({metadata:option.metadata,parents:option.parents,probe:option.probe,verification:option.verification,selection:e.selection,gaps:round.gaps})});
     }
   } else if (ref.changeId) {
     const c=change(ref.changeId,ref.revision);

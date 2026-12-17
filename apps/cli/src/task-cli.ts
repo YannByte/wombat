@@ -11,7 +11,7 @@ const planning=['--case','--executor-agent','--executor-model','--sessions','--e
 const valued={
   agents:[],models:['--agent'],
   eval:[...planning,'--suite','--repetitions'],
-  improve:[...planning,'--suite','--repetitions','--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy'],
+  improve:[...planning,'--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy'],
   status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--evaluation','--run','--assessment'],undo:[],
 };
 

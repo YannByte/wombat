@@ -29,7 +29,7 @@ Improvement → Workspace
 |---|---|---|
 | Workspace | Harness、Revision、Task、Case、Suite、Fixture、Lesson 等资产及其适用范围。管理修订、经验确认、写入和撤销。 | 使用 Agent 插件和 Storage，无需其他核心插件。 |
 | Evaluation | 按[评测模型](2026-12-13-evaluation-model.md)管理计划、试跑、评测结果与对照，负责证据核验和运行恢复。 | 从 Workspace 读取确定版本和已授权材料。单次评测和回归均可独立运行。 |
-| Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 及其 Attempt，冻结目标和改进 Harness，核验预算、授权与结果，负责恢复、停止、封存和推荐。 | 注入 Improver。按需引用 Rules 发现，通过 Workspace 登记修订与经验草案，通过 Evaluation 试跑、评测与比较。 |
+| Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 及其 Attempt，冻结目标和改进 Harness，核验预算、授权与结果，负责恢复、停止、封存和交付。 | 注入 Improver。按需引用 Rules 发现，通过 Workspace 登记修订与经验草案，通过 Evaluation 试跑、评测与比较。 |
 
 ### 对象身份与引用
 
@@ -56,7 +56,7 @@ Improvement → Workspace
 | Workspace | `tasks` resolve / read，`assets` resolve / snapshot，收藏和维护 Case、Suite、Fixture。`changes` propose / review / reselect / apply / undo。`lessons` query / propose / confirm。 | 返回真实任务及来源引用、资产版本、快照、修订引用、回执或经验版本。登记修订时校验起点、差异、依赖和编辑范围。 |
 | Rules | `rules` check / read / recheck。 | 返回 CheckResultRef 和 FindingRef。核验目标、范围、规则及事实。调用检查无需选择改进方法。 |
 | Evaluation | `plans` create。`runs` run / resume / rerun / cancel / status。`assessments` assess / reassess / compare。`evidence` read / verify。 | 接收确切任务、被测版本与评测要求，返回计划、运行、试跑、判定和对照的引用及证据缺口。直接盲比可引用试跑。 |
-| Improvement | `explorations` start / resume / stop / status。`proposals` submit。`selections` read。`reflection` reflect。 | 接收当前会话或获准来源的提案。返回探索进度与候选，按需附上交付物回选和最终验证后的推荐依据。封存后可起草经验。外部不能指定胜者或改写判定。 |
+| Improvement | `explorations` start / resume / stop / status。`proposals` submit。`selections` read。`reflection` reflect。 | 接收当前会话或获准来源的提案。返回探索进度与候选，按需附上回选结果和交付物引用。封存后可起草经验。外部不能指定胜者或改写判定。 |
 
 ### 证据如何交给 Workspace
 
@@ -116,7 +116,7 @@ Evaluation 的 EvaluationRun、SuiteRun 和 Improvement 的 Exploration 各自�
 
 若所属插件已提交而调用方尚未记录引用，恢复时按原操作标识查询或重发同一请求。无法确认执行结果时保留缺口，先核验已发生的操作，避免重复派发或写入。
 
-Workspace 只向获准的写回操作提供真实目标的写权限。提案只能登记修订。试跑只在隔离副本执行。按[探索与最终验证的分工](2026-12-14-exploration-and-final-verification.md)，回选只封存交付物与修订的关系。应用与撤销分别核对用户授权、确切版本、文件前提或回执。
+Workspace 只向获准的写回操作提供真实目标的写权限。提案只能登记修订。试跑只在隔离副本执行。按[探索与独立评测的分工](2026-12-14-exploration-and-final-verification.md)，回选只封存交付物与修订的关系。应用与撤销分别核对用户授权、确切版本、文件前提或回执。
 
 ### 插件注册与源码依赖
 
@@ -145,7 +145,7 @@ Runtime 是技术装配入口。它校验配置、解析能力和模型绑定、
 2. 装配 Workspace 与 Evaluation，在没有 Improvement 和对话 Agent 的进程中完成单次验证、模型对比与套件恢复。修改 Case 后，历史 SuiteRun 仍能定位原版本。
 3. 装配三个核心插件。直接验证、套件与改进对相同冻结条件和证据给出一致判定。更换策略不改变必选检查。基准裁判结果对提案隔离。
 4. 用边界检查拒绝核心反向依赖、插件实现互引和业务代码导入 Cordis。用替身端口在无 Cordis 环境测试三个核心服务，再通过真实注册入口验证缺失、重复和循环依赖。
-5. 分别在评阅、回选和最终验证中断后恢复，不重复执行、扣减预算或提交选择。应用与撤销保护获批后发生的编辑。取消一个请求不影响并发请求。
+5. 分别在评阅、回选和独立评测中断后恢复，不重复执行、扣减预算或提交选择。应用与撤销保护获批后发生的编辑。取消一个请求不影响并发请求。
 6. 同一试跑先后获得两份判定。确认历史对照、审阅与经验能定位各自的确切依据。引用缺失、版本不符或跨工作区未授权时拒绝复用，不自动切换到最新结果。
 7. 通过公开服务完成收藏用例、采用修订和确认经验。禁止 Workspace 读取评测存储。仅提供试跑标识或伪造通过结论时，不能满足要求独立判定的写入条件。
 8. 分别在修订、试跑和经验草案已提交但调用方尚未保存引用时中断。恢复返回原引用，不重复创建记录或启动执行。复用操作标识并改变输入时返回冲突。

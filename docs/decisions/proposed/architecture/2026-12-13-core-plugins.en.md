@@ -29,7 +29,7 @@ Improvement → Workspace
 |---|---|---|
 | Workspace | Assets and their scope, including Harness, Revision, Task, Case, Suite, Fixture, and Lesson. Handles revisions, lesson confirmation, writes, and undo. | Uses Agent plugins and Storage without other core plugins. |
 | Evaluation | Owns plans, trials, assessments, and comparisons under the [evaluation model](2026-12-13-evaluation-model.en.md). Verifies evidence and manages recovery. | Reads exact versions and authorized materials from Workspace. Single evaluations and regressions can run independently. |
-| Improvement | Manage Exploration and its attempts under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal and Improvement Harness. Check budget, authorization and outcomes. Own recovery, stopping, sealing and recommendations. | Use the injected Improver. Reference Rules findings as needed, register revisions and draft lessons through Workspace and request trials, assessment and comparison through Evaluation. |
+| Improvement | Manage Exploration and its attempts under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal and Improvement Harness. Check budget, authorization and outcomes. Own recovery, stopping, sealing and delivery. | Use the injected Improver. Reference Rules findings as needed, register revisions and draft lessons through Workspace and request trials, assessment and comparison through Evaluation. |
 
 ### Object identity and references
 
@@ -56,7 +56,7 @@ Each core plugin exposes one public service grouped by responsibility. Consumers
 | Workspace | `tasks` resolve / read, `assets` resolve / snapshot, save and maintain cases, suites, and fixtures. `changes` propose / review / reselect / apply / undo. `lessons` query / propose / confirm. | Returns real task and source references, asset versions, snapshots, revision references, receipts, or lesson versions. Registration checks the starting version, diff, dependencies, and edit scope. |
 | Rules | `rules` check / read / recheck. | Return CheckResultRef and FindingRef. Verify the target, scope, rules and facts. Checks require no method selection. |
 | Evaluation | `plans` create. `runs` run / resume / rerun / cancel / status. `assessments` assess / reassess / compare. `evidence` read / verify. | Takes the exact task, versions under test, and evaluation requirements. Returns references to plans, runs, trials, assessments, and comparisons, plus evidence gaps. Direct blind comparisons can reference trials. |
-| Improvement | `explorations` start / resume / stop / status. `proposals` submit. `selections` read. `reflection` reflect. | Accept proposals from the current session or an approved source. Report progress and candidates. Include delivery selection and verified recommendation evidence when applicable. Draft lessons after sealing. Callers cannot designate a winner or rewrite verdicts. |
+| Improvement | `explorations` start / resume / stop / status. `proposals` submit. `selections` read. `reflection` reflect. | Accept proposals from the current session or an approved source. Report progress and candidates. Include the selection and references to the selected files when applicable. Draft lessons after sealing. Callers cannot designate a winner or rewrite verdicts. |
 
 ### How evidence reaches Workspace
 
@@ -116,7 +116,7 @@ For a cross-module operation with a persistent result, the caller first saves an
 
 If the owner committed before the caller saved the reference, resume by querying the original operation ID or replaying the same request. If the outcome is uncertain, preserve the gap and verify what happened before dispatching more work or writing again.
 
-Workspace grants write access to real targets only for authorized writes. Proposals can register revisions. Trials run only in isolated copies. Under the [separation of exploration and final verification](2026-12-14-exploration-and-final-verification.en.md), selection seals the delivery and its revision. Application and undo check user approval, exact versions, file preconditions or receipts separately.
+Workspace grants write access to real targets only for authorized writes. Proposals can register revisions. Trials run only in isolated copies. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), selection seals the delivery and its revision. Application and undo check user approval, exact versions, file preconditions or receipts separately.
 
 ### Plugin registration and source dependencies
 
@@ -145,7 +145,7 @@ The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategi
 2. With Workspace and Evaluation, complete a single evaluation, a model comparison, and suite recovery without Improvement or a conversational Agent. After a Case edit, an earlier SuiteRun still resolves the original version.
 3. Load all three core plugins. Direct evaluation, suites, and improvement return consistent verdicts for the same frozen conditions and evidence. Changing strategies preserves required checks. Benchmark judge results remain hidden from proposers.
 4. Boundary checks reject reverse core dependencies, imports of other plugin implementations, and Cordis imports in business code. Test all three core services with substitute ports and no Cordis, then use real registration to check missing, duplicate, and cyclic dependencies.
-5. Resume interrupted grading, selection and final verification without repeating execution, charges or selection. Preserve edits made after approval during application and undo. Cancelling one request leaves concurrent requests unaffected.
+5. Resume interrupted grading, selection and independent evaluation without repeating execution, charges or selection. Preserve edits made after approval during application and undo. Cancelling one request leaves concurrent requests unaffected.
 6. Assess one trial twice. Verify that historical comparisons, reviews, and lessons resolve their exact supporting records. Reject reuse for missing references, version mismatches, or unauthorized transfers across workspaces. Never substitute the latest result.
 7. Save a case, adopt a revision, and confirm a lesson through public services. Prevent Workspace from reading evaluation storage. A trial ID alone or a fabricated pass cannot satisfy a write that requires an independent verdict.
 8. Interrupt after the owner commits a revision, trial, or lesson draft but before the caller saves the reference. Resume returns the original reference without duplicate records or execution. Reusing the operation ID with different input causes a conflict.

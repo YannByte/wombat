@@ -29,7 +29,7 @@ Status: proposed
 - **顶部图形概览条**：用内联 SVG 环形进度图展示必选项通过比例，用对比条直接呈现由 `Evaluation`/`Suite` 预汇总的任务执行 Token 变化与单列 Wombat 评阅开销（未上报时标为 `unavailable`，报告层不自行估算），用哑铃条展示触发准确率变化，并显式标示本次 `effectiveScope`（`workspace` 或 `workspace+user` 及只读挂载出处）。
 - **结果对照与技术抽屉（主从分栏 + 回退置顶）**：采用左侧用例清单（回退与需关注项默认置顶，支持按状态与 `stale` 筛选及 `J`/`K` 键盘切换）与右侧详情画布的 Master–Detail 布局；面向用户用“目标改进 / 保留能力”的改前→改后状态卡片并列呈现交付物摘要，支持点击评阅 `quote` 实时高亮定位右侧正文对应片段；原始命令、事件 ID、产物 `sha256` 等收纳在默认折叠的技术证据抽屉中，同时自适应亮／暗主题。
 - **Skill 触发分组图（隐私守卫）**：以 SVG 分组柱状图分别展示 `development` 与 `holdout` 的基线/候选命中率与误触发率；明细仅展示 `case.id`、`promptSha256`、观察证据等级与结果，严禁反推或泄露未存盘的 prompt 原文。
-- **多轮演进图与文件差异**：对 `ExplorationResult` 渲染可点击的修订路径 DAG（标明 `invariant`、`domain-specific`、`combined`、回退边与合格推荐项），联动展示对应 `ChangeResult` 的文件 Diff；对 `SuiteResult` 展示“旧模型 vs 新模型 / 原版 vs 精简版”对比矩阵与 `stale` 跳过标签。
+- **多轮演进图与文件差异**：对 `ExplorationResult` 渲染可点击的修订路径 DAG（标明 `invariant`、`domain-specific`、`combined`、回退边与入选交付物的来源），联动展示对应 `ChangeResult` 的文件 Diff；对 `SuiteResult` 展示“旧模型 vs 新模型 / 原版 vs 精简版”对比矩阵与 `stale` 跳过标签。
 - **盲评与降级可见性**：盲评区默认隐藏映射并支持本机一键揭盲，且将 `ANONYMITY_UNAVAILABLE`、`unconfirmed` 与各类能力缺口作为一等状态显式呈现；页底提供带精确 `changeId`、`revision`、`activationVersion` 与 `verification` 引用的可复制审阅命令。由可信入口重新核验批准。静态页不修改业务文件。
 
 ### 安全与输出约束

@@ -1,6 +1,6 @@
 export { allocations, reservePair, reserveBatch, settleBranch } from './batch.js';
 export {type BatchView,type AttemptRequest,type AttemptDecision,type AttemptBatch} from './attempt.js';
-export { eligibility, validationDecision } from './selection.js';
+export { eligibility } from './selection.js';
 export {improvementPlugin,improvementEvidencePlugin,improvementServicePlugin,improvementPlanPlugin} from './plugin.js';
 export {improvementOperations,sessionNeeds,type ResumeCommand,type ImprovementCommand,type TaskRequest} from './operations.js';
 export type { Reflector } from './ports/reflector.js';

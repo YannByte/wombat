@@ -19,30 +19,11 @@ export async function planImprovement(storage:ImprovementStorage, request:Extrac
     throw invalid('Specify both a target and preserved behavior in the Case.');
   const target=request.target??(item.target==='*'?ports.instructionTarget(request.agent):item.target);
   if (item.target!=='*'&&item.target!==target) throw invalid('The target must match the selected Case.');
-  const definition=request.suiteId?ports.assets.readSuiteDefinition(project,request.suiteId):undefined;
-  const suite=definition && {id:definition.id,revision:definition.revision};
-  const caseSettings=new Map(request.caseSettings?.map(setting=>[setting.caseId,setting]));
-  const ids=new Set([item.caseId,...(definition?.caseIds??caseSettings.keys())]);
-  if (ids.size>64 || caseSettings.size!==(request.caseSettings?.length??0) || [...caseSettings.keys()].some(id=>!ids.has(id)))
-    throw invalid('Use distinct Case settings within the selected Suite.');
-  const cases=Array.from(ids,caseId=>{
-    const c=all.find(row=>row.caseId===caseId);
-    if (!c || c.status!=='active'||ports.assets.caseHealth(c).health!=='ready') throw new CoreError('CASE_STALE','Select active, current validation Cases.');
-    if (c.caseType!=='task'||!c.criteria||!c.prompt||c.target!=='*'&&c.target!==target)
-      throw invalid('Select task Cases for the same Harness target.');
-    for (const rule of c.criteria) validateCriterion(rule,target);
-    const setting=caseSettings.get(caseId);
-    const purpose=setting?.purpose??(caseId===item.caseId?'improve' as const:'preserve' as const);
-    if (caseId===item.caseId && purpose!=='improve') throw invalid('The primary Case must be an improvement target.');
-    return {caseId,title:c.title,revision:c.revision,purpose,repetitions:setting?.repetitions??request.repetitions??1,
-      threshold:setting?.threshold??0};
-  });
-  ports.assets.freezeCases(project,cases.map(c=>({...c,status:'active'})),suite);
-  const validation = {suite,cases};
+  ports.assets.freezeCases(project,[item]);
   const {agent,model,reviewerModel,improverModel,improverSource,goal,maxSessions=24,timeoutMs=300000}=request;
   return planExploration(storage,{action:'improvement_plan',mode:'baseline',project,target,agent,model,reviewerModel,reviewerAgent:request.reviewerAgent,...settings(request),reviewerEffort:request.reviewerEffort,reviewerSpeed:request.reviewerSpeed,
-    staticCheck:request.staticCheck,taskKey:request.taskKey??item.caseId,lessons:request.lessons,
+    trialTimeoutMs:request.trialTimeoutMs,staticCheck:request.staticCheck,taskKey:request.taskKey??item.caseId,lessons:request.lessons,
     prompt:item.prompt,source:item.provenance?.source,files:item.inputs.map(input=>input.path),criteria:item.criteria,blind:item.blind,
     exploration:{improverAgent:request.improverAgent,findings:request.findings,goal,preserve:preserve.join(', '),options:request.options,currentRoles:request.currentRoles,steps:request.steps,maxSessions,timeoutMs,improverModel,improverEffort:request.improverEffort,improverSpeed:request.improverSpeed,improverSource}},
-    {...ports,trial:{...ports.trial,fixture:item}},signal,evaluate,validation);
+    {...ports,trial:{...ports.trial,fixture:item}},signal,evaluate);
 }

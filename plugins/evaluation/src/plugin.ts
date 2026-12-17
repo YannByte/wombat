@@ -59,7 +59,7 @@ export const evaluationLookupPlugin=defineComponent({
 });
 
 export const evaluationEvidencePlugin=defineComponent({
-  name:'evaluation.evidence',revision:7,inject:['evaluationStorage'],
+  name:'evaluation.evidence',revision:8,inject:['evaluationStorage'],
   apply(ctx){ctx.provide('evaluationEvidence',evaluationEvidence(ctx.evaluationStorage));},
 });
 
@@ -129,7 +129,7 @@ export type EvaluationNeeds={
 export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>={}) {
   const review=needs.grade || needs.blind || !!bindings.plannedAssembly;
   return defineComponent({
-    name:'core.evaluation', revision:19,
+    name:'core.evaluation', revision:20,
     inject:['workspace','workspaceAgent','evaluationStorage','requestSignal',
       ...needs.agent?['sessionChecks']:[],...review?['reviewAgent']:[],
       ...needs.execute?['executor','openSkill']:[],

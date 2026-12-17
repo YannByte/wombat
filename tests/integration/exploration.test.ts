@@ -53,19 +53,15 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     const current = fs.readFileSync(mode === 'monthly' ? '.agents/skills/monthly/SKILL.md' : 'AGENTS.md','utf8');
     const personal=path.join(process.env.CODEX_HOME,'AGENTS.md');
     log({role:'executor',text,current,files:fs.readdirSync(cwd),personal:fs.existsSync(personal)?fs.readFileSync(personal,'utf8'):undefined});
-    if (mode==='pause-parallel' || mode==='pause-validation' && text==='Verify totals.') {
+    if (mode==='pause-parallel') {
       const token=new Int32Array(new SharedArrayBuffer(4));
       const limit=Date.now()+8000;
       while (Date.now()<limit && fs.readFileSync(path.join(root,'mode'),'utf8')===mode) Atomics.wait(token,0,0,20);
       if (current==='domain-specific') Atomics.wait(token,0,0,500);
     }
     const body = /later/.test(current) || (mode==='single-winner' && current==='domain-specific') ? 'Short' : 'Monthly figures';
-    const firstPair=mode==='mixed-primary' && current==='original' &&
-      fs.readFileSync(path.join(root,'events'),'utf8').split('\n').filter(Boolean).map(line=>JSON.parse(line))
-        .filter(e=>e.role==='executor' && e.current==='original').length===2;
-    const appendix = firstPair?'\nSources ledger':(mode === 'monthly' ? !current.includes('- Check sources') : current === 'original') ? '' : '\nSources ledger';
-    const protectedFormat=text==='Keep the report format.' && current==='guard fixed';
-    fs.writeFileSync('report.txt',body + (protectedFormat?'':appendix) + (mode==='direct' && current==='domain-specific'?'\nDetailed explanation':'') + (mode === 'identity' ? '\nAuthor: Person' : ''));
+    const appendix = (mode === 'monthly' ? !current.includes('- Check sources') : current === 'original') ? '' : '\nSources ledger';
+    fs.writeFileSync('report.txt',body + appendix + (mode==='direct' && current==='domain-specific'?'\nDetailed explanation':'') + (mode === 'identity' ? '\nAuthor: Person' : ''));
     if (mode === 'missing') event('item/started',{...scope,item:{type:'commandExecution',id:'tool',cwd,command:'verify'}});
   } else {
     const {role,data,attemptId} = JSON.parse(text);
@@ -120,7 +116,6 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       result = proposal(content,data.evidence[0].id);
     }
     if (role === 'composer') result = {action:'merge',parents:data.candidates.map(c=>c.attempt),reason:'Check both',proposal:proposal(mode === 'two-changes' ? 'line one\nline two' : data.current==='combined'?'combined again':'combined','appendix')};
-    if (role==='composer' && mode==='guard') result.proposal=proposal('guard fixed','appendix');
     if (role === 'reflector') result = {cue:'Monthly report',practice:'Check source coverage',observation:'Sources requested',evidence:data.evidence[0].id,hypothesis:'Possible omission',nextTest:'Next month',limitation:'One report'};
     if (role==='reflector' && (data.attribution?.isolated===false || data.exploration?.attempts[0].components.length>1)) {
       const entries=JSON.parse(fs.readFileSync(data.edits,'utf8'));
@@ -188,8 +183,7 @@ function setup(t: TestContext, stepClock=false) {
     if (!error && (params.action==='improvement_start' && 'baseline' in params || params.action==='improvement_resume')) {
       assert.equal(result.kind,'improvement');
       assert.equal(result.method,'harness2');
-      assert.equal(result.verification.kind,'behavioral');
-      assert.equal(result.verification.status==='passed',!!result.recommendation);
+      assert.ok(!('recommendation' in result) && !('verification' in result));
       const journal=send({action:'exploration_status',baseline:result.source.baseline});
       assert.equal(result.explorationId,journal.explorationId);
       assert.equal(result.methodRevision,journal.methodRevision);
@@ -197,7 +191,7 @@ function setup(t: TestContext, stepClock=false) {
       assert.equal(result.attempts.length,journal.batches.reduce((n:number,b:ExplorationResult['batches'][number])=>n+b.attempts.length,0));
       assert.deepEqual(result.lessons,journal.lessons);
       assert.deepEqual(result.selection,journal.selection);
-      assert.deepEqual(result.recommendation,journal.recommendation);
+      assert.ok(!('final' in journal) && !('recommendation' in journal));
       return journal;
     }
     return result;
@@ -237,9 +231,9 @@ test('only selected corrections are read and validated before any baseline sessi
   assert.equal(improvement.estimate.sessions,6);
   const {run}=send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'base'});
   const result=send({action:'improvement_start',baseline:run.baseline,requestId:'try'});
-  assert.equal(result.verification.status,'passed',JSON.stringify(result));
+  assert.equal(result.reason,'TRIAL_READY');
   assert.equal(result.runState.usage.sessions,improvement.estimate.sessions);
-  assert.ok(result.recommendation);
+  assert.ok(result.attempts[0].evidence);
 });
 
 test('one exploration rechecks an authorized finding and independently evaluates its revision',t=>{
@@ -263,39 +257,32 @@ test('one exploration rechecks an authorized finding and independently evaluates
   const [proof]=attempt.rechecks;
   assert.deepEqual(proof,{...finding,recheckId:proof.recheckId,passed:true});
   assert.notEqual(proof.recheckId,checkId);
-  assert.equal(result.verification.kind,'behavioral');
+  assert.equal(result.decision,'verify');
   assert.deepEqual(send({action:'improvement_status',project,explorationId:result.explorationId}),result);
   assert.equal(existsSync(path.join(project,'unexpected')),false);
   assert.equal(readFileSync(target,'utf8'),'Run `pnpm run verify:installation`.');
 });
 
-test('a lost final write cannot publish a recommendation or turn user stop into success',t=>{
+test('a lost terminal write cannot turn a manual stop into success',t=>{
   const {send,spec,data,project,observe}=setup(t);
   spec.exploration!.options={directions:['invariant']};
   const baseline=observe().baseline!;
   const root=path.join(data,'workspaces');
   using db=new DatabaseSync(path.join(root,readdirSync(root)[0],'workspace.db'));
   db.exec(`CREATE TRIGGER lose_last BEFORE UPDATE ON records WHEN OLD.owner='improvement' AND OLD.kind='exploration'
-    AND json_extract(NEW.body,'$.report.status')='stopped' AND json_type(NEW.body,'$.report.recommendation')='object'
+    AND json_extract(NEW.body,'$.report.status')='stopped' AND json_extract(NEW.body,'$.report.reason')='TRIAL_READY'
     BEGIN SELECT RAISE(ABORT,'simulated interruption'); END`);
   try {send({action:'improvement_start',baseline,requestId:'try'},'INVALID_RECORD');}
   finally {db.exec('DROP TRIGGER lose_last');}
   const record=send({action:'exploration_status',baseline});
   assert.equal(record.status,'paused');
-  assert.equal(record.final.status,'pending');
-  assert.equal(record.recommendation,undefined);
-  const proof=send({action:'evaluation_status',evaluationId:record.batches[0].attempts[0].evaluationId});
-  writeFileSync(proof.run.trials.at(-1).artifacts[0].storedPath,'changed');
   const {explorationId,segmentId}=record;
   const paused=send({action:'improvement_status',project,explorationId});
-  assert.equal(paused.verification.status,'pending');
-  assert.equal(paused.recommendation,undefined);
+  assert.equal(paused.status,'paused');
   const stopped=send({action:'improvement_stop',project,explorationId,segmentId});
   assert.equal(stopped.reason,'STOPPED');
   assert.equal(stopped.runState.reason,'stopped');
-  assert.equal(stopped.verification.status,'unverified');
-  assert.equal(stopped.verification.reason,'STOPPED');
-  assert.equal(stopped.recommendation,undefined);
+  assert.equal(stopped.selection,undefined);
 });
 
 test('a static prerequisite must be present in the frozen trial',t=>{
@@ -337,8 +324,8 @@ test('installed CLI independently proposes, runs two probes and a fresh composit
   assert.deepEqual([first,second,combined].map(item=>item.allocation?.spent),[1,1,1]);
   assert.deepEqual([first,second,combined].map(item=>item.reason),['PROBED','PROBED','PROBED']);
   assert.equal(result.completedSteps,1);
-  assert.equal(result.recommendation,undefined);
-  assert.equal(result.final?.reason,'NO_VALIDATION_PLAN');
+  assert.ok(!('recommendation' in result));
+  assert.equal(result.reason,'DELIVERY_SELECTED');
   assert.deepEqual(call(request),result);
   assert.deepEqual(call({action:'exploration_status',baseline}),result);
   const page=call({action:'report_render',project,baseline});
@@ -424,7 +411,7 @@ test('current session advice uses exact local evidence without spending a model 
   const candidate=done.batches[0].attempts[0];
   assert.equal(candidate.source,'current');
   assert.equal(candidate.eligible,true);
-  assert.deepEqual(done.recommendation.verification,candidate.verification);
+  assert.ok(candidate.verification);
   assert.deepEqual(call(submit),done);
   call({...submit,result:{...result,content:'Different text'}},'CHANGE_CONFLICT');
   const suggestion={cue:'Monthly report',practice:'Check source coverage',observation:'Missing sources',evidence:'appendix',hypothesis:'No citation rule',
@@ -454,7 +441,7 @@ test('current session composition is a suggestion and cannot bypass the next tri
   const done=call(submit);
   assert.equal(done.batches[1].attempts[0].source,'current');
   assert.deepEqual(done.selection.selected,done.batches[1].attempts[0].probe);
-  assert.equal(done.recommendation,undefined);
+  assert.ok(!('recommendation' in done));
   assert.equal(done.sessions,events().length);
   assert.equal(events().filter(e=>e.role==='composer').length,0);
   assert.equal(events().filter(e=>e.role==='executor').length,4);
@@ -502,98 +489,49 @@ test('keep executes the unchanged original as a fresh composition',t=>{
   assert.equal(done.batches[1].attempts[0].source,'current');
   assert.deepEqual(done.selection.selected,done.batches[1].attempts[0].control.trial);
   assert.notDeepEqual(done.selection.selected,baseline);
-  assert.equal(done.final.status,'retained');
+  assert.equal(done.selection.revision,undefined);
+  assert.ok(done.selection.artifacts[0].storedPath);
   assert.deepEqual(done.batches[1].gaps,[]);
   assert.equal(events().length,count+1);
 });
 
-test('a targeted improvement cannot override a frozen regression or authorize a partial write',t=>{
-  const {call,project,spec,events,target,mode}=setup(t);
-  mode('valid');
-  const save={action:'case_save' as const,project,target:spec.target,prompt:spec.prompt};
-  const {item}=call({...save,title:'Sources',criteria:spec.criteria,source:spec.source});
-  const {item:guard}=call({...save,title:'Unchanged format',prompt:'Keep the report format.',criteria:[
-    {kind:'artifact',id:'format',purpose:'preserve',path:'report.txt',
-      expectedSha256:createHash('sha256').update('Monthly figures').digest('hex')},
-  ]});
-  const request={action:'improvement_plan' as const,caseId:item.caseId,revision:item.revision,agent:spec.agent,
-    model:spec.model,goal:'Cite sources',project,steps:1};
-  const start=(purpose:'preserve'|'observe',maxSessions:number)=>{
-    const {plan,improvement}=call({...request,caseSettings:[{caseId:guard.caseId,purpose}],maxSessions});
-    assert.equal(improvement.validation.cases[1].revision,guard.revision);
-    const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
-    const run={action:'improvement_start' as const,baseline,requestId:'test'};
-    const result=call(run);
-    const count=events().length;
-    assert.deepEqual(call(run),result);
-    assert.equal(events().length,count);
-    assert.equal(result.runState.usage.reserved,0);
-    const choice=result.batches[1].attempts[0];
-    const apply={action:'change_apply' as const,changeId:choice.changeId,revision:choice.revision,
-      activationVersion:1,verification:result.final.verification??choice.verification};
-    const summary=call({action:'improvement_status',project,explorationId:result.explorationId});
-    assert.equal(summary.decision,'select');
-    assert.equal(summary.verification.attemptId,choice.attemptId,JSON.stringify(summary));
-    assert.equal(summary.verification.reason,result.final.reason);
-    assert.equal(summary.runState.reason==='goal_reached',!!summary.recommendation);
-    return {baseline,result,choice,apply,summary};
-  };
-  const failed=start('preserve',20);
-  assert.equal(failed.summary.verification.status,'failed',JSON.stringify(failed.summary));
-  const proposal=events().find(e=>e.data?.direction==='domain-specific');
-  assert.ok(JSON.stringify(proposal?.data??{}).includes('Include the appendix.'));
-  assert.ok(!JSON.stringify(events()).includes('Private unrelated text'));
-  assert.equal(failed.choice.reason,'VALIDATION_REGRESSION',JSON.stringify(failed.result));
-  assert.equal(failed.choice.summary.cases[0].outcome,'improved');
-  assert.equal(failed.choice.summary.cases[1].outcome,'regressed');
-  assert.deepEqual(failed.result.recommendation,undefined);
-  assert.equal(events().filter(e=>e.role==='executor'&&e.text===spec.prompt).length,6);
-  call(failed.apply,'CHANGE_UNVERIFIED');
+test('a saved Case delivers the selected probe without grading and keeps explicit comparison separate',t=>{
+  const {call,send,project,spec,events,target}=setup(t);
+  const {item}=call({action:'case_save',project,target:spec.target,prompt:spec.prompt,title:'Sources',criteria:spec.criteria});
+  const {plan,improvement}=call({action:'improvement_plan',project,agent:spec.agent,model:spec.model,caseId:item.caseId,
+    revision:item.revision,goal:'Cite sources',steps:1,maxSessions:7,trialTimeoutMs:180000});
+  assert.equal(plan.trialTimeoutMs,180000);
+  assert.equal(improvement.estimate.sessions,7);
+  const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
+  const request={action:'improvement_start' as const,baseline,requestId:'deliver'};
+  const result=send(request);
+  const {selected,revision,artifacts}=result.selection;
+  assert.ok(!('verification' in result) && !('recommendation' in result));
+  assert.equal(result.reason,'DELIVERY_SELECTED');
+  assert.equal(result.runState.reason,'goal_reached');
+  assert.equal(result.runState.usage.reserved,0);
+  assert.equal(events().length,7);
+  assert.ok(!events().some(e=>e.role==='grader'||e.role==='comparator'));
+  assert.equal(readFileSync(artifacts[0].storedPath,'utf8'),'Monthly figures\nSources ledger');
+  const {run}=call({action:'evaluation_status',evaluationId:selected.evaluationId,runId:selected.runId});
+  assert.deepEqual(artifacts,run.trials.find((a:{trialId:string})=>a.trialId===selected.trialId).artifacts);
+  assert.deepEqual(send(request),result);
+  assert.equal(events().length,7);
+  const apply={action:'change_apply' as const,...revision,activationVersion:1};
+  call(apply,'CHANGE_UNVERIFIED');
   assert.equal(readFileSync(target,'utf8'),'original');
-  const short=start('preserve',8);
-  assert.equal(short.summary.verification.status,'unverified');
-  assert.ok(short.summary.gaps.includes('VALIDATION_INCOMPLETE'));
-  assert.equal(short.choice.reason,'VALIDATION_INCOMPLETE');
-  assert.equal(short.result.sessions,7);
-  assert.deepEqual(short.result.recommendation,undefined);
-  call(short.apply,'CHANGE_UNVERIFIED');
-  const observed=start('observe',20);
-  assert.equal(observed.summary.verification.status,'passed',JSON.stringify(observed.summary));
-  assert.equal(observed.choice.summary.cases[1].outcome,'regressed');
-  assert.deepEqual(observed.result.recommendation.verification,observed.choice.samples[0].verification);
-  const reflection=call({action:'reflection',verification:observed.result.recommendation.verification});
-  assert.equal(reflection.attribution.isolated,false);
-  assert.equal(reflection.gap,'NO_ISOLATED_EFFECT');
-  assert.notEqual(reflection.attribution.baseline.trialId,observed.baseline.trialId);
-  const receipt=call(observed.apply);
+  const compare=(prompt:string)=>{
+    const {plan:pair}=call({action:'evaluation_plan',...revision,agent:spec.agent,model:spec.model,
+      criteria:spec.criteria,prompt,trialTimeoutMs:plan.trialTimeoutMs});
+    return call({action:'evaluation_run',evaluationId:pair.evaluationId,requestId:'compare'}).run.candidate;
+  };
+  call({...apply,verification:compare('A different task.')},'CHANGE_UNVERIFIED');
+  const verification=compare(spec.prompt);
+  assert.notEqual(verification.trialId,selected.trialId);
+  const receipt=call({...apply,verification});
   assert.equal(readFileSync(target,'utf8'),'combined');
   call({action:'change_undo',receiptId:receipt.receiptId});
   assert.equal(readFileSync(target,'utf8'),'original');
-});
-
-test('only the selected composition sees final validation and its frozen repetitions',t=>{
-  const {call,project,spec,mode,events}=setup(t);
-  mode('guard');
-  const save={action:'case_save' as const,project,target:spec.target,prompt:spec.prompt};
-  const {item}=call({...save,title:'Sources',criteria:spec.criteria});
-  const {item:guard}=call({...save,title:'Format',prompt:'Keep the report format.',criteria:[
-    {kind:'artifact',id:'format',purpose:'preserve',path:'report.txt',
-      expectedSha256:createHash('sha256').update('Monthly figures').digest('hex')},
-  ]});
-  const {plan}=call({action:'improvement_plan',caseId:item.caseId,revision:item.revision,agent:spec.agent,
-    model:spec.model,goal:'Cite sources',project,steps:1,maxSessions:54,
-    caseSettings:[{caseId:guard.caseId,repetitions:3}]});
-  const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
-  const result=call({action:'improvement_start',baseline,requestId:'two-cases'});
-  assert.equal(result.batches.length,2,JSON.stringify(result));
-  const [first,second]=result.batches.map((r:ExplorationResult['batches'][number])=>r.attempts[0]);
-  assert.equal(first.reason,'PROBED');
-  assert.equal(first.samples,undefined);
-  assert.equal(second.eligible,true,JSON.stringify(result));
-  assert.equal(events().find(e=>e.role==='composer').prior.samples.length,1);
-  assert.deepEqual(second.samples.map((s:{caseId:string;repetition:number})=>[s.caseId,s.repetition]),
-    [[item.caseId,1],[guard.caseId,1],[guard.caseId,2],[guard.caseId,3]]);
-  assert.notDeepEqual(second.probe,result.recommendation.verification);
 });
 
 test('unavailable or unconfirmed Codex settings stop before dispatch and cannot change across a baseline',t=>{
@@ -634,68 +572,6 @@ test('unavailable or unconfirmed Codex settings stop before dispatch and cannot 
   call({...reuse,speed:undefined},'CHANGE_CONFLICT');
 });
 
-test('full validation resumes the same repetition and application rechecks every required pair',async t=>{
-  const fixture=setup(t);
-  const {call,project,spec,events,target,mode}=fixture;
-  const save={action:'case_save' as const,project,target:spec.target};
-  const {item}=call({...save,prompt:spec.prompt,title:'Sources',criteria:spec.criteria});
-  const {item:guard}=call({...save,title:'Totals',prompt:'Verify totals.',criteria:[
-    {kind:'artifact',id:'totals',purpose:'preserve',path:'report.txt'},
-  ]});
-  const {plan}=call({action:'improvement_plan',caseId:item.caseId,revision:item.revision,agent:spec.agent,
-    model:spec.model,effort:'medium',speed:'fast',reviewerModel:'reviewer',reviewerEffort:'low',
-    improverAgent:'codex',improverModel:'advisor',improverEffort:'high',reviewerSpeed:'fast',goal:'Cite sources',project,
-    caseSettings:[{caseId:guard.caseId,repetitions:3}],steps:1,maxSessions:24});
-  const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
-  const state=()=>call({action:'exploration_status',baseline});
-  await interrupt(t,fixture,{action:'improvement_start',baseline,requestId:'validate'},'validation','cancel',()=>{
-    call({action:'exploration_pause',baseline,segmentId:state().segmentId});
-    mode('ok');
-  });
-  const paused=state();
-  assert.equal(paused.reason,'PAUSED',JSON.stringify(paused));
-  assert.equal(paused.sessions,12);
-  const pending=paused.batches[1].attempts[0];
-  assert.equal(pending.reason,'PENDING_VALIDATION');
-  assert.equal(pending.eligible,false);
-  assert.deepEqual(paused.recommendation,undefined);
-  const apply={action:'change_apply' as const,changeId:pending.changeId,revision:pending.revision,
-    activationVersion:1,verification:pending.verification};
-  call(apply,'CHANGE_UNVERIFIED');
-  const done=call({action:'improvement_resume',project:fixture.project,explorationId:paused.explorationId,segmentId:paused.segmentId});
-  const choice=done.batches[1].attempts[0];
-  assert.equal(choice.eligible,true,JSON.stringify(done));
-  assert.deepEqual(done.recommendation.verification,choice.samples[0].verification);
-  assert.equal(choice.samples[0].evaluationId,pending.samples[0].evaluationId);
-  assert.equal(choice.samples[0].reason,undefined);
-  assert.deepEqual(choice.summary.cases.map((c:{valid:number})=>c.valid),[1,3]);
-  assert.equal(done.sessions,17);
-  assert.equal(events().length,17);
-  for (const e of events()) {
-    assert.equal(e.serviceTier,['proposer','composer'].includes(e.role)?undefined:'priority');
-    assert.deepEqual([e.model,e.effort],['proposer','composer'].includes(e.role)?['advisor','high']:e.role==='grader'?['reviewer','low']:['fixture','medium']);
-  }
-  const candidate=call({action:'evaluation_status',evaluationId:choice.samples[0].evaluationId});
-  assert.equal(candidate.plan.effort,'medium');
-  assert.equal(candidate.run.trials[0].attempts[0].effort,'low');
-  assert.equal(done.batches[0].calls[0].effort,'high');
-  assert.equal(done.batches[0].calls[0].agent,'codex');
-  assert.equal(done.batches[0].calls[0].speed,undefined);
-  assert.equal(candidate.run.trials[0].attempts[0].agent,'codex');
-  assert.equal(done.runState.usage.reserved,0);
-  const pair=call({action:'evaluation_status',evaluationId:choice.samples[2].evaluationId});
-  writeFileSync(pair.run.trials[1].artifacts[0].storedPath,'changed');
-  const reviewed=state();
-  assert.deepEqual(reviewed.recommendation,undefined);
-  assert.deepEqual(reviewed.selection,done.selection);
-  assert.equal(reviewed.final.reason,'CHANGE_UNVERIFIED');
-  const page=readFileSync(call({action:'report_render',project,baseline}).reportPath,'utf8');
-  assert.ok(!page.includes('change_apply'));
-  assert.equal(events().length,17);
-  call(apply,'CHANGE_UNVERIFIED');
-  assert.equal(readFileSync(target,'utf8'),'original');
-});
-
 test('short commands select one Case and stop at the same approval boundary', t => {
   const {call,cli,env,project,spec,events}=setup(t);
   const command=(...args:string[])=>{
@@ -720,12 +596,12 @@ test('short commands select one Case and stop at the same approval boundary', t 
   const extra=call({action:'case_save',project,title:'Invoice totals',prompt:'Check totals.',
     criteria:spec.criteria,target:spec.target}).item;
   writeFileSync(path.join(workspace,'suites','checks.yaml'),'id: checks\ncaseIds:\n  - '+item.caseId+'\n  - '+extra.caseId+'\n');
-  const preview=command('improve','Include sources','--case',item.caseId,...models,'--suite','checks','--repetitions','3');
-  assert.match(preview.summary,/Invoice totals × 3/);
+  const regression=command('eval','--suite','checks','--repetitions','3',...models);
+  assert.equal(regression.data.rows.length,6);
+  const preview=command('improve','Include sources','--case',item.caseId,...models);
   assert.equal(preview.data.improvement.budget.steps,1);
   assert.deepEqual(preview.data.improvement.budget.options.directions,['invariant','domain-specific']);
-  assert.deepEqual(preview.data.improvement.validation.cases.map((row:{purpose:string})=>row.purpose),['improve','preserve']);
-  assert.equal(preview.data.improvement.validation.suite.id,'checks');
+  assert.ok(!('validation' in preview.data.improvement));
   assert.equal(suite.data.status,'planned');
   const improvement=command('improve','Include sources','--case',item.caseId,...models,'--improver-agent','codex','--improver-model','advisor','--improver-fast','--reviewer-agent','codex',
     '--executor-effort','medium','--improver-effort','high','--reviewer-effort','low','--executor-fast');
@@ -936,7 +812,7 @@ test('single proposal control stops after a rejected candidate', t=>{
   const [bad]=result.batches[0].attempts;
   assert.ok('revision' in bad);
   assert.equal(bad.reason,'regressed');
-  assert.equal(result.recommendation,undefined);
+  assert.ok(!('recommendation' in result));
   assert.equal(events().filter(e=>e.role==='proposer').length,1);
   assert.deepEqual(call(request),result);
   assert.equal(events().length,result.sessions);
@@ -945,14 +821,14 @@ test('single proposal control stops after a rejected candidate', t=>{
     verification:bad.verification},'CHANGE_UNVERIFIED');
 });
 
-test('missing events and invalid content citations cannot produce a recommendation', t => {
+test('missing events and invalid content citations leave evidence unconfirmed', t => {
   const {call,observe,spec,events,mode} = setup(t);
   spec.criteria.push({kind:'command',purpose:'preserve',command:'verify',id:'completion'});
   mode('missing');
   const baseline = observe().baseline!;
   const result = call({action:'improvement_start',baseline,requestId:'missing'});
-  assert.deepEqual(result.recommendation,undefined);
-  assert.equal(result.final.status,'unverified');
+  assert.ok(!('recommendation' in result));
+  assert.ok(!('final' in result));
   assert.equal(result.batches[0].attempts.length,2);
   assert.equal(events().filter(item=>item.role==='composer').length,1);
   mode('invalid');
@@ -983,7 +859,7 @@ test('role timeouts keep deterministic results and session caps prevent further 
   assert.equal(result.runState.reason,'budget_exhausted');
   assert.ok(result.batches[0].gaps.includes('REVIEW_UNAVAILABLE'));
   assert.equal(events().length,run.sessions);
-  assert.deepEqual(result.recommendation,undefined);
+  assert.ok(!('recommendation' in result));
 });
 
 
@@ -1019,7 +895,6 @@ async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, para
     const seen=events().slice(offset);
     const last=seen.at(-1);
     const reached=role==='conflict'?last?.data?.conflict:
-      role==='validation'?last?.text==='Verify totals.':
       role==='parallel'?seen.filter(item=>item.role==='executor').length===2:
       role==='preserve'?last?.role==='proposer':
       role==='second-grader'?seen.filter(item=>item.role==='grader').length===2:
@@ -1437,7 +1312,7 @@ test('probe-only reflection never establishes an isolated improvement', t => {
   const report = call({ action:'improvement_start', baseline, requestId:'combine' });
   const [first, second] = report.batches[0].attempts;
   const [combined]=report.batches[1].attempts;
-  assert.equal(report.recommendation,undefined);
+  assert.ok(!('recommendation' in report));
   assert.ok(combined.probe,combined.reason);
   assert.deepEqual(report.selection?.selected,combined.probe,report.selection?.reason);
   const attemptIds=[combined.attemptId,first.attemptId,second.attemptId];
@@ -1492,7 +1367,7 @@ test('parent checkpoint failure after a revision, plan or trial commit recovers 
   const done=call(third);
   assert.equal(done.batches.length,1);
   assert.equal(done.batches[0].attempts[0].changeId,change.id);
-  assert.deepEqual(done.recommendation.verification,completed.candidate);
+  assert.deepEqual(done.batches[0].attempts[0].verification,completed.candidate);
   assert.equal(done.sessions,6);
   assert.equal(done.sessions,events().length);
   assert.deepEqual(call(third),done);
@@ -2171,21 +2046,6 @@ test('parallel batches start all allowed roles and complete two steps in exactly
   assert.deepEqual(composers[0].history,composers[1].history);
   assert.equal(composers[0].history.batches.length,1);
   assert.equal(composers[0].history.batches[0].candidates.length,4);
-});
-
-test('a tied first pair cannot veto an improved primary Case',t=>{
-  const {project,call,spec,mode}=setup(t);
-  mode('mixed-primary');
-  const {item}=call({action:'case_save',project,title:'Monthly sources',target:spec.target,prompt:spec.prompt,criteria:spec.criteria});
-  const {plan}=call({action:'improvement_plan',project,agent:spec.agent,model:spec.model,caseId:item.caseId,
-    revision:item.revision,goal:'Cite sources',steps:1,maxSessions:54,repetitions:3});
-  const {baseline}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'baseline'}).run;
-  const report=call({action:'improvement_start',baseline,requestId:'mixed-primary'});
-  const choice=report.batches[1].attempts[0];
-  assert.equal(choice.summary.cases[0].baseline,1/3);
-  assert.equal(choice.summary.cases[0].candidate,1);
-  assert.equal(report.final.status,'recommended');
-  assert.deepEqual(call({action:'exploration_status',baseline}).recommendation,report.recommendation);
 });
 
 test('a mandatory missing content file cannot win on the strength of an attachment',t=>{

@@ -129,7 +129,7 @@ const purpose=enumOf('improve','preserve','observe');
 const ratio={type:'number',minimum:0,maximum:1};
 const delta={type:'number',minimum:-1,maximum:1};
 const blindOutcome=enumOf('win','tie','loss','unconfirmed');
-const paired={purpose,metric:enumOf('task_pass','target_pass','activation'),planned:count,valid:count,delta:optional(delta)};
+const paired={purpose,metric:enumOf('task_pass','activation'),planned:count,valid:count,delta:optional(delta)};
 const pairedSummary=shape({
   cases:list(shape({...paired,caseId:note,revision:digest,
     preference:optional(shape({wins:count,ties:count,losses:count,unconfirmed:count,
@@ -142,12 +142,6 @@ const pairedSummary=shape({
 });
 const caseSettings=optional(list(shape({caseId:note,repetitions:optional(repetitions),purpose:optional(purpose),threshold:optional(ratio)}),64));
 const allocation=shape({allocated:count,spent:count,closed:bool});
-const validation=shape({
-  suite:optional(shape({id:note,revision:digest})),
-  cases:list(shape({caseId:note,title:note,revision:digest,purpose,repetitions,threshold:ratio}),64),
-});
-const sample=shape({caseId:note,repetition:integer,evaluationId:text,allocation,
-  verification:optional(evaluationRef),reason:optional(note)});
 const rechecks=optional(list(shape({checkId:note,findingId:digest,recheckId:note,passed:bool}),8));
 const attemptFields={
   attemptId:note,role,source:attemptSource,inputSha256:digest,action:note,explanation:note,reason:note,
@@ -157,7 +151,6 @@ const attempt={oneOf:[
   shape({...attemptFields,kind:enumOf('edit','reuse'),rechecks,changeId:text,revision:digest,
     allocation:optional(allocation),references:optional(list(evidenceRef,16)),
     citations:optional(list(shape({reference:evidenceRef,criterionId:note,attemptId:optional(text)}),16)),evidence:note,
-    samples:optional(list(sample,320)),summary:optional(pairedSummary),
     evaluationId:optional(text),probe:optional(trialRef),verification:optional(evaluationRef),eligible:bool}),
   shape({...attemptFields,kind:property('original'),control:optional(ref('ControlTrial'))}),
   shape({...attemptFields,kind:enumOf('skip','pending')}),
@@ -281,7 +274,7 @@ export const workspaceActions = [
     ...task, exploration }),
   shape({action:property('improvement_plan'),...identity,findings:findingRefs,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,target:optional(note),
     taskKey:optional(note),lessons:optional(lessonRefs),
-    suiteId:optional(note),caseSettings,repetitions:optional(repetitions),
+    trialTimeoutMs:optional(trialTimeout),
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
     maxSessions:optional({type:'integer',minimum:1,maximum:100}),timeoutMs:optional(explorationTimeout)}),
   shape({ action: property('improvement_start'), stepBudgetMs, baseline: evaluationRef, requestId: note }),
@@ -349,14 +342,13 @@ export const workspaceResultDefinitions = {
   }),
   ImprovementResult:shape({
     kind:property('improvement'),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
-    verification,gaps:list(note,256),lessons:list(lessonRef,4),decision:optional(enumOf('no_change','review','verify','select')),
+    verification:optional(verification),gaps:list(note,256),lessons:list(lessonRef,4),decision:optional(enumOf('no_change','review','verify','select')),
     source:{oneOf:[shape({baseline:evaluationRef}),shape({checkId:note,findingId:digest})]},
     status:enumOf('ready','running','paused','awaiting_review','awaiting_proposal','stopped'),
     segmentId:optional(digest),reason:optional(note),runState,handoff,
     attempts:list(shape({attemptId:note,role:note,reason:note,revision:optional(parent),
       evidence:optional(trialRef),recheckId:optional(note),rechecks}),10000),
     candidates:list(parent,10000),selection:optional(ref('DeliverySelection')),
-    recommendation:optional(shape({changeId:note,revision:digest,verification:evaluationRef})),
   }),
   CheckResult: shape({
     candidate:optional(parent),assemblySha256:digest, factsSha256:digest, harnesses:optional(list(ref('Harness'),3)),
@@ -383,9 +375,6 @@ export const workspaceResultDefinitions = {
     lessons:list(lessonRef,4),decision:optional(enumOf('no_change','select','verify')),
     nominations:optional({...list(note,10000),uniqueItems:true}),
     controls:optional(list(ref('ControlTrial'),50)),
-    final:optional(shape({attemptId:optional(note),status:enumOf('pending','recommended','retained','unverified'),reason:note,
-      verification:optional(evaluationRef)})),
-    recommendation:optional(shape({changeId:note,revision:digest,verification:evaluationRef})),
     pendingSelection:optional(shape({pool:list(trialRef,100),attempts:list(ref('RoleAttempt'),100)})),
     handoff,
     kind: property('exploration'), outputVersion: { const: 4, type: 'integer' }, baseline: evaluationRef,
@@ -393,7 +382,7 @@ export const workspaceResultDefinitions = {
     reason: optional(text), batches: list(ref('ExplorationBatch'), 100),
     selection:optional(ref('DeliverySelection')),
   }),
-  DeliverySelection:shape({seal:digest,comparisonId:digest,revision:optional(parent),pool:list(trialRef,100),selected:optional(trialRef),reason:note,
+  DeliverySelection:shape({seal:digest,artifacts:list(ref('EvaluationArtifact'),4),comparisonId:digest,revision:optional(parent),pool:list(trialRef,100),selected:optional(trialRef),reason:note,
     excluded:list(shape({trial:trialRef,reason:note}),100),attempts:list(ref('RoleAttempt'),100)}),
   ControlTrial:shape({operationId:digest,evaluationId:text,allocation,trial:optional(trialRef),reason:optional(note)}),
   ExplorationBatch: shape({
@@ -451,7 +440,7 @@ export const workspaceResultDefinitions = {
     kind: property('evaluation'), outputVersion: { const: 1, type: 'integer' },
     plan: ref('EvaluationPlan'), run: optional(ref('EvaluationRun')),
     improvement:optional(shape({method:note,methodRevision:note,capabilities:{...list(capability,7),uniqueItems:true},
-      estimate:shape({sessions:count}),verification:enumOf('behavioral','static'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),validation:optional(validation),assemblySha256:digest})),
+      estimate:shape({sessions:count}),verification:enumOf('behavioral','static'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest})),
   }),
   EvaluationPlan: shape({
     lessonBinding:optional(digest),
