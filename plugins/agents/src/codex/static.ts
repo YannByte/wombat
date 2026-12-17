@@ -2,7 +2,6 @@ import type { StaticAgentProfile } from '@wombat/workspace';
 export const codexStatic = {
   skillDirectories: ['.agents/skills'],
   instructionFiles: ['AGENTS.override.md', 'AGENTS.md'],
-  supportedVersion: /^0\.172\.\d+(?:[-+].+)?$/,
   configuration: {
     files: ['.codex/config.toml', '.codex/hooks.json'],
     fields: { description: 'string', approval_policy: 'string', sandbox_mode: 'string', project_doc_max_bytes: 'number',

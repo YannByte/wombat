@@ -16,7 +16,7 @@ const claude={
   },
 } satisfies AgentCapabilities;
 export const claudeCodePlugin=defineComponent({
-  name:'agent.claude-code',isCurrent:()=>!!process.env.CLAUDECODE,revision:6,product:claude.id,layout:{
+  name:'agent.claude-code',isCurrent:()=>!!process.env.CLAUDECODE,revision:7,product:claude.id,layout:{
     instructionTarget:claude.surface.instructionTarget,skillDirectories:claude.surface.skillDirectories,
     imports:{entries:claude.surface.instructionFiles,revision:1,resolve:claude.surface.imports},
   },canExecute:false,

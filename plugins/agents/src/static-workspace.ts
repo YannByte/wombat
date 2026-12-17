@@ -94,7 +94,9 @@ export function discoverInstructions(profile:Surface,files: Files, scope: Scope,
   for (const directory of ancestors(scope.project, scope.cwd)) {
     const candidates = names.map(name => files.file(path.join(directory, name)));
     observed.push(...candidates);
-    const selected = candidates.filter(file => file.text?.trim());
+    // An unreadable higher-priority entry may shadow the first readable one.
+    const unknown = firstOnly ? candidates.findIndex(file => file.state === 'unknown') : -1;
+    const selected = (unknown < 0 ? candidates : candidates.slice(0, unknown)).filter(file => file.text?.trim());
     for (const entry of firstOnly ? selected.slice(0, 1) : selected) {
       const limit = typeof budget === 'number' ? budget : 32768;
       if (firstOnly && Buffer.byteLength(entry.text ?? '') > limit) {
@@ -108,7 +110,9 @@ export function discoverInstructions(profile:Surface,files: Files, scope: Scope,
       if (item.text === selected[0].text && effective.has(selected[0].source)) equivalent.set(item.source, selected[0].source);
     }
   }
-  const uncertain=!!firstOnly && config.facts.some(item=>item.state==='invalid' || (item.state==='unknown' && !settings));
+  // A broken Hook file does not affect instruction precedence.
+  const uncertain = !!firstOnly && (settings ? !!settings.invalid :
+    config.facts.some(item => item.evidence[0]?.source.endsWith('config.toml')));
   const dependencies=firstOnly && settings && (Array.isArray(fallback) || typeof budget==='number')?[settings.source]:[];
   return {instructions,observed,equivalent,truncated,uncertain,dependencies};
 }

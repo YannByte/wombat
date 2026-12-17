@@ -24,10 +24,6 @@ export function workspaceSurface(products:readonly AgentCapabilities[],fallback:
     directories:id=>surface(id).skillDirectories,
     defaultAgent:(files,project,versions)=>products.find(p=>p.surface.matches?.(files,project,versions[p.id]))?.id??fallback,
     bundle:(files,scope,file)=>surface(scope.agent).bundle?.(files,scope.project,file,files.json(file))??[],
-    supportsRules({agent,agentVersion}) {
-      const range=surface(agent).supportedVersion;
-      return !range || !agentVersion || range.test(agentVersion);
-    },
     configuration:(files,scope)=>configuration(surface(scope.agent),files,scope),
     instructions:(files,scope,config)=>discoverInstructions(surface(scope.agent),files,scope,config),
     imports:id=>surface(id).imports,

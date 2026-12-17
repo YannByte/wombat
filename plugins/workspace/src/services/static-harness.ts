@@ -42,7 +42,6 @@ export function staticHarness(files:Files,scope:Scope,agent:StaticWorkspaceAgent
     workflow||wants('imports')?agent.imports(scope.agent):undefined);
   const manifests:ReturnType<typeof agent.skills>=workflow||wants('references')||wants('manifests')
     ?agent.skills(files,scope,sourceRoots):{facts:[],roots:[],sources:[]};
-  const qualified=agent.supportsRules(scope);
   const {asset,relate,gap,finish}=resolveHarness(scope.agent,agent.surface(scope.agent),
     JSON.stringify([scope.project,scope.cwd,scope.agentVersion]));
   const ids=new Map<string,string>();
@@ -61,22 +60,23 @@ export function staticHarness(files:Files,scope:Scope,agent:StaticWorkspaceAgent
     const source=relative(file.source);
     if (!source) return;
     const id=asset({kind,name,layer:'workspace',provider:scope.agent,path:source,nativeId,
-      activation,fingerprint:file.fingerprint,availability:qualified && file.fingerprint?availability:'unconfirmed'});
+      activation,fingerprint:file.fingerprint,availability:file.fingerprint?availability:'unconfirmed'});
     if (!nativeId) ids.set(file.source,id);
     return id;
   }
-  if (!qualified) gap('The selected agent version is unqualified.');
   for (const file of discovery.observed) {
-    const selected=discovery.instructions.find(entry=>path.dirname(entry.source)===path.dirname(file.source));
-    const shadowed=selected && file!==selected && !!file.text?.trim() && !discovery.instructions.includes(file);
-    register(file,'instruction','always',shadowed?'shadowed':discovery.instructions.includes(file)?'expected':'unconfirmed');
+    const selected=discovery.uncertain ? undefined :
+      discovery.instructions.find(entry=>path.dirname(entry.source)===path.dirname(file.source));
+    const expected=selected && discovery.instructions.includes(file);
+    const shadowed=selected && !expected && !!file.text?.trim();
+    register(file,'instruction','always',expected?'expected':shadowed?'shadowed':'unconfirmed');
     const from=selected && ids.get(selected.source),to=ids.get(file.source);
     if (shadowed && from && to) relate({kind:'overrides',from,to,state:'present'});
   }
   for (const record of config.records)
     register(record.source,'configuration','always',record.invalid?'blocked':'expected');
   for (const hook of config.hooks) {
-    const id=register(hook.source,'hook','event',hook.supported && hook.valid?'unconfirmed':'blocked',
+    const id=register(hook.source,'hook','event',hook.supported && !hook.valid?'blocked':'unconfirmed',
       hook.name,hook.name+'#'+hook.offset);
     if (id) hooks.set(hook,id);
   }
@@ -183,7 +183,7 @@ export function staticHarness(files:Files,scope:Scope,agent:StaticWorkspaceAgent
     }
   }
   for (const reason of limits) gap(reason);
-  return {config,discovery,imports,manifests,qualified,harness:finish(),documents,navigation,limits,
+  return {config,discovery,imports,manifests,harness:finish(),documents,navigation,limits,
     dependencies:Object.freeze({hookTarget:(hook:Hook)=>hookTargets.get(hook),
       workflows:Object.freeze(workflows),links:Object.freeze(links)})};
 }

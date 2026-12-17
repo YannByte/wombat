@@ -5,7 +5,6 @@ import path from 'node:path';
 export const claudeStatic = {
   skillDirectories: ['.claude/skills'],
   instructionFiles: ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'],
-  supportedVersion: /^2\.1\.\d+(?:[-+].+)?$/,
   configuration: {
     files: ['.claude/settings.json', '.claude/settings.local.json'],
     fields: { hooks: 'object', permissions: 'object', disableAllHooks: 'boolean', allowManagedPermissionRulesOnly: 'boolean',

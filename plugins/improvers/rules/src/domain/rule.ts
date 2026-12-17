@@ -12,7 +12,6 @@ export type Rule<K extends keyof RuleFacts=keyof RuleFacts> = {
     facts:string;
     input:P;
     inspect(data:RuleFacts[P]):readonly Subject[];
-    versionIndependent?:boolean;
     causeSource?:boolean;
     judge(fact:Fact):Finding['status'];
   }>

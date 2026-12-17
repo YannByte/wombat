@@ -7,7 +7,6 @@ export type SkillRoot = NonNullable<CheckResult['coverage']>['skillRoots'][numbe
 export interface StaticAgentProfile {
   skillDirectories: readonly [string, ...string[]];
   instructionFiles: readonly string[];
-  supportedVersion?: RegExp;
   configuration?: {
     files: readonly string[];
     fields: Readonly<Record<string, 'string' | 'number' | 'object' | 'array' | 'boolean'>>;
@@ -40,7 +39,6 @@ export interface StaticWorkspaceAgent {
   directories(agent: Agent): readonly string[];
   defaultAgent(files:Files,project:string,versions:Partial<Record<Agent,string>>):Agent;
   bundle(files:Files,scope:Scope,manifest:Source):NativeFact[];
-  supportsRules(scope: Scope): boolean;
   configuration(files: Files, scope: Scope): { records: AgentConfiguration[]; facts: NativeFact[]; hooks: Hook[] };
   instructions(files: Files, scope: Scope, configuration: ReturnType<StaticWorkspaceAgent['configuration']>): InstructionDiscovery;
   imports(agent:Agent):ImportResolver|undefined;

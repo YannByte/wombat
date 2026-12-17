@@ -48,7 +48,7 @@ export const rulesReaderPlugin=defineComponent({
 export function rulesPlugin(assembly:(agents:Agent[])=>string) {
   const rules=ruleIndex(Object.values(ruleGroups));
   return defineComponent({
-    name:'rules',revision:4,
+    name:'rules',revision:5,
     inject:['workspaceFacts','rulesStorage','requestSignal'],
     apply(ctx) {
       const {rulesStorage,requestSignal,workspaceFacts:facts}=ctx;

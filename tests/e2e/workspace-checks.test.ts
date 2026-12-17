@@ -352,6 +352,59 @@ test('undo preserves a replacement directory even when its recorded file ID exce
   assert.equal(existsSync(path.dirname(path.join(project, skill))), true);
 });
 
+test('static findings follow evidence across Agent versions and working directories', t => {
+  const { project, write, call, report } = setup(t);
+  write('AGENTS.md', 'Root');
+  write('sub/AGENTS.md', 'Nested');
+  write('.agents/skills/check/SKILL.md', '---\nname: check\ndescription: Inspect a report\n---\n');
+  write('.agents/skills/broken/SKILL.md', '---\nname: broken\n---\n');
+  write('.codex/hooks.json', {hooks:{UnknownEvent:[{hooks:[{type:'command',command:'true'}]}]}});
+  const inspect = (version?:string, cwd=project) => report(call({
+    action:'check', project, cwd, configurationAgents:['codex'],
+    agentVersions:version ? {codex:version} : {}, requiredInstructions:['AGENTS.md','sub/AGENTS.md'],
+    rules:['instruction.entry','skill.manifest','hook.definition'],
+  }) as CheckResult);
+  const current = inspect('0.178.0-alpha.5');
+  const facts = (result:CheckResult) => result.findings.map(f => [f.subject,f.status,f.message]);
+  assert.deepEqual(facts(current),facts(inspect()));
+  assert.deepEqual(facts(current),facts(inspect('99.0.0')));
+  assert.equal(current.agentVersions.codex,'0.178.0-alpha.5');
+  assert.equal(current.findings.find(f=>f.subject.endsWith('#AGENTS.md'))?.status,'passed');
+  assert.equal(current.findings.find(f=>f.subject.endsWith('#sub/AGENTS.md'))?.status,'unconfirmed');
+  assert.equal(inspect('0.178.0-alpha.5','sub').findings.find(f=>f.subject.endsWith('#sub/AGENTS.md'))?.status,'passed');
+  for (const [name,status,availability] of [['check','passed','expected'],['broken','issue','blocked']]) {
+    const file = '.agents/skills/'+name+'/SKILL.md';
+    assert.equal(current.findings.find(f=>f.evidence[0]?.source===path.join(project,file))?.status,status);
+    assert.equal(current.harnesses?.[0]?.assets.find(a=>a.path===file)?.availability,availability);
+  }
+  assert.equal(current.findings.find(f=>f.rule==='hook.definition')?.status,'unconfirmed');
+  assert.equal(current.harnesses?.[0]?.assets.find(a=>a.kind==='hook')?.availability,'unconfirmed');
+  write('AGENTS.override.md','Different instructions');
+  const shadowed = inspect('0.178.0-alpha.5');
+  assert.equal(shadowed.findings.find(f=>f.subject.endsWith('#AGENTS.md'))?.status,'issue');
+  assert.equal(shadowed.harnesses?.[0]?.assets.find(a=>a.path==='AGENTS.md')?.availability,'shadowed');
+  write('.codex/config.toml','project_doc_max_bytes = "unknown"');
+  const uncertain = inspect('0.178.0-alpha.5');
+  assert.equal(uncertain.findings.find(f=>f.subject.endsWith('#AGENTS.md'))?.status,'unconfirmed');
+  assert.equal(uncertain.harnesses?.[0]?.assets.find(a=>a.path==='AGENTS.md')?.availability,'unconfirmed');
+  assert.ok(uncertain.findings.some(f=>f.rule==='skill.manifest' && f.status==='issue'));
+  write('.codex/config.toml','project_doc_max_bytes = 32768');
+  write('.codex/hooks.json','{');
+  assert.equal(inspect('0.178.0-alpha.5').findings.find(f=>f.subject.endsWith('#AGENTS.md'))?.status,'issue');
+});
+
+test('unreadable override keeps precedence uncertain without hiding Skill checks', {skip:process.platform==='win32'}, t=>{
+  const {project,write,call,report}=setup(t);
+  write('AGENTS.md','Root instructions');
+  symlinkSync('AGENTS.md',path.join(project,'AGENTS.override.md'));
+  write('.agents/skills/report/SKILL.md','---\nname: report\ndescription: Prepare a report\n---\n');
+  const result=report(call({action:'check',project,configurationAgents:['codex'],agentVersions:{codex:'0.178.0-alpha.5'},
+    requiredInstructions:['AGENTS.md']}) as CheckResult);
+  assert.equal(result.findings.find(f=>f.rule==='instruction.entry')?.status,'unconfirmed');
+  assert.equal(result.harnesses?.[0]?.assets.find(a=>a.path==='AGENTS.md')?.availability,'unconfirmed');
+  assert.equal(result.findings.find(f=>f.rule==='skill.manifest')?.status,'passed');
+});
+
 test('both agent scopes report independent facts, and explicit observations stay separate from declarations', t => {
   const { project, write, call, report } = setup(t);
   write('AGENTS.md', '# Release\n\n1. Run `npm run verify:install`.\n');
@@ -365,7 +418,7 @@ test('both agent scopes report independent facts, and explicit observations stay
   });
   write('.codex/config.toml', 'project_doc_max_bytes = 32768\n');
   const scope = { project, configurationAgents: ['codex', 'claude-code'] as ('codex'|'claude-code')[],
-    agentVersions: { codex: '0.172.0', 'claude-code': '2.1.0' } };
+    agentVersions: { codex: '0.178.0-alpha.5', 'claude-code': '3.0.0' } };
   const task = { hook: 'SessionStart/1/1', requiredOperation: 'Bash' };
   const requested = ['instruction.entry', 'instruction.import', 'skill.manifest', 'skill.reference', 'hook.definition', 'hook.target', 'hook.activation', 'permission.task'];
   const check = report(call({ action: 'check', ...scope, requiredInstructions: ['AGENTS.md', 'CLAUDE.md'], task, rules: requested }) as CheckResult);
@@ -382,9 +435,15 @@ test('both agent scopes report independent facts, and explicit observations stay
   assert.ok(check.findings.some(f => f.rule === 'permission.task' && f.status === 'unconfirmed'));
 
   write('agent.json', { project, cwd: project, agents: {
-    'claude-code': { version: '2.1.0', hooks: { [task.hook]: 'unregistered' },
+    'claude-code': { version: '3.0.0', hooks: { [task.hook]: 'unregistered' },
       permissions: { Bash: { decision: 'deny', source: 'managed-settings.json' } } },
   } });
+  const stale = report(call({ action:'check', ...scope, agentVersions:{'claude-code':'3.0.1'}, task, evidenceFile:'agent.json' }) as CheckResult);
+  for (const rule of ['hook.activation','permission.task']) {
+    const finding = stale.findings.find(f=>f.agent==='claude-code' && f.rule===rule);
+    assert.equal(finding?.status,'unconfirmed');
+    assert.ok(finding?.evidence.every(e=>e.basis!=='agent_observation'));
+  }
   const observed = report(call({ action: 'check', ...scope, task, evidenceFile: 'agent.json' }) as CheckResult);
   const permission = observed.findings.find(f => f.rule === 'permission.task' && f.agent === 'claude-code');
   assert.equal(permission?.status, 'issue');

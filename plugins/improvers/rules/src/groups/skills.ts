@@ -7,9 +7,9 @@ import {group,rule} from './rule.js';
 export const skills=group(
   rule('skill.manifest','manifests',{ revision: '2', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'discovery and frontmatter' },
     facts=>facts.map(item=>subjectFor('skill.manifest',item))),
-  rule('skill.reference','references',{ versionIndependent:true, revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'required materials and target locations' },
+  rule('skill.reference','references',{ revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'required materials and target locations' },
     references),
-  rule('workflow.entry','workflows',{ versionIndependent:true, revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'literal workflow references and package scripts' },
+  rule('workflow.entry','workflows',{ revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'literal workflow references and package scripts' },
     workflows),
 );
 

@@ -30,7 +30,7 @@ function fixtureAgent(sources:Source[]) {
   const agent:StaticWorkspaceAgent={
     instructionTarget:()=>'',matchesLayout:()=>true,skillConflict:()=>false,supportsOverlay:()=>false,
     personalTarget:()=>undefined,surface:()=>'fixture',directories:()=>[],defaultAgent:()=>'codex',
-    supportsRules:()=>true,bundle:()=>[],observe:()=>[],
+    bundle:()=>[],observe:()=>[],
     configuration:()=>({records:[],facts:[],hooks:[]}),
     instructions:()=>({instructions:[],dependencies:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false}),
     imports:()=>undefined,

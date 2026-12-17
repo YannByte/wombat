@@ -65,7 +65,7 @@ export function observeAgent(files:Files,scope:Scope,agent:StaticWorkspaceAgent,
     permissions:{task:{requiredOperation:task?.requiredOperation,permissionLimit:task?.permissionLimit},
       observations:observations.filter(item=>item.kind==='policy').filter(item=>operations.includes(item.operation))},
   } satisfies Record<FactSource,unknown>);
-  return {scope,inputs,qualified:view.qualified,harness:view.harness,documents:view.documents,
+  return {scope,inputs,harness:view.harness,documents:view.documents,
     navigation:view.navigation,limits:view.limits,roots:manifests.roots};
 }
 

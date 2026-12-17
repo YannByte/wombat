@@ -55,7 +55,7 @@ export function checked(query: Check, ports: CheckPorts, signal?: AbortSignal): 
   const {agents,views,excluded,readFiles}=ports.facts.observe(query,new Set(rules.map(rule=>rule.input)),signal);
   const findings: Finding[] = [];
   const scan: Scan = { harnesses:[], roots: [], documents: new Set(), navigation: new Set(), limits: new Set() };
-  for (const {scope,inputs,qualified,harness,documents,navigation,limits,roots} of views) {
+  for (const {scope,inputs,harness,documents,navigation,limits,roots} of views) {
     scan.harnesses.push(harness);
     for (const file of documents) scan.documents.add(file);
     for (const file of navigation) scan.navigation.add(file);
@@ -66,9 +66,7 @@ export function checked(query: Check, ports: CheckPorts, signal?: AbortSignal): 
     for (const rule of rules) {
       for (const subject of inspectRule(rule,inputs)) {
         if (subject.rule!==rule.id) throw invalid('RuleGroup emitted an undeclared rule.');
-        selected.push(qualified || rule.versionIndependent ? subject : {
-          ...subject,state:'unknown',edit:undefined,message:'This agent version has not been qualified for the rule.',
-        });
+        selected.push(subject);
       }
     }
     for (const rule of requested) {
