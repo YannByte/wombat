@@ -1,12 +1,12 @@
 {
-  "summary": "This Alpha preview helps you decide which changes to keep in your workspace instructions and Skills. Use Rules to fix a specific finding or Harness² to try several approaches on the same task.",
+  "summary": "This Alpha preview gives you the files Harness² selected for your task. You can use those results immediately and decide separately whether to change your workspace.",
   "highlights": [
-    "Run `wombat check`, then use `wombat improve --from CHECK_ID:FINDING_ID` to request a repair. Rules rechecks the proposed fix in isolation and leaves your workspace unchanged for review.",
-    "Use `--strategy sequential` to build on earlier attempts or `--strategy parallel` to compare independent approaches. Set `--steps` to limit exploration. Keep the executor fixed and use `--improver-agent current` to propose changes in your own conversation.",
-    "Inspect the selected delivery separately from the final verification. For a saved Case, Wombat checks the selected revision against the original on fresh runs before recommending it. You still approve the diff before any write."
+    "Open the selected files at the archive locations shown in the terminal. For automation, run `wombat status ID --json` and read `data.selection.artifacts`.",
+    "Harness² stops after selection. It no longer spends additional model calls rerunning the task to recommend a workspace change.",
+    "To evaluate a revision, compare it with the original in a separate run. Use `wombat eval --suite SUITE_ID` for regression checks. Applying a change still requires your approval."
   ],
   "knownLimitations": [
-    "Automation must use the new JSON contracts. Read `wombat system api harness --json` and update callers to use `improvement_start`, `improvement_status` and `improvement_resume`. Start a fresh plan for unfinished work from earlier previews.",
+    "Start a new plan for unfinished work from earlier previews. Scripts that read a workspace recommendation must switch to the selected trial and its files. Use `--suite` and `--repetitions` with `wombat eval` instead of `wombat improve`.",
     "Only Codex supports isolated trials. Claude Code and DeepSeek Harness support static checks and access to selected traces.",
     "Trials and model reviews can use your model allowance and send selected materials to your provider. Review the inputs and budget before approval."
   ]

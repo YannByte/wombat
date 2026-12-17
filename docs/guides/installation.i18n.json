@@ -2,16 +2,16 @@
   "version": 2,
   "sections": {
     "/install-and-update-wombat": {
-      "zh": "70696ffc176ec639b61c2a6c5106c9b8a7ca60290d6b7c5cb9650b18c0566d36",
-      "en": "fb821f4a4e30c3f566f7dbbb0258753641735a95d30610c413c1d520142ef911"
+      "zh": "8fd038d2e49889d19371f7a3a9c45097292bccee3bb72073c2d315193dc57c95",
+      "en": "0a398beb913da088dea2ca8c94c1f9fb028446769d17dde79afed3bc8bb9d068"
     },
     "/install-and-update-wombat/install-the-runtime-and-plugin": {
-      "zh": "c38776dc042d365110b746a2f102c2c6cfb85bbcfbf29ef4157b714f92da3ff3",
-      "en": "3b7a67037687a73bcaa56c72010167be7823dfbe9d17023ff7601e359470951d"
+      "zh": "b575b94b71369c76a54b98bb833cea6c89adbf34543951a832dc1935aa0222ef",
+      "en": "aa5201c0943ce9af6dc6018e935bc2b10a8e852bd1a89772745af9fdcc1cf9b6"
     },
     "/install-and-update-wombat/update": {
-      "zh": "42c948e2a2cace81f5595b594463d40121cd86d33d49e2289357a873d0bd5a8c",
-      "en": "39793812ee220de033c85bbe76fbb2e71cc7e28280186f1ee15077b9a4e28358"
+      "zh": "f565a6dcd0f73ee6c85625d8950a5f767332637f59e3feab67c8667bb49fc54a",
+      "en": "bbcc2ee3c613e2a18deec6512a8bc83f999af35fa84569c3046767cf607a89a7"
     },
     "/install-and-update-wombat/install-a-specific-version": {
       "zh": "258c157f6836e02b1414d72c3dc7f0fc95a77c8a3c4b3d0ee3e4c485459e504b",

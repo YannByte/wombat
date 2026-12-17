@@ -19,20 +19,20 @@ Wombat 是一个开源的 Agent Harness 优化框架。它帮助你改进工作�
 
 ## 快速开始
 
-**Alpha 开发者预览版：[`v1.0.0-alpha.2`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.2)。**
+**Alpha 开发者预览版：[`v1.0.0-alpha.3`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.3)。**
 
 以下命令安装 CLI 和插件。插件需要本机已有兼容的 Codex。只使用 CLI 时，省略 `--plugin` 或 `-Plugin`。
 
 macOS 或 Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.2 --plugin
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.3 --plugin
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.2 -Plugin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.3 -Plugin
 ```
 
 进入项目目录，检查工作区配置。静态检查在本机运行，不调用模型，也不执行项目中的 Hooks 或脚本。
@@ -82,10 +82,10 @@ wombat check
 
 Wombat 通过统一的 `Improver` 接口接入不同策略。策略决定尝试哪些改法，框架管理可修改的文件、执行预算、验证证据和写入权限。
 
-| 内置策略 | 何时使用 | 如何验证 |
+| 内置策略 | 何时使用 | 你会得到什么 |
 |---|---|---|
 | **Rules** | 脚本改名、引用失效等有明确规则的问题 | 有唯一修复方案时，在隔离副本中修复并复查原问题 |
-| **Harness²** | 有明确目标，想让 Agent 探索多种指令或 Skill 改法 | 比较候选方案的任务结果，再对选出的修订做配对验证 |
+| **Harness²** | 有明确目标，想让 Agent 探索多种指令或 Skill 改法 | 返回入选文件及其归档位置。你可以另行对照获选修订和原版 |
 
 已有自己的修改方案？可以直接对照原版评估。想开发新策略？可以从仓库中的 `Improver` 接口和内置实现入手。目前 CLI 仅支持表中的两种策略。
 

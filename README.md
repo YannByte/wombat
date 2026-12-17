@@ -17,20 +17,20 @@ Wombat is an open-source framework for optimizing your workspace’s Agent Harne
 
 ## Quick start
 
-**Alpha: [`v1.0.0-alpha.2`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.2).**
+**Alpha: [`v1.0.0-alpha.3`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.3).**
 
 These commands install the CLI and plugin. The plugin requires a compatible local installation of Codex. For the CLI alone, omit `--plugin` or `-Plugin`.
 
 macOS or Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.2 --plugin
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.3 --plugin
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.2 -Plugin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.3 -Plugin
 ```
 
 In your project directory, check the workspace configuration. Static checks run locally without calling a model or executing project Hooks or scripts.
@@ -78,10 +78,10 @@ When the evidence supports a practice, you can confirm it as a **Lesson**. Womba
 
 Wombat connects strategies through a common `Improver` interface. Each strategy decides which edits to try. The framework controls the files it can edit, the execution budget, verification evidence, and permission to apply changes.
 
-| Built-in strategy | When to use it | How it verifies a change |
+| Built-in strategy | When to use it | What you get |
 |---|---|---|
 | **Rules** | A rule can identify a problem such as a renamed script or a broken reference | Applies a unique fix to an isolated copy and rechecks the original finding |
-| **Harness²** | You have a goal and want the agent to explore different edits to instructions or a Skill | Compares task results across candidates and runs a fresh paired comparison for the selected revision |
+| **Harness²** | You have a goal and want the agent to explore different edits to instructions or a Skill | Returns the selected files and their archive locations. You can compare the revision with the original separately |
 
 You can also evaluate a revision you wrote yourself. To develop a strategy, see the `Improver` interface and its built-in implementations. The CLI currently offers these two strategies only.
 

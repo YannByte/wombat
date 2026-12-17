@@ -2,23 +2,11 @@
 
 [中文](installation.md) | English
 
-Wombat `v1.0.0-alpha.2` supports macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Installation includes everything needed to run Wombat. No development tools or API key are required.
+Wombat `v1.0.0-alpha.3` supports macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Installation includes everything needed to run Wombat. No development tools or API key are required.
 
 ## Install the runtime and plugin
 
-The commands below install the latest stable release. For the development preview, use the [versioned installation commands](../../README.md#quick-start).
-
-On macOS or Linux, run:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --plugin
-```
-
-On Windows PowerShell, run:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
-```
+To install the Alpha preview, use the [quick start command for your platform](../../README.md#quick-start). Keep the version number in the command. Without it, the installer looks for a stable release.
 
 Install a compatible local Codex first. The installer installs Wombat, registers one local marketplace entry, installs the single plugin through Codex, then checks current-project discovery and runtime compatibility. Invoke `$wombat:wombat` in a new project conversation. The `wombat` command remains available.
 
@@ -29,20 +17,20 @@ Installation provides the CLI and Skill. Start a check from your workspace. If y
 
 ## Update
 
-To update Wombat and its Codex plugin, rerun the installation command above with the plugin option. Keep any options for a custom installation directory or a specific version.
+To update Wombat and its Codex plugin, rerun the quick start command with the plugin option. Keep any options for a custom installation directory or a specific version.
 
 The commands below only check or update the Wombat runtime. They do not update the plugin managed by Codex.
 
-Check for an update without installing it:
+Replace `VERSION` with the target preview version. Check for the update first.
 
 ```sh
-wombat system update --check
+wombat system update --check --version VERSION
 ```
 
-Install the latest stable release:
+After you confirm the version, install the update.
 
 ```sh
-wombat system update
+wombat system update --version VERSION
 ```
 
 ## Install a specific version

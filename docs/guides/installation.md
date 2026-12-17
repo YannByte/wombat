@@ -2,23 +2,11 @@
 
 中文 | [English](installation.en.md)
 
-Wombat `v1.0.0-alpha.2` 支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。安装内容已包含运行所需组件，无需开发工具或 API Key。
+Wombat `v1.0.0-alpha.3` 支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。安装内容已包含运行所需组件，无需开发工具或 API Key。
 
 ## 安装运行时与插件
 
-以下命令安装最新稳定版。要试用开发者预览版，请使用[指定版本的安装命令](../../README.zh-CN.md#quick-start)。
-
-在 macOS 或 Linux 中执行：
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --plugin
-```
-
-在 Windows PowerShell 中执行：
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin
-```
+安装 Alpha 预览版时，请按操作系统选择[快速开始中的安装命令](../../README.zh-CN.md#quick-start)。保留命令中的版本号。省略版本号会查找稳定版。
 
 先安装兼容的本机 Codex。安装器安装 Wombat，通过 Codex 注册单条本地 marketplace、安装唯一插件，再检查当前项目的发现状态与运行时兼容性。在新项目对话中调用 `$wombat:wombat`。之后可直接使用 `wombat`。
 
@@ -29,20 +17,20 @@ curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/instal
 
 ## 更新
 
-更新 Wombat 与 Codex 插件时，重新执行上面的带插件选项的安装命令。自定义安装目录或指定版本时，保留相应选项。
+更新 Wombat 与 Codex 插件时，重新执行快速开始中带插件选项的安装命令。自定义安装目录或指定版本时，保留相应选项。
 
 下面的命令只检查或更新 Wombat 运行时，不会更新 Codex 管理的插件。
 
-只检查是否有更新：
+将 `VERSION` 换成目标预览版的版本号。先检查更新。
 
 ```sh
-wombat system update --check
+wombat system update --check --version VERSION
 ```
 
-安装最新稳定版：
+确认版本后执行更新。
 
 ```sh
-wombat system update
+wombat system update --version VERSION
 ```
 
 ## 安装指定版本
