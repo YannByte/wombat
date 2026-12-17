@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "sections": {
+    "/workbuddy-bench-local-development-checks": {
+      "zh": "5349d7853ad4d3c87b4285409fb968c1a6c5772e8f8bba8740f3c6ffaafb8f1e",
+      "en": "a4bb44e81e1550759f23fea2fde363efe15b786b8d31ace3a6f8b8d1b20939b4"
+    },
+    "/workbuddy-bench-local-development-checks/prepare-the-environment": {
+      "zh": "0ac596bb5261ab7104534026c65c22566d563551f02dad8edf72f31f769b596c",
+      "en": "a44c5ff212e75903726b68df3c5dba071f144c4202a402e2ef399eddf81cd96e"
+    },
+    "/workbuddy-bench-local-development-checks/run-and-resume": {
+      "zh": "8479c2e0e674162726f8aa39cc5636ad3527fcc7fc62e4d92f15baac240e3665",
+      "en": "5afdca1e773710065766cfccd7994c1ef61ad413c9c68968d56855a02159dedc"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench": {
+      "zh": "274530500af5854d02c575b169d02047e4d6278530dfca9129b85f3a4eaefb63",
+      "en": "553e8e6be0770f7196ee7047b03a2c529bc020839abb5928498adaaecaf21951"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/problem": {
+      "zh": "4028dbfaf2dfe1f0d923b8fcee6bf6e45bd9847ef74a74f80d9bef364b1c553c",
+      "en": "9f3182f0b380d171923e44b92b18cb80d20b71166ce56625a966f55669a24783"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal": {
+      "zh": "0ded3a1513f491b887a31508ece5324c4512c4aa48450727e3776c853a5a2d40",
+      "en": "25e1bf510ec6cc08cfd6ed7be0dcaccb9d5716964706ac7ef8e2ab4d610210d1"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/responsibilities-of-the-benchmark-and-the-product": {
+      "zh": "5a59a871684911073be95cce4b9629e1666d6ea09c21a476e804e337a3cd5d33",
+      "en": "035157d03ffc809b1d1b81d02366d9faf8007fd4f124963d01e3743fed91bba4"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/fixed-conditions-and-comparisons": {
+      "zh": "1ed17b1adb09e1eca30343f366436410486dbb289442307f17aff42371805f54",
+      "en": "7a9a2ad483eb2ca99f023f122468dd3eaf751f05819fdeb59216d843d35498ad"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/three-experiments": {
+      "zh": "94f26d7fa28c85e39c26446660735561a7fb9f8a816239ee38e00731e12b5c94",
+      "en": "e51be3c9a0d702ccfb9081895292cb599e469bef31c24c6202dc7eb73ee7b0f6"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/scoring-and-diagnosis": {
+      "zh": "81d1a5beba518a774d90afeda90a752dada2eea38db220b41c4b2616b1ee5a73",
+      "en": "72408618a807d14bc05d90b472df5b606e945d52bb292ba29552a11f5fcf68b4"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/alternatives-considered": {
+      "zh": "75d6e66b31370d7731cfc704cd36e30691c241d0c34db5bc88e4f9074017dac4",
+      "en": "d759237d754e59c4d8f842443ae1e7cbf4c2f79b391b59bfa586bc5ced3b05a5"
+    },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/acceptance-criteria": {
+      "zh": "f4538ff9a87d429c0b3711f058acf37db1d43134f62fde03884ae111463d404f",
+      "en": "614f52ba109d78a88417a8b4ff433700726651666b47b1f45c417860b33e2b06"
+    }
+  }
+}
