@@ -1,12 +1,12 @@
 {
-  "summary": "This Alpha preview gives you the files Harness² selected for your task. You can use those results immediately and decide separately whether to change your workspace.",
+  "summary": "This Alpha preview keeps workspace checks useful when you upgrade Codex or Claude Code. Run `wombat check` to see which findings Wombat can confirm from your files.",
   "highlights": [
-    "Open the selected files at the archive locations shown in the terminal. For automation, run `wombat status ID --json` and read `data.selection.artifacts`.",
-    "Harness² stops after selection. It no longer spends additional model calls rerunning the task to recommend a workspace change.",
-    "To evaluate a revision, compare it with the original in a separate run. Use `wombat eval --suite SUITE_ID` for regression checks. Applying a change still requires your approval."
+    "A new Agent version no longer makes every version-sensitive check inconclusive. Wombat can still flag a broken Skill manifest or show which instruction file takes precedence.",
+    "If Wombat cannot read a higher-priority instruction file, it marks that choice as unconfirmed. You can still review findings for unrelated Skills.",
+    "Run the check from the directory where you start the task. If a nested instruction file falls outside that search, Wombat explains why."
   ],
   "knownLimitations": [
-    "Start a new plan for unfinished work from earlier previews. Scripts that read a workspace recommendation must switch to the selected trial and its files. Use `--suite` and `--repetitions` with `wombat eval` instead of `wombat improve`.",
+    "Static checks cannot prove that an Agent loaded a file or ran a Hook. Evidence from a different Agent version cannot confirm what happened in the current version.",
     "Only Codex supports isolated trials. Claude Code and DeepSeek Harness support static checks and access to selected traces.",
     "Trials and model reviews can use your model allowance and send selected materials to your provider. Review the inputs and budget before approval."
   ]
