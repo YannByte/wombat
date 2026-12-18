@@ -2,7 +2,7 @@
 
 [中文](installation.md) | English
 
-Wombat `v1.0.0-alpha.4` supports macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Installation includes everything needed to run Wombat. No development tools or API key are required.
+Wombat `v1.0.0-alpha.5` supports macOS arm64/x64, Linux glibc arm64/x64, and Windows x64. Installation includes everything needed to run Wombat. No development tools or API key are required.
 
 ## Install the CLI
 
@@ -10,11 +10,11 @@ To install the Alpha preview, use the [quick start command for your platform](..
 
 Open a new terminal and run `wombat --version` to verify the version. If the command is missing, check that PATH includes the `bin` directory under your installation prefix. Run `wombat check` in your project directory. Static checks require no Agent installation or model calls.
 
-Run `wombat system doctor --json` to check the installation. In the current source build, this command checks only the CLI installation, PATH and runtime. Exit code 0 means success, 2 means a warning and 1 means failure. Follow the repair instructions and repeat the check. Published previews can also report Agent warnings.
+Run `wombat system doctor --json` to check the installation. This command checks only the CLI installation, PATH and runtime. Exit code 0 means success, 2 means a warning and 1 means failure. Follow the repair instructions and repeat the check.
 
 ## Update
 
-CLI updates preserve your existing Agent configuration.
+CLI updates preserve your existing Agent configuration and plugins. Remove `--plugin` and `--plugin-only` from older installer commands, or `-Plugin` and `-PluginOnly` in PowerShell.
 
 Replace `VERSION` with the target preview version. Check for the update first.
 

@@ -19,20 +19,20 @@ Wombat 是一个开源的 Agent Harness 优化框架。它帮助你改进工作�
 
 ## 快速开始
 
-**Alpha 开发者预览版：[`v1.0.0-alpha.4`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.4)。**
+**Alpha 开发者预览版：[`v1.0.0-alpha.5`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.5)。**
 
 以下命令安装 Wombat CLI。你可以在终端直接运行，也可以请有命令执行权限的 Agent 代为运行。
 
 macOS 或 Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.4
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.5
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.4
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.5
 ```
 
 进入项目目录，检查工作区配置。静态检查在本机运行，不调用模型，也不执行项目中的 Hooks 或脚本。

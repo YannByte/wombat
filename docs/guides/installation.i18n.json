@@ -2,16 +2,16 @@
   "version": 2,
   "sections": {
     "/install-and-update-wombat": {
-      "zh": "36b661b1d328f3bd1c703db24d0b8e5720b01c21becd76688ddc2222d5d9e814",
-      "en": "16c2f9194a4c500634768ba958cc7f9cb570f6ce6b728de282d35d323dc54f4f"
+      "zh": "c7fe2079cfd9cf67f8ec2337e1426db945f513d9a6486bc9bfffe543968d7f67",
+      "en": "72791e4be2a885f9218176ed0f331a4497870097339ee9a24c5ed5a54b0608d8"
     },
     "/install-and-update-wombat/install-the-cli": {
-      "zh": "90b5e7ec3f1a4ff2fe53dfd52a6367a30e83e3f48fc59ec0c5d4d7bbee7ba097",
-      "en": "3fa9997ef90b458dca2257d128fa8d8093170f9f984bbaeeae8e002c4f374d25"
+      "zh": "7aedf26fe8f171d1c5c9d23a679d00a91669a7a6ea74b0d5fea78d66988bf547",
+      "en": "768607c75a375a36a169067ec7a435a00d365c419d383883b40370c7157f6d56"
     },
     "/install-and-update-wombat/update": {
-      "zh": "5423791466c5996ee6714b1a56b5703c93bee5c03415606fe647aba6b739df1a",
-      "en": "bbc2b82dd725289e5aca8d0c78abc52671a0e0c3f451a30c032673186b33a0c6"
+      "zh": "d4df6ae6a787b8c02511e2e00f7c6ac3afb7ecac96347f7b4091fbb1e79f92d3",
+      "en": "6a6ad289216b3fa5585ab1c8872c4e804e9e8baf58dc8930c1dabe5bd85e8931"
     },
     "/install-and-update-wombat/install-a-specific-version": {
       "zh": "81b1846f8616b75981663c55f2e8dcfd9c9ce6459e99e3089ab0c1b8ed77e7a8",

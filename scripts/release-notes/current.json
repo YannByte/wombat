@@ -1,12 +1,13 @@
 {
-  "summary": "This Alpha preview keeps workspace checks useful when you upgrade Codex or Claude Code. Run `wombat check` to see which findings Wombat can confirm from your files.",
+  "summary": "Wombat now ships as a standalone CLI. Run `wombat check` in your workspace or ask an agent with shell access to run it for you. Static checks work without Codex or a model.",
   "highlights": [
-    "A new Agent version no longer makes every version-sensitive check inconclusive. Wombat can still flag a broken Skill manifest or show which instruction file takes precedence.",
-    "If Wombat cannot read a higher-priority instruction file, it marks that choice as unconfirmed. You can still review findings for unrelated Skills.",
-    "Run the check from the directory where you start the task. If a nested instruction file falls outside that search, Wombat explains why."
+    "Install or update Wombat without registering a plugin marketplace. A broken marketplace configuration can no longer block a CLI upgrade.",
+    "Run `wombat system doctor --json` to verify the CLI installation, PATH and runtime. The command works offline and no longer starts Codex.",
+    "Keep checking and improving your own workspace Skills. Use `wombat improve --from CHECK_ID:FINDING_ID` to review a suggested fix before you approve any changes."
   ],
   "knownLimitations": [
-    "Static checks cannot prove that an Agent loaded a file or ran a Hook. Evidence from a different Agent version cannot confirm what happened in the current version.",
+    "The official Codex plugin is no longer bundled or updated. Remove `--plugin` and `--plugin-only` (or `-Plugin` and `-PluginOnly`) from installer commands. Existing plugins and Agent settings stay in place.",
+    "Scripts that call `wombat system doctor` must drop `--project` and read `checks` from the v3 JSON response. Use `wombat check` for workspace findings.",
     "Only Codex supports isolated trials. Claude Code and DeepSeek Harness support static checks and access to selected traces.",
     "Trials and model reviews can use your model allowance and send selected materials to your provider. Review the inputs and budget before approval."
   ]
