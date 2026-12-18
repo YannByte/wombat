@@ -36,8 +36,8 @@ export function rootReadmeReleaseErrors(
   const stage = releaseLabels(version);
   const preview = version.includes('-');
   const installers = [
-    `curl -fsSL ${raw}/scripts/install/install.sh | sh -s --${preview ? ` --version ${version}` : ''} --plugin`,
-    `& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1)))${preview ? ` -Version ${version}` : ''} -Plugin`,
+    `curl -fsSL ${raw}/scripts/install/install.sh | sh -s --${preview ? ` --version ${version}` : ''}`,
+    `& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1)))${preview ? ` -Version ${version}` : ''}`,
   ];
   const requirements = [
     ['README.md', readmes.english, [
@@ -53,7 +53,7 @@ export function rootReadmeReleaseErrors(
   ] as const;
   const errors: string[] = [];
   for (const [file, content, expected] of requirements) {
-    for (const text of expected) if (!content.includes(text)) errors.push(`${file}: missing current release fact: ${text}`);
+    for (const text of expected) if (!(installers.includes(text) ? content.split(/\r?\n/).some(line => line.trim() === text) : content.includes(text))) errors.push(`${file}: missing current release fact: ${text}`);
   }
   if (!readmes.english.includes(stage[0])) errors.push(`README.md: missing ${stage[0].slice(0, -1)} stage`);
   if (!readmes.chinese.includes(stage[1])) errors.push(`README.zh-CN.md: missing ${stage[1].slice(0, -1)} stage`);

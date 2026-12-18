@@ -2,7 +2,7 @@
 
 中文 | [English](architecture.en.md)
 
-Wombat 是工作区 Harness 改进框架。核心插件定义领域契约并组合能力，能力插件提供实现。本地 TypeScript 模块化单体遵循[核心插件决策](../decisions/proposed/architecture/2026-12-13-core-plugins.md)。资产与写入规则见 [Workspace](../../plugins/workspace/README.zh-CN.md)。
+Wombat 是工作区 Harness 改进框架，采用本地 TypeScript 模块化单体架构。[核心插件](../decisions/proposed/architecture/2026-12-13-core-plugins.md)定义领域契约并组合能力，能力插件提供实现。资产与写入规则见 [Workspace](../../plugins/workspace/README.zh-CN.md)。
 
 ## 核心模块和依赖方向
 
@@ -23,7 +23,7 @@ Workspace 通过来源 Agent 插件读取选定任务，Evaluation 管理试跑�
 
 ## 按任务装配
 
-用户、脚本和[主 Skill](../../plugin/README.zh-CN.md) 通过 CLI 调用[公开操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。CLI 按检查、改进、评测组织入口。插件声明操作与影响，Runtime 绑定处理器。可信入口登记批准，业务模块逐次核验。写回与撤销各自另批。
+[CLI](../decisions/proposed/architecture/2026-12-17-cli-only.md) 是唯一对外入口。用户、脚本和 Agent 通过任务命令或结构化请求调用同一组[公开操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。插件声明影响，Runtime 绑定处理器。可信终端登记批准，业务模块逐次核验。写回与撤销各自另批。
 
 | 任务 | 需要的核心插件 | 按需绑定的能力 |
 |---|---|---|
@@ -89,7 +89,7 @@ EvaluationRun、SuiteRun 和 Exploration 各自保存 RunState。父运行按阶
 
 ## 源码组织与依赖
 
-`runtime/` 通过接口访问外部能力。Storage 实现文件访问、事务和租约。目标布局将产品适配器归入 `plugins/agents/`。
+`runtime/` 通过接口访问外部能力。Storage 实现文件访问、事务和租约。产品适配器归入 `plugins/agents/`。
 
 ```text
 runtime/
@@ -104,8 +104,9 @@ plugins/
     rules/        harness2/
 apps/
   cli/
-plugin/skills/wombat/
 ```
+
+Agent 插件负责内部适配。工作区 Skill 仍是改进对象。
 
 `protocol/` 定义可移植契约。入口校验完整请求与响应，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管理改进预算，Evaluation 管理独立评测范围，基线计划只存关联指纹，入口核对后附上改进计划。
 

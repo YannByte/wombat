@@ -23,7 +23,7 @@ Workspace reads selected tasks through the source Agent plugin. Evaluation manag
 
 ## Composition by task
 
-Users, scripts and the [main Skill](../../plugin/README.md) use the CLI to call [public operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) for checks, improvement and evaluation. Plugins declare operations and effects. Runtime binds handlers. A trusted entry records approval. Business modules verify each operation. Apply and undo require separate approval.
+The [CLI](../decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the only public interface. Users, scripts and Agents invoke the same [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) through task commands or structured requests. Plugins declare effects. Runtime binds handlers. A trusted terminal records approval. Business modules verify it on each call. Apply and undo require separate approval.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
@@ -104,8 +104,9 @@ plugins/
     rules/        harness2/
 apps/
   cli/
-plugin/skills/wombat/
 ```
+
+Agent plugins adapt individual products inside Wombat. Workspace Skills remain assets to improve.
 
 `protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Evaluation owns the scope of independent evaluations. Improvement owns its budget. The baseline plan stores only the improvement plan fingerprint. The entry checks it before attaching the improvement plan.
 

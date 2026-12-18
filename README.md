@@ -19,18 +19,18 @@ Wombat is an open-source framework for optimizing your workspace’s Agent Harne
 
 **Alpha: [`v1.0.0-alpha.4`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.4).**
 
-These commands install the CLI and plugin. The plugin requires a compatible local installation of Codex. For the CLI alone, omit `--plugin` or `-Plugin`.
+These commands install the Wombat CLI. Run it in a terminal or ask an agent with shell access to run it for you.
 
 macOS or Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.4 --plugin
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.4
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.4 -Plugin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.4
 ```
 
 In your project directory, check the workspace configuration. Static checks run locally without calling a model or executing project Hooks or scripts.
@@ -39,9 +39,9 @@ In your project directory, check the workspace configuration. Static checks run 
 wombat check
 ```
 
-For example, if you rename a verification script, Wombat points to the line in `AGENTS.md` that still uses the old name. To see a proposed fix, open a new Codex conversation in the project and ask Wombat to review the references.
+For example, if you rename a verification script, Wombat points to the line in `AGENTS.md` that still uses the old name. For a finding with a suggested fix, run `wombat improve --from CHECK_ID:FINDING_ID` with the IDs from the check. You can also ask your agent to do this.
 
-> $wombat:wombat Check the script references in AGENTS.md. Show me the proposed diff and the evidence before you edit any files.
+> Use the Wombat CLI to check the script references in AGENTS.md. Show me the proposed diff and the evidence before you edit any files.
 
 When a rule identifies a single fix, you can review a diff like this one.
 
@@ -52,13 +52,13 @@ When a rule identifies a single fix, you can review a diff like this one.
 
 A static recheck can confirm that the script name exists. To see whether the agent actually ran the script, check the task’s execution trace.
 
-If the plugin does not appear, run `wombat system doctor --json`. See the [installation guide](docs/guides/installation.en.md), [plugin guide](docs/guides/plugin.en.md), and [CLI guide](docs/guides/cli.en.md).
+To check the installation, run `wombat system doctor --json`. See the [installation guide](docs/guides/installation.en.md) and [CLI guide](docs/guides/cli.en.md).
 
 ## See it in action
 
 Start with a task that often requires a correction. For example, take a patch that causes a test to fail. Include the code and scripts needed to run the test. You can build a larger evaluation suite later.
 
-> $wombat:wombat Trim the repeated testing instructions in AGENTS.md. Have the agent verify this patch under each version of the instructions. Check that the agent still runs the affected module’s tests and reports failures accurately. Show me the trial plan and budget first.
+> Use the Wombat CLI to trim the repeated testing instructions in AGENTS.md. Have the agent verify this patch under each version of the instructions. Check that the agent still runs the affected module’s tests and reports failures accurately. Show me the trial plan and budget first.
 
 After you approve the plan, Wombat runs the original and candidate versions in separate sessions with the same model and inputs. Compare the commands the agent ran, the test output, and its final response.
 
@@ -95,9 +95,9 @@ Wombat stores execution records, reports, and receipts locally. Trials and model
 
 ## Update
 
-Rerun the installation command above to update Wombat and its plugin. Keep any options for a specific version or custom installation directory.
+Rerun the installation command above to update the Wombat CLI. Keep any options for a specific version or custom installation directory.
 
-See the [installation guide](docs/guides/installation.en.md) for update options and runtime-only updates.
+See the [installation guide](docs/guides/installation.en.md) for other update options.
 
 ## Contribute
 

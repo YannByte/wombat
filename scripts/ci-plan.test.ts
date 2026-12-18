@@ -4,7 +4,7 @@ import {documentationOnly,gateResults,heavyChecks} from './ci-plan.ts';
 test('documentation filter excludes prose only and fails open for product inputs',()=>{
   assert.equal(documentationOnly(['README.md','docs/guides/cli.en.md','docs/guides/cli.i18n.json']),true);
   assert.equal(documentationOnly(['protocol/src/messages.i18n.json']),false);
-  for(const files of [[],['AGENTS.md'],['docs/AGENTS.md'],['plugin/skills/wombat/SKILL.md'],['.agents/skills/wombat-verify/SKILL.md'],['docs/schemas/request.json'],['docs/dependency-licenses.json'],['README.md','plugins/workspace/src/domain/change/index.ts'],['.github/workflows/ci.yml'],['package.json']])assert.equal(documentationOnly(files),false,files.join(','));
+  for(const files of [[],['AGENTS.md'],['docs/AGENTS.md'],['.agents/skills/wombat-verify/SKILL.md'],['docs/schemas/request.json'],['docs/dependency-licenses.json'],['README.md','plugins/workspace/src/domain/change/index.ts'],['.github/workflows/ci.yml'],['package.json']])assert.equal(documentationOnly(files),false,files.join(','));
 });
 test('every main push and explicit dispatch runs all checks; only confirmed PR prose can skip',()=>{
   assert.equal(heavyChecks('push','refs/heads/main',['README.md']),true);

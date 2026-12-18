@@ -83,9 +83,7 @@ export function artifactIdentity(files: PayloadFile[]): string {
 }
 
 export function acceptanceInputIdentity(root: string): string {
-  const files = (['tests/integration', 'tests/e2e', 'tests/helpers', 'plugin'] as const).flatMap(directory =>
-    inventory(path.join(root, directory)).map(file => ({ ...file, path: `${directory}/${file.path}` })));
-  return hash(JSON.stringify(files));
+  return hash(JSON.stringify(inventory(path.join(root, 'tests'))));
 }
 
 export function runFingerprint(input: {

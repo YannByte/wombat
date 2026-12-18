@@ -14,8 +14,8 @@
       "en": "6e855bf9bd3acbd5ddc1c54bdc2483745dcb479181776ed0178fcb1f98b02717"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/product-form-and-entry": {
-      "zh": "43303b45185aac82a0b9481f8316811c5ae8e0e1456cf36c994c25cb08ddec07",
-      "en": "00f5bb829fc340cc57138cb92e572f7f20ec821d23d3aead3ff5548780866021"
+      "zh": "c3759038e12515d3a06559be9d0fafa2e8b21d1ebac7d920656d8e4e0cb3a7fd",
+      "en": "d15055f3bbf16654292e21b5a78c88d5679c4a94da14bfcb6d2a1e0901278486"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/how-checks-improvement-and-evaluation-work-together": {
       "zh": "d1c9dd228590a60bcc43af94bcbadaf0ef1b0236a97a2dab488ddc7e17b9581a",
@@ -38,16 +38,16 @@
       "en": "27e0364c1cda991c8114dec0e49a94bb4b88ee4f41f5df1f8878e7402f655e6f"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/interfaces-and-state": {
-      "zh": "1584af799c3737c1797359f08540f3ad9f28b56b64be276f42fc1e6bd2133f86",
-      "en": "90aee1355150ecc54c442a8788ce5982407aea38345df524bfea98e705195c70"
+      "zh": "c6ab6c5030122ca816b2c3fa23faa8ecbde391615029995fbcb1076cd0f8e629",
+      "en": "a7e967456b42b8a5d06f2c43699b9dd37e777c0411592c2ffc7c020720127da1"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/existing-codex-runner-and-verification": {
       "zh": "b446acd4a48f79f7c2665438405957665df51d75943a36fa9af58e707488befe",
       "en": "3d794522c51f4c50dfb4b0d96912b876d9f6ddb62d4f56725bd1c5846a602b9b"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/support-multiple-agent-hosts": {
-      "zh": "59615be20cb0b81ab2bdae86adabedcd56df0ca7bf06528a058de59fe582e3f7",
-      "en": "cefa205a04fffacc0d3cdde8c5da5af9574210979b3e73a873f2abfb2703f484"
+      "zh": "3a09b89d3127c7fb0800259024d8bf3e7a57ab9a49d5740f71f8e625d6d04104",
+      "en": "1daadfeefffba8ef33262144ccdbe3018be4d8d5495742bc4a78f2049a8c90e5"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/project-harness-versions": {
       "zh": "ec016536384b560cad57282ba880357e7d05ab0d7548edf24d205799dc4ea072",
@@ -58,8 +58,8 @@
       "en": "57aad45286c2f56bcdd0fe54e80be1ed803e7ffd41003dce40b9ec87b7b22044"
     },
     "/decision-note-harness-improvement-implementation-plan/alternatives-considered": {
-      "zh": "f23becca6b88bd54fbe2c5dd486150aa036094cd8460982ac320531fd711a0c0",
-      "en": "0d6d90ba12c7cc06fe78eab8add8e0458642533f7605a9dfc91db2358f5001c1"
+      "zh": "bc93c505e5b07bf7f819e6cb138f503ecef456f42735560d22ccc2673d2285ff",
+      "en": "be6cb91b9efdb0117f5c58d5267d53541eed7c2e5feb28b78db92dc326dd6adb"
     },
     "/decision-note-harness-improvement-implementation-plan/acceptance-criteria": {
       "zh": "b180306c2f2fb363f98a43ad8fb90dab72b1d8c3a19c23f63abc0383b160285a",

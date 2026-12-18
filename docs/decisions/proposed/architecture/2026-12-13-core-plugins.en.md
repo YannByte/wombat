@@ -8,7 +8,7 @@ Status: proposed
 
 The same monthly report case can support a single check, a model upgrade regression, and automatic improvement. The first two tasks need no proposal. All three require consistent execution conditions and verdicts. If evaluation depends on the improvement loop, even checking a known revision starts exploration. If a case and its runs share a mutable record, editing the case makes earlier results hard to reproduce.
 
-Agents, improvement methods, and evaluation methods must be independently replaceable. If only extensions use plugin registration, each entry point must still connect the core modules and manage dependencies and cleanup separately for the CLI, main Skill, and benchmark runner.
+Agents, improvement methods, and evaluation methods must be independently replaceable. If only extensions use plugin registration, each caller would have to assemble core modules, resolve dependencies and release resources.
 
 ## Proposal
 
@@ -72,7 +72,7 @@ Workspace checks the handoff against the actual target, version, and authorizati
 
 ### User approval and operation scope
 
-Approval records a user decision for a specific operation. Store its ID, workspace, operation, subject reference, digest of reviewed content and scope, and approval time. The CLI, main Skill, and automation share verification rules. A trusted entry displays the actual scope and records the user’s decision. Automation may use only authorized scope. Runtime passes restricted authority. Business modules check approval through injected ports and verify current preconditions. User consent cannot establish evidence, and passing evaluation grants no write permission.
+Approval records a user decision for a specific operation. Store its ID, workspace, operation, subject reference, digest of reviewed content and scope, and approval time. The same checks apply to users, Agents and scripts. A trusted entry displays the actual scope and records the user’s decision. Automation may use only authorized scope. Runtime passes restricted authority. Business modules check approval through injected ports and verify current preconditions. User consent cannot establish evidence, and passing evaluation grants no write permission.
 
 | Operation | Scope of approval |
 |---|---|
@@ -130,7 +130,7 @@ The [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md)
 
 This decision replaces the top-level module split and dependency graph in [state ownership and module boundaries](2026-12-13-module-boundaries.en.md). The three core plugins and their internal services retain single-writer ownership, authorization boundaries, recovery, and conflict protection. Earlier directory assignments provide historical context.
 
-The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategies, selection and budget requirements for that method. [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. The [main Skill and CLI](2026-12-13-host-operations.en.md) share operation contracts and approval procedures. Services can be released when a request ends. Durable runs resume from their own checkpoints.
+The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategies, selection and budget requirements for that method. [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. All callers share the [CLI operation and approval contract](2026-12-13-host-operations.en.md). Services can be released when a request ends. Durable runs resume from their own checkpoints.
 
 ## Alternatives considered
 
@@ -151,5 +151,5 @@ The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategi
 8. Interrupt after the owner commits a revision, trial, or lesson draft but before the caller saves the reference. Resume returns the original reference without duplicate records or execution. Reusing the operation ID with different input causes a conflict.
 9. Complete one branch and interrupt another. Exit after the child commits but before the parent records the reference. Resume only missing steps. Repeated result retrieval must settle usage once. Cancelling one branch leaves its sibling unaffected. Stopping the parent prevents further child dispatch.
 10. Exercise waiting, yielding, cancellation, unrecoverable failure, and deliberate termination. Only paused runs can resume. If all tasks fail but evaluation finishes normally, preserve both the failed verdicts and the `completed` run status.
-11. Through the CLI, main Skill, and automation, try fabricated approvals and verdicts, substituted evidence versions, and unauthorized reads. Reject them through every entry. One approval covers retries and cross-process recovery within scope. Pause on expanded materials or a switch to an unapproved model service.
+11. As a user, an Agent and a script calling the CLI, try fabricated approvals and verdicts, substituted evidence versions, and unauthorized reads. Reject them for every caller. One approval covers retries and cross-process recovery within scope. Pause on expanded materials or a switch to an unapproved model service.
 12. Verify that an approved exploration still needs separate approval to write. Changing the target or activation version after review blocks the write. Replaying the same completed request retrieves the original receipt. A new write or undo cannot reuse the approval.

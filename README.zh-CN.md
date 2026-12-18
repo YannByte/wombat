@@ -21,18 +21,18 @@ Wombat 是一个开源的 Agent Harness 优化框架。它帮助你改进工作�
 
 **Alpha 开发者预览版：[`v1.0.0-alpha.4`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.4)。**
 
-以下命令安装 CLI 和插件。插件需要本机已有兼容的 Codex。只使用 CLI 时，省略 `--plugin` 或 `-Plugin`。
+以下命令安装 Wombat CLI。你可以在终端直接运行，也可以请有命令执行权限的 Agent 代为运行。
 
 macOS 或 Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.4 --plugin
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.4
 ```
 
 Windows PowerShell
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.4 -Plugin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.4
 ```
 
 进入项目目录，检查工作区配置。静态检查在本机运行，不调用模型，也不执行项目中的 Hooks 或脚本。
@@ -41,9 +41,9 @@ Windows PowerShell
 wombat check
 ```
 
-例如，项目把验证命令改名后，Wombat 会指出 `AGENTS.md` 中仍在引用旧命令的行。要查看修复建议，在项目里新开一个 Codex 对话，输入以下请求。
+例如，项目把验证命令改名后，Wombat 会指出 `AGENTS.md` 中仍在引用旧命令的行。如果检查结果支持修复，用结果中的两个 ID 运行 `wombat improve --from CHECK_ID:FINDING_ID`，也可以请 Agent 代办。
 
-> $wombat:wombat 检查 AGENTS.md 里的脚本引用。给我看修复差异和依据，先不要改文件。
+> 用 Wombat CLI 检查 AGENTS.md 里的脚本引用。给我看修复差异和依据，先不要改文件。
 
 如果规则能确定唯一的修复方案，你会看到类似的差异。
 
@@ -54,7 +54,7 @@ wombat check
 
 静态复查可以确认脚本名存在。要知道 Agent 是否真的执行了验证，还需要看任务的执行记录。
 
-如果插件没有出现，运行 `wombat system doctor --json`。详见[安装指南](docs/guides/installation.md)、[插件指南](docs/guides/plugin.md)和 [CLI 指南](docs/guides/cli.md)。
+用 `wombat system doctor --json` 检查安装状态。详见[安装指南](docs/guides/installation.md)和 [CLI 指南](docs/guides/cli.md)。
 
 <a id="see-it-in-action"></a>
 
@@ -62,7 +62,7 @@ wombat check
 
 你不需要先搭建一整套评测集。选一个经常需要纠正 Agent 的任务就能开始。比如，准备一份会让某个测试失败的补丁，以及运行该测试所需的代码和脚本。
 
-> $wombat:wombat 帮我精简 AGENTS.md 里重复的测试说明。让 Agent 分别按新旧指令验证这份补丁。检查它是否运行了受影响模块的测试，并如实报告失败。先给我看试跑计划和预算。
+> 用 Wombat CLI 帮我精简 AGENTS.md 里重复的测试说明。让 Agent 分别按新旧指令验证这份补丁。检查它是否运行了受影响模块的测试，并如实报告失败。先给我看试跑计划和预算。
 
 确认计划后，Wombat 用相同的模型和输入，在独立会话中分别运行原版和候选版。你可以对照实际执行的命令、测试输出和最终答复。
 
@@ -99,9 +99,9 @@ Wombat 在本机保存执行记录、报告和回执。试跑和模型评阅可�
 
 ## 更新
 
-重新执行上面的安装命令，可以更新 Wombat 及其插件。保留指定版本或自定义安装目录的选项。
+重新执行上面的安装命令，可以更新 Wombat CLI。保留指定版本或自定义安装目录的选项。
 
-更新选项和仅更新运行时的方式见[安装指南](docs/guides/installation.md)。
+其他更新方式见[安装指南](docs/guides/installation.md)。
 
 ## 参与贡献
 

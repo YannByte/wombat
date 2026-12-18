@@ -7,15 +7,15 @@ Suppose the agent calculates the correct totals each month but often omits the s
 | Your task | Where to start | Does it need a model? |
 |---|---|---|
 | Check instructions, Skills, Hooks, and workflow references | `wombat check` | No |
-| Describe a problem in your current Agent | Invoke the Wombat Skill | Yes |
+| Describe a problem in your current Agent | Ask the Agent to run the Wombat CLI | Yes |
 | Review an existing result | `wombat view --project . --evaluation EVALUATION_ID` | No |
 | Save a task to repeat later | Save it with `case_save` and preview the run with `suite_plan` | Only the trial needs a model |
 
-Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `check` or `view`, check which version your terminal uses. Run `wombat system doctor --project . --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
+Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `check` or `view`, check which version your terminal uses. Run `wombat system doctor --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
 
 ## Start in the current Agent
 
-Ask the Wombat Skill to check the monthly report process. Identify the report, the source references it must include, and the totals that must stay correct. Review which materials, model services, and budget a trial would use. Exclude credentials and unrelated files. See [privacy and local data](../reference/privacy.en.md).
+Ask an Agent with shell access to use the Wombat CLI to check the monthly report process. Identify the report, the source references it must include, and the totals that must stay correct. Review which materials, model services, and budget a trial would use. Exclude credentials and unrelated files. See [privacy and local data](../reference/privacy.en.md).
 
 Use `wombat check` in the project directory for a local inspection. Add `--agent codex` to narrow the scope or `--json` to read the summary and structured result in `data`. This check runs without a model. Use `wombat view CHECK_ID:FINDING_ID` to inspect the evidence. Run `wombat improve --from CHECK_ID:FINDING_ID` to request a candidate. Rules rechecks it in isolation and leaves the workspace unchanged.
 
@@ -95,11 +95,11 @@ In the full report, `harnesses` lists assets, references, dependencies, and gaps
 ### What the check can establish
 
 - **Agent version and scope.** Static checks use the selected Agent’s layout and the files Wombat can read. An unfamiliar version alone does not make a result `unconfirmed`. For nested instructions, set `cwd` to the directory where you use them. To verify Hook activation or effective permissions, supply observations that match the project, working directory, Agent and version in `agentVersions`.
-- **Skill directories.** Wombat checks `skills/` at the project root by default. Add relative paths such as `plugin/skills` to `sourceSkillRoots`. Each source directory supports one level of `<name>/SKILL.md` files. See `coverage` for the directories and exclusions.
+- **Skill directories.** Wombat checks `skills/` at the project root by default. Add relative paths such as `team/skills` to `sourceSkillRoots`. Each source directory supports one level of `<name>/SKILL.md` files. See `coverage` for the directories and exclusions.
 - **DSH configuration.** Wombat also checks `.dsh/skills/` and `.agents/skills/`, including Markdown Skills directly in those directories. For duplicate names, the DSH directory takes precedence. The check covers paths in `dsh.bundle.patch` in `package.json`, the YAML list structure, the `scripts.check` entry, and Markdown files in a declared `prompts/` directory. Wombat reads embedded expressions as data. You need Agent events to verify how the Agent combined and loaded the configuration.
 - **Workflow references.** Wombat resolves relative paths from the Markdown file that contains each link. It follows references to materials that a workflow explicitly uses. For Make, it looks for one literal target in the selected working directory. A dynamic target or an uncertain directory can give an `unconfirmed` result.
 
-See the [plugin guide](plugin.en.md) for the plugin workflow. See the [CLI reference](../../apps/cli/README.md) for input and output limits and exit codes.
+See the [CLI reference](../../apps/cli/README.md) for input and output limits and exit codes.
 
 ## Prepare a candidate revision
 

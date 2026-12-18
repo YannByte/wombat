@@ -1,26 +1,15 @@
-import {parseOptions,withCancellation} from './human-input.js';
+import {parseOptions} from './human-input.js';
 import {writeHelp} from './help.js';
-import {checkInstallation} from './composition/index.js';
-import type {DoctorResult as InstallationResult} from '@wombat/protocol';
 import {accessSync, constants, existsSync, readFileSync, statSync} from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {CoreError} from '@wombat/protocol';
 import {t} from '@wombat/protocol/locale';
 import packageMetadata from '../package.json' with {type: 'json'};
+import type { DoctorResult } from '@wombat/protocol';
 
-export type DoctorStatus = 'pass' | 'warning' | 'fail';
-export interface DoctorCheck {id: string; status: DoctorStatus; message: string; repair?: string}
-export interface DoctorResult {outputVersion: 1; action: 'doctor'; status: DoctorStatus; version: string; checks: DoctorCheck[]; scannedSources: false; networkUsed: false}
+type DoctorCheck = DoctorResult['checks'][number];
+type DoctorStatus = DoctorResult['status'];
 
-function readableDirectory(directory: string): boolean {
-  try {
-    accessSync(directory, constants.R_OK | constants.X_OK);
-    return statSync(directory).isDirectory();
-  } catch {
-    return false;
-  }
-}
 function commandOnPath(name: string, envPath: string): string | undefined {
   const names = process.platform === 'win32' ? [`${name}.cmd`, `${name}.exe`, name] : [name];
   for (const directory of envPath.split(path.delimiter).filter(Boolean)) for (const candidate of names) {
@@ -40,10 +29,9 @@ function resultStatus(checks: DoctorCheck[]): DoctorStatus {
 }
 
 export function parseDoctorArgs(argv: string[]) {
-  const p=parseOptions(argv,['--project']);
+  const p=parseOptions(argv,[]);
   if(p.positionals.length)throw new CoreError('INVALID_ARGUMENT',t('cli.doctor.invalid',{value:p.positionals[0]}));
-  const project=path.resolve(p.get('--project')??process.cwd());
-  return {project,json:p.json,help:p.help};
+  return {json:p.json,help:p.help};
 }
 
 export function collectDoctor(options: {entryFile?: string; env?: NodeJS.ProcessEnv} = {}): DoctorResult {
@@ -72,27 +60,20 @@ export function collectDoctor(options: {entryFile?: string; env?: NodeJS.Process
   }
 
   checks.push({id: 'runtime', status: 'pass', message: t('cli.doctor.runtime', {version: process.versions.node})});
-  const codexHome = path.resolve(env.CODEX_HOME ?? path.join(os.homedir(), '.codex'));
-  checks.push(readableDirectory(codexHome)
-    ? {id: 'codex-source', status: 'pass', message: t('cli.doctor.codexReady')}
-    : {id: 'codex-source', status: 'warning', message: t('cli.doctor.codexMissing'), repair: t('cli.doctor.codexRepair')});
-  return {outputVersion: 1, action: 'doctor', status: resultStatus(checks), version: packageMetadata.version, checks, scannedSources: false, networkUsed: false};
+  return {outputVersion: 3, action: 'doctor', status: resultStatus(checks), version: packageMetadata.version, checks, scannedSources: false, networkUsed: false};
 }
 
-export async function runDoctorCli(argv:string[]):Promise<number>{
-  const {project,json,help}=parseDoctorArgs(argv);
-  if(help){writeHelp('system',['doctor',...argv]);return 0;}
-  return withCancellation(async signal=>{
-    const local=collectDoctor();
-    const result:InstallationResult={...await checkInstallation(project,{signal}),installationChecks:local.checks};
-    if(json)process.stdout.write(JSON.stringify(result)+'\n');
-    else{
-      for(const check of local.checks)process.stdout.write(`${t(`cli.doctor.${check.status}`)}\t${check.id}\t${check.message}${check.repair?'\n  '+check.repair:''}\n`);
-      process.stdout.write(t('setup.summary',{version:result.nativeVersion??'—',skill:t(`skill.${result.discovery.status==='selection_changed'?'unavailable':result.discovery.status}`)})+'\n');
-      for(const check of result.runtimeChecks??[])process.stdout.write(t('setup.runtimeCheck',{version:check.pluginVersion??'—',status:t(`setup.runtime.${check.status}`)})+'\n');
-      for(const code of result.errorCodes)process.stdout.write(t('setup.errorLine',{code})+'\n');
-      for(const file of result.discovery.parseErrorPaths??[])process.stdout.write('SKILL_PARSE_ERROR\t'+file.replace(/[\x00-\x1f\x7f]/g,'')+'\n');
+export function runDoctorCli(argv: string[]): number {
+  const {json, help} = parseDoctorArgs(argv);
+  if (help) { writeHelp('system', ['doctor', ...argv]); return 0; }
+  const result = collectDoctor();
+  if (json) process.stdout.write(JSON.stringify(result) + '\n');
+  else {
+    for (const check of result.checks) {
+      process.stdout.write([t(`cli.doctor.${check.status}`), check.id, check.message].join('\t') + '\n');
+      if (check.repair) process.stdout.write('  ' + check.repair + '\n');
     }
-    return local.status==='fail'?1:local.status==='warning'||result.discovery.status!=='available'||result.runtimeChecks?.some(check=>check.status!=='compatible')||result.errorCodes.length?2:0;
-  });
+    process.stdout.write(t('cli.doctor.boundary') + '\n');
+  }
+  return result.status === 'fail' ? 1 : result.status === 'warning' ? 2 : 0;
 }

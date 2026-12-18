@@ -25,7 +25,7 @@
     "docs:i18n:check": "node scripts/check-doc-i18n.mjs",
     "docs:i18n:record": "node scripts/check-doc-i18n.mjs --write",
     "docs:check": "pnpm run skills:check && pnpm run notes:check && pnpm run docs:budget && pnpm run docs:structure && pnpm run docs:i18n:check && pnpm run public:check",
-    "repo:check": "node scripts/check-delivery.ts && pnpm run installers:check && pnpm run release:source-check && pnpm run docs:check && node scripts/check-module-boundaries.mjs && pnpm run i18n:check && pnpm run test:repo",
+    "repo:check": "node scripts/check-delivery.ts && pnpm run release:source-check && pnpm run docs:check && node scripts/check-module-boundaries.mjs && pnpm run i18n:check && pnpm run test:repo",
     "licenses:generate": "node scripts/dependency-licenses.mjs",
     "licenses:check": "node scripts/dependency-licenses.mjs --check",
     "public:check": "node scripts/check-public-release.mjs",
@@ -45,11 +45,6 @@
     "skills:scope": "node .agents/skills/wombat-review/scripts/scope.ts",
     "skills:verify": "node .agents/skills/wombat-verify/scripts/verify.ts",
     "release:source-check": "node scripts/check-release-source.ts",
-    "verify:skill-native": "node --import tsx scripts/verify-skill-native.ts",
-    "skill:build": "node scripts/build-skill.ts",
-    "installers:generate": "node scripts/generate-installers.ts",
-    "installers:check": "node scripts/generate-installers.ts --check",
-    "plugin:install": "node scripts/install-plugin-bootstrap.ts",
     "ci:plan": "node scripts/ci-plan.ts",
     "ci:timings": "node scripts/ci-timings.ts"
   },
@@ -80,7 +75,6 @@
   "keywords": [
     "codex",
     "openai-codex",
-    "codex-plugin",
     "codex-skill",
     "agent-harness",
     "harness-engineering",

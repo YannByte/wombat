@@ -10,7 +10,7 @@ A user who asks “Monthly reports keep missing refunds. Can you fix that?” wa
 
 ## Proposal
 
-The current Agent interprets the request and calls the CLI through the single main Wombat Skill. Users and scripts can also call the CLI directly. This decision supersedes the [standalone Agent proposal](../../rejected/architecture/2026-12-12-wombat-agent-runtime.en.md). Defer a separate chat process, a second model call to interpret intent, and a Wombat session tree.
+Under [CLI-only delivery](2026-12-17-cli-only.en.md), users, scripts and Agents call the CLI directly. The current Agent interprets natural language when the user delegates a task. This decision supersedes the [standalone Agent proposal](../../rejected/architecture/2026-12-12-wombat-agent-runtime.en.md). Defer a separate chat process, a second model call to interpret intent, and a Wombat session tree.
 
 ### CLI draft for user tasks
 
@@ -33,13 +33,13 @@ Requests to turn a procedure into a Skill or remember a lesson belong to improve
 
 ### Configure only the roles the task needs
 
-Two read-only queries are proposed. `wombat agents` lists registered Agents, availability, capabilities and gaps. `wombat models --agent codex` queries the selected product for available models, reasoning efforts and Fast support. The CLI and main Skill use the same public operations. Neither query starts a trial. Static checks require no model selection.
+Two read-only queries are proposed. `wombat agents` lists registered Agents, availability, capabilities and gaps. `wombat models --agent codex` queries the selected product for available models, reasoning efforts and Fast support. Interactive and scripted calls use the same public operations. Neither query starts a trial. Static checks require no model selection.
 
 For example, a user asks “Run with Codex using GPT-6.1 Terra at medium effort. Improve with GPT-6.3 Astra at high effort. Enable Fast for both.” Verify both choices and preview the [role selections](2026-12-13-plugin-responsibilities.en.md). Model names are illustrative. Users can also request improvement in the current conversation. Standalone evaluation asks only for the choices it needs. If an option cannot be verified, identify the affected role, show available choices and wait for an explicit selection.
 
 The draft uses `--executor-agent` and `--executor-model` for execution, and `--improver-agent` and `--improver-model` for improvement. Use `--executor-effort` and `--executor-fast` for execution, `--improver-effort` and `--improver-fast` for improvement. `--improver-agent current` requires an authorized conversation that can receive role requests. Reject model overrides for that conversation. Show advanced options such as rounds and repetitions only where the selected method or evaluation supports them.
 
-### One declaration across interfaces
+### One declaration for all callers
 
 The owning plugin declares each public Operation once. [Runtime](2026-12-13-cordis-host-plugins.en.md) binds handlers from registrations, checks dependencies, and reports availability. Only explicitly published operations are callable. Internal services stay private on registration. Generate types, JSON Schema, and validators from the TypeScript contracts.
 
@@ -50,14 +50,14 @@ Result<T>   { status, summary, data?: T, next? }
 status      completed | in_progress | waiting | failed
 ```
 
-The stable `name` identifies an operation such as `rules.check`, `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Short CLI commands and the main Skill use the same defaults, validation, and dispatch. The Skill can discover contracts with `wombat system api` and invoke them with `wombat system call --json`. Users need no JSON.
+The stable `name` identifies an operation such as `rules.check`, `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Task commands and structured requests use the same defaults, validation and dispatch. Callers can discover contracts with `wombat system api` and invoke them with `wombat system call --json`. Users need no JSON.
 
 The `effects` list can combine reads, model calls, task execution, durable asset changes, real workspace writes, and exports. Reject missing, empty, or unknown effects at registration. Block undeclared effects at execution. Effects inform the preview. Apply the [core plugin approval rules](2026-12-13-core-plugins.en.md) to actual arguments, materials, and scope at each dispatch. Callers cannot override declarations or grant themselves permission.
 
 ### From preview to results
 
-1. **Preview the plan.** Run read-only steps immediately within authorized scope. Show materials, model services, tools, permissions, isolation, and budget before execution. A trusted entry records a verifiable user decision. If the Agent cannot verify confirmation, show how to review the same operation in a terminal. Model text, operation IDs, and continuation tokens cannot grant approval.
-2. **Follow the plan.** The Skill shows progress and supplies requested input. With approval, the current session can submit proposals, combinations, or reflections under the [role contracts](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). The selected method organizes attempts. Improvement verifies budget and selection eligibility. Evaluation runs and assesses tasks independently. The main conversation cannot supply trial results, grade work, or select the winner.
+1. **Preview the plan.** Run read-only steps immediately within authorized scope. Show materials, model services, tools, permissions, isolation, and budget before execution. When approval is needed, the CLI shows the command to review the same operation in a trusted terminal. The terminal records the user’s decision. The caller can proceed only within the approved scope. Model text, operation IDs, and continuation tokens cannot grant approval.
+2. **Follow the plan.** The CLI reports progress and requests missing input from the caller. With approval, the current session can submit proposals, combinations, or reflections under the [role contracts](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). The selected method organizes attempts. Improvement verifies budget and selection eligibility. Evaluation runs and assesses tasks independently. The main conversation cannot supply trial results, grade work, or select the winner.
 3. **Lead with the result.** For example, “Omissions fell from two to zero. One behavior still needs verification. Wait before applying.” Show coverage, regressions, evidence gaps, the diff, and the [review report](2026-12-12-local-review-report.en.md). Approve apply and undo separately. Distinguish a file change, loading in a fresh session, and better task performance.
 
 ### Continuing after a request
@@ -79,9 +79,9 @@ A standalone chat could handle natural language outside the Agent but would requ
 
 ## Acceptance criteria
 
-1. Start the same monthly report task from an Agent and the CLI. Verify identical scope, budget, approval conditions, and evidence. Checks use no model. Evaluation works without a proposer. Starting with no arguments opens no chat.
+1. Run the same monthly report task through the CLI directly and through an Agent. Verify identical scope, budget, approval conditions, and evidence. Checks use no model. Evaluation works without a proposer. Starting with no arguments opens no chat.
 2. Register a new operation once. Reject duplicate names, missing effects, unknown operations, unauthorized arguments, and forged approvals. Offer a choice for multiple candidates or receipts. Scripts receive a structured waiting result without unintended writes.
-3. Switch interfaces during approval and after a time slice yield. Test repeated continuation, cancellation, changed conditions, and exhausted budgets. Never double-count usage, dispatch or write twice, or restore permissions from conversation summaries.
+3. Switch callers during approval and after a time slice yield. Test repeated continuation, cancellation, changed conditions, and exhausted budgets. Never double-count usage, dispatch or write twice, or restore permissions from conversation summaries.
 4. Test improvement, no gain, regression, and insufficient evidence. Keep review results after a declined change. Edit a target after approval and verify that both apply and undo protect later edits.
-5. Verify that the CLI and main Skill show the same options and role settings for identical inputs. Cover different models on one product, different products, the current conversation and static checks alone. A missing capability must never cause an automatic Agent or model switch.
+5. Verify that terminal output and JSON expose the same options and role settings for identical inputs. Cover different models on one product, different products, the current conversation and static checks alone. A missing capability must never cause an automatic Agent or model switch.
 6. Check a broken Hook, view the record, request a rule-based repair and recheck. Viewing never rescans, repairs leave the target untouched and rechecks return new references. Submit the same finding with a task goal and verify method selection and authorization. Removing the chosen method preserves historical reads and never triggers a fallback.

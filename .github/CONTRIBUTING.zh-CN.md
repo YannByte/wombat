@@ -2,7 +2,7 @@
 
 中文 | [English](CONTRIBUTING.md)
 
-Wombat 使用 TypeScript 应用、Node.js CLI 和一个主 Skill。开始前阅读 [AGENTS.md](../AGENTS.md)、[架构](../docs/development/architecture.md)及[开发流程](../docs/development/workflow.md)。
+Wombat 用 TypeScript 开发，唯一对外入口是 Node.js CLI。开始前阅读 [AGENTS.md](../AGENTS.md)、[架构](../docs/development/architecture.md)及[开发流程](../docs/development/workflow.md)。
 
 安装锁定版本的依赖并构建项目，再执行类型检查、生成契约检查和测试。集成测试和端到端测试使用 `dist`，在构建后运行。
 

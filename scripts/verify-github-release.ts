@@ -42,7 +42,7 @@ try {
     CODEX_HOME: path.join(scratch, 'source'), NO_COLOR: '1',
   };
   delete installEnv.NODE_OPTIONS; delete installEnv.NODE_PATH;
-  delete installEnv.WOMBAT_INSTALL_ROOT; delete installEnv.WOMBAT_ENDPOINT_FILE;
+  delete installEnv.WOMBAT_INSTALL_ROOT;
   stage('archive identity and metadata');
   const releaseDirectory = path.dirname(setFile);
   const unpackedAt = performance.now();
@@ -73,6 +73,7 @@ try {
   const cli = path.join(installed, 'lib', 'wombat.js');
   const runtime = path.join(installed, 'runtime', nodeRuntimeBinary(target));
   const launcher = path.join(prefix, 'bin', process.platform === 'win32' ? 'wombat.cmd' : 'wombat');
+  assert(!existsSync(path.join(installed, 'lib', 'skill')));
   assert(existsSync(cli)); assert(existsSync(runtime)); assert(existsSync(launcher));
 
   stage('offline installation checks and Harness schema discovery');
@@ -86,14 +87,12 @@ try {
   assert.equal(query(['--version']).version, set.version);
   const doctorDataBefore = existsSync(dataHome) ? inventory(dataHome) : [];
   const emptyPathDoctor = query(["system", "doctor"], 1);
-  assert.equal(emptyPathDoctor.installationChecks.find((check: {id: string}) => check.id === 'path')?.status, 'fail');
-  const doctor = JSON.parse(run(runtime, [cli, 'system','doctor', '--json'], 2, {...env, PATH: path.join(prefix, 'bin')}));
-  assert.equal(doctor.runtimeVersion, set.version);
-  assert.equal(doctor.discovery.status, 'unavailable');
-  assert(doctor.errorCodes.includes('CODEX_UNAVAILABLE'));
-  assert.equal(doctor.installationChecks.find((check: {id: string}) => check.id === 'installation')?.status, 'pass');
-  assert.equal(doctor.installationChecks.find((check: {id: string}) => check.id === 'path')?.status, 'pass');
-  assert.equal(doctor.installationChecks.find((check: {id: string}) => check.id === 'runtime')?.status, 'pass');
+  assert.equal(emptyPathDoctor.checks.find((check: {id: string}) => check.id === 'path')?.status, 'fail');
+  const doctor = JSON.parse(run(runtime, [cli, 'system','doctor', '--json'], 0, {...env, PATH: path.join(prefix, 'bin')}));
+  assert.equal(doctor.version, set.version);
+  assert.equal(doctor.status, 'pass');
+  assert.deepEqual(doctor.checks.map((check: {id:string; status:string}) => [check.id,check.status]),
+    [['installation','pass'],['path','pass'],['runtime','pass']]);
   assert.equal(existsSync(env.CODEX_HOME!), false, 'Doctor created the missing source directory');
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Doctor changed product data');
 

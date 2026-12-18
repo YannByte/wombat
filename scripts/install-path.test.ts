@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {chmodSync, readdirSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {readdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -47,33 +47,17 @@ test('POSIX installer respects path opt-out and does not edit profiles for custo
   assert.throws(() => readFileSync(path.join(home, '.bashrc'), 'utf8'), /ENOENT/);
 });
 
-const pluginSource = installer.match(/(install_plugin\(\) \{[\s\S]*?\n\})\ninstall_plugin\n/)?.[1];
-assert(pluginSource, 'install.sh must expose the tested install_plugin function');
-test('installer rejects the removed service option before changing files',()=>{
- const work=mkdtempSync(path.join(os.tmpdir(),'wombat-service-option-'));
- try {assert.throws(()=>execFileSync('sh',[path.resolve('scripts/install/install.sh'),'--service','--prefix',work],{encoding:'utf8',timeout:5000,stdio:'pipe'}));assert.deepEqual(readdirSync(work),[]);}
- finally {rmSync(work,{recursive:true,force:true});}
-});
-test('plugin-only reuses a managed custom-prefix runtime without downloading or editing profiles',{skip:process.platform==='win32'},t=>{
-  const root=mkdtempSync(path.join(os.tmpdir(),'wombat-plugin-resume-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
-  const prefix=path.join(root,'custom & 安装'),installRoot=path.join(prefix,'lib/wombat'),id='1.2.3-'+ 'a'.repeat(12)+'-'+ 'b'.repeat(12),destination=path.join(installRoot,'versions',id);
-  mkdirSync(path.join(destination,'runtime'),{recursive:true});symlinkSync(process.execPath,path.join(destination,'runtime/node'));
-  mkdirSync(path.join(destination,'lib/skill/.agents/plugins'),{recursive:true});
-  mkdirSync(path.join(destination,'lib/skill/plugin'),{recursive:true});
-  writeFileSync(path.join(installRoot,'.managed-by-wombat'),'managed GitHub installation');writeFileSync(path.join(installRoot,'current.txt'),id+'\n');
-  writeFileSync(path.join(destination,'release.json'),JSON.stringify({format:1,version:'1.2.3',source:'a'.repeat(40),sourceSha256:'b'.repeat(64)}));
-  writeFileSync(path.join(destination,'lib/skill/.agents/plugins/marketplace.json'),JSON.stringify({name:'wombat-local',plugins:['wombat'].map(name=>({name,source:{source:'local',path:'./plugin'}}))}));
-  writeFileSync(path.join(destination,'lib/skill/plugin/wombat-runtime.json'),JSON.stringify({format:1,version:'1.2.3',skillContentHash:'a'.repeat(64)}));
-  const installed=path.join(root,'installed'),native=path.join(root,'codex.mjs');
-  writeFileSync(native,`const a=process.argv.slice(2);console.log(JSON.stringify(a[1]==='list'?{installed:[]}:a[2]==='list'?{marketplaces:[]}:{pluginId:a[2],installedPath:process.env.INSTALLED}));`);
-  writeFileSync(path.join(destination,'lib/wombat.js'),`const p=process.env.INSTALLED+'/skills/wombat/SKILL.md';console.log(JSON.stringify({outputVersion:1,discovery:{status:'available',instances:[{enabled:true,name:'wombat:wombat',path:p}]},runtimeChecks:[{path:p,status:'compatible',pluginVersion:'1.2.3',skillContentHash:'a'.repeat(64)}]}));`);
-  const env={...process.env,HOME:root,WOMBAT_CODEX_BIN:native,INSTALLED:installed};
-  const output=execFileSync('sh',[new URL('./install/install.sh',import.meta.url).pathname,'--plugin-only','--prefix',prefix],{env,encoding:'utf8',stdio:['ignore','pipe','pipe']});
-  assert.match(output,/Reusing the current/);assert.match(output,/Installed and verified wombat/);assert.equal(existsSync(path.join(root,'.zshrc')),false);
-  assert.equal(readFileSync(path.join(installRoot,'current.txt'),'utf8'),id+'\n');
-  for(const pointer of ['../outside','..','']){
-    writeFileSync(path.join(installRoot,'current.txt'),pointer+'\n');
-    assert.throws(()=>execFileSync('sh',[new URL('./install/install.sh',import.meta.url).pathname,'--plugin-only','--prefix',prefix],{env,stdio:'pipe'}));
+test('removed installation flags fail before creating files', t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-install-options-'));
+  t.after(() => rmSync(root, {recursive:true, force:true}));
+  for (const flag of ['--plugin', '--plugin-only', '--service']) {
+    const windows = process.platform === 'win32';
+    const args = windows
+      ? ['-NoProfile','-NonInteractive','-File',path.resolve('scripts/install/install.ps1'),'-Prefix',root,
+        {'--plugin':'-Plugin','--plugin-only':'-PluginOnly','--service':'-Service'}[flag]!]
+      : [path.resolve('scripts/install/install.sh'), '--prefix', root, flag];
+    assert.throws(() => execFileSync(windows ? 'pwsh' : 'sh', args, {timeout:5000,stdio:'pipe'}),
+      windows ? /NamedParameterNotFound|parameter cannot be found/i : /Unknown argument/);
+    assert.deepEqual(readdirSync(root), []);
   }
-  assert.match(windowsInstaller,/\[switch\]\$PluginOnly/);
 });

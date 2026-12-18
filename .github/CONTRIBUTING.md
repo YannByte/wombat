@@ -2,7 +2,7 @@
 
 English | [中文](CONTRIBUTING.zh-CN.md)
 
-Wombat uses a TypeScript application with a Node.js CLI and one main Skill. Before you start, read [AGENTS.md](../AGENTS.md), [architecture](../docs/development/architecture.en.md), and the [development workflow](../docs/development/workflow.en.md).
+Wombat is a TypeScript application with a single entry point, the Node.js CLI. Before you start, read [AGENTS.md](../AGENTS.md), [architecture](../docs/development/architecture.en.md), and the [development workflow](../docs/development/workflow.en.md).
 
 Source builds require Node.js 26.4.0 or newer, Corepack, and pnpm. Clone the repository. Install the locked dependencies and build the project. Then run type checks, generated contract checks, and tests. Integration and end-to-end tests use `dist` and run after the build.
 

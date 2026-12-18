@@ -59,7 +59,7 @@ test('rejects stale or incomplete root README release facts', () => {
   const release = `https://github.com/${repository}/releases/tag/v${version}`;
   const raw = `https://raw.githubusercontent.com/${repository}/main`;
   const platforms = 'macOS arm64/x64, Linux glibc arm64/x64, Windows x64';
-  const installers = `curl -fsSL ${raw}/scripts/install/install.sh | sh -s -- --version ${version} --plugin\n& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1))) -Version ${version} -Plugin`;
+  const installers = `curl -fsSL ${raw}/scripts/install/install.sh | sh -s -- --version ${version}\n& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1))) -Version ${version}`;
   const english = `Development Preview: [\`v${version}\`](${release})\n${installers}\n${platforms}\n## Update\n[Installation](docs/guides/installation.en.md)`;
   const chinese = `开发者预览版：[\`v${version}\`](${release})\n${installers}\n${platforms}\n## 更新\n[安装](docs/guides/installation.md)`;
   assert.deepEqual(rootReadmeReleaseErrors({ english, chinese }, version, repository), []);
@@ -80,7 +80,7 @@ test('requires the README stage to match beta versions', () => {
   const version = '0.1.0-beta.1';
   const url = `https://github.com/${repository}/releases/tag/v${version}`;
   const raw = `https://raw.githubusercontent.com/${repository}/main`;
-  const common = `[\`v${version}\`](${url})\ncurl -fsSL ${raw}/scripts/install/install.sh | sh -s -- --version ${version} --plugin\n& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1))) -Version ${version} -Plugin\nmacOS arm64/x64 Linux glibc arm64/x64 Windows x64`;
+  const common = `[\`v${version}\`](${url})\ncurl -fsSL ${raw}/scripts/install/install.sh | sh -s -- --version ${version}\n& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1))) -Version ${version}\nmacOS arm64/x64 Linux glibc arm64/x64 Windows x64`;
   const english = `Beta: ${common}\n## Update\n[Installation](docs/guides/installation.en.md)`;
   const chinese = `Beta 测试版：${common}\n## 更新\n[安装](docs/guides/installation.md)`;
   assert.deepEqual(rootReadmeReleaseErrors({
@@ -97,14 +97,14 @@ test('requires stable README installation and update facts without preview flags
   const repository = 'owner/repo', version = '0.1.0';
   const url = `https://github.com/${repository}/releases/tag/v${version}`;
   const raw = `https://raw.githubusercontent.com/${repository}/main`;
-  const common = `[\`v${version}\`](${url})\ncurl -fsSL ${raw}/scripts/install/install.sh | sh -s -- --plugin\n& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1))) -Plugin\nmacOS arm64/x64 Linux glibc arm64/x64 Windows x64`;
+  const common = `[\`v${version}\`](${url})\ncurl -fsSL ${raw}/scripts/install/install.sh | sh -s --\n& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1)))\nmacOS arm64/x64 Linux glibc arm64/x64 Windows x64`;
   const english = `Stable: ${common}\n## Update\n[Installation](docs/guides/installation.en.md)`;
   const chinese = `正式版：${common}\n## 更新\n[安装](docs/guides/installation.md)`;
   assert.deepEqual(rootReadmeReleaseErrors({english, chinese}, version, repository), []);
   assert.match(rootReadmeReleaseErrors({english: english.replace('Stable:', 'Beta:'), chinese: chinese.replace('正式版：', 'Beta 测试版：')}, version, repository).join('\n'), /missing Stable/);
   for (const [good, bad] of [
-    [' --plugin', ''], [' -Plugin', ''],
-    ['| sh -s -- --plugin', `| sh -s -- --version ${version}-beta.1 --plugin`],
+    ['| sh -s --', `| sh -s -- --version ${version}-beta.1`],
+    ['| sh -s --', '| sh -s -- --plugin'], ['install.ps1)))', 'install.ps1))) -Plugin'],
     ['## Update', 'Update text'],
     ['(docs/guides/installation.en.md)', '(missing-guide)'],
   ]) assert.ok(rootReadmeReleaseErrors({english: english.replace(good, bad), chinese}, version, repository).length > 0, good);

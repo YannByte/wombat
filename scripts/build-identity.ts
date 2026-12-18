@@ -2,18 +2,17 @@ import { workspacePackages } from './workspace-packages.ts';
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import path from 'node:path';
-import {hash, hashFile, inventory, type PayloadFile} from './artifact-files.ts';
+import {hash, hashFile, type PayloadFile} from './artifact-files.ts';
 export function sourceIdentity(root: string): string {
-  const paths = ['plugin', ...workspacePackages, 'scripts', 'licenses', 'LICENSE', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json'];
+  const paths = [...workspacePackages, 'scripts', 'licenses', 'LICENSE', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json'];
   const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...paths], {cwd: root, encoding: 'utf8'}).split('\0').filter(f => f && existsSync(path.join(root, f)));
   return hash([...new Set(files)].sort().map(f => f+'\0'+hashFile(path.join(root, f))).join('\n'));
 }
 export function builtFiles(root: string): PayloadFile[] {
   const dist = path.join(root, 'dist');
-  return readdirSync(dist).sort().filter(f => /^wombat(?:-.*)?\.js$/.test(f) || f === 'skill').flatMap(f => {
-    if (f === 'skill') return inventory(path.join(dist, f)).map(item => ({...item, path: f+'/'+item.path}));
+  return readdirSync(dist).sort().filter(f => /^wombat(?:-.*)?\.js$/.test(f)).map(f => {
     const file = path.join(dist, f), stat = statSync(file);
-    return [{path: f, size: stat.size, sha256: hashFile(file), executable: (stat.mode & 0o111) !== 0}];
+    return {path: f, size: stat.size, sha256: hashFile(file), executable: (stat.mode & 0o111) !== 0};
   });
 }
 export function checkBuild(root: string): void {

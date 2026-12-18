@@ -10,9 +10,9 @@ Wombat needs to turn workspace problems and task experience into changes that us
 
 ## Proposal
 
-Wombat runs locally as a modular monolith using TypeScript and Node.js. The host calls the CLI through one main Skill. The CLI calls typed operations in process. Hosts run model sessions in bounded subprocesses. Records and deliverables stay local. No daemon is required.
+Wombat runs locally as a modular monolith using TypeScript and Node.js. Users, scripts and Agents call the [CLI](2026-12-17-cli-only.en.md) directly. The CLI calls typed operations in process. Hosts run model sessions in bounded subprocesses. Records and deliverables stay local. No daemon is required.
 
-By default, the user invokes Wombat through a plugin or Skill in their current host to improve the effective Harness acting on the current workspace. Because real hosts load instructions, Skills, Hooks, and settings in layered precedence order (system/organization policy → machine user space → workspace root → current subdirectory), the workspace, working directory, and target host define the request scope: checks and diagnostics incorporate user-space layers that affect the workspace as read-only evidence, while default writes stay strictly scoped to workspace files without automatically mutating user-space or system settings. The user can select evidence from the current task or historical sessions, then decide whether to apply an accepted change to the current workspace.
+The user runs Wombat directly or through an Agent to improve the effective Harness acting on the current workspace. Because real hosts load instructions, Skills, Hooks, and settings in layered precedence order (system/organization policy → machine user space → workspace root → current subdirectory), the workspace, working directory, and target host define the request scope: checks and diagnostics incorporate user-space layers that affect the workspace as read-only evidence, while default writes stay strictly scoped to workspace files without automatically mutating user-space or system settings. The user can select evidence from the current task or historical sessions, then decide whether to apply an accepted change to the current workspace.
 
 ### Shared boundaries
 
@@ -22,7 +22,7 @@ By default, the user invokes Wombat through a plugin or Skill in their current h
 
 ### Two levels of improvement
 
-Draw on Harness² for within-task comparisons and cross-task lesson feedback. The execution Harness consists of the instructions, Skills, scripts, tools, and settings that tasks in the current project actually use. The improvement Harness comprises the Wombat Skill, TypeScript orchestration, and lesson records, scheduling rule checks, candidate generation, trials, and review according to the user's goal. Checks, improvement, and evaluation can start independently. See the [references](../../REFERENCES.md) for the upstream method and implementation.
+Draw on Harness² for within-task comparisons and cross-task lesson feedback. The execution Harness consists of the instructions, Skills, scripts, tools, and settings that tasks in the current project actually use. The improvement Harness comprises the selected method, roles, capabilities and lessons, scheduling rule checks, candidate generation, trials, and review according to the user's goal. Checks, improvement, and evaluation can start independently. See the [references](../../REFERENCES.md) for the upstream method and implementation.
 
 Each step follows `Propose → Probe → Compose → Probe` in the [improvement loop](2026-12-13-harness-improvement-loop.en.md). Candidate trials inform composition. Composition trials inform later steps and final selection. Existing revisions can undergo independent verification. Retain applicability, reasons for acceptance or rejection and evidence across tasks. Freeze lesson references and acceptance conditions during a comparison. Update lessons afterward.
 
@@ -47,7 +47,7 @@ The [improvement loop](2026-12-13-harness-improvement-loop.en.md) calls the role
 
 Each host provides capabilities as an internal plugin. See [Cordis and host plugin composition](2026-12-13-cordis-host-plugins.en.md) for registration, dependency injection, and lifecycle management. The table defines the capabilities operations require.
 
-A plugin or Skill defaults to its current host as the target. Standalone CLI calls can specify an explicit host or fall back to the project default. After resolving the target, orchestration selects adapters for the capabilities the use case requires and records the host, version, and working directory in the plan. Multi-host support lets each host connect to the same workspace improvement flow through its own adapters.
+CLI calls can specify the target or use the project default. An ambiguous target requires a choice. After resolving the target, orchestration selects adapters for the capabilities the use case requires and records the host, version, and working directory in the plan. Multi-host support lets each host connect to the same workspace improvement flow through its own adapters.
 
 | Integration capability | Boundary |
 |---|---|
@@ -84,7 +84,7 @@ Separate write flows could ship independently, but would split ownership of vers
 
 ## Acceptance criteria
 
-- Verify that each use case completes independently through the assembled structured CLI and installed plugin. Use a new trial to verify state reads, application, and undo. The product proposals own full rule and host acceptance.
-- Invoke the default use case from an installed plugin or Skill. Verify that it targets the current workspace and its host. Verify static checks for Codex, Claude Code, and DSH. Verify Skill activation and isolated execution only on Codex. Trial requests for the other hosts must retain the candidate and report the capability gap.
+- Verify that each use case completes independently through task commands and structured calls in the installed CLI. Use a new trial to verify state reads, application, and undo. The product proposals own full rule and host acceptance.
+- Have an Agent invoke the installed CLI. Verify that the request targets the current workspace and the selected Agent. Verify static checks for Codex, Claude Code, and DSH. Verify Skill activation and isolated execution only on Codex. Trial requests for the other hosts must retain the candidate and report the capability gap.
 - Specify a verification host from the standalone CLI and verify that the plan binds that target.
 - Verify the current contract through the structured entry. Verify that a check returns a result reference and summary and that change actions use proposal revisions and receipts. Send equivalent requests from different entries and verify consistent host selection and results.

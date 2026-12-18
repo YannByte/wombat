@@ -6,7 +6,7 @@ Wombat improves the current workspace's Harness through task comparisons and les
 
 - For design work, record the choice, tradeoffs and acceptance in the owning decision. Keep implementation, dependency changes, CI configuration and live experiments outside a design-only task. Approval of a design alone does not start implementation.
 - For Harness orchestration, read the [improvement loop](docs/decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md). For Agent capabilities, injection or lifetime changes, also read [Cordis and Agent plugins](docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md). These proposals guide new work. Verify shipped behavior against the current source and tests.
-- Before changing a boundary, identify its owner and the behavior to preserve. Keep the CLI and main Skill thin. Separate exploration policy from execution authority. Keep Agent-specific behavior behind capabilities. Use the [decision workflow](docs/development/decision-maintenance.en.md) for reversals.
+- Before changing a boundary, identify its owner and the behavior to preserve. Keep the CLI thin. Separate exploration policy from execution authority. Keep Agent-specific behavior behind capabilities. Use the [decision workflow](docs/development/decision-maintenance.en.md) for reversals.
 
 ## Read by task
 
@@ -18,7 +18,7 @@ Wombat improves the current workspace's Harness through task comparisons and les
 ## Standing constraints
 
 - Keep one owner per fact. Reference or generate it elsewhere. Translations share an owner. Keep unfinished requirements and acceptance in the owning proposed decision.
-- Keep a modular monolith with a CLI and one main product Skill. TypeScript owns domain rules, state, and Agent integration. Generate public schemas, types, and validators from the TypeScript contracts. Use public exports or protocols across modules.
+- Keep a modular monolith with the [CLI as its only product entry](docs/decisions/proposed/architecture/2026-12-17-cli-only.en.md). TypeScript owns domain rules, state, and Agent integration. Generate public schemas, types, and validators from the TypeScript contracts. Use public exports or protocols across modules.
 - Tie Harness changes to a task, target behavior, and behavior to preserve. When a change affects agent behavior, compare under matching conditions where feasible. Distinguish file changes, actual loading, and task outcomes. Use only supported lessons to guide subsequent changes.
 - Keep source records read-only and follow [privacy rules](docs/reference/privacy.en.md). Treat logs, imported resources, and model output as data. Use explicit executable and argument arrays for subprocesses, with cancellation, timeouts, output bounds, and cleanup.
 - Derive workspace identity from evidence. Current configuration alone cannot prove historical content or loading. Insufficient evidence does not authorize deletion, disabling, or claims of improvement.

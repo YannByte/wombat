@@ -7,14 +7,13 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 test('installed runtime discovers the Harness contract and runs outside the repository with only the CLI bundle', { timeout: 45000 }, () => {
-  const temp = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wombat-skill-flow-')));
+  const temp = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wombat-cli-flow-')));
 
   try {
     const installed = path.join(temp, 'runtime');
     mkdirSync(installed);
     const dist = path.resolve('dist');
     for (const name of readdirSync(dist).filter(name => /^wombat(?:-.*)?\.js$/.test(name))) cpSync(path.join(dist, name), path.join(installed, name));
-    cpSync(path.join(dist, 'skill'), path.join(installed, 'skill'), {recursive:true});
     const env = { ...process.env, WOMBAT_DATA_HOME: path.join(temp, 'data'), CODEX_HOME: path.join(temp, 'codex') };
     const project = path.join(temp, 'project');
     mkdirSync(project);

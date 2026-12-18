@@ -144,8 +144,8 @@ function setup(t: TestContext, stepClock=false) {
   const agent = path.join(root, 'agent.cjs');
   mkdirSync(installed);
   mkdirSync(project);
-  for (const file of readdirSync('dist').filter(name => /^wombat(?:-.*)?\.js$/.test(name) || name === 'skill')) {
-    cpSync(path.join('dist',file),path.join(installed,file),{ recursive:true });
+  for (const file of readdirSync('dist').filter(name => /^wombat(?:-.*)?\.js$/.test(name))) {
+    cpSync(path.join('dist',file),path.join(installed,file));
   }
   writeFileSync(agent, agentScript);
   const mode = (value: string) => writeFileSync(path.join(root,'mode'),value);

@@ -4,6 +4,8 @@
 
 Status: implemented
 
+The [CLI-only decision](../../proposed/architecture/2026-12-17-cli-only.en.md) supersedes the requirements below for shipping, installing and verifying the official Wombat Skill. Evidence and approval constraints still apply.
+
 ## Problem
 
 Separate task Skills, Web startup and browser-specific delivery duplicated the user path. A diagnosis could spend work on setup before reading the relevant project evidence.

@@ -30,8 +30,8 @@
       "en": "3f18cacbdeb78e99c2079f51f8444068e1df37bc1c0873da94e5deb0ddd97f97"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/resolve-agentselection-by-role": {
-      "zh": "e18ee7dea05288d61707f808b06199c246b90b6243873699719be9ff51af1e41",
-      "en": "bc0c524a9f3c284486ee112d197b110d18103b45835ba156667488aace46d694"
+      "zh": "2336c97babdad982063ff3a994e9e4741a318ed72d96ff84f751309193f04fd5",
+      "en": "e5f99f5b76459672a99afb88c3d9a7947dfac6d091c371409e77e29d8021e4a2"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/request-context-and-active-time": {
       "zh": "32591a924b5e01b523be25989e767b56f95676e68a5e7a089205a71cf0b3bc72",
@@ -46,8 +46,8 @@
       "en": "72d0e61f56d676129a5fec77d4ad8038433075475fffd06ee49b831492925235"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/acceptance-criteria": {
-      "zh": "cab015e013d4b3405377ce0845f93aa3181b8f76499e8f692f0bf2ff3ee9c25d",
-      "en": "c2b6dbf9a92bc2556a92eb9d75a7c83bb69083f4a396df17c4a35c430b468c5c"
+      "zh": "ab72c98ab2d394282de382d49be39e2dc176b887fa4bce15e45b755823306fed",
+      "en": "818bafd7d072c5628f37ab0b961f07410733b64a6142c4de94b106bdf7eece1d"
     }
   }
 }

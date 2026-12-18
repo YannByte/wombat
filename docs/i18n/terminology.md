@@ -77,7 +77,7 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 |---|---|---|---|
 | 指令 | Instruction | 引导 Agent 工作的要求或提示词模板，可包含行为约束和工具指导。 | Requirements or prompt templates that guide the Agent. They can include guardrails and tool guidance. |
 | 记忆 | Memory | 供执行 Agent 使用的持久事实。经验供改进方参考。 | Persistent facts for the executing Agent. Lessons guide future proposals. |
-| Skill | Skill | Agent 可按任务选用的可复用流程，通常以 `SKILL.md` 为入口。 | A reusable workflow the Agent can select for a task. |
+| Skill | Skill | Agent 可按任务选用的流程，通常以 `SKILL.md` 为入口。工作区 Skill 是可改进的资产，仓库开发 Skill 指导贡献者。 | A workflow an Agent can select for a task, usually through `SKILL.md`. Workspace Skills are assets to improve. Repository development Skills guide contributors. |
 | 工具 | Tool | Agent 可以调用的原生能力或外部服务。 | A native capability or external service that an Agent can invoke. |
 | Agent 定义 | Agent definition | 类型为 `Agent` 的 Harness 资产，描述产品内可委派的子 Agent 的角色、调用条件和执行上下文。 | A Harness asset of type `Agent` that defines a subagent’s role, delegation conditions and execution context within a product. |
 | Hook | Hook | 绑定到特定事件的动作。配置存在、事件发生和动作成功需要分别核实。 | An action bound to an event. Configuration, event occurrence, and success need separate checks. |
@@ -222,7 +222,7 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 交付物回选 / 回选方 | deliverable selection / Selector | Harness² 仅从组合试跑中回选。Selector 匿名比较多份有效交付物，Improvement 核验建议并封存 Selection。 | Harness² considers only composition trials. Selector compares multiple eligible deliverables blindly. Improvement checks the proposal and seals the Selection. |
 | 选择 | Selection | 探索结束时封存一次的回选记录。关联候选池、排除理由、对照依据、获选试跑与确切修订。 | The record sealed once at the end of exploration. Links the pool, exclusions, comparison evidence, winning trial and exact revision. |
 | 尝试历史 | history | 本次改进中已发生的尝试及其引用，包括落选和中断记录。 | References to attempts in this improvement, including rejected and interrupted attempts. |
-| 公开操作 | Operation | CLI 和主 Skill 共用的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) shared by the CLI and main Skill. It declares a name, purpose, input, output, and possible effects. |
+| 公开操作 | Operation | CLI 暴露的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) exposed through the CLI. It declares a name, purpose, input, output, and possible effects. |
 | 操作影响 | Effect | 操作可能读取材料、调用模型、执行任务、变更资产、写入工作区或导出。用于预览，授权另行核验。 | A possible read, model call, task execution, asset change, workspace write, or export. Used for previews. Authorization is checked separately. |
 | 请求 | request | 入口对公开操作的一次调用。不同请求可推进同一运行。 | One invocation of a public operation. Multiple requests can advance one run. |
 | 请求结果 | Result | 本次请求的状态、摘要、数据和下一步。查询完成不代表运行结束或任务通过。 | Status, summary, data, and next step for a request. A completed query implies neither a finished run nor a passing task. |
@@ -275,15 +275,16 @@ These terms follow the [target architecture](../development/architecture.en.md) 
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
-| 公开服务 | public service | 每个核心插件通过一个[服务入口](../decisions/proposed/architecture/2026-12-13-core-plugins.md)提供分组操作。调用方只取得所需端口。 | Each core plugin groups operations under [one public service](../decisions/proposed/architecture/2026-12-13-core-plugins.en.md). Callers receive only required ports. |
+| 公开服务 | public service | 供模块间调用。每个核心插件通过一个[服务入口](../decisions/proposed/architecture/2026-12-13-core-plugins.md)提供分组操作。调用方只取得所需端口。 | For calls between modules. Each core plugin groups operations under [one public service](../decisions/proposed/architecture/2026-12-13-core-plugins.en.md). Callers receive only required ports. |
 | 插件 | Plugin | 用 Cordis 注册服务和声明依赖的单元。Wombat 为它标明身份、行为修订号和能力。 | A unit that registers services and declares dependencies through Cordis. Wombat specifies its ID, behavior revision, and capabilities. |
 | 核心插件 | core plugin | 拥有领域规则和记录。Workspace 管资产，Evaluation 管评测运行，Improvement 管探索。 | Owns domain rules and records. Workspace manages assets, Evaluation manages evaluation runs and Improvement manages explorations. |
 | 能力插件 | capability plugin | 提供可替换的具体能力，如配置检查、模型执行、评阅、存储或报告渲染。 | Supplies a replaceable implementation for checks, execution, grading, storage, or rendering. |
-| Agent 插件 | Agent plugin | 一个插件适配一个产品，声明可用状态、模型选项以及支持的 Harness、轨迹和会话能力。 | Adapts one product and declares availability, model options and supported Harness, trace and session capabilities. |
+| Agent 插件 | Agent plugin | 由 Runtime 装配的内部插件，每个适配一个产品，声明可用状态、模型选项以及支持的 Harness、轨迹和会话能力。 | An internal plugin that Runtime loads. It adapts one product and declares availability, model options and supported Harness, trace and session capabilities. |
 | 目标 Agent | target Agent | 用户希望改善其表现的产品。它决定 Harness 的原生布局和加载规则，试跑时默认为执行方选用的产品。 | The product whose performance the user wants to improve. It determines native Harness layout and loading rules. Trials default to the executing Agent. |
 | Agent 选择 | AgentSelection | 某一角色选用的产品 `agent`、模型 `model` 和可选的推理强度 `effort`、速度 `speed`。Runtime 核验后生成绑定。 | A role’s choice of product `agent`, model `model` and optional `effort` and `speed`. Runtime verifies the selection before binding. |
-| 当前 Agent | current Agent | 接收用户请求、调用主 Skill 的产品。它可以与目标 Agent 不同。 | The product that receives the user request and invokes the main Skill. It can differ from the target Agent. |
-| 主 Skill | main Skill | 引导当前 Agent 通过 CLI 调用公开操作，展示计划与结果，转交用户决定。 | Guides the current Agent to call public operations through the CLI, present plans and results, and relay user decisions. |
+| 当前 Agent | current Agent | 接收用户请求的产品。获准执行命令时可作为调用方，与目标 Agent 或执行方可以不同。 | The product receiving the user request. With command access it can call Wombat. The target and executing Agents may differ. |
+| 调用方 | caller | 通过 CLI 发起请求的用户、脚本或 Agent。调用权限不等于执行计划或写回的批准。 | A user, script or Agent that invokes the CLI. Command access grants no approval to run a plan or write changes. |
+| 命令行接口 | CLI | [Wombat 的唯一对外入口](../decisions/proposed/architecture/2026-12-17-cli-only.md)。任务命令和结构化调用共用公开操作。 | [Wombat’s sole public interface](../decisions/proposed/architecture/2026-12-17-cli-only.en.md). Task commands and structured calls use the same operations. |
 | 改进方 | improvement role | 负责分析证据、提案、组合或反思的 Agent 或当前对话。Agent 和模型选择独立于方法插件。 | Agent or current conversation that analyzes evidence, proposes, composes or reflects. Agent and model selection is independent of the method plugin. |
 | 执行方 | executing Agent | 用冻结的模型和设置完成试跑任务的 Agent。 | The Agent that runs the task with the model and settings fixed in the plan. |
 | 评阅方 | reviewer | 依据获准材料独立评阅结果。需要模型时使用单独的只读会话。 | Assesses results independently from approved evidence. Uses a separate read-only session when a model is needed. |

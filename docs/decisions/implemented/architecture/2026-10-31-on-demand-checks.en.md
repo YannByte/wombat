@@ -4,6 +4,8 @@
 
 Status: implemented
 
+The [CLI-only decision](../../proposed/architecture/2026-12-17-cli-only.en.md) supersedes the requirements below for shipping, installing and verifying the official Wombat Skill. Evidence and approval constraints still apply.
+
 ## Problem
 
 Task sending, durable review observations, adoption tracking and alternate installation modes repeat work already owned by Codex. Unimplemented rules and optional setup probes obscure actionable evidence.

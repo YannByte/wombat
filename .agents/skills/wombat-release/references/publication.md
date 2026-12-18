@@ -18,13 +18,9 @@ The preflight follows GitHub's secure-use guidance: third-party Actions remain p
 
 ## Recovery
 
-### Local CLI and Codex plugin upgrades
+### Local CLI upgrades
 
-When the user requests a local upgrade, follow the [installation guide](../../../../docs/guides/installation.en.md). Check the CLI and the installed plugin separately. If the runtime upgraded but plugin setup failed, keep the runtime and inspect the reported stage.
-
-If `catalogs` failed, use `codex plugin marketplace list --json` to identify the failing source. If an unrelated source has a broken manifest, leave it untouched. Check `codex plugin list --marketplace wombat-local --json` and confirm the existing local source and the new managed release’s bundled marketplace before switching. Stop if either source is ambiguous. Save the previous source, change only `wombat-local`, then run `codex plugin add wombat@wombat-local --json`. Restore the previous source if registration or installation fails.
-
-Verify the target version with `wombat --version` and the scoped plugin list. Run `wombat system doctor --project PATH --json` in the target project. Confirm one enabled Wombat Skill at the expected version and no compatibility errors. Discovery alone cannot prove that an existing conversation loaded the new Skill.
+When the user requests a local upgrade, follow the [installation guide](../../../../docs/guides/installation.en.md). Verify the target with `wombat --version` and check the installation, PATH and runtime with `wombat system doctor --json`. Leave existing Agent configuration untouched.
 
 ### Published releases
 

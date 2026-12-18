@@ -4,6 +4,8 @@
 
 Status: implemented
 
+[只交付 CLI 的决策](../../proposed/architecture/2026-12-17-cli-only.md)取代下文有关官方 Wombat Skill 的交付、安装与验收要求。证据与授权约束继续适用。
+
 ## 问题
 
 任务发送、持久化检查观察、采用跟踪与多种安装方式重复了 Codex 的职责。未实现规则和默认可选探测掩盖了可行动证据。

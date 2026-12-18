@@ -4,6 +4,8 @@
 
 Status: implemented
 
+[只交付 CLI 的决策](../../proposed/architecture/2026-12-17-cli-only.md)取代下文有关官方 Wombat Skill 的交付、安装与验收要求。证据与授权约束继续适用。
+
 ## 问题
 
 分散的任务 Skill、Web 启动和浏览器专用交付重复了用户路径。诊断可能在读取相关工程证据之前花费时间准备环境。

@@ -4,6 +4,8 @@
 
 Status: proposed
 
+[只交付 CLI 的决策](../architecture/2026-12-17-cli-only.md)取代下文有关官方 Wombat Skill 的交付、安装与验收要求。证据与授权约束继续适用。
+
 当前精简范围替代本页的任务发送、多安装模式、自动检查历史与采用跟踪；保留其余证据约束和未完成事项。见[只读检查与单插件](../../implemented/architecture/2026-10-31-on-demand-checks.md)。
 
 [CLI 与任务主 Skill 决策](../../implemented/architecture/2026-10-31-cli-task-skill.md)已取代此方案中的 Web、多入口和强制准备流程。下文采集与证据要求仅在存在当前 CLI 消费者时保留。

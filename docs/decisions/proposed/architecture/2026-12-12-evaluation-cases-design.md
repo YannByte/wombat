@@ -14,7 +14,7 @@ Status: proposed
 
 按[核心插件决策](2026-12-13-core-plugins.md)，Workspace 管理 Case 与 Suite 定义、夹具、漂移检查和无工具起草。Evaluation 在计划中冻结资产版本，负责预算预览、SuiteRun 进度、租约、试跑判定与汇总，复用单次试跑的执行和评测服务。
 
-通过 `harness` 提供 Case 和 Suite 操作及 `CaseResult`、`SuiteResult`。声明 `harness-evaluation-cases-v1`，为 `roleAttempt.role` 增加 `drafter`，将 `skill_evaluate.cases` 上限从 8 调整到 24。主 Skill 通过公开入口展示这些操作。
+通过 `harness` 提供 Case 和 Suite 操作及 `CaseResult`、`SuiteResult`。声明 `harness-evaluation-cases-v1`，为 `roleAttempt.role` 增加 `drafter`，将 `skill_evaluate.cases` 上限从 8 调整到 24。调用方通过 CLI 使用这些操作。
 
 ### 数据模型与工作区存取
 

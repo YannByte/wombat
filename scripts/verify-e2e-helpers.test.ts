@@ -31,11 +31,11 @@ test('resume binds the current source, tests, artifact and native scope', () => 
   for(const change of [{...base,sourceSha256:'d'},{...base,artifactSha256:'d'},{...base,acceptanceInputsSha256:'d'},{...base,scope:'e2e' as const}]) assert.equal(reusableStage(prior,'integration',runFingerprint(change)),false);
 });
 
-test('acceptance fixture identity changes when a test or referenced Skill asset changes', () => {
+test('acceptance fixture identity changes when a test or test helper changes', () => {
   const temp = mkdtempSync(path.join(os.tmpdir(), 'wombat-e2e-inputs-'));
   try {
-    for (const directory of ['tests/integration', 'tests/e2e', 'tests/helpers', 'plugin/skills/wombat']) mkdirSync(path.join(temp, directory), { recursive: true });
-    const testFile = path.join(temp, 'tests/e2e/example.test.ts'), fixture = path.join(temp, 'plugin/skills/wombat/SKILL.md');
+    for (const directory of ['tests/integration', 'tests/e2e']) mkdirSync(path.join(temp, directory), { recursive: true });
+    const testFile = path.join(temp, 'tests/e2e/example.test.ts'), fixture = path.join(temp, 'tests/approval-fixture.ts');
     writeFileSync(testFile, 'assert.equal(1, 1)'); writeFileSync(fixture, 'fixture-v1');
     const first = acceptanceInputIdentity(temp);
     writeFileSync(testFile, 'assert.equal(1, 2)');
@@ -49,7 +49,7 @@ test('acceptance fixture identity changes when a test or referenced Skill asset 
 test('resume rejects helper edits, additions and deletions while retaining identical input reuse', () => {
   const temp = mkdtempSync(path.join(os.tmpdir(), 'wombat-e2e-helper-inputs-'));
   try {
-    for (const directory of ['tests/integration', 'tests/e2e', 'tests/helpers/nested', 'plugin']) mkdirSync(path.join(temp, directory), { recursive: true });
+    for (const directory of ['tests/integration', 'tests/e2e', 'tests/helpers/nested']) mkdirSync(path.join(temp, directory), { recursive: true });
     const helper = path.join(temp, 'tests/helpers/nested/shared.ts');
     const added = path.join(temp, 'tests/helpers/nested/added.ts');
     writeFileSync(helper, 'helper-v1');
@@ -74,11 +74,11 @@ test('resume rejects helper edits, additions and deletions while retaining ident
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });
 
-test('source identity includes plugin assets, relocated installers and notices', () => {
-  const temp = mkdtempSync(path.join(os.tmpdir(), 'wombat-plugin-source-'));
+test('source identity includes CLI sources, installers and notices', () => {
+  const temp = mkdtempSync(path.join(os.tmpdir(), 'wombat-cli-source-'));
   try {
     execFileSync('git', ['init', '--quiet', temp], { timeout: 5000, maxBuffer: 4096 });
-    const resources = ['plugin/skills/wombat/SKILL.md', 'plugin/package.json', 'plugin/hooks/hooks.json', 'plugin/scripts/collect.sh', 'scripts/install/install.sh', 'scripts/install/install.ps1', 'licenses/THIRD_PARTY_NOTICES.md'];
+    const resources = ['apps/cli/src/index.ts', 'scripts/install/install.sh', 'scripts/install/install.ps1', 'licenses/THIRD_PARTY_NOTICES.md'];
     for (const file of resources) {
       mkdirSync(path.dirname(path.join(temp, file)), { recursive: true });
       writeFileSync(path.join(temp, file), 'source-v1');
@@ -90,8 +90,8 @@ test('source identity includes plugin assets, relocated installers and notices',
       assert.notEqual(changed, previous, file);
       previous = changed;
     }
-    mkdirSync(path.join(temp, 'dist/skill'), { recursive: true });
-    writeFileSync(path.join(temp, 'dist/skill/manifest.json'), 'generated');
+    mkdirSync(path.join(temp, 'dist'), { recursive: true });
+    writeFileSync(path.join(temp, 'dist/wombat.js'), 'generated');
     assert.equal(sourceIdentity(temp), previous);
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });

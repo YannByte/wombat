@@ -48,8 +48,8 @@ test('Alpha previews pin both installers and advance without changing the stable
     for (const [file,label] of [['README.md','Alpha:'],['README.zh-CN.md','Alpha 开发者预览版：']]) {
       const copy=readFileSync(path.join(root,file),'utf8');
       assert.ok(copy.includes('**'+label));
-      assert.ok(copy.includes('--version '+version+' --plugin'));
-      assert.ok(copy.includes('-Version '+version+' -Plugin'));
+      assert.ok(copy.includes('--version '+version));
+      assert.ok(copy.includes('-Version '+version));
     }
   }
   prepareVersionFiles(root,'1.0.0-rc.1');
@@ -87,10 +87,10 @@ test('the root manifest repairs partially synchronized mirrors and preparation i
   assert.deepEqual(files.map(file => readFileSync(path.join(root, file), 'utf8')), before);
   const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
   assert.match(readme, /\*\*Beta:/);
-  assert.match(readme, /--version 0\.2\.0-beta\.1 --plugin/);
-  assert.match(readme, /-Version 0\.2\.0-beta\.1 -Plugin/);
+  assert.match(readme, /--version 0\.2\.0-beta\.1/);
+  assert.match(readme, /-Version 0\.2\.0-beta\.1/);
   assert.doesNotMatch(readme, /wombat system update/);
-  assert.match(readme, /runtime-only updates/);
+  assert.match(readme, /other update options/);
   assert.match(readFileSync(path.join(root, 'docs/guides/installation.en.md'), 'utf8'), /Node 26\.4\.0/);
 });
 
@@ -121,12 +121,12 @@ test('promotes beta user copy to stable installation and update instructions', t
   const english = readFileSync(path.join(root, 'README.md'), 'utf8');
   const chinese = readFileSync(path.join(root, 'README.zh-CN.md'), 'utf8');
   assert.match(english, /\*\*Stable:/); assert.match(chinese, /\*\*正式版：/);
-  assert.match(english, /install\.sh \| sh -s -- --plugin\n/); assert.doesNotMatch(english, /--version 0\.1\.0/);
-  assert.match(english, /install\.ps1\)\)\) -Plugin/); assert.match(chinese, /install\.ps1\)\)\) -Plugin/);
+  assert.match(english, /install\.sh \| sh -s --\n/); assert.doesNotMatch(english, /--version 0\.1\.0/);
+  assert.match(english, /install\.ps1\)\)\)/); assert.match(chinese, /install\.ps1\)\)\)/);
   assert.doesNotMatch(english, /wombat system update/);
   assert.doesNotMatch(chinese, /wombat system update/);
-  assert.match(english, /runtime-only updates/);
-  assert.match(chinese, /仅更新运行时/);
+  assert.match(english, /other update options/);
+  assert.match(chinese, /其他更新方式/);
   assert.doesNotMatch(english, /Update a pre-release|\nold\n/);
   assert.doesNotMatch(chinese, /更新预发行版本|旧文案/);
   prepareVersionFiles(root, '0.1.0');
@@ -139,24 +139,24 @@ test('release copy keeps relocated installer URLs through preview and stable pre
   for(const file of ['README.md','README.zh-CN.md'])writeFileSync(path.join(root,file),readFileSync(path.join(root,file),'utf8').replaceAll('/main/install.','/main/scripts/install/install.'));
   prepareVersionFiles(root,'0.2.0-beta.1');
   const preview=readFileSync(path.join(root,'README.md'),'utf8');
-  assert.match(preview,/main\/scripts\/install\/install\.sh \| sh -s -- --version 0\.2\.0-beta\.1 --plugin/);
+  assert.match(preview,/main\/scripts\/install\/install\.sh \| sh -s -- --version 0\.2\.0-beta\.1/);
   prepareVersionFiles(root,'0.2.0');
-  assert.match(readFileSync(path.join(root,'README.md'),'utf8'),/main\/scripts\/install\/install\.sh \| sh -s -- --plugin/);
+  assert.match(readFileSync(path.join(root,'README.md'),'utf8'),/main\/scripts\/install\/install\.sh \| sh -s --/);
 });
 
-test('release copy preserves installer fences and plugin update guidance in the question-led README', () => {
+test('release copy preserves installer fences and CLI update guidance in the question-led README', () => {
   for(const file of ['README.md','README.zh-CN.md']){
     const chinese=file.endsWith('zh-CN.md');
-    const original=`**${chinese?'正式版：':'Stable: '}[\`v0.3.0\`](https://github.com/YannByte/wombat/releases/tag/v0.3.0)${chinese?'。':'.'}**\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --plugin\n\`\`\`\n\n\`\`\`powershell\n& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Plugin\n\`\`\`\n\n## ${chinese?'更新':'Update'}\n\nOld update copy\n\n## ${chinese?'数据与使用范围':'Data and scope'}\n\nRetained scope.\n`;
+    const original=`**${chinese?'正式版：':'Stable: '}[\`v0.3.0\`](https://github.com/YannByte/wombat/releases/tag/v0.3.0)${chinese?'。':'.'}**\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s --\n\`\`\`\n\n\`\`\`powershell\n& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1)))\n\`\`\`\n\n## ${chinese?'更新':'Update'}\n\nOld update copy\n\n## ${chinese?'数据与使用范围':'Data and scope'}\n\nRetained scope.\n`;
     const preview=applyReleaseCopy(file,original,'0.4.0-beta.1');
-    assert.match(preview,/```sh\ncurl[^\n]+--version 0\.4\.0-beta\.1 --plugin\n```/);
-    assert.match(preview,/```powershell\n& [^\n]+-Version 0\.4\.0-beta\.1 -Plugin\n```/);
+    assert.match(preview,/```sh\ncurl[^\n]+--version 0\.4\.0-beta\.1\n```/);
+    assert.match(preview,/```powershell\n& [^\n]+-Version 0\.4\.0-beta\.1\n```/);
     assert.doesNotMatch(preview,/wombat system update/);
-    assert.match(preview,chinese?/更新选项和仅更新运行时/:/update options and runtime-only updates/);
+    assert.match(preview,chinese?/其他更新方式/:/other update options/);
     const stable=applyReleaseCopy(file,preview,'0.4.0');
     assert.doesNotMatch(stable,/--version|-Version|Old update copy/);
-    assert.match(stable,chinese?/仅更新运行时/:/runtime-only updates/);
-    assert.match(stable,chinese?/可以更新 Wombat 及其插件/:/update Wombat and its plugin/);
+    assert.match(stable,chinese?/其他更新方式/:/other update options/);
+    assert.match(stable,chinese?/可以更新 Wombat CLI/:/update the Wombat CLI/);
     assert.ok(stable.endsWith('Retained scope.\n'));
     assert.equal(applyReleaseCopy(file,stable,'0.4.0'),stable);
     assert.throws(()=>applyReleaseCopy(file,original.replace(/^## (更新|Update)$/m,'Update text'),'0.4.0'),/cannot locate release copy section/);

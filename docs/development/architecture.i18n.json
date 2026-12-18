@@ -2,7 +2,7 @@
   "version": 2,
   "sections": {
     "/wombat-architecture": {
-      "zh": "dcf63f5036540c8c4265ee0c6fa72f8a2c1168f7488ea5951bd3b60b73d5627a",
+      "zh": "54333d5253782ae2fa716877c0039cfaa8ea346c29af0213948fb9ccd4a0371b",
       "en": "1a56cc3aab5cf753e0004f65f911ce7b54962b0d5bffef43e03e47dec3101427"
     },
     "/wombat-architecture/core-modules-and-dependency-direction": {
@@ -10,8 +10,8 @@
       "en": "b7c74400e8cdc8cd4841891f5963900e84d528f71fe169dcd8c379caa96e2898"
     },
     "/wombat-architecture/composition-by-task": {
-      "zh": "f78e2fd124f7282c7d74daa454000fd4dabdb53a312bd8d197e66c80eddcbe32",
-      "en": "9c6698f38eee92d3bca4a7d94436f4517ba47a744a285ec7f892f85279426e4a"
+      "zh": "2a762514063409213872a037804342ea51ed0c0b13e6627438f4fe668f2d8def",
+      "en": "c2dd75e4c573d1ce26947ad8e5c97fcd2b8017df2d801f5ea8d78342231de4b4"
     },
     "/wombat-architecture/runtime-and-plugins": {
       "zh": "6f60810b8b8dc299420b6f496b21587def3bbc3ade5f6b92d53fead215121e38",
@@ -38,8 +38,8 @@
       "en": "8fa853a8aa5fc6c3203933754bc18bad008605d9293a8394250b135e311535d2"
     },
     "/wombat-architecture/source-layout-and-dependencies": {
-      "zh": "8feabd4a1dda1c6b1d64e16c75ea0ef32aeaaaad4a89959f199dc96232d3aed1",
-      "en": "b1dc18186023bc78cd8495ef8c54a30b378049c1fda7a63f2bd01c05d2fa8e38"
+      "zh": "4f87ce0c89eb546c3d200abb4003eb2a1d4015950c2643584e404ba82a512474",
+      "en": "7df0122249b13d614d559d3424db88bde8a939ac0e4ac727c73d978e56de6612"
     }
   }
 }

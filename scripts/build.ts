@@ -33,7 +33,6 @@ export function build(directory=root):void {
   const stages:[string,string[]][]=[
     ['corepack',['pnpm','-r','build']],
     [process.execPath,['scripts/build-cli.mjs']],
-    [process.execPath,['scripts/build-skill.ts']],
     [process.execPath,['scripts/record-build.ts']],
   ];
   for(const [program,args]of stages){

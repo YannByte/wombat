@@ -267,299 +267,33 @@ const original = {
     "type": "object"
   },
   "doctor-response": {
-    "$schema": "http://json-schema.org/draft-07/schema#",
-    "definitions": {
-      "Discovery": {
-        "properties": {
-          "errorCode": {
-            "type": [
-              "string",
-              "null"
-            ]
+    $schema: "http://json-schema.org/draft-07/schema#",
+    title: "Response",
+    type: "object",
+    additionalProperties: false,
+    definitions: { Status: { enum: ["pass", "warning", "fail"] } },
+    properties: {
+      outputVersion: { const: 3 },
+      action: { const: "doctor" },
+      status: { $ref: "#/definitions/Status" },
+      version: { type: "string" },
+      scannedSources: { const: false },
+      networkUsed: { const: false },
+      checks: {
+        type: "array", minItems: 3, maxItems: 3,
+        items: {
+          type: "object", additionalProperties: false,
+          properties: {
+            id: { enum: ["installation", "path", "runtime"] },
+            status: { $ref: "#/definitions/Status" },
+            message: { type: "string" },
+            repair: { type: "string" }
           },
-          "instances": {
-            "items": {
-              "$ref": "#/definitions/Instance"
-            },
-            "type": "array"
-          },
-          "parseErrorPaths": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 32,
-            "type": "array"
-          },
-          "status": {
-            "$ref": "#/definitions/DiscoveryStatus"
-          }
-        },
-        "required": [
-          "status",
-          "instances"
-        ],
-        "type": "object"
-      },
-      "DiscoveryStatus": {
-        "enum": [
-          "available",
-          "ambiguous",
-          "disabled",
-          "missing",
-          "unavailable",
-          "selection_changed"
-        ],
-        "type": "string"
-      },
-      "InstallationCheck": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "repair": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "$ref": "#/definitions/InstallationStatus"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "message"
-        ],
-        "type": "object"
-      },
-      "InstallationStatus": {
-        "enum": [
-          "pass",
-          "warning",
-          "fail"
-        ],
-        "type": "string"
-      },
-      "Instance": {
-        "additionalProperties": false,
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "name": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "path",
-          "enabled"
-        ],
-        "type": "object"
-      },
-      "RuntimeCheck": {
-        "properties": {
-          "errorCode": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "missingCapabilities": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "path": {
-            "type": "string"
-          },
-          "pluginVersion": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "requiredCapabilities": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "skillContentHash": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "$ref": "#/definitions/RuntimeStatus"
-          }
-        },
-        "required": [
-          "path",
-          "status",
-          "requiredCapabilities",
-          "missingCapabilities"
-        ],
-        "type": "object"
-      },
-      "RuntimeStatus": {
-        "enum": [
-          "compatible",
-          "incompatible",
-          "modified",
-          "unavailable",
-          "unmanaged"
-        ],
-        "type": "string"
+          required: ["id", "status", "message"]
+        }
       }
     },
-    "properties": {
-      "checkedAt": {
-        "type": "string"
-      },
-      "discovery": {
-        "$ref": "#/definitions/Discovery"
-      },
-      "errorCodes": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "installationChecks": {
-        "items": {
-          "$ref": "#/definitions/InstallationCheck"
-        },
-        "type": "array"
-      },
-      "marketplacePath": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "nativeVersion": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "outputVersion": {
-        "maximum": 2,
-        "minimum": 2,
-        "type": "integer"
-      },
-      "project": {
-        "type": "string"
-      },
-      "runtimeCapabilities": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "runtimeChecks": {
-        "default": [],
-        "items": {
-          "$ref": "#/definitions/RuntimeCheck"
-        },
-        "type": "array"
-      },
-      "runtimeVersion": {
-        "default": null,
-        "description": "Installed CLI bundle identity, separate from the native Codex version.",
-        "type": [
-          "string",
-          "null"
-        ]
-      }
-    },
-    "required": [
-      "outputVersion",
-      "checkedAt",
-      "project",
-      "discovery",
-      "runtimeCapabilities",
-      "errorCodes"
-    ],
-    "title": "Response",
-    "type": "object"
-  },
-  "skill-discovery": {
-    "$schema": "http://json-schema.org/draft-07/schema#",
-    "definitions": {
-      "DiscoveryStatus": {
-        "enum": [
-          "available",
-          "ambiguous",
-          "disabled",
-          "missing",
-          "unavailable",
-          "selection_changed"
-        ],
-        "type": "string"
-      },
-      "Instance": {
-        "additionalProperties": false,
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "name": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "path",
-          "enabled"
-        ],
-        "type": "object"
-      }
-    },
-    "properties": {
-      "errorCode": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "instances": {
-        "items": {
-          "$ref": "#/definitions/Instance"
-        },
-        "type": "array"
-      },
-      "parseErrorPaths": {
-        "items": {
-          "type": "string"
-        },
-        "maxItems": 32,
-        "type": "array"
-      },
-      "status": {
-        "$ref": "#/definitions/DiscoveryStatus"
-      }
-    },
-    "required": [
-      "status",
-      "instances"
-    ],
-    "title": "Discovery",
-    "type": "object"
+    required: ["outputVersion", "action", "status", "version", "scannedSources", "networkUsed", "checks"]
   }
 };
 const request = original['agent-request'];

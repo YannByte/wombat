@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 /** Product instructions, generated contracts and license inventories are executable delivery inputs. */
 export function documentationOnly(files:readonly string[]):boolean {
   return files.length>0&&files.every(file=>{
-    if(/(?:^|\/)AGENTS\.md$/.test(file)||/^(?:plugin|\.agents|docs\/schemas)\//.test(file)||file==='docs/dependency-licenses.json')return false;
+    if(/(?:^|\/)AGENTS\.md$/.test(file)||/^(?:\.agents|docs\/schemas)\//.test(file)||file==='docs/dependency-licenses.json')return false;
     return /^docs\//.test(file)||/(?:^|\/)README(?:\.[A-Za-z-]+)?\.md$/.test(file)||/^\.github\/(?:CONTRIBUTING|SECURITY)(?:\.zh-CN)?\.md$/.test(file)||/(?:^|\/)README\.i18n\.json$/.test(file);
   });
 }

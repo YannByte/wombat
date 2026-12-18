@@ -14,7 +14,7 @@ The [lightweight evaluation Case assets and regression suites](../product/2026-1
 
 Under the [core plugin decision](2026-12-13-core-plugins.en.md), Workspace owns Case and Suite definitions, fixtures, drift checks, and tool-free drafting. Evaluation freezes asset versions and owns budget previews, SuiteRun progress, leases, verdicts, and aggregation. It uses the same execution and evaluation services as a single trial.
 
-Expose Case and Suite actions through `harness` with `CaseResult` and `SuiteResult`. Declare `harness-evaluation-cases-v1`, add `drafter` to `roleAttempt.role`, and raise the `skill_evaluate.cases` limit from 8 to 24. The main Skill presents these operations through the public entry.
+Expose Case and Suite actions through `harness` with `CaseResult` and `SuiteResult`. Declare `harness-evaluation-cases-v1`, add `drafter` to `roleAttempt.role`, and raise the `skill_evaluate.cases` limit from 8 to 24. Callers access these operations through the CLI.
 
 ### Data model and workspace persistence
 

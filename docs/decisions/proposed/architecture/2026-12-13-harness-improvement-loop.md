@@ -12,7 +12,7 @@ Status: proposed
 
 按[改进方法契约](2026-12-14-improvement-contract.md)，Harness² 作为内置 Improver 直接编排 Propose（提案）、Probe（试跑）和 Compose（组合）。按[循环设计变更](2026-12-14-propose-probe-compose.md)删除通用节点抽象。按[探索与独立评测的分工](2026-12-14-exploration-and-final-verification.md)，组合确定探索起点，循环结束只回选一次交付物并直接交付。
 
-本决策替代[框架切片 4](2026-12-11-harness-rsi-framework-design.md)与[编排设计](2026-12-12-harness-rsi-orchestration-and-reflection.md)中的固定调度和逐候选评阅要求。保留角色隔离、按需评阅、人工审阅、活跃修订回选和经验确认。[主 Skill 与 CLI](2026-12-13-host-operations.md) 共用操作契约。
+本决策替代[框架切片 4](2026-12-11-harness-rsi-framework-design.md)与[编排设计](2026-12-12-harness-rsi-orchestration-and-reflection.md)中的固定调度和逐候选评阅要求。保留角色隔离、按需评阅、人工审阅、活跃修订回选和经验确认。所有调用方共用 [CLI 操作契约](2026-12-13-host-operations.md)。
 
 ### 架构原则与分层
 
@@ -22,7 +22,7 @@ Pi 把模型接入、Agent 运行时和交互入口分开。DeepSeek Harness 通
 
 | 层次 | 职责 | 边界 |
 |---|---|---|
-| 入口与会话 | CLI 和主 Skill 提交目标、转交用户决定和停止请求，展示进度与候选差异。 | 共用同一应用入口。重新订阅进度不会重放试跑。 |
+| 入口与会话 | 调用方通过 CLI 提交目标和停止请求。CLI 展示进度与候选差异，在可信终端记录用户决定。 | 共用同一应用入口。重新订阅进度不会重放试跑。 |
 | Improvement | 建立 Exploration，提供上下文、核准派发、结算消耗、封存回选 | 控制授权，委托 Evaluation 执行、核验和比较 |
 | Harness² Improver | 安排提案、试跑与组合，提出回选建议和停止理由 | 按探索上下文使用受限操作，不能直接写回 |
 | Agent、Executor、Evaluator | 提供受限会话、执行与比较能力 | 执行和判定经 Evaluation 交接。角色会话按授权与预算调用 |

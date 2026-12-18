@@ -31,6 +31,16 @@ test('assembled runtime exposes only Harness operations and preserves legacy dat
   const call = (method: string, params: object, status = 0) =>
     cli(['system', 'call'], status, {method, params});
   assert.deepEqual(cli(['--help']).commands, ['agents','models','check','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','system']);
+  const config = '[marketplaces.broken]\nsource = "missing"\n';
+  writeFileSync(path.join(codex, 'config.toml'), config);
+  env.WOMBAT_CODEX_BIN = path.join(root, 'unexpected.cjs');
+  writeFileSync(env.WOMBAT_CODEX_BIN, "require('node:fs').writeFileSync(require('node:path').join(process.env.CODEX_HOME, 'unexpected'), 'called')");
+  const doctor = cli(['system', 'doctor'], 2);
+  assert.equal(doctor.outputVersion, 3);
+  assert.deepEqual(doctor.checks.map((check: {id: string}) => check.id), ['installation', 'path', 'runtime']);
+  assert.equal(cli(['system', 'doctor', '--project', project], 1).error.code, 'INVALID_ARGUMENT');
+  assert.deepEqual(readdirSync(codex), ['config.toml']);
+  assert.equal(readFileSync(path.join(codex, 'config.toml'), 'utf8'), config);
   const api = cli(['system', 'api', 'harness', '--output-schema']);
   assert.deepEqual(api.methods, ['harness']);
   assert.equal(api.inputSchema.properties.method.const, 'harness');

@@ -21,7 +21,7 @@ function contractVersion(name,schema) {
 for (const [name, schema] of Object.entries(contracts)) {
   const ajv = new Ajv({ code: { source: true, esm: true }, strict: true });
   const validate = ajv.compile(schema);
-  const rootType=name==='cli-help'?'Help':name==='agent-error'?'ErrorOutput':name==='agent-description'?'Description':name==='skill-discovery'?'Discovery':name.endsWith('request')?'Request':'Response';
+  const rootType=name==='cli-help'?'Help':name==='agent-error'?'ErrorOutput':name==='agent-description'?'Description':name.endsWith('request')?'Request':'Response';
   if(agentMethodsBySchema[name])agentResultSchemas[agentMethodsBySchema[name]]=schema;
   const outputs = {
     [`docs/schemas/${name}-v${contractVersion(name,schema)}.schema.json`]:

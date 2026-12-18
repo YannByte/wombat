@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Response",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "Status": {
+      "enum": [
+        "pass",
+        "warning",
+        "fail"
+      ]
+    }
+  },
+  "properties": {
+    "outputVersion": {
+      "const": 3
+    },
+    "action": {
+      "const": "doctor"
+    },
+    "status": {
+      "$ref": "#/definitions/Status"
+    },
+    "version": {
+      "type": "string"
+    },
+    "scannedSources": {
+      "const": false
+    },
+    "networkUsed": {
+      "const": false
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "installation",
+              "path",
+              "runtime"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/Status"
+          },
+          "message": {
+            "type": "string"
+          },
+          "repair": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "message"
+        ]
+      }
+    }
+  },
+  "required": [
+    "outputVersion",
+    "action",
+    "status",
+    "version",
+    "scannedSources",
+    "networkUsed",
+    "checks"
+  ]
+}

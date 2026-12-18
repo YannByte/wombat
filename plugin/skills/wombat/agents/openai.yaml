@@ -1,7 +1,0 @@
-{
-  "interface": {
-    "display_name": "Wombat",
-    "short_description": "Improve your Codex harness with real-task trials",
-    "default_prompt": "Use $wombat to compare the current workspace instructions with proposed improvements for a task I select."
-  }
-}

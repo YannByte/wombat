@@ -12,7 +12,7 @@ A report can list every source and still use the wrong formula. Grading each tri
 
 Under the [improvement method contract](2026-12-14-improvement-contract.en.md), the built-in Harness² Improver coordinates Propose, Probe and Compose. The [loop design change](2026-12-14-propose-probe-compose.en.md) removes the generic node abstraction. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), composition determines the next starting point. Select one delivery after exploration. Return the selected files.
 
-This decision supersedes fixed scheduling and mandatory reviews of each candidate in [framework Slice 4](2026-12-11-harness-rsi-framework-design.en.md) and the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). Keep role isolation, optional grading, human review, revision reselection and lesson confirmation. The [main Skill and CLI](2026-12-13-host-operations.en.md) share operation contracts.
+This decision supersedes fixed scheduling and mandatory reviews of each candidate in [framework Slice 4](2026-12-11-harness-rsi-framework-design.en.md) and the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). Keep role isolation, optional grading, human review, revision reselection and lesson confirmation. All callers share the [CLI operation contract](2026-12-13-host-operations.en.md).
 
 ### Architecture principles and layers
 
@@ -22,7 +22,7 @@ The model draws on the Harness² attempt ledger, OpenEvolve's distinction betwee
 
 | Layer | Responsibilities | Boundary |
 |---|---|---|
-| Entry points and sessions | The CLI and main Skill submit goals and relay user decisions and stop requests. They display progress and candidate diffs. | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
+| Entry points and sessions | Callers submit goals and stop requests through the CLI. It displays progress and candidate diffs and records user decisions in a trusted terminal. | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
 | Improvement | Create the Exploration, provide context, authorize dispatch, settle usage and seal the selection | Control access. Request execution, verification and comparison from Evaluation |
 | Harness² Improver | Organize proposals, trials and composition. Suggest a selection and explain when to stop | Use restricted operations in the exploration context. No direct writes |
 | Agent, Executor, Evaluator | Supply restricted sessions, execution and comparison | Evaluation mediates execution and assessment. Access and budget limits apply to role sessions |

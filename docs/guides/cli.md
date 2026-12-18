@@ -7,15 +7,15 @@
 | 你想做什么 | 从哪里开始 | 需要模型吗 |
 |---|---|---|
 | 检查指令、Skill、Hook 和工作流引用 | `wombat check` | 不需要 |
-| 在当前 Agent 里描述问题 | 调用 Wombat 主 Skill | 需要 |
+| 在当前 Agent 里描述问题 | 请 Agent 运行 Wombat CLI | 需要 |
 | 审阅已有结果 | `wombat view --project . --evaluation EVALUATION_ID` | 不需要 |
 | 把同一项任务留到下次复跑 | 先用 `case_save` 收藏，再用 `suite_plan` 预览 | 收藏和预览不需要，试跑需要 |
 
-在项目目录中打开终端，先运行 `wombat --version` 和 `wombat --help`。如果帮助中找不到 `check` 或 `view`，请核对终端实际调用的版本。用 `wombat system doctor --project . --json` 检查安装，或用 `wombat system update --check` 检查更新。安装和恢复步骤见[安装指南](installation.md)。
+在项目目录中打开终端，先运行 `wombat --version` 和 `wombat --help`。如果帮助中找不到 `check` 或 `view`，请核对终端实际调用的版本。用 `wombat system doctor --json` 检查安装，或用 `wombat system update --check` 检查更新。安装和恢复步骤见[安装指南](installation.md)。
 
 ## 在当前 Agent 中开始
 
-请 Wombat 主 Skill 检查月报流程。说明要检查哪份报告、必须列出哪些来源、哪些合计金额要保持正确。试跑前核对材料、模型服务和预算，排除凭据与无关文件。详见[隐私与本地数据](../reference/privacy.md)。
+请有命令执行权限的 Agent 用 Wombat CLI 检查月报流程。说明要检查哪份报告、必须列出哪些来源、哪些合计金额要保持正确。试跑前核对材料、模型服务和预算，排除凭据与无关文件。详见[隐私与本地数据](../reference/privacy.md)。
 
 只检查本机配置时，在项目目录执行 `wombat check`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。 用 `wombat view CHECK_ID:FINDING_ID` 查看证据。要生成修复候选，运行 `wombat improve --from CHECK_ID:FINDING_ID`。Rules 会在隔离副本复查，工作区保持原样。
 
@@ -97,11 +97,11 @@ printf '%s\n' '{"method":"harness","params":{"action":"check","project":"/path/t
 ### 检查范围与限制
 
 - **Agent 版本与范围**。静态检查依据所选 Agent 的布局和可读文件判断。遇到新版本时，Wombat 不会仅凭版本号就把结果标为 `unconfirmed`。检查子目录指令时，将 `cwd` 设为使用这些指令的目录。要确认 Hook 实际启用或权限生效情况，观察记录必须与项目、工作目录、Agent 及 `agentVersions` 中的版本一致。
-- **Skill 目录**。Wombat 默认检查项目根目录的 `skills/`。用 `sourceSkillRoots` 补充 `plugin/skills` 等相对路径。每个源码目录下按 `<name>/SKILL.md` 查找一层。实际检查的目录和排除项见 `coverage`。
+- **Skill 目录**。Wombat 默认检查项目根目录的 `skills/`。用 `sourceSkillRoots` 补充 `team/skills` 等相对路径。每个源码目录下按 `<name>/SKILL.md` 查找一层。实际检查的目录和排除项见 `coverage`。
 - **DSH 配置**。Wombat 还检查 `.dsh/skills/` 和 `.agents/skills/`，包括直接放在目录下的 Markdown Skill。同名时优先使用 DSH 专用目录。检查范围包括 `package.json` 中 `dsh.bundle.patch` 指向的文件路径、YAML 列表结构、`scripts.check` 入口和已声明的 `prompts/` 目录中的 Markdown 文件。嵌入表达式按数据读取。确认配置如何合并、实际加载了什么，仍需 Agent 运行记录。
 - **工作流引用**。Wombat 从引用所在的 Markdown 文件解析相对路径，并追踪工作流明确使用的材料。对于 Make，检查器在选定工作目录中查找单个写明名称的目标。目标由表达式生成或目录不明确时，结果可能是 `unconfirmed`。
 
-通过插件操作时，请参阅[插件指南](plugin.md)。输入输出限制和退出码见 [CLI 参考](../../apps/cli/README.zh-CN.md)。
+输入输出限制和退出码见 [CLI 参考](../../apps/cli/README.zh-CN.md)。
 
 ## 准备候选修订
 

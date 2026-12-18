@@ -1,6 +1,6 @@
 /** Assemble platform archives for GitHub Releases; never uploads or creates a release. */
 import {spawnSync} from 'node:child_process';
-import {chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
@@ -61,7 +61,6 @@ for (const target of targets) {
     mkdirSync(path.join(bundle, 'runtime'), {recursive: true});
     mkdirSync(licenses, {recursive: true});
     for (const file of cliFiles) copyFileSync(path.join(root, 'dist', file), path.join(runtime, file));
-    cpSync(path.join(root, 'dist', 'skill'), path.join(runtime, 'skill'), {recursive: true});
     copyFileSync(path.join(root, 'LICENSE'), path.join(bundle, 'LICENSE'));
     const notices = readFileSync(path.join(root, 'licenses/THIRD_PARTY_NOTICES.md'), 'utf8');
     writeFileSync(path.join(bundle, 'THIRD_PARTY_NOTICES.md'), notices

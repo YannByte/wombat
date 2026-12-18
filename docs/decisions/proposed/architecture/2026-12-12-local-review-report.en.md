@@ -20,7 +20,7 @@ Ship a **deterministic single-file offline static HTML review report** as versio
 |---|---|---|
 | `protocol/` | `contracts/workspace.ts`, `contracts/schemas.ts`, generated outputs | Add read-only action `report_render` and `ReportResult` under the existing `harness` method (returning `reportId`, absolute HTML path, covered record references, and timestamp). |
 | `engine/src/application/` | `report.ts` (view-model assembly and `ReportRendererPort`) | `report.ts` loads `evaluationId`, `exploration` baseline, `skillEvaluationId`, `suiteRunId`, or `changeId` into a sanitized, byte-bounded read-only `ReviewReportModel` (consuming pre-aggregated `effectiveScope` and host-reported Token usage directly from `Evaluation` and `Suite` records without estimating counts), invokes an injected `ReportRendererPort` to obtain HTML text, and persists it via `atomicWrite(..., 0o600)` into workspace `reports/`; `engine` never reverse-depends on `cli`. |
-| `cli/` | `src/report-html.ts` (implements `ReportRendererPort`) and `wombat view` | The CLI injects a single-file HTML renderer with inline CSS, SVG, and minimal scripts. `wombat view` and the main Skill share the render operation. Users can select a project and result and open the file with `--open`. Include `reportPath` when a run finishes or a diff or comparison needs review. |
+| `cli/` | `src/report-html.ts` (implements `ReportRendererPort`) and `wombat view` | The CLI injects a single-file HTML renderer with inline CSS, SVG, and minimal scripts. `wombat view` and structured CLI requests share the render operation. Users can select a project and result and open the file with `--open`. Include `reportPath` when a run finishes or a diff or comparison needs review. |
 
 ### Visual layout and real-data boundaries
 

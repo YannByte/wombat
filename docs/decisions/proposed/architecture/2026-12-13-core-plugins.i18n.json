@@ -6,8 +6,8 @@
       "en": "a74714828294ca6c0c3ad7eddabcf0e0281cb187727dc71fbf384996a4bb75e6"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/problem": {
-      "zh": "2a23648ff3213aa03e58a0b35c759bf21be081a71c382d4a69e3d804dda5e7b6",
-      "en": "67a67ad8619c5e51cb5e426845ef6c9603be4a2b6d68ab295cab2a00e4262d37"
+      "zh": "80e26ec420a657a2f27e84254a347da82528eb0bee3bfc60b1a063e3ac63e803",
+      "en": "b29ea6645314a4b860b3bfb9680372fe20b7d820d53b3a6f827f1e4575227543"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal": {
       "zh": "622dcf26133c6703fb49f04ee63c92016c713e6599b42b00b81ceeb1b20d4ebc",
@@ -30,8 +30,8 @@
       "en": "4562946a262ba658d2fec767f407b5ae552c8ecb5d9010afb2086ee0cc497a05"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/user-approval-and-operation-scope": {
-      "zh": "3245449a2f7618fbb30f1578e3c408e013bf67566f81762f6b8b8266f44349ff",
-      "en": "d932821bff99211e88e14b974b967b353b91ddc426bcf8a808077ccce149db0b"
+      "zh": "28d349120a927da36d79f4e9223f78acb550d00f014911d1f361166cd456d9f6",
+      "en": "370f38ef302289054b88c866632ff401b303c5091f00cdc6d89d2fab9292860d"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/persistent-runs-and-checkpoints": {
       "zh": "9ff453422c2a9936ca25aa005cea63608298172067cc93406d51c850cd0bbddc",
@@ -50,16 +50,16 @@
       "en": "976ae3461ad87e64695c99bad6ec3714c8883f9165a9a1c427cfc5376da3a7fe"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/scope-of-supersession": {
-      "zh": "45bda793293a8684897ffacd88535d9cfaac0fef0a357d405cdd93e0cce74581",
-      "en": "b80fbad51165d54fdabcf72aec0db313ea02bc85af1c68a6a02644582eed3333"
+      "zh": "b213d3d6efc1e2e303264a75a9569200643651acab365fe11f1b07ef6eece95b",
+      "en": "45a9440604e0002628c7f0623d8033550a18d45a27de4898821a3e746496100e"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/alternatives-considered": {
       "zh": "19a03e7f2996377564f1c0454af6636638fdfeb4ac4aee16eb5e09aaee271fc8",
       "en": "43e69e43eedcf28aeba33e1e924b847c6c2e6e912a76480719914c76a8206a83"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/acceptance-criteria": {
-      "zh": "ec62493c17377802da7844786874536928b521d4003e3724a6ac06e472fc696a",
-      "en": "07f8bff6c81d4e9f6c4edbc6ed7c2e79932e7143c2e19735a8b95a304ae4931b"
+      "zh": "d3c13d61da1768fb4cf64db771770a001163005c4e0be079e15bde2bbea37643",
+      "en": "4dba076b41a3bd6a86ddd4cddf811a4783efaad8bd1042095e18976ea65a48cb"
     }
   }
 }

@@ -3,7 +3,7 @@
 - Distinguish local builds, development candidates, five-platform candidates, and public Releases. Candidate preparation does not authorize tags, publication, or repository visibility changes. Continue under existing explicit authorization; otherwise finish the reviewable candidate before requesting approval of its version, commit, and archives.
 - Inspect branch, commit, staged and unstaged changes. Use isolation when the shared checkout is changing and record the baseline and patches. Preserve user changes and exclude real logs, credentials, and private material.
 - Read source Node requirements from engines.node, bundled runtime identity from scripts/github-release.ts. Install using the lockfile.
-- After a GitHub account or repository rename, verify the canonical remote identity and align origin, package metadata, installers, updater, plugin metadata, release-copy generation, and public links before the next candidate. Check existing immutable Releases and public install/update routes under the new identity; redirects alone do not establish raw-file access or attestation validity. Preserve historical evidence and never rewrite published assets.
+- After a GitHub account or repository rename, verify the canonical remote identity and align origin, package metadata, installers, updater, release-copy generation, and public links before the next candidate. Check existing immutable Releases and public install/update routes under the new identity; redirects alone do not establish raw-file access or attestation validity. Preserve historical evidence and never rewrite published assets.
 - Use release:prepare for version changes across manifests, current release docs, bilingual records, and license inventory. Preparation, commits, tags, Releases, and repository visibility are separate actions.
 
 ## Existing entries
@@ -15,7 +15,7 @@
 | Generate Release notes | `corepack pnpm release:notes -- --set <release-set.json> --output <notes.md>` | Produces the canonical English body from reviewed user impact plus verified version, source, targets, and comparison facts |
 | Pre-tag remote preflight | `corepack pnpm release:preflight -- --version <version>` | Requires current root READMEs, a clean `main`, exact `origin/main`, no existing tag/Release, a public unarchived repository, and successful CI for the exact commit; no mutation |
 | Publish end to end | `corepack pnpm release:publish` | Uses root version; synchronizes/checks/commits/pushes, waits exact-source CI, reuses its verified archives, tags/publishes and verifies public install/update |
-| Local build | `corepack pnpm build` | Builds protocol, core plugins, capability plugins, CLI and the bundled Skill |
+| Local build | `corepack pnpm build` | Builds protocol, core plugins, capability plugins and CLI |
 | Source-only checks | `corepack pnpm test:repo` | Script tests without dist; CI requires Linux, macOS, and Windows success before compilation |
 | Startup probe without scanning | `corepack pnpm release:probe` | Checks Harness contract discovery from the bundled CLI without creating product data; requires built dist/ |
 | Full release gate | `corepack pnpm release:check` | Source rules and platform assumptions first; then build, types, contracts, product tests, and licenses |
@@ -32,7 +32,7 @@ Follow the [failure investigation rules](../../../../docs/development/workflow.e
 
 | Assumption | Regression owner |
 |---|---|
-| CLI and single-Skill delivery | [Delivery boundary checks](../../../../scripts/check-delivery.test.ts) |
+| CLI-only delivery | [Delivery boundary checks](../../../../scripts/check-delivery.test.ts) |
 
 Run source-only checks first. Let exact-source CI establish all operating systems, product flows, and archive installation/upgrade before publication. Publish those verified archives through the [primary publication entry](publication.md), and resume verified stages and downloads after external transport failures rather than rebuilding or replacing identities. Keep evidence in external reports and CI; do not add a second release ledger.
 
@@ -40,7 +40,7 @@ Run source-only checks first. Let exact-source CI establish all operating system
 
 1. Run the scoped entry with locked dependencies in isolation. For failures, follow the [failure investigation rules](../../../../docs/development/workflow.en.md#failure-investigation) across all matching CI and release entries before another platform run; never bypass gates.
 2. Inspect dist/github/release-set.json, SHA256SUMS, and every archive against the target and payload definitions in scripts/native-platforms.ts and scripts/github-release.ts. Check release.json and project, dependency, and runtime notices.
-3. verify-github-release.ts uses the bundled runtime for version, read-only offline `wombat system doctor`, Harness contract discovery and invalid-request checks with an empty application PATH, and temporary data directories. It also installs the preceding public release and upgrades that managed installation to the candidate, preserving the previous version while switching the current pointer.
+3. `verify-github-release.ts` uses the bundled runtime for version checks, offline `wombat system doctor`, Harness contract discovery and invalid requests in a temporary installation. Verify that doctor reports the missing launcher with an empty PATH and passes with only the installation's bin directory on PATH.
 4. Run scripts/install/install.sh --base-url file://<dist/github> into a repository-external prefix. Verify the managed marker, version directory, current.txt, launcher, and empty-PATH operation. Verify scripts/install/install.ps1 -BaseUrl <URL> on Windows itself.
-5. apps/cli/tests/update.test.ts covers check-only, size/hash, archive safety, and atomic switching with a simulated Release. Candidate CI performs the real cross-version upgrade on all five targets. After publication, run `wombat system update --check` for a stable release. For a preview, add `--version VERSION` with the published version and verify the returned version.
+5. apps/cli/tests/update.test.ts covers check-only, size/hash, archive safety, and atomic switching with a simulated Release. For upgrade acceptance, install the preceding release in a temporary prefix, update to the candidate and verify that the current pointer switches while the previous version and Agent configuration remain intact. After publication, run `wombat system update --check` for a stable release. For a preview, add `--version VERSION` with the published version and verify the returned version.
 6. Report archive paths, size, SHA-256, source commit, verified platforms, and omissions. Changed archives or rebuilds invalidate previous hash/install evidence.

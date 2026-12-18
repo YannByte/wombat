@@ -18,10 +18,10 @@ Trace affected behavior from the real CLI entry through generated contracts to t
 | Trial evidence and usage | Separate observed loads, behavior, task outcomes and costs. Check missing versus zero, partial failures, historical inputs, and execution versus improvement usage. |
 | State, storage, or async work | Atomic publication, failure recovery, user-record preservation, cancellation ownership, late responses, version isolation, bounded cleanup |
 | Agent or untrusted input | Authorization and version enforcement at execution, path scope, explicit process arguments, complete output/resource limits, sensitive-data handling |
-| Skill or user operations | Shared business semantics, locale ownership, scope/selection retention, visible unknown/failure states, real interaction evidence |
+| CLI operations | Shared business semantics, locale ownership, scope/selection retention, visible unknown/failure states, real interaction evidence |
 | Developer or release tools | Actual aggregate/CI invocation, source-versus-build prerequisites, valid and invalid fixtures, nonzero failures, platform and artifact evidence |
 
-For changes to this repository’s Skills, check both the development and shipped sources. When Wombat is installed, send a `check` request through `wombat system call --json` with the absolute project path and `sourceSkillRoots: ["plugin/skills"]`. Verify that coverage includes both `.agents/skills` and `plugin/skills`. Check each finding against its source line. Distinguish JSON fields from file references and report unconfirmed version support separately. Repeat the same check after edits.
+For changes to development Skills, use `wombat check --json` when Wombat is installed. Verify that coverage includes `.agents/skills`. Check each finding against its source line. Distinguish JSON fields from file references and report unconfirmed version support separately. Repeat the same check after edits.
 
 For each candidate finding, identify a reachable trigger, the failing behavior, and its impact. Check callers and counterexamples that might invalidate it. Prefer a focused reproduction or existing test evidence where practical; label unverified hypotheses as questions rather than confirmed defects. Missing tests are actionable when a specific changed behavior or failure path lacks evidence, not simply because no new test file exists.
 

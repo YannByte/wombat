@@ -2,12 +2,12 @@
   "version": 2,
   "sections": {
     "/wombat-cli-guide": {
-      "zh": "27635a089d8a02d8b20d323699efba2fa999f174d9b64f4bed6d5a7fdb1590f4",
-      "en": "b12df78417b82b163494ee12c5468f1b7bb8911378f734bcb6fad6667147c06b"
+      "zh": "855a02657d4ddd46f8af9a5c6d84388f314273d87bd38b7da057568432b8171a",
+      "en": "5db7b9ece9c9bff7f6c0c5eb15b0fee69150e67014e4c560793ee1a2b8084252"
     },
     "/wombat-cli-guide/start-in-the-current-agent": {
-      "zh": "b19be6d464a3990f4a6e36ca8a7e5b3965347687953ca0e75e7e132bf5569fcb",
-      "en": "9febdc90ac41d1e6826c148f273b30fc08867e0a0ce3a6c2c08c47a4651dd504"
+      "zh": "5f86bae7f906497fb53855fed41e51da0f7b293b20a3884ac6243aa90a6648d0",
+      "en": "87fb47324c96aa6e05118a6194476024c1181f19704fe5086c08d91acb44de6f"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
       "zh": "286102c4f5225d5ba58192f7a81e860592e7264a9f25df6d373a8115a9d9fe91",
@@ -22,8 +22,8 @@
       "en": "cd25878654ef7bbb0b449fbff08520c6e62f05cbdfe94bdccd8de46915c937c4"
     },
     "/wombat-cli-guide/check-a-workspace-locally/what-the-check-can-establish": {
-      "zh": "bd67d3ce54983541d9884006d86505f1a068375b98655a2d70a325129996dfb4",
-      "en": "33f131cec80600579d13b8fe5fce6ca226e3d2828fc8404eccd116aad7282b1f"
+      "zh": "4ed064f7065b3d391332e3ebde483b7ef5152b0b6c5b21d1c6376767e52a6e95",
+      "en": "8ca11041e073658791156ced5218339466532e7f6526e63da94ed19f3a109109"
     },
     "/wombat-cli-guide/prepare-a-candidate-revision": {
       "zh": "6aa67358add28639426df3ae81ec16458d7b598e6dc939719566fc629c8f7f0e",
