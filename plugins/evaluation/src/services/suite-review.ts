@@ -11,7 +11,7 @@ function skillCounts(stats:NonNullable<SkillEvaluation['stats']>) {
     failed+=row.misses+row.falseTriggers;
     unknown+=row.unconfirmed;
   }
-  return {passed,failed,unknown,total:passed+failed+unknown};
+  return {passed,failed,unknown,total:passed+failed};
 }
 
 export function reviewSuite(storage:EvaluationStorage,s:SuiteResult,assets:Parameters<typeof currentSkillComparison>[3]) {
@@ -39,7 +39,7 @@ export function reviewSuite(storage:EvaluationStorage,s:SuiteResult,assets:Param
           status='unconfirmed';
         }
       } else {
-        for (const c of required) count(c.status==='pass');
+        for (const c of required) if (c.status==='pass'||c.status==='fail') count(c.status==='pass');
         if (status==='completed') status=!required.length?'unconfirmed':
           comparisons.some(c=>c.outcome==='improved')?'improved':'pass';
         for (const [i,reference] of (row.trials??[]).entries()) {

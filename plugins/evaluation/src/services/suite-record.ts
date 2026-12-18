@@ -31,7 +31,7 @@ export function suiteAgent(transaction:EvaluationStorage,project:string,id:strin
   return transaction(ws,store=>read(store,ws.project,id).state.result);
 }
 
-export function openSuite(transaction: EvaluationStorage, project:string,id:string,request?:{requestId:string;action:'suite_run'|'suite_resume';continueToken?:string},approvalId?:string,stopSegment?:string) {
+export function openSuite(transaction: EvaluationStorage, project:string,id:string,request?:{requestId:string;action:'suite_run'|'suite_resume';continueToken?:string},executionScopeSha256?:string,stopSegment?:string) {
   if (!uuid.test(id)) throw invalid('Invalid suite ID.');
   const ws=transaction.files.open(project);
   return transaction(ws,store=>{
@@ -78,8 +78,8 @@ export function openSuite(transaction: EvaluationStorage, project:string,id:stri
     }
     if (!request.requestId.trim() || state.requests.length>=256) throw invalid('Invalid suite request history.');
     if (result.status!==(request.action==='suite_run'?'planned':'interrupted')) throw conflict('Suite cannot start in its current state.');
-    if (!approvalId || result.approvalId && approvalId!==result.approvalId) throw conflict('No matching suite approval.');
-    result.approvalId=approvalId;
+    if (!executionScopeSha256 || result.executionScopeSha256 && executionScopeSha256!==result.executionScopeSha256) throw conflict('No matching suite scope.');
+    result.executionScopeSha256=executionScopeSha256;
     if (result.elapsedMs>=result.timeoutMs) throw conflict('The suite time budget is exhausted.');
     const owner=transaction.leases.acquire(project,result.elapsedMs,result.timeoutMs);
     result.segmentId=digest(owner.id);

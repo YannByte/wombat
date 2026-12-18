@@ -1,4 +1,3 @@
-import {spawnProductCli,type CliInput} from './cli-invocation.ts';
 /** Extract and exercise the exact GitHub Release archive for the current platform. */
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -72,13 +71,13 @@ try {
   assert(!existsSync(path.join(installed, 'lib', 'skill')));
   assert(existsSync(cli)); assert(existsSync(runtime)); assert(existsSync(launcher));
 
-  stage('offline installation checks and Harness schema discovery');
+  stage('offline installation checks and native command help');
   const env: NodeJS.ProcessEnv = {...installEnv, PATH: ''};
   const run = (program: string, args: string[], status = 0, runEnv = env) => {
     const result = spawnSync(program, args, {cwd: scratch, env: runEnv, encoding: 'utf8', timeout: 120_000, maxBuffer: 8 * 1024 * 1024});
     assert.ifError(result.error); assert.equal(result.status, status, result.stderr + result.stdout); return result.stdout;
   };
-  const query = (args: CliInput, status = 0) => {const r=spawnProductCli(cli,Array.isArray(args)?[...args,'--json']:args,{cwd:scratch,env,encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024},[],runtime);assert.ifError(r.error);assert.equal(r.status,status,r.stdout+r.stderr);return JSON.parse(r.stdout);};
+  const query = (args: string[], status = 0) => {const r=spawnSync(runtime,[cli,...args,'--json'],{cwd:scratch,env,encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024});assert.ifError(r.error);assert.equal(r.status,status,r.stdout+r.stderr);return JSON.parse(r.stdout);};
   assert.equal(query(['--version']).version, set.version);
   const doctorDataBefore = existsSync(dataHome) ? inventory(dataHome) : [];
   const emptyPathDoctor = query(["system", "doctor"], 1);
@@ -92,11 +91,9 @@ try {
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Doctor changed product data');
 
 
-  assert.deepEqual(query(['system', 'api']).methods, ['harness']);
-  const harness = query(['system', 'api', 'harness', '--output-schema']);
-  assert.ok(harness.inputSchema && harness.outputSchema);
+  assert.ok(query(['--help']).commands.includes('check'));
   assert.equal(query(['usage'], 1).error.code, 'INVALID_ARGUMENT');
-  assert.equal(query({method:'harness',params:{action:'change_review',changeId:'invalid'}},1).error.code, 'INVALID_ARGUMENT');
+  assert.equal(query(['change','review','--change-id','invalid'],1).error.code, 'INVALID_ARGUMENT');
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Read-only commands changed product data');
 
   const workspace = path.join(realpathSync(scratch), 'workspace');
@@ -104,33 +101,36 @@ try {
   const instructions = path.join(workspace, 'AGENTS.md');
   writeFileSync(instructions, '# Release\n\n1. Run `pnpm run verify:installation`.\n');
   writeFileSync(path.join(workspace, 'package.json'), JSON.stringify({ scripts: { 'verify:install': 'echo verified' } }));
-  const check = query({ method: 'harness', params: { action: 'check', project: workspace, rules: ['workflow.entry'] } });
-  assert.equal(check.findings[0].status, 'issue');
-  const repair=query({method:'harness',params:{action:'improvement_start',project:workspace,
-    checkId:check.checkId,findingId:check.findings[0].id}});
+  const scan=['check','scan','--project',workspace,'--rule','workflow.entry'];
+  const check=query(scan);
+  assert.equal(check.findings[0].status,'issue');
+  const repair=query(['improve','start','--project',workspace,'--check-id',check.checkId,'--finding-id',check.findings[0].id]);
   assert.equal(repair.reason,'RECHECK_PASSED');
-  const change = query({ method: 'harness', params: { action: 'change_review', ...repair.candidates[0] } });
-  const applied = query({ method: 'harness', params: { action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion } });
-  assert.equal(applied.status, 'waiting');
-  assert.equal(applied.next.operation, 'system.approve');
-  const candidate = query({ method: 'harness', params: { action: 'check', project: workspace,
-    candidate: {changeId:change.changeId,revision:change.revision}, rules: ['workflow.entry'] } });
+  const {changeId,revision}=repair.candidates[0];
+  const pin=['--change-id',changeId,'--revision',revision];
+  const change=query(['change','review',...pin]);
+  const candidateFile=path.join(scratch,'candidate.json');
+  writeFileSync(candidateFile,JSON.stringify({changeId,revision}));
+  const candidate=query([...scan,'--candidate-file',candidateFile]);
   // The default summary omits passed findings. Check the exact candidate
   // through the installed CLI and reject an empty or inconclusive result.
   assert.equal(candidate.summary.totals.issue, 0, 'Candidate still has an issue');
   assert.equal(candidate.summary.totals.unconfirmed, 0, 'Candidate check is inconclusive');
-  const verified = query({ method: 'harness', params: { action: 'check_findings', project: workspace,
-    checkId: candidate.checkId, rule: 'workflow.entry', status: 'passed' } });
+  const verified=query(['check','findings','--project',workspace,'--check-id',candidate.checkId,'--rule','workflow.entry','--status','passed']);
   assert.equal(verified.checkId, candidate.checkId);
   assert.equal(verified.findings[0]?.rule, 'workflow.entry', 'Missing successful workflow entry check');
   assert.equal(verified.findings[0].status, 'passed');
+  const applied=query(['change','apply',...pin,'--activation-version',String(change.activationVersion)]);
+  assert.equal(applied.status,'applied');
+  assert.match(readFileSync(instructions,'utf8'),/verify:install`/);
+  query(['change','undo','--receipt-id',applied.receiptId]);
   assert.match(readFileSync(instructions, 'utf8'), /verify:installation/);
 
   assert.equal(JSON.parse(run(launcher, ['--version', '--json'])).version, set.version);
 
   console.log(JSON.stringify({version: set.version, source: set.source, target, runtime: run(runtime, ['--version']).trim(),
     archive: asset.archive, archiveBytes: asset.bytes, installedBytes: inventory(installed).reduce((total, file) => total + file.size, 0),
-    metadataReadMs, firstInstallMs, preparation, firstInstall: true, launcher: true, emptyAppPath: true, harnessSchema: true, cliOnly: true}));
+    metadataReadMs, firstInstallMs, preparation, firstInstall: true, launcher: true, emptyAppPath: true, nativeCommands: true, cliOnly: true}));
 } finally {
   rmSync(scratch, {recursive: true, force: true, maxRetries: 20, retryDelay: 500});
 }

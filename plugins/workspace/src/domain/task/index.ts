@@ -3,12 +3,12 @@ import type {TaskSource} from '../../ports/task-source.js';
 import type { AssetFiles } from '../workspace-target.js';
 import type { WorkspaceStorage } from '../workspace-target.js';
 import { digest, storageError, type Authorize } from '@wombat/runtime';
-import { CoreError, type Command, type TaskResult } from '@wombat/protocol/contracts';
+import { CoreError, type Command, type TaskResult, type TaskList } from '@wombat/protocol/contracts';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { safeFile } from '../material-path.js';
 
-type TaskRequest=Extract<Command,{action:'task_resolve'|'task_read'}>;
+type TaskRequest=Extract<Command,{action:'task_resolve'|'task_read'|'task_list'}>;
 type Workspace=ReturnType<AssetFiles['open']>;
 type Material=TaskResult['materials'][number];
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
@@ -38,8 +38,16 @@ function readTask(transaction: WorkspaceStorage, ws:Workspace,id:string) {
 }
 
 export async function taskAction(transaction: WorkspaceStorage, request:TaskRequest,authorize:Authorize,
-  signal:AbortSignal, source?:TaskSource):Promise<TaskResult> {
+  signal:AbortSignal, source?:TaskSource):Promise<TaskResult|TaskList> {
   const ws=transaction.files.open(request.project);
+  if (request.action==='task_list') {
+    const tasks=transaction(ws,db=>db.ids('task').map(id=>{
+      const row=db.read('task',id)?.value;
+      if (!isTaskResult(row)||row.project!==ws.project||row.taskId!==id) throw storageError();
+      return {taskId:id,recordedAt:row.recordedAt,title:row.prompt.slice(0,120)};
+    }));
+    return {kind:'tasks',project:ws.project,tasks};
+  }
   if (request.action==='task_read') {
     const task=readTask(transaction, ws,request.taskId);
     if (request.artifactId && !task.materials.some(m=>m.artifactId===request.artifactId)) throw invalid('Select a task material.');

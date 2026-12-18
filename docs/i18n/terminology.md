@@ -68,7 +68,7 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 | 文件树 | Tree | 按来源根和相对路径组织文件的技术结构，供快照、差异比较和装配使用。 | Files organized by source root and relative path for snapshots, diffs, and installation. |
 | 发现范围 | discovery scope | 获准查找资产的位置和提供者。发现不完整时不能确认某项资产缺失。 | Permitted locations and providers. Incomplete discovery cannot establish absence. |
 | 生效范围 | effective scope | `workspace` 仅选工作区，`workspace+user` 还选入指定用户材料。目标 Agent 的规则、目录、子 Agent 和信任条件决定预期适用性，实际加载另行取证。 | `workspace` selects the workspace alone. `workspace+user` adds selected user material. The target Agent’s rules, directory, subagent, and trust determine expected applicability. Loading needs separate evidence. |
-| 编辑范围 | edit scope | 本轮获准提议修改或新增的目标。写回真实文件须另行批准。 | Targets authorized for proposed edits or additions in this round. Real writes need separate approval. |
+| 编辑范围 | edit scope | 本轮获准提议修改或新增的目标。写回真实文件须显式调用并核验权限。 | Targets authorized for proposed edits or additions in this round. Real writes need an explicit request and permission checks. |
 | 评测范围 | evaluation scope | 评测计划为各版本固定的装配材料、依赖、输入和执行条件。 | Material, dependencies, inputs, and execution conditions the plan fixes for each version. |
 
 ### 八类 Harness 资产 / Eight Harness asset types
@@ -94,7 +94,8 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 | 子 Agent | subagent | 接受委派，在独立上下文执行子任务并返回结果的 Agent。 | An Agent that performs delegated work in a separate context and returns a result. |
 | 权限 | permission | Agent 对操作的授权或限制。指令要求某个动作不代表允许执行。 | Agent authorization or restriction for an action. An instruction alone grants no permission. |
 | 授权范围 | authorization scope | 允许操作的对象、材料、角色、服务、权限和预算边界。子运行不能扩大范围。 | The permitted subjects, materials, roles, services, permissions, and budget for an operation. Child runs cannot expand it. |
-| 用户批准 | Approval | 用户针对确切操作、对象和范围作出的决定。计划批准可覆盖范围内的多个步骤。应用与撤销各须单独批准。 | A user decision tied to an exact operation, subject, and scope. Plan approval can cover multiple steps. Apply and undo each need separate approval. |
+| 执行策略 | execution policy | 可信默认值或配置对操作、材料、服务和预算施加的限制。工作区数据不能扩大权限。 | Trusted defaults or configuration that limit operations, materials, services and budgets. Workspace data cannot extend permissions. |
+| 用户批准 | user approval | 调用方按需取得的用户决定。新设计不在 Wombat 内排队审批。 | A user decision obtained by the caller when needed. The new design has no approval queue in Wombat. |
 
 ### 资产关系 / Asset relationships
 
@@ -222,7 +223,7 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 交付物回选 / 回选方 | deliverable selection / Selector | Harness² 仅从组合试跑中回选。Selector 匿名比较多份有效交付物，Improvement 核验建议并封存 Selection。 | Harness² considers only composition trials. Selector compares multiple eligible deliverables blindly. Improvement checks the proposal and seals the Selection. |
 | 选择 | Selection | 探索结束时封存一次的回选记录。关联候选池、排除理由、对照依据、获选试跑与确切修订。 | The record sealed once at the end of exploration. Links the pool, exclusions, comparison evidence, winning trial and exact revision. |
 | 尝试历史 | history | 本次改进中已发生的尝试及其引用，包括落选和中断记录。 | References to attempts in this improvement, including rejected and interrupted attempts. |
-| 公开操作 | Operation | CLI 暴露的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) exposed through the CLI. It declares a name, purpose, input, output, and possible effects. |
+| 公开操作 | Operation | 具名命令使用的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) used by named commands. It declares a name, purpose, input, output, and possible effects. |
 | 操作影响 | Effect | 操作可能读取材料、调用模型、执行任务、变更资产、写入工作区或导出。用于预览，授权另行核验。 | A possible read, model call, task execution, asset change, workspace write, or export. Used for previews. Authorization is checked separately. |
 | 请求 | request | 入口对公开操作的一次调用。不同请求可推进同一运行。 | One invocation of a public operation. Multiple requests can advance one run. |
 | 请求结果 | Result | 本次请求的状态、摘要、数据和下一步。查询完成不代表运行结束或任务通过。 | Status, summary, data, and next step for a request. A completed query implies neither a finished run nor a passing task. |
@@ -254,16 +255,16 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 活跃修订 / 活跃版本号 | active revision / activation version | 某项改动当前准备采用的修订。每次切换都会更新 `activationVersion`，即使切回同一内容。 | The revision currently active for a change. Each switch advances the activation version, even when returning to earlier content. |
 | 审阅 / 评阅 | review / grading | 审阅查看改动与证据，支持用户作决定。评阅按验收项判断产物质量。 | Review informs a user's decision about a change. Grading assesses output against criteria. |
 | 修订回选 | revision reselection | 经确认后把同一改动的旧修订重新设为活跃修订。区别于交付物回选，文件保持原样。 | After confirmation, reactivate an earlier revision of a change. This differs from delivery selection and leaves files unchanged. |
-| 应用 | apply | 用户批准后，核对版本和文件前提，将审阅过的差异写入真实工作区。 | Checks the approved version and file preconditions, then writes the reviewed change. |
+| 应用 | apply | 显式请求后，核验权限、确切版本和文件前提，将审阅过的差异写入真实工作区。 | On explicit request, check permissions, exact versions and file preconditions before writing the reviewed diff to the real workspace. |
 | 回执 | receipt | 记录一次实际写入的对象和前后状态，供复查或撤销使用。 | Records the target and states before and after an actual write for later checks or undo. |
 | 复查 / 撤销 | recheck / undo | 复查重新核实原问题或写入状态。撤销按回执逆转一次写入，遇到后续编辑须保护新内容。 | Recheck verifies a finding or write state. Undo reverses a recorded write while protecting later edits. |
 | 反思 | reflection | 回看入选和落选修订，区分观察事实、可归因的改动与待检验假设。 | Examines selected and rejected revisions to separate observations, attributable effects, and hypotheses. |
 | 经验 | lesson | 有来源、适用范围和失效条件的可复用做法。草案须经用户确认，后续任务复用前还要核验证据。 | A reusable practice with provenance, scope, and invalidation conditions. A draft needs confirmation and later evidence checks. |
 | 留出验证 | holdout validation | 用没有参与提案或筛选的独立任务检验经验能否迁移。 | Tests whether a lesson transfers to a task kept out of proposal and selection. |
 
-**三个版本可能不同。** 入选文件来自修订 A，改动的活跃修订仍是 B，磁盘上还是原版。要采用 A，先确认回选并重新审阅，再单独批准应用。若已经写入 B，先按 B 的回执处理已写入的内容。
+**三个版本可能不同。** 入选文件来自修订 A，改动的活跃修订仍是 B，磁盘上还是原版。要采用 A，先确认回选并重新审阅，再显式应用。若已经写入 B，先按 B 的回执处理已写入的内容。
 
-**Three versions can differ.** The selected files came from revision A, the change still has B active, and the original remains on disk. To use A, confirm reselection, review it, and approve application separately. If B was already applied, use its receipt to address that write first.
+**Three versions can differ.** The selected files came from revision A, the change still has B active, and the original remains on disk. To use A, confirm reselection, review it, and explicitly apply it. If B was already applied, use its receipt to address that write first.
 
 <a id="plugins"></a>
 
@@ -283,8 +284,8 @@ These terms follow the [target architecture](../development/architecture.en.md) 
 | 目标 Agent | target Agent | 用户希望改善其表现的产品。它决定 Harness 的原生布局和加载规则，试跑时默认为执行方选用的产品。 | The product whose performance the user wants to improve. It determines native Harness layout and loading rules. Trials default to the executing Agent. |
 | Agent 选择 | AgentSelection | 某一角色选用的产品 `agent`、模型 `model` 和可选的推理强度 `effort`、速度 `speed`。Runtime 核验后生成绑定。 | A role’s choice of product `agent`, model `model` and optional `effort` and `speed`. Runtime verifies the selection before binding. |
 | 当前 Agent | current Agent | 接收用户请求的产品。获准执行命令时可作为调用方，与目标 Agent 或执行方可以不同。 | The product receiving the user request. With command access it can call Wombat. The target and executing Agents may differ. |
-| 调用方 | caller | 通过 CLI 发起请求的用户、脚本或 Agent。调用权限不等于执行计划或写回的批准。 | A user, script or Agent that invokes the CLI. Command access grants no approval to run a plan or write changes. |
-| 命令行接口 | CLI | [Wombat 的唯一对外入口](../decisions/proposed/architecture/2026-12-17-cli-only.md)。任务命令和结构化调用共用公开操作。 | [Wombat’s sole public interface](../decisions/proposed/architecture/2026-12-17-cli-only.en.md). Task commands and structured calls use the same operations. |
+| 调用方 | caller | 通过 CLI 发起请求的用户、脚本或 Agent。能启动 CLI 不代表有权执行计划或写回。 | A user, script or Agent that invokes the CLI. Access to the CLI alone grants no permission to execute plans or write changes. |
+| 命令行接口 | CLI | [Wombat 的唯一对外入口](../decisions/proposed/architecture/2026-12-17-cli-only.md)。用户、脚本和 Agent 使用相同的具名命令。 | [Wombat’s sole public interface](../decisions/proposed/architecture/2026-12-17-cli-only.en.md). Users, scripts and Agents use the same named commands. |
 | 改进方 | improvement role | 负责分析证据、提案、组合或反思的 Agent 或当前对话。Agent 和模型选择独立于方法插件。 | Agent or current conversation that analyzes evidence, proposes, composes or reflects. Agent and model selection is independent of the method plugin. |
 | 执行方 | executing Agent | 用冻结的模型和设置完成试跑任务的 Agent。 | The Agent that runs the task with the model and settings fixed in the plan. |
 | 评阅方 | reviewer | 依据获准材料独立评阅结果。需要模型时使用单独的只读会话。 | Assesses results independently from approved evidence. Uses a separate read-only session when a model is needed. |

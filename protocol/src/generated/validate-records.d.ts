@@ -1,4 +1,4 @@
-import type * as Model from './harness-response.js';
+import type * as Model from './result.js';
 import type { Command } from '../contracts.js';
 export function isEvaluationCase(value: unknown): value is Model.EvaluationCase;
 export function isCaseResult(value: unknown): value is Model.CaseResult;

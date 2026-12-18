@@ -18,9 +18,9 @@ Status: proposed
 
 | 层级与目录 | 新增模块或入口 | 职责边界 |
 |---|---|---|
-| `protocol/` | `contracts/workspace.ts`、`contracts/schemas.ts` 及生成产物 | 在现有 `harness` 方法下新增只读动作 `report_render` 与 `ReportResult`（返回 `reportId`、静态 HTML 绝对路径、覆盖记录引用与生成时间）。 |
+| `protocol/` | `contracts/workspace.ts`、`contracts/schemas.ts` 及生成产物 | 为 `report render` 新增只读动作 `report_render` 与 `ReportResult`（返回 `reportId`、静态 HTML 绝对路径、覆盖记录引用与生成时间）。 |
 | `engine/src/application/` | `report.ts`（视图模型组装与 `ReportRendererPort` 端口） | `report.ts` 按 `evaluationId`、`exploration` 基线、`skillEvaluationId`、`suiteRunId` 或 `changeId` 汇总只读 `ReviewReportModel`（直接消费由宿主执行层采集、经 `Evaluation`/`Suite` 汇总好的 `effectiveScope` 与 Token 用量，绝不自行推算），执行脱敏与大小裁剪，通过注入的 `ReportRendererPort` 获得 HTML 文本并以 `atomicWrite(..., 0o600)` 写入工作区 `reports/`；未注入渲染器时仅返回缺失能力或结构化摘要，`engine` 绝不反向依赖 `cli`。 |
-| `cli/` | `src/report-html.ts`（实现 `ReportRendererPort`）与 `wombat view` | CLI 注入单文件 HTML 渲染器，内联 CSS、SVG 和最少的交互脚本。`wombat view` 与 CLI 结构化请求共用渲染操作。可指定项目和结果，按需用 `--open` 打开。运行完成或需要审阅差异与对照时，结果附带 `reportPath`。 |
+| `cli/` | `src/report-html.ts`（实现 `ReportRendererPort`）与 `wombat view` | CLI 注入单文件 HTML 渲染器，内联 CSS、SVG 和最少的交互脚本。`wombat view` 与 `report render`共用渲染操作。可指定项目和结果，按需用 `--open` 打开。运行完成或需要审阅差异与对照时，结果附带 `reportPath`。 |
 
 ### 视图结构与真实数据边界
 

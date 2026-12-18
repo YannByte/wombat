@@ -21,6 +21,9 @@ function transaction<T>(workspace:Workspace,owner:Owner,work:(store:RecordStore)
   return connect(workspace,db=>{
     db.exec('BEGIN IMMEDIATE');
     const result=work({
+      ids(kind) {
+        return db.prepare('SELECT id FROM records WHERE owner=? AND kind=? ORDER BY id').all(owner,kind).map(row=>String(row.id));
+      },
       read(kind,id) {
         const row=db.prepare('SELECT body,sha256,version FROM records WHERE owner=? AND kind=? AND id=?').get(owner,kind,id);
         if (!row) return;

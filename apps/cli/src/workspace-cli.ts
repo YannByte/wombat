@@ -1,13 +1,14 @@
+import {subcommands} from './routes.js';
 import {checkReference} from './finding.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import { requestHarness, type Result } from './composition/index.js';
-import { CoreError, validateAgentRequest, type CheckResult } from '@wombat/protocol';
+import { CoreError, validateCommand, type CheckResult } from '@wombat/protocol';
 import { t } from '@wombat/protocol/locale';
-import { agentErrorOutput } from './agent-cli.js';
+import { cliErrorOutput } from './cli-error.js';
 import { invalidInput, parseOptions, withCancellation } from './human-input.js';
-import { OUTPUT_BYTES } from './agent-limits.js';
+import { OUTPUT_BYTES } from './output.js';
 
 function write(value: unknown) {
   const encoded = JSON.stringify(value) + '\n';
@@ -15,13 +16,13 @@ function write(value: unknown) {
   process.stdout.write(encoded);
 }
 
-function displayCheck(value: CheckResult, json: boolean, focused=false) {
+export function displayCheck(value: CheckResult, json: boolean, focused=false) {
   const totals = value.summary?.totals;
   const count = (status: string) => value.findings.filter(f => f.status === status).length;
   const summary = t('cli.check.summary', {
     issues: totals?.issue ?? count('issue'), unknown: totals?.unconfirmed ?? count('unconfirmed'),
   });
-  if (json) return write({ status:'completed', summary, data:value } satisfies Result<CheckResult>);
+  if (json) return write({ outputVersion:1,status:'completed', summary, data:value } satisfies Result<CheckResult>&{outputVersion:1});
   const lines = value.findings.filter(f => focused || f.status === 'issue' || f.status === 'unconfirmed')
     .map(f => {
       const ref=value.checkId+':'+f.id;
@@ -40,8 +41,8 @@ export async function workspaceCli(command:'check'|'view', args:string[]) {
   const {get,positionals,json,help,flags,values} = parseOptions(args, ['--project', ...view ?
     ['--evaluation','--run','--skill','--suite','--change','--revision','--trial','--assessment'] : ['--agent','--recheck']], view ? ['--open'] : []);
   if (help) {
-    const text = t(view ? 'cli.view.help' : 'cli.check.help');
-    if (json) write({outputVersion:1,command:'wombat '+command,commands:[],help:text,examples:[],next:[]});
+    const text = [t(view ? 'cli.view.help' : 'cli.check.help'),...subcommands(command).map(k=>'wombat '+k+' --help')].join('\n');
+    if (json) write({outputVersion:1,command:'wombat '+command,commands:subcommands(command),help:text,examples:[],next:[]});
     else process.stdout.write(text+'\n');
     return 0;
   }
@@ -57,11 +58,11 @@ export async function workspaceCli(command:'check'|'view', args:string[]) {
     skillEvaluationId:get('--skill'),suiteRunId:get('--suite'),
     ...(trialId ? {baseline:{evaluationId,runId,trialId,assessmentId}} : {evaluationId,runId}),
   } : {action:'check',project,...get('--agent') ? {configurationAgents:[get('--agent')]} : {}};
-  const request: unknown = {method:'harness',params:JSON.parse(JSON.stringify(params))};
-  if (!validateAgentRequest(request)) invalidInput(command);
+  const request: unknown = Object.fromEntries(Object.entries(params).filter(([,value])=>value!==undefined));
+  if (!validateCommand(request)) invalidInput(command);
   return withCancellation(async signal => {
     try {
-      const result = await requestHarness(request.params,{signal});
+      const result = await requestHarness(request,{signal});
       if (result.kind === 'check') displayCheck(result,json,positionals.length>0);
       else if (result.kind === 'report') {
         if (json) write(result);
@@ -75,7 +76,7 @@ export async function workspaceCli(command:'check'|'view', args:string[]) {
       } else throw new CoreError('PROTOCOL_ERROR', command);
       return 0;
     } catch (error) {
-      const response = agentErrorOutput(error,signal.aborted);
+      const response = cliErrorOutput(error,signal.aborted);
       if (json) write(response);
       else process.stderr.write(response.error.message+'\n');
       return response.error.code==='CANCELLED'?130:1;

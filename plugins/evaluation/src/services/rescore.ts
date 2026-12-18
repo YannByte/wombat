@@ -76,7 +76,7 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
   const limit=4;
   let sessions=pending?.sessions??0;
   if (!Number.isSafeInteger(sessions) || sessions<0 || sessions>limit) throw conflict('Invalid rescore budget.');
-  const approvalId=reviewer?ports.authorize?.({effects:['model'],project:plan.project,operation:'evaluation.rescore',details:{
+  const executionScopeSha256=reviewer?ports.authorize?.({effects:['model'],project:plan.project,operation:'evaluation.rescore',details:{
     request,...profile,agent:plan.reviewerAgent??plan.agent,isolation:reviewer.binding.isolation,criteria:plan.criteria,baseline:baseRef,
     role:'grader',evidence:original.evidenceSha256,permissions:'read-only evidence',sessions:limit,timeoutMs:plan.runTimeoutMs,
   }}):undefined;
@@ -115,7 +115,7 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
     if (signal.aborted) throw new CoreError('CANCELLED','Review cancelled.');
     if (cancel.aborted || !transaction.leases.live(plan.project,lease)) throw conflict('The rescore lease expired.');
     if (!artifactsIntact(transaction.files, trial)||base&&!artifactsIntact(transaction.files, base)) throw conflict('Trial evidence changed during review.');
-    const result=sealAssessment(plan,run,copy,{previous:reference,requestId:request.requestId,approvalId});
+    const result=sealAssessment(plan,run,copy,{previous:reference,requestId:request.requestId,executionScopeSha256});
     transaction(ws,db=>{
       const {assessmentId}=result.reference;
       db.save('assessment',assessmentId,result,0);

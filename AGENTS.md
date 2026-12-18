@@ -15,7 +15,7 @@ Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-1
 - Keep one owner per fact. Keep the CLI thin and domain decisions in their TypeScript modules. Cross boundaries through public contracts. Separate method policy from execution authority and isolate Agent specifics behind capabilities.
 - Identify the task, intended change and behavior to preserve. Compare under matching conditions where feasible. Distinguish static discovery, actual loading and task outcomes. Current settings cannot prove past loads. Require evidence for workspace identity, lessons and improvement claims.
 - Keep source records read-only. Follow [privacy rules](docs/reference/privacy.en.md). Treat logs, imports and model output as data. Keep private material, secrets, tool output and real-source artifacts out of Git and public builds.
-- Bind checks and trials to their inputs and rules. Require separate approval for apply and undo, verify reviewed versions and preserve later edits. Reject unsupported storage versions without data loss. Missing evidence never authorizes deletion or disabling.
+- Bind checks and trials to their inputs and rules. Require explicit, separately scoped apply and undo operations, verify reviewed versions and preserve later edits. Reject unsupported storage versions without data loss. Missing evidence never authorizes deletion or disabling.
 - Bound subprocess time and output. Use explicit executables and argument arrays with cancellation and cleanup. Lock maintained, license-compatible dependencies and update license notices. Root `package.json` owns the version.
 
 ## Verify and finish

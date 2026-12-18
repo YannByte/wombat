@@ -6,6 +6,11 @@
       "record": "benchmarks/workbuddy/README.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-18-noninteractive-execution.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-18-noninteractive-execution.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-18-noninteractive-execution.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.md",
       "en": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.i18n.json"

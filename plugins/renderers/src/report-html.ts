@@ -162,7 +162,7 @@ export const renderReport:ReportRendererPort = model=>{
     ${c.diff?`<h3>${t('report.diff')}</h3>${renderDiff(c.diff)}`:''}
     <details><summary>${t('report.evidence')}</summary><pre>${escape(c.evidence)}</pre></details>
     ${c.blind?`<details><summary>${t('report.reveal')}</summary><p class="note">${t('report.blind.note')}</p><pre>${escape(c.blind)}</pre></details>`:''}
-    ${c.approval?`<h3>${t('report.apply')}</h3>${copy(c.approval)}`:''}</article>`).join('');
+    ${c.applyCommand?`<h3>${t('report.apply')}</h3>${copy(c.applyCommand)}`:''}</article>`).join('');
   const kind=model.mode??model.subject;
   return `<!doctype html><html lang="${locale.getLocale()}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
@@ -179,9 +179,9 @@ export const renderReport:ReportRendererPort = model=>{
 <circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="9"/>
 <circle cx="50" cy="50" r="42" pathLength="100" fill="none" stroke="${ringStroke}" stroke-width="9" stroke-dasharray="${ratio} 100" transform="rotate(-90 50 50)"/>
 <text x="50" y="56" text-anchor="middle" fill="currentColor">${model.total?model.passed+'/'+model.total:'—'}</text></svg>
-<section><small>${t('report.passRate')}</small><strong>${model.total?Math.round(ratio)+'%':'—'}</strong></section></div>
+<section><small>${t('report.passRate')}</small><strong>${model.total?Math.round(ratio)+'%':'N/A'}</strong></section></div>
 ${model.usage?tokens(model.usage):Object.entries(categories).slice(1).map(([key,name])=>`<div><small>${name}</small><strong>${model.cards.filter(c=>group(c.status)===key).length}</strong></div>`).join('')}</section>
-${pinnedDiff?`<details class="diff-drawer"><summary><span>${t('report.diff.whatChanged')} · <code>${escape(pinnedDiff.title)}</code></span>${badge(pinnedDiff.status)}</summary>${renderDiff(pinnedDiff.diff!)}${pinnedDiff.approval?`<h3>${t('report.apply')}</h3>${copy(pinnedDiff.approval)}`:''}</details>`:''}
+${pinnedDiff?`<details class="diff-drawer"><summary><span>${t('report.diff.whatChanged')} · <code>${escape(pinnedDiff.title)}</code></span>${badge(pinnedDiff.status)}</summary>${renderDiff(pinnedDiff.diff!)}${pinnedDiff.applyCommand?`<h3>${t('report.apply')}</h3>${copy(pinnedDiff.applyCommand)}`:''}</details>`:''}
 ${triggers(model.stats)}
 ${tree?`<details open><summary>${t('report.evolution')}</summary>${tree}</details>`:''}
 ${model.usage?`<details><summary>${t('report.usage')}</summary><pre>${escape(JSON.stringify(model.usage,null,2))}</pre></details>`:''}

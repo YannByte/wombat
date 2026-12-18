@@ -3,7 +3,7 @@ import {sessionSource} from './services/advice.js';
 import type {ImprovementService} from './service.js';
 import type {WorkspaceService,LessonResolver,StaticWorkspaceAgent} from '@wombat/workspace';
 import type {EvaluationClient} from '@wombat/evaluation';
-import { operation, type ReadAgent,type ApprovalProvider, type RunContext } from '@wombat/runtime';
+import { operation, type ReadAgent,type ScopeProvider, type RunContext } from '@wombat/runtime';
 import { type ImprovementResult, type EvaluationResult, type ExplorationResult, type Command } from '@wombat/protocol/contracts';
 import type {Improver} from './improver.js';
 
@@ -29,7 +29,7 @@ export type TaskRequest=Exclude<ImprovementCommand,{checkId:string}|{action:'imp
 export function improvementOperationsFor(workspace:Pick<WorkspaceService,'proposeExploration'|'assets'|'candidateForEvaluation'|'archivedRevision'>,
   instructionTarget:StaticWorkspaceAgent['instructionTarget'],lessons:LessonResolver,
   evaluation:EvaluationClient,method:Improver,{explore,plan}:Pick<ImprovementService,'plan'|'explore'>,
-  approvalFor:ApprovalProvider,signal:AbortSignal,fingerprint:string,readAgent:ReadAgent|undefined,advice:import('./services/advice.js').AdvicePorts) {
+  scopeFor:ScopeProvider,signal:AbortSignal,fingerprint:string,readAgent:ReadAgent|undefined,advice:import('./services/advice.js').AdvicePorts) {
   const {evaluationAction:evaluateTask}=evaluation;
   return {
     async invoke(request: Exclude<TaskRequest,{action:'reflection'|'reflection_review'}>, query: Pick<RunContext,'progress'|'step'>,
@@ -37,8 +37,8 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
       const {checkProof,...staticCheck}=evidence;
       const ports={assets:workspace.assets,candidateForEvaluation:workspace.candidateForEvaluation,archivedRevision:workspace.archivedRevision,instructionTarget,lessons,
         assemblySha256:evaluation.assemblySha256,...staticCheck,readAgent,trial:{checkProof,step:query.step},
-        method,advice,improvementSha256:fingerprint,authorize:approvalFor(improvementOperations[request.action],fingerprint,{
-          reusable:true,continues:request.action==='improvement_resume'||request.action==='exploration_submit'
+        method,advice,improvementSha256:fingerprint,authorize:scopeFor(improvementOperations[request.action],fingerprint,{
+          continues:request.action==='improvement_resume'||request.action==='exploration_submit'
             ?[improvementOperations.improvement_start]:undefined,
         })};
       switch (request.action) {

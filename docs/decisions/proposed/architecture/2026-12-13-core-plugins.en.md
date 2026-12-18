@@ -66,24 +66,22 @@ Only the source plugin can verify its records. External callers submit object re
 
 Workspace checks the handoff against the actual target, version, and authorization during the operation. It never reads higher-level storage or calls higher-level services. If required evidence cannot be verified, report the gap and block the affected operation.
 
-- **Save a case.** Workspace obtains selected real task materials, or the entry asks Evaluation to verify a completed trial and supply the authorized snapshot and provenance. Save a separate [Case](2026-12-12-evaluation-cases-design.en.md) after user approval. Keep the source record read-only.
-- **Adopt a revision.** The entry checks the candidate revision and evidence. For a delivery choice, it reads the Selection sealed by Improvement. It asks Evaluation to verify the exact Assessment or Comparison as needed. After reassessment, a trial ID alone cannot identify the reviewed verdict. Workspace presents the cumulative diff under the [revision rules](2026-12-13-harness-assets.en.md). After approval, the entry rechecks the evidence. Under lock, Workspace verifies versions, targets, and dependencies before writing and issuing a receipt. A static issue with one deterministic fix can use the corresponding evidence from Rules directly.
-- **Confirm and reuse lessons.** Improvement drafts a lesson from sealed results. Workspace registers the draft and accepts user confirmation. For a later exploration, Improvement retrieves applicable lessons, asks Evaluation to verify supporting evidence as needed, and supplies the results to Workspace. Reject reuse when evidence is insufficient.
+- **Save a case.** Workspace obtains selected real task materials, or the entry asks Evaluation to verify a completed trial and supply the authorized snapshot and provenance. Save a separate [Case](2026-12-12-evaluation-cases-design.en.md) on request within scope. Keep the source record read-only.
+- **Adopt a revision.** The entry checks the candidate revision and evidence. For a delivery choice, it reads the Selection sealed by Improvement. It asks Evaluation to verify the exact Assessment or Comparison as needed. After reassessment, a trial ID alone cannot identify the reviewed verdict. Workspace presents the cumulative diff under the [revision rules](2026-12-13-harness-assets.en.md). On an explicit apply request, the entry rechecks the evidence. Under lock, Workspace verifies versions, targets, and dependencies before writing and issuing a receipt. A static issue with one deterministic fix can use the corresponding evidence from Rules directly.
+- **Confirm and reuse lessons.** Improvement drafts a lesson from sealed results. Workspace registers the draft and accepts explicit confirmation. For a later exploration, Improvement retrieves applicable lessons, asks Evaluation to verify supporting evidence as needed, and supplies the results to Workspace. Reject reuse when evidence is insufficient.
 
-### User approval and operation scope
+### Operation scope and execution policy
 
-Approval records a user decision for a specific operation. Store its ID, workspace, operation, subject reference, digest of reviewed content and scope, and approval time. The same checks apply to users, Agents and scripts. A trusted entry displays the actual scope and records the user’s decision. Automation may use only authorized scope. Runtime passes restricted authority. Business modules check approval through injected ports and verify current preconditions. User consent cannot establish evidence, and passing evaluation grants no write permission.
+The former design required a trusted terminal to record decisions and issue approval IDs. The decision on [noninteractive execution](2026-12-18-noninteractive-execution.en.md) supersedes that workflow. Runtime passes restricted capabilities. Business modules check current policy, actual arguments and frozen conditions on each dispatch and resume. Permission cannot establish evidence. Successful evaluation grants no write access.
 
-| Operation | Scope of approval |
+| Operation | Scope verified by the module |
 |---|---|
-| Read and analyze | Static checks, status queries, reading authorized evidence, and local drafts without model calls can proceed within scope. Confirm additional private material access. Local read access grants no permission to send content to a model service. |
-| Evaluate and explore | Bind the plan or exploration, goal and cases, input and derived material scope, roles, Agents and model services, tools, permissions, isolation, and budget. One approval can cover proposals, composition, trials, review, retries, and allocation within scope. Include reflection explicitly if authorized. |
-| Persist assets and export | Require approval for saving, changing assets, confirming lessons, or exporting. Verify asset content versions. Also verify selected material and destination for export. |
-| Apply and undo | Exploration approval always excludes real writes. Bind separate apply approval to targets, exact revision, activation version, cumulative diff, write scope, and required evidence references. Undo requires separate approval bound to the original receipt and actual affected scope. |
+| Read and analyze | Static checks, status queries, reading authorized evidence, and local drafts without model calls can proceed within scope. Check access to additional private materials. Local read access grants no permission to send content to a model service. |
+| Evaluate and explore | Bind the plan or exploration, goal and cases, input and derived material scope, roles, Agents and model services, tools, permissions, isolation, and budget. The plan can cover proposals, composition, trials, review, retries, and allocation within scope. Include reflection explicitly if authorized. |
+| Persist assets and export | Check asset versions, material ownership and permission to persist. For exports, check selected material, redaction requirements and destination separately. |
+| Apply and undo | Exploration excludes real writes. Bind explicit application to targets, exact revision, activation version, cumulative diff, write scope and required evidence. Bind undo separately to the original receipt and affected scope. |
 
-Recheck on continuation or resume and proceed if approval remains valid. Pause the affected operation for new approval before expanding materials, switching to an unapproved model service, adding tools or permissions, changing the goal or verification scope, or exceeding budget. Changed frozen conditions require a new plan or exploration. Bind single-use write approval to the operation ID. A replay resumes that operation or retrieves its receipt. It cannot authorize another write.
-
-The design draws on pause and resume in the OpenAI Agents SDK and independent review conditions in GitHub Actions. See the [decision references](../../REFERENCES.md).
+Reject new materials, services, tools, permissions, targets or budget outside the original scope on resume. Create a new plan for changed conditions. Bind writes and undo to distinct operation IDs. A replay can only recover that operation or retrieve its receipt.
 
 ### Persistent runs and checkpoints
 
@@ -92,7 +90,7 @@ EvaluationRun and SuiteRun in Evaluation and Exploration in Improvement each emb
 | Status | Meaning and permitted actions |
 |---|---|
 | `running` | The current worker holds the [run lease](2026-12-13-workspace-storage.en.md) and may advance the run. |
-| `paused` | Progress is resumable. Reasons include waiting for approval, review, or a proposal (`awaiting_approval`, `awaiting_review`, `awaiting_proposal`), interruption (`interrupted`), cancellation (`cancelled`), and yielding a time slice (`yielded`). |
+| `paused` | Progress is resumable. Reasons include waiting for review or a proposal (`awaiting_review`, `awaiting_proposal`), interruption (`interrupted`), cancellation (`cancelled`), and yielding a time slice (`yielded`). |
 | `completed` | The run ended. Reasons include `goal_reached`, `budget_exhausted`, `stopped`, and `no_progress`. A run can finish normally even when tasks fail or the original version wins. |
 | `failed` | Recovery is impossible, for example when a required input snapshot is corrupt (`invalid_snapshot`). Preserve evidence and the reason. |
 
@@ -116,7 +114,7 @@ For a cross-module operation with a persistent result, the caller first saves an
 
 If the owner committed before the caller saved the reference, resume by querying the original operation ID or replaying the same request. If the outcome is uncertain, preserve the gap and verify what happened before dispatching more work or writing again.
 
-Workspace grants write access to real targets only for authorized writes. Proposals can register revisions. Trials run only in isolated copies. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), selection seals the delivery and its revision. Application and undo check user approval, exact versions, file preconditions or receipts separately.
+Workspace grants write access to real targets only for authorized writes. Proposals can register revisions. Trials run only in isolated copies. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), selection seals the delivery and its revision. Application and undo check permissions, exact versions, file preconditions or receipts separately.
 
 ### Plugin registration and source dependencies
 
@@ -130,7 +128,7 @@ The [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md)
 
 This decision replaces the top-level module split and dependency graph in [state ownership and module boundaries](2026-12-13-module-boundaries.en.md). The three core plugins and their internal services retain single-writer ownership, authorization boundaries, recovery, and conflict protection. Earlier directory assignments provide historical context.
 
-The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategies, selection and budget requirements for that method. [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. All callers share the [CLI operation and approval contract](2026-12-13-host-operations.en.md). Services can be released when a request ends. Durable runs resume from their own checkpoints.
+The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategies, selection and budget requirements for that method. [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md) still defines composition checks, behavior revisions, and bounded cleanup. These rules now cover core plugins too. All callers share the [CLI operation contract](2026-12-13-host-operations.en.md). Services can be released when a request ends. Durable runs resume from their own checkpoints.
 
 ## Alternatives considered
 
@@ -145,11 +143,11 @@ The [Harness² loop](2026-12-13-harness-improvement-loop.en.md) defines strategi
 2. With Workspace and Evaluation, complete a single evaluation, a model comparison, and suite recovery without Improvement or a conversational Agent. After a Case edit, an earlier SuiteRun still resolves the original version.
 3. Load all three core plugins. Direct evaluation, suites, and improvement return consistent verdicts for the same frozen conditions and evidence. Changing strategies preserves required checks. Benchmark judge results remain hidden from proposers.
 4. Boundary checks reject reverse core dependencies, imports of other plugin implementations, and Cordis imports in business code. Test all three core services with substitute ports and no Cordis, then use real registration to check missing, duplicate, and cyclic dependencies.
-5. Resume interrupted grading, selection and independent evaluation without repeating execution, charges or selection. Preserve edits made after approval during application and undo. Cancelling one request leaves concurrent requests unaffected.
+5. Resume interrupted grading, selection and independent evaluation without repeating execution, charges or selection. Preserve edits made after review during application and undo. Cancelling one request leaves concurrent requests unaffected.
 6. Assess one trial twice. Verify that historical comparisons, reviews, and lessons resolve their exact supporting records. Reject reuse for missing references, version mismatches, or unauthorized transfers across workspaces. Never substitute the latest result.
 7. Save a case, adopt a revision, and confirm a lesson through public services. Prevent Workspace from reading evaluation storage. A trial ID alone or a fabricated pass cannot satisfy a write that requires an independent verdict.
 8. Interrupt after the owner commits a revision, trial, or lesson draft but before the caller saves the reference. Resume returns the original reference without duplicate records or execution. Reusing the operation ID with different input causes a conflict.
 9. Complete one branch and interrupt another. Exit after the child commits but before the parent records the reference. Resume only missing steps. Repeated result retrieval must settle usage once. Cancelling one branch leaves its sibling unaffected. Stopping the parent prevents further child dispatch.
 10. Exercise waiting, yielding, cancellation, unrecoverable failure, and deliberate termination. Only paused runs can resume. If all tasks fail but evaluation finishes normally, preserve both the failed verdicts and the `completed` run status.
-11. As a user, an Agent and a script calling the CLI, try fabricated approvals and verdicts, substituted evidence versions, and unauthorized reads. Reject them for every caller. One approval covers retries and cross-process recovery within scope. Pause on expanded materials or a switch to an unapproved model service.
-12. Verify that an approved exploration still needs separate approval to write. Changing the target or activation version after review blocks the write. Replaying the same completed request retrieves the original receipt. A new write or undo cannot reuse the approval.
+11. Test false permission claims, substituted evidence versions and unauthorized reads from users, Agents and scripts. Reject all three. Keep retries and cross-process recovery within the original scope.
+12. Verify that exploration never writes to the real target. Block explicit application if the target or activation version changed after review. Return the original receipt for a completed request. Check undo separately.

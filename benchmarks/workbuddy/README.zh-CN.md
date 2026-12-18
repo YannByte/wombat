@@ -10,7 +10,7 @@
 
 将 Office v1.0 原始压缩包放在 `~/.cache/wombat/workbuddy/wb-bench-office-v1.0.tar.gz`，或在每次调用时传入 `--archive`。入口核验固定的 SHA-256。只在仓库外的私有目录保存输入、执行轨迹、交付物和评分。请勿将凭据放入任务目录或提交运行数据。
 
-执行使用 GPT-6.1 Terra 中，改进和内部评阅使用 GPT-6.3 Astra 高，均启用 Fast。确认隔离的 Codex 进程可以使用获准的模型服务。普通终端的登录状态不能证明临时目录已登录。入口不读取登录文件，也不代替用户批准操作。
+执行使用 GPT-6.1 Terra 中，改进和内部评阅使用 GPT-6.3 Astra 高，均启用 Fast。确认隔离的 Codex 进程可以使用获准的模型服务。普通终端的登录状态不能证明临时目录已登录。入口不读取登录文件。
 
 ## 执行与恢复
 
@@ -20,7 +20,7 @@ export WOMBAT_DATA_HOME="$RUN/data"
 corepack pnpm bench:workbuddy --run "$RUN" --stage improve
 ```
 
-遇到等待状态时，按输出的请求 ID 在终端运行 `wombat system approve ID`。核对范围，确认后重发原命令。保存用例、执行基线和开始改进分别需要确认。可用 `--task` 选择单题。按相同条件重发时复用已完成步骤。条件变化或已终止的试跑需要新实验，保留原记录。
+执行命令会直接运行所选范围内的试跑。可用 `--task` 选择单题。按相同条件重发时复用已完成步骤。条件变化或已终止的试跑需要新实验，保留原记录。
 
 ```sh
 corepack pnpm bench:workbuddy --run "$RUN" --stage compare

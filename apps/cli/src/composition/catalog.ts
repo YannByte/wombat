@@ -1,0 +1,125 @@
+import path from 'node:path';
+import {CoreError,type EvaluationPlan,type AgentId,type OperationInput} from '@wombat/protocol';
+import {digest,scopedId,type Result} from '@wombat/runtime';
+import {definition,safeFile,validateCriterion} from '@wombat/workspace';
+import {localStorage} from '@wombat/storage';
+import {currentAgent,isAgent,layouts} from '@wombat/agents';
+import {runHarness} from './harness.js';
+import {action} from './entry.js';
+import {enforce} from './policy.js';
+import {readResult} from './results.js';
+
+const inputError=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Invalid field.',{field});};
+const repeated=['--input','--expect','--preserve','--check'];
+const taskFields=['task','inputs'];
+const caseFields=[...taskFields,'target','name','expect','preserve','check','artifact'];
+export async function catalog(command:string,args:string[],values:Map<string,string[]>,flags:Set<string>,signal:AbortSignal):Promise<Result<unknown>> {
+  const get=(key:string)=>values.get('--'+key)?.[0];
+  const requireField=(key:string)=>get(key)??inputError(key);
+  const io=localStorage().workspace.files;
+  const project=io.projectRoot(path.resolve(get('project')??process.cwd()));
+  const call=(request:OperationInput)=>runHarness(request,{signal});
+  const material=(name:string,optional=false)=>{
+    enforce('material.read',['read']);
+    try {
+      const file=path.join(project,safeFile(name,layouts.flatMap(item=>item.skillDirectories)));
+      if (optional&&!io.stat(file,{throwIfNoEntry:false})) return null;
+      if (io.canonical(file)!==file) return inputError('path');
+      return io.readRegular(file,1024*1024).text;
+    } catch {return inputError('path');}
+  };
+  const file=get('file')??(command==='task import'?args[0]:undefined);
+  if (file) {
+    if (get('file')&&args.length) inputError('file');
+    const fields=command==='task import'?taskFields:command==='compare'?[...caseFields,'change']:caseFields;
+    if ([...fields,'input','from','from-task','case','revision'].some(key=>get(key))) inputError('file');
+    for (const [key,list] of definition(material(file)!,fields)) {
+      if (!repeated.includes(key)&&list.length!==1) inputError(key);
+      values.set(key,list);
+    }
+  }
+  const agent=():AgentId=>{
+    const selected=get('executor-agent')??currentAgent()??'codex';
+    return isAgent(selected)?selected:inputError('executor-agent');
+  };
+  const execution=()=>{
+    const maxSessions=Number(get('sessions')??0);
+    if (get('sessions')&&(!Number.isSafeInteger(maxSessions)||maxSessions<1)) inputError('sessions');
+    return {agent:agent(),model:requireField('executor-model'),reviewerModel:get('reviewer-model'),maxSessions:maxSessions||undefined};
+  };
+  const files=values.get('--input')??[];
+  const criteria=()=>{
+    const rules:EvaluationPlan['criteria']=[];
+    const artifact=get('artifact')??'report.txt';
+    for (const key of ['expect','preserve','check']) for (const value of values.get('--'+key)??[]) {
+      const id=key+'-'+(rules.length+1);
+      if (key==='check') rules.push({id,purpose:'improve',kind:'command',command:value});
+      else rules.push({id,purpose:key==='expect'?'improve':'preserve',kind:'content',path:artifact,rubric:value});
+    }
+    if (!rules.length&&get('artifact')) rules.push({id:'artifact',purpose:'improve',kind:'artifact',path:artifact});
+    if (!rules.length||rules.length>8) inputError('expect');
+    for (const rule of rules) validateCriterion(rule,get('target')??'*');
+    return rules;
+  };
+  const shown=(data:unknown,summary:string):Result<unknown>=>({status:'completed',summary,data});
+  const id=args[0];
+  switch (command) {
+    case 'task list': {
+      const result=await call({action:'task_list',project});
+      if (result.kind==='tasks') return shown(result.tasks,String(result.tasks.length));
+      break;
+    }
+    case 'task show': case 'task import': {
+      const result=await call(command==='task show'?{action:'task_read',project,taskId:id}:
+        {action:'task_resolve',project,prompt:requireField('task'),materials:files.map(path=>({
+          role:'input',path,sha256:digest(material(path)!),retain:true}))});
+      if (result.kind==='task') return shown(result,result.taskId);
+      break;
+    }
+    case 'case list': case 'case show': case 'case save': case 'suite create': {
+      const title=get('name')??get('task')?.slice(0,100)??get('from')??get('from-task');
+      const from=get('from'),task=get('from-task');
+      if (from&&[...caseFields.filter(k=>k!=='name'),'input','from-task'].some(k=>get(k))||task&&(get('task')||files.length)) inputError('from');
+      const result=await call(command==='case list'?{action:'case_list',project,target:get('target')}:
+        command==='case show'?{action:'case_get',project,caseId:id}:
+        command==='suite create'?{action:'suite_create',project,suiteId:id,caseIds:requireField('cases').split(',')}:
+        {action:'case_save',project,title:title??inputError('name'),...from?{fromEvaluationId:from}:
+          {target:get('target'),criteria:criteria(),...task?{fromTaskId:task}:{prompt:requireField('task'),files}}});
+      if (result.kind==='case') {
+        if (result.suite) return shown(result,result.suite.id);
+        if (result.item) return shown(result.item,result.item.caseId);
+        return shown(result.cases,String(result.cases.length));
+      }
+      break;
+    }
+    case 'suite run': case 'compare': {
+      const settings=execution();
+      const change=command==='compare'?requireField('change'):get('change');
+      if (get('revision')&&(!change||!scopedId.test(change))) inputError('revision');
+      const caseId=get('case');
+      if (caseId&&[...caseFields,'input','lesson','lesson-revision','task-key'].some(key=>get(key))) inputError('case');
+      const repetitions=Number(get('repetitions')??1);
+      if (repetitions!==1&&repetitions!==3&&repetitions!==5) return inputError('repetitions');
+      if (command==='suite run'||caseId) {
+        const review=change?await call({action:'change_review',changeId:change,revision:get('revision')}):undefined;
+        if (review&&(review.kind!=='change'||review.project!==project||review.activeRevision!==review.revision)) return inputError('change');
+        return action(await call({action:'suite_plan',project,mode:'regression',...settings,repetitions,
+          caseIds:caseId?[caseId]:undefined,suiteId:id,changeId:change,revision:review?.revision}));
+      }
+      const prompt=requireField('task'),target=requireField('target'),rules=criteria();
+      if (get('revision')||get('repetitions')) inputError('revision');
+      for (const name of files) material(name);
+      const lessonId=get('lesson');
+      if (lessonId&&!get('lesson-revision')||!lessonId&&get('lesson-revision')) inputError('lesson-revision');
+      const lessons=lessonId?[{lessonId,revision:requireField('lesson-revision')}]:undefined;
+      const original=material(target,true);
+      const edit=await call({action:'propose',project,path:target,expectedSha256:original===null?null:digest(original),
+        content:material(change!)!,goal:get('name')??prompt.slice(0,200)});
+      if (edit.kind!=='change') break;
+      return action(await call({action:'evaluation_plan',mode:'compare',changeId:edit.changeId,revision:edit.revision,
+        prompt,files,criteria:rules,taskKey:get('task-key'),lessons,...settings}));
+    }
+    default:return readResult(command,args,project,get,flags,call);
+  }
+  throw new CoreError('PROTOCOL_ERROR','Unexpected response.');
+}

@@ -16,13 +16,13 @@ Define [module boundaries and dependencies](../../../development/architecture.en
 
 ### Separate three lifetimes
 
-- **A request** manages authorization, injected services, and cleanup. A trusted entry retains pending operations across requests. Resume checks permissions again. Closing a scope need not complete a persistent task.
+- **A request** manages authorization, injected services, and cleanup. On resume, check original scope and current permissions under [noninteractive execution](2026-12-18-noninteractive-execution.en.md). Closing a scope need not complete a persistent task.
 - **A trial** records execution and verdicts under frozen conditions. A failed execution may retain partial evidence. If only review stops, reuse the completed execution. Direct checks, improvement, and regression share one trial entry point. They cannot give Trial callbacks that control the parent workflow.
 - **An exploration or regression batch** owns its plan and progress. Exploration decides what to try and retain. Regression follows its case list without choosing a global winner. Both use stable references to trials and check committed results before resuming incomplete work.
 
 ### Align dependencies with authority
 
-Revision records diffs without access to the real target's write port. Trial receives an isolated copy and materials visible to the role. Apply can read the specified revision but cannot initiate proposals or trials. A request handler passes the approved operation, exact revision, and preconditions to Apply, which rechecks them under lock. In-process dependency rules guard against mistakes. They cannot isolate untrusted code.
+Revision records diffs without access to the real target's write port. Trial receives an isolated copy and materials visible to the role. Apply can read the specified revision but cannot initiate proposals or trials. A request handler passes the explicitly requested and permitted operation, exact revision, and preconditions to Apply, which rechecks them under lock. In-process dependency rules guard against mistakes. They cannot isolate untrusted code.
 
 Consumers define narrow interfaces. Plugins depend on these interfaces. Composition checks capabilities, versions, and lifetimes. Translate public formats at entry points. Storage adapters persist records according to each owner's contract. Global service lookup, mutable shared state, direct access to another module's storage, and event callbacks cannot bypass the dependency rules.
 

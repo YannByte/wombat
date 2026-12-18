@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-cli-execution-without-interactive-approvals": {
+      "zh": "f5dfada25c97c2336c5693d1200cfc605e179c58bfbf86d00188753c2a1b49db",
+      "en": "7d4224463d329b90860201bec7d67b711ad27bb2a7dbdd871a1572f3f30e8adb"
+    },
+    "/decision-note-cli-execution-without-interactive-approvals/problem": {
+      "zh": "2bb24245574af8015d8c619e596229d9d8fffae8eba5264e81865f40769b89ef",
+      "en": "1b4c68ebb1ffad1293c4bc018fb0ada8a97af348e14f58c062f9dc775629bfd1"
+    },
+    "/decision-note-cli-execution-without-interactive-approvals/proposal": {
+      "zh": "01594b2c2144aeafc3060d4acc68216608b2777f07396ca0d21576d53b595866",
+      "en": "7226bfb5905c462f8c3f3426156707ee63ef608c332ee195070e60ab12312d0f"
+    },
+    "/decision-note-cli-execution-without-interactive-approvals/proposal/who-controls-execution": {
+      "zh": "cc4a12cda2329fb09016a6a10f7e0f8c538b429e061253d5543b4f08f723e4c1",
+      "en": "ee0e009373d176b05d0da6d256b9dbce0b30a3cdb7186c3b3722461cb1d9e39a"
+    },
+    "/decision-note-cli-execution-without-interactive-approvals/proposal/operations-and-limits": {
+      "zh": "2f81cadfae8427f9c11d3cbdda38c98c6cf23f87103672b438bcb8e31245a2f3",
+      "en": "50b87c99faa67fa5be0716c6f520593e75a59825a05e6c58fd60d36525c34a8c"
+    },
+    "/decision-note-cli-execution-without-interactive-approvals/proposal/stopping-and-recovering": {
+      "zh": "587b96880ab8342e6b4f423597c7db1155939567c35a32136044b55ce88c7ca1",
+      "en": "0da38e28b2c94760dee802a54af18dc24e0d6096c188c8aa6c6b719365f4ebb6"
+    },
+    "/decision-note-cli-execution-without-interactive-approvals/alternatives-considered": {
+      "zh": "d4ed48d5247bf0e16a36c6a16ddc31d897dda9c6ae97508378db3474ce1bbedc",
+      "en": "02b185b9fb9169817ec347bc4a15f48c532dd41305c9eb5db39abdaad32fe034"
+    },
+    "/decision-note-cli-execution-without-interactive-approvals/acceptance-criteria": {
+      "zh": "d992bea05a66737343ad677c73587cab62f33256acf77f9a311487780604c31d",
+      "en": "ba7b62e4ea8b9817765d38b4f18a083500f9cd294ddfcc48093fc4e13b9ef714"
+    }
+  }
+}

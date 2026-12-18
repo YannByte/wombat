@@ -2,11 +2,12 @@ import { localStorage } from '@wombat/storage';
 import { improverProfile } from '@wombat/improvement';
 import { reviewer } from '@wombat/evaluation';
 import { type Result } from '@wombat/runtime';
-import { CoreError, type AgentId, type AgentRequest, type HarnessResult } from '@wombat/protocol';
+import { CoreError, type AgentId, type OperationInput, type HarnessResult } from '@wombat/protocol';
 import { t } from '@wombat/protocol/locale';
 import { uuid } from '@wombat/evaluation';
 import type { QueryOptions } from './query-options.js';
 import { currentAgent, isAgent, supportsTaskExecution } from '@wombat/agents';
+import {outcomes} from './results.js';
 import { withHarness } from './harness.js';
 
 export type Command='agents'|'models'|'eval'|'improve'|'resume'|'pause'|'stop'|'cancel'|'status'|'apply'|'undo';
@@ -16,7 +17,7 @@ export type Options={
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
   effort?:string;reviewerEffort?:string;improverEffort?:string;speed?:string;
   improverSource?:string; improverModel?:string; reviewerModel?:string; steps?:number; strategy?:'sequential'|'parallel'; sessions?:number; repetitions?:number;
-  stepBudgetMs?:number; continueToken?:string; runId?:string; evaluationId?:string; assessmentId?:string; revision?:string;
+  stepBudgetMs?:number; continueToken?:string; runId?:string; evaluationId?:string; assessmentId?:string; revision?:string; activationVersion?:number;
 };
 
 const invalid=()=>new CoreError('INVALID_ARGUMENT','Invalid command or workspace scope.');
@@ -26,7 +27,17 @@ const status=(id:string,state:string)=>state==='STEP_BUDGET_TOO_SMALL'?t('cli.ta
 const next=(id:string,continueToken?:string)=>({operation:'resume',id,continueToken});
 const display=({agent,model,effort,speed}:{agent?:AgentId;model:string;effort?:string;speed?:string})=>
   [agent,model,effort,speed].filter(Boolean).join(' · ');
-function preview(value:Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
+function sessionBudget(value:Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
+  const suite=value.kind==='suite';
+  const minimum=suite?(value.rows.some(r=>r.status!=='skipped')?(value.changeId?2:value.models.length):null):
+    value.improvement?(!value.plan.probeOnly&&value.plan.reviews?.content?3:1):value.plan.specs.length;
+  const estimated=suite?value.estimatedSessions:value.improvement?.estimate.sessions??
+    (value.plan.specs.length*(value.plan.reviews?.content?3:1)+(value.plan.reviews?.blind?2:0));
+  const allowed=suite?value.maxSessions:value.improvement?.budget.maxSessions??value.plan.maxSessions;
+  const warning=estimated>allowed?'INSUFFICIENT_BUDGET':undefined;
+  return {minimum,estimated,allowed,warning};
+}
+function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   if (value.kind==='suite') {
     const rows=[...new Map(value.rows.map(row=>[row.caseId,row])).values()];
     const summary=t('cli.task.suite',{cases:rows.map(row=>row.title+' × '+row.repetitions).join(', '),
@@ -36,16 +47,71 @@ function preview(value:Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   }
   const {plan}=value;
   const limits=value.improvement?.budget;
-  if (!limits) return '';
+  if (!limits) return [plan.target,display(plan),plan.changeId,plan.revision,
+    plan.reviews?.content? t('cli.task.reviewer',{model:display(reviewer(plan))}):undefined,
+    ...plan.criteria.filter(rule=>rule.kind==='content').map(rule=>rule.path)].filter(Boolean).join(' · ');
   const overview=t('cli.task.plan',{goal:limits.goal,preserve:limits.preserve,target:plan.target,agent:plan.agent,
     model:display({model:plan.model,effort:plan.effort,speed:plan.speed}),proposer:limits.improverSource==='current'?t('cli.task.current'):display(improverProfile({...plan,exploration:limits})),reviewer:plan.reviews?.content||plan.reviews?.blind?display(reviewer(plan)):t('cli.task.deterministic'),
     strategy:String(limits.options?.strategy??'control'),steps:String(limits.steps??0),sessions:String(limits.maxSessions),seconds:String(limits.timeoutMs/1000)});
   if (value.improvement?.improverGap) return overview+'\n'+t('cli.task.improverGap',{agent:limits.improverAgent??plan.agent});
   return overview;
 }
-const action=(value:HarnessResult):Result<HarnessResult>=>{
+export const action=(value:HarnessResult):Result<HarnessResult>=>{
+  const result=present(value);
+  if (value.kind==='suite'||value.kind==='evaluation') {
+    const budget=sessionBudget(value);
+    result.summary+='\n'+t('cli.native.budget',{minimum:String(budget.minimum??'N/A'),estimated:String(budget.estimated),allowed:String(budget.allowed)});
+    if (budget.warning) result.summary+='\n'+t('cli.native.short');
+    const stats=outcomes(value);
+    result.summary+='\n'+t('cli.native.coverage',{executed:String(stats.executed),planned:String(stats.planned),
+      conclusive:String(stats.conclusive),unknown:String(stats.unconfirmed),
+      rate:stats.passRate===null?'N/A':Math.round(100*stats.passRate)+'%'});
+    Object.assign(result,{budget});
+  }
+  return result;
+};
+
+// Keep identifiers, settings and evidence references on the task surface.
+// Raw trials, prompts and reviewer exchanges are retrieved separately.
+export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
+  const value=result.data as HarnessResult|undefined;
+  if (!value||typeof value!=='object'||!('kind' in value)) return result;
+  if (brief) {
+    const evaluation=value.kind==='evaluation'?value:undefined;
+    const id=evaluation?.plan.evaluationId??(value.kind==='suite'?value.suiteRunId:'explorationId' in value?value.explorationId:undefined);
+    const state=evaluation?.run?.status??('status' in value?value.status:evaluation?.plan.status);
+    const reason=evaluation?.run?.reason??('reason' in value?value.reason:evaluation?.plan.capabilityGap);
+    const coverage=value.kind==='suite'||value.kind==='evaluation'?outcomes(value):undefined;
+    return {...result,summary:result.summary.split('\n')[0],data:{id,state,reason,outcomes:coverage}};
+  }
+  if (value.kind==='evaluation') {
+    const {plan,run,improvement}=value;
+    const {criteria,inputs,userFiles,staticCheck,...settings}=plan;
+    const data={kind:value.kind,plan:{...settings,inputs:inputs.map(i=>i.path),userFiles:userFiles?.map(i=>i.path),
+      criteria:criteria.map(({id,purpose,kind,mandatory})=>({id,purpose,kind,mandatory}))},
+      improvement,run:run&&{runId:run.runId,status:run.status,reason:run.reason,sessions:run.sessions,elapsedMs:run.elapsedMs,
+        runState:run.runState,baseline:run.baseline,candidate:run.candidate,reusedTrialIds:run.reusedTrialIds,
+        comparisons:run.comparisons.map(({criterionId,outcome})=>({criterionId,outcome}))},outcomes:outcomes(value)};
+    return {...result,data};
+  }
+  if (value.kind==='suite') {
+    const {rows,...settings}=value;
+    return {...result,data:{...settings,outcomes:outcomes(value),rows:rows.slice(0,20).map(
+      ({caseId,title,revision,status,reason,repetition,repetitions})=>({caseId,title,revision,status,reason,repetition,repetitions})),
+      omitted:Math.max(0,rows.length-20)}};
+  }
+  if (value.kind==='exploration') {
+    const {batches,...summary}=value;
+    return {...result,data:{...summary,batches:batches.length}};
+  }
+  if (value.kind==='improvement') {
+    const {attempts,...summary}=value;
+    return {...result,data:{...summary,attempts:attempts.length}};
+  }
+  return result;
+}
+export const present=(value:HarnessResult):Result<HarnessResult>=>{
   switch (value.kind) {
-    case 'approval': return value;
     case 'change': return {status:'completed',summary:status(value.receiptId??value.changeId,value.status),data:value};
     case 'suite': {
       const pending=value.status==='planned'||value.status==='interrupted';
@@ -92,7 +158,7 @@ export async function workspaceCommand(command:Command,options:Options,query:Que
   return withHarness(query,({call,lookupPlan})=>executeCommand(command,options,call,lookupPlan));
 }
 
-async function executeCommand(command:Command,options:Options,call:(request:AgentRequest['params'])=>Promise<HarnessResult>,
+async function executeCommand(command:Command,options:Options,call:(request:OperationInput)=>Promise<HarnessResult>,
   lookupPlan:(id:string)=>Promise<{project:string;runCount:number}>):Promise<Result<unknown>> {
   if (command==='agents') {
     const data=await call({action:'agent_list'});
@@ -161,6 +227,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
       const exact=list.cases.filter(item=>item.caseId===key||!caseId&&item.title===key);
       const matches=exact.length||caseId?exact:list.cases.filter(item=>!key||item.title.includes(key)||
         key.includes(item.title)||item.tags.some(tag=>key.includes(tag)));
+      if (!matches.length) throw new CoreError('NO_MATCHING_CASES','Select a matching Case.');
       if (matches.length!==1) return {...wait(t('cli.task.select'),'case.list'),data:matches.length?matches:list.cases};
       selected=matches[0];
     }
@@ -180,15 +247,19 @@ async function executeCommand(command:Command,options:Options,call:(request:Agen
   }
   if (!value) throw invalid();
   if (command==='apply'||command==='undo') {
+    if (command==='apply'&&!options.revision) throw new CoreError('INVALID_DEFINITION','Pin a revision.',{field:'revision'});
     const changeId=command==='undo'?value.split('.')[0]:value;
     const review=await call({action:'change_review',changeId,revision:options.revision});
     if (review.kind!=='change'||review.project!==project) throw invalid();
     if (command==='undo') return action(await call({action:'change_undo',receiptId:value}));
-    if ((runId||options.assessmentId)&&!options.evaluationId) throw invalid();
+    if (options.activationVersion===undefined)
+      throw new CoreError('INVALID_DEFINITION','Pin the reviewed activation.',{field:'activation-version'});
+    if ((runId||options.assessmentId||options.evaluationId)&&!(runId&&options.assessmentId&&options.evaluationId))
+      throw new CoreError('INVALID_DEFINITION','Pin the complete evidence reference.',{field:'evaluation'});
     const verification=options.evaluationId?(await evaluation(options.evaluationId)).run?.candidate:undefined;
     if (options.evaluationId&&!verification) throw invalid();
     return action(await call({action:'change_apply',changeId,revision:review.revision,
-      activationVersion:review.activationVersion,verification:verification&&{
+      activationVersion:options.activationVersion,verification:verification&&{
         ...verification,assessmentId:options.assessmentId??verification.assessmentId}}));
   }
   const control=command==='pause'||command==='cancel'||command==='stop'?command:undefined;

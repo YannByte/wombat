@@ -1,5 +1,5 @@
+import {nativeArgs} from '../commands.js';
 import { setTimeout as pause } from 'node:timers/promises';
-import {confirmed,approveFixture} from '../approval-fixture.js';
 import assert from 'node:assert/strict';
 import { spawn,spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import type { AgentRequest as Request } from '@wombat/protocol';
+import type { OperationInput } from '@wombat/protocol';
 import type { ChangeResult, SkillEvaluation } from '@wombat/protocol';
 import { validateHarnessResult as validate } from '@wombat/protocol';
 
@@ -70,11 +70,11 @@ function fixture(t: TestContext) {
     '  }',
     '});',
   ].join('\n'));
-  const call = (params: Request['params'], status = 0): unknown => {
-    const child = confirmed(path.join(directory,'data'),()=>spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
+  const call = (params: OperationInput, status = 0): unknown => {
+    const child = spawnSync(process.execPath, [path.resolve('dist/wombat.js'), ...nativeArgs(params,directory)], {
       cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: path.join(directory, 'data'), WOMBAT_CODEX_BIN: agent },
-      input: JSON.stringify({ method: 'harness', params }), timeout: 35000, encoding: 'utf8',
-    }));
+       timeout: 35000, encoding: 'utf8',
+    });
     assert.ifError(child.error);
     assert.equal(child.status, status, child.stderr + child.stdout);
     const result: unknown = JSON.parse(child.stdout);
@@ -95,18 +95,17 @@ test('a paused Skill suite resumes at the first unfinished probe within its orig
   const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model',
     maxSessions:3}) as import('@wombat/protocol').SuiteResult;
   const key={project,suiteRunId};
-  const cli=[path.resolve('dist/wombat.js'),'system','call','--json'];
+  const cli=[path.resolve('dist/wombat.js')];
   const home=path.join(directory,'data');
   const options={cwd:project,env:{...process.env,WOMBAT_DATA_HOME:home,WOMBAT_CODEX_BIN:agent},timeout:20000};
-  const input=JSON.stringify({method:'harness',params:{action:'suite_run',...key,requestId:'start'}});
-  approveFixture(home,spawnSync(process.execPath,cli,{...options,input,encoding:'utf8'}).stdout);
+  cli.push(...nativeArgs({action:'suite_run',...key,requestId:'start'},directory));
   const flag=path.join(directory,'pause'),log=path.join(directory,'probes');
   writeFileSync(flag,'');
   const worker=spawn(process.execPath,cli,options);
   const done=new Promise(resolve=>worker.once('close',resolve));
   t.after(()=>{if (worker.exitCode===null && !worker.killed) worker.kill();});
   worker.stdout.resume();
-  worker.stdin.end(input);
+  worker.stdin.end();
   const deadline=Date.now()+12000;
   while (!existsSync(log)||!readFileSync(log,'utf8').includes('Wait for interruption')) {
     assert.ok(Date.now()<deadline,'Timed out waiting for the second probe');
@@ -151,9 +150,9 @@ test('Skill-only Suite reports holdout triggers, actual agent and zero grading c
   const key={project,suiteRunId:pruning.suiteRunId};
   call({action:'suite_run',...key,requestId:'compare'});
   const review=()=>readFileSync((call({action:'report_render',...key}) as import('@wombat/protocol').ReportResult).reportPath!,'utf8');
-  assert.match(review(),/change_apply/);
+  assert.ok(review().includes(['wombat apply',change.changeId,'--revision',change.revision,'--activation-version',change.activationVersion].join(' ')));
   write(source,'Revised source');
-  assert.doesNotMatch(review(),/change_apply/);
+  assert.doesNotMatch(review(),/wombat apply/);
 });
 
 test('new Skill uses its native layout and tests natural hits, false triggers, and explicit loading separately', t => {

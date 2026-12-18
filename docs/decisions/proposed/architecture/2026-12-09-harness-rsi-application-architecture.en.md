@@ -84,7 +84,7 @@ Separate write flows could ship independently, but would split ownership of vers
 
 ## Acceptance criteria
 
-- Verify that each use case completes independently through task commands and structured calls in the installed CLI. Use a new trial to verify state reads, application, and undo. The product proposals own full rule and host acceptance.
+- Verify that each use case completes independently through task commands in the installed CLI. Use a new trial to verify state reads, application, and undo. The product proposals own full rule and host acceptance.
 - Have an Agent invoke the installed CLI. Verify that the request targets the current workspace and the selected Agent. Verify static checks for Codex, Claude Code, and DSH. Verify Skill activation and isolated execution only on Codex. Trial requests for the other hosts must retain the candidate and report the capability gap.
 - Specify a verification host from the standalone CLI and verify that the plan binds that target.
-- Verify the current contract through the structured entry. Verify that a check returns a result reference and summary and that change actions use proposal revisions and receipts. Send equivalent requests from different entries and verify consistent host selection and results.
+- Verify the current contract through native commands. Verify that a check returns a result reference and summary and that change actions use proposal revisions and receipts. Send equivalent requests from different entries and verify consistent host selection and results.

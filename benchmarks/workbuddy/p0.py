@@ -1,4 +1,4 @@
-"""P0 runner. Use only public Wombat requests. Never grant an approval."""
+"""P0 runner. Use only public Wombat requests."""
 import argparse
 import fcntl
 import json
@@ -21,48 +21,44 @@ def save(file, value):
     tmp.replace(file)
 
 
-def call(root, name, **params):
+def call(root, name, *args):
     path = root / (name + ".json")
-    request = json.dumps({"method": "harness", "params": params}, sort_keys=True).encode()
-    key = digest(request)
+    inputs = [digest(Path(args[i + 1]).read_bytes()) for i, arg in enumerate(args)
+              if arg in ("--criteria-file", "--baseline-file")]
+    key = digest(json.dumps([args, inputs]).encode())
     if path.exists():
         record = json.loads(path.read_bytes())
         if record["request"] != key:
             raise ValueError("Request changed. Use a new run directory.")
         return record["response"]
     env = {**os.environ, "WOMBAT_DATA_HOME": str(root.parent / "data")}
-    process = subprocess.run(["wombat", "system", "call", "--json"], input=request,
+    process = subprocess.run(["wombat", *args, "--json"], stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, env=env, timeout=2000, cwd=root / "project")
     result = json.loads(process.stdout)
     if process.returncode:
         raise RuntimeError(result.get("error"))
-    if result.get("kind") == "approval":
-        token = result["next"]["continueToken"]
-        print(root.name, name, "waiting", token, flush=True)
-        raise Pending(token)
     if name == "exploration" and result["status"] != "stopped":
         raise RuntimeError(f'Exploration {result["explorationId"]}: {result["status"]}')
     save(path, {"request": key, "response": result})
     return result
 
 
-class Pending(Exception):
-    pass
-
-
 def improve(root, archive):
     prompt, files, output, rubric = public_task(archive, root.name)
     project = root / "project"
     install(project, files)
-    item = call(root, "case", action="case_save", project=str(project), target="AGENTS.md",
-                title=root.name, prompt=prompt, files=sorted(files), inputMode="frozen_fixture",
-                criteria=[dict(kind="artifact", id="deliver", purpose="preserve", path=output),
-                          dict(kind="content", id="quality", purpose="improve", path=output, rubric=rubric)])["item"]
-    plan = call(root, "plan", action="improvement_plan", project=str(project), caseId=item["caseId"],
-                revision=item["revision"], agent="codex", model=EXECUTOR, effort="medium", speed="fast",
-                reviewerModel=IMPROVER, reviewerEffort="high", reviewerSpeed="fast",
-                improverAgent="codex", improverModel=IMPROVER, improverEffort="high", improverSpeed="fast",
-                goal=rubric, steps=1, trialTimeoutMs=180000, maxSessions=24, timeoutMs=1800000)["plan"]
+    criteria = root / "criteria.json"
+    save(criteria, [dict(kind="artifact", id="deliver", purpose="preserve", path=output),
+                    dict(kind="content", id="quality", purpose="improve", path=output, rubric=rubric)])
+    item = call(root, "case", "case", "create", "--target", "AGENTS.md", "--title", root.name,
+                "--prompt=" + prompt, "--input-mode", "frozen_fixture", "--criteria-file", str(criteria.resolve()),
+                *["--input=" + file for file in sorted(files)])["item"]
+    plan = call(root, "plan", "improve", "plan", "--case-id", item["caseId"], "--revision", item["revision"],
+                "--agent", "codex", "--model", EXECUTOR, "--effort", "medium", "--speed", "fast",
+                "--reviewer-model", IMPROVER, "--reviewer-effort", "high", "--reviewer-speed", "fast",
+                "--improver-agent", "codex", "--improver-model", IMPROVER, "--improver-effort", "high",
+                "--improver-speed", "fast", "--goal=" + rubric, "--steps", "1", "--trial-timeout-ms", "180000",
+                "--max-sessions", "24", "--timeout-ms", "1800000")["plan"]
     if plan["status"] != "ready":
         raise RuntimeError(plan.get("capabilityGap", plan["status"]))
     if (not plan.get("probeOnly") or plan["trialTimeoutMs"] != 180000
@@ -71,12 +67,15 @@ def improve(root, archive):
             or plan["reviewerModel"] != IMPROVER or plan["reviewerEffort"] != "high"
             or plan["reviewerSpeed"] != "fast"):
         raise ValueError("Unexpected trial conditions")
-    run = call(root, "baseline", action="evaluation_run", evaluationId=plan["evaluationId"], requestId="p0")["run"]
+    run = call(root, "baseline", "eval", "run", "--evaluation-id", plan["evaluationId"], "--request-id", "p0")["run"]
     if run["status"] != "completed" or not run.get("baseline"):
         raise RuntimeError((run["status"], run.get("reason")))
     if run["trials"][0].get("actual") != dict(agent="codex", model=EXECUTOR, effort="medium", serviceTier="priority"):
         raise ValueError("Unconfirmed execution settings")
-    result = call(root, "exploration", action="improvement_start", baseline=run["baseline"], requestId="p0")
+    reference = root / "reference.json"
+    save(reference, run["baseline"])
+    result = call(root, "exploration", "improve", "start", "--baseline-file", str(reference.resolve()),
+                  "--request-id", "p0")
     print(root.name, result["status"], result.get("reason"), flush=True)
     return run, result
 
@@ -84,7 +83,7 @@ def improve(root, archive):
 def freeze(root, archive):
     before, result = improve(root, archive)
     baseline = before["baseline"]
-    journal = call(root, "selection", action="exploration_status", baseline=baseline)
+    journal = call(root, "selection", "explore", "status", "--baseline-file", str((root / "reference.json").resolve()))
     selection = result.get("selection")
     if (result["status"] != "stopped" or not selection or journal.get("selection") != selection
             or journal["completedSteps"] != 1 or journal["method"] != "harness2"
@@ -98,8 +97,8 @@ def freeze(root, archive):
     if (not selected or selection["pool"] != [selected] or selected["trialId"] == baseline["trialId"]
             or result["reason"] != "DELIVERY_SELECTED"):
         raise ValueError("No sealed composition to score")
-    status = call(root, "selected", action="evaluation_status",
-                  evaluationId=selected["evaluationId"], runId=selected["runId"])
+    status = call(root, "selected", "eval", "status", "--evaluation-id", selected["evaluationId"],
+                  "--run-id", selected["runId"])
     plan, run = status["plan"], status["run"]
     if (not plan.get("probeOnly") or plan["evaluationId"] != selected["evaluationId"]
             or plan["parentRun"] != {"kind": "exploration", "id": baseline["runId"]}
@@ -206,7 +205,6 @@ def main():
                 raise ValueError("Complete all three explorations first")
         frozen = {task: freeze(run/task, args.archive) for task in TASKS}
     blocked = False
-    pending = False
     for task in [args.task] if args.task else TASKS:
         try:
             root = run/task
@@ -219,13 +217,9 @@ def main():
                 else:
                     _, result = improve(root, args.archive)
                     blocked |= not result.get("selection") or result["status"] != "stopped"
-        except Pending:
-            pending = blocked = True
         except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
             print(task, str(exc)[:400], file=sys.stderr)
             blocked = True
-    if pending:
-        print("Review each pending scope with WOMBAT_DATA_HOME=" + str(run / "data") + " wombat system approve ID, then resume with the same command.")
     return int(blocked)
 
 

@@ -1,19 +1,29 @@
 /* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
-/**
- * Check workspace configuration, compare a task, or review and apply a change.
- */
-export type Request = {
-  method: "harness";
-  params: Request1;
-};
-export type Request1 =
+export type Command =
   | {
       action: "agent_list";
     }
   | {
       action: "model_list";
       agent: "codex" | "claude-code" | "dsh";
+    }
+  | {
+      action: "task_list";
+      project: string;
+    }
+  | {
+      action: "lesson_list";
+      project: string;
+    }
+  | {
+      action: "suite_create";
+      project: string;
+      suiteId: string;
+      /**
+       * @maxItems 64
+       */
+      caseIds: string[];
     }
   | {
       action: "task_resolve";

@@ -112,7 +112,7 @@ function newRun(record: EvaluationRecord): RunRecord {
     reusedTrialIds: [], pendingSpecIds: record.plan.specs.map(spec => spec.specId), comparisons: [] };
 }
 
-function claim(transaction: EvaluationStorage, record: EvaluationRecord, request: RuntimeRequest,approvalId?:string) {
+function claim(transaction: EvaluationStorage, record: EvaluationRecord, request: RuntimeRequest,executionScopeSha256?:string) {
   reconcile(transaction, record);
   const existing = existingRequest(record, request);
   if (existing) {
@@ -142,7 +142,7 @@ function claim(transaction: EvaluationStorage, record: EvaluationRecord, request
     delete run.attempts;
   }
   const lease=transaction.leases.acquire(record.plan.project,run.elapsedMs,record.plan.runTimeoutMs);
-  Object.assign(run, { segmentId:digest(lease.id),approvalId,status: 'running', lease, reusedTrialIds, pendingSpecIds,
+  Object.assign(run, { segmentId:digest(lease.id),executionScopeSha256,status: 'running', lease, reusedTrialIds, pendingSpecIds,
     comparisons: [], reason: undefined, recoverable: undefined, candidate: undefined });
   if (!resumed) record.runs.push(run);
   try { recordRequest(transaction, record, request, run,true); }
@@ -202,22 +202,22 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
     ? await verifyReviewer(plan,ports,outer):undefined;
   const { candidate, inputs, mounted } = verifyWorkspace(transaction.files, original, ports);
   if (outer?.aborted) throw new CoreError('CANCELLED', 'Evaluation was cancelled before execution.');
-  let approvalId:string|undefined;
+  let executionScopeSha256:string|undefined;
   if (ports.authorize && !plan.parentRun) {
     const past=request.action==='evaluation_resume'?select(original,request.runId):undefined;
     const first=past && original.requests.find(entry=>entry.runId===past.runId);
     const rerun=first ? first.signature===signature({action:'evaluation_rerun',evaluationId:plan.evaluationId,requestId:first.id})
       : request.action==='evaluation_rerun';
-    if (past && (!past.approvalId||!first)) throw conflict('This run has no matching approval.');
-    approvalId=ports.authorize({effects:['model','execute'],project:plan.project,operation:rerun?'evaluation.rerun':'evaluation.run',details:{
+    if (past && (!past.executionScopeSha256||!first)) throw conflict('This run has no matching execution scope.');
+    executionScopeSha256=ports.authorize({effects:['model','execute'],project:plan.project,operation:rerun?'evaluation.rerun':'evaluation.run',details:{
       requestId:first?.id??request.requestId,plan,prompt:original.request.prompt,
       roles:['executor',...plan.criteria.some(rule=>rule.kind==='content')?['grader']:[],...plan.blind?['comparator']:[]],
       permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
-    }},past?.approvalId);
+    }},past?.executionScopeSha256);
   }
   const claimed = updateEvaluation(transaction, plan.evaluationId, record => {
     if (JSON.stringify(record.plan)!==JSON.stringify(plan)) throw failedLease();
-    return claim(transaction, record, request,approvalId);
+    return claim(transaction, record, request,executionScopeSha256);
   });
   if (claimed.response) return claimed.response;
   const { run, lease, pendingSpecIds } = claimed;

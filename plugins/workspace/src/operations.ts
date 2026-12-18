@@ -6,16 +6,19 @@ import type {ChangeEvidence} from './domain/change/index.js';
 import type {LessonEvidence} from './domain/lesson/index.js';
 import {caseAction} from './services/cases.js';
 import type { WorkspaceStorage } from './domain/workspace-target.js';
-import { operation, type ApprovalProvider } from '@wombat/runtime';
-import { CoreError, type TaskResult, type CaseResult, type ChangeResult, type LessonResult, type Command } from '@wombat/protocol/contracts';
+import { operation, type ScopeProvider } from '@wombat/runtime';
+import { CoreError, type TaskResult, type TaskList, type CaseResult, type ChangeResult, type LessonResult, type Command } from '@wombat/protocol/contracts';
 
 export const workspaceOperations = {
-  propose: operation('change.propose', 'Prepare a revision', 'propose', 'ChangeResult', 'read'),
+  propose: operation('change.propose', 'Prepare a revision', 'propose', 'ChangeResult', 'read','asset'),
   change_review: operation('change.review', 'Review the exact diff and evidence', 'change_review', 'ChangeResult', 'read'),
   change_recheck: operation('change.recheck', 'Verify written files', 'change_recheck', 'ChangeResult', 'read'),
   change_reselect: operation('change.reselect', 'Select a prior revision for review', 'change_reselect', 'ChangeResult', 'asset'),
   change_apply: operation('change.apply', 'Apply a reviewed revision', 'change_apply', 'ChangeResult', 'write'),
   change_undo: operation('change.undo', 'Undo a write by receipt', 'change_undo', 'ChangeResult', 'write'),
+  task_list: operation('task.list','List recorded tasks','task_list','TaskList','read'),
+  suite_create: operation('suite.create','Save selected active cases','suite_create','CaseResult','asset'),
+  lesson_list: operation('lesson.list','List lesson revisions without enabling reuse','lesson_list','LessonResult','read'),
   task_resolve: operation('task.resolve','Record selected real task materials','task_resolve','TaskResult','read','asset'),
   task_read: operation('task.read','Verify and read one recorded task','task_read','TaskResult','read'),
   case_save: operation('case.save', 'Save a case and its inputs', 'case_save', 'CaseResult', 'asset'),
@@ -26,12 +29,12 @@ export const workspaceOperations = {
   case_refresh: operation('case.refresh', 'Refresh input fingerprints', 'case_refresh', 'CaseResult', 'asset'),
   case_export: operation('case.export', 'Export a redacted case', 'case_export', 'CaseResult', 'export'),
   case_draft: operation('case.draft', 'Draft a case from selected material', 'case_draft', 'CaseResult', 'read', 'model'),
-  lesson_propose: operation('lesson.propose', 'Draft a lesson from evidence', 'lesson_propose', 'LessonResult', 'read'),
+  lesson_propose: operation('lesson.propose', 'Draft a lesson from evidence', 'lesson_propose', 'LessonResult', 'read','asset'),
   lesson_confirm: operation('lesson.confirm', 'Confirm an exact lesson revision', 'lesson_confirm', 'LessonResult', 'asset'),
   lesson_query: operation('lesson.query', 'Find applicable lessons', 'lesson_query', 'LessonResult', 'read'),
   lesson_review: operation('lesson.review', 'Review a lesson', 'lesson_review', 'LessonResult', 'read'),
   lesson_suspend: operation('lesson.suspend', 'Suspend a lesson', 'lesson_suspend', 'LessonResult', 'asset'),
-  lesson_holdout: operation('lesson.holdout', 'Check transfer on held-out evidence', 'lesson_holdout', 'LessonResult', 'read'),
+  lesson_holdout: operation('lesson.holdout', 'Check transfer on held-out evidence', 'lesson_holdout', 'LessonResult', 'read','asset'),
 };
 export type WorkspaceRequest = Extract<Command, {action: keyof typeof workspaceOperations}>;
 
@@ -41,7 +44,7 @@ export interface WorkspaceAgent {
   source?(agent:Agent):TaskSource|undefined;
 }
 
-export function workspaceOperationsFor(storage:WorkspaceStorage,approvalFor:ApprovalProvider,
+export function workspaceOperationsFor(storage:WorkspaceStorage,scopeFor:ScopeProvider,
   signal:AbortSignal,fingerprint:string) {
   const service=createWorkspaceService(storage);
   const {taskAction,proposeWorkspaceEdit,caseInputs,lessonAction,changeAction}=service;
@@ -49,17 +52,15 @@ export function workspaceOperationsFor(storage:WorkspaceStorage,approvalFor:Appr
     service,
     async invoke(request: Exclude<WorkspaceRequest,{action:'case_draft'}>,{
       proof,lessons,repair,source,
-    }:{proof?:ChangeEvidence;lessons?:LessonEvidence;repair?:Parameters<typeof changeAction>[1];source?:TaskSource}={}): Promise<TaskResult|CaseResult|ChangeResult|LessonResult> {
-      const authorize=approvalFor(workspaceOperations[request.action],fingerprint,{
-        reusable:request.action==='change_apply'||request.action==='change_undo',
-      });
+    }:{proof?:ChangeEvidence;lessons?:LessonEvidence;repair?:Parameters<typeof changeAction>[1];source?:TaskSource}={}): Promise<TaskList|TaskResult|CaseResult|ChangeResult|LessonResult> {
+      const authorize=scopeFor(workspaceOperations[request.action],fingerprint);
       switch (request.action) {
-        case 'task_read': case 'task_resolve': return taskAction(request,authorize,signal,
+        case 'task_list': case 'task_read': case 'task_resolve': return taskAction(request,authorize,signal,
           source);
         case 'propose': return proposeWorkspaceEdit(request);
-        case 'case_save': case 'case_get': case 'case_list': case 'case_update': case 'case_archive': case 'case_refresh': case 'case_export':
+        case 'suite_create': case 'case_save': case 'case_get': case 'case_list': case 'case_update': case 'case_archive': case 'case_refresh': case 'case_export':
           return caseAction(storage.files, request,caseInputs,authorize);
-        case 'lesson_propose': case 'lesson_confirm': case 'lesson_query': case 'lesson_review': case 'lesson_suspend': case 'lesson_holdout':
+        case 'lesson_list': case 'lesson_propose': case 'lesson_confirm': case 'lesson_query': case 'lesson_review': case 'lesson_suspend': case 'lesson_holdout':
           if (!lessons) throw new CoreError('INVALID_ARGUMENT','Missing lesson evidence.');
           return lessonAction(request,lessons,authorize);
         case 'change_review': case 'change_reselect': case 'change_apply': case 'change_undo': case 'change_recheck':

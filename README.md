@@ -54,11 +54,11 @@ Start with a task that often requires a correction. For example, take a patch th
 
 > Use the Wombat CLI to trim the repeated testing instructions in AGENTS.md. Have the agent verify this patch under each version of the instructions. Check that the agent still runs the affected module’s tests and reports failures accurately. Show me the trial plan and budget first.
 
-After you approve the plan, Wombat runs the original and candidate versions in separate sessions with the same model and inputs. Compare the commands the agent ran, the test output, and its final response.
+When you run `wombat resume ID`, Wombat runs the original and candidate versions in separate sessions with the same model and inputs. Compare the commands the agent ran, the test output, and its final response.
 
-![Compare the original and candidate Harness on the same task. Keep the original unless the change passes verification and you approve the diff.](assets/harness-comparison-en.png)
+![Compare the original and candidate Harness on the same task. Keep the original unless the change passes verification and you apply the reviewed diff.](assets/harness-comparison-en.png)
 
-If the agent skips a required test, the shorter version fails your criteria. Wombat reports gaps in the evidence and asks for approval before it writes to your workspace. If a file or dependency changes after review, Wombat reports a conflict. Keep the receipt to undo an applied change.
+If the agent skips a required test, the shorter version fails your criteria. Wombat reports gaps in the evidence and writes to the project only when you run `wombat apply`. If a file or dependency changes after review, Wombat reports a conflict. Keep the receipt to undo an applied change.
 
 ### Turn one correction into continuous improvement
 

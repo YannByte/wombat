@@ -16,15 +16,15 @@ type TrialReference=ExplorationResult['baseline'];
 const conflict=(message:string)=>new CoreError('CHANGE_CONFLICT',message);
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 
-export type ExplorationApproval = {id:string;version:number;current:TrialReference;sessions:number};
+export type FrozenScope = {sha256:string;version:number;current:TrialReference;sessions:number};
 export type RevisionIntent={
   attemptId:string;
   seal:string;
   suggestion:Pick<Choice,'evidence'|'citations'> & {content:string};
 };
 export type AdviceJournal=Record<string,{input:string;value:unknown;seal:string}>;
-type Journal = { advice?:AdviceJournal; report: ExplorationResult; lease?: Lease; approval?: ExplorationApproval; pending?:RevisionIntent };
-type Dispatch = {version:number;assembly?:string;resume?:string;handoffId?:string;approval?:ExplorationApproval};
+type Journal = { advice?:AdviceJournal; report: ExplorationResult; lease?: Lease; executionScope?: FrozenScope; pending?:RevisionIntent };
+type Dispatch = {version:number;assembly?:string;resume?:string;handoffId?:string;executionScope?:FrozenScope};
 const bad = () => new CoreError('INVALID_RECORD', 'Unsupported or damaged exploration record.');
 const size = 2 * 1024 * 1024;
 
@@ -160,16 +160,16 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
       // round can have already-paid results waiting to be selected.
       report.status = expired||stopped ? 'stopped' : 'paused';
       report.reason = stopped?'STOPPED':reason;
-      write(db, { report, approval:journal?.approval, pending:journal?.pending, advice:journal?.advice });
+      write(db, { report, executionScope:journal?.executionScope, pending:journal?.pending, advice:journal?.advice });
     }
     if (stopSegment && stopSegment===report.segmentId && report.status!=='running' && report.status!=='stopped') {
       report.status='stopped';
       report.reason='STOPPED';
       delete report.handoff;
       for (const grant of allocations(report)) grant.closed=true;
-      write(db,{report,approval:journal?.approval});
+      write(db,{report,executionScope:journal?.executionScope});
     }
-    if (!request) return { report, version, approval:journal?.approval };
+    if (!request) return { report, version, executionScope:journal?.executionScope };
     if (dispatch && dispatch.version!==version) throw conflict('The exploration changed after review.');
     if (dispatch?.handoffId && (report.status!=='awaiting_proposal'||dispatch.handoffId!==report.handoff?.handoffId))
       throw conflict('The pending advice changed.');
@@ -198,9 +198,9 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
     const lease=transaction.leases.acquire(plan.project,report.elapsedMs,budget.timeoutMs);
     report.segmentId=digest(lease.id);
     report.assemblySha256=dispatch?.assembly;
-    const approval=dispatch?.approval;
+    const executionScope=dispatch?.executionScope;
     const registration={pending:journal?.pending,advice:journal?.advice??{}};
-    try {write(db,{report,lease,approval,...registration});}
+    try {write(db,{report,lease,executionScope,...registration});}
     catch (error) {transaction.leases.release(lease);throw error;}
     let closed = false;
     const checkpoint = () => transaction(workspace,db=>{
@@ -213,7 +213,7 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
         report.status = 'stopped';
         report.reason = 'EXPLORATION_EXPIRED';
       }
-      write(db, {report,approval,...registration,lease:report.status==='running'?lease:undefined});
+      write(db, {report,executionScope,...registration,lease:report.status==='running'?lease:undefined});
       closed = report.status !== 'running';
     });
     return { report, work: { round, registration, checkpoint, remaining:()=>budget.timeoutMs-elapsed(lease),close:()=>transaction.leases.release(lease) } };

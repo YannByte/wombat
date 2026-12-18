@@ -2,6 +2,7 @@ import type {Lease} from './services/worker-lease.js';
 
 type Workspace = { project:string; workspaceId:string; root:string };
 export type RecordStore = {
+  ids(kind:string):string[];
   read(kind:string,id:string): {value:unknown;version:number} | undefined;
   save(kind:string,id:string,value:unknown,expected:number):number;
 };

@@ -57,26 +57,26 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const prior=previous.batches.find(item=>item.requestId===requestId);
   const launching=previous.status==='ready'&&!prior || previous.status==='awaiting_review'&&prior || !!resume || !!submission;
   const assembly=ports.improvementSha256;
-  let approval=snapshot.approval;
+  let executionScope=snapshot.executionScope;
   if (launching) {
     if (method.id!==policy.method || method.revision!==policy.methodRevision || frozen.assemblySha256!==ports.assemblySha256 ||
         policy.assemblySha256!==assembly)
       throw new CoreError('CHANGE_CONFLICT','The frozen bindings changed. Create another plan.');
     if (ports.authorize) {
-      if (prior && !approval) throw new CoreError('CHANGE_CONFLICT','Missing original exploration approval.');
-      const scope=prior&&approval?approval:{version:snapshot.version!,current:previous.baseline,sessions:previous.sessions};
+      if (prior && !executionScope) throw new CoreError('CHANGE_CONFLICT','Missing original exploration executionScope.');
+      const scope=prior&&executionScope?executionScope:{version:snapshot.version!,current:previous.baseline,sessions:previous.sessions};
       const {version,current,sessions}=scope;
-      const id=ports.authorize({effects:['model','execute'],project:frozen.project,operation:'improvement.start',details:{
+      const sha256=ports.authorize({effects:['model','execute'],project:frozen.project,operation:'improvement.start',details:{
         request:{action:'improvement_start',baseline,requestId},plan:frozen,budget:policy.budget,version,current,sessions,findings,
         prompt:source.prompt,roles:[...policy.sessions,'executor',...!frozen.probeOnly && frozen.reviews?.content?['grader']:[],...frozen.reviews?.blind?['comparator']:[]],
         materials:['selected inputs','trace','deliverables','reviewed lessons','candidate revisions','completed attempts, assessment history and selections'],
         permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
-      }},prior?approval?.id:undefined);
-      approval={id,version,current,sessions};
+      }},prior?executionScope?.sha256:undefined);
+      executionScope={sha256,version,current,sessions};
     }
   }
   const {report,work}=openExploration(transaction, evaluation, baseline,{requestId},
-    {version:snapshot.version!,resume,handoffId:submission?.handoffId,approval,assembly});
+    {version:snapshot.version!,resume,handoffId:submission?.handoffId,executionScope,assembly});
   if (!work) return report;
   const { checkpoint, remaining, registration } = work;
   const beat=heartbeat(checkpoint);

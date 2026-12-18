@@ -12,6 +12,7 @@ test('repair registration only adds a link to the exact immutable check and revi
   const changeId='a'.repeat(12)+'_'+randomUUID(), revision='c'.repeat(64);
   const rows=new Map<string,{value:unknown;version:number}>();
   const db:RecordStore={
+    ids:kind=>[...rows.keys()].filter(key=>key.startsWith(kind)).map(key=>key.slice(kind.length)),
     read:(kind,id)=>rows.get(kind+id),
     save(kind,id,value,expected) {
       assert.equal(expected,0);

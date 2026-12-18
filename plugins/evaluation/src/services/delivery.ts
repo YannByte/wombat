@@ -127,7 +127,7 @@ export async function compareDeliveries(storage:EvaluationStorage,baseline:Trial
   const binding=await verifyReviewer(plan,ports,signal);
   if (!binding.session.reviewFiles) return {gap:'ANONYMITY_UNAVAILABLE'} as const;
   // Invalid output retries are scoped to this dispatch. Explicit resume keeps
-  // the full audit history and spends only the remaining approved budget.
+  // the full audit history and spends only the remaining session budget.
   const batch:RoleAttempt[]=[];
   try {
     const verdict=await ports.evaluator.reviewPool({...binding,...reviewer(plan),signal,

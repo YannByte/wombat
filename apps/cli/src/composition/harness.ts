@@ -9,7 +9,7 @@ import {
   staticImprovementPlugin,improvementHistoryPlugin,improvementServicePlugin, improvementEvidencePlugin, improvementPlanPlugin, improvementOperations, improvementPlugin,
   type TaskRequest,type ResumeCommand,
 } from '@wombat/improvement';
-import { CoreError, type AgentRequest, type HarnessResult, validateAgentRequest, validateHarnessResult } from '@wombat/protocol';
+import { CoreError, type OperationInput, type HarnessResult, validateCommand, validateHarnessResult } from '@wombat/protocol';
 import { operation, assemblyFingerprint, mount, runRequest, stepWindow, validateCatalog } from '@wombat/runtime';
 import {
   type WorkspaceRequest, workspaceOperations, workspacePlugin, workspaceFactsPlugin,
@@ -17,7 +17,7 @@ import {
 import {
   reviewer,caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,trialNeeds,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
 } from '@wombat/evaluation';
-import { approvalFor as authorizeFor, WaitingForApproval } from './approval.js';
+import {scopeFor,checkPolicy} from './policy.js';
 import type { QueryOptions } from './query-options.js';
 import { lessonBridge } from './lessons.js';
 import { report } from './report.js';
@@ -30,17 +30,17 @@ const operations = validateCatalog<Request['action']>({
   model_list:operation('model.list','List models for one Agent','model_list','ModelList','read'),
   report_render: operation('report.render','Render a private offline report','report_render','ReportResult','read'),
 });
-export const publicOperations = Object.freeze(Object.values(operations));
+export const registeredOperations = Object.freeze(Object.values(operations));
 
 const storage=localStorage();
 const workspaceStore=storagePlugin('workspace',storage);
 const rulesStore=storagePlugin('rules',storage);
 const evaluationStore=storagePlugin('evaluation',storage);
 const improvementStore=storagePlugin('improvement',storage);
-const approvalFor=authorizeFor(storage.entry);
+
 // The shared Case catalog needs all layout data. Agent implementations
 // are selected separately for each operation.
-const workspaceComponents=[workspaceStore,workspacePlugin(approvalFor,layouts)];
+const workspaceComponents=[workspaceStore,workspacePlugin(scopeFor,layouts)];
 const workspaceId=assemblyFingerprint(workspaceComponents);
 const products=Object.values(providers).map(provider=>provider.product);
 type Agent=keyof typeof providers;
@@ -93,7 +93,7 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
       ...needs.agent?[binding]:[],...reviewing?[assessment.reader]:[],...needs.execute?[executorPlugin]:[],
       ...needs.grade?assessment.grade:needs.blind?[callPlugin]:[],
       ...needs.judge?[deterministicPlugin]:[],...needs.blind?[blindPlugin]:[],
-      evaluationPlugin(approvalFor,prepare,needs,{lessonBinding,scoring:assessment.scoring,plannedAssembly:freeze?plannedAssembly:undefined}),
+      evaluationPlugin(scopeFor,prepare,needs,{lessonBinding,scoring:assessment.scoring,plannedAssembly:freeze?plannedAssembly:undefined}),
     ];
     return {surfaces,extra,parent,selected};
   }
@@ -103,7 +103,7 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
   }
   return select(evaluationNeeds(execution??(planning?'plan':'skill')),planning);
 }
-type Request = AgentRequest['params'];
+type Request = OperationInput;
 type DispatchRequest=Exclude<Request,{action:'improvement_resume'}>|ResumeCommand;
 function belongs<T extends Request>(request: Request, group: Record<T['action'], unknown>): request is T {
   return Object.hasOwn(group, request.action);
@@ -176,7 +176,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           const assessment=assessmentComponents(selection.agent,{
             models:[selection.model],effort:selection.effort,speed:selection.speed,
           });
-          await mount(ctx,[...assessment.components(plan.content),rescorePlugin(approvalFor,plan.content,assessment.scoring)],
+          await mount(ctx,[...assessment.components(plan.content),rescorePlugin(scopeFor,plan.content,assessment.scoring)],
             assemblyFingerprint([evaluationStore]));
           return ctx.rescore(request);
         }
@@ -238,7 +238,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         const {workspace:assets,evaluationEvidence:results}=ctx;
         const evidenceId=assemblyFingerprint([evaluationStore,evaluationEvidencePlugin],workspaceId);
         if (request.action==='case_save')
-          return assets.service.saveVerifiedCase(request,approvalFor(operations.case_save,evidenceId),results.verifiedCaseSource(request));
+          return assets.service.saveVerifiedCase(request,scopeFor(operations.case_save,evidenceId),results.verifiedCaseSource(request));
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
         if (!ctx.get('improvementEvidence')) await mount(ctx,[improvementEvidencePlugin]);
         const service=ctx.improvementEvidence;
@@ -261,7 +261,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           const fingerprint=request.suggestion?parent:await mount(ctx,[providers[id],readSessionsFor(id,'reflection'),callPlugin,
             'baseline' in request?harness2Binding(service.binding(request.baseline.evaluationId)).method:harness2Plugin(false)],parent);
           return service.reflect(request,{assets:assets.service.assets,archivedRevision:assets.service.archivedRevision,readAgent:request.suggestion?undefined:ctx.readAgent,
-            authorize:approvalFor(operations.reflection,fingerprint),call:request.suggestion?undefined:ctx.structuredCall},bridge.attribution,
+            authorize:scopeFor(operations.reflection,fingerprint),call:request.suggestion?undefined:ctx.structuredCall},bridge.attribution,
             request.suggestion?undefined:ctx.improver,ctx.requestSignal);
         }
         if (request.action==='report_render') {
@@ -271,7 +271,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       }
       if (request.action==='case_draft') {
         if (!ctx.get('evaluationStorage')) await mount(ctx,[evaluationStore]);
-        await mount(ctx,[providers[request.agent],readSessionsFor(request.agent,'draft'),callPlugin,caseDraftPlugin(approvalFor)],
+        await mount(ctx,[providers[request.agent],readSessionsFor(request.agent,'draft'),callPlugin,caseDraftPlugin(scopeFor)],
           assemblyFingerprint([evaluationStore],workspaceId));
         return ctx.caseDraft(request);
       }
@@ -345,7 +345,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
             models:[selection.model],effort:selection.effort,speed:selection.speed,
           })]:[];
           if (isolated && !ctx.get('structuredCall')) await mount(ctx,[callPlugin]);
-          await mount(ctx,[...readers,...handoff?[handoffPlugin]:[],method,improvementPlugin(approvalFor,isolated,handoff,bridge.prepareLessons)],assemblyFingerprint(isolated?[callPlugin,providers[id]]:[],evidenceId));
+          await mount(ctx,[...readers,...handoff?[handoffPlugin]:[],method,improvementPlugin(scopeFor,isolated,handoff,bridge.prepareLessons)],assemblyFingerprint(isolated?[callPlugin,providers[id]]:[],evidenceId));
         }
         const findingForProposal=findingReader?.findingForProposal;
         const recheckFinding=findingReader && ctx.rules.recheckFinding;
@@ -356,8 +356,9 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       throw new CoreError('INVALID_ARGUMENT','Unsupported Harness operation.');
     }
     async function call(request:Request):Promise<HarnessResult> {
-      if (!validateAgentRequest({method:'harness',params:request}) || !Object.hasOwn(operations,request.action))
+      if (!validateCommand(request) || !Object.hasOwn(operations,request.action))
         throw new CoreError('INVALID_ARGUMENT','Invalid Harness request');
+      checkPolicy(operations[request.action],request);
       const query='stepBudgetMs' in request && request.stepBudgetMs
         ? {...options,step:stepWindow(request.stepBudgetMs)} : options;
       if (request.action==='improvement_resume') {
@@ -365,10 +366,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
       }
       const resolved=request.action==='improvement_resume'?ctx.improvementHistory.resolve(request):request;
-      let response=await dispatch(resolved,query).catch(error=>{
-        if (error instanceof WaitingForApproval) return error.result();
-        throw error;
-      });
+      let response=await dispatch(resolved,query);
       if (response.kind==='evaluation' && response.plan.contextSha256) {
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
         if (!ctx.get('improvementPlan')) await mount(ctx,[improvementPlanPlugin]);

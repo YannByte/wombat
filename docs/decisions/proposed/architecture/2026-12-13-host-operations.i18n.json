@@ -13,33 +13,41 @@
       "zh": "0352b993f8fc30f50ffe011a6ebc26e01aaf53ab71553018ce784257125a66cf",
       "en": "8fcf4005e8357f30697ee65b156954642429f2b958141509e8e5fc0c85957fdf"
     },
-    "/decision-note-task-oriented-cli-and-agent-operations/proposal/cli-draft-for-user-tasks": {
-      "zh": "f6914f13584936058c9e52cd915f64d40915ffb1f9a2bb430bcc1a4a7cafd6d7",
-      "en": "34e28d9abdfea78fc7837e8bc20c8f9abf1eab98c45e35e2507fc064e206a350"
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/select-commands-by-task": {
+      "zh": "1325723747d246f0ba97d94076a0a23685b5b411de5067ac4fb58c1f2144c426",
+      "en": "e4a15b72b9459e121b97456f545863427ad43de28cb6ba7c3f662469a5b8d924"
+    },
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/start-with-one-comparison-and-reuse-the-task": {
+      "zh": "16eeee4b3fe01f6b2d8beb4c56a2ace0cc661302b7fc211823b4ca2a0e6ee8a4",
+      "en": "386e5a3f70cfaee83492c35c370b6d59c7450849fbc2ad110acfd6ba81977994"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/proposal/configure-only-the-roles-the-task-needs": {
-      "zh": "58b06fe471396e97614fb7b5d4f43e0630a29e5ee89a1de2c55dbf686bcc1116",
-      "en": "5dc6387a71a38c2428d2efb4c48ba6b8e9a37d578cb797e4e364500895fe822a"
+      "zh": "99d349955a2cc93ab4ee5a76415efe426bcb508b676bbca33cad774ec30096b0",
+      "en": "c1e6451b3760975dc2ad3ce90b91383479894711465b683b443e5a4ad75d01d7"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/proposal/one-declaration-for-all-callers": {
-      "zh": "c68015543cf05b1818e2094eb56640b0002594b5a8d66375e1f9d3791bdd6ac7",
-      "en": "355a67cfbd73d00ed999aa6a60ed28ca56541053db2a6de3dc83ddb0320e435e"
+      "zh": "218bdeea34255be2490800e64908e6bdd28bd54c3278f3e07b4fc608ba6cda21",
+      "en": "c23389d8802d8853aa68c4ba4face61b9ff0059f257d0391a67de3b392bbb106"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/proposal/from-preview-to-results": {
-      "zh": "534fd01ff9498601cec14f02f055109b75d99687bd1e6ca4fbfb65a9c70a19ec",
-      "en": "f19a9b686273ef4fe1d28bf534ee0a4dd9f30f17ec5a587927847914a3d8928b"
+      "zh": "901ac312c15dc2d4a51a4483d22e902049e542072b0de5f24caa2badf1e90aa9",
+      "en": "d87d148c0161d501a2e07f55ef6a217bcfed3227305d6ea643321625c83aa944"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/proposal/continuing-after-a-request": {
-      "zh": "0513f875e92a39fb930bb55f3e152e903764e39b6d2b96d3ccc1ef47359bbcc5",
-      "en": "bb366d0e299e156ba4d9c2e993fe238d1628f900dfb7744f48142b6d9d738d40"
+      "zh": "80c68b6e5811af9bb59321427c2b12ccff0fcd11d740fc4cd2a5c7c91e16d386",
+      "en": "be3be65cb07b72c2000c8c9b5e0d40c1e1ee91da5d66c7b6ab016dfa247c87ed"
+    },
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/return-details-on-demand": {
+      "zh": "c0ae14cdd9ca4c6de79bfce6feccd2c0a8f1f37b778ed79f3579926a6d75dedd",
+      "en": "88290d82848535141533b3bd7382c1dfc53bfc0909f4b68a310a9e042713ae19"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/alternatives-considered": {
-      "zh": "adcbec1226762b008218bf9f765287c704136902dec486a8acf37ccd891b54fc",
-      "en": "0aa1a09188c9951f0b660070179fa6a444ef63e843c761ccf21d306ead902b76"
+      "zh": "38ae17b86e6701c03bcb35e537399c52858d4f4c98b04b2f677df38e47c9ab10",
+      "en": "cf0cf7c4834c83bb5cbcc197c06be832ab989fb1c8728fe6472f0f079b5099f6"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/acceptance-criteria": {
-      "zh": "cae568782c030506312aacdc00ca196a3a51ac71566e4a1f8a92ea95fa585e65",
-      "en": "b680524475961f81bbf856f4f1e4da2be5f8969c3b556de83926b0dc33ac958b"
+      "zh": "9f37b6d367b3e7d988f076ed7abbf978c237a2af615634623e9ae81e1c674b37",
+      "en": "cd01334c4962e21bad0cb8501ec5c4afc2918b397df3f7268e39bf6c22cfe379"
     }
   }
 }

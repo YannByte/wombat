@@ -1,4 +1,4 @@
-import {confirmed,approveFixture} from '../approval-fixture.js';
+import {nativeArgs} from '../commands.js';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
 import { validateHarnessResult } from '@wombat/protocol';
-import type { AgentRequest, ChangeResult, EvaluationResult, EvaluationRun } from '@wombat/protocol';
+import type { OperationInput, ChangeResult, EvaluationResult, EvaluationRun } from '@wombat/protocol';
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 const bundle = 'synthetic release artifact';
@@ -87,25 +87,22 @@ function fixture(t: TestContext) {
     '});',
   ].join('\n'));
   const env = { ...process.env, WOMBAT_DATA_HOME: data, WOMBAT_CODEX_BIN: agent };
-  const args = [cli, 'system', 'call', '--json'];
-  const input = (params: AgentRequest['params']) => JSON.stringify({ method: 'harness', params });
-  const call = (params: AgentRequest['params'], error?: string) => {
-    const child = confirmed(data,()=>spawnSync(process.execPath, args, { cwd: project, env, input: input(params), timeout: 25000, encoding: 'utf8' }));
+  const args = (params: OperationInput) => [cli,...nativeArgs(params,root)];
+  const call = (params: OperationInput, error?: string) => {
+    const child = spawnSync(process.execPath, args(params), { cwd: project, env, timeout: 25000, encoding: 'utf8' });
     assert.ifError(child.error);
     const value = JSON.parse(child.stdout);
     if (error) { assert.notEqual(child.status, 0); assert.equal(value.error.code, error, child.stdout + child.stderr); }
     else { assert.equal(child.status, 0, child.stderr + child.stdout); assert.ok(validateHarnessResult(value)); }
     return value;
   };
-  const launch = (params: AgentRequest['params']) => {
-    const preview=spawnSync(process.execPath,args,{cwd:project,env,input:input(params),timeout:15000,encoding:'utf8'});
-    approveFixture(data,preview.stdout);
-    const child = spawn(process.execPath, args, { cwd: project, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const launch = (params: OperationInput) => {
+    const child = spawn(process.execPath, args(params), { cwd: project, env, stdio: ['pipe', 'pipe', 'pipe'] });
     children.add(child);
     let stdout = '', stderr = '';
     child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
     child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
-    child.stdin.end(input(params));
+    child.stdin.end();
     const done = new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve, reject) => {
       child.once('error', reject);
       child.once('close', status => { children.delete(child); resolve({ status, stdout, stderr }); });
@@ -231,8 +228,8 @@ test('concurrent requests start once and a dead worker leaves recoverable trial 
   const resumed = (call(resume) as EvaluationResult).run!;
   assert.equal(resumed.status, 'completed');
   assert.equal(resumed.runId, interrupted.runId);
-  assert.ok(resumed.approvalId);
-  assert.equal(resumed.approvalId, interrupted.approvalId);
+  assert.ok(resumed.executionScopeSha256);
+  assert.equal(resumed.executionScopeSha256, interrupted.executionScopeSha256);
   assert.equal(resumed.trials[0].trialId, interrupted.trials[0].trialId);
   assert.deepEqual(resumed.reusedTrialIds, [interrupted.trials[0].trialId]);
   assert.equal(resumed.trials[2].previousTrialId, interrupted.trials[1].trialId);

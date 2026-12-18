@@ -130,9 +130,10 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     throw invalid('Specify the improvement goal, protected behavior and required checks.');
   const trialTimeoutMs=request.trialTimeoutMs??30000;
   const maxSessions=request.maxSessions??exploration.maxSessions;
-  if (maxSessions>exploration.maxSessions || exploration.timeoutMs<trialTimeoutMs ||
-      maxSessions<(!probeOnly && request.criteria.some(rule=>rule.kind==='content')?3:1))
-    throw invalid('Reserve time and sessions for the baseline and its reviews within the approved budget.');
+  const minimum=!probeOnly && request.criteria.some(rule=>rule.kind==='content')?3:1;
+  if (maxSessions<minimum) throw new CoreError('INSUFFICIENT_BUDGET','Cannot start baseline.',{minimum,estimated:estimate.sessions,allowed:maxSessions});
+  if (maxSessions>exploration.maxSessions || exploration.timeoutMs<trialTimeoutMs)
+    throw invalid('Reserve time and sessions for the baseline and its reviews within the session budget.');
   if (request.taskKey!==undefined && (!note(request.taskKey) || request.taskKey.trim()!==request.taskKey))
     throw invalid('Choose an exact task key.');
   proposalFindings(ports,request.project,request.agent,exploration);

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {approvalProvider,operation} from '../src/operations.js';
+import {scopeProvider,operation} from '../src/operations.js';
 
-test('approval checks actual effects before recording any decision',()=>{
+test('scope checks actual effects before dispatch',()=>{
   const consumed:boolean[]=[];
-  const provide=approvalProvider((scope,id,consume)=>{
+  const provide=scopeProvider((scope,id)=>{
     assert.equal(scope.assembly,'frozen');
-    consumed.push(consume);
+    consumed.push(true);
     return id??'ok';
   });
   const op=operation('draft.create','Draft','draft','Result','read','model');
@@ -21,19 +21,18 @@ test('approval checks actual effects before recording any decision',()=>{
   assert.deepEqual(consumed,[true,true]);
 });
 
-test('continuation requires an original approval and effects allowed on both operations',()=>{
+test('continuation requires an original scope and effects allowed on both operations',()=>{
   const run=operation('run','Start','run','Result','model','read');
   const resume=operation('resume','Continue','resume','Result','model','execute');
-  const provide=approvalProvider((scope,id,consume)=>{
+  const provide=scopeProvider((scope,id)=>{
     assert.equal(scope.operation,'run');
-    assert.equal(consume,false);
     return id!;
   });
-  const authorize=provide(resume,'frozen',{reusable:true,continues:[run]});
+  const authorize=provide(resume,'frozen',{continues:[run]});
   const scope={project:'/test',operation:'run',details:{}};
   assert.throws(()=>authorize({...scope,effects:['model']}));
-  assert.throws(()=>authorize({...scope,effects:['read']},'approved'));
-  assert.throws(()=>authorize({...scope,effects:['execute']},'approved'));
-  assert.throws(()=>authorize({...scope,operation:'resume',effects:['model']},'approved'));
-  assert.equal(authorize({...scope,effects:['model']},'approved'),'approved');
+  assert.throws(()=>authorize({...scope,effects:['read']},'frozen-scope'));
+  assert.throws(()=>authorize({...scope,effects:['execute']},'frozen-scope'));
+  assert.throws(()=>authorize({...scope,operation:'resume',effects:['model']},'frozen-scope'));
+  assert.equal(authorize({...scope,effects:['model']},'frozen-scope'),'frozen-scope');
 });

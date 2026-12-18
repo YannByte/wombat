@@ -18,17 +18,16 @@ export type Result<T> = {
   data?: T;
   next?: { operation: string; id?:string; continueToken?: string };
 };
-export type ApprovalScope=Readonly<{
+export type OperationScope=Readonly<{
   project:string; operation:string; details:object; effects:readonly Effect[];
 }>;
-export type Authorize=(scope:ApprovalScope,expectedId?:string)=>string;
-type ApprovalPolicy={reusable?:boolean;continues?:readonly Operation[]};
-export type ApprovalProvider=(operation:Operation,fingerprint:string,policy?:ApprovalPolicy)=>Authorize;
+export type Authorize=(scope:OperationScope,expectedId?:string)=>string;
+type ScopePolicy={continues?:readonly Operation[]};
+export type ScopeProvider=(operation:Operation,fingerprint:string,policy?:ScopePolicy)=>Authorize;
 
-// Continuations must use an existing decision, and both declarations must
+// Continuations must use an existing scope, and both declarations must
 // permit the requested effects. Only the owning plugin knows the run lineage.
-export function approvalProvider(record:(scope:ApprovalScope & {assembly:string},expectedId:string|undefined,
-    consume:boolean)=>string):ApprovalProvider {
+export function scopeProvider(record:(scope:OperationScope & {assembly:string},expectedId:string|undefined)=>string):ScopeProvider {
   return (operation,assembly,policy)=>(scope,expectedId)=>{
     if (policy?.continues) {
       checkEffects(operation,operation.name,scope.effects);
@@ -36,7 +35,7 @@ export function approvalProvider(record:(scope:ApprovalScope & {assembly:string}
       if (!original || !expectedId) throw invalid('Missing authorization for the original operation.');
       checkEffects(original,scope.operation,scope.effects);
     } else checkEffects(operation,scope.operation,scope.effects);
-    return record({...scope,assembly},expectedId,!policy?.reusable);
+    return record({...scope,assembly},expectedId);
   };
 }
 export type RunContext=Readonly<{

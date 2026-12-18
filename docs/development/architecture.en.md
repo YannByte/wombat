@@ -23,13 +23,13 @@ Workspace reads selected tasks through the source Agent plugin. Evaluation manag
 
 ## Composition by task
 
-The [CLI](../decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the only public interface. Users, scripts and Agents invoke the same [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) through task commands or structured requests. Plugins declare effects. Runtime binds handlers. A trusted terminal records approval. Business modules verify it on each call. Apply and undo require separate approval.
+The [CLI](../decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the only public interface. Named commands select internal [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md). The CLI connects steps by reference and produces text and structured summaries from the same result. Plugins declare effects. Runtime binds handlers and limits capabilities. Business modules check scope on each call. Apply and undo require explicit calls.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
 | Read configuration | Workspace | Agent plugin, Storage |
 | Check or recheck | Workspace | Rules, Agent plugin, Storage |
-| Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains independent comparison evidence for the exact revision as needed. Workspace checks approval for the cumulative diff or the undo receipt. |
+| Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains independent comparison evidence for the exact revision as needed. Workspace checks permissions and the cumulative diff or undo receipt. |
 | Query status or generate reports | Read services of the record owners | Storage, plus Renderer for reports |
 | Rescore archived evidence | Evaluation | Storage, selected Evaluators and a review Agent if needed |
 | Verify triggers, compare versions or run suites | Workspace and Evaluation | Use Rules for prerequisites, Executor for trials and Evaluator for verdicts as needed |
@@ -77,11 +77,11 @@ Cordis binds one Improver per exploration. The method organizes attempts through
 
 Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. Evaluation compares multiple outputs blindly. Improvement checks the proposal and seals the Selection.
 
-Harness² returns references to the files from the selected trial and identifies their source. This ends exploration. External judges score those exact files. Users who want to apply a revision can separately compare it with the original, review the diff and authorize the write. Independent evaluation and authorized reflection leave selection intact.
+Harness² returns references to the files from the selected trial and identifies their source. This ends exploration. External judges score those exact files. Users who want to apply a revision can separately compare it with the original, review the diff and explicitly apply it. Independent evaluation and authorized reflection leave selection intact.
 
 ## Runs, storage, and recovery
 
-[Local Storage](../decisions/proposed/architecture/2026-12-13-workspace-storage.en.md) isolates each project. Each module uses its own ports. Case, Suite, and Lesson files define current content. Snapshots freeze run inputs. `workspace.db` records bindings, assembly fingerprints, progress, consumption, evidence references, and approvals. Edited lessons require fresh approval.
+[Local Storage](../decisions/proposed/architecture/2026-12-13-workspace-storage.en.md) isolates each project. Each module uses its own ports. Case, Suite, and Lesson files define current content. Snapshots freeze run inputs. `workspace.db` records bindings, assembly fingerprints, progress, consumption, evidence references, and scope. Confirm edited lessons again.
 
 EvaluationRun, SuiteRun, and Exploration each persist RunState. Parents reserve by stage and settle increases in child usage. Parallel time counts once. Pausing freezes the balance. Interruption stops dispatch and bounds cleanup. On resume, Runtime verifies the binding fingerprint and rebuilds the scope. Business modules acquire a lease, verify authorization and frozen conditions, and fill only gaps. Changed conditions preserve history and require a separate plan or exploration. Queries and subscriptions never replay work.
 

@@ -61,7 +61,7 @@ test('package exports, portable protocol and plugin ownership enforce import bou
       ['plugins/evaluation/src/reverse.ts', "import '@wombat/rules';", /non-public package import/],
       ['plugins/agents/src/plugin.ts', "import type {Context} from 'cordis';", /register services directly/],
       ['plugins/storage/src/nested/plugin.ts', "import 'cordis';", /Cordis outside composition/],
-      ['runtime/src/command.ts', "import type {AgentRequest} from '@wombat/protocol';", /public transport belongs at the entry/],
+      ['runtime/src/command.ts', "import type {OperationInput} from '@wombat/protocol';", /public transport belongs at the entry/],
       ['plugins/evaluation/src/record.ts', "import {validateHarnessResult} from '@wombat/protocol';", /public transport belongs at the entry/],
       ['runtime/src/files.ts', "import 'node:fs/promises';", /use an injected capability/],
       ['runtime/src/provider.ts', "import '@wombat/storage';", /non-public package import/],

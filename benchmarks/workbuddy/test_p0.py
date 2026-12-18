@@ -66,8 +66,8 @@ class PilotTests(unittest.TestCase):
         with patch("p0.improve", return_value=(before, result)), patch("p0.call") as query:
             query.side_effect = [journal, dict(plan=plan, run=run)] * 2
             self.assertEqual(freeze(self.root, None), (result, before, run))
-            self.assertEqual([c.kwargs["action"] for c in query.call_args_list],
-                             ["exploration_status", "evaluation_status"])
+            self.assertEqual([c.args[2:4] for c in query.call_args_list],
+                             [("explore", "status"), ("eval", "status")])
             trial["artifacts"] = [dict(path="out", sha256="other")]
             with self.assertRaisesRegex(ValueError, "differs"):
                 freeze(self.root, None)

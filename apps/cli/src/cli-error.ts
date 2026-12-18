@@ -1,0 +1,40 @@
+import {CoreError} from '@wombat/protocol';
+import {t} from '@wombat/protocol/locale';
+
+export function cliErrorOutput(
+  error: unknown,
+  cancelled = false,
+){
+  const code = cancelled
+    ? "CANCELLED"
+    : error instanceof CoreError && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code)
+      ? error.code
+      : "INTERNAL_ERROR";
+  const recovery = code === 'INVALID_ARGUMENT' ? 'read_help'
+    : ['RESOURCE_LIMIT','OUTPUT_LIMIT','INPUT_LIMIT'].includes(code) ? 'narrow_query'
+    : ['CODEX_UNAVAILABLE','SKILL_RUNTIME_MISMATCH','SKILL_RESOURCE_CHANGED'].includes(code) ? 'check_setup'
+    : code === 'CANCELLED' ? 'none' : 'inspect_state';
+  let message = t(
+    code === "INVALID_ARGUMENT"
+      ? "cli.native.invalid"
+      : recovery === "narrow_query"
+        ? "cli.agent.resource"
+        : code === "CANCELLED"
+          ? "common.cancelled"
+          : "cli.agent.failure",
+    { code },
+  );
+  const data=error instanceof CoreError?error.details:undefined;
+  const info:Record<string,unknown>=data&&typeof data==='object'?Object.fromEntries(Object.entries(data)):{};
+  const safe=(value:unknown)=>typeof value==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(value)?value:'?';
+  if (code==='NO_MATCHING_CASES') message=t('cli.native.cases')+(Array.isArray(info.missing)?' '+info.missing.slice(0,64).map(safe).join(', '):'');
+  if (code==='INVALID_DEFINITION') message=t('cli.native.field',{field:safe(info.field)});
+  if (code==='POLICY_DENIED') message=t('cli.native.policy',{step:safe(info.operation)+' / '+safe(info.effect)});
+  if (code==='INVALID_RECORD') message=t('cli.native.record');
+  if (code==='INCOMPARABLE_RUNS') message=t('cli.native.diff');
+  if (code==='CHANGE_CONFLICT') message=t('cli.native.conflict');
+  if (code==='INSUFFICIENT_BUDGET') message=t('cli.native.short')+' '+t('cli.native.budget',{
+    minimum:String(info.minimum??'N/A'),estimated:String(info.estimated??'N/A'),allowed:String(info.allowed??'N/A')});
+  const failure={code,message,recovery};
+  return {outputVersion:1,status:'failed',summary:message,error:failure};
+}

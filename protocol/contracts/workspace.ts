@@ -1,4 +1,4 @@
-// Shared schemas build the public discriminated request and result unions.
+// Shared schemas build the internal command and result unions.
 const text = { type: 'string' };
 const integer = { type: 'integer', minimum: 1, maximum: 1000000 };
 const bool = { type: 'boolean' };
@@ -167,6 +167,9 @@ const materialRole=enumOf('input','trace','delivery','correction');
 const selectedMaterial={path:note,role:materialRole,sha256:digest};
 const taskKeys={project:text,taskId:note};
 const projectActions = [
+  shape({action:property('task_list'),project:text}),
+  shape({action:property('lesson_list'),project:text}),
+  shape({action:property('suite_create'),project:text,suiteId:note,caseIds:list(note,64)}),
   shape({action:property('task_resolve'),project:text,prompt:taskPrompt,agent:optional(agent),
     materials:list(shape({...selectedMaterial,retain:bool}),32)}),
   shape({action:property('task_resolve'),project:text,sourceRef:note,agent,
@@ -210,6 +213,7 @@ const projectResults = {
     budget:shape({timeoutMs:count,maxSessions:count,steps:optional(count)}),
     usage:shape({elapsedMs:count,sessions:count,reserved:count,steps:optional(count)}),
   }),
+  TaskList:shape({kind:property('tasks'),project:text,tasks:list(shape({taskId:note,recordedAt:text,title:note}))}),
   TaskResult:shape({kind:property('task'),...taskKeys,prompt:taskPrompt,agent:optional(agent),origin:enumOf('manual','agent'),sourceRef:optional(note),
     recordedAt:text,materials:list(shape({...selectedMaterial,artifactId:note,bytes:count,retained:bool,
       executable:bool,available:bool}),32),gaps:list(note),selected:optional(shape({artifactId:note,base64:text}))}),
@@ -218,7 +222,7 @@ const projectResults = {
     provenance:optional(shape({taskId:optional(note),evaluationId:optional(note),trial:optional(evaluationRef),source:optional(source)})),targetExisted:bool,
     inputMode,inputs:list(shape({path:note,sha256:digest,executable:bool,fixtureKey:optional(digest)}),32),
     prompt:optional(taskPrompt),criteria:optional(criteria),blind:optional(blind),probes:optional(list(probeCase,24))}),
-  CaseResult:shape({kind:property('case'),project:text,workspace:optional(text),cases:list(shape(summaryFields)),
+  CaseResult:shape({kind:property('case'),suite:optional(shape({id:note,revision:digest})),project:text,workspace:optional(text),cases:list(shape(summaryFields)),
     item:optional(ref('EvaluationCase')),draft:optional(shape(draftFields)),attempts:optional(list(ref('RoleAttempt'),2)),
     gap:optional(text),exportPath:optional(text),hint:optional(text)}),
   SuiteRow:shape({caseId:note,revision:digest,title:note,target:note,caseType,purpose,repetitions,repetition:integer,threshold:ratio,
@@ -229,7 +233,7 @@ const projectResults = {
     trials:optional(list(evaluationRef,2)),skillEvaluationIds:optional(list(note,2)),stats:optional(stats),
     comparisons:optional(list(ref('EvaluationComparison'),8)),criteria:optional(list(shape({criterionId:note,mandatory:optional(bool),status:enumOf('pass','fail','unconfirmed')}),8)),
     usage:optional(totals)}),
-  SuiteResult:shape({runState,...execution,needs:optional(shape({task:bool,skill:bool,content:bool,blind:bool})),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),approvalId:optional(note),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
+  SuiteResult:shape({runState,...execution,needs:optional(shape({task:bool,skill:bool,content:bool,blind:bool})),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),executionScopeSha256:optional(digest),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
     userFiles:mounted,status:enumOf('planned','running','interrupted','completed','stopped'),reason:optional(text),
     rows:list(ref('SuiteRow'),320),summary:optional(pairedSummary),estimatedSessions:count,maxSessions:count,sessions:count,timeoutMs:count,elapsedMs:count,
     usage:optional(totals),changeId:optional(note),revision:optional(digest)}),
@@ -414,7 +418,7 @@ export const workspaceResultDefinitions = {
   }),
   LessonResult: shape({
     kind: property('lesson'), outputVersion: { const: 1, type: 'integer' }, project: text,
-    lessons: list(ref('LessonRevision'), 16), conflicts: list(note, 16), gap: optional(text),
+    lessons: list(ref('LessonRevision'), 16), catalog: optional(list(shape({lessonId:note,revision:digest,topic:note,status:note,basis:lessonKind}))), conflicts: list(note, 16), gap: optional(text),
     impact: optional(enumOf('none','proposal_only','improved','regressed','unconfirmed')),
     comparisons: optional(list(ref('EvaluationComparison'), 8)),
   }),
@@ -432,7 +436,7 @@ export const workspaceResultDefinitions = {
   AssessmentResult:shape({
     kind:property('assessment'),reference:evaluationRef,previous:optional(evaluationRef),
     origin:enumOf('original','rescore','human'),human:optional(shape({source:property('terminal'),comment:note,criteria:list(note,8)})),createdAt:text,rulesSha256:digest,evidenceSha256:digest,
-    reviewer:optional(note),requestId:optional(note),approvalId:optional(note),
+    reviewer:optional(note),requestId:optional(note),executionScopeSha256:optional(digest),
     criteria:list(ref('EvaluationCriterionResult'),8),attempts:optional(reviewAttempts),
     comparisons:optional(list(ref('EvaluationComparison'),8)),
   }),
@@ -465,7 +469,7 @@ export const workspaceResultDefinitions = {
   }),
   EvaluationRun: shape({runState,probe:optional(shape({reference:trialRef,sha256:digest})),
     segmentId:optional(digest),
-    approvalId:optional(note),sessions:count,usage:optional(totals),
+    executionScopeSha256:optional(digest),sessions:count,usage:optional(totals),
     runId: text, status: enumOf('running','completed','failed','cancelled','interrupted','awaiting_review','stopped'),
     startedAt: text, elapsedMs: count, reason: optional(text), recoverable: optional(bool),
     trials: list(ref('EvaluationTrial'), 8), reusedTrialIds: list(text, 2), pendingSpecIds: list(text, 2),
@@ -529,12 +533,8 @@ export const workspaceResultDefinitions = {
     evidence: enumOf('native_read', 'complete_observation', 'unavailable'),
     threadId: optional(text), turnId: optional(text), itemId: optional(text), reason: optional(text),
   }),
-  ApprovalResult: shape({
-    kind:property('approval'),status:property('waiting'),summary:note,
-    next:shape({operation:property('system.approve'),continueToken:note}),
-  }),
   ChangeResult: shape({
-    approvalId:optional(text),undoApprovalId:optional(text),
+    executionScopeSha256:optional(digest),undoScopeSha256:optional(digest),
     outputVersion: { type: 'integer', const: 3 }, kind: property('change'), changeId: text,
     revision: digest, activeRevision: digest, activationVersion, project: text, path: text,
     origin: enumOf('check', 'skill', 'workspace', 'exploration'), baseline:optional(evaluationRef), goal: note, parents: optional(list(parent, 100)),

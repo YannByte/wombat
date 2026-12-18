@@ -33,7 +33,7 @@ const baseModel = (): ReviewReportModel => ({
       status: 'proposed',
       diff: '--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -1 +1 @@\n-old\n+new',
       evidence: '{"revision":"abc"}',
-      approval: '{"method":"harness"}',
+      applyCommand: 'wombat apply example --revision pinned',
     },
   ],
 });

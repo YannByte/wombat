@@ -26,40 +26,40 @@
       "en": "1d560db89970f462e502a4b6c61ca3b0262c7b5b67f47d87106dfbd6c4167af1"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/how-evidence-reaches-workspace": {
-      "zh": "64298b2f5c3301da77fa061a8a3e0cdb1bdf88105704612ed5d972cd7d4b0c3b",
-      "en": "4562946a262ba658d2fec767f407b5ae552c8ecb5d9010afb2086ee0cc497a05"
+      "zh": "655534d1c1a447241af8b4cd6e9add2b6a7634a85a35e4666260198697f8b174",
+      "en": "7b418d047d3b865ccf9545546f5a1322fdce4ec32998d0ab87add916f3ae85f1"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/user-approval-and-operation-scope": {
-      "zh": "28d349120a927da36d79f4e9223f78acb550d00f014911d1f361166cd456d9f6",
-      "en": "370f38ef302289054b88c866632ff401b303c5091f00cdc6d89d2fab9292860d"
+    "/decision-note-organize-wombat-around-three-core-plugins/proposal/operation-scope-and-execution-policy": {
+      "zh": "f0110ef5fa0afd2bfc303f9f59e40e0d34af2b853767f8a7a93aa422e2a92e49",
+      "en": "2eccbda0dc096d9b34fd20731929a87ce5adb96905d7f668c4894bd058aa47c1"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/persistent-runs-and-checkpoints": {
-      "zh": "9ff453422c2a9936ca25aa005cea63608298172067cc93406d51c850cd0bbddc",
-      "en": "af500965af21024cb347e1fd94dbb3e4fd60d480a4c7f7c39987e2e3af4a4aac"
+      "zh": "5b03598fba21c7b1b0979c17bf05f91a55f3829daeb690d30fd4023bc9133bae",
+      "en": "d8361822f8245251372dc7efa5a7a2dc468bfee9cd68b26ffe34d8fefdecf173"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/allocate-budget-on-demand": {
       "zh": "35280466ae109f5e412db06cb36365b3ce0af23515e978898adc8444389f83d5",
       "en": "beac003783a060d20ef5bfeed6d640806398ea2afaffc042364f7d44435cb060"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/commit-and-retry": {
-      "zh": "c847e0e8d02df7f306bf9aad11ff031e8977f8a20c7f13d47d77d91d07131b86",
-      "en": "e9ddf485aa52d032c5908001fc4e8b28c776c8c5074dcd0b713bccde9998b91f"
+      "zh": "9228293fc3f982d84a9d7711760c16d31f24a86a34c2809526b26583982845a4",
+      "en": "7baaa595006c9a4cd1e4c5f8e63d7ffdca503aa1d777fe53ecd634f0cd05c6a8"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/plugin-registration-and-source-dependencies": {
       "zh": "09951784fcddb93de03ddf1140423adfa92ca0a4dc471b073a9985e6009a4e27",
       "en": "976ae3461ad87e64695c99bad6ec3714c8883f9165a9a1c427cfc5376da3a7fe"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/proposal/scope-of-supersession": {
-      "zh": "b213d3d6efc1e2e303264a75a9569200643651acab365fe11f1b07ef6eece95b",
-      "en": "45a9440604e0002628c7f0623d8033550a18d45a27de4898821a3e746496100e"
+      "zh": "19128f6ecdff98df85eb564b58a912ae3b6ea14e37801f5cef6fa30d055adad6",
+      "en": "c1d15e37637ae97b85805cd5597d40581f1f3283efcf678264272a695722e14d"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/alternatives-considered": {
       "zh": "19a03e7f2996377564f1c0454af6636638fdfeb4ac4aee16eb5e09aaee271fc8",
       "en": "43e69e43eedcf28aeba33e1e924b847c6c2e6e912a76480719914c76a8206a83"
     },
     "/decision-note-organize-wombat-around-three-core-plugins/acceptance-criteria": {
-      "zh": "d3c13d61da1768fb4cf64db771770a001163005c4e0be079e15bde2bbea37643",
-      "en": "4dba076b41a3bd6a86ddd4cddf811a4783efaad8bd1042095e18976ea65a48cb"
+      "zh": "15e38f6fecd0ca4f9eba89889cc08659deed0b1624fd5d104b2521207f036b8d",
+      "en": "dfa9dbbe8d93fccc458bcdc541fbd6b89b8c6e22bc005664ea5b868e03b02700"
     }
   }
 }

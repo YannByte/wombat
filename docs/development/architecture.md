@@ -23,13 +23,13 @@ Workspace 通过来源 Agent 插件读取选定任务，Evaluation 管理试跑�
 
 ## 按任务装配
 
-[CLI](../decisions/proposed/architecture/2026-12-17-cli-only.md) 是唯一对外入口。用户、脚本和 Agent 通过任务命令或结构化请求调用同一组[公开操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。插件声明影响，Runtime 绑定处理器。可信终端登记批准，业务模块逐次核验。写回与撤销各自另批。
+[CLI](../decisions/proposed/architecture/2026-12-17-cli-only.md) 是唯一入口。具名命令调用内部[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。CLI 按引用衔接步骤，从同一结果生成文本和结构化摘要。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。
 
 | 任务 | 需要的核心插件 | 按需绑定的能力 |
 |---|---|---|
 | 查看配置 | Workspace | Agent 插件、Storage |
 | 静态检查与复查 | Workspace | Rules、Agent 插件、Storage |
-| 审阅、应用、撤销 | Workspace | 存储、锁和受控文件操作。入口按需取得确切修订的独立对照证据。Workspace 核对累计差异授权或撤销回执 |
+| 审阅、应用、撤销 | Workspace | 存储、锁和受控文件操作。入口按需取得确切修订的独立对照证据。Workspace 核对权限、累计差异或回执 |
 | 查询状态、生成报告 | 记录所属插件的读取服务 | Storage，生成报告另取 Renderer |
 | 重评归档证据 | Evaluation | Storage、所选 Evaluator，按需绑定评阅 Agent |
 | 验证触发、比较版本、运行回归集 | Workspace、Evaluation | 按需使用 Rules 检查前提、Executor 试跑、Evaluator 判定 |
@@ -77,11 +77,11 @@ Cordis 为每次探索绑定一个 Improver。方法通过受限接口组织尝�
 
 顺序探索继承上步组合与历史。并行探索的 K 个组合方共享 2K 份候选结果。结束只回选组合交付物，多份由 Evaluation 盲比。Improvement 核验建议，封存 Selection。
 
-Harness² 回选后直接交付入选试跑的文件引用和来源。探索到此结束。外部评测按引用对原始文件评分。用户若要采用修订，可另行对照原版和确切修订、审阅差异并批准写入。独立评测与获准的反思均不改变回选。
+Harness² 回选后直接交付入选试跑的文件引用和来源。探索到此结束。外部评测按引用对原始文件评分。用户若要采用修订，可另行对照原版和确切修订、审阅后显式应用。独立评测与获准的反思均不改变回选。
 
 ## 运行、存储与恢复
 
-[本地存储插件](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)为每个项目提供独立存储，各模块定义自己的存储端口。Case、Suite 和 Lesson 文件定义当前内容，快照固定运行输入，`workspace.db` 记录绑定、装配指纹、进度、消耗、证据引用和授权。Lesson 修改后须重新确认。
+[本地存储插件](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)为每个项目提供独立存储，各模块定义自己的存储端口。Case、Suite 和 Lesson 文件定义当前内容，快照固定运行输入，`workspace.db` 记录绑定、装配指纹、进度、消耗、证据引用和范围。Lesson 修改后须重新确认。
 
 EvaluationRun、SuiteRun 和 Exploration 各自保存 RunState。父运行按阶段预留额度，按子运行新增消耗结算。并行时间只计一次，暂停冻结余额。中断时停止派发，限时回收。恢复时 Runtime 核对绑定指纹并重建作用域。业务模块取得租约，复核授权和冻结条件，只补缺口。条件变化时保留历史，另建计划或探索。查询和订阅不重放工作。
 
@@ -108,7 +108,7 @@ apps/
 
 Agent 插件负责内部适配。工作区 Skill 仍是改进对象。
 
-`protocol/` 定义可移植契约。入口校验完整请求与响应，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管理改进预算，Evaluation 管理独立评测范围，基线计划只存关联指纹，入口核对后附上改进计划。
+`protocol/` 定义可移植契约。入口校验操作参数与结果，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管理改进预算，Evaluation 管理独立评测范围，基线计划只存关联指纹，入口核对后附上改进计划。
 
 核心插件通过 `index.ts` 公开接口。`services/` 调用 `domain/` 的规则并使用 `ports/` 定义的窄接口。能力插件实现端口。跨插件只用公开契约，禁止导入对方实现或直读其存储。
 

@@ -37,7 +37,7 @@ type Candidate = Omit<Edit, 'project' | 'path'> & { revision: string };
 type Directory = { path: string; identity: string };
 type Phase = 'applying' | 'applied' | 'undoing' | 'undone';
 type Application = {
-  approvalId:string; undoApprovalId?:string; undoCount?:number;
+  executionScopeSha256:string; undoScopeSha256?:string; undoCount?:number;
   receiptId: string; revision: string; activationVersion: number; phase: Phase; written:number; directories: Directory[]; verification?: TrialReference;
 };
 type Selection = { requestId: string; expected: number; revision: string; reason: string; verification?: TrialReference };
@@ -147,8 +147,8 @@ function isDirectory(project: string, target: string, value: unknown): value is 
 }
 
 function isApplication(id: string, project: string, target: string, value: unknown): value is Application {
-  return object(value) && typeof value.approvalId==='string' && scopedId.test(value.approvalId) &&
-    (value.undoApprovalId===undefined || typeof value.undoApprovalId==='string' && scopedId.test(value.undoApprovalId) &&
+  return object(value) && validDigest(value.executionScopeSha256) &&
+    (value.undoScopeSha256===undefined || validDigest(value.undoScopeSha256) &&
       Number.isSafeInteger(value.undoCount) && Number(value.undoCount)>=Number(value.written)) &&
     (value.verification === undefined || trialRef(value.verification)) && receiptSuffix(id, value.receiptId) && validDigest(value.revision) &&
     validVersion(value.activationVersion) && ['applying', 'applied', 'undoing', 'undone'].some(phase => phase === value.phase) &&
@@ -313,7 +313,7 @@ function result(change: Change, candidate = candidateOf(change), supplied?: Appl
     ...(candidate.parentRevision?{parents:[{changeId:change.id,revision:candidate.parentRevision}]}:{}),
     ...(checkEvidence ? { checkEvidence } : {}),
     ...(candidate.lineage ? { baseline:candidate.lineage.baseline, parents: candidate.lineage.parents, lessonUses: candidate.lineage.lessonUses } : {}),
-    ...(application ? { receiptId: application.receiptId, approvalId:application.approvalId, undoApprovalId:application.undoApprovalId, verification: application.verification } : {}),
+    ...(application ? { receiptId: application.receiptId, executionScopeSha256:application.executionScopeSha256, undoScopeSha256:application.undoScopeSha256, verification: application.verification } : {}),
   };
 }
 
@@ -545,7 +545,8 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
   const candidate = candidateOf(change);
   const currentApplication = change.applications.find(item => item.phase === 'applied');
   if (currentApplication) {
-    if (currentApplication.activationVersion !== activationVersion || observedProgress(transaction.files, change,candidate)!==targets(change,candidate).length) throw conflict();
+    if (currentApplication.activationVersion !== activationVersion || !sameReference(currentApplication.verification,verification) ||
+        observedProgress(transaction.files, change,candidate)!==targets(change,candidate).length) throw conflict();
     return result(change, candidate, currentApplication);
   }
   if (candidate.origin === 'check') verifyCheckEvidence(change, candidate, repair);
@@ -555,12 +556,12 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
   if (pending && (pending.phase!=='applying'||!sameReference(verification,pending.verification))) throw conflict();
   verifyBefore(transaction.files, change,candidate,pending?.written);
   const review=result(change,candidate);
-  const approvalId=authorize({effects:['write'],operation:'change.apply',project:change.project,details:{
+  const executionScopeSha256=authorize({effects:['write'],operation:'change.apply',project:change.project,details:{
     changeId:change.id,revision,activationVersion,goal:candidate.goal,treeSha256:review.treeSha256,
     files:review.files,diff:review.diff,checkEvidence:candidate.checkEvidence,verification,
-  }},pending?.approvalId);
+  }},pending?.executionScopeSha256);
   const application:Application=pending??{receiptId:change.id+'.'+randomUUID(),revision,activationVersion,
-    phase:'applying',written:0,directories:[],verification,approvalId};
+    phase:'applying',written:0,directories:[],verification,executionScopeSha256};
   if (!pending) {
     change.applications.push(application);
     save(transaction, file,change);
@@ -601,12 +602,12 @@ function undo(transaction: WorkspaceStorage, change: Change, file: ChangeStore, 
   const undoCount=application.undoCount??written;
   if (undoCount>entries.length || written>undoCount) throw conflict();
   const review=result(change,candidate);
-  application.undoApprovalId=authorize({effects:['write'],operation:'change.undo',project:change.project,details:{
+  application.undoScopeSha256=authorize({effects:['write'],operation:'change.undo',project:change.project,details:{
     receiptId,changeId:change.id,revision:candidate.revision,activationVersion:application.activationVersion,
     files:review.files.slice(0,undoCount).map(({path,beforeHash,afterHash})=>({path,from:afterHash,to:beforeHash})),
     directories:application.directories.map(dir=>path.relative(change.project,dir.path)),
     originalDiff:entries.slice(0,undoCount).map(item=>diff(item.path,change.project,item)).join(''),
-  }},application.undoApprovalId);
+  }},application.undoScopeSha256);
   application.undoCount=undoCount;
   application.phase='undoing';
   save(transaction, file,change);

@@ -1,10 +1,11 @@
+import {subcommands} from './routes.js';
 import {checkReference} from './finding.js';
 import {resolve} from 'node:path';
-import {workspaceCommand,type Command,type Result} from './composition/index.js';
+import {workspaceCommand,summarize,type Command} from './composition/index.js';
 import {t} from '@wombat/protocol/locale';
-import {CoreError} from '@wombat/protocol';
-import {agentErrorOutput} from './agent-cli.js';
-import {OUTPUT_BYTES} from './agent-limits.js';
+
+import {cliErrorOutput} from './cli-error.js';
+import {printResult} from './output.js';
 import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 
 const planning=['--case','--executor-agent','--executor-model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
@@ -12,27 +13,18 @@ const valued={
   agents:[],models:['--agent'],
   eval:[...planning,'--suite','--repetitions'],
   improve:[...planning,'--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy'],
-  status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--evaluation','--run','--assessment'],undo:[],
+  status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--activation-version','--evaluation','--run','--assessment'],undo:[],
 };
 
 export function isCommand(value:string):value is Command {return Object.hasOwn(valued,value);}
 
-function show(result:Result<unknown>,json:boolean) {
-  const choices=Array.isArray(result.data)?result.data.map(item=>item.caseId+'  '+item.title):[];
-  const more=result.next?.operation==='resume'?[t('cli.task.resume',{id:result.next.id??''})]:[];
-  const encoded=(json?JSON.stringify(result):[result.summary,...choices,...more].join('\n')
-    .replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,''))+'\n';
-  if (Buffer.byteLength(encoded)>OUTPUT_BYTES) throw new CoreError('OUTPUT_LIMIT','OUTPUT_LIMIT');
-  process.stdout.write(encoded);
-}
-
 export async function taskCli(command:Command,args:string[]) {
   const fast=command==='improve'?['--executor-fast','--improver-fast']:command==='eval'?['--executor-fast']:[];
   const {get,positionals,json,help,flags,values}=parseOptions(args,
-    command==='agents'||command==='models'?valued[command]:['--project',...valued[command]],fast);
+    command==='agents'||command==='models'?valued[command]:['--project','--fields',...valued[command]],[...fast,...command==='status'?['--brief']:[]]);
   if (help) {
-    const text=t('cli.task.help');
-    process.stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:[],help:text,examples:[],next:[]}):text)+'\n');
+    const text=[t('cli.task.help'),...subcommands(command).map(k=>'wombat '+k+' --help')].join('\n');
+    process.stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:subcommands(command),help:text,examples:[],next:[]}):text)+'\n');
     return 0;
   }
   if (positionals.length && (command==='agents'||command==='models') || positionals.length>1||command==='eval'&&positionals.length&&get('--case')) invalidInput(command);
@@ -42,7 +34,7 @@ export async function taskCli(command:Command,args:string[]) {
   const method=get('--method')??(ref && !positionals.length?'rules':'harness2');
   if (!['rules','harness2'].includes(method)) invalidInput('--method');
   if (method==='rules' && (!ref || positionals.length ||
-      [...values.keys()].some(k=>!['--project','--method','--from'].includes(k)) ||
+      [...values.keys()].some(k=>!['--project','--method','--from','--fields'].includes(k)) ||
       fast.some(k=>flags.has(k)))) invalidInput('--method rules');
   const current=get('--improver-agent')==='current';
   if (current && (get('--improver-model') || get('--improver-effort') || flags.has('--improver-fast'))) invalidInput('--improver-agent current');
@@ -64,7 +56,7 @@ export async function taskCli(command:Command,args:string[]) {
         reviewerAgent:get('--reviewer-agent'),reviewerSpeed:get('--reviewer-speed'),
         speed:flags.has('--executor-fast')?'fast':undefined,effort:get('--executor-effort'),reviewerEffort:get('--reviewer-effort'),improverEffort:get('--improver-effort'),
         reviewerModel:get('--reviewer-model'),improverSource:current?'current':undefined,improverModel:get('--improver-model'),runId:get('--run'),
-        evaluationId:get('--evaluation'),assessmentId:get('--assessment'),revision:get('--revision'),
+        evaluationId:get('--evaluation'),assessmentId:get('--assessment'),revision:get('--revision'),activationVersion:number('--activation-version'),
         stepBudgetMs:number('--step-budget-ms'),continueToken:get('--continue')};
       let result=await workspaceCommand(command,options,{signal});
       while (!json && command==='resume' && !signal.aborted && result.status==='in_progress' &&
@@ -72,11 +64,11 @@ export async function taskCli(command:Command,args:string[]) {
         options.continueToken=result.next.continueToken;
         result=await workspaceCommand(command,options,{signal});
       }
-      show(result,json);
-      return 0;
+      printResult(summarize(result,flags.has('--brief')),json,get('--fields'),false,false);
+      return result.status==='failed'?1:0;
     } catch(error) {
-      const {error:failure}=agentErrorOutput(error,signal.aborted);
-      show({status:'failed',summary:failure.message,data:failure},json);
+      const {error:failure}=cliErrorOutput(error,signal.aborted);
+      printResult({status:'failed',summary:failure.message,data:failure},json);
       return failure.code==='CANCELLED'?130:1;
     }
   });

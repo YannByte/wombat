@@ -1,8 +1,8 @@
-import type {AgentRequest} from '@wombat/protocol';
+import type {OperationInput} from '@wombat/protocol';
 import type {EvaluationLookup} from '@wombat/evaluation';
 
 // Continuations always use the agent frozen in the plan.
-export function agentFor(request:Exclude<AgentRequest['params'],{action:'improvement_resume'}>|import('@wombat/improvement').ResumeCommand,lookup:EvaluationLookup) {
+export function agentFor(request:Exclude<OperationInput,{action:'improvement_resume'}>|import('@wombat/improvement').ResumeCommand,lookup:EvaluationLookup) {
   const forPlan=(id:string)=>lookup.plan(id).agent;
   switch (request.action) {
     case 'skill_evaluate': case 'improvement_plan':

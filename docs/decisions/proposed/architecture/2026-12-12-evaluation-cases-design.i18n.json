@@ -14,8 +14,8 @@
       "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/module-ownership-and-boundaries": {
-      "zh": "88c602194bbea700c03b3644a0a4091130c762e014fb49a7599b288af545903c",
-      "en": "fc1bf274337df9d1b95178a0889cb0fca5f245b413af85ff4f62250282d149ea"
+      "zh": "2cf5aeaa17d4ec14c8f6974397ceb596c92b4827f16b780f7558a8a6e6b5711e",
+      "en": "74249d38208b6f8788661f293f76433b4c7bac2b62005870e2e3643127692faf"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/data-model-and-workspace-persistence": {
       "zh": "d9d2eb75c484c357009edd5181d143a9fde0a00defed2eba5472aea5ea02344f",
@@ -26,8 +26,8 @@
       "en": "7adbe9fd1ebdb7646787776432a9a448ebfb735f0ec08c5b3fc06382ec165dfd"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/protocol-actions-and-suite-orchestration": {
-      "zh": "d6854221c8830cb12ee03d01a869c6e4b2c2138a29bcc6ff78968c26d9f8483a",
-      "en": "238c26a6b0c7a4b8ff9989b5869cfa0eceb4dcfb2801d835185be7f501909c7f"
+      "zh": "96b7bf05b8a89109935b1ef029dbb9378c5db3747d13a7917604d3b12e79fce4",
+      "en": "36ec1de9d7ee87d94eb279fb04d7bb5f263dd44b08672b2e6a605bd2408d0a1a"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/comparison-modes-and-recovery-leases": {
       "zh": "5201ffe2f47d929bebda1aa53b31c97754fe88d1e3e27efd7f519c0fc4ee194b",

@@ -17,7 +17,7 @@ export function parseOptions(argv: readonly string[], valued: readonly string[],
     }
     if (!valued.includes(name) || values.has(name) && !repeated.includes(name)) invalidInput(name);
     const value = inline ?? argv[++i];
-    if (!value || value.startsWith('--') || value.includes('\0')) invalidInput(name);
+    if (!value || inline===undefined && value.startsWith('--') || value.includes('\0')) invalidInput(name);
     values.set(name, [...values.get(name) ?? [], value]);
   }
   return {values, flags, positionals, get: (key: string) => values.get(key)?.[0], all: (key: string) => values.get(key) ?? [], help: flags.has('--help') || flags.has('-h'), json: flags.has('--json')};

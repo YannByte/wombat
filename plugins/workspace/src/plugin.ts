@@ -1,6 +1,6 @@
 import {workspaceLayout,type Layout} from './domain/workspace-target.js';
 import {defineComponent} from 'cordis';
-import type {ApprovalProvider} from '@wombat/runtime';
+import type {ScopeProvider} from '@wombat/runtime';
 import type {WorkspaceFactReader} from './service.js';
 import type {WorkspacePersistence} from './storage.js';
 import {workspaceOperationsFor,type WorkspaceAgent} from './operations.js';
@@ -22,10 +22,10 @@ export const workspaceFactsPlugin=defineComponent({
   },
 });
 
-export function workspacePlugin(approvalFor:ApprovalProvider,layouts:readonly Layout[]) {
+export function workspacePlugin(scopeFor:ScopeProvider,layouts:readonly Layout[]) {
   const layout=workspaceLayout(layouts);
   return defineComponent({
-    name:'core.workspace', revision:17,configuration:{
+    name:'core.workspace', revision:18,configuration:{
       imports:JSON.stringify(layout.imports.map(({entries,revision})=>[entries,revision])),
       instructions:JSON.stringify([...new Set(layouts.map(item=>item.instructionTarget))].sort()),
       directories:JSON.stringify([...layout.directories].sort()),
@@ -34,7 +34,7 @@ export function workspacePlugin(approvalFor:ApprovalProvider,layouts:readonly La
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const storage=ctx.workspaceStorage;
       const workspace=Object.assign(storage.bind(null),{files:{...storage.files,layout},leases:storage.leases});
-      ctx.provide('workspace',workspaceOperationsFor(workspace,approvalFor,ctx.requestSignal,fingerprint));
+      ctx.provide('workspace',workspaceOperationsFor(workspace,scopeFor,ctx.requestSignal,fingerprint));
     },
   });
 }

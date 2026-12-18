@@ -10,7 +10,7 @@ Use macOS, Python 3.12, the system `sandbox-exec` and the Codex CLI. Install pyt
 
 Put the original Office v1.0 archive at `~/.cache/wombat/workbuddy/wb-bench-office-v1.0.tar.gz` or pass `--archive` on each call. The tool checks the pinned SHA-256. Store inputs, traces, deliverables and scores in a private directory outside the repository. Keep credentials out of task directories and run data out of Git.
 
-Execution uses GPT-6.1 Terra at medium effort. Improvement and internal review use GPT-6.3 Astra at high effort. All roles use Fast. Check that isolated Codex processes can access an authorized model service. A login in your terminal does not establish access in a temporary home. The tool does not read login files or grant approvals.
+Execution uses GPT-6.1 Terra at medium effort. Improvement and internal review use GPT-6.3 Astra at high effort. All roles use Fast. Check that isolated Codex processes can access an authorized model service. A login in your terminal does not establish access in a temporary home. The tool does not read login files.
 
 ## Run and resume
 
@@ -20,7 +20,7 @@ export WOMBAT_DATA_HOME="$RUN/data"
 corepack pnpm bench:workbuddy --run "$RUN" --stage improve
 ```
 
-When a request waits for approval, use its ID in `wombat system approve ID` in a terminal. Review the scope. After approval, repeat the original command. Saving a Case, executing a baseline and starting improvement require separate approvals. Select one task with `--task`. Repeating a command under the same conditions reuses completed steps. Start a new experiment if conditions change or a trial terminates. Keep the original records.
+The command starts the selected trials directly. Select one task with `--task`. Repeating a command under the same conditions reuses completed steps. Start a new experiment if conditions change or a trial terminates. Keep the original records.
 
 ```sh
 corepack pnpm bench:workbuddy --run "$RUN" --stage compare

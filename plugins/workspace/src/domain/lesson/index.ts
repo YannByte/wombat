@@ -222,6 +222,8 @@ export function lessonAction(transaction: WorkspaceStorage, request: Request, pr
       if (op) registration.result=output.lessons[0];
       return output;
     }
+    if (request.action==='lesson_list') return {...result(project),catalog:items.map(
+      ({lessonId,revision,topic,status,basis})=>({lessonId,revision,topic,status,basis}))};
     if (request.action === 'lesson_query') {
       const matchesScope = items.filter(item => matches(item, { ...request, project }) && active(transaction, item, proof));
       const topics = new Set(matchesScope.map(item => item.topic));

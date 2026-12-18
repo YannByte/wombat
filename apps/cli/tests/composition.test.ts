@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { object, assemblyFingerprint, mount, runRequest, validateCatalog, type Catalog } from '@wombat/runtime';
-import { agentRequestSchema } from '@wombat/protocol';
-import { publicOperations } from '../src/composition/index.js';
+import { assemblyFingerprint, mount, runRequest, validateCatalog, type Catalog } from '@wombat/runtime';
+import { routes } from '../src/routes.js';
+import { registeredOperations } from '../src/composition/index.js';
 
 type Context=Parameters<typeof mount>[0];
 
@@ -89,16 +89,10 @@ test('request and provider cleanup report every failure once and preserve the pr
 });
 
 test('each declared action has one immutable descriptor and nonempty effects', () => {
-  const {definitions}=agentRequestSchema;
-  assert.ok(object(definitions) && object(definitions.Request) && Array.isArray(definitions.Request.oneOf));
-  const actions = new Set(definitions.Request.oneOf.map((item:unknown)=>{
-    assert.ok(object(item) && object(item.properties) && object(item.properties.action));
-    assert.equal(typeof item.properties.action.const,'string');
-    return item.properties.action.const;
-  }));
-  assert.deepEqual(new Set(publicOperations.map(item=>item.input)),actions);
-  assert.equal(publicOperations.length,actions.size);
-  const registered = Object.fromEntries(publicOperations.map(o=>[o.input,o])) as Catalog;
+  const actions = new Set([...Object.values(routes).map(route=>route.action),'task_list','suite_create','lesson_list','agent_list','model_list','lesson_review','lesson_confirm']);
+  assert.deepEqual(new Set(registeredOperations.map(item=>item.input)),actions);
+  assert.equal(registeredOperations.length,actions.size);
+  const registered = Object.fromEntries(registeredOperations.map(o=>[o.input,o])) as Catalog;
   assert.throws(()=>validateCatalog({...registered,check:{...registered.check,effects:[]}}),/Invalid operation/);
   assert.throws(()=>validateCatalog({...registered,check:{...registered.check,name:registered.recheck.name}}),/Invalid operation/);
 });

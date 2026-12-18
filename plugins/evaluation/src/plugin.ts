@@ -1,6 +1,6 @@
 import {CoreError} from '@wombat/protocol/shared';
 import {defineComponent} from 'cordis';
-import type {ApprovalProvider} from '@wombat/runtime';
+import type {ScopeProvider} from '@wombat/runtime';
 import type {EvaluationStorage} from './storage.js';
 import type {EvaluationPorts} from './services/task-plan.js';
 import type {Evaluator} from './ports/evaluator.js';
@@ -77,21 +77,21 @@ function unavailable():never {
   throw new CoreError('CAPABILITY_UNAVAILABLE','This operation did not request this evaluation capability.');
 }
 
-export function caseDraftPlugin(approvalFor:ApprovalProvider) {
+export function caseDraftPlugin(scopeFor:ScopeProvider) {
   return defineComponent({
     name:'evaluation.case-draft',revision:2,
     inject:['evaluationStorage','workspace','requestSignal','readAgent','structuredCall'],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {evaluationStorage:storage,workspace,requestSignal,readAgent,structuredCall}=ctx;
       const ports={assets:workspace.service.assets,role:readAgent,advise:structuredCall,
-        authorize:approvalFor(workspaceOperations.case_draft,fingerprint)};
+        authorize:scopeFor(workspaceOperations.case_draft,fingerprint)};
       ctx.provide('caseDraft',(request:Parameters<typeof draftCase>[1])=>draftCase(storage.files,request,ports,requestSignal,
         request.fromEvaluationId?verifiedFailures(storage,request):undefined));
     },
   });
 }
 
-export function rescorePlugin(approvalFor:ApprovalProvider,content:boolean,scoring:NonNullable<EvaluationPorts['scoring']>) {
+export function rescorePlugin(scopeFor:ScopeProvider,content:boolean,scoring:NonNullable<EvaluationPorts['scoring']>) {
   return defineComponent({
     name:'evaluation.rescore',revision:6,
     inject:['evaluationStorage','requestSignal','judge',...content?['reviewAgent','grade']:[]],
@@ -100,7 +100,7 @@ export function rescorePlugin(approvalFor:ApprovalProvider,content:boolean,scori
       const ports={
         evaluator:{judge,grade:content?ctx.grade:unavailable},probe:storage.files.probe,
         role:content?ctx.reviewAgent:unavailable,scoring,
-        authorize:approvalFor(evaluationOperations.evaluation_rescore,fingerprint),
+        authorize:scopeFor(evaluationOperations.evaluation_rescore,fingerprint),
       };
       ctx.provide('rescore',(request:Parameters<typeof rescore>[1])=>rescore(storage,request,ports,requestSignal));
     },
@@ -126,10 +126,10 @@ export type EvaluationNeeds={
   blind:boolean;
 };
 
-export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>={}) {
+export function evaluationPlugin(scopeFor:ScopeProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>={}) {
   const review=needs.grade || needs.blind || !!bindings.plannedAssembly;
   return defineComponent({
-    name:'core.evaluation', revision:20,
+    name:'core.evaluation', revision:21,
     inject:['workspace','workspaceAgent','evaluationStorage','requestSignal',
       ...needs.agent?['sessionChecks']:[],...review?['reviewAgent']:[],
       ...needs.execute?['executor','openSkill']:[],
@@ -152,7 +152,7 @@ export function evaluationPlugin(approvalFor:ApprovalProvider,prepareLessons:Pre
         blindReview:needs.blind?ctx.blindReview:unavailable,
       };
       ctx.provide('evaluation',evaluationOperationsFor({service:ctx.workspace.service,agent:ctx.workspaceAgent.static},
-        execution,evaluator,ctx.evaluationStorage,approvalFor,prepareLessons,ctx.requestSignal,fingerprint,bindings));
+        execution,evaluator,ctx.evaluationStorage,scopeFor,prepareLessons,ctx.requestSignal,fingerprint,bindings));
     },
   });
 }

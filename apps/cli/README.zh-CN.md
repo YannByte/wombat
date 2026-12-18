@@ -2,11 +2,11 @@
 
 中文 | [English](README.md)
 
-CLI 提供结构化 Harness 调用、契约发现与安装操作。见 [CLI 指南](../../docs/guides/cli.md)和[模块指令](AGENTS.md)。
+用 `compare`、`task`、`case`、`suite`、`lesson` 和 `report` 操作工作区。默认输出摘要，列表支持 `--jsonl`。用 `resume` 执行计划。调用方负责授权，写回和撤销分别执行 `apply` 和 `undo`。见 [CLI 指南](../../docs/guides/cli.md)和[模块指令](AGENTS.md)。
 
 用 `wombat check` 执行本机检查，可加 `--agent` 选择 Agent。加 `--json` 获取请求状态、摘要和 `data` 中的检查结果。
 
-唯一产品方法为 `harness`。`system api` 查看契约。`system call` 从标准输入接收一个 JSON 对象，上限为 1 MiB。读取期限为 10 秒，输出上限为 2 MiB。JSON 结果写入标准输出。
+通过子命令的 `--help` 查看参数。脚本可用 `--json` 将结果输出到标准输出。每次输出上限为 2 MiB。文件参数只能提供指定字段的内容。
 
 调用成功退出码为 0。输入无效或操作失败时退出码为 1。取消时退出码为 130。写入中断时，先核对改动的恢复状态再重试。
 

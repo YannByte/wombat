@@ -1,5 +1,4 @@
-import {readApproval,decideApproval} from '@wombat/cli/operations';
-import {confirmed,inFixture} from '../approval-fixture.js';
+import {nativeArgs} from '../commands.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -9,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import type { CheckResult, ImprovementResult, ChangeResult } from '@wombat/protocol';
-import type { AgentRequest as Request } from '@wombat/protocol';
+import type { OperationInput } from '@wombat/protocol';
 import { validateHarnessResult as validate } from '@wombat/protocol';
 
 function changeRecord(data:string,id:string) {
@@ -34,11 +33,11 @@ function setup(t: TestContext) {
     mkdirSync(path.dirname(full), { recursive: true });
     writeFileSync(full, typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
   };
-  const call = (params: Request['params'], exit = 0, review=true) => {
-    const child = confirmed(data,()=>spawnSync(process.execPath, [path.resolve('dist/wombat.js'), 'system', 'call', '--json'], {
-      cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: data }, input: JSON.stringify({ method: 'harness', params }),
+  const call = (params: OperationInput, exit = 0, effects?:string) => {
+    const child = spawnSync(process.execPath, [path.resolve('dist/wombat.js'), ...nativeArgs(params,root)], {
+      cwd: project, env: { ...process.env, WOMBAT_DATA_HOME: data, WOMBAT_ALLOWED_EFFECTS:effects },
       timeout: 12_000, encoding: 'utf8',
-    }),review);
+    });
     assert.ifError(child.error);
     assert.equal(child.status, exit, child.stderr + child.stdout);
     const response: unknown = JSON.parse(child.stdout);
@@ -86,7 +85,12 @@ test('workspace check reviews, applies and rechecks the same release instruction
     return JSON.parse(child.stdout).data;
   };
   assert.deepEqual(call({action:'improvement_status',project,explorationId:attempt.explorationId}),attempt);
-  assert.deepEqual(command('status',attempt.explorationId),attempt);
+  assert.deepEqual(command('status',attempt.explorationId),{...attempt,attempts:attempt.attempts.length});
+  const brief=command('status',attempt.explorationId,'--brief');
+  assert.equal(brief.id,attempt.explorationId);
+  assert.equal(brief.state,attempt.status);
+  assert.equal(brief.reason,attempt.reason);
+  assert.equal(brief.attempts,undefined);
   const source=check.checkId+':'+broken.id;
   assert.equal(command('view',source).findings[0].id,broken.id);
   assert.equal(command('improve','--from',source).explorationId,attempt.explorationId);
@@ -726,49 +730,36 @@ test('directory references pass without scanning their contents or accepting dir
   assert.equal(result.findings.find(item => item.rule === 'workflow.entry')?.status, 'unconfirmed');
 });
 
-test('writing and undoing require separate trusted decisions bound to exact versions',t=>{
+test('writing and undoing enforce explicit scopes and version guards without an approval queue',t=>{
   const {call,project,write,data}=setup(t);
   const first=call({action:'propose',project,path:'AGENTS.md',goal:'Specify the release check',
     expectedSha256:null,content:'Run checks.'}) as ChangeResult;
   const apply={action:'change_apply' as const,changeId:first.changeId,revision:first.revision,activationVersion:1};
-  const pending=(params:Request['params'])=>{
-    const waiting=call(params,0,false) as import('@wombat/protocol').ApprovalResult;
-    assert.equal(waiting.status,'waiting');
-    assert.equal(waiting.next.operation,'system.approve');
-    return waiting.next.continueToken;
-  };
-  const id=pending(apply);
-  assert.equal(id,pending(apply));
-  call({...apply,approved:true} as typeof apply,1,false);
-  const pipe=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'system','approve',id],
-    {env:{...process.env,WOMBAT_DATA_HOME:data},encoding:'utf8',input:'yes\n'});
-  assert.equal(pipe.status,1);
-  inFixture(data,()=>{
-    const review=readApproval(id);
-    assert.equal(review.scope.operation,'change.apply');
-    assert.equal(review.scope.project,project);
-    assert.match(JSON.stringify(review.scope.details),/Run checks/);
-    assert.throws(()=>decideApproval(id,'0'.repeat(64),true));
-    decideApproval(id,review.fingerprint,false);
-    assert.throws(()=>decideApproval(id,review.fingerprint,true));
-  });
-  const approved=pending(apply);
-  assert.notEqual(approved,id);
+  call({...apply,approved:true} as typeof apply,1);
+  const unpinned=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'apply',first.changeId,'--revision',first.revision,'--json'],{
+    cwd:project,env:{...process.env,WOMBAT_DATA_HOME:data},encoding:'utf8',timeout:12000});
+  assert.equal(unpinned.status,1,unpinned.stdout+unpinned.stderr);
+  assert.equal(JSON.parse(unpinned.stdout).data.code,'INVALID_DEFINITION');
+  const denied=call(apply,1,'read') as {status:string;error:{code:string}};
+  assert.equal(denied.status,'failed');
+  assert.equal(denied.error.code,'POLICY_DENIED');
   assert.equal(existsSync(path.join(project,'AGENTS.md')),false);
-  inFixture(data,()=>decideApproval(approved,readApproval(approved).fingerprint,true));
   write('AGENTS.md','User edits');
-  call(apply,1,false);
+  call(apply,1);
   assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'User edits');
   rmSync(path.join(project,'AGENTS.md'));
-  const applied=call(apply,0,false) as ChangeResult;
-  assert.equal(applied.approvalId,approved);
+  const applied=call(apply) as ChangeResult;
+  assert.match(applied.executionScopeSha256!,/^[a-f0-9]{64}$/);
+  assert.equal((call(apply) as ChangeResult).receiptId,applied.receiptId);
+  const substituted=call({...apply,verification:{evaluationId:'other',runId:'other',trialId:'other',assessmentId:'0'.repeat(64)}},1) as {error:{code:string}};
+  assert.equal(substituted.error.code,'CHANGE_CONFLICT');
   const undo={action:'change_undo' as const,receiptId:applied.receiptId!};
-  const second=pending(undo);
-  assert.notEqual(approved,second);
+  call(undo,1,'read');
   assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'Run checks.');
-  assert.equal((call(undo) as ChangeResult).undoApprovalId,second);
-  call(apply,1,false);
-  assert.notEqual(pending({...apply,activationVersion:2}),approved);
+  assert.notEqual((call(undo) as ChangeResult).undoScopeSha256,applied.executionScopeSha256);
+  call(apply,1);
+  assert.equal(existsSync(path.join(project,'AGENTS.md')),false);
+
 });
 
 for (const added of ['run-job.js','runjob.js']) {

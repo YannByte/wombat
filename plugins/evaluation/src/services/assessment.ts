@@ -19,7 +19,7 @@ function facts(plan:EvaluationPlan,run:EvaluationRun,trial:EvaluationTrial):Fact
 }
 
 export function sealAssessment(plan:EvaluationPlan,run:EvaluationRun,trial:EvaluationTrial,
-  rescore?:Pick<AssessmentResult,'previous'|'requestId'|'approvalId'|'human'|'reviewer'>):AssessmentResult {
+  rescore?:Pick<AssessmentResult,'previous'|'requestId'|'executionScopeSha256'|'human'|'reviewer'>):AssessmentResult {
   const details=facts(plan,run,trial);
   if (rescore) Object.assign(details,rescore,{origin:rescore.human?'human':'rescore',createdAt:new Date().toISOString()});
   const reference={evaluationId:plan.evaluationId,runId:run.runId,trialId:trial.trialId,assessmentId:hash(details)};

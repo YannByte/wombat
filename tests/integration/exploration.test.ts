@@ -1,5 +1,6 @@
+import {nativeArgs} from '../commands.js';
 import {reviewInput,saveHumanReview,type HumanReview} from '@wombat/cli/operations';
-import {confirmed,approveFixture,inFixture} from '../approval-fixture.js';
+import {inFixture} from '../workspace-fixture.js';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
@@ -9,7 +10,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { validateHarnessResult, type AgentRequest, type ExplorationResult, type EvaluationResult } from '@wombat/protocol';
+import { validateHarnessResult, type OperationInput, type ExplorationResult, type EvaluationResult } from '@wombat/protocol';
 
 const agentScript = String.raw`const fs = require('node:fs');
 const path = require('node:path');
@@ -73,7 +74,11 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     log({role,data,attemptId,contract:JSON.parse(text).contract,files:fs.readdirSync(cwd),evidence,history,prior,grade});
     if (mode==='barrier' && (role==='proposer'||role==='composer')) {
       const end=Date.now()+2000;
-      const started=()=>fs.readFileSync(path.join(root,'events'),'utf8').split('\n').filter(Boolean).map(line=>JSON.parse(line)).filter(item=>item.role===role).length;
+      // Each mock worker signals arrival atomically. Another process may
+      // still be appending a large evidence record to the shared event log.
+      const prefix='ready-'+role+'-';
+      fs.writeFileSync(path.join(root,prefix+attemptId),'',{flag:'wx'});
+      const started=()=>fs.readdirSync(root).filter(name=>name.startsWith(prefix)).length;
       const required=role==='composer'?2:4;
       while (started()<required && Date.now()<end) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);
       if (started()<required) return;
@@ -133,7 +138,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
   event('turn/completed',{threadId:'t',turn:{id:'r',status:'completed'}});
 });`;
 
-function standalone({exploration,...spec}:Extract<AgentRequest['params'],{action:'improvement_plan';mode:'baseline'}>) {
+function standalone({exploration,...spec}:Extract<OperationInput,{action:'improvement_plan';mode:'baseline'}>) {
   return {...spec,action:'evaluation_plan' as const};
 }
 
@@ -156,7 +161,7 @@ function setup(t: TestContext, stepClock=false) {
   writeFileSync(path.join(project,'ledger.txt'),'Frozen values');
   const log = path.join(root, 'events');
   const events = () => existsSync(log) ? readFileSync(log,'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
-  const cli = [path.join(installed,'wombat.js'),'system','call','--json'];
+  const cli = [path.join(installed,'wombat.js')];
   const env = { ...process.env, HOME:root, USERPROFILE:root, WOMBAT_CODEX_BIN: agent, WOMBAT_DATA_HOME: data };
   // Advance the CLI clock by one second on the first executor event. Runner
   // startup time must not consume the step before its first dispatch.
@@ -166,19 +171,19 @@ function setup(t: TestContext, stepClock=false) {
     const { existsSync } = require('node:fs');
     performance.now = () => existsSync(events) ? 1000 : 0;
   `);
-  const send = (params: AgentRequest['params'], error?: string) => {
+  const send = (params: OperationInput, error?: string) => {
     const args=stepClock ? ['--require',clock,...cli] : cli;
-    const child = confirmed(data,()=>spawnSync(process.execPath,args,{
-      cwd: project, env,
-      input: JSON.stringify({method:'harness',params}), timeout: 40000, encoding:'utf8',
-    }));
+    const child = spawnSync(process.execPath,[...args,...nativeArgs(params,path.dirname(project))],{
+      cwd: project, env, timeout: 40000, encoding:'utf8',
+    });
     assert.ifError(child.error);
-    const result = JSON.parse(child.stdout);
+    const output = JSON.parse(child.stdout);
+    const result = params.action==='lesson_review'||params.action==='lesson_confirm' ? (error?{error:output.data}:output.data) : output;
     if (error) assert.equal(result.error?.code,error,child.stdout);
     else { assert.equal(child.status,0,child.stdout + child.stderr); assert.ok(validateHarnessResult(result)); }
     return result;
   };
-  const call=(params:AgentRequest['params'],error?:string)=>{
+  const call=(params:OperationInput,error?:string)=>{
     const result=send(params,error);
     if (!error && (params.action==='improvement_start' && 'baseline' in params || params.action==='improvement_resume')) {
       assert.equal(result.kind,'improvement');
@@ -196,7 +201,7 @@ function setup(t: TestContext, stepClock=false) {
     }
     return result;
   };
-  const spec: Extract<AgentRequest['params'], { action:'improvement_plan'; mode:'baseline' }> = {
+  const spec: Extract<OperationInput, { action:'improvement_plan'; mode:'baseline' }> = {
     action: 'improvement_plan', mode:'baseline', project, target:'AGENTS.md', model:'fixture', agent:'codex',
     source:{path:'correction.md',line:2}, prompt:'Prepare a monthly report.', files:['ledger.txt'],
     // Include cold process startup on hosted runners. Timeout tests set their own deadline.
@@ -404,7 +409,7 @@ test('current session advice uses exact local evidence without spending a model 
   const submit={action:'exploration_submit' as const,baseline,handoffId,role,result};
   call({...submit,result:{...result,evidence:'missing'}},'INVALID_ARGUMENT');
   call({...submit,result:{...result,citations:['r1c2.1']}},'INVALID_ARGUMENT');
-  call({...submit,role:'grader'} as unknown as AgentRequest['params'],'CHANGE_CONFLICT');
+  call({...submit,role:'grader'} as unknown as OperationInput,'CHANGE_CONFLICT');
   assert.equal(events().length,2);
   const done=call(submit);
   assert.equal(done.sessions,5,JSON.stringify(done));
@@ -572,7 +577,7 @@ test('unavailable or unconfirmed Codex settings stop before dispatch and cannot 
   call({...reuse,speed:undefined},'CHANGE_CONFLICT');
 });
 
-test('short commands select one Case and stop at the same approval boundary', t => {
+test('short commands select one Case and execute without a terminal', t => {
   const {call,cli,env,project,spec,events}=setup(t);
   const command=(...args:string[])=>{
     const child=spawnSync(process.execPath,[cli[0],...args,'--json'],{cwd:project,env,encoding:'utf8',timeout:10000});
@@ -582,14 +587,14 @@ test('short commands select one Case and stop at the same approval boundary', t 
   };
   const models=['--executor-agent','codex','--executor-model','fixture'];
   const catalog=command('agents').data;
-  assert.deepEqual(catalog,call({action:'agent_list'}));
+  assert.ok(validateHarnessResult(catalog) && catalog.kind==='agents');
   assert.equal(catalog.agents[0].version,'0.177.1');
   assert.deepEqual(catalog.agents.map((row:{capabilities:{execution:boolean}})=>row.capabilities.execution),[true,false,false]);
   const available=command('models','--agent','codex').data;
-  assert.deepEqual(available,call({action:'model_list',agent:'codex'}));
+  assert.ok(validateHarnessResult(available) && available.kind==='models');
   assert.deepEqual(available.models[1],{model:'advisor',efforts:['low','medium','high'],fast:'supported'});
   assert.equal(command('models','--agent','dsh').data.gap,'MODEL_DISCOVERY_UNAVAILABLE');
-  assert.equal(command('eval','Monthly report',...models).status,'waiting');
+  assert.deepEqual(command('case','list').data,[]);
   const {item,workspace}=call({action:'case_save',project,title:'Monthly report',prompt:spec.prompt,
     criteria:spec.criteria,target:spec.target,files:['ledger.txt']});
   const suite=command('eval','Monthly report',...models);
@@ -617,13 +622,13 @@ test('short commands select one Case and stop at the same approval boundary', t 
   assert.equal(current.data.improvement.sessionBinding,undefined);
   assert.equal(command('improve','Goal','--case',item.caseId,...models,'--improver-agent','dsh').status,'waiting');
   for (const id of [suite.data.suiteRunId,improvement.data.plan.evaluationId]) {
-    assert.deepEqual(command('status',id).next,{operation:'resume',id});
-    const approval=command('resume',id);
-    assert.equal(approval.kind,'approval');
-    assert.equal(approval.status,'waiting');
-    assert.equal(command('resume',id).next.continueToken,approval.next.continueToken);
+    assert.deepEqual(command('status',id).next,{operation:'resume',id,actor:'caller',action:'resume',arguments:[id]});
+    const started=command('resume',id);
+    assert.notEqual(started.status,'failed',JSON.stringify(started));
+    assert.ok(started.data);
   }
-  assert.deepEqual(events(),[]);
+  assert.ok(events().length>0);
+
 });
 
 test('only a yielded checkpoint can continue automatically and retrying its token never dispatches twice',t=>{
@@ -868,24 +873,18 @@ function comparisonFields(spec: ReturnType<typeof setup>['spec']) {
   return fields;
 }
 
-async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, params: AgentRequest['params'],
+async function interrupt(t: TestContext, fixture: ReturnType<typeof setup>, params: OperationInput,
   role: string, signal: NodeJS.Signals|'cancel', beforeInterrupt?: () => void) {
   const {events,cli,env,project,mode} = fixture;
   const offset = events().length;
-  if (params.action!=='evaluation_resume') {
-    const preview=spawnSync(process.execPath,cli,{cwd:project,env,encoding:'utf8',
-      input:JSON.stringify({method:'harness',params}),timeout:20000});
-    approveFixture(env.WOMBAT_DATA_HOME,preview.stdout);
-    assert.equal(events().length,offset);
-  }
   mode('pause-' + role);
-  const worker = spawn(process.execPath,cli,{ cwd:project, env, timeout:20000 });
+  const worker = spawn(process.execPath,[...cli,...nativeArgs(params,path.dirname(project))],{ cwd:project, env, timeout:20000 });
   const done = new Promise<void>((resolve,reject) => {
     worker.once('close',() => resolve());
     worker.once('error',reject);
   });
   t.after(() => { if (worker.exitCode === null && !worker.killed) worker.kill(); });
-  worker.stdin.end(JSON.stringify({method:'harness',params}));
+  worker.stdin.end();
   worker.stdout.resume();
   worker.stderr.resume();
   // A comparison may run two executors and two graders before its comparator.
@@ -1174,7 +1173,14 @@ test('editing lesson text or front matter needs a new confirmation, even after a
 });
 
 test('monthly Skill component flows into a separate holdout, stays out of unrelated tasks and expires after undo', t => {
-  const {call,spec,observe,mode,project,events} = setup(t);
+  const {call,spec,observe,mode,project,events,cli,env} = setup(t);
+  const localLesson=(...args:string[])=>{
+    const child=spawnSync(process.execPath,[cli[0],'lesson',...args,'--json'],{cwd:project,
+      env:{...env,WOMBAT_ALLOWED_EFFECTS:'read,asset'},encoding:'utf8',timeout:15000});
+    assert.ifError(child.error);
+    assert.equal(child.status,0,child.stdout+child.stderr);
+    return JSON.parse(child.stdout).data;
+  };
   mode('monthly');
   spec.target = '.agents/skills/monthly/SKILL.md';
   const skill = path.join(project,spec.target);
@@ -1201,7 +1207,8 @@ test('monthly Skill component flows into a separate holdout, stays out of unrela
   assert.equal(analysis.attribution.components[0].effect,'helpful');
   assert.equal(analysis.attribution.observations[0].before.status,'fail');
   assert.deepEqual(call({action:'reflection_review',reflectionId:analysis.reflectionId}),analysis);
-  const observed = call({...common,verification,reflectionId:analysis.reflectionId,criterionId:'appendix',practice:'Check sources',topic:'sources'}).lessons[0];
+  const observed=localLesson('suggest','--from',verification.evaluationId,'--criterion','appendix',
+    '--practice','Check sources','--topic','sources','--counterexample',common.counterexample,'--invalid-when',common.invalidWhen).lessons[0];
   assert.equal(observed.basis,'observation');
   assert.equal(observed.component.line,6);
   const lesson = ref(observed);
@@ -1227,7 +1234,10 @@ test('monthly Skill component flows into a separate holdout, stays out of unrela
   assert.deepEqual(call({action:'change_review',changeId:treatment.changeId}).lessonUses,checked.plan.lessonUses);
   const comparison = {action:'lesson_holdout' as const,project,lesson,control:control.verification,treatment:treatment.verification};
   call({...comparison,control:verification},'INVALID_ARGUMENT');
-  const holdout = call(comparison);
+  const before=events().length;
+  const holdout=localLesson('test',lesson.lessonId,'--revision',lesson.revision,
+    '--control',control.evaluationId,'--treatment',treatment.evaluationId);
+  assert.equal(events().length,before);
   assert.equal(holdout.impact,'improved',JSON.stringify(holdout));
   assert.equal(holdout.lessons[0].basis,'holdout');
   assert.equal(holdout.lessons[0].status,'pending');
@@ -1339,7 +1349,7 @@ test('parent checkpoint failure after a revision, plan or trial commit recovers 
   // Release the database before setup's cleanup hook removes its directory.
   using db=new DatabaseSync(path.join(root,readdirSync(root)[0],'workspace.db'));
   // Fail only the parent's acknowledgement. The preceding child commit stays intact.
-  const lostAck=(condition:string,request:AgentRequest['params'])=>{
+  const lostAck=(condition:string,request:OperationInput)=>{
     db.exec(`CREATE TRIGGER lose_ack BEFORE UPDATE ON records
       WHEN OLD.owner='improvement' AND OLD.kind='exploration' AND (${condition})
       BEGIN SELECT RAISE(ABORT,'simulated interruption'); END`);
@@ -1713,7 +1723,7 @@ test('project pruning compares one revision under the same model and flags the r
   const html=readFileSync(call({action:'report_render',project,suiteRunId}).reportPath,'utf8');
   assert.match(html,/Check sources/);
   assert.match(html,/class="sides"/);
-  assert.doesNotMatch(html,/change_apply/);
+  assert.doesNotMatch(html,/wombat apply/);
   writeFileSync(path.join(project,target),content);
   const better=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(content).digest('hex'),content:before,goal:'Add sources'});
   const plan=call({action:'suite_plan',project,agent:'codex',model:'fixture',mode:'harness_pruning',changeId:better.changeId,revision:better.revision});
@@ -1721,14 +1731,14 @@ test('project pruning compares one revision under the same model and flags the r
   const improved=call({action:'suite_run',...key,requestId:'improve'});
   assert.equal(improved.rows[0].comparisons[0].outcome,'improved');
   const page=readFileSync(call({action:'report_render',...key}).reportPath,'utf8');
-  assert.ok(page.includes('change_apply')&&page.includes(improved.rows[0].trials[1].trialId));
+  assert.ok(page.includes(['wombat apply',better.changeId,'--revision',better.revision,'--activation-version',better.activationVersion].join(' '))&&page.includes(improved.rows[0].trials[1].trialId));
 });
 
 test('project workspace initializes once under contention and refuses links into the business project',async t=>{
   const {cli,env,project,data,call}=setup(t);
   const query={action:'case_list',project} as const;
   const parallel=()=>new Promise<string>((resolve,reject)=>{
-    const proc=spawn(process.execPath,cli,{env,cwd:project,timeout:15000});
+    const proc=spawn(process.execPath,[...cli,...nativeArgs(query,path.dirname(project))],{env,cwd:project,timeout:15000});
     let text='';
     proc.stdout.on('data',data=>{text+=data;});
     proc.once('error',reject);
@@ -1736,7 +1746,7 @@ test('project workspace initializes once under contention and refuses links into
       if (status!==0) return reject(new Error(text));
       try {resolve(JSON.parse(text).workspace);} catch(error){reject(error);}
     });
-    proc.stdin.end(JSON.stringify({method:'harness',params:query}));
+    proc.stdin.end();
   });
   const roots=await Promise.all(Array.from({length:4},parallel));
   assert.equal(new Set(roots).size,1);
@@ -1822,7 +1832,7 @@ test('DSH drafts save with strict slugs and skip only incompatible Suite rows',t
   assert.equal(rows.find((r:{target:string})=>r.target==='AGENTS.md').status,'pending');
 });
 
-test('pause keeps the in-flight proposal and stop retires the segment across CLI and API',async t=>{
+test('pause keeps the in-flight proposal and stop retires the segment across task and detail commands',async t=>{
   const fixture=setup(t);
   const {call,observe,events,mode,spec,cli,env,project}=fixture;
   spec.exploration!.maxConcurrency=1;
@@ -1838,7 +1848,11 @@ test('pause keeps the in-flight proposal and stop retires the segment across CLI
     assert.equal(command('pause').status,'running');
     mode('ok');
   });
-  const paused=command('status');
+  const brief=command('status');
+  const paused=call({action:'exploration_status',baseline});
+  assert.equal(brief.batches,paused.batches.length);
+  assert.equal(brief.status,paused.status);
+  assert.equal(brief.segmentId,paused.segmentId);
   assert.equal(paused.reason,'PAUSED',JSON.stringify(paused));
   assert.equal(paused.status,'paused');
   assert.deepEqual(paused.batches[0].attempts.map((p:{metadata:{direction:string}})=>p.metadata.direction),['invariant']);
@@ -1848,9 +1862,11 @@ test('pause keeps the in-flight proposal and stop retires the segment across CLI
   const stopped=command('stop');
   assert.equal(stopped.status,'stopped');
   assert.equal(stopped.reason,'STOPPED');
-  assert.deepEqual(stopped.batches,paused.batches);
+  assert.equal(stopped.batches,paused.batches.length);
   assert.deepEqual(command('resume'),stopped);
-  assert.deepEqual(call({action:'improvement_resume',project:fixture.project,explorationId:paused.explorationId,segmentId:paused.segmentId}),stopped);
+  const replay=call({action:'improvement_resume',project:fixture.project,explorationId:paused.explorationId,segmentId:paused.segmentId});
+  assert.deepEqual(replay.batches,paused.batches);
+  assert.deepEqual({...replay,batches:replay.batches.length},stopped);
   assert.equal(events().length,paused.sessions);
 });
 
@@ -2097,4 +2113,78 @@ test('concurrent advice resumes the missing slot without spending again on its a
   assert.equal(done.batches[0].attempts.length,2);
   assert.equal(events().filter(e=>e.role==='proposer' && e.data.direction==='invariant').length,1);
   assert.equal(done.sessions,events().length);
+});
+
+test('native comparison freezes inputs, reports coverage and reuses a verified case',t=>{
+  const {cli,env,project,events}=setup(t);
+  const execute=(args:string[],code=0,effects?:string)=>{
+    const child=spawnSync(process.execPath,[cli[0],...args,'--json'],{cwd:project,
+      env:{...env,WOMBAT_ALLOWED_EFFECTS:effects},encoding:'utf8',timeout:20000});
+    assert.ifError(child.error);
+    assert.equal(child.status,code,child.stdout+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const model=['--executor-agent','codex','--executor-model','fixture'];
+  const original=readFileSync(path.join(project,'AGENTS.md'),'utf8');
+  writeFileSync(path.join(project,'next.md'),original+'\nInclude sources.\n');
+  writeFileSync(path.join(project,'comparison.yaml'),[
+    'task: Prepare report.txt','inputs: [ledger.txt]','target: AGENTS.md','change: next.md','artifact: report.txt',
+  ].join('\n'));
+  const missing=execute(['eval','Monthly report',...model],1);
+  assert.equal(missing.data.code,'NO_MATCHING_CASES');
+  assert.equal(missing.next.operation,'case.list');
+  const preview=execute(['compare','--file','comparison.yaml',...model]);
+  const {evaluationId,changeId}=preview.data.plan;
+  assert.equal(preview.data.plan.mode,'compare');
+  assert.equal(execute(['report',evaluationId]).data.passRate,null);
+  assert.equal(execute(['resume',evaluationId],1,'read').data.code,'POLICY_DENIED');
+  Object.assign(env,{WOMBAT_ALLOWED_MODELS:'other'});
+  assert.equal(execute(['resume',evaluationId],1).data.code,'POLICY_DENIED');
+  Reflect.deleteProperty(env,'WOMBAT_ALLOWED_MODELS');
+  Object.assign(env,{WOMBAT_MAX_SESSIONS:'1'});
+  assert.equal(execute(['resume',evaluationId],1).data.code,'POLICY_DENIED');
+  Reflect.deleteProperty(env,'WOMBAT_MAX_SESSIONS');
+  assert.deepEqual(events(),[]);
+  const completed=execute(['resume',evaluationId]);
+  assert.equal(completed.data.run.status,'completed');
+  assert.equal(events().length,2);
+  assert.equal(execute(['report',evaluationId,'--usage']).data.passRate,1);
+  const item=execute(['case','save','--from',evaluationId,'--name','Report']).data;
+  const again=execute(['compare','--case',item.caseId,'--change',changeId,...model]);
+  assert.equal(again.data.changeId,changeId);
+  assert.equal(again.data.rows.length,1);
+  const saved=execute(['suite','create','reports','--cases',item.caseId]);
+  assert.equal(saved.data.suite.id,'reports');
+  const suite=execute(['suite','run','reports',...model]).data.suiteRunId;
+  assert.equal(execute(['resume',suite]).data.status,'completed');
+  assert.equal(execute(['suite','results',suite,'--failed']).data.length,0);
+  assert.equal(execute(['suite','diff',suite,suite]).data[0].before,'pass');
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),original);
+});
+
+test('preview warns at seven versus six, blocks an impossible pair and never grades an unstarted plan',t=>{
+  const {cli,env,project,events}=setup(t);
+  const run=(args:string[],code=0)=>{
+    const child=spawnSync(process.execPath,[cli[0],...args,'--json'],{cwd:project,env,encoding:'utf8',timeout:15000});
+    assert.ifError(child.error);
+    assert.equal(child.status,code,child.stdout+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const item=run(['case','save','--task','Write report.txt','--input','ledger.txt','--target','AGENTS.md',
+    '--expect','Cite the ledger','--preserve','Keep totals']).data;
+  const model=['--executor-agent','codex','--executor-model','fixture'];
+  const preview=run(['improve','Add sources','--case',item.caseId,...model,'--sessions','6']);
+  assert.deepEqual(preview.budget,{minimum:1,estimated:7,allowed:6,warning:'INSUFFICIENT_BUDGET'});
+  assert.match(preview.summary,/INSUFFICIENT_BUDGET/);
+  const html=run(['report',preview.data.plan.evaluationId,'--html']);
+  assert.match(readFileSync(html.data.reportPath,'utf8'),/<strong>N\/A<\/strong>/);
+  writeFileSync(path.join(project,'candidate.md'),'Add sources.');
+  const compare=['compare','--task','Write report.txt','--input','ledger.txt','--target','AGENTS.md',
+    '--change','candidate.md','--expect','Cite the ledger','--preserve','Keep totals',...model];
+  const pair=run(compare);
+  assert.equal(pair.data.plan.criteria.length,2);
+  assert.equal(pair.data.plan.reviewerModel,'fixture');
+  assert.equal(run([...compare,'--sessions','1'],1).data.code,'INSUFFICIENT_BUDGET');
+  assert.equal(run(['suite','create','partial','--cases',item.caseId+',absent'],1).data.code,'NO_MATCHING_CASES');
+  assert.deepEqual(events(),[]);
 });

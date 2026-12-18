@@ -29,7 +29,7 @@ type SuitePorts=EvaluationPorts & {
   staticAgent:StaticWorkspaceAgent;
   skill(agent:SuiteResult['agent']):boolean;
 };
-type Request=Extract<Command,{action:`suite_${string}`}>;
+type Request=Exclude<Extract<Command,{action:`suite_${string}`}>,{action:"suite_create"}>;
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 function binding(io:EvaluationFiles, s:SuiteResult,target:string,ports:Pick<EvaluationPorts,'candidate'|'assets'>) {
   const candidate=s.changeId && s.revision?ports.candidate(s.changeId,s.revision):ports.assets.baselineSnapshot(s.project,target);
@@ -50,7 +50,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   const caseIds=definition?.caseIds??r.caseIds;
   const items=ports.assets.caseSnapshot(project).filter(item=>item.status==='active' && (!caseIds || caseIds.includes(item.caseId)) &&
     (!selected || item.target==='*' || item.target===selected) && r.tags?.every(tag=>item.tags.includes(tag))!==false);
-  if (!items.length || (caseIds && items.length!==caseIds.length)) throw invalid('Select active Cases for the target.');
+  if (!items.length || (caseIds && items.length!==caseIds.length)) throw new CoreError('NO_MATCHING_CASES','Select active Cases for the target.',{missing:caseIds?.filter(id=>!items.some(i=>i.caseId===id)),target:r.target});
   if (caseIds) items.sort((a,b)=>caseIds.indexOf(a.caseId)-caseIds.indexOf(b.caseId));
   const overrides=new Map(r.caseSettings?.map(option=>[option.caseId,option]));
   if (overrides.size!==(r.caseSettings?.length??0) || [...overrides.keys()].some(id=>!items.some(item=>item.caseId===id)))
@@ -90,6 +90,9 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
     s.status='stopped';
     s.reason='ISOLATED_EXECUTION_UNAVAILABLE';
   }
+  const minimum=changeId?2:models.length;
+  if (s.estimatedSessions&&s.maxSessions<minimum)
+    throw new CoreError('INSUFFICIENT_BUDGET','Cannot start a pair.',{minimum,estimated:s.estimatedSessions,allowed:s.maxSessions});
   const included=items.filter(item=>s.rows.some(row=>row.caseId===item.caseId&&row.status==='pending'));
   s.needs={task:included.some(i=>i.caseType!=='skill_trigger'),skill:included.some(i=>i.caseType==='skill_trigger'),
     content:included.some(i=>i.criteria?.some(c=>c.kind==='content')),blind:!!changeId && included.some(i=>!!i.blind)};
@@ -262,7 +265,7 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
   outsideProject(transaction.files, project);
   if (r.action==='suite_plan') return plan(transaction, r,project,ports);
   if (r.action==='suite_status'||'segmentId' in r) return suiteState(transaction,r);
-  let approvalId:string|undefined;
+  let executionScopeSha256:string|undefined;
   if (ports.authorize) {
     const {result:plan,requests}=openSuite(transaction, project,r.suiteRunId);
     if (r.action==='suite_resume' && r.continueToken && r.continueToken!==plan.runState?.continueToken) return plan;
@@ -274,14 +277,14 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
       const {suiteRunId,suite,mode,agent,models,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs}=plan;
       const cases=plan.rows.map(({caseId,title,revision,target,scopeSha256,caseType,sessions,repetition,repetitions,purpose,threshold})=>
         ({caseId,title,revision,target,scopeSha256,caseType,sessions,repetition,repetitions,purpose,threshold}));
-      if (r.action==='suite_resume' && !plan.approvalId) throw invalid('No approval for this suite.');
-      approvalId=ports.authorize({effects:['model','execute'],project,operation:'suite.run',details:{
+      if (r.action==='suite_resume' && !plan.executionScopeSha256) throw invalid('Missing original suite scope.');
+      executionScopeSha256=ports.authorize({effects:['model','execute'],project,operation:'suite.run',details:{
         suiteRunId,suite,mode,agent,models,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerModel:plan.reviewerModel??models[0],reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs,cases,
         permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
-      }},plan.approvalId);
+      }},plan.executionScopeSha256);
     }
   }
-  const {result:s,work}=openSuite(transaction, project,r.suiteRunId,r,approvalId);
+  const {result:s,work}=openSuite(transaction, project,r.suiteRunId,r,executionScopeSha256);
   if (!work) return s;
   const {checkpoint,remaining}=work;
   const beat=heartbeat(checkpoint);

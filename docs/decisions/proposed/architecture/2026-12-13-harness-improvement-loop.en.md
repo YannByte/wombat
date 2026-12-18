@@ -22,7 +22,7 @@ The model draws on the Harness² attempt ledger, OpenEvolve's distinction betwee
 
 | Layer | Responsibilities | Boundary |
 |---|---|---|
-| Entry points and sessions | Callers submit goals and stop requests through the CLI. It displays progress and candidate diffs and records user decisions in a trusted terminal. | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
+| Entry points and sessions | Callers submit goals and stop requests through the CLI. It displays progress and candidate diffs and follows the scope checks for [noninteractive execution](2026-12-18-noninteractive-execution.en.md). | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
 | Improvement | Create the Exploration, provide context, authorize dispatch, settle usage and seal the selection | Control access. Request execution, verification and comparison from Evaluation |
 | Harness² Improver | Organize proposals, trials and composition. Suggest a selection and explain when to stop | Use restricted operations in the exploration context. No direct writes |
 | Agent, Executor, Evaluator | Supply restricted sessions, execution and comparison | Evaluation mediates execution and assessment. Access and budget limits apply to role sessions |
@@ -178,7 +178,7 @@ In a settlement example, 20 slots less two spent on baselines, five reserved for
 
 Freeze improvement, execution and review settings independently under [role selection](2026-12-13-plugin-responsibilities.en.md). Proposals, composition and reflection each use a read-only view. For `source: current`, supply authorized materials and validate the reply against its contract. Open no extra session and infer no Agent, model or usage for the conversation. Reflection on sealed results needs neither Executor nor Evaluator.
 
-Model reflection requires explicit approval of the materials, model service, and budget. If the frozen plan lacks this approval, seal the selection and return the reflection request to the session for separate approval. A refusal preserves the selection.
+Model reflection requires a plan that specifies materials, model service and budget. If the plan excludes reflection, seal the selection first. The caller can request reflection separately. Preserve the selection even if reflection never runs.
 
 Subsequent proposals read attempt history directly. No reflection call is needed between steps. After sealing, the Reflector traces edits to behavior and delivery differences across selected and rejected attempts. Record only combined effects when contributions cannot be isolated. Draft at most one lesson with conditions, practice and evidence, or explain why none is warranted. Reflection cannot change selection.
 

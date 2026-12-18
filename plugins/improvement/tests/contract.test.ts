@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateAgentRequest} from '@wombat/protocol';
+import {validateCommand} from '@wombat/protocol';
 import {trialRequest} from '../src/services/plan-exploration.js';
 import {planMethod,runImprover,validateOutcome} from '../src/engine.js';
 import type {ImprovementContext,ImprovementRequest,Improver,Attempt,ImprovementOutcome} from '../src/improver.js';
@@ -111,7 +111,7 @@ test('selection requires the full allowed pool, including an unchanged control',
 
 test('resume resolves a single exploration identity and rejects mixed or obsolete inputs',()=>{
   const id='1'.repeat(64);
-  const accepts=(params:object)=>validateAgentRequest({method:'harness',params});
+  const accepts=(params:object)=>validateCommand(params);
   const resume={action:'improvement_resume',project:'/work',explorationId:id,segmentId:id};
   assert.ok(accepts(resume));
   assert.ok(!accepts({...resume,baseline:trial}));

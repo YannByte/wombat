@@ -6,7 +6,7 @@ import {invalidInput,parseOptions} from './human-input.js';
 
 export async function reviewCli(args:string[]) {
   if (!process.stdin.isTTY||!process.stdout.isTTY||args.includes('--json')||args.includes('--no-input'))
-    throw new CoreError('INVALID_ARGUMENT',t('cli.approval.tty'));
+    throw new CoreError('INVALID_ARGUMENT',t('cli.review.tty'));
   const {get,positionals,help}=parseOptions(args,['--run','--side','--assessment']);
   const side=get('--side');
   if (help||positionals.length!==1||side!==undefined&&side!=='baseline'&&side!=='candidate') invalidInput('review');

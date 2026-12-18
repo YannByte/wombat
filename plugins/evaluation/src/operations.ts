@@ -5,7 +5,7 @@ import type {EvaluationPorts} from './services/task-plan.js';
 import {createEvaluationService,type EvaluationEvidence} from './service.js';
 import type {Evaluator} from './ports/evaluator.js';
 import type {EvaluationStorage} from './storage.js';
-import { operation, type ApprovalProvider, type RunContext } from '@wombat/runtime';
+import { operation, type ScopeProvider, type RunContext } from '@wombat/runtime';
 import { type SkillEvaluation, type SuiteResult, type EvaluationResult, type Command } from '@wombat/protocol/contracts';
 
 export const evaluationOperations = {
@@ -36,7 +36,7 @@ export type Execution={openSkill:import('./ports/skill-executor.js').SkillExecut
 export type PrepareLessons=(workspace:WorkspaceReader,evaluation:Pick<EvaluationEvidence,'trialEvidence'|'lessonTrials'>)=>EvaluationPorts['lessons'];
 
 export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent:StaticWorkspaceAgent},
-  executor:Execution,evaluator:Evaluator,storage:EvaluationStorage,approvalFor:ApprovalProvider,
+  executor:Execution,evaluator:Evaluator,storage:EvaluationStorage,scopeFor:ScopeProvider,
   prepareLessons:PrepareLessons,signal:AbortSignal,fingerprint:string,
   bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>) {
   const service=createEvaluationService(storage);
@@ -49,8 +49,7 @@ export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent
   return {
     client:evaluationClient(service,ports),evidence,fingerprint,
     async invoke(request: Exclude<EvaluationRequest,{action:'evaluation_assessment'|'evaluation_rescore'}>, query: Pick<RunContext,'progress'|'step'>,checkProof?:EvaluationPorts['checkProof']): Promise<SkillEvaluation|SuiteResult|EvaluationResult> {
-      const authorized={...ports,checkProof,step:query.step,authorize:approvalFor(evaluationOperations[request.action],fingerprint,{
-        reusable:['evaluation_run','evaluation_rerun','evaluation_resume','suite_run','suite_resume'].includes(request.action),
+      const authorized={...ports,checkProof,step:query.step,authorize:scopeFor(evaluationOperations[request.action],fingerprint,{
         continues:request.action==='evaluation_resume'?[evaluationOperations.evaluation_run,evaluationOperations.evaluation_rerun]:
           request.action==='suite_resume'?[evaluationOperations.suite_run]:undefined,
       })};

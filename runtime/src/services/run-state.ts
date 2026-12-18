@@ -7,7 +7,7 @@ export function runStatus(run:{status:string; reason?:string; recoverable?:boole
   const {status,reason}=run;
   if (status==='running') return {status};
   if (status==='completed') return {status,reason:'goal_reached'};
-  if (status==='planned'||status==='ready') return {status:'paused',reason:'awaiting_approval'};
+  if (status==='planned'||status==='ready') return {status:'paused',reason:'awaiting_start'};
   if (status==='awaiting_proposal'||status==='awaiting_review') return {status:'paused',reason:status};
   if (status==='interrupted'||status==='paused'||status==='cancelled'||'recoverable' in run && run.recoverable)
     return {status:'paused',reason:reason==='STEP_BUDGET'?'yielded':reason==='CANCELLED'?'cancelled':

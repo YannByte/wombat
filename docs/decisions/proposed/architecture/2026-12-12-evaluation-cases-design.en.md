@@ -14,7 +14,7 @@ The [lightweight evaluation Case assets and regression suites](../product/2026-1
 
 Under the [core plugin decision](2026-12-13-core-plugins.en.md), Workspace owns Case and Suite definitions, fixtures, drift checks, and tool-free drafting. Evaluation freezes asset versions and owns budget previews, SuiteRun progress, leases, verdicts, and aggregation. It uses the same execution and evaluation services as a single trial.
 
-Expose Case and Suite actions through `harness` with `CaseResult` and `SuiteResult`. Declare `harness-evaluation-cases-v1`, add `drafter` to `roleAttempt.role`, and raise the `skill_evaluate.cases` limit from 8 to 24. Callers access these operations through the CLI.
+Expose Case and Suite actions through `case` and `suite` with `CaseResult` and `SuiteResult`. Declare `harness-evaluation-cases-v1`, add `drafter` to `roleAttempt.role`, and raise the `skill_evaluate.cases` limit from 8 to 24. Callers access these operations through the CLI.
 
 ### Data model and workspace persistence
 
@@ -43,7 +43,7 @@ Under the [Storage decision](2026-12-13-workspace-storage.en.md), each Case and 
 
 ### Protocol actions and suite orchestration
 
-Expose all operations under the existing `harness` method. List queries return bounded metadata summaries (omitting raw prompts) to keep Agent context small:
+Bind named commands to the following internal operations. List queries return bounded metadata summaries (omitting raw prompts) to keep Agent context small:
 
 | Action | Stage | Key inputs and behavior |
 |---|---|---|

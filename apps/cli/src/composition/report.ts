@@ -1,16 +1,16 @@
 import { t } from '@wombat/protocol/locale';
 import type { ImprovementService } from '@wombat/improvement';
 import {
-  CoreError, type AgentRequest, type ChangeResult, type EvaluationRun, type EvaluationTrial, type ReportResult,
+  CoreError, type OperationInput, type ChangeResult, type EvaluationRun, type EvaluationTrial, type ReportResult,
 } from '@wombat/protocol';
 import {type ReportFiles} from './storage.js';
 
 import { skillStats, type EvaluationEvidence } from '@wombat/evaluation';
-import {applicationRequest,type WorkspaceService} from '@wombat/workspace';
+import {canOfferApplication,type WorkspaceService} from '@wombat/workspace';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 
-type Request=Extract<AgentRequest['params'],{action:'report_render'}>;
+type Request=Extract<OperationInput,{action:'report_render'}>;
 import type { ReportRendererPort, ReviewReportModel } from '@wombat/protocol';
 export type { ReportRendererPort, ReviewReportModel } from '@wombat/protocol';
 type Card=ReviewReportModel['cards'][number];
@@ -32,8 +32,10 @@ function trialSide(evaluation:Pick<EvaluationEvidence,'reviewText'>,t:Evaluation
 }
 
 function application(c:ChangeResult,verification?:EvaluationRun['candidate']) {
-  const request=applicationRequest(c,verification);
-  return request && pretty(request);
+  if (!canOfferApplication(c,verification)) return;
+  const args=['wombat','apply',c.changeId,'--revision',c.revision,'--activation-version',String(c.activationVersion)];
+  if (verification) args.push('--evaluation',verification.evaluationId,'--run',verification.runId,'--assessment',verification.assessmentId);
+  if (args.every(token=>/^[a-zA-Z0-9_.-]+$/.test(token))) return args.join(' ');
 }
 
 export function report(io:ReportFiles,request:Request,
@@ -82,7 +84,8 @@ export function report(io:ReportFiles,request:Request,
     for(const criterion of plan.criteria) {
       const rows=trials.map(t=>({side:t.specId,criterion:t.criteria.find(r=>r.criterionId===criterion.id),artifacts:t.artifacts}));
       const status=run?.comparisons.find(c=>c.criterionId===criterion.id)?.outcome??rows.at(-1)?.criterion?.status??plan.capabilityGap??'unconfirmed';
-      count(rows.at(-1)?.criterion?.status==='pass');
+      const outcome=rows.find(row=>row.side===(plan.mode==='baseline'?'baseline':'candidate'))?.criterion?.status;
+      if (outcome==='pass'||outcome==='fail') count(outcome==='pass');
       add({title:criterion.purpose+' · '+criterion.id,status,
         sides:trials.map(t=>trialSide(evaluation,t,t.specId,criterion.id)),evidence:pretty({criterion,rows})});
     }
@@ -91,7 +94,7 @@ export function report(io:ReportFiles,request:Request,
       const c=change(plan.changeId,plan.revision);
       if (c.project!==project) throw invalid();
       add({title:c.path,status:c.status,diff:c.diff,evidence:pretty(run?.candidate),
-        approval:run?.candidate && plan.activationVersion===c.activationVersion?verifiedApplication(c,run.candidate):undefined});
+        applyCommand:run?.candidate && plan.activationVersion===c.activationVersion?verifiedApplication(c,run.candidate):undefined});
     }
   } else if (ref.suiteRunId) {
     const s=openSuite(project,ref.suiteRunId).result;
@@ -120,7 +123,7 @@ export function report(io:ReportFiles,request:Request,
       const eligible=review.eligible && review.references.every(ref=>verifiedApplication(c,ref)!==undefined);
       if (c.project!==project) throw invalid();
       add({title:c.path,status:c.status,diff:c.diff,evidence:pretty({revision:c.revision,verification}),
-        approval:eligible?application(c,verification):undefined});
+        applyCommand:eligible?application(c,verification):undefined});
     }
   } else if (ref.skillEvaluationId) {
     const r=skillRecord(ref.skillEvaluationId);
@@ -129,7 +132,7 @@ export function report(io:ReportFiles,request:Request,
     model.scope=[r.agent,r.model,'workspace'].filter(Boolean).join(' · ');
     model.stats=r.stats??skillStats(r.cases);
     for(const c of r.cases) {
-      count(['correct_trigger','explicit_load','correct_non_trigger'].includes(c.candidate.outcome));
+      if (c.candidate.outcome!=='unconfirmed') count(['correct_trigger','explicit_load','correct_non_trigger'].includes(c.candidate.outcome));
       add({title:c.id,status:c.candidate.outcome,body:c.baseline.outcome+' → '+c.candidate.outcome,evidence:pretty({id:c.id,promptSha256:c.promptSha256,
         split:c.split,baseline:c.baseline.evidence,candidate:c.candidate.evidence})});
     }
@@ -155,7 +158,7 @@ export function report(io:ReportFiles,request:Request,
   } else if (ref.changeId) {
     const c=change(ref.changeId,ref.revision);
     if (c.project!==project) throw invalid();
-    add({title:c.path,status:c.status,diff:c.diff,evidence:pretty({revision:c.revision,verification:c.verification}),approval:application(c,c.verification)});
+    add({title:c.path,status:c.status,diff:c.diff,evidence:pretty({revision:c.revision,verification:c.verification}),applyCommand:application(c,c.verification)});
   } else throw invalid();
   if (!model.cards.length) add({title:model.title,status:'unconfirmed',evidence:pretty(ref)});
   if (!render) return {...output,gap:'RENDERER_UNAVAILABLE'};

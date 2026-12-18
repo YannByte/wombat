@@ -6,13 +6,13 @@ export type Response =
   | CheckResult
   | ImprovementResult
   | AssessmentResult
-  | ApprovalResult
   | ChangeResult
   | SkillEvaluation
   | EvaluationResult
   | ExplorationResult
   | ReflectionResult
   | LessonResult
+  | TaskList
   | TaskResult
   | CaseResult
   | SuiteResult
@@ -409,7 +409,7 @@ export interface AssessmentResult {
   evidenceSha256: string;
   reviewer?: string;
   requestId?: string;
-  approvalId?: string;
+  executionScopeSha256?: string;
   /**
    * @maxItems 8
    */
@@ -476,18 +476,9 @@ export interface EvaluationComparison {
     assessmentId: string;
   };
 }
-export interface ApprovalResult {
-  kind: "approval";
-  status: "waiting";
-  summary: string;
-  next: {
-    operation: "system.approve";
-    continueToken: string;
-  };
-}
 export interface ChangeResult {
-  approvalId?: string;
-  undoApprovalId?: string;
+  executionScopeSha256?: string;
+  undoScopeSha256?: string;
   outputVersion: 3;
   kind: "change";
   changeId: string;
@@ -861,7 +852,7 @@ export interface EvaluationRun {
     sha256: string;
   };
   segmentId?: string;
-  approvalId?: string;
+  executionScopeSha256?: string;
   sessions: number;
   usage?: {
     execution: {
@@ -1388,6 +1379,16 @@ export interface LessonResult {
    */
   lessons: LessonRevision[];
   /**
+   * @maxItems 64
+   */
+  catalog?: {
+    lessonId: string;
+    revision: string;
+    topic: string;
+    status: string;
+    basis: "convention" | "observation" | "holdout";
+  }[];
+  /**
    * @maxItems 16
    */
   conflicts: string[];
@@ -1482,6 +1483,18 @@ export interface LessonRevision {
   status: "pending" | "confirmed" | "suspended" | "superseded";
   reason?: string;
 }
+export interface TaskList {
+  kind: "tasks";
+  project: string;
+  /**
+   * @maxItems 64
+   */
+  tasks: {
+    taskId: string;
+    recordedAt: string;
+    title: string;
+  }[];
+}
 export interface TaskResult {
   kind: "task";
   project: string;
@@ -1515,6 +1528,10 @@ export interface TaskResult {
 }
 export interface CaseResult {
   kind: "case";
+  suite?: {
+    id: string;
+    revision: string;
+  };
   project: string;
   workspace?: string;
   /**
@@ -1712,7 +1729,7 @@ export interface SuiteResult {
   kind: "suite";
   segmentId?: string;
   assemblySha256?: string;
-  approvalId?: string;
+  executionScopeSha256?: string;
   project: string;
   suiteRunId: string;
   suite?: {

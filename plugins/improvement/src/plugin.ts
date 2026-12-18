@@ -1,7 +1,7 @@
 import {readProgress,resolveResume} from './services/lifecycle.js';
 import {staticExploration,repairEvidence,type StaticRequest,type StaticChecks} from './services/static-exploration.js';
 import {defineComponent} from 'cordis';
-import type {ApprovalProvider} from '@wombat/runtime';
+import type {ScopeProvider} from '@wombat/runtime';
 import type {ImprovementStorage} from './storage.js';
 import {type EvaluationResult} from '@wombat/protocol/contracts';
 import type {Improver} from './improver.js';
@@ -42,14 +42,14 @@ export const improvementPlanPlugin=defineComponent({
   },
 });
 
-export function improvementPlugin(approvalFor:ApprovalProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
+export function improvementPlugin(scopeFor:ScopeProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:30,
+    name:'core.improvement', revision:31,
     inject:['workspace','workspaceAgent','evaluation','improvements','improver','requestSignal',...isolated?['readAgent','structuredCall']:[],...handoff?['handoffFiles']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {improver}=ctx;
       ctx.provide('improvement',improvementOperationsFor(ctx.workspace.service,ctx.workspaceAgent.static.instructionTarget,lessons,ctx.evaluation.client,
-        improver,ctx.improvements,approvalFor,ctx.requestSignal,fingerprint,isolated?ctx.readAgent:undefined,
+        improver,ctx.improvements,scopeFor,ctx.requestSignal,fingerprint,isolated?ctx.readAgent:undefined,
         {call:isolated?ctx.structuredCall:undefined,handoff:handoff?ctx.handoffFiles:undefined}));
     },
   });

@@ -2,11 +2,11 @@
 
 English | [中文](README.zh-CN.md)
 
-The CLI exposes structured Harness calls, schema discovery and installation operations. See the [CLI guide](../../docs/guides/cli.en.md) and [module instructions](AGENTS.md).
+Use `compare`, `task`, `case`, `suite`, `lesson` and `report` in the workspace. Commands print summaries by default. Lists support `--jsonl`. Start a plan with `resume`. The caller manages authorization. Write and reverse changes explicitly with `apply` and `undo`. See the [CLI guide](../../docs/guides/cli.en.md) and [module instructions](AGENTS.md).
 
 Use `wombat check` for a local inspection. Add `--agent` to select an Agent. With `--json`, read the request status, summary and the inspection result in `data`.
 
-The only product method is `harness`. `system api` discovers the contract. `system call` accepts one JSON object up to 1 MiB on stdin. The read deadline is ten seconds and the output limit is 2 MiB. JSON results go to stdout.
+Use `--help` on each command to discover its flags. Scripts can request `--json` on stdout. A response is limited to 2 MiB. A named file supplies only its specified input.
 
 A successful call exits 0. An invalid call or failed operation exits 1. Cancellation exits 130. Review change state after an interrupted write before retrying.
 

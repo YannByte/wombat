@@ -10,7 +10,7 @@ Users and Agents can edit a monthly report case directly. If SQLite also holds t
 
 ## Proposal
 
-Each [project workspace](2026-12-12-wombat-workspace.en.md) uses one SQLite database and local files. Read current definitions from asset files, past execution inputs from frozen snapshots, and run state and approvals from the database. This decision supersedes the storage layout and compatibility requirements of the project workspace decision. Initialize a fresh store. Do not read, convert, or migrate legacy formats. Preserve user data.
+Each [project workspace](2026-12-12-wombat-workspace.en.md) uses one SQLite database and local files. Read current definitions from asset files, past execution inputs from frozen snapshots, and run state and scope records from the database. This decision supersedes the storage layout and compatibility requirements of the project workspace decision. Initialize a fresh store. Do not read, convert, or migrate legacy formats. Preserve user data.
 
 ### Data ownership
 
@@ -38,7 +38,7 @@ workspaces/<slug>-<hash>/
 | Frozen content | `artifacts/snapshots/` and `artifacts/revisions/` | Preserve the definitions and inputs used by runs, complete candidates, and original content required for undo. Never modify published files in place. |
 | Real task materials | `artifacts/tasks/` | Workspace captures selected content authorized for reproduction or retention. Stable Agent originals can be referenced read-only on demand. Report missing references or changed digests without substituting current files. |
 | Trial materials | `artifacts/trials/` | Evaluation retains complete observable traces, commands, tool outputs, and deliverables per trial. The proposer reads authorized materials on demand. Display and transport budgets limit previews only. |
-| Structured records | `workspace.db` | Store identities, references, state, approvals, and business decisions. Each module uses only its own storage ports. |
+| Structured records | `workspace.db` | Store identities, references, state, execution scope, and business decisions. Each module uses only its own storage ports. |
 | Display and temporary files | `reports/` and `tmp/` | Generate reports from committed records. The execution scope releases temporary copies after archiving required materials. |
 
 Workspace resolves Harness assets from the project and Agent on demand. It preserves materials for rechecks, reproduction, or undo without continuously mirroring the target Harness. The first version needs no file watcher, two-way synchronization, or persistent asset index. Any future query index must be rebuildable from files.
@@ -62,7 +62,7 @@ Runtime uses Cordis to load the Local Storage plugin. It supplies the [three cor
 | [Rules](2026-12-14-rule-based-improvement.en.md) | Immutable results with targets, rules, fact fingerprints, coverage, findings and recheck references. |
 | Evaluation | Plans, evaluation and suite runs, allocations, usage and checkpoints, trials, assessments, comparisons, and execution material references. |
 | Improvement | Explorations, attempts, budgets and method checkpoints, with related proposals, composition decisions, optional selections and reflections. Keep only references to revisions and trials. |
-| Trusted entry point | Pending operations and their references, user decisions, and Approval records. Business records reference the applicable approvals. The Agent manages conversations. Runtime retains no separate business history. |
+| Operation records | Under [noninteractive execution](2026-12-18-noninteractive-execution.en.md), each owner stores the operation ID, scope, input digest and result reference. Remove the separate approval queue. Agents manage conversations. Runtime keeps no separate business history. |
 
 Use short transactions for related state within a module. Keep model calls, Agent processes, and large file copies outside transactions. Cross-module calls use operation IDs and return references only after commit. Services pass an ArtifactRef with a material ID, content digest, and byte count. The owning module resolves the location and checks authorization, ownership, and integrity.
 
@@ -101,4 +101,4 @@ Retain user assets and required business records for the long term. Keep full ex
 4. Interrupt before and after material publication and database commit. Verify partial outputs, unreferenced files, and idempotent recovery. Concurrent executions keep materials isolated. Short summaries preserve authorized access to full traces.
 5. Initialize an empty directory and complete checks, evaluation, improvement, and undo. Verify port isolation, continuation across requests, backup recovery, and reference protection. Report unsupported storage versions and leave original files unchanged.
 6. Let two processes resume the same run concurrently. Only one may advance. Exercise process exit, PID reuse, lease expiry, and late commits by the old holder. Interrupt before dispatch, after Agent acceptance, and before parent settlement. Check slots, elapsed time, references, and unresolved operations.
-7. Archive selected real tasks separately from controlled trials and leave source sessions read-only. After source removal, verify captured snapshots and report gaps for reference-only materials. On resume, resolve approval references and verify again without trusting a previous success flag.
+7. Archive selected real tasks separately from controlled trials and leave source sessions read-only. After source removal, verify captured snapshots and report gaps for reference-only materials. On resume, check the original scope and current permissions without trusting a previous success flag.

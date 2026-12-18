@@ -187,7 +187,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const maxSessions=request.maxSessions??
     maxAttempts*(criteria.some(item=>item.kind==='content')?5:1)+(request.blind?2:0);
   if (maxSessions<specs.length)
-    throw invalid('The session budget must cover the trials.');
+    throw new CoreError('INSUFFICIENT_BUDGET','The session budget must cover the trials.',{minimum:specs.length,allowed:maxSessions});
   if (maxAttempts < specs.length || runTimeoutMs < trialTimeoutMs || runTimeoutMs > maxRunMs) {
     throw invalid('The evaluation budget cannot start all planned trials.');
   }

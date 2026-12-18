@@ -24,7 +24,7 @@ export type CaseSource=Origin & (
 import { inspectTarget, validateCriterion } from './snapshot.js';
 import { collectInputs, inputIdentities, outsideProject, safeFile } from './snapshot.js';
 
-type Request = Extract<Command,{action:'case_save'|'case_get'|'case_list'|'case_update'|'case_archive'|'case_refresh'|'case_export'}>;
+type Request = Extract<Command,{action:'suite_create'|'case_save'|'case_get'|'case_list'|'case_update'|'case_archive'|'case_refresh'|'case_export'}>;
 export type Draft = NonNullable<CaseResult['draft']>;
 type Workspace = ReturnType<AssetFiles['open']>;
 type TaskInputs=(project:string,id:string)=>{prompt:string;inputs:ReturnType<typeof collectInputs>};
@@ -67,6 +67,11 @@ export function caseSnapshot(io:AssetFiles, project:string) {
 }
 
 export function readSuiteDefinition(io:AssetFiles, project:string,id:string) {
+  const found=findSuite(io,project,id);
+  if (!found) throw new CoreError('SUITE_NOT_FOUND','Unknown Suite.');
+  return found;
+}
+function findSuite(io:AssetFiles, project:string,id:string) {
   const {root}=io.open(project);
   const dir=path.join(root,'suites');
   let result:{id:string;revision:string;caseIds:string[];text:string}|undefined;
@@ -82,7 +87,6 @@ export function readSuiteDefinition(io:AssetFiles, project:string,id:string) {
         ids.some(value=>typeof value!=='string' || !uuid.test(value))) throw storageError();
     result={id,revision:digest(text),caseIds:ids,text};
   }
-  if (!result) throw invalid('Unknown Suite.');
   return result;
 }
 
@@ -248,6 +252,18 @@ export function caseAction(io:AssetFiles, request:Request,taskInputs:TaskInputs,
     const {dir,files:locations,items}=load(io, ws);
     const result:CaseResult={kind:'case',project,workspace:ws.root,cases:[]};
     if (items.filter(i=>i.caseType==='task' && i.status==='active').length>15) result.hint='REVIEW_CASE_COUNT';
+    if (request.action==='suite_create') {
+      const {suiteId:id,caseIds}=request;
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id)||new Set(caseIds).size!==caseIds.length) throw invalid('Invalid suite or duplicate case.');
+      const selected=caseIds.map(key=>items.find(i=>i.caseId===key&&i.status==='active'));
+      if (!selected.length || selected.some(i=>!i)) throw new CoreError('NO_MATCHING_CASES','Select active Cases.');
+      const text=dump({id,caseIds});
+      const previous=findSuite(io,project,id);
+      if (previous && previous.text!==text) throw conflict('Suite already exists.');
+      authorize({operation:'suite.create',effects:['asset'],project,details:{id,caseIds}});
+      if (!previous) io.publishImmutable(ws.root,path.join(ws.root,'suites',id+'.yaml'),text);
+      return {...result,suite:{id,revision:digest(text)},cases:selected.map(i=>caseHealth(io,i!))};
+    }
     if (request.action==='case_list') {
       result.cases=items.filter(i=>(!request.status || i.status===request.status) && (!request.target || i.target===request.target) &&
         (!request.caseType || i.caseType===request.caseType) && request.tags?.every(t=>i.tags.includes(t))!==false).map(item=>caseHealth(io,item));
