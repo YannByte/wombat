@@ -8,20 +8,22 @@ A review request authorizes inspection and relevant checks, not automatic source
 
 ## Review implementation and evidence
 
-Trace affected behavior from the real CLI entry through generated contracts to the TypeScript domain owner and back. Inspect alternate callers, not only the happy path. Use the code conventions as the checklist; prioritize observable consequences over formatting preferences.
+For product changes, trace behavior from the CLI through generated contracts to the TypeScript owner and back. Inspect alternate callers and failure paths. Prioritize observable consequences.
 
 | Changed area | Review focus |
 |---|---|
 | Module or API boundaries | Correct business owner, public imports, current consumer, generated DTO changes and all consumers, CLI/non-TTY delivery |
-| Improvement loop | Follow a proposal through execution, evaluation and selection. Trace the selected files to the original trial. Check that selection ends exploration without extra trials or a workspace recommendation. Verify score isolation, separate write approval and no duplicate charges on resume. |
-| Agent and strategy plugins | Trace registration to the consuming port. Check required capabilities, Agent identity, request isolation and cleanup on partial setup, cancellation and resume. Check for alternate paths that bypass authorization. |
+| Improvement | Verify authorization, budget settlement, duplicate submissions, interruption and resume. Check completion with and without a Selection. Keep method policy outside the core. |
+| Rules | Check independent reads, findings and rechecks without model calls. Verify repairs against isolated revisions and preserve unknown evidence. |
+| Harness² | Trace Propose, Probe and Compose to the selected composition trial’s files. Check score isolation and delivery without further trials or a workspace recommendation. Writes need separate approval. |
+| Agent and Improver plugins | Trace registration to the consuming port. Check required capabilities, Agent identity, request isolation and cleanup on partial setup, cancellation and resume. Check for alternate paths that bypass authorization. |
 | Trial evidence and usage | Separate observed loads, behavior, task outcomes and costs. Check missing versus zero, partial failures, historical inputs, and execution versus improvement usage. |
 | State, storage, or async work | Atomic publication, failure recovery, user-record preservation, cancellation ownership, late responses, version isolation, bounded cleanup |
 | Agent or untrusted input | Authorization and version enforcement at execution, path scope, explicit process arguments, complete output/resource limits, sensitive-data handling |
 | CLI operations | Shared business semantics, locale ownership, scope/selection retention, visible unknown/failure states, real interaction evidence |
 | Developer or release tools | Actual aggregate/CI invocation, source-versus-build prerequisites, valid and invalid fixtures, nonzero failures, platform and artifact evidence |
 
-For changes to development Skills, use `wombat check --json` when Wombat is installed. Verify that coverage includes `.agents/skills`. Check each finding against its source line. Distinguish JSON fields from file references and report unconfirmed version support separately. Repeat the same check after edits.
+For instruction or development Skill changes, use [Harness checks](../../wombat-verify/SKILL.md#instructions-and-skills). Check findings against source lines. Distinguish JSON fields from file references and report unconfirmed version support separately.
 
 For each candidate finding, identify a reachable trigger, the failing behavior, and its impact. Check callers and counterexamples that might invalidate it. Prefer a focused reproduction or existing test evidence where practical; label unverified hypotheses as questions rather than confirmed defects. Missing tests are actionable when a specific changed behavior or failure path lacks evidence, not simply because no new test file exists.
 

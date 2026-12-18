@@ -1,9 +1,8 @@
 # Decision Record Instructions
 
-Follow [documentation instructions](../AGENTS.md). [Decision maintenance](../development/decision-maintenance.en.md) owns lifecycle, format, supersession, and consolidation rules.
+Use [decision maintenance](../development/decision-maintenance.en.md) for format, lifecycle, supersession and consolidation.
 
-- Search existing decisions before adding one; update the owner for the same choice. Review supersession whenever adding or reversing a decision.
-- Keep rationale here and current behavior in its module/reference owner. Never turn a decision into a feature catalog, test transcript, or second status ledger.
-- Preserve unique tradeoffs and verification gaps before consolidation; partial replacement does not justify deletion.
-- Keep external citations in the shared [reference list](REFERENCES.md). Keep rationale and Wombat evidence in the decision notes.
-- Run corepack pnpm notes:check and corepack pnpm docs:check. Mechanical checks do not establish the truth of rationale.
+- Search existing decisions first. Refine the current owner for the same choice. For reversals, link the new decision to its predecessor and review what it replaces.
+- Keep rationale, alternatives and acceptance here. Leave current behavior to module references and execution evidence to tests or CI.
+- Preserve unique tradeoffs and verification gaps. Partial replacement keeps both owners linked.
+- Keep external citations in the [shared list](REFERENCES.md). Explain their relevance and Wombat evidence in the decision. Check the rationale separately from automated validation.

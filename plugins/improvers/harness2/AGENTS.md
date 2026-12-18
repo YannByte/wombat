@@ -1,7 +1,8 @@
 # Harness² instructions
 
-Follow [plugin instructions](../../AGENTS.md) and [exploration policy](../../../docs/decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md).
+Follow [Propose, Probe and Compose](../../../docs/decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md).
 
-- Orchestrate Propose, Probe and Compose from immutable history and available budget. Improvement owns dispatch, eligibility, selection and stopping.
-- Keep model access, storage and target writes outside the strategy. Check insufficient budget, composition and inconclusive evidence.
-- Own directions, strategy, pool checkpoints, role instructions and reply validation. Nominate only registered attempts or deliveries.
+- Own directions, scheduling, pool checkpoints, role prompts and reply validation. Use immutable history and available budget. Request operations through the Improver context.
+- Probe without grading by default. Probe the resolved composition again. Nominate only registered attempts for verification. Submit only composition trial outputs for delivery.
+- Leave dispatch, eligibility, sealing and stopping to Improvement. Never access models, storage or target files directly.
+- Check budget shortfalls, inconclusive evidence and delivery of the exact selected files.

@@ -1,10 +1,9 @@
 # Evaluation instructions
 
-Follow [plugin instructions](../AGENTS.md) and [Evaluation model](../../docs/decisions/proposed/architecture/2026-12-13-evaluation-model.en.md).
+Follow [the Evaluation model](../../docs/decisions/proposed/architecture/2026-12-13-evaluation-model.en.md).
 
-- Depend on Workspace through public read ports, Runtime and the protocol. Keep Improvement, proposals and selection out of this package.
-- Freeze inputs, versions, allowed differences, criteria, repetitions and bindings. Use the same execution and assessment rules for direct, Suite and Exploration requests.
-- Preserve Trial identity across assessment retries. A rescore creates a new Assessment. A rerun creates new Trials. Verify references and evidence before reuse.
-- Check missing coverage, real zeroes, paired samples, equal Case weights and recovery that resumes review without repeating execution.
-- Check required static evidence from the caller against the frozen plan. Never call Rules or accept a pass flag.
-- Bind Executor only for new trials. Keep queries independent of grading. For rescoring use verified evidence and only the selected Evaluators.
+- Use Runtime, protocol and public Workspace read ports. Keep proposals, selection and dependencies on Improvement or Rules out of Evaluation.
+- Freeze inputs, versions, allowed differences, criteria, repetitions and bindings. Verify required static evidence against the plan. Reject bare pass flags.
+- Separate execution from assessment for every caller. Bind Executor only for new trials. Queries need no grading. Rescore verified evidence with selected Evaluators only.
+- Preserve Trial identity on assessment retries. Rescoring creates a new Assessment. Rerunning creates new Trials. Resume incomplete review without repeating execution.
+- Test missing coverage versus zero, paired repetitions and equal Case weights.

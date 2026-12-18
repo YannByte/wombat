@@ -1,32 +1,39 @@
 ---
 name: wombat-verify
-description: Select verification scope and report evidence for Wombat cross-module changes, regressions, and release preparation; use when test and acceptance coverage needs judgment.
+description: Select verification scope and report evidence for Wombat instructions, Skills, docs, code changes and release preparation.
 ---
 
 # Wombat Change Verification
 
-Map the actual diff to owners and observable failure paths. [Root completion requirements](../../../AGENTS.md) remain authoritative.
-
-Use `corepack pnpm skills:verify -- --scope <scope>` as the primary runner:
+Map the actual diff to owners and observable failure paths. Follow [the delivery workflow](../../../docs/development/workflow.en.md#verification) for build and test requirements. Select the scope that covers the change with `corepack pnpm skills:verify -- --scope <scope>`.
 
 | Scope | Checks |
 |---|---|
-| `repository` | Source repository rules and whitespace; no build prerequisite |
-| `packages` | Build, types, and whitespace; add relevant focused behavior tests separately |
+| `repository` | Repository rules, tools, instructions, Skills and docs. Runs `repo:check` and `git diff --check` without a build |
+| `packages` | Build, types and whitespace. Add focused behavior tests separately |
 | `full` | Build, types, complete product tests, repository rules, and whitespace |
 
-The runner stops on the first failure and reports completed stages. It resolves its repository from its own location rather than the caller's directory. Do not reload script source for ordinary execution. Dependency, performance, and platform-specific work still needs the focused checks in the owning workflow; these scopes do not replace them.
+The runner resolves the repository from its own location, stops on failure and reports completed stages. Read script source only to diagnose or edit it. `repo:check` includes `docs:check`, which includes Skill metadata, decision, budget, structure, pairing and public release checks. Reuse covered results for unchanged inputs. Add focused checks for dependency, performance and platform changes.
 
 For design-only changes, check the affected instructions, links, paired records, and decision ownership with the repository scope. Identify the scenarios still awaiting implementation. Report document checks separately from product acceptance.
 
-For an implemented loop or Agent change, use the [architecture guide](../../../docs/development/architecture.en.md) to find the relevant decision. Exercise the changed boundary with a supported configuration and a missing capability. Include cancellation or recovery when lifetimes change. Check that replacing a strategy or Agent preserves unrelated behavior.
+For a changed plugin or Runtime boundary, follow the owning module’s instructions. Exercise a supported configuration and a missing capability. Include cancellation or recovery when lifetimes change. Check that replacing an Improver or Agent preserves unrelated behavior.
 
-Use isolated valid and invalid fixtures for changed checks. Verify assembled CLI entries, task flows, and installed assets separately.
+Use isolated valid and invalid fixtures for changed checks.
 
-- For a change to this workspace's instructions or Skills, select a task that exercises the changed guidance and an ordinary task whose behavior must be preserved. Compare the same task and conditions when testing agent behavior. Report source checks and observed session behavior independently.
+## Instructions and Skills
+
+- Compare one task that needs the new guidance with its previous route. Check an ordinary task whose route should stay unchanged. Follow the [instruction chain](../../../AGENTS.md#read-by-task) and inspect the applicable Skill references.
+- When Wombat is installed, run `wombat check --json` before and after edits under the same conditions. For Skill changes confirm that coverage includes `.agents/skills`. For scoped instructions, use the [structured CLI](../../../docs/guides/cli.en.md) with the same project root, each target directory as `cwd` and its expected `requiredInstructions`. Request `instruction.entry` and verify each expected file in the saved report.
+- Report static coverage separately from observed loading and outcomes. For behavioral comparisons hold the task, Agent, model and conditions fixed.
+
+## Product verification and cleanup
+
+Verify assembled CLI entries, task flows and installed assets separately.
+
 - For focused CLI integration or end-to-end checks, use `corepack pnpm verify:e2e -- --output-dir <absolute-path-outside-repo> --scope <integration|e2e>`. Omit scope for both. Reuse successful stages with `--resume` only when their inputs still match. Keep the report and failed-stage logs needed for diagnosis.
 - For the installed Harness interface, build and run `corepack pnpm test:integration`. The fixture exercises Check, review, apply, recheck, and undo outside the repository with a disposable runtime and data directory.
 
-Do not repeat unaffected passing checks. Follow the [failure investigation rules](../../../docs/development/workflow.en.md#failure-investigation): establish the root cause, inspect every matching entry, batch repairs, and verify the failure class before aggregate or platform retries; report commands actually run, results, build/corpus/platform conditions, and remaining gaps. A successful script does not establish a complete product journey.
+For failures follow the [investigation rules](../../../docs/development/workflow.en.md#failure-investigation). Diagnose the cause, inspect related paths and verify the failure class before repeating aggregate checks. Report commands, results, build and platform conditions and remaining gaps.
 
-After all build-dependent checks finish, apply [artifact cleanup](references/cleanup.md). The verification runner executes checks; its success does not prove cleanup. Keep downstream packaging inputs until used, and report removed paths and retained exceptions when finishing or stopping.
+After all build-dependent checks finish, follow [artifact cleanup](references/cleanup.md). The verification runner executes checks; its success does not prove cleanup. Keep downstream packaging inputs until used, and report removed paths and retained exceptions when finishing or stopping.

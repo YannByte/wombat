@@ -1,13 +1,10 @@
 # Development Script Instructions
 
-Follow [root instructions](../AGENTS.md). This directory owns checks, generators, and assembly, not product rules.
+Scripts own checks, generators and assembly. Keep product rules in their modules.
 
-- Use TypeScript and the Node toolchain. Justify executable `.mjs` exceptions; migrations preserve validation/evidence.
-- Checks are read-only by default; generation, confirmation updates, and publication have explicit entry points.
-- Source checks require locked dependencies, without dist, real Agent logs, or user configuration. Artifact checks require a build; missing artifacts fail acceptance.
-- Wire checks into root package.json aggregates and CI; standalone scripts do not establish acceptance.
-- Changed acceptance rules need isolated synthetic valid/invalid fixtures, nonzero failure exits, and actionable diagnostics. Never mutate the real repository to manufacture failures.
-- Bound subprocess time/output and clean temporary directories. Do not turn failures into success or disable rules globally; justify object-specific exceptions.
-- Automate computable steps/checks behind one package entry. Reuse evidence and report stages. Git/external mutations resume by revalidating identities; never replace published identities.
-- Use native absolute paths in filesystem fixtures; declare foreign path grammar in recorded-path tests. Test tooling on every target.
-- test:repo runs *.test.ts and *.test.mjs for tools; product and install checks are separate.
+- Use TypeScript and Node. Justify executable `.mjs` exceptions. Preserve validation and evidence when converting scripts.
+- Default to read-only checks. Give generation, confirmation and publication explicit entries. Share repeatable operations through root package scripts and wire checks into aggregates and CI.
+- Source checks use locked dependencies without dist, real Agent logs or user settings. Artifact checks require a build and fail on missing outputs. `test:repo` covers tool tests in `*.test.ts` and `*.test.mjs`. Verify products and installs separately.
+- Test changed acceptance rules with isolated valid and invalid fixtures. Require actionable errors and nonzero failure exits. Never damage the checkout to induce failure or disable checks globally. Justify narrow exceptions.
+- Use native absolute fixture paths. Declare foreign path syntax in recorded tests. Check every target platform.
+- Clean temporary files and report completed stages. Revalidate identities before resuming Git or external mutations. Never replace published identities.

@@ -1,8 +1,7 @@
-# Protocol Instructions
+# Protocol instructions
 
-Follow [root instructions](../AGENTS.md) and the [contract workflow](README.md).
+Follow the [contract workflow](README.md) and [copy rules](../docs/i18n/product.en.md).
 
-- Keep runtime sources portable TypeScript with no Node or package dependencies.
-- Generate types, schemas and validators from TypeScript contracts. Keep public operation names, result fields and error codes stable unless the contract changes.
+- Keep runtime sources portable TypeScript without Node or package dependencies. Preserve operation names, result fields and error codes unless the contract changes.
+- Generate schemas, types and validators from TypeScript definitions after contract edits. Check drift and verify published schemas against the assembled CLI.
 - Keep presentation wording in the locale entry. Preserve protocol values and source text across languages.
-- Run contract generation after edits and verify the published schemas against the assembled CLI.

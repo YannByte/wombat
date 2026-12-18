@@ -5,7 +5,7 @@ description: Review Wombat code changes against project conventions, behavioral 
 
 # Wombat Project Review
 
-Review the requested scope against [repository rules](../../../AGENTS.md), affected scoped instructions, and [code conventions](../../../docs/development/workflow.en.md). A review request authorizes inspection and checks; apply fixes or publish comments only within existing user authorization.
+Follow [the instruction chain](../../../AGENTS.md#read-by-task) for each affected path. For implementation changes apply the relevant [code conventions](../../../docs/development/workflow.en.md#code-conventions). A review request authorizes inspection and checks. Apply fixes or publish comments only within existing user authorization.
 
 Run `corepack pnpm skills:scope` for the checkout inventory. Choose the requested baseline, inspect diffs, implementation, callers, and tests, then read [review procedure](references/review.md). Do not treat unrelated changes as part of the review.
 

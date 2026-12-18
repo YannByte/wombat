@@ -1,10 +1,9 @@
 # Plugin instructions
 
-Follow the [root instructions](../AGENTS.md) and [plugin responsibilities](../docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md).
+Follow the [plugin responsibilities](../docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md). For handoffs check the [core contracts](../docs/decisions/proposed/architecture/2026-12-13-core-plugins.en.md).
 
-- Keep Rules and Evaluation independent. Both read Workspace. Improvement can use both.
-- Before splitting, identify the decision owner, consumer, narrow port and operations that must survive removal. Split for independent ownership, replacement, activation or lifetime. Keep steps and helpers with their owner. A package can contain several plugins.
-- Register through native Cordis in each implementation's `plugin.ts`. Use `defineComponent`, `inject` and `ctx.provide`. Leave selection to trusted composition and lifetimes to Cordis. Never add a second registry, resolver or scope manager.
-- Keep domain code independent of Cordis. Use public contracts and injected ports. Never import another plugin's implementation, access its storage or use global lookup to bypass dependencies.
-- Bind only what the operation needs. Keep reads available without trial or model capabilities. Fail affected operations before side effects. Never substitute an Agent or model silently.
-- Keep authorization, budgets and final decisions with their owners. Verify replacement, absence, cancellation and recovery. Update behavior revisions for relevant changes and preserve unrelated fingerprints.
+- Workspace supplies facts. Rules and Evaluation use them independently. Improvement can request either through public ports. Never import another plugin’s implementation or read its storage.
+- Split for independent ownership, replacement, activation or lifetime. Identify the consumer, narrow port and operations that survive removal. Keep helpers with their owner. One package can contain several plugins.
+- Register in `plugin.ts` with Cordis `defineComponent`, `inject` and `ctx.provide`. Keep domain code independent of Cordis. Leave selection to trusted composition and lifetimes to Cordis. No second registry, resolver, scope manager or global lookup.
+- Bind only required capabilities. Preserve reads without models or trials. Fail before side effects on missing dependencies. Never silently switch Agent or model.
+- Check removal, replacement, cancellation and recovery. Revise affected behavior fingerprints only.

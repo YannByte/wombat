@@ -5,19 +5,20 @@ description: Design or implement Wombat changes in this repository. Use for arch
 
 # Wombat development
 
-Read the [repository instructions](../../../AGENTS.md) and [Wombat architecture](../../../docs/development/architecture.en.md). Identify the user's goal, the behavior to preserve, and the module responsible. Check scoped instructions and the affected module README. Use source and tests to establish what works today.
+Identify the requested outcome, responsible module and behavior to preserve. Follow [the instruction chain](../../../AGENTS.md#read-by-task) for each target. Start with the relevant source, tests and module README where available.
 
 ## Choose the requested outcome
 
-- **Discuss a design.** Trace one request from entry to outcome. Compare options against the same constraints, explain failure behavior, and identify any open decision. Return the proposal in the conversation unless the user requested a record.
-- **Record a decision.** Use [wombat-docs](../wombat-docs/SKILL.md) to maintain the rationale, alternatives, and acceptance in the owning decision. Update the architecture overview when an agreed boundary or flow changes. Distinguish pending implementation from shipped behavior. Stop after verifying the documents.
-- **Implement a change.** Follow the [delivery workflow](../../../docs/development/workflow.en.md) within the implementation scope. For a bug, reproduce the failure and identify the first incorrect result. Change the responsible module, exercise the affected path, and verify the behavior to preserve. Local fixes need no new architecture record.
+- **Discuss a design.** Trace one request from entry to outcome. Compare options under the same constraints, explain failures and name open decisions. Respond in the conversation.
+- **Record a decision.** Use [wombat-docs](../wombat-docs/SKILL.md). Keep choices, tradeoffs and acceptance in the owning decision. Document agreed boundaries in the architecture. Stop after verifying the requested documents.
+- **Implement a change.** Use the relevant [code conventions](../../../docs/development/workflow.en.md#code-conventions). For a bug, reproduce the failure and find the first incorrect result. Fix the owner and exercise the affected and preserved paths. A local fix needs no new architecture record.
 
-Approval of a design alone does not authorize implementation, dependency changes, or live trials. For review, commit, or release requests, use the corresponding [repository workflow](../../../AGENTS.md#read-by-task).
+## When a boundary changes
 
-## Trace changed boundaries
+Consult [Wombat architecture](../../../docs/development/architecture.en.md) to locate the owner. Read only the applicable decisions linked from its instructions. Trace both sides of a changed handoff.
 
-- When changing exploration, use the [loop decision](../../../docs/decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md). Trace a candidate from proposal to selection. Identify who checks authorization, reserves budget, validates evidence, and records progress on interruption.
-- When changing Agent capabilities or service lifetimes, use the [composition decision](../../../docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md). Trace a supported operation and one missing capability through the same entry. Check which operations remain available and who releases request resources.
+- For improvement runs, consult [Improvement instructions](../../../plugins/improvement/AGENTS.md). Trace authorization, budget, evidence and recovery with a replaceable method. Check how a run ends without a Selection.
+- For checks and deterministic repairs, follow [Rules](../../../plugins/improvers/rules/AGENTS.md). For proposal and composition policy, consult [Harness²](../../../plugins/improvers/harness2/AGENTS.md). Follow [Evaluation](../../../plugins/evaluation/AGENTS.md) for trial and assessment behavior.
+- For session changes, consult [Agent capabilities](../../../plugins/agents/AGENTS.md) and follow [Runtime lifetimes](../../../runtime/AGENTS.md). Trace a supported request and a missing capability through the same entry. Identify the resources released and operations still available.
 
-Use [wombat-verify](../wombat-verify/SKILL.md) for the actual changes. Report decisions, edits, observed behavior, and outstanding acceptance separately as applicable.
+Use [wombat-verify](../wombat-verify/SKILL.md) for the actual diff. Report observed behavior and outstanding acceptance separately.

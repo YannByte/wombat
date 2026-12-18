@@ -5,18 +5,16 @@ description: Restructure or maintain Wombat documentation, scoped instructions, 
 
 # Wombat Documentation Maintenance
 
-Find the reader's task and authoritative owner before editing. Follow [documentation instructions](../../../docs/AGENTS.md); this Skill owns maintenance procedure, not product behavior.
+Identify the reader’s task and the owner in the [documentation instructions](../../../docs/AGENTS.md). For local corrections inspect the owner and incoming references. Open additional material by task.
 
-For restructuring, read [maintenance procedure](references/maintenance.md). For a local correction, read only the affected owner and incoming references.
-
-- Root README changes: read [reader workflow](references/readme.md).
-- Decision lifecycle or consolidation: read [decision maintenance](references/decisions.md).
-- Chinese/English paired edits: read [bilingual maintenance](references/translation.md).
+- For instructions, follow [the instruction chain](../../../AGENTS.md#read-by-task). Keep standing constraints in the narrowest applicable `AGENTS.md` and procedures in the relevant Skill. Read [Skill instructions](../AGENTS.md) and check both routes for conflicts.
+- For restructuring, read [maintenance instructions](references/maintenance.md).
+- For root README changes, follow [README guidance](references/readme.md).
+- For decision lifecycle or consolidation, use [decision maintenance](references/decisions.md).
+- For paired pages, follow [bilingual maintenance](references/translation.md). Record reviewed pairs only. Never start translation agents automatically.
 
 When a decision changes module boundaries or data flow, update [Wombat architecture](../../../docs/development/architecture.en.md) in both languages. Explain how the agreed design works there. Keep tradeoffs and outstanding acceptance in the decision. Verify current behavior before changing a user guide or reference.
 
-Preserve unique rationale, limitations, unfinished acceptance, and untouched translations.
-
-Use `corepack pnpm docs:check` for documentation and `corepack pnpm skills:verify -- --scope repository` for rules/tools; the latter includes whitespace checks. Record only named, semantically reviewed language pairs with `corepack pnpm docs:i18n:record -- <Chinese file>`. Do not re-record blindly or start translation agents automatically.
+Preserve unique rationale, limitations, unfinished acceptance and untouched translations. Use [wombat-verify](../wombat-verify/SKILL.md) to select checks. For instructions and Skills capture the baseline before editing.
 
 Report owners changed, duplication removed, checks actually run, and unverified operations in the task. Do not add a maintenance ledger.

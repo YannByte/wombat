@@ -1,9 +1,7 @@
 # Skill Instructions
 
-Follow [root instructions](../../AGENTS.md). Skills own workflows, not product facts.
-
-- Use `<kebab-name>/SKILL.md`; match frontmatter name and state task/trigger.
-- Keep purpose, authorization, constraints, and routing in SKILL.md. Link conditional detail in references with when to read it; never load all by default. Short skills need no router.
-- Link facts to owners. Keep scripts/resources with their Skill; exclude private data and absolute paths.
-- Scripts resolve paths, validate arguments, bound subprocesses, and need no caller cwd or unrelated Skill. Use one `corepack pnpm` entry. Explain shared build/CI dependencies instead of copying them.
-- Read scripts only to diagnose/edit. Test changed scripts and valid/invalid checks; run `skills:check` and `repo:check`.
+- Use `<kebab-name>/SKILL.md` with a matching frontmatter name and a clear trigger. State the task, authority and constraints. Link product facts to their owners.
+- Explain when to open each reference. Load only relevant details. Short Skills need no router.
+- Keep resources with their Skill. Exclude private data and absolute paths. Link shared build or CI dependencies.
+- Give scripts one `corepack pnpm` entry. Resolve paths independently of caller cwd, validate arguments and bound subprocesses. Avoid dependencies on unrelated Skills.
+- Read scripts only for edits or diagnosis. Test changed scripts. Cover valid and invalid input when changing checks.
