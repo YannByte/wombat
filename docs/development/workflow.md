@@ -38,11 +38,11 @@ corepack pnpm test
 
 main 推送与完整调度全量验证。main 运行互不取消，同一 PR 只保留最新运行。仅纯文档 PR 可跳过平台矩阵，产品指令、Skill、生成契约和许可清单仍须验证。分支保护使用最终检查 `CI`，必要阶段失败、取消或意外跳过都算失败。
 
-Ubuntu 检查仓库规则。五个目标验证 CLI 和安装。打包复用已核验的 Linux CLI、各目标运行时及许可。缓存 pnpm 存储，复用前核对来源、提交、平台与哈希。用 `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` 分析排队、准备与验证耗时。
+Ubuntu 检查仓库规则。两种 Mac 架构验证 CLI 和安装。打包复用已核验的 macOS arm64 CLI、各架构运行时及许可。缓存 pnpm 存储，复用前核对来源、提交、平台与哈希。用 `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` 分析排队、准备与验证耗时。
 
 ### 失败排查
 
-- `test:repo` 无需构建。CI 在 Linux、macOS 和 Windows 上运行源码工具检查。本地发行在构建前检查源码，另行验证产品与安装。
+- `test:repo` 无需构建。CI 在 Ubuntu 和 macOS 上运行源码工具检查。本地发行在构建前检查源码，另行验证产品与安装。
 - 保留时间精度。按实例认定进程归属，PID 和端口可能复用。超时竞速用稳定错误码，清理须确认。
 - 区分启动、就绪与验收。用同版本的完成结果验证，不能靠等待推断。
 - 停止重试，保留阶段、日志、源码版本及环境。先查根因与上游文档，再重跑、调参或延长超时。

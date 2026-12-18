@@ -1,12 +1,12 @@
 {
-  "summary": "Wombat now ships as a standalone CLI. Run `wombat check` in your workspace or ask an agent with shell access to run it for you. Static checks work without Codex or a model.",
+  "summary": "This preview ships as a standalone CLI for Apple Silicon and Intel Macs. Run `wombat check` in your workspace or ask an agent with shell access to run it for you. Static checks work without Codex or a model.",
   "highlights": [
     "Install or update Wombat without registering a plugin marketplace. A broken marketplace configuration can no longer block a CLI upgrade.",
     "Run `wombat system doctor --json` to verify the CLI installation, PATH and runtime. The command works offline and no longer starts Codex.",
     "Keep checking and improving your own workspace Skills. Use `wombat improve --from CHECK_ID:FINDING_ID` to review a suggested fix before you approve any changes."
   ],
   "knownLimitations": [
-    "The official Codex plugin is no longer bundled or updated. Remove `--plugin` and `--plugin-only` (or `-Plugin` and `-PluginOnly`) from installer commands. Existing plugins and Agent settings stay in place.",
+    "The official Codex plugin is no longer bundled or updated. Remove `--plugin` and `--plugin-only` from installer commands. Existing plugins and Agent settings stay in place.",
     "Scripts that call `wombat system doctor` must drop `--project` and read `checks` from the v3 JSON response. Use `wombat check` for workspace findings.",
     "Only Codex supports isolated trials. Claude Code and DeepSeek Harness support static checks and access to selected traces.",
     "Trials and model reviews can use your model allowance and send selected materials to your provider. Review the inputs and budget before approval."

@@ -8,7 +8,7 @@ import { releaseNodeVersion } from './github-release.ts';
 
 test('native assembly rejects missing, corrupt, mislabelled and mixed-revision artifacts', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-native-test-'));
-  const target = 'linux-x64', version = '0.3.0', source = 'synthetic-commit';
+  const target = 'darwin-arm64', version = '0.3.0', source = 'synthetic-commit';
   const folder = path.join(root, target); mkdirSync(folder);
   const runtimeFolder = path.join(folder, 'runtime'); mkdirSync(runtimeFolder);
   const runtime = path.join(runtimeFolder, nodeRuntimeBinary(target)); writeFileSync(runtime, 'synthetic node runtime');
@@ -26,6 +26,6 @@ test('native assembly rejects missing, corrupt, mislabelled and mixed-revision a
     writeFileSync(path.join(folder,'licenses','inventory.json'),'synthetic notice');
     save(manifest); writeFileSync(runtime, 'corrupted'); assert.throws(() => inspectNative(root, target, version, source), /mismatch/);
     assert.throws(() => inspectNative(root, 'win32-x64', version, source));
-    assert.equal(nativeTargets.length, 5);
+    assert.deepEqual(nativeTargets, ['darwin-arm64', 'darwin-x64']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

@@ -21,16 +21,10 @@ Wombat is an open-source framework for optimizing your workspace’s Agent Harne
 
 These commands install the Wombat CLI. Run it in a terminal or ask an agent with shell access to run it for you.
 
-macOS or Linux
+macOS
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.5
-```
-
-Windows PowerShell
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.5
 ```
 
 In your project directory, check the workspace configuration. Static checks run locally without calling a model or executing project Hooks or scripts.
@@ -87,7 +81,7 @@ You can also evaluate a revision you wrote yourself. To develop a strategy, see 
 
 ## Agent support and data
 
-Release packages support macOS arm64/x64, Linux glibc arm64/x64, and Windows x64.
+Release packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 
 Codex, Claude Code, and DeepSeek Harness (DSH) support static checks and access to traces you select. Only Codex supports isolated trials today. Run `wombat agents` to check the capabilities available on your machine.
 

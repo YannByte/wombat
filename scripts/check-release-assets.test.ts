@@ -29,7 +29,7 @@ test('reused candidates retain exact identity and archive hashes without rebuild
   for (const asset of set.assets) writeFileSync(path.join(root, asset.archive), asset.target);
   writeFileSync(path.join(root, 'release-set.json'), JSON.stringify(set));
   writeFileSync(path.join(root, 'SHA256SUMS'), set.assets.map(asset => `${asset.sha256}  ${asset.archive}`).join('\n'));
-  assert.equal(verifyReleaseAssets(root, set.version, set.source).length, 5);
+  assert.equal(verifyReleaseAssets(root, set.version, set.source).length, nativeTargets.length);
   assert.throws(() => verifyReleaseAssets(root, '1.0.1', set.source), /identity differs/);
   assert.throws(() => verifyReleaseAssets(root, set.version, 'c'.repeat(40)), /identity differs/);
   const assets = set.assets.map(asset => ({name: asset.archive, size: asset.bytes, digest: `sha256:${asset.sha256}`}));

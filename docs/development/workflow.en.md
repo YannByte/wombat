@@ -38,11 +38,11 @@ For dependency changes run `corepack pnpm licenses:generate` and `corepack pnpm 
 
 Main pushes and explicit full runs execute all checks. Main runs coexist. A newer run cancels the previous run on the same PR. Only confirmed prose-only PRs can skip the platform matrix. Product instructions, Skills, generated contracts, and license manifests still require it. Protect branches with the final `CI` check. It fails if a required stage fails, is cancelled, or is unexpectedly skipped.
 
-Ubuntu checks repository rules. Five targets test the assembled CLI and installation. Packaging reuses the verified Linux CLI and target runtimes with notices. Node setup caches the pnpm store. Verify the source, revision, platform, and hashes before reuse. Use `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` to separate queue, setup, and verification times.
+Ubuntu checks repository rules. Both Mac architectures test the assembled CLI and installation. Packaging reuses the verified macOS arm64 CLI and each architecture’s runtime and notices. Node setup caches the pnpm store. Verify the source, revision, platform, and hashes before reuse. Use `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` to separate queue, setup, and verification times.
 
 ### Failure investigation
 
-- Run `corepack pnpm test:repo` for source-only script tests. CI runs these checks on Linux, macOS, and Windows. The local release gate runs source checks before building. These checks do not replace product, browser, or installation acceptance.
+- Run `corepack pnpm test:repo` for source-only script tests. CI runs these checks on Ubuntu and macOS. The local release gate runs source checks before building. These checks do not replace product, browser, or installation acceptance.
 - Preserve source timestamp precision in test arithmetic. Test process ownership with an instance identity; PIDs and ports can be reused. Use a stable failure code when either a probe or its enclosing deadline can expire first. An unconfirmed probe must not establish successful cleanup.
 - Check startup, readiness, and acceptance separately. Verify completed results at the same version. Waiting alone cannot establish readiness.
 - Stop retries and preserve the failing stage, logs, source revision, and environment. Trace the root cause. Check upstream documentation for unfamiliar behavior; reruns, parameter changes, and longer timeouts cannot replace analysis.

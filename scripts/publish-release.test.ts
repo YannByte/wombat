@@ -64,7 +64,7 @@ test('public verification downloads only the host archive while requiring the co
     isDraft: false, isImmutable: true, isPrerelease: false, tagName: 'v1.0.0', url: 'https://github.com/owner/repo/releases/tag/v1.0.0'};
   for (const target of nativeTargets) {
     assert.deepEqual(verificationDownloads(view, target).map(asset => asset.name).sort(),
-      ['install.sh', 'install.ps1', 'release-set.json', 'SHA256SUMS', `wombat-${target}.tar.gz`].sort());
+      ['install.sh', 'release-set.json', 'SHA256SUMS', `wombat-${target}.tar.gz`].sort());
   }
   assert.throws(() => verificationDownloads({...view, assets: view.assets.slice(1)}, nativeTargets[0]), /Release assets differ/);
   assert.throws(() => verificationDownloads({...view, isImmutable: false}, nativeTargets[0]), /not immutable/);
@@ -88,13 +88,10 @@ test('parses one explicit release identity and rejects ambiguous input', () => {
 });
 
 test('isolated published installation preserves public version routes without registering native services', () => {
-  for (const windows of [false, true]) {
-    assert.deepEqual(installSourceArgs('1.0.0', 'file:///cache', true, windows), []);
-    assert.deepEqual(installSourceArgs('1.0.0-beta.1', 'file:///cache', true, windows), windows ? ['-Version', '1.0.0-beta.1'] : ['--version', '1.0.0-beta.1']);
-    assert.deepEqual(installSourceArgs('1.0.0', 'file:///cache', false, windows), windows ? ['-Version', '1.0.0', '-BaseUrl', 'file:///cache'] : ['--version', '1.0.0', '--base-url', 'file:///cache']);
-    // Archive upgrade qualification passes the preceding public tag unchanged.
-    assert.deepEqual(installSourceArgs('v0.3.6', 'file:///previous', false, windows), windows ? ['-Version', 'v0.3.6', '-BaseUrl', 'file:///previous'] : ['--version', 'v0.3.6', '--base-url', 'file:///previous']);
-  }
+  assert.deepEqual(installSourceArgs('1.0.0', 'file:///cache', true), []);
+  assert.deepEqual(installSourceArgs('1.0.0-beta.1', 'file:///cache', true), ['--version', '1.0.0-beta.1']);
+  assert.deepEqual(installSourceArgs('1.0.0', 'file:///cache', false), ['--version', '1.0.0', '--base-url', 'file:///cache']);
+  assert.deepEqual(installSourceArgs('v0.3.6', 'file:///previous', false), ['--version', 'v0.3.6', '--base-url', 'file:///previous']);
 });
 
 test('preliminary status and verification checks never publish missing releases or hide network failures', () => {

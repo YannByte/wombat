@@ -23,16 +23,10 @@ Wombat 是一个开源的 Agent Harness 优化框架。它帮助你改进工作�
 
 以下命令安装 Wombat CLI。你可以在终端直接运行，也可以请有命令执行权限的 Agent 代为运行。
 
-macOS 或 Linux
+macOS
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.5
-```
-
-Windows PowerShell
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.ps1))) -Version 1.0.0-alpha.5
 ```
 
 进入项目目录，检查工作区配置。静态检查在本机运行，不调用模型，也不执行项目中的 Hooks 或脚本。
@@ -91,7 +85,7 @@ Wombat 通过统一的 `Improver` 接口接入不同策略。策略决定尝试�
 
 ## 宿主与数据
 
-发行包支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。
+当前仅发布 macOS arm64/x64 安装包，分别适用于 Apple 芯片和 Intel 芯片的 Mac。
 
 Codex、Claude Code 和 DeepSeek Harness（DSH）均支持静态检查和读取你指定的执行轨迹。目前只有 Codex 支持隔离试跑。运行 `wombat agents` 查看本机可用能力。
 

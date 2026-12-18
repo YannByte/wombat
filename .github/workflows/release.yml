@@ -103,7 +103,6 @@ jobs:
             candidate/SHA256SUMS
             candidate/release-set.json
             scripts/install/install.sh
-            scripts/install/install.ps1
       - name: Publish the complete draft
         env:
           GH_TOKEN: ${{ github.token }}

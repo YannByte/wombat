@@ -5,7 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { releaseNodeVersion } from './github-release.ts';
 
-export const nativeTargets = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64', 'win32-x64'] as const;
+export const nativeTargets = ['darwin-arm64', 'darwin-x64'] as const;
 export type NativeTarget = typeof nativeTargets[number];
 export function checkedSourceRevision(): string {
   const paths = [...workspacePackages, 'scripts', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json'];

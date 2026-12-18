@@ -27,7 +27,7 @@ const managedReleaseFiles = new Set([
   ...workspaceManifests,
   'docs/dependency-licenses.json', 'docs/guides/installation.en.md',
   'docs/guides/installation.i18n.json', 'docs/guides/installation.md',
-  'scripts/install/install.sh', 'scripts/install/install.ps1', 'package.json',
+  'scripts/install/install.sh', 'package.json',
   'scripts/release-notes/current.json',
 ]);
 
@@ -100,7 +100,7 @@ export function parsePublishArgs(argv: string[], canonicalVersion = releaseVersi
 export function expectedReleaseAssets(): string[] {
   return [
     ...nativeTargets.map(releaseArchive),
-    'SHA256SUMS', 'release-set.json', 'install.sh', 'install.ps1',
+    'SHA256SUMS', 'release-set.json', 'install.sh',
   ].sort();
 }
 
@@ -293,7 +293,7 @@ function optionalReleaseView(repository: string, tag: string): ReleaseView | und
   throw new Error(`Cannot determine remote Release state: ${failure('gh', [], lookup)}`);
 }
 
-export async function readPublicInstaller(repository: string, installer: 'install.sh' | 'install.ps1', expected: string, fetcher = fetch): Promise<string> {
+export async function readPublicInstaller(repository: string, installer: 'install.sh', expected: string, fetcher = fetch): Promise<string> {
   const response = await fetcher(`https://raw.githubusercontent.com/${repository}/main/scripts/install/${installer}`, { signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(`Public installer URL failed: ${installer} (${response.status})`);
   const content = await response.text();
@@ -318,35 +318,16 @@ export function archiveAttestationArgs(archive: string, bundle: string, metadata
 async function cleanInstall(version: string, source: string, repository: string, scratch: string, releaseDirectory: string, publicDownload: boolean): Promise<void> {
   const prefix = path.join(scratch, 'install');
   const baseUrl = pathToFileURL(releaseDirectory).href.replace(/\/$/, '');
-  // The maintained main-branch installers can change after an immutable release.
-  const publicInstallers = path.join(scratch, 'public-installers');
-  mkdirSync(publicInstallers);
-  for (const installer of ['install.sh', 'install.ps1'] as const) {
-    const expected = readFileSync(path.join(root, 'scripts', 'install', installer), 'utf8');
-    writeFileSync(path.join(publicInstallers, installer), await readPublicInstaller(repository, installer, expected));
-  }
-  const installerDirectory = publicDownload ? publicInstallers : releaseDirectory;
-  let entryFile: string;
-  let runtime: string;
-  if (process.platform === 'win32') {
-    run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(installerDirectory, 'install.ps1'),
-      ...installSourceArgs(version, baseUrl, publicDownload, true), '-Prefix', prefix, '-NoModifyPath'], 10 * 60_000);
-    const installRoot = path.join(prefix, 'lib', 'wombat');
-    const releaseId = readFileSync(path.join(installRoot, 'current.txt'), 'utf8').trim();
-    if (!/^[0-9A-Za-z._-]+$/.test(releaseId)) throw new Error('Windows installation pointer is invalid');
-    const installed = path.join(installRoot, 'versions', releaseId);
-    runtime = path.join(installed, 'runtime', 'node.exe');
-    entryFile = path.join(installed, 'lib', 'wombat.js');
-
-  } else {
-    run('sh', [path.join(installerDirectory, 'install.sh'), ...installSourceArgs(version, baseUrl, publicDownload, false), '--prefix', prefix, '--no-modify-path'], 10 * 60_000);
-
-    const installRoot = path.join(prefix, 'lib', 'wombat');
-    const releaseId = readFileSync(path.join(installRoot, 'current.txt'), 'utf8').trim();
-    if (!/^[0-9A-Za-z._-]+$/.test(releaseId)) throw new Error('Installation pointer is invalid');
-    entryFile = path.join(installRoot, 'versions', releaseId, 'lib', 'wombat.js');
-    runtime = path.join(installRoot, 'versions', releaseId, 'runtime', 'node');
-  }
+  const installer = path.join(scratch, 'install.sh');
+  const expected = readFileSync(path.join(root, 'scripts', 'install', 'install.sh'), 'utf8');
+  writeFileSync(installer, await readPublicInstaller(repository, 'install.sh', expected));
+  run('sh', [publicDownload ? installer : path.join(releaseDirectory, 'install.sh'),
+    ...installSourceArgs(version, baseUrl, publicDownload), '--prefix', prefix, '--no-modify-path'], 10 * 60_000);
+  const installRoot = path.join(prefix, 'lib', 'wombat');
+  const releaseId = readFileSync(path.join(installRoot, 'current.txt'), 'utf8').trim();
+  if (!/^[0-9A-Za-z._-]+$/.test(releaseId)) throw new Error('Installation pointer is invalid');
+  const entryFile = path.join(installRoot, 'versions', releaseId, 'lib', 'wombat.js');
+  const runtime = path.join(installRoot, 'versions', releaseId, 'runtime', 'node');
   const versionResult = parsedJson(runtime, [entryFile, '--version', '--json']);
   if (!record(versionResult) || versionResult.version !== version) throw new Error('Installed CLI version differs from the published version');
   const installedRelease: unknown = JSON.parse(readFileSync(path.join(path.dirname(path.dirname(entryFile)), 'release.json'), 'utf8'));
@@ -500,7 +481,7 @@ async function main(): Promise<void> {
 
 export function verificationDownloads(view: ReleaseView, target: NativeTarget): PublishedAsset[] {
   if (!nativeTargets.includes(target)) throw new Error('Unsupported verification target');
-  const names = new Set(['install.sh', 'install.ps1', 'release-set.json', 'SHA256SUMS', releaseArchive(target)]);
+  const names = new Set(['install.sh', 'release-set.json', 'SHA256SUMS', releaseArchive(target)]);
   const errors = publishedReleaseErrors(view, view.tagName.replace(/^v/, ''));
   if (errors.length) throw new Error(errors.join('\n'));
   return view.assets.filter(asset => names.has(asset.name));

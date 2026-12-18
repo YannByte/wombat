@@ -17,6 +17,8 @@ test('release notes accept package-script argument forwarding and reject missing
 });
 test('renders complete English stable release notes from verified release facts', () => {
   const notes = renderReleaseNotes({summary: 'Stable summary.', highlights: ['One'], knownLimitations: ['Limit']}, set, 'owner/repo', 'v0.1.0-beta.1');
+  assert.doesNotMatch(notes, /PowerShell|Linux|install\.ps1|Windows/);
+  assert.match(notes, /darwin-arm64, darwin-x64/);
   assert.match(notes, /# Wombat v0\.1\.0/); assert.match(notes, /install\.sh \| sh\n/);
   assert.match(notes, /wombat system update --check\n+wombat system update/); assert.match(notes, /compare\/v0\.1\.0-beta\.1\.\.\.v0\.1\.0/);
   assert.doesNotMatch(notes, /--version 0\.1\.0/);

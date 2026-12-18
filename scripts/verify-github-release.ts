@@ -55,12 +55,8 @@ try {
     {version: set.version, source: set.source, sourceSha256: set.sourceSha256, target, runtime: {name: 'node', version: releaseNodeVersion}});
   stage('candidate first installation');
   const installAt = performance.now();
-  const firstInstall = process.platform === 'win32'
-    ? spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.resolve('scripts/install/install.ps1'),
-      '-Prefix', prefix, '-NoModifyPath', ...installSourceArgs(set.version, pathToFileURL(releaseDirectory).href, false, true)],
-      {env: installEnv, encoding: 'utf8', timeout: 300_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true})
-    : spawnSync('sh', [path.resolve('scripts/install/install.sh'), '--prefix', prefix, '--no-modify-path',
-      ...installSourceArgs(set.version, pathToFileURL(releaseDirectory).href, false, false)],
+  const firstInstall = spawnSync('sh', [path.resolve('scripts/install/install.sh'), '--prefix', prefix, '--no-modify-path',
+      ...installSourceArgs(set.version, pathToFileURL(releaseDirectory).href, false)],
       {env: installEnv, encoding: 'utf8', timeout: 300_000, maxBuffer: 8 * 1024 * 1024});
   assert.ifError(firstInstall.error); assert.equal(firstInstall.status, 0, firstInstall.stderr + firstInstall.stdout);
   const firstInstallMs = Math.round(performance.now() - installAt);
@@ -72,15 +68,14 @@ try {
   assert.deepEqual(JSON.parse(readFileSync(path.join(installed, 'release.json'), 'utf8')), release);
   const cli = path.join(installed, 'lib', 'wombat.js');
   const runtime = path.join(installed, 'runtime', nodeRuntimeBinary(target));
-  const launcher = path.join(prefix, 'bin', process.platform === 'win32' ? 'wombat.cmd' : 'wombat');
+  const launcher = path.join(prefix, 'bin', 'wombat');
   assert(!existsSync(path.join(installed, 'lib', 'skill')));
   assert(existsSync(cli)); assert(existsSync(runtime)); assert(existsSync(launcher));
 
   stage('offline installation checks and Harness schema discovery');
   const env: NodeJS.ProcessEnv = {...installEnv, PATH: ''};
   const run = (program: string, args: string[], status = 0, runEnv = env) => {
-    const result = spawnSync(program, args, {cwd: scratch, env: runEnv, encoding: 'utf8', timeout: 120_000, maxBuffer: 8 * 1024 * 1024,
-      windowsVerbatimArguments: process.platform === 'win32' && /cmd\.exe$/i.test(program)});
+    const result = spawnSync(program, args, {cwd: scratch, env: runEnv, encoding: 'utf8', timeout: 120_000, maxBuffer: 8 * 1024 * 1024});
     assert.ifError(result.error); assert.equal(result.status, status, result.stderr + result.stdout); return result.stdout;
   };
   const query = (args: CliInput, status = 0) => {const r=spawnProductCli(cli,Array.isArray(args)?[...args,'--json']:args,{cwd:scratch,env,encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024},[],runtime);assert.ifError(r.error);assert.equal(r.status,status,r.stdout+r.stderr);return JSON.parse(r.stdout);};
@@ -131,10 +126,7 @@ try {
   assert.equal(verified.findings[0].status, 'passed');
   assert.match(readFileSync(instructions, 'utf8'), /verify:installation/);
 
-  if (process.platform === 'win32') {
-    const command = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe');
-    assert.equal(JSON.parse(run(command, ['/d', '/s', '/c', `""${launcher}" --version --json"`])).version, set.version);
-  } else assert.equal(JSON.parse(run(launcher, ['--version', '--json'])).version, set.version);
+  assert.equal(JSON.parse(run(launcher, ['--version', '--json'])).version, set.version);
 
   console.log(JSON.stringify({version: set.version, source: set.source, target, runtime: run(runtime, ['--version']).trim(),
     archive: asset.archive, archiveBytes: asset.bytes, installedBytes: inventory(installed).reduce((total, file) => total + file.size, 0),

@@ -37,22 +37,22 @@ export function rootReadmeReleaseErrors(
   const preview = version.includes('-');
   const installers = [
     `curl -fsSL ${raw}/scripts/install/install.sh | sh -s --${preview ? ` --version ${version}` : ''}`,
-    `& ([scriptblock]::Create((irm ${raw}/scripts/install/install.ps1)))${preview ? ` -Version ${version}` : ''}`,
   ];
   const requirements = [
     ['README.md', readmes.english, [
       `[\`v${version}\`](${releaseUrl})`,
       ...installers, '## Update', '(docs/guides/installation.en.md)',
-      'macOS arm64/x64', 'Linux glibc arm64/x64', 'Windows x64',
+      'macOS arm64/x64',
     ]],
     ['README.zh-CN.md', readmes.chinese, [
       `[\`v${version}\`](${releaseUrl})`,
       ...installers, '## 更新', '(docs/guides/installation.md)',
-      'macOS arm64/x64', 'Linux glibc arm64/x64', 'Windows x64',
+      'macOS arm64/x64',
     ]],
   ] as const;
   const errors: string[] = [];
   for (const [file, content, expected] of requirements) {
+    if (/install\.ps1|Windows x64|Linux glibc/.test(content)) errors.push(`${file}: obsolete release platform`);
     for (const text of expected) if (!(installers.includes(text) ? content.split(/\r?\n/).some(line => line.trim() === text) : content.includes(text))) errors.push(`${file}: missing current release fact: ${text}`);
   }
   if (!readmes.english.includes(stage[0])) errors.push(`README.md: missing ${stage[0].slice(0, -1)} stage`);

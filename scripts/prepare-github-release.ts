@@ -17,7 +17,7 @@ const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '-
   'runtime-license': {type: 'string'},
 }});
 if (Boolean(values['native-dir']) === values['current-platform'])
-  throw new Error('Choose --native-dir <five-platform-artifacts> or --current-platform');
+  throw new Error('Choose --native-dir <macos-artifacts> or --current-platform');
 
 function run(program: string, args: string[], cwd = root, stream = false, timeout = 900_000): string {
   const result = spawnSync(...toolCommand(program, args), stream
@@ -87,11 +87,10 @@ for (const target of targets) {
       copyFileSync(path.join(root, 'docs', 'dependency-licenses.json'), path.join(licenses, 'inventory.json'));
       copyFileSync(resolveNodeRuntimeLicense(values['runtime-license']), path.join(licenses, 'node-runtime.txt'));
     }
-    if (!target.startsWith('win32-')) chmodSync(path.join(bundle, 'runtime', runtimeBinary), 0o755);
+    chmodSync(path.join(bundle, 'runtime', runtimeBinary), 0o755);
 
     const launcher = '#!/bin/sh\nset -eu\ncase "$0" in */*) WOMBAT_SCRIPT_DIR=${0%/*} ;; *) WOMBAT_SCRIPT_DIR=. ;; esac\nWOMBAT_DIR=$(CDPATH= cd -- "$WOMBAT_SCRIPT_DIR/.." && pwd)\nexec "$WOMBAT_DIR/runtime/node" "$WOMBAT_DIR/lib/wombat.js" "$@"\n';
     writeFileSync(path.join(bundle, 'bin', 'wombat'), launcher, {mode: 0o755});
-    writeFileSync(path.join(bundle, 'bin', 'wombat.cmd'), '@echo off\r\n"%~dp0..\\runtime\\node.exe" "%~dp0..\\lib\\wombat.js" %*\r\n');
     const release: GitHubReleaseMetadata = {
       format: 1, version: metadata.version, source: revision, sourceSha256: receipt.sourceSha256,
       target, runtime: {name: 'node', version: releaseNodeVersion},

@@ -8,7 +8,7 @@ on:
       target:
         description: Verification scope
         type: choice
-        options: [all, win32-x64, published-release]
+        options: [all, published-release]
         default: all
 permissions:
   contents: read
@@ -66,14 +66,10 @@ jobs:
           corepack pnpm repo:check
 
   prebuild:
-    name: Source-only checks on ${{ matrix.runner }}
+    name: Source-only checks on macos-15
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, windows-2025]
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,9 +90,6 @@ jobs:
         include:
           - {runner: macos-15, target: darwin-arm64}
           - {runner: macos-15-intel, target: darwin-x64}
-          - {runner: ubuntu-24.04, target: linux-x64}
-          - {runner: ubuntu-24.04-arm, target: linux-arm64}
-          - {runner: windows-2025, target: win32-x64}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     defaults:
@@ -123,7 +116,7 @@ jobs:
       - name: Verify shared-service startup
         run: corepack pnpm release:probe
       - name: Check types and generated contracts
-        if: matrix.target == 'linux-x64'
+        if: matrix.target == 'darwin-arm64'
         run: |
           corepack pnpm typecheck
           corepack pnpm contracts:check
@@ -144,11 +137,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 1
-      - name: Retain the tested Linux build for archive assembly
-        if: matrix.target == 'linux-x64'
+      - name: Retain the tested macOS arm64 build for archive assembly
+        if: matrix.target == 'darwin-arm64'
         run: tar -czf tested-build.tar.gz dist/build.json dist/modules-build.json dist/wombat* protocol/dist runtime/dist plugins/*/dist plugins/improvers/*/dist apps/cli/dist licenses docs/dependency-licenses.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: matrix.target == 'linux-x64'
+        if: matrix.target == 'darwin-arm64'
         with:
           name: tested-build
           path: tested-build.tar.gz
@@ -159,7 +152,7 @@ jobs:
   github-candidate:
     name: Assemble GitHub Release candidate
     needs: verify
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -175,7 +168,7 @@ jobs:
         with:
           name: tested-build
           path: tested-build
-      - name: Assemble the five archives from the tested build
+      - name: Assemble the macOS archives from the tested build
         run: |
           tar -xzf tested-build/tested-build.tar.gz
           corepack pnpm github:pack -- --native-dir native-artifacts --reuse-build
@@ -198,9 +191,6 @@ jobs:
         include:
           - {runner: macos-15, target: darwin-arm64}
           - {runner: macos-15-intel, target: darwin-x64}
-          - {runner: ubuntu-24.04, target: linux-x64}
-          - {runner: ubuntu-24.04-arm, target: linux-arm64}
-          - {runner: windows-2025, target: win32-x64}
     defaults:
       run:
         shell: bash
@@ -255,7 +245,7 @@ jobs:
     permissions:
       contents: read
       attestations: read
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -273,31 +263,3 @@ jobs:
         run: |
           npm install --global corepack@0.33.0 --force
           corepack pnpm release:publish -- --verify-published
-
-
-  verify-windows:
-    name: Windows installation candidate
-    if: ${{ github.event.repository.private == false && github.event_name == 'workflow_dispatch' && inputs.target == 'win32-x64' }}
-    runs-on: windows-2025
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
-    env:
-      WOMBAT_AUTO_PRICES: '0'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/node
-      - name: Prepare isolated source directories
-        run: |
-          echo "CODEX_HOME=$RUNNER_TEMP/wombat-source" >> "$GITHUB_ENV"
-          echo "WOMBAT_DATA_HOME=$RUNNER_TEMP/wombat-data" >> "$GITHUB_ENV"
-      - name: Inventory native dependencies on this target
-        run: corepack pnpm licenses:generate
-      - name: Focused Windows installation acceptance
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: corepack pnpm release:verify-install

@@ -2,11 +2,11 @@
 
 中文 | [English](installation.en.md)
 
-Wombat `v1.0.0-alpha.5` 支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windows x64。安装内容已包含运行所需组件，无需开发工具或 API Key。
+Wombat `v1.0.0-alpha.5` 仅提供 macOS arm64/x64 安装包。安装脚本会选择适合本机的版本。安装内容已包含运行所需组件，无需开发工具或 API Key。
 
 ## 安装 CLI
 
-安装 Alpha 预览版时，请按操作系统选择[快速开始中的安装命令](../../README.zh-CN.md#quick-start)。保留命令中的版本号。省略版本号会查找稳定版。
+安装 Alpha 预览版时，请运行[快速开始中的安装命令](../../README.zh-CN.md#quick-start)。保留命令中的版本号。省略版本号会查找稳定版。
 
 打开新终端，运行 `wombat --version` 核对版本。若找不到命令，检查安装目录下的 `bin` 是否在 PATH 中。进入项目目录，运行 `wombat check` 检查工作区。静态检查无需安装 Agent 或调用模型。
 
@@ -14,7 +14,7 @@ Wombat `v1.0.0-alpha.5` 支持 macOS arm64/x64、Linux glibc arm64/x64 和 Windo
 
 ## 更新
 
-更新 CLI 会保留现有的 Agent 配置和插件。请从旧安装命令中移除 `--plugin`、`--plugin-only` 或 PowerShell 的 `-Plugin`、`-PluginOnly`。
+更新 CLI 会保留现有的 Agent 配置和插件。请从旧安装命令中移除 `--plugin` 和 `--plugin-only`。
 
 将 `VERSION` 换成目标预览版的版本号。先检查更新。
 
@@ -30,6 +30,4 @@ wombat system update --version VERSION
 
 ## 安装指定版本
 
-安装预发行版本时必须指定版本。macOS 或 Linux 使用 `--version VERSION`，Windows 使用 `-Version VERSION`。预发行版本不会替代最新稳定版。
-
-如需修改安装目录，macOS 或 Linux 使用 `--prefix PATH`，Windows 使用 `-Prefix PATH`。
+安装预发行版时必须用 `--version VERSION` 指定版本。预发行版不会替代最新稳定版。要自定义安装目录，添加 `--prefix PATH`。

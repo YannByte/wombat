@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import {nativeTargets} from './native-platforms.ts';
 
 export const requiredCandidateJobs = ['Repository rules before build', 'Dependency advisories',
-  'CI', 'Source-only checks on macos-15', 'Source-only checks on windows-2025',
+  'CI', 'Source-only checks on macos-15',
   'Assemble GitHub Release candidate', ...nativeTargets.flatMap(target => [`Verify ${target}`, `Install archive on ${target}`])];
 
 function record(value: unknown): value is Record<string, unknown> {
