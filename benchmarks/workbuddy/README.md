@@ -6,11 +6,11 @@ Use three Office development tasks to check Harness² delivery quality. The publ
 
 ## Prepare the environment
 
-Use macOS, Python 3.12, the system `sandbox-exec` and the Codex CLI. Install pytest 8.3.4 and PyYAML 6.0.2 for scoring. Run `corepack pnpm build`. Put the virtual environment’s `bin` and a `wombat` launcher for `node /absolute/path/dist/wombat.js "$@"` first on PATH.
+Use macOS, Python 3.12, the system `sandbox-exec` and the Codex CLI. Install pytest 8.3.4 and PyYAML 6.0.2 for scoring. Activate the scoring environment. Use the managed Wombat installation, or run `corepack pnpm build` and set `WOMBAT_BENCH_CLI` to the absolute path of `dist/wombat.js`. Install a trusted Poppler distribution. Set `WOMBAT_BENCH_PDFTOTEXT` to the absolute path of its `pdftotext` executable if it is outside PATH. The isolated sessions get explicit Python and PDF tool paths. Their executable hashes are part of the session binding.
 
 Put the original Office v1.0 archive at `~/.cache/wombat/workbuddy/wb-bench-office-v1.0.tar.gz` or pass `--archive` on each call. The tool checks the pinned SHA-256. Store inputs, traces, deliverables and scores in a private directory outside the repository. Keep credentials out of task directories and run data out of Git.
 
-Execution uses GPT-6.1 Terra at medium effort. Improvement and internal review use GPT-6.3 Astra at high effort. All roles use Fast. Check that isolated Codex processes can access an authorized model service. A login in your terminal does not establish access in a temporary home. The tool does not read login files.
+Execution uses GPT-6.1 Terra at medium effort. Improvement and internal review use GPT-6.3 Astra at high effort. All roles use Fast. Use the native macOS Codex executable on PATH. Provision an independent credential for the authorized model service through `CODEX_API_KEY` or `OPENAI_API_KEY` in the runner environment. The runner rejects login wrappers and missing credentials. Never link a personal login file into a session. Check model availability separately.
 
 ## Run and resume
 
@@ -27,6 +27,6 @@ corepack pnpm bench:workbuddy --run "$RUN" --stage compare
 corepack pnpm bench:workbuddy --run "$RUN" --stage report
 ```
 
-After all three selections, `compare` checks trial identities, models and file hashes. It restores the original inputs and each delivered file for scoring. At K = 1, use the sole composition. A missing delivery or a hash mismatch stops scoring. Scoring never runs a model.
+After all three selections, `compare` queries the live baseline, selection and chosen trial. It verifies model settings, Harness loading and file hashes. It keeps the original draft separate from the submitted weekly report and passes the sealed actions and final reply to the Office evaluator. At K = 1, use the sole composition. A missing delivery or a hash mismatch stops scoring. Scoring never runs a model.
 
-Read `meanBaseline`, `meanSelected` and `meanDeltaPoints` in `$RUN/report.json`. Missing tasks prevent aggregation. File-only grading can miss checks that require a trajectory, final reply or original draft snapshot. Run `python3 -B -m unittest discover -s benchmarks/workbuddy` to test the tool.
+Read `meanBaseline`, `meanSelected` and `meanDeltaPoints` in `$RUN/report.json`. Missing tasks prevent aggregation. The runner checks the XML results against both score records and verifies each reported difference. Use a fresh run directory after CLI or benchmark changes. Run `python3 -B -m unittest discover -s benchmarks/workbuddy` to test the tool.

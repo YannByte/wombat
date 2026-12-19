@@ -6,11 +6,11 @@
 
 ## 准备环境
 
-使用 macOS、Python 3.12、系统 `sandbox-exec` 和 Codex CLI。评分依赖 pytest 8.3.4 与 PyYAML 6.0.2。运行 `corepack pnpm build`，将虚拟环境的 `bin` 和转发到 `node /绝对路径/dist/wombat.js "$@"` 的 `wombat` 启动脚本放在 PATH 前端。
+使用 macOS、Python 3.12、系统 `sandbox-exec` 和 Codex CLI。评分依赖 pytest 8.3.4 与 PyYAML 6.0.2。激活评分虚拟环境。使用受管安装的 Wombat，或运行 `corepack pnpm build`，将 `WOMBAT_BENCH_CLI` 设为 `dist/wombat.js` 的绝对路径。安装可信的 Poppler。如果 PATH 中没有 `pdftotext`，将 `WOMBAT_BENCH_PDFTOTEXT` 设为其可执行文件的绝对路径。隔离会话显式指定 Python 和 PDF 工具路径，并将可执行文件哈希纳入会话绑定。
 
 将 Office v1.0 原始压缩包放在 `~/.cache/wombat/workbuddy/wb-bench-office-v1.0.tar.gz`，或在每次调用时传入 `--archive`。入口核验固定的 SHA-256。只在仓库外的私有目录保存输入、执行轨迹、交付物和评分。请勿将凭据放入任务目录或提交运行数据。
 
-执行使用 GPT-6.1 Terra 中，改进和内部评阅使用 GPT-6.3 Astra 高，均启用 Fast。确认隔离的 Codex 进程可以使用获准的模型服务。普通终端的登录状态不能证明临时目录已登录。入口不读取登录文件。
+执行使用 GPT-6.1 Terra 中，改进和内部评阅使用 GPT-6.3 Astra 高，均启用 Fast。使用 PATH 中的 macOS 原生 Codex 可执行文件。在运行环境中通过 `CODEX_API_KEY` 或 `OPENAI_API_KEY` 为获准的模型服务提供独立凭据。入口拒绝登录包装脚本和缺少凭据的执行请求。不要把个人登录文件链接到会话目录。模型可用性需另行确认。
 
 ## 执行与恢复
 
@@ -27,6 +27,6 @@ corepack pnpm bench:workbuddy --run "$RUN" --stage compare
 corepack pnpm bench:workbuddy --run "$RUN" --stage report
 ```
 
-三题完成回选后，`compare` 核对试跑标识、模型和文件哈希，再用原始输入与各次交付物重建评分目录。K 为 1 时只有一份组合交付物，直接采用。无交付物或指纹不符时停止，不补跑模型。
+三题完成回选后，`compare` 重新查询基线、回选和入选试跑，核对模型设置、Harness 加载证据和文件哈希。周报评分时分开保存原稿与提交稿，并向 Office 验证器传入封存的执行动作和最终回复。K 为 1 时只有一份组合交付物，直接采用。无交付物或指纹不符时停止，不补跑模型。
 
-在 `$RUN/report.json` 查看 `meanBaseline`、`meanSelected` 和 `meanDeltaPoints`。缺题时不计算均值。规则评分只使用交付文件，依赖轨迹、最终回复或原稿快照的检查可能失分。运行 `python3 -B -m unittest discover -s benchmarks/workbuddy` 验证工具。
+在 `$RUN/report.json` 查看 `meanBaseline`、`meanSelected` 和 `meanDeltaPoints`。缺题时不计算均值。入口交叉核验 XML 与两份评分记录，并复算逐题差值。CLI 或评测工具发生变化后需新建实验目录。运行 `python3 -B -m unittest discover -s benchmarks/workbuddy` 验证工具。

@@ -9,6 +9,8 @@ from pathlib import Path
 
 from office import DATASET, SHA256, TASKS, digest, install, public_task, snapshot
 from judge import run_rule, score_from
+from evidence import evidence
+from environment import cli, trial_environment, bind_build
 
 EXECUTOR = "gpt-6.1-terra"
 IMPROVER = "gpt-6.3-astra"
@@ -25,14 +27,19 @@ def call(root, name, *args):
     path = root / (name + ".json")
     inputs = [digest(Path(args[i + 1]).read_bytes()) for i, arg in enumerate(args)
               if arg in ("--criteria-file", "--baseline-file")]
-    key = digest(json.dumps([args, inputs]).encode())
-    if path.exists():
+    command, build = cli()
+    if build != json.loads((root.parent / "environment.json").read_bytes())["cli"]:
+        raise ValueError("CLI build changed during the experiment")
+    key = digest(json.dumps([build, args, inputs]).encode())
+    if args[1] != "status" and path.exists():
         record = json.loads(path.read_bytes())
         if record["request"] != key:
             raise ValueError("Request changed. Use a new run directory.")
         return record["response"]
     env = {**os.environ, "WOMBAT_DATA_HOME": str(root.parent / "data")}
-    process = subprocess.run(["wombat", *args, "--json"], stdin=subprocess.DEVNULL,
+    if args[1] != "status":
+        env.update(trial_environment())
+    process = subprocess.run([*command, *args, "--json"], stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, env=env, timeout=2000, cwd=root / "project")
     result = json.loads(process.stdout)
     if process.returncode:
@@ -80,19 +87,46 @@ def improve(root, archive):
     return run, result
 
 
+def confirm_attempts(root, journal):
+    calls = [c for batch in journal["batches"] for c in batch["calls"] if c["status"] == "accepted"]
+    attempts = [a for batch in journal["batches"] for a in batch["attempts"]]
+    if (sorted(c["role"] for c in calls) != ["composer", "proposer", "proposer"]
+            or any((c["model"], c["effort"], c["speed"]) != (IMPROVER, "high", "fast") for c in calls)
+            or sorted(c["ownerAttemptId"] for c in calls) != sorted(a["attemptId"] for a in attempts)):
+        raise ValueError("Incomplete step or unexpected improvement settings")
+    for i, attempt in enumerate(attempts):
+        if attempt["role"] != "proposal" or not attempt.get("probe"):
+            continue
+        ref = attempt["probe"]
+        current = call(root, f"proposal-{i}", "eval", "status", "--evaluation-id", ref["evaluationId"],
+                       "--run-id", ref["runId"])
+        trial, = [t for t in current["run"]["trials"] if t["trialId"] == ref["trialId"]]
+        if (current["run"]["probe"]["reference"] != ref or current["plan"]["revision"] != attempt["revision"]
+                or trial["trace"]["harness"]["status"] != "observed"):
+            raise ValueError("Proposal Harness loading unconfirmed")
+
+
 def freeze(root, archive):
-    before, result = improve(root, archive)
-    baseline = before["baseline"]
+    # Scoring must never dispatch a missing task or reuse a cached status.
+    _, inputs, _, _ = public_task(archive, root.name)
+    if snapshot(root / "project") != {name: digest(data) for name, data in inputs.items()}:
+        raise ValueError("Workspace drift before scoring")
+    result = json.loads((root / "exploration.json").read_bytes())["response"]
+    baseline = json.loads((root / "reference.json").read_bytes())
+    live = call(root, "initial", "eval", "status", "--evaluation-id", baseline["evaluationId"],
+                "--run-id", baseline["runId"])
+    before = live["run"]
+    if (before.get("baseline") != baseline or before["status"] != "completed"
+            or live["plan"]["evaluationId"] != baseline["evaluationId"]
+            or live["plan"]["project"] != str(root / "project")):
+        raise ValueError("Wrong initial trial")
     journal = call(root, "selection", "explore", "status", "--baseline-file", str((root / "reference.json").resolve()))
     selection = result.get("selection")
     if (result["status"] != "stopped" or not selection or journal.get("selection") != selection
             or journal["completedSteps"] != 1 or journal["method"] != "harness2"
             or journal["baseline"] != baseline or result["source"]["baseline"] != baseline):
         raise ValueError("Incomplete or inconsistent selection")
-    calls = [c for batch in journal["batches"] for c in batch["calls"] if c["status"] == "accepted"]
-    if (sorted(c["role"] for c in calls) != ["composer", "proposer", "proposer"]
-            or any((c["model"], c["effort"], c["speed"]) != (IMPROVER, "high", "fast") for c in calls)):
-        raise ValueError("Incomplete step or unexpected improvement settings")
+    confirm_attempts(root, journal)
     selected = selection.get("selected")
     if (not selected or selection["pool"] != [selected] or selected["trialId"] == baseline["trialId"]
             or result["reason"] != "DELIVERY_SELECTED"):
@@ -107,6 +141,10 @@ def freeze(root, archive):
     trial, = [t for t in run["trials"] if t["trialId"] == selected["trialId"]]
     if selection["artifacts"] != trial["artifacts"]:
         raise ValueError("Delivery differs from the selected trial")
+    if plan["project"] != live["plan"]["project"] or any(
+            plan.get(key) != live["plan"].get(key) for key in (
+                "inputs", "snapshotSha256", "promptSha256", "isolation", "agentVersion", "trialTimeoutMs")):
+        raise ValueError("Inconsistent trial conditions")
     return result, before, run
 
 
@@ -125,7 +163,16 @@ def delivery(root, run, ref, output):
     content = path.read_bytes()
     if digest(content) != artifact["sha256"] or len(content) != artifact["bytes"]:
         raise ValueError("Delivery changed after selection")
-    return content
+    return content, trial
+
+
+def score_files(logs):
+    return {name: digest((logs / name).read_bytes()) for name in ("score.json", "results.xml", "reward.json")}
+
+
+def score_checks(logs):
+    return {k: v for k, v in json.loads((logs / "score.json").read_bytes()).items()
+            if k in ("tests_passed", "tests_total", "test_status")}
 
 
 def compare(root, archive, prepared):
@@ -135,22 +182,29 @@ def compare(root, archive, prepared):
     sides = {"baseline": (before, result["source"]["baseline"]), "selected": (after, selection["selected"])}
     scores, checks = {}, {}
     for side, (run, ref) in sides.items():
-        content = delivery(root, run, ref, output)
+        content, trial = delivery(root, run, ref, output)
+        trace = trial["trace"]
+        details = evidence(root, trial)
+        harness = trace["harness"]
+        expected = "observed" if side == "selected" and selection.get("revision") else "absent"
+        if harness["target"] != "AGENTS.md" or harness["status"] != expected:
+            raise ValueError("Harness loading unconfirmed. Cannot attribute this delivery.")
         files[output] = content
         folder = root / "scores" / side
         workspace = folder / "workspace"
         install(workspace, files)
         manifest = dict(dataset=SHA256, task=root.name, seal=selection["seal"], reference=ref,
-                        sha256=digest(content))
+                        sha256=digest(content), trace=trace["detailSha256"], harness=harness)
         record = folder / "submission.json"
         logs = folder / "verifier"
-        if logs.exists() and (not record.exists() or json.loads(record.read_bytes()) != manifest):
-            raise ValueError("Unbound score")
-        save(record, manifest)
-        scores[side] = score_from(logs) if logs.exists() else run_rule(
-            archive, root.name, workspace, snapshot(workspace), folder)
-        checks[side] = {k: v for k, v in json.loads((logs / "score.json").read_bytes()).items()
-                        if k in ("tests_passed", "tests_total", "test_status")}
+        if logs.exists():
+            if not record.exists() or json.loads(record.read_bytes()) != dict(manifest, scores=score_files(logs)):
+                raise ValueError("Unbound score")
+            scores[side] = score_from(logs)
+        else:
+            scores[side] = run_rule(archive, root.name, workspace, snapshot(workspace), folder, details)
+            save(record, dict(manifest, scores=score_files(logs)))
+        checks[side] = score_checks(logs)
     row = dict(task=root.name, explorationId=result["explorationId"], seal=selection["seal"],
                references={key: ref for key, (_, ref) in sides.items()}, revision=selection.get("revision"),
                executor=EXECUTOR, improver=IMPROVER, checks=checks, **scores,
@@ -168,6 +222,19 @@ def report(root):
             row = json.loads(result.read_bytes())
             if row["task"] != task or "selected" not in row:
                 raise ValueError("Task mismatch")
+            for side in ("baseline", "selected"):
+                folder = result.parent / "scores" / side
+                manifest = json.loads((folder / "submission.json").read_bytes())
+                if (manifest["dataset"] != SHA256 or manifest["task"] != task or manifest["seal"] != row["seal"]
+                        or manifest["reference"] != row["references"][side]
+                        or manifest["sha256"] != digest((folder / "workspace" / TASKS[task][0]).read_bytes())
+                        or manifest["scores"] != score_files(folder / "verifier")
+                        or row["checks"][side] != score_checks(folder / "verifier")
+                        or row[side] != score_from(folder / "verifier")):
+                    raise ValueError("Score does not match the submission")
+            delta = round(100 * (row["selected"] - row["baseline"]), 6)
+            if row["deltaPoints"] != delta:
+                raise ValueError("Inconsistent paired score")
             rows.append(row)
     complete = len(rows) == len(TASKS)
     def mean(key):
@@ -196,6 +263,9 @@ def main():
     if run.is_relative_to(REPO):
         raise ValueError("Choose a private run directory outside the repository")
     run.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (run / "environment.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        bind_build(run)
     if args.stage == "report":
         return report(run)
     if args.stage == "compare":
