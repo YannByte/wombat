@@ -15,6 +15,8 @@ declare module 'cordis' {
   interface Context {
     [name:`agent.${string}`]:AgentSessionCapability;
     structuredCall:StructuredCall;
+    environmentCheck:import('./environment.js').EnvironmentCheck;
+    environment:Pick<import('./environment.js').EnvironmentProvider,'prepare'>;
     sessionChecks:import('./session.js').SessionChecks;
     agentSessions:import('./session.js').AgentSessions;
     reviewAgent:import('./session.js').ReadAgent;

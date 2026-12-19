@@ -92,7 +92,8 @@ function detailPath(io:EvaluationFiles, id:string) {
 
 const detailLimit=96*1024*1024;
 
-export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTurn, inputs:Input[], target:string, content:string|null):NonNullable<EvaluationTrial['trace']> {
+export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTurn, inputs:Input[], target:string, content:string|null,
+    environmentSha256?:string,inputViews?:ReadonlyMap<string,string>):NonNullable<EvaluationTrial['trace']> {
   const events=execution.events ?? execution.commands.map(event=>({...event,kind:'command' as const}));
   const active=new Set<string>();
   let complete=execution.traceComplete;
@@ -106,10 +107,10 @@ export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTur
   const observed=sources.filter(source=>source.path===target);
   const status=sha256===null && execution.instructionSources && !observed.length?'absent':
     observed.length===1 && observed[0].sha256===sha256?'observed':'unconfirmed';
-  const trace:NonNullable<EvaluationTrial['trace']>={harness:{target,sha256,status,sources},complete:complete && !active.size,events:events.slice(0,64)};
+  const trace:NonNullable<EvaluationTrial['trace']>={environmentSha256,harness:{target,sha256,status,sources},complete:complete && !active.size,events:events.slice(0,64)};
   if (execution.details || events.length || execution.response!==undefined) {
     const documents=execution.details?.documents ?? inputs.map(input=>({
-      name:input.path,kind:'input' as const,base64:input.bytes.toString('base64'),view:execution.inputViews?.get(input.path),
+      name:input.path,kind:'input' as const,base64:input.bytes.toString('base64'),view:inputViews?.get(input.path),
     }));
     const text=JSON.stringify({events,response:execution.response,commands:execution.details?.commands ?? [],
       timeline:execution.details?.timeline,documents});

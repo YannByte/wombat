@@ -8,6 +8,7 @@ import {rulesReaderPlugin} from '@wombat/improver-rules';
 import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin, type Evaluator} from '@wombat/evaluation';
 import {type Improver,improvementEvidencePlugin,improvementPlugin, improvementServicePlugin} from '@wombat/improvement';
 import {providers, workspaceAgents} from '../src/composition/agents.js';
+import {localEnvironmentPlugin} from '@wombat/environment-local';
 import {executorPlugin} from '@wombat/executor-isolated';
 import {deterministicPlugin} from '@wombat/evaluator-deterministic';
 import {contentPlugin} from '@wombat/evaluator-content';
@@ -26,8 +27,19 @@ type Context=Parameters<typeof mount>[0];
 const store=(owner:string)=>({name:'test.'+owner,revision:1,apply(ctx:Context){ctx.provide(owner+'Storage',memory);}});
 const handoff={name:'test.handoff',revision:1,apply(ctx:Context){ctx.provide('handoffFiles',{handoff:denied});}};
 const assets=[store('workspace'),workspacePlugin(denied,[])];
-const trials=[callPlugin,executorPlugin,contentPlugin,blindPlugin,store('evaluation'),evaluationPlugin(denied,()=>denied,{agent:true,execute:true,judge:true,grade:true,blind:true})];
+const trials=[callPlugin,localEnvironmentPlugin(true),executorPlugin(true),contentPlugin,blindPlugin,store('evaluation'),evaluationPlugin(denied,()=>denied,{agent:true,execute:true,judge:true,grade:true,blind:true})];
 const loop=[handoff,store('improvement'),improvementServicePlugin,improvementPlugin(denied,false,true,denied)];
+
+test('only trial execution receives environment preparation',async()=>{
+  await runRequest(undefined,async ctx=>{
+    await mount(ctx,[localEnvironmentPlugin(false)]);
+    assert.equal(typeof ctx.environmentCheck.bind,'function');
+    assert.equal(ctx.get('environment'),undefined);
+  });
+  await assert.rejects(runRequest(undefined,async ctx=>{
+    await mount(ctx,[...workspaceAgents(['dsh']),sessionsFor('dsh'),executorPlugin(true)]);
+  }),/environment/);
+});
 
 test('Workspace and Evaluation resolve without Improvement or a model session',async()=>{
   for (const agent of ['dsh','claude-code'] as const) {

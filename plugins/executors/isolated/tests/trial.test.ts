@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
@@ -11,7 +11,8 @@ const spec:ExecutionSpec={
   agent:'codex',model:'fixed',settings:{},binding:{binary:'fake',version:'1',isolation:'test'},
   task:{prompt:'Prepare a report',inputs:[],outputs:['result.txt']},
   harness:{target:'AGENTS.md',text:'Use plain text.'},
-  environment:{overlay:[],timeoutMs:10000},
+  environment:{reviewInputs:false,overlay:[],timeoutMs:10000,project:'/project',binding:{provider:'fake',revision:1,
+    platform:'test',arch:'test',isolation:'test',permissions:{write:'trial-only',network:'none'},tools:[],fingerprint:'test'}},
 };
 
 for (const mode of ['complete','cancel','seal-error','input-drift'] as const)
@@ -30,12 +31,14 @@ for (const mode of ['complete','cancel','seal-error','input-drift'] as const)
             log.push('open');
             assert.equal(options.access,'workspace-write');
             assert.equal(options.model,spec.model);
-            assert.equal(readFileSync(path.join(options.cwd,'AGENTS.md'),'utf8'),spec.harness.text);
+            const {cwd}=options.environment;
+            assert.ok(!('exec' in options.environment));
+            assert.equal(readFileSync(path.join(cwd,'AGENTS.md'),'utf8'),spec.harness.text);
             assert.ok(!('criteria' in options) && !('variant' in options) && !('files' in options));
             return {
               async send(message) {
                 assert.deepEqual(message,{text:spec.task.prompt});
-                writeFileSync(path.join(options.cwd,'result.txt'),'report');
+                writeFileSync(path.join(cwd,'result.txt'),'report');
                 if (mode==='cancel') controller.abort();
                 return {status:'completed',traceComplete:true,commands:[],response:'done'};
               },
@@ -45,7 +48,19 @@ for (const mode of ['complete','cancel','seal-error','input-drift'] as const)
             };
           },
         };
-      },ctx.executionScope);
+      },ctx.executionScope,{
+        async prepare(binding,{location:{parent,home,workspace:cwd}}) {
+          assert.equal(binding,spec.environment.binding);
+          for (const dir of [parent,home,cwd]) mkdirSync(dir);
+          return {
+            fingerprint:binding.fingerprint,
+            session:{cwd,home,tmp:home,permissions:binding.permissions,delegated:true,async exec(){throw new Error('unexpected');}},
+            async views(){throw new Error('No input review was authorized.');},
+            read:name=>readFileSync(path.join(cwd,name)),
+            write:(name,bytes)=>writeFileSync(path.join(cwd,name),bytes),
+          };
+        },
+      });
       const context:ExecutionContext={
         signal:controller.signal,deadline:performance.now()+10000,location,
         capture(name,partial) {
@@ -54,7 +69,8 @@ for (const mode of ['complete','cancel','seal-error','input-drift'] as const)
           if (mode!=='input-drift') assert.equal(readFileSync(file,'utf8'),'report');
           return {path:name,status:existsSync(file)?'new':'missing',partial};
         },
-        seal(turn) {
+        seal(turn,environmentSha256) {
+          assert.equal(environmentSha256,spec.environment.binding.fingerprint);
           log.push('seal');
           if (mode==='seal-error') throw new Error('cannot seal');
           return {complete:turn.traceComplete,events:[]};

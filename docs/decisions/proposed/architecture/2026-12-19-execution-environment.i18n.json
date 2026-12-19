@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-reuse-local-tools-and-isolate-each-trial": {
+      "zh": "bdb5bdee84bfd45881f88512bb7321be31dc91cddca07a34d82914188041ce34",
+      "en": "3a7f218be2036660cad776cc1086307535eb3803cb391c2758c6bd4c96f47ac0"
+    },
+    "/decision-note-reuse-local-tools-and-isolate-each-trial/problem": {
+      "zh": "18ab88ad8747957ab73410de6aa695ba62ba50937d90218f026f9b5a66145fef",
+      "en": "1efaa6145f432c57d72583189dca16c52f250b6f6cd98a0dbbc489888908e822"
+    },
+    "/decision-note-reuse-local-tools-and-isolate-each-trial/proposal": {
+      "zh": "46823fc9624ae01b36cf7f59b30f625b73fd67c9fb0db2c36e7354d082fe5ebd",
+      "en": "65879978729218fb59a02bc91276466ae0686f316b470f2b724bf1b0d63566fb"
+    },
+    "/decision-note-reuse-local-tools-and-isolate-each-trial/proposal/user-configuration-and-asset-ownership": {
+      "zh": "fec77691cda857fed0ce89930b2312bcb67e235db0de7483f987586cb126133a",
+      "en": "fbe112b38b5bae823f6554a6f36c7a0493a99a91f35b25f1c6704356d7702cf1"
+    },
+    "/decision-note-reuse-local-tools-and-isolate-each-trial/proposal/minimum-contracts": {
+      "zh": "89b1d18ce6a4112078d73d230df5c080732375650b8e7ad5690c3ec56943fa27",
+      "en": "efcd0e249eba3529e3b2cc055a35a3b03233a0e6472229fd44912b722f9cd783"
+    },
+    "/decision-note-reuse-local-tools-and-isolate-each-trial/proposal/comparison-and-recovery": {
+      "zh": "79c856e6f20ecef208afeb6afa429ae723a9ad66591b40ff6b2a261fc0859ff3",
+      "en": "051ba6147555eaeb9e365456929661847c21d491823f7c6c4e3c00d863f6b736"
+    },
+    "/decision-note-reuse-local-tools-and-isolate-each-trial/alternatives-considered": {
+      "zh": "df132d7202adbfbb169dccffb8d594f51c3033f26ebd5567384cff3e9c4fcbc0",
+      "en": "c2d5e413486cc5ee65a6712534f125637cdebb2468f5fcbd5e0cf53be77974eb"
+    },
+    "/decision-note-reuse-local-tools-and-isolate-each-trial/acceptance-criteria": {
+      "zh": "f90009fe483426368f6c03cadbca8070c3941744e24a358d084995bf163356f6",
+      "en": "40d4a0f1f46ca52185f5fce9c108ad701f92e04d3f970fa0f83343218bcba0e1"
+    }
+  }
+}

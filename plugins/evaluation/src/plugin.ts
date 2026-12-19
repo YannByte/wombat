@@ -129,21 +129,23 @@ export type EvaluationNeeds={
 export function evaluationPlugin(scopeFor:ScopeProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>={}) {
   const review=needs.grade || needs.blind || !!bindings.plannedAssembly;
   return defineComponent({
-    name:'core.evaluation', revision:22,
+    name:'core.evaluation', revision:23,
     inject:['workspace','workspaceAgent','evaluationStorage','requestSignal',
       ...needs.agent?['sessionChecks']:[],...review?['reviewAgent']:[],
-      ...needs.execute?['executor','openSkill']:[],
+      ...needs.judge||bindings.plannedAssembly?['environmentCheck']:[],
+      ...needs.execute?['openSkill']:[],...needs.judge?['executor']:[],
       ...needs.judge?['judge']:[],
       ...needs.grade?['grade']:[],
       ...needs.blind?['blindReview','reviewPool']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const sessions=needs.agent?ctx.sessionChecks:undefined;
       const execution:Execution={
+        environment:needs.judge||bindings.plannedAssembly?ctx.environmentCheck:{bind:unavailable},
         task:id=>sessions?.binding(id),
         role:review?ctx.reviewAgent:()=>undefined,
         skill:id=>sessions?.canProbeSkill(id)??false,
         openSkill:needs.execute?ctx.openSkill:unavailable,
-        execute:needs.execute?ctx.executor.execute.bind(ctx.executor):unavailable,
+        execute:needs.judge?ctx.executor.execute.bind(ctx.executor):unavailable,
       };
       const evaluator:Evaluator={
         judge:needs.judge?ctx.judge:unavailable,

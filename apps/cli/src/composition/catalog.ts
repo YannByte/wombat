@@ -10,9 +10,9 @@ import {enforce} from './policy.js';
 import {evaluationRef,readResult} from './results.js';
 
 const inputError=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Invalid field.',{field});};
-const repeated=['--input','--expect','--preserve','--check'];
+const repeated=['--requires','--input','--expect','--preserve','--check'];
 const taskFields=['task','inputs'];
-const caseFields=[...taskFields,'target','name','expect','preserve','check','artifact'];
+const caseFields=[...taskFields,'requires','target','name','expect','preserve','check','artifact'];
 export async function catalog(command:string,args:string[],values:Map<string,string[]>,flags:Set<string>,signal:AbortSignal):Promise<Result<unknown>> {
   const get=(key:string)=>values.get('--'+key)?.[0];
   const requireField=(key:string)=>get(key)??inputError(key);
@@ -81,7 +81,7 @@ export async function catalog(command:string,args:string[],values:Map<string,str
         command==='case show'?{action:'case_get',project,caseId:id}:
         command==='suite create'?{action:'suite_create',project,suiteId:id,caseIds:requireField('cases').split(',')}:
         {action:'case_save',project,title:title??inputError('name'),...ref?{fromEvaluationId:ref.evaluationId,fromRunId:ref.runId}:
-          {target:get('target'),criteria:criteria(),...task?{fromTaskId:task}:{prompt:requireField('task'),files}}});
+          {target:get('target'),requires:values.get('--requires'),criteria:criteria(),...task?{fromTaskId:task}:{prompt:requireField('task'),files}}});
       if (result.kind==='case') {
         if (result.suite) return shown(result,result.suite.id);
         if (result.item) return shown({...result.item,...result.cases[0]},result.item.caseId);
@@ -114,7 +114,7 @@ export async function catalog(command:string,args:string[],values:Map<string,str
         content:material(change!)!,goal:get('name')??prompt.slice(0,200)});
       if (edit.kind!=='change') break;
       return action(await call({action:'evaluation_plan',mode:'compare',changeId:edit.changeId,revision:edit.revision,
-        prompt,files,criteria:rules,taskKey:get('task-key'),lessons,...settings}));
+        prompt,files,requires:values.get('--requires'),criteria:rules,taskKey:get('task-key'),lessons,...settings}));
     }
     default:return readResult(command,args,project,get,flags,call);
   }

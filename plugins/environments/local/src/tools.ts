@@ -1,0 +1,97 @@
+import {execFile} from 'node:child_process';
+import {isUtf8} from 'node:buffer';
+import {CoreError} from '@wombat/protocol/shared';
+import {object,within} from '@wombat/runtime';
+import {accessSync,constants,existsSync,mkdirSync,realpathSync,statSync,symlinkSync} from 'node:fs';
+import path from 'node:path';
+import {launcherDigest} from '@wombat/agent-support';
+
+export const checks:Record<string,string>={
+  python:"python -I -c 'import json, pathlib, platform; print(platform.python_version())'",
+  python3:"python3 -I -c 'import json, pathlib, platform; print(platform.python_version())'",
+  pdftotext:'pdftotext -v',pdfinfo:'pdfinfo -v',
+};
+export const invalid=(name='mapping')=>new CoreError('ENVIRONMENT_UNAVAILABLE',
+  'Check '+name+' in WOMBAT_TOOLS. Select a trusted executable outside the project or remove the override.');
+export type Tool={name:string;binary:string;sha256:string;read:string[];version:string};
+
+function installed(name:string) {
+  // The macOS system Python launcher can prompt for installation.
+  for (const dir of ['/opt/homebrew/bin','/usr/local/bin']) {
+    const file=path.join(dir,name);
+    if (existsSync(file)) return file;
+  }
+}
+
+export async function discover(project:string,signal:AbortSignal,raw=process.env.WOMBAT_TOOLS) {
+  let overrides:unknown={};
+  if (raw!==undefined) {
+    if (raw.length>8192) throw invalid();
+    try {overrides=JSON.parse(raw);} catch {throw invalid();}
+  }
+  if (!object(overrides) || Array.isArray(overrides)) throw invalid();
+  for (const name of Object.keys(overrides))
+    if (!Object.hasOwn(checks,name)) throw invalid(/^[a-z][a-z0-9.-]{0,47}$/.test(name)?name:'mapping');
+  const tools:Tool[]=[];
+  for (const name of Object.keys(checks).sort()) {
+    signal.throwIfAborted();
+    const override=Object.hasOwn(overrides,name);
+    const file=override?overrides[name]:process.platform==='darwin'?installed(name):undefined;
+    if (!override && !file) continue;
+    try {
+      if (typeof file!=='string' || !path.isAbsolute(file) || within(project,file)) throw invalid(name);
+      const binary=realpathSync(file);
+      if (path.basename(path.dirname(binary))!=='bin' || !statSync(binary).isFile()) throw invalid(name);
+      accessSync(binary,constants.X_OK);
+      const prefix=path.dirname(path.dirname(binary));
+      const read=[binary];
+      for (const part of ['lib','share','Python']) {
+        const item=path.join(prefix,part);
+        if (existsSync(item) && realpathSync(item)===item && prefix.split(path.sep).length>=5) read.push(item);
+      }
+      if (read.some(p=>within(project,p)||within(p,project))) throw invalid(name);
+      tools.push({name,binary,read,sha256:await launcherDigest(binary,signal),version:'unknown'});
+    } catch {
+      signal.throwIfAborted();
+      throw invalid(name);
+    }
+  }
+  return tools;
+}
+
+export function mountTools(home:string,tools:Tool[]) {
+  if (!tools.length) return;
+  const dir=path.join(home,'tools');
+  mkdirSync(dir,{mode:0o700});
+  for (const tool of tools) symlinkSync(tool.binary,path.join(dir,tool.name));
+  return {dir,read:[...new Set(tools.flatMap(tool=>tool.read))]};
+}
+
+// Convert the approved bytes over pipes. The converter sees no project, Agent home or network.
+export async function pdfViews(inputs:readonly {path:string;bytes:Uint8Array}[],tools:Tool[],signal:AbortSignal) {
+  const views=new Map<string,string>();
+  const tool=tools.find(item=>item.name==='pdftotext');
+  if (!tool || process.platform!=='darwin') return views;
+  const allow=tool.read.map(file=>'(subpath '+JSON.stringify(file)+')').join(' ');
+  const profile='(version 1)(deny default)(import "system.sb")(deny network*)'+
+    '(allow process-exec (literal '+JSON.stringify(tool.binary)+'))'+
+    '(allow sysctl-read file-read-metadata)(allow file-read* (subpath "/usr") (subpath "/System") (subpath "/dev") '+allow+')';
+  let remaining=4*1024*1024;
+  for (const input of inputs) {
+    if (!/\.pdf$/i.test(input.path) || !remaining) continue;
+    signal.throwIfAborted();
+    const bytes=await new Promise<Buffer|undefined>(resolve=>{
+      const child=execFile('/usr/bin/sandbox-exec',['-p',profile,tool.binary,'-layout','-','-'],
+        {cwd:'/',env:{LANG:'en_US.UTF-8'},timeout:5000,maxBuffer:remaining,encoding:'buffer',signal,killSignal:'SIGKILL'},
+        (error,stdout)=>resolve(error?undefined:stdout));
+      child.stdin?.on('error',()=>child.kill('SIGKILL'));
+      child.stdin?.end(input.bytes);
+    });
+    signal.throwIfAborted();
+    if (bytes && isUtf8(bytes) && !bytes.includes(0) && bytes.toString().trim()) {
+      remaining-=bytes.length;
+      views.set(input.path,bytes.toString());
+    }
+  }
+  return views;
+}

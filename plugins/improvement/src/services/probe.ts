@@ -17,7 +17,7 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
     // Removing a dependency from a proposal must not change the comparison inputs.
     const files=plan.inputs.map(input=>input.path);
     const child = await evaluateTask({ action: 'evaluation_plan', operationId:choice.attemptId, staticCheck:plan.staticCheck?.reference, ...parentOf(choice), agent: plan.agent, model: plan.model,
-      ...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope:plan.effectiveScope,userFiles:task.userFiles,criteria: task.criteria, lessons: plan.lessons, taskKey: plan.taskKey, prompt, files, source, baseline, blind: plan.blind, trialTimeoutMs: plan.trialTimeoutMs,
+      ...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope:plan.effectiveScope,userFiles:task.userFiles,requires:plan.requires,criteria: task.criteria, lessons: plan.lessons, taskKey: plan.taskKey, prompt, files, source, baseline, blind: plan.blind, trialTimeoutMs: plan.trialTimeoutMs,
       runTimeoutMs: plan.runTimeoutMs, maxAttempts: plan.maxAttempts }, { ...scoped,...evidence,probeOnly:plan.probeOnly,edit:proposal }, signal);
     choice.evaluationId = child.plan.evaluationId;
     checkpoint();

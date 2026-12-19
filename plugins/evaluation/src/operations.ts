@@ -31,7 +31,7 @@ export const evaluationOperations = {
 export type EvaluationRequest = Extract<Command, {action: keyof typeof evaluationOperations}>;
 
 type WorkspaceReader=Pick<WorkspaceService,'assets'|'candidateForEvaluation'|'archivedRevision'|'lessonRequirements'|'prepareLessons'>;
-export type Execution={openSkill:import('./ports/skill-executor.js').SkillExecutor;task:EvaluationPorts['agent'];role:EvaluationPorts['role'];execute:EvaluationPorts['execute'];skill(agent:Agent):boolean};
+export type Execution={environment:EvaluationPorts['environment'];openSkill:import('./ports/skill-executor.js').SkillExecutor;task:EvaluationPorts['agent'];role:EvaluationPorts['role'];execute:EvaluationPorts['execute'];skill(agent:Agent):boolean};
 
 export type PrepareLessons=(workspace:WorkspaceReader,evaluation:Pick<EvaluationEvidence,'trialEvidence'|'lessonTrials'>)=>EvaluationPorts['lessons'];
 
@@ -43,7 +43,7 @@ export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent
   const {evaluateSkill,suiteAction,evaluationAction}=service;
   const evidence={trialEvidence:service.trialEvidence,lessonTrials:service.lessonTrials};
   const ports = { ...bindings,probe:storage.files.probe, assets:workspace.service.assets, staticAgent:workspace.agent,
-    execute:executor.execute, evaluator, candidate: workspace.service.candidateForEvaluation,
+    environment:executor.environment,execute:executor.execute, evaluator, candidate: workspace.service.candidateForEvaluation,
     lessons: prepareLessons(workspace.service,evidence),
     agent: executor.task,role:executor.role,assemblySha256:fingerprint };
   return {

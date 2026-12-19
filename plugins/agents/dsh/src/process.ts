@@ -1,9 +1,10 @@
+import { isDeepStrictEqual } from 'node:util';
+import { runnerConfig } from './shell.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 import { CoreError, type ModelList } from '@wombat/protocol/contracts';
 import { object, type SessionEvent } from '@wombat/runtime';
-import { NativeDiagnostics, stopProcess } from '@wombat/agent-support';
-import type { DshNativeAttestation } from './isolation.js';
+import { NativeDiagnostics, stopProcess, parseYamlSafe } from '@wombat/agent-support';
 import type { DshModelRoute } from './model.js';
 import { parseNdjsonLines, type DshStreamSummary } from './evidence.js';
 
@@ -40,6 +41,7 @@ function runSimpleCommand(
       return;
     }
     child.stdin.end();
+    const decoder = new StringDecoder('utf8');
     let stdout = '';
     let bytes = 0;
     let settled = false;
@@ -61,7 +63,7 @@ function runSimpleCommand(
         finish(() => reject(new CoreError('OUTPUT_LIMIT', 'DSH probe output exceeded limit.')));
         return;
       }
-      stdout += chunk.toString('utf8');
+      stdout += decoder.write(chunk);
     });
     child.stderr.on('data', (chunk: Buffer) => diagnostics.write(chunk));
     child.on('error', error => {
@@ -74,7 +76,7 @@ function runSimpleCommand(
       } else if (timer.aborted) {
         finish(() => reject(new CoreError('AGENT_TIMEOUT', 'DSH probe timed out.')));
       } else {
-        finish(() => resolve({ stdout, exitCode }));
+        finish(() => resolve({ stdout: stdout + decoder.end(), exitCode }));
       }
     });
   });
@@ -85,8 +87,14 @@ export async function probeDshVersion(
   env: NodeJS.ProcessEnv,
   cwd: string,
   signal: AbortSignal,
+  seatbeltProfile?: string,
 ): Promise<string> {
-  const { stdout, exitCode } = await runSimpleCommand(binary, ['--version'], cwd, env, signal);
+  const { stdout, exitCode } = seatbeltProfile
+    ? await runSimpleCommand('/usr/bin/sandbox-exec', ['-f', seatbeltProfile, binary, '--version'], cwd, env, signal)
+    : await runSimpleCommand(binary, ['--version'], cwd, env, signal);
+  if (seatbeltProfile && exitCode !== 0) {
+    throw new CoreError('ISOLATION_UNCONFIRMED','Cannot launch the DSH executable under the trial sandbox.');
+  }
   if (exitCode !== 0) {
     throw new CoreError('AGENT_UNAVAILABLE', 'DSH version probe failed.');
   }
@@ -101,102 +109,78 @@ export async function probeDshVersion(
   return match[1];
 }
 
-export interface DshProbeModelEntry {
-  readonly provider: string;
-  readonly model: string;
-  readonly available: boolean;
-  readonly reasoningEfforts: readonly string[];
-  readonly default?: boolean;
+// DSH has no capability-probe subcommand. Check the actual merged profile
+// independently of the model listing served by the trusted gateway.
+export async function headlessConfig(binary: string, env: NodeJS.ProcessEnv, cwd: string, signal: AbortSignal,
+    route?: DshModelRoute, gateway?: URL, effort?: string, socket?: string) {
+  const {stdout,exitCode} = await runSimpleCommand(binary, ['headless', '--dump-config'], cwd, env, signal);
+  const parsed = parseYamlSafe(stdout, {allowJsTag:true});
+  if (exitCode !== 0 || !parsed.ok || !Array.isArray(parsed.value))
+    throw new CoreError('NATIVE_PROTOCOL_ERROR','Cannot inspect the DSH Headless profile.');
+  const rows: unknown[] = parsed.value;
+  const entry = (id: string) => {
+    const matches = rows.filter(item => object(item) && item.id === id);
+    if (matches.length !== 1 || !object(matches[0])) throw new CoreError('NATIVE_PROTOCOL_ERROR','Missing or ambiguous DSH component.');
+    return matches[0];
+  };
+  const model = entry('agent-default-model');
+  const provider = entry('llm-deepseek');
+  if (model.name !== '@deepseek-ai/dsh-agent-default-model' || provider.name !== '@deepseek-ai/dsh-llm-deepseek-api-key' ||
+      model.disabled || provider.disabled || !object(model.config) || typeof model.config.model !== 'string' ||
+      model.config.provider !== 'deepseek-official')
+    throw new CoreError('MODEL_PROFILE_UNSUPPORTED','DSH Headless requires the DeepSeek API-key provider.');
+  if (route && (model.config.model !== route.model || model.config.provider !== route.provider ||
+      model.config.reasoningEffort !== effort || !object(provider.config) || provider.config.baseURL !== gateway?.href ||
+      provider.config.apiKeyEnv !== 'WOMBAT_LOCAL' ||
+      !socket || entry('sandbox').name !== '@deepseek-ai/dsh-sandbox-local' || entry('sandbox').disabled ||
+      !isDeepStrictEqual(entry('sandbox').config,runnerConfig(socket)) ||
+      ['tool-bash','bash-sandbox','sandbox-policy'].some(id => entry(id).disabled === true || entry(id).name !== '@deepseek-ai/dsh-'+id) ||
+      ['session-title-llm','tool-web','credentials','authorization'].some(id => entry(id).disabled !== true)))
+    throw new CoreError('ISOLATION_UNCONFIRMED','DSH did not apply the isolated Headless profile.');
+  // Native llm-deepseek advertises these four effort levels for the
+  // Messages adapter, or just off when thinking is disabled.
+  const efforts = object(provider.config) && provider.config.thinking === 'disabled'
+    ? ['off'] : ['off','low','high','max'];
+  return { rows, efforts };
 }
 
-export interface DshProbeResult {
-  readonly models: DshProbeModelEntry[];
-  readonly isolation?: DshNativeAttestation;
-}
-
-function parseProbeModels(raw: unknown): DshProbeResult {
-  if (!object(raw)) {
-    throw new CoreError('NATIVE_PROTOCOL_ERROR', 'DSH capability probe returned non-object JSON.');
-  }
-  const list = Array.isArray(raw.models) ? raw.models : [];
-  const models: DshProbeModelEntry[] = [];
-  for (const item of list) {
-    if (!object(item)) continue;
-    const provider = typeof item.provider === 'string' ? item.provider.trim() : '';
-    const model = typeof item.model === 'string' ? item.model.trim() : typeof item.id === 'string' ? item.id.trim() : '';
-    if (!provider || !model) continue;
-    // Factory defaults alone cannot establish availability; require explicit available === true.
-    const available = item.available === true;
-    const rawEfforts = Array.isArray(item.reasoningEfforts)
-      ? item.reasoningEfforts
-      : Array.isArray(item.supportedReasoningEfforts)
-        ? item.supportedReasoningEfforts
-        : [];
-    const reasoningEfforts = rawEfforts
-      .map(entry => (typeof entry === 'string' ? entry : object(entry) && typeof entry.reasoningEffort === 'string' ? entry.reasoningEffort : undefined))
-      .filter((value): value is string => Boolean(value));
-    models.push({ provider, model, available, reasoningEfforts, default: item.default === true });
-  }
-  const iso = object(raw.isolation) ? raw.isolation : undefined;
-  const isolation: DshNativeAttestation | undefined = iso
-    ? {
-        networkDisabled: iso.networkDisabled === true,
-        credentialsIsolated: iso.credentialsIsolated === true,
-        workspaceOnly: iso.workspaceOnly === true,
-        toolsFingerprint: typeof iso.toolsFingerprint === 'string' ? iso.toolsFingerprint : undefined,
-      }
-    : undefined;
-  return { models, isolation };
-}
-
-export async function probeDshCapabilities(
-  binary: string,
-  env: NodeJS.ProcessEnv,
-  cwd: string,
-  signal: AbortSignal,
-): Promise<DshProbeResult> {
-  const { stdout, exitCode } = await runSimpleCommand(binary, ['headless', '--json', '--probe'], cwd, env, signal);
-  if (exitCode !== 0) {
-    throw new CoreError('MODEL_UNAVAILABLE', 'DSH capability probe failed.');
-  }
-  let parsed: unknown;
+export async function gatewayModels(gateway: URL, signal: AbortSignal, efforts: string[]): Promise<ModelList['models']> {
+  const timer = AbortSignal.timeout(8000);
+  const controller = new AbortController();
   try {
-    parsed = JSON.parse(stdout.trim());
+    const response = await fetch(new URL('/models',gateway), {
+      signal: AbortSignal.any([signal,timer,controller.signal]), redirect:'error',
+    });
+    if (!response.ok || !response.body) throw new Error();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > MAX_PROBE_BYTES) throw new Error();
+      chunks.push(chunk);
+    }
+    const result: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!object(result) || !Array.isArray(result.data)) throw new Error();
+    const models: ModelList['models'] = [];
+    for (const entry of result.data) {
+      if (!object(entry) || typeof entry.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(entry.id) ||
+          entry.available === false || entry.client_requirements !== undefined) continue;
+      const model = 'deepseek-official/' + entry.id;
+      if (models.some(item => item.model === model)) throw new Error();
+      const capabilities = entry.api_capabilities;
+      if (!object(capabilities) || !object(capabilities.anthropic_messages)) continue;
+      if ([entry.input_modalities,entry.output_modalities].some(m => m !== undefined &&
+          (!Array.isArray(m) || !m.includes('text')))) continue;
+      models.push({model, efforts, fast:'unsupported'});
+    }
+    if (models.length > 1024) throw new Error();
+    return models;
   } catch {
-    throw new CoreError('NATIVE_PROTOCOL_ERROR', 'DSH capability probe returned invalid JSON.');
+    if (signal.aborted) throw new CoreError('CANCELLED','DSH model discovery cancelled.');
+    throw new CoreError('MODEL_UNAVAILABLE','The trusted DSH gateway did not provide an available model catalog.');
+  } finally {
+    controller.abort();
   }
-  return parseProbeModels(parsed);
-}
-
-export function verifyDshRouteAvailable(
-  probe: DshProbeResult,
-  route: DshModelRoute,
-  reasoningEffort?: string,
-): void {
-  const matched = probe.models.find(item => item.provider === route.provider && item.model === route.model);
-  if (!matched || !matched.available) {
-    throw new CoreError(
-      'MODEL_UNAVAILABLE',
-      `Requested DSH model route "${route.canonical}" is not confirmed available.`,
-    );
-  }
-  if (reasoningEffort !== undefined && !matched.reasoningEfforts.includes(reasoningEffort)) {
-    throw new CoreError(
-      'MODEL_PROFILE_UNSUPPORTED',
-      `Requested DSH reasoningEffort "${reasoningEffort}" is not supported by "${route.canonical}".`,
-    );
-  }
-}
-
-export function toPublicDshModels(probe: DshProbeResult): ModelList['models'] {
-  return probe.models
-    .filter(item => item.available)
-    .map(item => ({
-      model: `${item.provider}/${item.model}`,
-      ...(item.default ? { default: true } : {}),
-      efforts: [...item.reasoningEfforts],
-      fast: 'unsupported' as const,
-    }));
 }
 
 export interface RunDshHeadlessOptions {
@@ -205,7 +189,7 @@ export interface RunDshHeadlessOptions {
   readonly env: NodeJS.ProcessEnv;
   readonly prompt: string;
   readonly signal: AbortSignal;
-  readonly seatbeltProfile?: string;
+  readonly seatbeltProfile: string;
   readonly emit: (event: SessionEvent) => void;
 }
 
@@ -239,10 +223,8 @@ export function runDshHeadless(options: RunDshHeadlessOptions): Promise<RunDshHe
       return;
     }
 
-    const command = seatbeltProfile ? '/usr/bin/sandbox-exec' : binary;
-    const args = seatbeltProfile
-      ? ['-f', seatbeltProfile, binary, ...DSH_HEADLESS_ARGS]
-      : [...DSH_HEADLESS_ARGS];
+    const command = '/usr/bin/sandbox-exec';
+    const args = ['-f', seatbeltProfile, binary, ...DSH_HEADLESS_ARGS];
 
     const diagnostics = new NativeDiagnostics();
     let child: ChildProcessWithoutNullStreams;
@@ -273,18 +255,10 @@ export function runDshHeadless(options: RunDshHeadlessOptions): Promise<RunDshHe
       try {
         const parsed: unknown = JSON.parse(trimmed);
         if (!object(parsed)) return;
-        const data = object(parsed.data) ? parsed.data : {};
-        if (!sessionId && typeof (parsed.sessionId ?? parsed.id ?? data.sessionId ?? data.id) === 'string') {
-          sessionId = String(parsed.sessionId ?? parsed.id ?? data.sessionId ?? data.id);
-        }
-        if (parsed.type === 'tool/call') {
-          const callId = typeof data.callId === 'string' ? data.callId : typeof parsed.callId === 'string' ? parsed.callId : 'tool';
-          emit({ threadId: sessionId ?? '', turnId: sessionId ? `${sessionId}#1` : '', itemId: callId, kind: 'tool', phase: 'started' });
-        } else if (parsed.type === 'tool/result') {
-          const msg = object(data.message) ? data.message : {};
-          const source = object(msg.source) ? msg.source : {};
-          const callId = typeof data.callId === 'string' ? data.callId : typeof source.callId === 'string' ? source.callId : 'tool';
-          emit({ threadId: sessionId ?? '', turnId: sessionId ? `${sessionId}#1` : '', itemId: callId, kind: 'tool', phase: 'finished' });
+        if (parsed.type === 'session' && typeof parsed.sessionId === 'string') sessionId = parsed.sessionId;
+        if ((parsed.type === 'tool_call' || parsed.type === 'tool_result') && typeof parsed.callId === 'string' && sessionId) {
+          emit({ threadId: sessionId, turnId: sessionId + '#1', itemId: parsed.callId, kind: 'tool',
+            phase: parsed.type === 'tool_call' ? 'started' : 'finished' });
         }
       } catch {
         streamOverflow = true;

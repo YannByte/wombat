@@ -17,7 +17,7 @@ type Save=Extract<Command,{action:'case_save'}>;
 type TrialReference=NonNullable<EvaluationPlan['baseline']>;
 type Origin={project:string;evaluationId:string;target:string};
 export type CaseSource=Origin & (
-  | {kind:'task';trial:TrialReference;prompt:string;criteria:EvaluationPlan['criteria'];blind:EvaluationPlan['blind'];
+  | {kind:'task';trial:TrialReference;prompt:string;requires?:string[];criteria:EvaluationPlan['criteria'];blind:EvaluationPlan['blind'];
      inputs:EvaluationPlan['inputs'];fixture?:ReturnType<typeof collectInputs>}
   | {kind:'skill_trigger';inputs:SkillEvaluation['inputs'];probes:NonNullable<Save['probes']>}
 );
@@ -141,7 +141,7 @@ export function validateDraft(layout:WorkspaceLayout,draft:Draft,source?:string)
   if (new Set(files).size!==files.length || files.includes(canonical(target)) || (source && files.includes(canonical(source)))) throw invalid('Conflicting Case inputs.');
   if (draft.caseType==='skill_trigger') {
     const probes = draft.probes ?? [];
-    if (!target.endsWith('/SKILL.md') || draft.inputMode==='frozen_fixture' || draft.prompt || draft.criteria || draft.blind ||
+    if (!target.endsWith('/SKILL.md') || draft.inputMode==='frozen_fixture' || draft.prompt || draft.requires || draft.criteria || draft.blind ||
       !probes.length || new Set(probes.map(p=>p.id)).size!==probes.length ||
       new Set(probes.map(p=>p.prompt.trim())).size!==probes.length || probes.some(p=>!p.id.trim() || !p.prompt.trim() || !p.split)) {
       throw invalid('Supply distinct probes with explicit splits for a native Skill.');
@@ -209,7 +209,7 @@ function fromRequest(io:AssetFiles, request:Extract<Request,{action:'case_save'}
   const item:EvaluationCase = {project:ws.project,caseId:randomUUID(),revision:'',status:'active',title,tags:tags??[],
     caseType:request.caseType ?? (request.probes?'skill_trigger':'task'),target:request.target??'*',createdAt:now,updatedAt:now,
     origin:request.origin??(source?'correction':'manual'),targetExisted:false,inputMode:request.inputMode??'workspace_ref',
-    provenance:{source},inputs:[],prompt:request.prompt,criteria:request.criteria,blind:request.blind,probes:request.probes};
+    provenance:{source},inputs:[],requires:request.requires,prompt:request.prompt,criteria:request.criteria,blind:request.blind,probes:request.probes};
   let files=request.files??[], expected:SkillEvaluation['inputs']|undefined;
   if (fromTaskId) {
     if (request.files || request.prompt || source || request.probes || request.caseType==='skill_trigger' ||
@@ -235,6 +235,7 @@ function fromRequest(io:AssetFiles, request:Extract<Request,{action:'case_save'}
       item.origin='evaluation';
       item.provenance={trial:verified.trial};
       item.prompt=verified.prompt;
+      item.requires=verified.requires;
       item.criteria=verified.criteria;
       item.blind=verified.blind;
       if (item.inputMode==='frozen_fixture' && !verified.fixture) throw conflict('Missing trial inputs.');
@@ -309,7 +310,7 @@ export function caseAction(io:AssetFiles, request:Request,taskInputs:TaskInputs,
       else {
         const names=current.inputs.map(i=>i.path);
         if (request.action==='case_update') {
-          for (const k of ['prompt','criteria','title','tags','blind','probes','target'] as const) {
+          for (const k of ['requires','prompt','criteria','title','tags','blind','probes','target'] as const) {
             if (request[k]!==undefined) Object.assign(item,{[k]:request[k]});
           }
           if (request.target) item.targetExisted=item.target!=='*' && inspectTarget(io, project,item.target).baseline!==null;

@@ -15,7 +15,7 @@ const dsh: AgentCapabilities = {
 
 export const dshPlugin = defineComponent({
   name: 'agent.dsh',
-  revision: 6,
+  revision: 9,
   product: dsh.id,
   layout: {
     instructionTarget: dsh.static.instructionTarget,

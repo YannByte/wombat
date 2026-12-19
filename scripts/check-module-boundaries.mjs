@@ -17,6 +17,7 @@ const publicDependencies = {
   'plugins/agents/codex': agentDependencies,
   'plugins/agents/claude-code': agentDependencies,
   'plugins/agents/dsh': agentDependencies,
+  'plugins/environments/local': ['@wombat/protocol', '@wombat/runtime', '@wombat/agent-support'],
   'plugins/executors/isolated': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
   'plugins/evaluators/deterministic': evaluatorDependencies,
   'plugins/evaluators/content': evaluatorDependencies,

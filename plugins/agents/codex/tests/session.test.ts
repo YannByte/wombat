@@ -35,9 +35,8 @@ test('native events distinguish a command from a confirmed Skill read',()=>{
 });
 
 import {observedSources,isolationConfig,trialProfile} from '../src/isolated-session.js';
-import {sessionTools,mountTools} from '../src/tools.js';
 import {digest} from '@wombat/runtime';
-import {mkdtempSync,realpathSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,realpathSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 
@@ -51,23 +50,10 @@ test('native instruction sources are relative, content bound and confined to the
   assert.throws(()=>observedSources(cwd,[],[path.resolve(cwd,'../AGENTS.md')]),{code:'ISOLATION_UNCONFIRMED'});
 });
 
-test('session tools are opt-in, private aliases with content-bound identities',async t=>{
-  const dir=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-tools-')));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const bin=path.join(dir,'bin');
-  mkdirSync(bin);
-  const file=path.join(bin,'parser');
-  writeFileSync(file,'v1',{mode:0o700});
-  const signal=new AbortController().signal;
-  const raw=JSON.stringify({parser:file});
-  const tools=await sessionTools(signal,raw);
-  const mounted=mountTools(dir,tools)!;
-  assert.equal(realpathSync(path.join(mounted.dir,'parser')),file);
+test('Codex maps the supplied tool mount into native read-only grants',()=>{
+  const mounted={dir:'/private/trial/tools',read:['/opt/provider/bin/python3']};
   const config=isolationConfig(trialProfile,'write',mounted);
-  assert.ok(config.includes(JSON.stringify(file)+' = "read"'));
+  assert.ok(config.includes(JSON.stringify(mounted.read[0])+' = "read"'));
   assert.match(config,/inherit = "none"/);
   assert.match(config,/enabled = false/);
-  writeFileSync(file,'v2');
-  assert.notDeepEqual(await sessionTools(signal,raw),tools);
-  await assert.rejects(sessionTools(signal,'{"parser":"relative"}'));
 });

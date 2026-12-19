@@ -1,4 +1,4 @@
-import {zstdDecompressSync} from 'node:zlib';
+import {decodeSession} from './frames.js';
 import {invalid,requireProject,row,sessionRoot,taskSource,textContent,turns} from '@wombat/agent-support';
 
 export const dshSource=taskSource('dsh',sessionRoot('DSH_HOME','.dsh','sessions'),(rows,project)=>{
@@ -32,4 +32,4 @@ export const dshSource=taskSource('dsh',sessionRoot('DSH_HOME','.dsh','sessions'
     }
   }
   return log.tasks;
-},(bytes,maxOutputLength)=>zstdDecompressSync(bytes,{maxOutputLength}));
+},decodeSession);

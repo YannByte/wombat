@@ -1,6 +1,7 @@
 import {harness2Plugin,harness2Binding} from '@wombat/improver-harness2';
 import {callPlugin,selectAgent} from '@wombat/runtime';
 import {rendererPlugin} from '@wombat/renderer-html';
+import {localEnvironmentPlugin} from '@wombat/environment-local';
 import {executorPlugin} from '@wombat/executor-isolated';
 import {deterministicPlugin} from '@wombat/evaluator-deterministic';
 import {contentPlugin} from '@wombat/evaluator-content';
@@ -92,7 +93,10 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
     const parent=assemblyFingerprint([evaluationStore,...surfaces,...extra],workspaceId);
     const lessonBinding=reflections?assemblyFingerprint([improvementStore,evaluationEvidencePlugin,improvementEvidencePlugin],workspaceId):undefined;
     const selected=[
-      ...needs.agent?[binding]:[],...reviewing?[assessment.reader]:[],...needs.execute?[executorPlugin]:[],
+      ...needs.agent?[binding]:[],
+      ...needs.judge||freeze?[localEnvironmentPlugin(needs.judge)]:[],
+      ...reviewing?[assessment.reader]:[],
+      ...needs.execute?[executorPlugin(needs.judge)]:[],
       ...needs.grade?assessment.grade:needs.blind?[callPlugin]:[],
       ...needs.judge?[deterministicPlugin]:[],...needs.blind?[blindPlugin]:[],
       evaluationPlugin(scopeFor,prepare,needs,{lessonBinding,scoring:assessment.scoring,plannedAssembly:freeze?plannedAssembly:undefined}),

@@ -27,8 +27,8 @@ test('DSH task source selects one user turn, retains tool results and checks the
       { type: 'assistant/message', data: { stream: ['private'], message: { content: [{ type: 'reasoning', text: 'private' }] } } },
     ].map((row, seq) => ({ ...row, seq })),
   ];
-  const bytes = Buffer.from(rows.map(r => JSON.stringify(r)).join('\n'));
-  await writeFile(path.join(dir, 'log.jsonl.zstd'), zstdCompressSync(bytes));
+  const bytes = Buffer.concat(rows.map(r => zstdCompressSync(Buffer.from(JSON.stringify(r)+'\n'))));
+  await writeFile(path.join(dir, 'log.jsonl.zstd'), bytes);
   const signal = new AbortController().signal;
   await assert.rejects(dshSource.resolve(cwd, 'log.jsonl.zstd', signal));
   await assert.rejects(dshSource.resolve(home, 'log.jsonl.zstd#2', signal));

@@ -81,6 +81,12 @@ Both planning commands stop at the preview. Choose separate proposal and review 
 
 Use `wombat agents` to check availability and capabilities. Use `wombat models --agent codex` to find model IDs, reasoning efforts and Fast support. An unknown value means the Agent did not confirm the option. These queries run no tasks. Replace the example IDs below with available models.
 
+To run DSH tasks on macOS, set `WOMBAT_DSH_BIN` to the absolute path of a trusted launcher or put `dsh` on PATH. Set `WOMBAT_DSH_MODEL_GATEWAY` to a trusted local gateway such as `http://127.0.0.1:8080`. It must serve `/models` with `api_capabilities.anthropic_messages` and forward `/v1/messages`. Keep credentials at the gateway. Check `wombat models --agent dsh`. DSH enables its native file tools and Bash. Web tools stay disabled. Select an Agent with read-only sessions for improvement and review.
+
+Codex and DSH trials share local tools. On macOS, Local looks for `python`, `python3`, `pdftotext` and `pdfinfo` in `/opt/homebrew/bin` and `/usr/local/bin`. To select one executable, set `WOMBAT_TOOLS` in the process that starts Wombat, for example `{"python3":"/opt/homebrew/bin/python3.12"}`. Discovery continues for other tools. Task commands run offline by default and can write only to the trial copy and its private temporary directory.
+
+Use `requires: [python3, pdftotext]` in a task or Case definition to declare required tools. A PDF input alone does not require Poppler. If a tool is missing or an override is invalid, follow the plan’s guidance to check paths and execute permissions. Create a new plan and rerun the baseline after tool or permission changes.
+
 ```sh
 wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex \
   --executor-model EXECUTOR --executor-effort medium --executor-fast \

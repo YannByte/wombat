@@ -43,7 +43,7 @@ export function verifiedFailures(transaction: EvaluationStorage, request:Extract
 export function verifiedCaseSource(transaction: EvaluationStorage, request:Save):CaseSource {
   const {fromEvaluationId,fromSkillEvaluationId,probes}=request;
   if (request.fromTaskId || !!fromEvaluationId===!!fromSkillEvaluationId || request.source || request.files ||
-      request.prompt!==undefined || request.criteria || request.blind || request.origin)
+      request.requires || request.prompt!==undefined || request.criteria || request.blind || request.origin)
     throw invalid('Use the selected evaluation as the only source of task materials.');
   const project=transaction.files.projectRoot(request.project);
   if (fromSkillEvaluationId) {
@@ -64,7 +64,7 @@ export function verifiedCaseSource(transaction: EvaluationStorage, request:Save)
     throw invalid('Select a completed task trial from this project.');
   assessmentFor(transaction, plan,run,trial,ref);
   const source:CaseSource={kind:'task',evaluationId:fromEvaluationId,project,target:plan.target,trial:ref,
-    prompt:original.prompt,criteria:plan.criteria,blind:plan.blind,inputs:plan.inputs};
+    prompt:original.prompt,requires:plan.requires,criteria:plan.criteria,blind:plan.blind,inputs:plan.inputs};
   if (request.inputMode==='frozen_fixture') {
     const documents=trialDetails(transaction.files, trial)?.documents??[];
     let total=0;

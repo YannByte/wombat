@@ -59,7 +59,9 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 ## Independent evaluation
 
-The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md) separates execution from assessment. Plan fixes the task, conditions and rules. Each Trial has one ExecutionSpec. Executor seals SessionTurn records and outputs before removing the isolated copy. Evaluation checks the ExecutionResult and returns evidence references. It verifies Evaluator verdicts and records an Assessment as needed.
+The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md) separates execution from assessment. Under the [execution environment proposal](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md), Local automatically discovers and reuses approved tools. Only `WOMBAT_TOOLS` can override paths. Evaluation checks the Agent and environment together. The Plan fixes the task, rules and key conditions. Report unknowns separately.
+
+Executor uses the ExecutionSpec to create an isolated copy per Trial. It gives the Agent only a restricted SessionEnvironment. Codex checks native isolation. DSH can delegate commands to the environment. Executor seals the SessionTurn and deliverables before releasing the copy. Evaluation checks the ExecutionResult and returns evidence references. It verifies Evaluator verdicts and records an Assessment as needed.
 
 Comparison aligns verdicts or compares anonymous deliverables blindly. Pair by case and repetition. Aggregate within each case, then weight comparable cases equally. List coverage gaps separately. Measure quality, behavior and efficiency separately. Reassessment and comparisons can reuse verified materials. Individual and batch runs share progress, cancellation and checkpoint handling.
 
@@ -89,7 +91,7 @@ Record the operation ID and input fingerprint before cross-module calls. The own
 
 ## Source layout and dependencies
 
-`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The tree shows the layout.
+`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The tree shows the target layout.
 
 ```text
 runtime/
@@ -102,6 +104,8 @@ plugins/
     codex/   claude-code/   dsh/
   executors/
     isolated/
+  environments/
+    local/
   evaluators/
     deterministic/   content/   blind/
   improvers/

@@ -229,6 +229,20 @@ function setup(t: TestContext, stepClock=false) {
   return {send,call,observe,events,mode,spec,target,project,data,cli,env};
 }
 
+test('Local preflight blocks missing tools and rechecks before dispatch without affecting history',t=>{
+  const {call,events,spec,env}=setup(t);
+  const blocked=call({...spec,requires:['absent']}).plan;
+  assert.equal(blocked.status,'blocked');
+  assert.match(blocked.environmentError,/Task requires absent/);
+  const {plan}=call(spec);
+  assert.equal(plan.environment.provider,'local');
+  assert.match(plan.environment.fingerprint,/^[a-f0-9]{64}$/);
+  Object.assign(env,{WOMBAT_TOOLS:'{"python3":"relative"}'});
+  call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'drift'},'CHANGE_CONFLICT');
+  assert.deepEqual(call({action:'evaluation_status',evaluationId:plan.evaluationId}).plan.environment,plan.environment);
+  assert.equal(events().length,0);
+});
+
 test('only selected corrections are read and validated before any baseline sessions',t=>{
   const {send,project,spec,events}=setup(t);
   writeFileSync(path.join(project,'correction.md'),'a'.repeat(4200));
@@ -2125,9 +2139,12 @@ test('anonymous selection sees rendered frozen PDF inputs, never raw bytes',
   writeFileSync(path.join(project,'source.pdf'),pdf,'latin1');
   spec.files=['ledger.txt','source.pdf'];
   Object.assign(spec.exploration!,{steps:2,options:{strategy:'sequential'}});
-  Object.assign(env,{WOMBAT_CODEX_TOOLS:JSON.stringify({pdftotext:process.env.WOMBAT_TEST_PDFTOTEXT})});
+  Object.assign(env,{WOMBAT_TOOLS:JSON.stringify({pdftotext:process.env.WOMBAT_TEST_PDFTOTEXT})});
   mode('pdf');
-  const baseline=observe().baseline!;
+  const run=observe();
+  const baseline=run.baseline!;
+  const {plan}=call({action:'evaluation_status',evaluationId:baseline.evaluationId});
+  assert.equal(run.trials[0].trace?.environmentSha256,plan.environment.fingerprint);
   const result=call({action:'improvement_start',baseline,requestId:'pdf'});
   assert.equal(result.reason,'DELIVERY_SELECTED');
   assert.equal(result.selection.pool.length,2);

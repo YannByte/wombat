@@ -33,7 +33,7 @@ const codex: AgentCapabilities = {
 export const codexPlugin = defineComponent({
   name: 'agent.codex',
   isCurrent: () => !!process.env.CODEX_THREAD_ID,
-  revision: 11,
+  revision: 13,
   product: codex.id,
   layout: {
     instructionTarget: codex.static.instructionTarget,

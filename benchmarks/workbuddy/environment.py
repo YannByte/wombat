@@ -53,7 +53,10 @@ def trial_environment():
              "pdftotext": str(Path(pdf).resolve(strict=True))}
     if not all(Path(p).is_file() and os.access(p, os.X_OK) for p in tools.values()):
         raise ValueError("Missing executable Office tools")
-    return {"WOMBAT_CODEX_BIN": str(binary), "WOMBAT_CODEX_TOOLS": json.dumps(tools)}
+    pdfinfo = Path(tools["pdftotext"]).with_name("pdfinfo")
+    if pdfinfo.is_file():
+        tools["pdfinfo"] = str(pdfinfo.resolve(strict=True))
+    return {"WOMBAT_CODEX_BIN": str(binary), "WOMBAT_TOOLS": json.dumps(tools)}
 
 
 def bind_build(root):

@@ -71,6 +71,10 @@ export type Command =
        * @maxItems 8
        */
       tags?: string[];
+      /**
+       * @maxItems 16
+       */
+      requires?: string[];
       prompt?: string;
       /**
        * @maxItems 32
@@ -154,6 +158,10 @@ export type Command =
       project: string;
       caseId: string;
       revision: string;
+      /**
+       * @maxItems 16
+       */
+      requires?: string[];
       prompt?: string;
       /**
        * @maxItems 32
@@ -240,6 +248,10 @@ export type Command =
          * @maxItems 8
          */
         tags?: string[];
+        /**
+         * @maxItems 16
+         */
+        requires?: string[];
         prompt?: string;
         /**
          * @maxItems 32
@@ -782,6 +794,10 @@ export type Command =
        */
       files?: string[];
       /**
+       * @maxItems 16
+       */
+      requires?: string[];
+      /**
        * @minItems 1
        * @maxItems 8
        */
@@ -876,6 +892,10 @@ export type Command =
        */
       files?: string[];
       /**
+       * @maxItems 16
+       */
+      requires?: string[];
+      /**
        * @minItems 1
        * @maxItems 8
        */
@@ -962,6 +982,10 @@ export type Command =
        * @maxItems 128
        */
       files?: string[];
+      /**
+       * @maxItems 16
+       */
+      requires?: string[];
       /**
        * @minItems 1
        * @maxItems 8

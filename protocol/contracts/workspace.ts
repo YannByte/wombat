@@ -95,6 +95,12 @@ const lessonDraft = {
 };
 const taskPrompt = {type:'string',minLength:1,maxLength:8192};
 const loading = enumOf('workspace','workspace+user');
+const requires=optional({...list({type:'string',pattern:'^[a-z][a-z0-9.-]{0,47}$'},16),uniqueItems:true});
+const environment=shape({
+  provider:note,revision:count,platform:note,arch:note,isolation:note,fingerprint:digest,
+  permissions:shape({network:enumOf('none'),write:enumOf('trial-only')}),
+  tools:list(shape({name:note,sha256:digest,version:note}),16),
+});
 const selection = { effectiveScope:optional(loading), userFiles:optional(list(note,8)) };
 const mounted = list(shape({path:note,sha256:digest}),8);
 const usage = shape({status:enumOf('observed','unavailable'),input:optional(count),cached:optional(count),
@@ -104,7 +110,7 @@ const task = {
   staticCheck:optional(prerequisiteRef),
   operationId, ...selection,
   taskKey: optional(note), lessons: optional(lessonRefs), ...execution,
-  agent, model: note, prompt: { type: 'string', minLength: 1, maxLength: 8192 }, files: optional(list(note, 128)), criteria,
+  agent, model: note, prompt: { type: 'string', minLength: 1, maxLength: 8192 }, files: optional(list(note, 128)), requires, criteria,
   source: optional(source), blind: optional(blind), trialTimeoutMs: optional(trialTimeout),
   runTimeoutMs: optional(runTimeout), maxSessions:optional(integer), maxAttempts: optional(attemptsLimit),
 };
@@ -120,7 +126,7 @@ const inputMode = enumOf('workspace_ref','frozen_fixture');
 const tags = list(note,8);
 const caseStatus = enumOf('active','archived');
 const filter = {target:optional(note),tags:optional(tags),caseType:optional(caseType),status:optional(caseStatus)};
-const details = {prompt:optional(taskPrompt),files:optional(list(note,32)),criteria:optional(criteria),
+const details = {requires,prompt:optional(taskPrompt),files:optional(list(note,32)),criteria:optional(criteria),
   blind:optional(blind),probes:optional(list(probeCase,24)),inputMode:optional(inputMode)};
 const identity = {project:text,caseId:note,revision:digest};
 const draftFields = {target:note,title:note,caseType,tags:optional(tags),...details};
@@ -220,7 +226,7 @@ const projectResults = {
   EvaluationCase:shape({...identity,title:note,tags,caseType,target:note,status:caseStatus,
     origin:enumOf('manual','task','evaluation','skill_evaluation','correction','draft'),createdAt:text,updatedAt:text,
     provenance:optional(shape({taskId:optional(note),evaluationId:optional(note),trial:optional(evaluationRef),source:optional(source)})),targetExisted:bool,
-    inputMode,inputs:list(shape({path:note,sha256:digest,executable:bool,fixtureKey:optional(digest)}),32),
+    requires,inputMode,inputs:list(shape({path:note,sha256:digest,executable:bool,fixtureKey:optional(digest)}),32),
     prompt:optional(taskPrompt),criteria:optional(criteria),blind:optional(blind),probes:optional(list(probeCase,24))}),
   CaseResult:shape({kind:property('case'),suite:optional(shape({id:note,revision:digest})),project:text,workspace:optional(text),cases:list(shape(summaryFields)),
     item:optional(ref('EvaluationCase')),draft:optional(shape(draftFields)),attempts:optional(list(ref('RoleAttempt'),2)),
@@ -458,7 +464,7 @@ export const workspaceResultDefinitions = {
     mode: enumOf('compare','candidate','baseline'), baseline: optional(evaluationRef),
     blind: optional(blind), taskKey: optional(note),
     lessons: optional(lessonRefs), lessonUses: optional(list(ref('LessonUse'), 8)),
-    agent, model: text, agentVersion: optional(text), isolation: optional(digest),
+    agent, model: text, agentVersion: optional(text), isolation: optional(digest), requires, environment:optional(environment), environmentError:optional(text),
     promptSha256: digest, snapshotSha256: digest, source: optional(shape({ path: text, line: optional(integer), sha256: digest })),
     inputs: list(shape({ path: text, sha256: digest, executable: bool }), 128), criteria,
     trialTimeoutMs: trialTimeout, runTimeoutMs: runTimeout, maxSessions:integer, maxAttempts: attemptsLimit,
@@ -482,7 +488,7 @@ export const workspaceResultDefinitions = {
   EvaluationTrial: shape({reviewPending:optional(bool),
     actual:optional(shape({agent,model:note,effort:optional(note),serviceTier:optional(note)})),
     usage:optional(usage),
-    trace:optional(shape({ complete:bool, detailSha256:optional(digest), detailPath:optional(text),
+    trace:optional(shape({ complete:bool, environmentSha256:optional(digest), detailSha256:optional(digest), detailPath:optional(text),
       harness:optional(shape({target:text,sha256:nullableDigest,status:enumOf('observed','absent','unconfirmed'),
         sources:list(shape({path:text,sha256:digest}),64)})), events:list(shape({
       itemId:note, phase:enumOf('started','finished'), kind:enumOf('command','fileChange'),

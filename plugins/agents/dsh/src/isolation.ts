@@ -1,240 +1,90 @@
+import { runnerConfig } from './shell.js';
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { CoreError } from '@wombat/protocol/shared';
-import { digest } from '@wombat/runtime';
+import { digest, within } from '@wombat/runtime';
 import type { DshModelRoute } from './model.js';
 import type { DshLauncherBinding } from './launcher.js';
 
-export type DshIsolationMode = 'native-attested' | 'macos-sandbox-exec' | 'external-container';
-
-export interface DshNativeAttestation {
-  readonly networkDisabled?: boolean;
-  readonly credentialsIsolated?: boolean;
-  readonly workspaceOnly?: boolean;
-  readonly toolsFingerprint?: string;
-}
-
-export interface DshIsolationStrategy {
-  readonly mode: DshIsolationMode;
-  readonly gatewayUrl?: string;
-  readonly gatewayPort?: number;
-}
-
-export interface PreparedDshHome {
-  readonly dshHome: string;
-  readonly tmpDir: string;
-  readonly patchFile: string;
-  readonly patchSha256: string;
-}
-
-const windowsRoot = process.env.SystemRoot ?? 'C:\\Windows';
-export const restrictedShellPath = process.platform === 'win32'
-  ? path.join(windowsRoot, 'System32') + path.delimiter + windowsRoot
-  : '/usr/bin:/bin:/usr/sbin:/sbin';
-
-export function trustedHeadlessPatch(route: DshModelRoute, reasoningEffort?: string): string {
-  const lines = [
-    '- insert:',
-    '    - name: agent-default-model',
-    '      config:',
-    `        provider: ${JSON.stringify(route.provider)}`,
-    `        model: ${JSON.stringify(route.model)}`,
-  ];
-  if (reasoningEffort !== undefined) {
-    lines.push(`        reasoningEffort: ${JSON.stringify(reasoningEffort)}`);
+export function trustedGateway(value = process.env.WOMBAT_DSH_MODEL_GATEWAY): URL {
+  // Credentials stay at the operator's loopback Messages gateway. The client
+  // never receives an upstream key, a remote URL or a redirect allowance.
+  if (value && /^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(value)) {
+    const url = URL.parse(value);
+    if (url && url.port && Number(url.port)>0) return url;
   }
-  lines.push(
-    '    - name: wombat-headless-isolation',
-    '      config:',
-    '        scope: "workspace"',
-    '        loadWorkspaceDotenv: false',
-    '        loadWorkspacePlugins: false',
-    '        loadWorkspacePatches: false',
-    '        permissionMode: "workspace-write"',
-    '        approvalPolicy: "never"',
-    '',
-  );
-  return lines.join('\n');
+  throw new CoreError('ISOLATION_UNCONFIRMED', 'DSH requires a trusted local Messages gateway in WOMBAT_DSH_MODEL_GATEWAY.');
 }
 
-export function prepareDshHome(home: string, route: DshModelRoute, reasoningEffort?: string): PreparedDshHome {
+export function trustedHeadlessPatch(route: DshModelRoute, gateway: URL, socket: string, reasoningEffort?: string): string {
+  // Cordis patches select an existing entry by id. Disable the independent
+  // title request and network tools. Keep the native Bash policy and tool.
+  const rows = [
+    { id: 'agent-default-model', config: { provider: route.provider, model: route.model, reasoningEffort } },
+    { id: 'llm-deepseek', config: { baseURL: gateway.href, apiKeyEnv: 'WOMBAT_LOCAL' } },
+    { id: 'sandbox', config: runnerConfig(socket) },
+    ...['session-title-llm', 'tool-web'].map(id => ({ id, disabled: true })),
+  ];
+  return JSON.stringify(rows) + '\n';
+}
+
+export function prepareDshHome(home: string) {
   const dshHome = path.join(home, 'dsh-home');
   const tmpDir = path.join(home, 'tmp');
-  const sessionsDir = path.join(dshHome, 'sessions');
-  mkdirSync(dshHome, { recursive: true, mode: 0o700 });
-  mkdirSync(sessionsDir, { recursive: true, mode: 0o700 });
-  mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
-  const patchText = trustedHeadlessPatch(route, reasoningEffort);
-  const patchFile = path.join(dshHome, 'cordis.patch.yml');
-  writeFileSync(patchFile, patchText, { flag: 'wx', mode: 0o600 });
-  return { dshHome, tmpDir, patchFile, patchSha256: digest(patchText) };
-}
-
-function parseTrustedLocalGateway(raw: string | undefined): { url: string; port: number } | undefined {
-  if (!raw?.trim()) return undefined;
-  try {
-    const parsed = new URL(raw.trim());
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
-    if (parsed.username || parsed.password) return undefined;
-    const host = parsed.hostname.toLowerCase();
-    if (host !== '127.0.0.1' && host !== 'localhost' && host !== '::1') return undefined;
-    const port = parsed.port ? Number(parsed.port) : parsed.protocol === 'https:' ? 443 : 80;
-    if (!Number.isSafeInteger(port) || port < 1 || port > 65535) return undefined;
-    return { url: parsed.toString(), port };
-  } catch {
-    return undefined;
-  }
-}
-
-function parseTrustedGatewayUrl(raw: string | undefined): string | undefined {
-  if (!raw?.trim()) return undefined;
-  try {
-    const parsed = new URL(raw.trim());
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
-    if (parsed.username || parsed.password) return undefined;
-    return parsed.toString();
-  } catch {
-    return undefined;
-  }
-}
-
-export function resolveDshIsolationStrategy(
-  attestation: DshNativeAttestation | undefined,
-  env: NodeJS.ProcessEnv = process.env,
-): DshIsolationStrategy {
-  if (
-    attestation?.networkDisabled === true &&
-    attestation?.credentialsIsolated === true &&
-    attestation?.workspaceOnly === true
-  ) {
-    return {
-      mode: 'native-attested',
-      gatewayUrl: parseTrustedGatewayUrl(env.WOMBAT_DSH_MODEL_GATEWAY),
-    };
-  }
-
-  const declared = env.WOMBAT_DSH_ISOLATION?.trim().toLowerCase();
-  if (declared === 'container') {
-    const gatewayUrl = parseTrustedGatewayUrl(env.WOMBAT_DSH_MODEL_GATEWAY);
-    if (!gatewayUrl) {
-      throw new CoreError(
-        'ISOLATION_UNCONFIRMED',
-        'Container-isolated DSH execution requires a separately authorized WOMBAT_DSH_MODEL_GATEWAY without embedded credentials.',
-      );
-    }
-    return { mode: 'external-container', gatewayUrl };
-  }
-
-  if (process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec')) {
-    const localGateway = parseTrustedLocalGateway(env.WOMBAT_DSH_MODEL_GATEWAY);
-    if (localGateway) {
-      return { mode: 'macos-sandbox-exec', gatewayUrl: localGateway.url, gatewayPort: localGateway.port };
-    }
-  }
-
-  throw new CoreError(
-    'ISOLATION_UNCONFIRMED',
-    'DSH isolated execution could not verify network and credential isolation. Provide native DSH isolation attestation, macOS sandbox-exec with a local WOMBAT_DSH_MODEL_GATEWAY, or an external container boundary.',
-  );
-}
-
-function escapeSeatbeltString(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-}
-
-export function writeSeatbeltProfile(
-  home: string,
-  cwd: string,
-  dshHome: string,
-  tmpDir: string,
-  gatewayPort: number,
-  extraReadDirs: readonly string[] = [],
-): string {
-  const canonical = (p: string) => (existsSync(p) ? realpathSync(p) : p);
-  const realHome = canonical(home);
-  const realCwd = canonical(cwd);
-  const realSessionsDir = canonical(path.join(dshHome, 'sessions'));
-  const realTmpDir = canonical(tmpDir);
-  const extraAllows = [...new Set(extraReadDirs.filter(Boolean).map(canonical))]
-    .map(dir => `(allow file-read* (subpath "${escapeSeatbeltString(dir)}"))`);
-  const profile = [
-    '(version 1)',
-    '(deny default)',
-    '(allow process*)',
-    '(allow signal (target self))',
-    '(allow sysctl-read)',
-    '(allow file-read*)',
-    '(deny file-read* (subpath "/Users") (subpath "/private/var/root"))',
-    `(allow file-read* (subpath "${escapeSeatbeltString(realCwd)}"))`,
-    `(allow file-read* (subpath "${escapeSeatbeltString(realHome)}"))`,
-    ...extraAllows,
-    `(allow file-write* (subpath "${escapeSeatbeltString(realCwd)}"))`,
-    `(allow file-write* (subpath "${escapeSeatbeltString(realSessionsDir)}"))`,
-    `(allow file-write* (subpath "${escapeSeatbeltString(realTmpDir)}"))`,
-    '(deny network*)',
-    `(allow network-outbound (remote ip "localhost:${gatewayPort}"))`,
-    `(allow network-outbound (remote ip "127.0.0.1:${gatewayPort}"))`,
-    '',
-  ].join('\n');
-  const profilePath = path.join(home, 'dsh-seatbelt.sb');
-  writeFileSync(profilePath, profile, { flag: 'wx', mode: 0o600 });
-  return profilePath;
-}
-
-export function buildIsolatedDshEnv(
-  home: string,
-  prepared: PreparedDshHome,
-  strategy: DshIsolationStrategy,
-  binaryDirs: readonly string[] = [],
-  sourceEnv: NodeJS.ProcessEnv = process.env,
-): NodeJS.ProcessEnv {
-  const dirs = [...new Set(binaryDirs.filter(Boolean))];
-  const pathValue = dirs.length ? `${dirs.join(path.delimiter)}${path.delimiter}${restrictedShellPath}` : restrictedShellPath;
+  for (const dir of [path.join(dshHome, 'sessions'), tmpDir]) mkdirSync(dir, { recursive: true, mode: 0o700 });
   const env: NodeJS.ProcessEnv = {
-    HOME: home,
-    USERPROFILE: home,
-    DSH_HOME: prepared.dshHome,
-    TMPDIR: prepared.tmpDir,
-    TEMP: prepared.tmpDir,
-    TMP: prepared.tmpDir,
-    PATH: pathValue,
-    DSH_NO_DOTENV: '1',
-    DSH_DISABLE_WORKSPACE_PLUGINS: '1',
-    DSH_DISABLE_WORKSPACE_PATCHES: '1',
-    DSH_TRUSTED_PATCH: prepared.patchFile,
+    HOME: home, USERPROFILE: home, DSH_HOME: dshHome, TMPDIR: tmpDir, TEMP: tmpDir, TMP: tmpDir,
+    PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LANG: 'en_US.UTF-8',
+    // The native API-key adapter requires a nonempty header even for a local gateway.
+    WOMBAT_LOCAL: 'local-placeholder',
   };
-  for (const key of ['LANG', 'LC_ALL', 'SystemRoot', 'WINDIR'] as const) {
-    if (sourceEnv[key] !== undefined) env[key] = sourceEnv[key];
-  }
-  if (strategy.gatewayUrl) {
-    env.DSH_MODEL_GATEWAY = strategy.gatewayUrl;
-  }
-  return env;
+  return { dshHome, tmpDir, env };
 }
 
-/**
- * Compute a deterministic fingerprint of behavior-affecting program, profile,
- * tool and isolation settings while strictly excluding credentials and temp paths.
- */
-export function dshIsolationFingerprint(input: {
-  launcher: DshLauncherBinding;
-  version: string;
-  patchSha256: string;
-  isolationMode: DshIsolationMode;
-  toolsFingerprint?: string;
-}): string {
-  return digest(JSON.stringify({
-    platform: process.platform,
-    arch: process.arch,
-    binary: input.launcher.binary,
-    launcherSha256: input.launcher.launcherSha256,
-    targetBinary: input.launcher.targetBinary ?? null,
-    targetSha256: input.launcher.targetSha256 ?? null,
-    version: input.version,
-    patchSha256: input.patchSha256,
-    isolationMode: input.isolationMode,
-    toolsFingerprint: input.toolsFingerprint ?? null,
-    permissionMode: 'workspace-write',
-    approvalPolicy: 'never',
-  }));
+export function requireIsolatedWorkspace(cwd: string, home: string) {
+  if (within(realpathSync(home),realpathSync(cwd)) || within(realpathSync(cwd), realpathSync(home)) || ['.env', '.env.local', 'cordis.patch.yml', 'cordis.patch.yaml',
+    '.dsh/cordis.patch.yml', '.dsh/cordis.patch.yaml', '.dsh/plugins'].some(file => existsSync(path.join(cwd, file)))) {
+    throw new CoreError('ISOLATION_UNCONFIRMED', 'The trial must exclude local environment, plugin and profile overrides.');
+  }
+}
+
+export function requireSeatbelt() {
+  if (process.platform !== 'darwin' || !existsSync('/usr/bin/sandbox-exec') ||
+      (process.env.WOMBAT_DSH_ISOLATION && process.env.WOMBAT_DSH_ISOLATION !== 'macos-sandbox-exec')) {
+    throw new CoreError('ISOLATION_UNCONFIRMED', 'No verified DSH isolation backend is available.');
+  }
+}
+
+export function writeSeatbeltProfile(home: string, cwd: string, prepared: ReturnType<typeof prepareDshHome>,
+    gateway: URL, launcher: DshLauncherBinding, socket: string) {
+  const file = path.join(home, 'dsh.sb');
+  const dsh = realpathSync(prepared.dshHome);
+  const tmp = realpathSync(prepared.tmpDir);
+  const work = realpathSync(cwd);
+  const quote = (value: string) => JSON.stringify(value);
+  const programs = [launcher.binary, launcher.targetBinary, realpathSync(process.execPath)].filter((x): x is string => !!x);
+  const resources = launcher.archive ? path.dirname(path.dirname(launcher.archive)) : undefined;
+  const rules = [
+    '(version 1)', '(deny default)', '(import "system.sb")',
+    '(allow process* sysctl-read mach-lookup file-read-metadata)',
+    '(allow signal (target self))',
+    '(allow file-read* file-map-executable (subpath "/usr/bin") (subpath "/usr/sbin") (subpath "/bin"))',
+    '(allow file-read* (subpath "/private/etc") (subpath "/dev"))',
+    ...programs.map(p => '(allow file-read* file-map-executable (literal ' + quote(p) + '))'),
+    ...(resources ? ['(allow file-read* file-map-executable (subpath ' + quote(resources) + '))'] : []),
+    '(allow file-read* (subpath ' + quote(dsh) + '))',
+    ...[work, tmp, path.join(dsh, 'sessions'), path.join(dsh, 'storages')].map(p =>
+      '(allow file-read* file-write* (subpath ' + quote(p) + '))'),
+    '(allow file-write* (literal "/dev/null") (literal ' + quote(path.join(dsh, 'profiles/headless/cordis.yml')) + '))',
+    '(allow network-outbound (remote unix-socket (literal '+quote(socket)+')))',
+    '(allow network-outbound (remote ip "localhost:' + gateway.port + '"))',
+  ];
+  writeFileSync(file, rules.join('\n'), { flag: 'wx', mode: 0o600 });
+  return file;
+}
+
+export function dshIsolationFingerprint(launcher: DshLauncherBinding, version: string, gateway: URL,
+    patch: string, configuration: unknown, shell: {socket:string;identity:unknown}) {
+  return digest(JSON.stringify({ launcher, version, gateway: gateway.href, patch, configuration,
+    runner: shell.identity, policy: 'macos-sandbox-exec@4', access: 'workspace-write', approval: 'never' }).replaceAll(shell.socket,'<session-socket>'));
 }

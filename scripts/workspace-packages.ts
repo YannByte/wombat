@@ -1,4 +1,4 @@
-export const pluginCategories = ['agents', 'executors', 'evaluators', 'improvers', 'renderers'] as const;
+export const pluginCategories = ['agents', 'environments', 'executors', 'evaluators', 'improvers', 'renderers'] as const;
 
 export const workspacePackages = [
   'protocol',
@@ -11,6 +11,7 @@ export const workspacePackages = [
   'plugins/agents/codex',
   'plugins/agents/claude-code',
   'plugins/agents/dsh',
+  'plugins/environments/local',
   'plugins/executors/isolated',
   'plugins/evaluators/deterministic',
   'plugins/evaluators/content',
@@ -32,6 +33,7 @@ export const workspacePackageNames: Record<(typeof workspacePackages)[number], s
   'plugins/agents/codex': '@wombat/agent-codex',
   'plugins/agents/claude-code': '@wombat/agent-claude-code',
   'plugins/agents/dsh': '@wombat/agent-dsh',
+  'plugins/environments/local': '@wombat/environment-local',
   'plugins/executors/isolated': '@wombat/executor-isolated',
   'plugins/evaluators/deterministic': '@wombat/evaluator-deterministic',
   'plugins/evaluators/content': '@wombat/evaluator-content',

@@ -11,6 +11,11 @@
       "record": "docs/decisions/proposed/architecture/2026-12-19-dsh-execution.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-execution-environment.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-execution-environment.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-execution-environment.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-19-plugin-packages.md",
       "en": "docs/decisions/proposed/architecture/2026-12-19-plugin-packages.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-19-plugin-packages.i18n.json"
@@ -475,6 +480,8 @@
     "plugins/agents/claude-code/AGENTS.md",
     "plugins/agents/dsh/AGENTS.md",
     "plugins/storage/AGENTS.md",
+    "plugins/environments/AGENTS.md",
+    "plugins/environments/local/AGENTS.md",
     "plugins/executors/AGENTS.md",
     "plugins/executors/isolated/AGENTS.md",
     "plugins/evaluators/AGENTS.md",

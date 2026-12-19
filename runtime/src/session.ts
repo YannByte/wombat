@@ -1,4 +1,5 @@
 import {CoreError,type AgentId} from '@wombat/protocol/shared';
+import type {EnvironmentPreview,SessionEnvironment} from './environment.js';
 import type {Probe} from './storage.js';
 import {digest} from './services/paths.js';
 
@@ -39,7 +40,6 @@ export type SessionTraceEvent={
 };
 
 export interface SessionTurn {
-  inputViews?:ReadonlyMap<string,string>;
   instructionSources?:{path:string;sha256:string}[];
   actual?:{agent:AgentId;model:string;effort?:string;serviceTier?:string};
   status: 'completed' | 'failed' | 'aborted' | 'interrupted';
@@ -61,15 +61,13 @@ export interface SessionTurn {
 }
 
 export type SessionOptions = {
-  home:string;
-  cwd:string;
   model:string;
   settings:ModelSettings;
   signal:AbortSignal;
 } & (
-  | {access:'workspace-write';binding:SessionBinding;inputs?:readonly {path:string;bytes:Uint8Array}[]}
-  | {access:'read-only';binding:SessionBinding;files?:ReviewFiles}
-  | {access:'workspace-read'}
+  | {access:'workspace-write';binding:SessionBinding;environment:SessionEnvironment}
+  | {access:'read-only';home:string;cwd:string;binding:SessionBinding;files?:ReviewFiles}
+  | {access:'workspace-read';home:string;cwd:string}
 );
 
 export type SessionMessage={text:string;skill?:Pick<NativeSkill,'name'|'path'>};
@@ -87,7 +85,7 @@ export interface AgentSessions {
 }
 
 export interface SessionBinder {
-  bind(home:string,cwd:string,model:string,signal:AbortSignal,settings?:ModelSettings):Promise<SessionBinding>;
+  bind(home:string,cwd:string,model:string,signal:AbortSignal,settings?:ModelSettings,environment?:EnvironmentPreview):Promise<SessionBinding>;
 }
 
 // Planning can check isolation and request read-only evidence review. Only the executor opens a writable session.
@@ -97,6 +95,7 @@ export interface SessionChecks {
 }
 
 export interface SessionProvider {
+  readonly delegatesCommands?:boolean;
   readonly reviewFiles?:boolean;
   readonly bundleReview?:boolean;
   bind(access:'read-only'|'workspace-write',...args:Parameters<SessionBinder['bind']>):Promise<SessionBinding>;

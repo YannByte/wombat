@@ -295,7 +295,8 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
           agent:plan.agent,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
           task:{prompt:original.request.prompt,inputs:variantInputs(inputs,candidate,baseline).map(input=>({...input,bytes:Buffer.from(input.bytes)})),outputs:paths},
           harness:{target:plan.target,text:baseline?candidate.baseline:candidate.candidate},
-          environment:{overlay:structuredClone(mounted),timeoutMs:plan.trialTimeoutMs},
+          environment:{binding:structuredClone(plan.environment!),project:plan.project,
+            reviewInputs:!!(plan.reviews?.content||plan.reviews?.blind||plan.probeOnly),overlay:structuredClone(mounted),timeoutMs:plan.trialTimeoutMs},
         },{
           signal:invocation.signal,deadline:invocation.deadline,step:invocation.step,location:sandbox(transaction.files,trialId),
           capture(name,partial) {
@@ -304,15 +305,17 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
             captured.set(name,fingerprint(artifact));
             return artifact;
           },
-          seal:turn=>{
+          seal:(turn,environmentSha256,inputViews)=>{
             if (receipt) throw replan();
-            const trace=archiveTrace(transaction.files,trialId,turn,inputs,plan.target,baseline?candidate.baseline:candidate.candidate);
+            const trace=archiveTrace(transaction.files,trialId,turn,inputs,plan.target,
+              baseline?candidate.baseline:candidate.candidate,environmentSha256,inputViews);
             receipt=fingerprint({trace,commands:turn.commands,status:turn.status,actual:turn.actual});
             return trace;
           },
           clear:()=>clearTrial(transaction.files,trialId),
         });
         if (receipt!==fingerprint({trace:execution.trace,commands:execution.commands,status:execution.status,actual:execution.actual}) ||
+            execution.status==='completed' && execution.trace.environmentSha256!==plan.environment?.fingerprint ||
             execution.artifacts.length!==paths.length || paths.some((name,i)=>captured.get(name)!==fingerprint(execution.artifacts[i])))
           throw replan();
         const actual=execution.actual;
@@ -346,7 +349,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         if (status !== 'completed') {
           state = status === 'timed_out' ? 'failed' : status;
           reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : drift?'MODEL_PROFILE_UNCONFIRMED':execution.reason;
-          recoverable = !['ISOLATION_UNCONFIRMED','EVALUATION_EXECUTION_FAILED','MODEL_PROFILE_UNSUPPORTED','MODEL_PROFILE_UNCONFIRMED'].includes(reason??'');
+          recoverable = !['ENVIRONMENT_UNAVAILABLE','CHANGE_CONFLICT','ISOLATION_UNCONFIRMED','EVALUATION_EXECUTION_FAILED','MODEL_PROFILE_UNSUPPORTED','MODEL_PROFILE_UNCONFIRMED'].includes(reason??'');
           break;
         }
       }
@@ -480,9 +483,10 @@ export function requireVerifiedChange(transaction: EvaluationStorage, reference:
         source.target!==plan.target || source.project!==plan.project || source.agent!==plan.agent ||
         source.model!==plan.model || source.effort!==plan.effort || source.speed!==plan.speed ||
         source.agentVersion!==plan.agentVersion || source.isolation!==plan.isolation ||
+        !plan.environment || source.environment?.fingerprint!==plan.environment.fingerprint ||
         source.effectiveScope!==plan.effectiveScope || source.trialTimeoutMs!==plan.trialTimeoutMs ||
-        fingerprint([source.criteria,source.source,source.userFiles,source.blind,source.reviewerAgent,source.reviewerModel,source.reviewerEffort,source.reviewerSpeed])!==
-          fingerprint([plan.criteria,plan.source,plan.userFiles,plan.blind,plan.reviewerAgent,plan.reviewerModel,plan.reviewerEffort,plan.reviewerSpeed]) ||
+        fingerprint([source.requires,source.criteria,source.source,source.userFiles,source.blind,source.reviewerAgent,source.reviewerModel,source.reviewerEffort,source.reviewerSpeed])!==
+          fingerprint([plan.requires,plan.criteria,plan.source,plan.userFiles,plan.blind,plan.reviewerAgent,plan.reviewerModel,plan.reviewerEffort,plan.reviewerSpeed]) ||
         !referencedBaseline(transaction,{...source,baseline:change.baseline}))
       throw new CoreError('CHANGE_UNVERIFIED','Use a comparison of the same task and execution conditions.');
   }

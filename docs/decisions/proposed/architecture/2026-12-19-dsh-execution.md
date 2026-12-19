@@ -14,7 +14,7 @@ Wombat 目前能检查 DeepSeek Harness（DSH）的工作区配置并读取指�
 
 按[插件包边界](2026-12-19-plugin-packages.md)，在 `plugins/agents/dsh/` 的 `@wombat/agent-dsh` 中扩展现有 `agent.dsh`。首期只增加任务执行所需的可用性探测、模型选择和隔离会话。保留[原生静态适配](2026-12-19-agent-static-checks.md)和 TaskSource，两者均可独立于试跑使用。暂不提供改进、评阅或 Skill 触发验证会话。
 
-沿用 [Runtime 的 SessionProvider](2026-12-13-cordis-host-plugins.md) 和现有隔离 Executor。Evaluation 冻结计划并判断结果是否可比。Executor 准备副本、发送任务、收集交付物并清理。DSH 插件负责原生配置、进程和事件解析，通过 SessionTurn 返回执行事实。Improvement 和评阅方可分别绑定其他 Agent 的只读会话。保持 Harness² 的提案、试跑、组合和回选策略不变。
+沿用 [Runtime 的 SessionProvider](2026-12-13-cordis-host-plugins.md) 和现有隔离 Executor。Evaluation 冻结计划并判断结果是否可比。Executor 准备副本、发送任务、收集交付物并清理。DSH 插件负责原生配置、会话进程和事件解析，通过 SessionTurn 返回执行事实。使用原生 Bash 的 `runnerCommand` 时，DSH 核对工作区授权和命令参数，再通过 SessionEnvironment 委托[执行环境](2026-12-19-execution-environment.md)隔离命令、提供工具并回收命令进程。Improvement 和评阅方可分别绑定其他 Agent 的只读会话。保持 Harness² 的提案、试跑、组合和回选策略不变。
 
 [WorkBuddy 回测](../process/2026-12-17-workbuddy-benchmark.md)优先用 DSH 执行。此选择仅适用于该实验。CLI 保留按角色选择 Agent 和模型的能力。产品内不引入基准依赖。
 

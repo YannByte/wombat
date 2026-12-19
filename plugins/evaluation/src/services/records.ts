@@ -1,7 +1,7 @@
 import { isEvaluationPlan, isPlanRequest, isEvaluationRun } from '@wombat/protocol/records';
 import {stampEvaluation} from './run-state.js';
 import type {EvaluationStorage} from '../storage.js';
-import { digest, lookup, remember, scopedId, type Lease, type RecordOperation as Operation, validLease } from '@wombat/runtime';
+import { digest, fingerprint, lookup, remember, scopedId, type Lease, type RecordOperation as Operation, validLease } from '@wombat/runtime';
 import {
   CoreError, type Command, type EvaluationPlan, type EvaluationResult, type EvaluationRun,
 } from '@wombat/protocol/contracts';
@@ -60,18 +60,23 @@ export function decodeEvaluation(project:string,id:string,row:{value:unknown;ver
   const value=row.value;
   if (!object(value) || value.version!==1) throw badRecord();
   const {plan,request,runs,requests}=value;
-  if (!isEvaluationPlan(plan) || plan.project!==project || plan.evaluationId!==id ||
-      !isPlanRequest(request) ||
+  if (!isEvaluationPlan(plan) || (plan.status==='ready' && !plan.environment) || plan.project!==project || plan.evaluationId!==id ||
+      !isPlanRequest(request) || JSON.stringify(request.requires)!==JSON.stringify(plan.requires) ||
       request.staticCheck?.checkId!==plan.staticCheck?.reference.checkId ||
       JSON.stringify(request.staticCheck?.rules)!==JSON.stringify(plan.staticCheck?.reference.rules) ||
       (request.mode === 'baseline' ? plan.mode !== 'baseline' || request.target !== plan.target :
         request.changeId !== plan.changeId || request.revision !== plan.revision) ||
       typeof request.prompt !== 'string' || digest(request.prompt) !== plan.promptSha256 ||
       !Array.isArray(runs) || runs.length > 8 || !Array.isArray(requests) || requests.length > 64) throw badRecord();
+  if (plan.environment) {
+    const {fingerprint:expected,...facts}=plan.environment;
+    if (fingerprint(facts)!==expected) throw badRecord();
+  }
   for (const run of runs) {
     if (!object(run) || typeof run.runId !== 'string' || !uuid.test(run.runId)) throw badRecord();
     const { lease, ...publicRun } = run;
     if (!isEvaluationRun(publicRun) ||
+        publicRun.trials.some(t=>t.status==='completed' && t.trace?.environmentSha256!==plan.environment?.fingerprint) ||
         (run.status === 'running') !== (lease !== undefined) ||
         (lease !== undefined && !validLease(lease)) ||
         !Array.isArray(run.trials) || run.trials.some(trial => !object(trial) || typeof trial.trialId !== 'string' ||

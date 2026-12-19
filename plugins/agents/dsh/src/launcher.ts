@@ -6,6 +6,8 @@ import { launcherDigest, resolveExecutable } from '@wombat/agent-support';
 export interface DshLauncherBinding {
   readonly binary: string;
   readonly launcherSha256: string;
+  readonly archive?: string;
+  readonly archiveSha256?: string;
   readonly targetBinary?: string;
   readonly targetSha256?: string;
 }
@@ -32,6 +34,10 @@ export function extractLauncherTarget(binary: string): string | undefined {
     if (raw[0] !== 0x23 || raw[1] !== 0x21) return undefined; // Must start with "#!"
     const text = raw.toString('utf8');
     const dir = path.dirname(binary);
+    if (text.includes('ELECTRON_RUN_AS_NODE=1 exec "$executable"') &&
+        text.includes('$resources/app.asar/dsh/') && text.includes('$resources/../MacOS/DeepSeek Harness')) {
+      return realpathSync(path.resolve(dir, '../../../../MacOS/DeepSeek Harness'));
+    }
     // Match explicit exec "<path>" or exec '<path>' or exec <abs-path>
     const patterns = [
       /(?:^|\n)\s*exec\s+"([^"\n]+)"/,
@@ -59,5 +65,11 @@ export async function inspectDshLauncher(binary: string, signal: AbortSignal): P
   const launcherSha256 = await launcherDigest(binary, signal);
   const targetBinary = extractLauncherTarget(binary);
   const targetSha256 = targetBinary ? await launcherDigest(targetBinary, signal) : undefined;
-  return { binary, launcherSha256, targetBinary, targetSha256 };
+  const archive = targetBinary?.endsWith('/MacOS/DeepSeek Harness')
+    ? realpathSync(path.resolve(path.dirname(targetBinary), '../Resources/app.asar')) : undefined;
+  if (!targetBinary && lstatSync(binary).size < 64 * 1024 && readFileSync(binary).subarray(0,2).toString() === '#!') {
+    throw new CoreError('AGENT_UNAVAILABLE', 'Cannot bind the executable behind this DSH launcher.');
+  }
+  return { binary, launcherSha256, targetBinary, targetSha256, archive,
+    archiveSha256: archive ? await launcherDigest(archive, signal) : undefined };
 }

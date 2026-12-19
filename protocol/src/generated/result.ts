@@ -789,6 +789,31 @@ export interface EvaluationPlan {
   model: string;
   agentVersion?: string;
   isolation?: string;
+  /**
+   * @maxItems 16
+   */
+  requires?: string[];
+  environment?: {
+    provider: string;
+    revision: number;
+    platform: string;
+    arch: string;
+    isolation: string;
+    fingerprint: string;
+    permissions: {
+      network: "none";
+      write: "trial-only";
+    };
+    /**
+     * @maxItems 16
+     */
+    tools: {
+      name: string;
+      sha256: string;
+      version: string;
+    }[];
+  };
+  environmentError?: string;
   promptSha256: string;
   snapshotSha256: string;
   source?: {
@@ -966,6 +991,7 @@ export interface EvaluationTrial {
   };
   trace?: {
     complete: boolean;
+    environmentSha256?: string;
     detailSha256?: string;
     detailPath?: string;
     harness?: {
@@ -1583,6 +1609,10 @@ export interface CaseResult {
      * @maxItems 8
      */
     tags?: string[];
+    /**
+     * @maxItems 16
+     */
+    requires?: string[];
     prompt?: string;
     /**
      * @maxItems 32
@@ -1674,6 +1704,10 @@ export interface EvaluationCase {
     };
   };
   targetExisted: boolean;
+  /**
+   * @maxItems 16
+   */
+  requires?: string[];
   inputMode: "workspace_ref" | "frozen_fixture";
   /**
    * @maxItems 32

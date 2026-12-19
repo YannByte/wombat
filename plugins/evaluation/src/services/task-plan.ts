@@ -64,6 +64,7 @@ export type EvaluationOptions={
 
 export type EvaluationPorts = EvaluationOptions & {
 
+  environment:import('@wombat/runtime').EnvironmentCheck;
   probe: import('@wombat/runtime').Probe;
   assets: WorkspaceService['assets'];
   staticAgent:StaticWorkspaceAgent;
@@ -91,7 +92,7 @@ function snapshot(request: PlanRequest, ports: EvaluationPorts) {
 export function baselineKey(plan: EvaluationPlan, includeLessons = true): string {
   return digest(JSON.stringify([plan.project, plan.snapshotSha256, plan.promptSha256, plan.assemblySha256,
     plan.effort,plan.speed,plan.reviewerBinding ? [plan.reviewerAgent??plan.agent,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessonBinding : null, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
-    plan.agent, plan.agentVersion, plan.isolation, plan.model, plan.trialTimeoutMs, plan.blind?.path, plan.blind?.dimensions,
+    plan.agent, plan.agentVersion, plan.isolation, plan.environment?.fingerprint, plan.requires, plan.model, plan.trialTimeoutMs, plan.blind?.path, plan.blind?.dimensions,
     plan.criteria.map(item => item.kind === 'command' ? [item.id, item.kind, item.purpose, item.mandatory!==false, item.command] :
       [item.id, item.kind, item.purpose, item.mandatory!==false, item.path, item.kind === 'content' ? item.rubric : item.expectedSha256])]));
 }
@@ -114,10 +115,17 @@ export function referencedBaseline(transaction: EvaluationStorage, plan: Evaluat
   return assessedTrial(transaction, previous.plan,run,trial,ref);
 }
 
-async function bind(probe:EvaluationPorts['probe'],agent: SessionBinder, plan:Pick<EvaluationPlan,'model'|'effort'|'speed'>, signal?: AbortSignal): Promise<SessionBinding> {
-  const deadline = AbortSignal.timeout(15000);
-  const profile=settings(plan);
-  return probe((home, workspace) => agent.bind(home, workspace, plan.model, signal ? AbortSignal.any([deadline, signal]) : deadline,profile));
+async function bind(ports:Pick<EvaluationPorts,'probe'|'environment'>,agent:SessionBinder,
+    plan:Pick<EvaluationPlan,'model'|'effort'|'speed'|'project'|'requires'|'fixture'|'parentRun'>,signal?:AbortSignal) {
+  const deadline=AbortSignal.timeout(30000);
+  const cancel=signal?AbortSignal.any([deadline,signal]):deadline;
+  const source=plan.fixture||plan.parentRun?.kind==='suite'?'Case':'Task';
+  const requirements=(plan.requires??[]).map(name=>({name,source}));
+  return ports.probe(async(home,cwd)=>{
+    const {binding:environment,preview}=await ports.environment.bind({home,cwd,project:plan.project,signal:cancel,requirements});
+    const binding=await agent.bind(home,cwd,plan.model,cancel,settings(plan),preview);
+    return {binding,environment};
+  });
 }
 
 export async function createPlan(transaction: EvaluationStorage, request: PlanRequest, ports: EvaluationPorts, signal?: AbortSignal) {
@@ -198,6 +206,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const reviews={content:content||!!ports.reviews?.content,blind:!!request.blind||!!ports.reviews?.blind};
   const agent = ports.agent(request.agent);
   let binding: SessionBinding | undefined;
+  let environment:EvaluationPlan['environment'],environmentError:string|undefined;
   let reviewerBinding:string|undefined;
   let capabilityGap: string | undefined;
   const review=reviewer({...request,reviewerModel:ports.reviewerModel??request.reviewerModel});
@@ -215,10 +224,12 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
         const provider=ports.role(review.agent);
         reviewerBinding=(await bindReadSession(ports.probe,provider,review,signal)).fingerprint;
       }
-      binding = await bind(ports.probe,agent,profile,signal);
+      ({binding,environment}=await bind(ports,agent,{...profile,project:candidate.project,
+        fixture:ports.fixture,parentRun:ports.parentRun},signal));
     }
     catch (error) {
       capabilityGap=bindingGap(error,signal);
+      if (error instanceof CoreError && error.code==='ENVIRONMENT_UNAVAILABLE') environmentError=error.message;
     }
   }
   if (signal?.aborted) throw new CoreError('CANCELLED', 'Evaluation planning was cancelled.');
@@ -236,6 +247,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     ...(request.blind ? { blind: request.blind } : {}),
     project: candidate.project, target, status: binding ? 'ready' : 'blocked', ...(capabilityGap ? { capabilityGap } : {}),
     createdAt: new Date().toISOString(), mode, ...(baseline ? { baseline } : {}),
+    environment,environmentError,requires:request.requires,
     agent: request.agent, model: request.model, ...(binding ? { agentVersion: binding.version, isolation: binding.isolation } : {}),
     promptSha256: digest(request.prompt), snapshotSha256: snapshotDigest(candidate, inputs), ...(source ? { source } : {}), inputs,
     ...(lessons ? { lessons, lessonUses: uses } : {}), ...(taskKey ? { taskKey } : {}),
@@ -272,16 +284,21 @@ export function verifyWorkspace(io:EvaluationFiles, { plan, request }: Evaluatio
   }
 }
 
-export async function verifyAgent(plan: EvaluationPlan, ports: Pick<EvaluationPorts,'agent'|'probe'|'assemblySha256'>, signal?: AbortSignal) {
+export async function verifyAgent(plan: EvaluationPlan, ports: Pick<EvaluationPorts,'agent'|'probe'|'assemblySha256'|'environment'>, signal?: AbortSignal) {
   if (plan.assemblySha256!==ports.assemblySha256) throw replan();
   const agent = ports.agent(plan.agent);
   if (!agent || plan.status !== 'ready') throw new CoreError('EVALUATION_UNAVAILABLE', 'The frozen plan has no supported isolated agent.');
   try {
-    const binding = await bind(ports.probe,agent, plan, signal);
+    const {binding,environment}=await bind(ports,agent,plan,signal);
+    if (!plan.environment || environment.fingerprint!==plan.environment.fingerprint)
+      throw conflict('Execution environment changed. Create a new plan and baseline.');
     if (binding.version !== plan.agentVersion || binding.isolation !== plan.isolation) throw replan();
     return { binding:{...binding, effectiveScope:plan.effectiveScope,userFiles:plan.userFiles} };
   } catch (error) {
     if (signal?.aborted) throw new CoreError('CANCELLED', 'Evaluation was cancelled before execution.');
+    if (error instanceof CoreError && error.code==='ENVIRONMENT_UNAVAILABLE')
+      throw conflict(error.message+' Create a new plan and baseline.');
+    if (error instanceof CoreError && error.code==='CHANGE_CONFLICT') throw error;
     if (!(error instanceof CoreError) && !(error instanceof Error && error.name === 'AbortError')) throw error;
     throw replan();
   }

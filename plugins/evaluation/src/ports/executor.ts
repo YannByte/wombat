@@ -10,14 +10,14 @@ export type ExecutionSpec=Readonly<{
   binding:SessionBinding;
   task:{prompt:string;inputs:readonly SnapshotInput[];outputs:readonly string[]};
   harness:{target:string;text:string|null};
-  environment:{overlay:readonly {path:string;target:string;text:string;sha256:string}[];timeoutMs:number};
+  environment:{binding:import('@wombat/runtime').EnvironmentBinding;project:string;reviewInputs:boolean;overlay:readonly {path:string;target:string;text:string;sha256:string}[];timeoutMs:number};
 }>;
 
 // The caller scopes storage to a single execution. No plan, judge or workspace write port.
 export interface ExecutionContext extends RunContext {
   location:{parent:string;home:string;workspace:string};
   capture(name:string,partial:boolean):EvaluationArtifact;
-  seal(turn:SessionTurn):NonNullable<EvaluationTrial['trace']>;
+  seal(turn:SessionTurn,environmentSha256?:string,inputViews?:ReadonlyMap<string,string>):NonNullable<EvaluationTrial['trace']>;
   clear():void;
 }
 

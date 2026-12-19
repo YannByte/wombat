@@ -71,6 +71,9 @@ importers:
       '@wombat/agent-support':
         specifier: workspace:*
         version: link:../../packages/agent-support
+      '@wombat/environment-local':
+        specifier: workspace:*
+        version: link:../../plugins/environments/local
       '@wombat/evaluation':
         specifier: workspace:*
         version: link:../../plugins/evaluation
@@ -204,6 +207,25 @@ importers:
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../../workspace
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  plugins/environments/local:
+    dependencies:
+      '@wombat/agent-support':
+        specifier: workspace:*
+        version: link:../../../packages/agent-support
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15

@@ -45,6 +45,9 @@ test('package exports, portable protocol and independent plugin packages enforce
 
     const invalid = [
       // Sibling implementation imports & private deep imports (Decision 1 AC2)
+      ['plugins/agents/dsh/src/environment.ts', "import '@wombat/environment-local';", /non-public package import/],
+      ['plugins/environments/local/src/agent.ts', "import '@wombat/agent-codex';", /non-public package import/],
+      ['plugins/executors/isolated/src/environment.ts', "import '@wombat/environment-local';", /non-public package import/],
       ['plugins/agents/dsh/src/cross.ts', "import '@wombat/agent-codex';", /non-public package import/],
       ['plugins/agents/dsh/src/deep.ts', "import '@wombat/agent-codex/src/session';", /non-public package import/],
       ['plugins/evaluators/content/src/cross.ts', "import '@wombat/evaluator-blind';", /non-public package import/],

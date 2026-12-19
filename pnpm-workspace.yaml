@@ -8,6 +8,7 @@ packages:
   - 'plugins/improvement'
   - 'plugins/storage'
   - 'plugins/agents/*'
+  - 'plugins/environments/*'
   - 'plugins/executors/*'
   - 'plugins/evaluators/*'
   - 'plugins/improvers/*'

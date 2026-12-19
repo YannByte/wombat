@@ -7,19 +7,21 @@ import { launcherDigest } from '@wombat/agent-support';
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { adviceProfile, attestIsolation, openThread, skillProbeProfile, isolationConfig, isolationOptions, prepareIsolation, trialProfile } from './isolated-session.js';
-import {mountTools,pdfViews,sessionTools,type Tool} from './tools.js';
+import type {EnvironmentPreview} from '@wombat/runtime';
 import { nativeVersion } from './process.js';
 
 const adviceConfig = isolationConfig(adviceProfile, 'read');
 const config = isolationConfig(trialProfile, 'write');
 
-function configure(home:string,restricted:boolean,tools:Tool[]) {
-  const mounted=mountTools(home,tools);
-  prepareIsolation(home,isolationConfig(restricted?adviceProfile:trialProfile,restricted?'read':'write',mounted));
+function configure(home:string,restricted:boolean,environment?:EnvironmentPreview) {
+  if (!restricted && (environment?.permissions.network!=='none' || environment.permissions.write!=='trial-only'))
+    throw new CoreError('ISOLATION_UNCONFIRMED','Codex requires an isolated trial environment.');
+  prepareIsolation(home,isolationConfig(restricted?adviceProfile:trialProfile,restricted?'read':'write',
+    restricted?undefined:environment?.tools));
 }
 
-function isolation(binary:string,hash:string,tools:Tool[]) {
-  return digest(JSON.stringify([config,adviceConfig,process.platform,process.arch,binary,hash,tools]));
+function isolation(binary:string,hash:string) {
+  return digest(JSON.stringify([config,adviceConfig,process.platform,process.arch,binary,hash]));
 }
 
 function executable(): string {
@@ -35,18 +37,18 @@ function executable(): string {
 
 export const codexSessions:SessionProvider={
   reviewFiles:true,
-  async bind(access,home, cwd, model, signal,settings) {
+  async bind(access,home, cwd, model, signal,settings,environment) {
     const binary = executable();
     const hash = await launcherDigest(binary, signal);
     const version = await nativeVersion({ signal }, isolationOptions(home, cwd, binary));
     const restricted=access==='read-only';
-    const tools=await sessionTools(signal);
-    configure(home,restricted,tools);
+    configure(home,restricted,environment);
     await attestIsolation(home,cwd,model,binary,signal,restricted?adviceProfile:trialProfile,settings);
-    return { binary, version, isolation:isolation(binary,hash,tools) };
+    return { binary, version, isolation:isolation(binary,hash) };
   },
   async open(options) {
-    const {home,cwd,model,settings,access}=options;
+    const {model,settings,access}=options;
+    const {home,cwd}=options.access==='workspace-write'?options.environment:options;
     const restricted=access==='read-only';
     const files=restricted?options.files:undefined;
     if (files) {
@@ -58,14 +60,11 @@ export const codexSessions:SessionProvider={
       }
     }
     const profile=restricted?adviceProfile:access==='workspace-write'?trialProfile:skillProbeProfile;
-    let inputViews:ReadonlyMap<string,string>|undefined;
     if (options.access!=='workspace-read') {
-      const tools=await sessionTools(options.signal);
       const {binary,isolation:expected}=options.binding;
-      if (isolation(binary,await launcherDigest(binary,options.signal),tools)!==expected)
-        throw new CoreError('CHANGE_CONFLICT','Agent or isolated tools changed after planning.');
-      configure(home,restricted,tools);
-      if (options.access==='workspace-write') inputViews=await pdfViews(options.inputs??[],tools,options.signal);
+      if (isolation(binary,await launcherDigest(binary,options.signal))!==expected)
+        throw new CoreError('CHANGE_CONFLICT','Agent changed after planning.');
+      configure(home,restricted,options.access==='workspace-write'?options.environment:undefined);
     }
     const binary=access==='workspace-read'?undefined:options.binding.binary;
     const approved=access==='workspace-write'?options.binding.userFiles?.map(file=>path.join(home,file.path.slice('.codex/'.length)))??[]:[];
@@ -105,7 +104,7 @@ export const codexSessions:SessionProvider={
           if (message.skill) input.push({type:'skill',name:message.skill.name,path:message.skill.path});
           const turn=await thread.send(input);
           if (turn.status!=='completed') await close();
-          return {...transcript(turn,cwd,restricted,!!files),inputViews,instructionSources:thread.instructionSources,actual:thread.actual};
+          return {...transcript(turn,cwd,restricted,!!files),instructionSources:thread.instructionSources,actual:thread.actual};
         } finally { active=false; }
       },
     };

@@ -4,11 +4,7 @@ export { dshSource } from './source.js';
 export { dshSessions, dshVersion, dshModels } from './session.js';
 export { parseDshModelRoute, validateDshModelSettings, type DshModelRoute } from './model.js';
 export { inspectDshLauncher, extractLauncherTarget, resolveDshExecutable, type DshLauncherBinding } from './launcher.js';
-export {
-  trustedHeadlessPatch, prepareDshHome, resolveDshIsolationStrategy,
-  buildIsolatedDshEnv, writeSeatbeltProfile, dshIsolationFingerprint,
-  type DshIsolationMode, type DshIsolationStrategy, type DshNativeAttestation,
-} from './isolation.js';
+export { trustedHeadlessPatch, trustedGateway } from './isolation.js';
 export {
   parseNdjsonLines, locateNativeSession, snapshotFrozenInstructions, verifyDshTurn,
   type DshStreamSummary, type DshNativeSessionRecord, type VerifyDshTurnInput,

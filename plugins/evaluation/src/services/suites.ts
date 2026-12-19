@@ -183,10 +183,10 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     let child=children[index];
     const {plan,run:existing}=child
       ?await evaluationAction(transaction, {action:'evaluation_status',evaluationId:child.evaluationId},scoped,signal)
-      :await evaluationAction(transaction, {action:'evaluation_plan',operationId:digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index])),agent,model,...settings(s),reviewerAgent:s.reviewerAgent,reviewerEffort:s.reviewerEffort,reviewerSpeed:s.reviewerSpeed,files,prompt:item.prompt!,criteria:item.criteria!,
+      :await evaluationAction(transaction, {action:'evaluation_plan',operationId:digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index])),agent,model,...settings(s),reviewerAgent:s.reviewerAgent,reviewerEffort:s.reviewerEffort,reviewerSpeed:s.reviewerSpeed,files,requires:item.requires,prompt:item.prompt!,criteria:item.criteria!,
       blind:item.blind,effectiveScope:s.effectiveScope,userFiles:s.userFiles.map(f=>f.path),
       ...changeId&&revision?{changeId,revision}:{mode:'baseline' as const,project,target:row.target}},scoped,signal);
-    if (plan.status!=='ready') throw new CoreError(plan.capabilityGap??'EVALUATION_UNAVAILABLE','Blocked trial.');
+    if (plan.status!=='ready') throw new CoreError(plan.capabilityGap??'EVALUATION_UNAVAILABLE',plan.environmentError??'Blocked trial.');
     if (JSON.stringify(plan.inputs)!==JSON.stringify(item.inputs.map(({fixtureKey,...input})=>input)) ||
       JSON.stringify(plan.userFiles)!==JSON.stringify(s.userFiles) || binding(transaction.files, s,row.target,ports).hash!==hash) {
       throw new CoreError('CASE_STALE','The frozen material changed.');

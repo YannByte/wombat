@@ -26,7 +26,8 @@ Status: proposed
 | Evaluation | 冻结计划，调度试跑与评阅，核验证据，判断可比性并保存判定和对照结果。可独立运行。 |
 | Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 和 Attempt。冻结目标，核验权限和预算，负责派发、停止、恢复、封存与交付。 |
 | Agents | 每个 Agent 产品注册一个适配器。按[运行时契约](2026-12-13-cordis-host-plugins.md)提供可用性、模型发现、Harness 解析、轨迹读取和会话能力。 |
-| Executors | 隔离执行插件按冻结规格准备副本，调用选定的 Agent 插件，交回实际条件、轨迹与产物。判定归 Evaluation。 |
+| Executors | 按冻结规格装配副本，调用执行 Agent，封存轨迹与产物，交回实际条件。判定归 Evaluation。 |
+| Environments | [执行环境](2026-12-19-execution-environment.md)提供者发现并复用获准的本机工具，按绑定隔离每次试跑，提供受限文件与命令操作。 |
 | Evaluators | 确定性检查、内容评分、盲评分别注册。各自只读获准证据。Evaluation 决定顺序、必选项与汇总方法。 |
 | Improver | 每种方法提供一个实现。[Rules](2026-12-14-rule-based-improvement.md) 依据内部规则组修复配置，Harness² 根据执行反馈迭代。两者通过受限操作组织尝试并返回结果。Rules 还可直接检查、按引用读取和复查，无需启动改进。 |
 | Storage | 本地存储统一管理文件、数据库、事务、锁、租约和证据文件。按记录归属提供受限端口。 |
@@ -52,9 +53,9 @@ Agent 插件实现原生协议和工具限制。Runtime 执行取消、截止时
 
 Cordis 分别向 Improvement 和 Executor 注入 Agent 能力。Improvement 独立核验并冻结隔离提案与组合的只读绑定，恢复时重新核验。复盘只读获准材料。当前对话提交提案、组合或复盘时无需另开会话。Executor 只能向选定的执行 Agent 的插件请求会话。Evaluation 可以核验执行条件和安排只读评阅。它的客户端和执行上下文都不传递会话提供者。
 
-保留独立的 Executor 插件。Evaluation 决定试跑次数、版本、配对和判定，为一次执行生成 ExecutionSpec。规格包含任务、冻结输入和 Harness、Agent 与模型绑定、环境限制和待采集的产物路径。运行上下文提供剩余时间、取消信号及本次执行的存储端口。评分标准、候选身份、历史答案和改进建议均不进入执行会话。
+保留独立的 Executor 插件。Evaluation 决定试跑次数、版本、配对和判定，为一次执行生成 ExecutionSpec。规格包含任务、冻结输入和 Harness、Agent 与模型绑定、EnvironmentBinding 和待采集的产物路径。运行上下文提供剩余时间、取消信号及本次执行的存储端口。评分标准、候选身份、历史答案和改进建议均不进入执行会话。
 
-本地 Executor 核验并装配隔离副本，通过选定的 Session 发送任务，收集响应、轨迹、交付物和用量，返回 ExecutionResult。无论成功、中断或失败，均关闭会话并释放临时目录。部分证据须标明不完整。Evaluation 将结果关联到 Trial，交给 Evaluator 判定。改进方和评阅方不经 Executor。Skill 发现与读取观测使用 Agent 可选的原生能力，触发探测仍经 Executor 打开独立会话。
+本地 Executor 通过 EnvironmentProvider 准备隔离副本，核对并装配快照。执行 Agent 只获得受限的 SessionEnvironment。Executor 通过选定的 Session 发送任务，收集响应、轨迹、交付物和用量，返回 ExecutionResult。无论成功、中断或失败，均关闭会话并释放临时目录。部分证据须标明不完整。Evaluation 将结果关联到 Trial，交给 Evaluator 判定。改进方和评阅方不经 Executor。Skill 发现与读取观测使用 Agent 可选的原生能力，触发探测仍经 Executor 打开独立会话。
 
 ### 改进方法与角色
 

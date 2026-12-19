@@ -36,6 +36,7 @@
     "@wombat/agent-codex": "workspace:*",
     "@wombat/agent-claude-code": "workspace:*",
     "@wombat/agent-dsh": "workspace:*",
+    "@wombat/environment-local": "workspace:*",
     "@wombat/executor-isolated": "workspace:*",
     "@wombat/evaluator-deterministic": "workspace:*",
     "@wombat/evaluator-content": "workspace:*",

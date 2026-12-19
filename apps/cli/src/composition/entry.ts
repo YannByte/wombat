@@ -76,7 +76,7 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
     const evaluation=value.kind==='evaluation'?value:undefined;
     const id=evaluation?.plan.evaluationId??(value.kind==='suite'?value.suiteRunId:'explorationId' in value?value.explorationId:undefined);
     const state=evaluation?.run?.status??('status' in value?value.status:evaluation?.plan.status);
-    const reason=evaluation?.run?.reason??('reason' in value?value.reason:evaluation?.plan.capabilityGap);
+    const reason=evaluation?.run?.reason??('reason' in value?value.reason:evaluation?.plan.environmentError??evaluation?.plan.capabilityGap);
     const coverage=value.kind==='suite'||value.kind==='evaluation'?outcomes(value):undefined;
     return {...result,summary:result.summary.split('\n')[0],data:{id,state,reason,runId:evaluation?.run?.runId,handoff:'handoff' in value?value.handoff:undefined,outcomes:coverage}};
   }
@@ -120,7 +120,7 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
       const pending=!run&&plan.status==='ready'||run?.recoverable;
       const state=run?.runState;
       return {status:state?.continueToken||run?.status==='running'?'in_progress':pending?'waiting':state?.status==='failed'||plan.status==='blocked'?'failed':'completed',
-        summary:[status(plan.evaluationId,run?.reason??run?.status??plan.capabilityGap??plan.status),preview(value)].filter(Boolean).join('\n'),
+        summary:[status(plan.evaluationId,run?.reason??run?.status??plan.environmentError??plan.capabilityGap??plan.status),preview(value)].filter(Boolean).join('\n'),
         data:value,...pending?{next:next(plan.evaluationId,state?.continueToken,run?.runId)}:{}};
     }
     case 'improvement':return {

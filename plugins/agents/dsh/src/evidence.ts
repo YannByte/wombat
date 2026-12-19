@@ -1,6 +1,7 @@
 import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { zstdDecompressSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { decodeSession } from './frames.js';
 import { isUtf8 } from 'node:buffer';
 import {
   digest, object, within,
@@ -17,6 +18,8 @@ export interface DshStreamSummary {
   closingSessionId?: string;
   finalReasonKind?: string;
   truncated?: boolean;
+  invalid?: boolean;
+  cwd?: string;
   events: Record<string, unknown>[];
 }
 
@@ -40,142 +43,89 @@ function extractTextWithoutReasoning(content: unknown): string {
 }
 
 export function parseNdjsonLines(lines: readonly string[]): DshStreamSummary {
-  const events: Record<string, unknown>[] = [];
-  let openingSessionId: string | undefined;
-  let closingSessionId: string | undefined;
-  let finalReasonKind: string | undefined;
-  let truncated = false;
-
-  for (const raw of lines) {
-    const trimmed = raw.trim();
-    if (!trimmed) continue;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(trimmed);
-    } catch {
-      truncated = true;
+  const stream: DshStreamSummary = { events: [] };
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    let item: unknown;
+    try { item = JSON.parse(line); } catch { stream.invalid = true; continue; }
+    if (!object(item) || typeof item.type !== 'string' || stream.closingSessionId) {
+      stream.invalid = true;
       continue;
     }
-    if (!object(parsed)) {
-      truncated = true;
-      continue;
+    if (item.type === 'session') {
+      if (stream.openingSessionId || typeof item.sessionId !== 'string' || typeof item.cwd !== 'string') stream.invalid = true;
+      else { stream.openingSessionId = item.sessionId; stream.cwd = item.cwd; }
+    } else if (!stream.openingSessionId) stream.invalid = true;
+    if (item.type === 'final') {
+      if (typeof item.sessionId === 'string') stream.closingSessionId = item.sessionId;
+      const kind = row(item.reason).kind;
+      if (typeof kind === 'string') stream.finalReasonKind = kind;
     }
-    events.push(parsed);
-    const type = parsed.type;
-    const data = row(parsed.data);
-    if ((type === 'session' || type === 'session/start' || type === 'init') && typeof (parsed.sessionId ?? parsed.id ?? data.sessionId ?? data.id) === 'string') {
-      const id = String(parsed.sessionId ?? parsed.id ?? data.sessionId ?? data.id);
-      openingSessionId ??= id;
-    }
-    if (typeof parsed.sessionId === 'string') {
-      openingSessionId ??= parsed.sessionId;
-    }
-    if (type === 'final' || type === 'session/end') {
-      const endId = parsed.sessionId ?? parsed.id ?? data.sessionId ?? data.id;
-      if (typeof endId === 'string') closingSessionId = endId;
-      const reason = object(parsed.reason) ? parsed.reason : object(data.reason) ? data.reason : undefined;
-      if (reason && typeof reason.kind === 'string') finalReasonKind = reason.kind;
-    }
-    if (parsed.truncated === true || data.truncated === true) truncated = true;
+    if (item.truncated === true) stream.truncated = true;
+    stream.events.push(item);
   }
-
-  return { openingSessionId, closingSessionId, finalReasonKind, truncated, events };
+  return stream;
 }
 
-/**
- * Locate the native DSH session record in the isolated DSH_HOME/sessions
- * directory strictly by matching both sessionId and canonical cwd.
- * Never infer identity from the most recent timestamp.
- */
-export function locateNativeSession(
-  dshHome: string,
-  sessionId: string | undefined,
-  cwd: string,
-): DshNativeSessionRecord | undefined {
-  if (!sessionId) return undefined;
-  const sessionsDir = path.join(dshHome, 'sessions');
-  let entries: string[];
+// Current-generation logs are grouped by workspace and session. Reject
+// aliases, multiple matches and incomplete records in the private DSH_HOME.
+export function locateNativeSession(home: string, sessionId: string | undefined, cwd: string): DshNativeSessionRecord | undefined {
+  if (!sessionId || !/^session-[a-zA-Z0-9-]+$/.test(sessionId)) return;
   try {
-    entries = readdirSync(sessionsDir).sort();
-  } catch {
-    return undefined;
-  }
-  const canonicalCwd = realpathSync(cwd);
-  const matches: DshNativeSessionRecord[] = [];
-
-  for (const name of entries) {
-    if (!/\.jsonl(?:\.zstd)?$/.test(name)) continue;
-    const file = path.join(sessionsDir, name);
-    try {
-      const stat = lstatSync(file);
-      if (!stat.isFile() || stat.isSymbolicLink() || stat.size === 0 || stat.size > MAX_NATIVE_RECORD_BYTES) continue;
-      let bytes = readFileSync(file);
-      if (name.endsWith('.zstd')) {
-        bytes = zstdDecompressSync(bytes, { maxOutputLength: MAX_NATIVE_RECORD_BYTES });
+    const root = path.join(realpathSync(home),'sessions');
+    if (realpathSync(root) !== root) return;
+    const matches: string[] = [];
+    for (const group of readdirSync(root,{withFileTypes:true})) {
+      if (!group.isDirectory()) continue;
+      const dir = path.join(root,group.name,sessionId);
+      if (!readdirSync(path.dirname(dir),{withFileTypes:true}).some(item=>item.name===sessionId && item.isDirectory())) continue;
+      for (const item of readdirSync(dir,{withFileTypes:true})) {
+        if (item.isFile() && /^session(?:\.v\d+)?\.jsonl(?:\.zstd)?$/.test(item.name)) matches.push(path.join(dir,item.name));
       }
-      if (!isUtf8(bytes)) continue;
-      const rows = bytes.toString('utf8').split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as unknown);
-      if (!rows.length || !object(rows[0])) continue;
-      const header = rows[0];
-      if (header.type !== 'session' || header.id !== sessionId || typeof header.cwd !== 'string') continue;
-      if (!path.isAbsolute(header.cwd) || realpathSync(header.cwd) !== canonicalCwd) continue;
-      const events: Record<string, unknown>[] = [];
-      let valid = true;
-      for (const item of rows.slice(1)) {
-        if (!object(item)) { valid = false; break; }
-        events.push(item);
-      }
-      if (!valid) continue;
-      matches.push({ file, sessionId, cwd: canonicalCwd, header, events });
-    } catch {
-      continue;
     }
-  }
-  // Require a unique match; ambiguity must never guess.
-  return matches.length === 1 ? matches[0] : undefined;
+    const [file] = matches;
+    if (!file || matches.length !== 1 || realpathSync(file) !== file) return;
+    const stat = lstatSync(file);
+    if (!stat.isFile() || stat.nlink !== 1 || !stat.size || stat.size > MAX_NATIVE_RECORD_BYTES) return;
+    const input = readFileSync(file);
+    const bytes = file.endsWith('.zstd') ? decodeSession(input,MAX_NATIVE_RECORD_BYTES) : input;
+    if (!isUtf8(bytes)) return;
+    const records: unknown[] = bytes.toString('utf8').trimEnd().split(/\r?\n/).map(line => JSON.parse(line));
+    const header = records.shift();
+    if (!object(header) || header.type !== 'session' || header.id !== sessionId || header.isSeeded !== false ||
+        typeof header.cwd !== 'string' || !path.isAbsolute(header.cwd) || realpathSync(header.cwd) !== realpathSync(cwd) ||
+        !records.every(object)) return;
+    return { file, sessionId, cwd: realpathSync(cwd), header, events: records };
+  } catch { return; }
 }
 
-interface ModelObservation {
-  provider?: string;
-  model?: string;
-  reasoningEffort?: string;
-}
-
-function readModelObservations(events: readonly Record<string, unknown>[]): ModelObservation[] {
-  const observations: ModelObservation[] = [];
+function observedModel(events: readonly Record<string,unknown>[]): SessionTurn['actual'] {
+  let model: string | undefined;
+  let effort: string | undefined;
+  let context = false;
+  let assistant = false;
   for (const event of events) {
     const data = row(event.data);
-    const meta = object(event.model) ? event.model : object(data.model) ? data.model : undefined;
-    if (event.type === 'model/request' || event.type === 'model/response' || event.type === 'turn/model' || event.type === 'assistant/message') {
-      const provider = typeof data.provider === 'string'
-        ? data.provider
-        : typeof event.provider === 'string'
-          ? event.provider
-          : typeof meta?.provider === 'string'
-            ? meta.provider
-            : undefined;
-      const modelName = typeof data.model === 'string'
-        ? data.model
-        : typeof event.model === 'string'
-          ? event.model
-          : typeof meta?.model === 'string'
-            ? meta.model
-            : typeof meta?.id === 'string'
-              ? meta.id
-              : undefined;
-      const reasoningEffort = typeof data.reasoningEffort === 'string'
-        ? data.reasoningEffort
-        : typeof event.reasoningEffort === 'string'
-          ? event.reasoningEffort
-          : typeof meta?.reasoningEffort === 'string'
-            ? meta.reasoningEffort
-            : undefined;
-      if (provider || modelName) {
-        observations.push({ provider, model: modelName, reasoningEffort });
+    if (event.type === 'request/header') {
+      const config = row(row(data.header).config);
+      if (typeof config.provider !== 'string' || typeof config.model !== 'string' ||
+          (config.reasoningEffort !== undefined && typeof config.reasoningEffort !== 'string')) return;
+      const route = config.provider + '/' + config.model;
+      if (model && (model !== route || effort !== config.reasoningEffort)) return;
+      model = route;
+      effort = config.reasoningEffort;
+    } else if (event.type === 'request/context' || event.type === 'assistant/message') {
+      const source = event.type === 'request/context' ? data : row(row(data.message).source);
+      if (!model || typeof source.provider !== 'string' || typeof source.model !== 'string' ||
+          source.provider + '/' + source.model !== model) return;
+      if (event.type === 'request/context') context = true;
+      else {
+        if (!context || source.kind !== 'model') return;
+        assistant = true;
       }
     }
   }
-  return observations;
+  if (model && assistant) return { agent:'dsh',model,...(effort ? {effort} : {}) };
 }
 
 function sumUsage(events: readonly Record<string, unknown>[]): SessionUsage {
@@ -195,13 +145,13 @@ function sumUsage(events: readonly Record<string, unknown>[]): SessionUsage {
   };
   for (const event of events) {
     const data = row(event.data);
-    const usage = object(event.usage) ? event.usage : object(data.usage) ? data.usage : undefined;
+    const usage = object(data.usage) ? data.usage : undefined;
     if (!usage) continue;
-    add('input', usage.inputTokens ?? usage.input_tokens ?? usage.prompt_tokens);
-    add('cached', usage.cachedInputTokens ?? usage.cache_read_input_tokens ?? usage.cached_tokens);
-    add('output', usage.outputTokens ?? usage.output_tokens ?? usage.completion_tokens);
-    add('reasoning', usage.reasoningOutputTokens ?? usage.reasoning_tokens);
-    add('total', usage.totalTokens ?? usage.total_tokens);
+    add('input', usage.inputTokens);
+    add('cached', usage.cachedInputTokens);
+    add('output', usage.outputTokens);
+    add('reasoning', usage.reasoningOutputTokens);
+    add('total', usage.totalTokens);
   }
   if (!observed) return { status: 'unavailable' };
   const result: SessionUsage = { status: 'observed' };
@@ -246,71 +196,31 @@ export function snapshotFrozenInstructions(cwd: string): ReadonlyMap<string, str
   return result;
 }
 
-/**
- * Verify Harness loading from the task's native `agent-instructions` messages.
- * Only full non-truncated matches against the frozen workspace copy produce
- * confirmed instructionSources entries. Truncation, omission, content mismatch,
- * or missing evidence leave instructionSources unconfirmed.
- */
-function verifyInstructionLoading(
-  events: readonly Record<string, unknown>[],
-  cwd: string,
-  frozenSnapshot?: ReadonlyMap<string, string>,
-): { path: string; sha256: string }[] | undefined {
-  const canonicalCwd = realpathSync(cwd);
-  const instructionEvents = events.filter(event => {
+function verifyInstructionLoading(events: readonly Record<string, unknown>[], snapshot?: ReadonlyMap<string,string>) {
+  if (!snapshot) return;
+  const messages = events.filter(e => e.type === 'user/message' && row(row(e.data).source).kind === 'agent-instructions');
+  if (!messages.length) return snapshot.size === 0 ? [] : undefined;
+  const verified = new Map<string,string>();
+  for (const event of messages) {
     const data = row(event.data);
     const source = row(data.source);
-    return event.type === 'agent-instructions' ||
-      (event.type === 'user/message' && (source.kind === 'agent-instructions' || source.plugin === 'agent-instructions')) ||
-      (event.type === 'context/instructions');
-  });
-  if (!instructionEvents.length) return undefined;
-
-  const verified: { path: string; sha256: string }[] = [];
-  let sawExplicitMessage = false;
-
-  for (const event of instructionEvents) {
-    const data = row(event.data);
-    if (event.truncated === true || data.truncated === true || data.omitted === true) {
-      return undefined;
-    }
-    const sources = Array.isArray(data.sources)
-      ? data.sources
-      : Array.isArray(event.sources)
-        ? event.sources
-        : undefined;
-    if (!sources) return undefined;
-    sawExplicitMessage = true;
-    for (const item of sources) {
-      if (!object(item) || typeof item.path !== 'string') return undefined;
-      if (item.truncated === true || item.omitted === true) return undefined;
-      const content = typeof item.content === 'string' ? item.content : undefined;
-      if (content === undefined) return undefined;
-      const absolute = path.isAbsolute(item.path) ? item.path : path.resolve(canonicalCwd, item.path);
-      if (!within(canonicalCwd, absolute)) return undefined;
-      const relative = path.relative(canonicalCwd, absolute).split(path.sep).join('/');
-      let frozenContent: string | undefined;
-      if (frozenSnapshot) {
-        frozenContent = frozenSnapshot.get(relative);
-      } else {
-        try {
-          const real = realpathSync(absolute);
-          if (!within(canonicalCwd, real)) return undefined;
-          frozenContent = readFileSync(real, 'utf8');
-        } catch {
-          return undefined;
-        }
-      }
-      if (frozenContent === undefined) return undefined;
-      // Require exact content match (trimmed or full) with the frozen revision before confirming load.
-      if (content !== frozenContent && content.trim() !== frozenContent.trim()) {
-        return undefined;
-      }
-      verified.push({ path: relative, sha256: digest(frozenContent) });
+    const text = textContent(data.content);
+    if (source.form !== 'instructions' || !Array.isArray(source.changes) || !source.changes.length ||
+        text.includes('Workspace instruction budget ') || text.includes('omitted or truncated')) return;
+    for (const change of source.changes) {
+      if (!object(change) || change.action !== 'set' || typeof change.path !== 'string') return;
+      const file = change.path;
+      const original = snapshot.get(file);
+      if (original === undefined || verified.has(file)) return;
+      // Native source identity is SHA-1. Also require the actual rendered
+      // section, then report Wombat's fingerprint of the frozen bytes.
+      const rendered = ('Instructions from: ' + file + '\n\n' + original).replaceAll('</system-reminder>', '<\\/system-reminder>');
+      if (change.digest !== createHash('sha1').update(original).digest('hex') ||
+          !(text.includes('\n' + rendered + '\n\n') || text.includes('\n' + rendered + '\n</system-reminder>'))) return;
+      verified.set(file,digest(original));
     }
   }
-  return sawExplicitMessage ? verified : undefined;
+  return Array.from(verified, ([path,sha256])=>({path,sha256}));
 }
 
 export interface VerifyDshTurnInput {
@@ -333,34 +243,21 @@ export function verifyDshTurn(input: VerifyDshTurnInput): SessionTurn {
 
   // 1. Check session identity consistency across opening, closing, and native record.
   const sessionMismatch = Boolean(
+    (stream.cwd && (!path.isAbsolute(stream.cwd) || path.resolve(stream.cwd) !== realpathSync(cwd))) ||
+    (nativeRecord && nativeRecord.cwd !== realpathSync(cwd)) ||
     (openingId && closingId && openingId !== closingId) ||
     (openingId && nativeRecord && nativeRecord.sessionId !== openingId) ||
     (closingId && nativeRecord && nativeRecord.sessionId !== closingId),
   );
 
-  // 2. Check sequence continuity in native record (no sequence gaps).
-  let sequenceComplete = Boolean(nativeRecord);
-  if (nativeRecord) {
-    let priorSeq: number | undefined;
-    for (const event of nativeRecord.events) {
-      if (typeof event.seq !== 'number' || !Number.isSafeInteger(event.seq) || (priorSeq !== undefined && priorSeq + 1 !== event.seq)) {
-        sequenceComplete = false;
-        break;
-      }
-      priorSeq = event.seq;
-    }
-  }
-
-  // Prefer native record events for complete un-truncated recovery; fall back to stream events.
-  const sourceEvents = nativeRecord ? nativeRecord.events : stream.events;
-  const nativeFinal = nativeRecord?.events.findLast(event => event.type === 'final' || event.type === 'session/end');
-  const nativeFinalReason = nativeFinal
-    ? (object(nativeFinal.reason)
-        ? nativeFinal.reason.kind
-        : object(row(nativeFinal.data).reason)
-          ? (row(nativeFinal.data).reason as Record<string, unknown>).kind
-          : undefined)
-    : undefined;
+  const sourceEvents = nativeRecord?.events ?? [];
+  const sequenceComplete = sourceEvents.length > 0 && sourceEvents.every((event,i)=>event.seq === i);
+  const starts = sourceEvents.filter(event=>event.type === 'turn/start');
+  const ends = sourceEvents.filter(event=>event.type === 'turn/end');
+  const end = row(ends[0]?.data);
+  const nativeFinalReason = starts.length === 1 && ends.length === 1 &&
+    row(starts[0]?.data).turn === 1 && end.turn === 1 && sourceEvents.indexOf(starts[0]!) < sourceEvents.indexOf(ends[0]!)
+    ? row(end.reason).kind : undefined;
 
   // 3. Determine execution completion status.
   let status: SessionTurn['status'];
@@ -377,7 +274,7 @@ export function verifyDshTurn(input: VerifyDshTurnInput): SessionTurn {
   } else if (exitCode !== 0) {
     status = 'failed';
     reason = 'DSH_NONZERO_EXIT';
-  } else if (!openingId || !closingId || stream.finalReasonKind !== 'completed') {
+  } else if (stream.invalid || !openingId || !closingId || stream.finalReasonKind !== 'completed') {
     status = stream.finalReasonKind === 'interrupted' ? 'interrupted' : 'failed';
     reason = stream.finalReasonKind ? `DSH_TERMINAL_${String(stream.finalReasonKind).toUpperCase()}` : 'DSH_INCOMPLETE_FINAL';
   } else if (!nativeRecord) {
@@ -392,24 +289,7 @@ export function verifyDshTurn(input: VerifyDshTurnInput): SessionTurn {
     status = 'completed';
   }
 
-  // 4. Verify actual provider, model, and reasoningEffort across every model request.
-  const modelObs = readModelObservations(sourceEvents.length ? sourceEvents : stream.events);
-  let actual: SessionTurn['actual'];
-  if (modelObs.length > 0) {
-    const first = modelObs[0]!;
-    const allConsistent = modelObs.every(obs =>
-      obs.provider === first.provider &&
-      obs.model === first.model &&
-      (expectedEffort === undefined || obs.reasoningEffort === first.reasoningEffort),
-    );
-    if (allConsistent && first.provider && first.model) {
-      actual = {
-        agent: 'dsh',
-        model: `${first.provider}/${first.model}`,
-        ...(first.reasoningEffort ? { effort: first.reasoningEffort } : {}),
-      };
-    }
-  }
+  const actual = observedModel(sourceEvents);
   const modelMatchesExpected = Boolean(
     actual &&
     actual.model === expectedRoute.canonical &&
@@ -421,41 +301,46 @@ export function verifyDshTurn(input: VerifyDshTurnInput): SessionTurn {
   const events: SessionTraceEvent[] = [];
   const detailCommands: { itemId: string; command: string; output: string }[] = [];
   const timeline: unknown[] = [];
+  const exits = new Map<string,number>();
+  const seen = new Set<string>();
   const activeCalls = new Map<string, { name: string; command?: string }>();
   let toolPairingComplete = true;
   let lastReply: string | undefined;
 
   for (const event of sourceEvents) {
     const data = row(event.data);
+    if (event.type === 'job/settled' && data.kind === 'bash') {
+      const id = row(data.toolCall).callId;
+      const match = typeof data.detail === 'string' && /^exit code: (-?\d+)$/.exec(data.detail);
+      if (typeof id === 'string' && match && data.status === 'completed') exits.set(id,Number(match[1]));
+    }
     if (event.type === 'tool/call') {
-      const callId = typeof data.callId === 'string' ? data.callId : typeof event.callId === 'string' ? event.callId : undefined;
-      const toolName = typeof data.name === 'string' ? data.name : typeof data.tool === 'string' ? data.tool : 'tool';
-      const args = object(data.arguments) ? data.arguments : object(data.input) ? data.input : {};
-      const cmd = typeof args.command === 'string' ? args.command.trim() : undefined;
-      if (!callId) {
+      const callId = data.callId;
+      const toolName = data.name;
+      let args: unknown;
+      try { args = typeof data.arguments === 'string' ? JSON.parse(data.arguments) : undefined; } catch { args = undefined; }
+      if (typeof callId !== 'string' || !callId || seen.has(callId) || typeof toolName !== 'string' || !object(args)) {
         toolPairingComplete = false;
         continue;
       }
+      seen.add(callId);
+      const cmd = (toolName === 'bash' || toolName === 'pwsh') && typeof args.command === 'string' ? args.command : undefined;
+      if ((toolName === 'bash' || toolName === 'pwsh') && !cmd) toolPairingComplete = false;
       activeCalls.set(callId, { name: toolName, command: cmd });
-      timeline.push({ type: 'tool/call', seq: event.seq, callId, tool: toolName, ...(cmd ? { command: cmd } : {}) });
+      timeline.push({ type: 'tool/call', seq: event.seq, callId, tool: toolName, arguments: args });
       if (cmd) {
         const commandSha256 = digest(cmd);
         commands.push({ itemId: callId, commandSha256, phase: 'started' });
         events.push({ itemId: callId, phase: 'started', kind: 'command', commandSha256, tool: toolName });
-      } else if (['write_file', 'edit_file', 'file_write', 'apply_patch'].includes(toolName)) {
-        const targetPath = typeof args.path === 'string' ? args.path : undefined;
+      } else if (['write','edit','apply_patch'].includes(toolName)) {
+        const targetPath = typeof args.file_path === 'string' ? args.file_path : undefined;
         events.push({ itemId: callId, phase: 'started', kind: 'fileChange', tool: toolName, ...(targetPath ? { path: targetPath } : {}) });
       }
     } else if (event.type === 'tool/result') {
       const msg = row(data.message);
       const source = row(msg.source);
-      const callId = typeof data.callId === 'string'
-        ? data.callId
-        : typeof source.callId === 'string'
-          ? source.callId
-          : typeof event.callId === 'string'
-            ? event.callId
-            : undefined;
+      if (event.surfaceOp && event.surfaceOp !== 'append') continue;
+      const callId = typeof msg.toolCallId === 'string' && msg.toolCallId === source.callId ? msg.toolCallId : undefined;
       const call = callId ? activeCalls.get(callId) : undefined;
       if (!callId || !call) {
         toolPairingComplete = false;
@@ -463,15 +348,15 @@ export function verifyDshTurn(input: VerifyDshTurnInput): SessionTurn {
       }
       activeCalls.delete(callId);
       const output = extractTextWithoutReasoning(msg.content ?? data.output ?? data.content);
-      const exitRaw = data.exitCode ?? row(data.result).exitCode ?? row(msg.metadata).exitCode;
-      const cmdExitCode = typeof exitRaw === 'number' && Number.isSafeInteger(exitRaw) ? exitRaw : undefined;
-      timeline.push({ type: 'tool/result', seq: event.seq, callId, tool: call.name, exitCode: cmdExitCode });
+      const cmdExitCode = msg.isError === true ? undefined : exits.get(callId);
+      timeline.push({ type:'tool/result', seq:event.seq, callId, tool:call.name, failed:msg.isError === true, exitCode:cmdExitCode, output });
       if (call.command) {
+        if (cmdExitCode === undefined) toolPairingComplete = false;
         const commandSha256 = digest(call.command);
         commands.push({ itemId: callId, commandSha256, phase: 'finished', exitCode: cmdExitCode });
         events.push({ itemId: callId, phase: 'finished', kind: 'command', commandSha256, tool: call.name, exitCode: cmdExitCode });
         detailCommands.push({ itemId: callId, command: call.command, output });
-      } else if (['write_file', 'edit_file', 'file_write', 'apply_patch'].includes(call.name)) {
+      } else if (['write','edit','apply_patch'].includes(call.name)) {
         events.push({ itemId: callId, phase: 'finished', kind: 'fileChange', tool: call.name });
       }
     } else if (event.type === 'assistant/message') {
@@ -486,18 +371,16 @@ export function verifyDshTurn(input: VerifyDshTurnInput): SessionTurn {
   if (activeCalls.size > 0) toolPairingComplete = false;
 
   // 6. Verify instruction loading from native `agent-instructions` messages against the pre-run frozen snapshot.
-  const instructionSources = verifyInstructionLoading(sourceEvents, cwd, frozenInstructions);
+  const instructionSources = sequenceComplete && status === 'completed' ? verifyInstructionLoading(sourceEvents, frozenInstructions) : undefined;
 
   // 7. Compute usage and overall trace completeness.
-  const usage = sumUsage(sourceEvents.length ? sourceEvents : stream.events);
-  const recoveredTruncation = !stream.truncated || Boolean(nativeRecord);
+  const usage = sumUsage(sourceEvents);
   const traceComplete = Boolean(
     status === 'completed' &&
     !sessionMismatch &&
     Boolean(nativeRecord) &&
     sequenceComplete &&
     toolPairingComplete &&
-    recoveredTruncation &&
     modelMatchesExpected &&
     lastReply !== undefined,
   );
