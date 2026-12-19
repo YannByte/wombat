@@ -16,7 +16,7 @@ Keep the dependencies and record ownership of the [three core plugins](2026-12-1
 
 Separate a plugin when it owns a business decision and state, needs a replaceable implementation, can be enabled independently or has its own resource lifetime. Identify the consumer, the smallest interface it needs and the operations that must remain available without the plugin. Keep algorithm steps, data structures and helpers inside their owner when only these details vary.
 
-Directories group responsibilities. Each independently selectable implementation registers as a Cordis plugin. Several plugins can share a source package. The trusted entry selects implementations. Consumers declare dependencies. Use native Cordis registration, injection and disposal. Do not add another registry, dependency resolver or lifecycle manager.
+Directories group responsibilities. Each independently selectable implementation registers as a Cordis plugin. The [plugin package decision](2026-12-19-plugin-packages.en.md) supersedes the original provision that allowed multiple plugins to share a source package. The trusted entry selects implementations. Consumers declare dependencies. Use native Cordis registration, injection and disposal. Do not add another registry, dependency resolver or lifecycle manager.
 
 ### Core and capability plugins
 
@@ -72,7 +72,7 @@ On resume, check the fingerprint of the bindings selected for the original opera
 
 ## Alternatives considered
 
-- **One plugin per source package.** The directory structure is simple, but static checks, execution and different review methods must start and stop together. Independent registration requires explicit ports and selection rules.
+- **One plugin per source package.** We valued a simple directory layout but expected static checks, execution and review to start and stop together. The later decision separates package boundaries from component lifetimes and retains explicit ports and selection rules for each implementation.
 - **Register each role, step or rule separately.** This eases replacement but adds bindings to check during assembly and recovery. Methods differ in when they propose, compose or reflect and what they return. Internal roles retain independently testable contracts. Rule groups and local storage also share implementations within their plugins.
 - **Put execution inside Evaluation.** This removes one binding but couples changes in isolation to scheduling and assessment. An independent plugin lets us replace the Agent and execution environment separately. The first implementation runs locally.
 - **Each Agent plugin implements a complete isolated trial.** This simplifies the first integration. A separate Executor lets products share input validation and isolation rules. It requires a clear boundary between native calls and trial evidence.

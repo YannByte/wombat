@@ -17,13 +17,17 @@
       "zh": "5a59a871684911073be95cce4b9629e1666d6ea09c21a476e804e337a3cd5d33",
       "en": "035157d03ffc809b1d1b81d02366d9faf8007fd4f124963d01e3743fed91bba4"
     },
+    "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/regression-settings": {
+      "zh": "54c1d5762f93f48cf7cc7e3953241abd87fa8b4b553ac18008ba375b32d5708c",
+      "en": "b5589ab3df20036d884660132996ff5d2fbf3a020e550d2bcc785542a9997917"
+    },
     "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/fixed-conditions-and-comparisons": {
-      "zh": "1ed17b1adb09e1eca30343f366436410486dbb289442307f17aff42371805f54",
-      "en": "7a9a2ad483eb2ca99f023f122468dd3eaf751f05819fdeb59216d843d35498ad"
+      "zh": "362c9da9e8aefdf46c825b7f80aa34f16d37f6208146e683907a18b254d90b0e",
+      "en": "75421a07de84b261f084bb1ec9c48a38da6a5a6397f67448316cbcbe314354c9"
     },
     "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/three-experiments": {
-      "zh": "94f26d7fa28c85e39c26446660735561a7fb9f8a816239ee38e00731e12b5c94",
-      "en": "e51be3c9a0d702ccfb9081895292cb599e469bef31c24c6202dc7eb73ee7b0f6"
+      "zh": "fa682945dabdef8ff774a155d74bb684b1d47c8038b1d822f8250b72c8356b37",
+      "en": "74ae26557bb58c9cf0449d974aa9fe9152e9f090defc0c71908e8782f3e21123"
     },
     "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/proposal/scoring-and-diagnosis": {
       "zh": "81d1a5beba518a774d90afeda90a752dada2eea38db220b41c4b2616b1ee5a73",
@@ -34,8 +38,8 @@
       "en": "d759237d754e59c4d8f842443ae1e7cbf4c2f79b391b59bfa586bc5ced3b05a5"
     },
     "/decision-note-measure-workspace-harness-improvements-with-workbuddy-bench/acceptance-criteria": {
-      "zh": "f4538ff9a87d429c0b3711f058acf37db1d43134f62fde03884ae111463d404f",
-      "en": "614f52ba109d78a88417a8b4ff433700726651666b47b1f45c417860b33e2b06"
+      "zh": "dcef54e7575c43552eefd8107c40de6bbf65c9d1f2f2d887e550e1ee6f711ed6",
+      "en": "3ad1725197908efaa407442bfc5a853578655b5a6a13092c7d07422b02d81bcf"
     }
   }
 }

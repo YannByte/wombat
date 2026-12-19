@@ -41,7 +41,7 @@ Finding 的状态为通过（`passed`）、有问题（`issue`）、未确认（
 
 Rules 按检查对象组织只读的 TypeScript 规则，例如 Hook 组包含 `hook.definition` 和 `hook.target`。内部索引按稳定标识查找规则，重复标识在检查前报错。插件行为版本进入装配指纹，实际使用的规则版本写入结果。规则组不单独注册。
 
-通用规则通过 Agent 插件提供的 HarnessSurface 解释布局、格式、优先级与加载条件。`instruction.entry` 只在目标 Agent 明确要求入口且已确认缺失时报告问题。产品特有约束来自 Agent 声明的版本化事实。规则可脱离 Cordis 测试。
+[对应的 Agent 插件](2026-12-19-agent-static-checks.md)解释原生布局、格式、优先级与加载条件。通用规则通过 Workspace 读取 HarnessSurface 提供的事实。`instruction.entry` 只在目标 Agent 明确要求入口且已确认缺失时报告问题。产品特有约束来自 Agent 声明的版本化事实。规则可脱离 Cordis 测试。
 
 Agent 插件解析原生格式和优先级，返回选中的指令、等效项、字节上限、Hook 注册与信任状态、权限决定及出处。Rules 把这些事实与任务要求对照，生成规则标识、判断依据和可选修复。例如，同一个拒绝记录对必需操作意味着受阻，对禁止操作意味着符合限制。缺少可信观察时保留未知。替换规则组无需修改 Agent 插件。
 

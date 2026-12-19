@@ -69,7 +69,7 @@ Runtime 定义通用选择值 `AgentSelection`。`agent` 指定产品，`model` 
 
 Agent 插件可为 Workspace 实现只读任务来源端口（TaskSource），按选定来源引用解析当前会话或指定片段，返回原生记录、可核验的范围和缺口。Workspace 核对工作区和授权，形成[真实任务执行记录](2026-12-11-harness-rsi-framework-design.md)。Agent 不支持读取时仍可接受用户手工材料，保留来源区别。
 
-目前只有 Codex 适配器注册了隔离执行和 Skill 触发验证。Claude Code 与 DSH 支持静态检查、Skill 静态发现和指定轨迹读取。若目标产品缺少执行能力，即使改进方可以打开会话，也不能代替它试跑。实验适配器只在实验作用域内注入，不影响并发 CLI 请求。
+目前只有 Codex 适配器注册了隔离执行和 Skill 触发验证。Claude Code 与 DSH 支持静态检查、Skill 静态发现和指定轨迹读取。[DSH 接入方案](2026-12-19-dsh-execution.md)计划增加隔离任务执行，其他会话能力仍需单独核验。若目标产品缺少执行能力，即使改进方可以打开会话，也不能代替它试跑。实验适配器只在实验作用域内注入，不影响并发 CLI 请求。
 
 Agent 作为调用方使用 [CLI](2026-12-17-cli-only.md)。Runtime 按任务所需能力装配内部 Agent 插件。调用 CLI 不会注册适配器。
 

@@ -41,7 +41,7 @@ Rules uses the [Harness, its assets, and their relationships](2026-12-13-harness
 
 Rules groups read-only TypeScript rules by subject. For example, the Hook group contains `hook.definition` and `hook.target`. An internal index uses stable IDs. Reject duplicate IDs before checking. Include the plugin behavior version in the binding fingerprint and record applied rule versions in the result. Groups need no separate registration.
 
-Common rules use HarnessSurface from the Agent plugin to interpret layout, format, precedence and loading conditions. Report `instruction.entry` only for an explicitly required entry that is confirmed missing. Versioned facts from each Agent describe product constraints. Rules can be tested without Cordis.
+The [corresponding Agent plugin](2026-12-19-agent-static-checks.en.md) interprets native layouts, formats, precedence and loading conditions. Common rules read HarnessSurface facts through Workspace. Report `instruction.entry` only for an explicitly required entry that is confirmed missing. Versioned facts from each Agent describe product constraints. Rules can be tested without Cordis.
 
 The Agent plugin parses native formats and precedence. It reports selected instructions, equivalent entries, byte limits, Hook registration and trust, permission decisions and sources. Rules compares these facts with task requirements and supplies rule IDs, reasons and optional repairs. A denial blocks a required operation and satisfies a prohibition. Missing trusted observations remain unknown. A rule group can change independently of the Agent plugin.
 

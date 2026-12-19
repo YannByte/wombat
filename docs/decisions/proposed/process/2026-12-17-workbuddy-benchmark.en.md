@@ -24,10 +24,22 @@ Maintain benchmark scripts, experiment configurations and instructions in `bench
 
 The improvement Agent can read complete authorized traces and deliverables by reference. The tool stores downloaded datasets, run manifests, raw evidence, scores and reports outside the repository, separately for each experiment. Start external grading only after sealing the selection. Never use scores to select a replacement, change prompts in the experiment or update lessons.
 
+### Regression settings
+
+Once [DSH execution](../architecture/2026-12-19-dsh-execution.en.md) passes integration checks, the following settings replace the earlier preference for Codex execution. The benchmark tool explicitly selects and verifies all three roles. Never let review default to the executing Agent. Product defaults stay unchanged. The tool uses evidence references from the CLI to retrieve deliverables, actions and final replies. It must not parse an Agent’s private sessions.
+
+| Role | Preferred settings | Scope |
+|---|---|---|
+| Execution | DSH, `deepseek-official` / `deepseek-flash` | Use the same frozen settings for the baseline, Retry, candidates and compositions in one experiment. |
+| Improvement | Codex, GPT-6.3 Astra, high reasoning effort, Fast | Proposals, composition and authorized reflection. |
+| Internal review | Codex, GPT-6.3 Astra, high reasoning effort, Fast | Use an independent read-only session for blind selection among multiple composition outputs. |
+
+Keep Codex with GPT-6.1 Terra, medium reasoning effort and Fast as a separate execution control. Start a new experiment and establish a fresh baseline when the executing Agent, model route or DSH version changes. Never use historical Codex scores as the DSH baseline. WorkBuddy-Bench retains responsibility for external grading.
+
 ### Fixed conditions and comparisons
 
 1. Record task IDs, input hashes, groups, repetitions, resource limits, Wombat version, benchmark commit, dataset, image, verifier and judge model versions before the experiment. Before P0, reserve separate, disjoint sets of unseen tasks for experiments B and C. Group similar workflows. Keep related variants on the same side of the split. Reserve tasks previously used for development, tuning or review for development only. Mark any gaps in isolation evidence.
-2. Configure the Agent, model, reasoning effort and service mode separately for execution and improvement. Prefer Codex with GPT-6.1 Terra at medium effort for execution and GPT-6.3 Astra at high effort for improvement. Request Fast for both. Use sequential Harness² with K set to 2 by default. Check the actual settings. Stop the formal comparison for a configuration if the environment cannot honor it.
+2. Freeze each role’s Agent, version, model route and supported reasoning effort and service mode. Verify actual settings and isolation fingerprints. Stop the formal comparison if the environment cannot honor these settings. Use sequential Harness² with K set to 2 by default.
 3. Save the original Harness H0. For A, freeze references to the initial and selected trials and check the file hashes. Report missing deliveries. For B and C, the experiment owner specifies the revision to install in an isolated copy and freeze as H1.
 4. Start each independent execution in a new session with a clean copy. In B and C, randomize the order within each pair. Fix inputs, tools, permissions, execution model and budget per run. Record the revision hash and evidence of what the Agent loaded. Isolate user settings. Exclude earlier deliverables and private grading files. Submit only the requested deliverables.
 
@@ -39,7 +51,7 @@ The improvement Agent can read complete authorized traces and deliverables by re
 | B Transfer to new tasks | Develop a reusable revision only on the improvement set for a similar workflow. | Compare H0 and a fixed H1 on the same unseen tasks. Transfer only applicable Harness assets. Exclude answers, prior deliverables and specific business data. |
 | C Improve over time | Process disjoint batches in order. Carry adopted revisions and applicable confirmed lessons into later batches. | Save H0 and each subsequent version. Freeze all versions before testing them on one independent holdout set. Compare each version with H0 and its predecessor. |
 
-Add a Retry group to measure the value of extra computation. In experiment A, Retry can execute H0 repeatedly and select a deliverable once by blind comparison. It cannot edit the Harness. Set the same total budget limit for Retry and Wombat in advance. Include proposals, trials, composition, selection, and delivery. Report final deliverable scores and actual use separately from the single-run comparison of H0 and H1. If budgets differ in scope, make no claim about performance at equal cost.
+Add a Retry group to measure the value of extra computation. In experiment A, Retry can execute H0 repeatedly and select a deliverable once by blind comparison. It cannot edit the Harness. Set the same total budget limit for Retry and Wombat in advance. Include proposals, trials, composition, selection, and delivery. Report final deliverable scores and actual use separately from the single-run comparison of H0 and H1. From P1, report the change in quality for each task relative to the initial delivery and the net change relative to Retry. If budgets differ in scope, make no claim about performance at equal cost.
 
 ### Scoring and diagnosis
 
@@ -63,7 +75,8 @@ Stage acceptance checks whether the evidence is complete. Zero gain and regressi
 
 | Stage | Scope | Conditions for acceptance |
 |---|---|---|
-| P0 Workflow | 3 Office development tasks, K set to 1, one exploration per task in A. | Trace both trials and their file hashes for all three tasks. Check that grading uses the same files. Do not call the executor after selection. Formal acceptance requires official Docker, a trusted model gateway and official grading. Local checks cover only the development workflow. |
+| P0a Integration | Run the 3 synthetic tasks in the DSH decision. | Verify the model, isolation, actual instruction loading, traces and cleanup after cancellation. Exclude synthetic tasks from Office scores. |
+| P0b Workflow | 3 Office development tasks covering furniture refinishing, inspection notices and the weekly monitoring report, K set to 1, one exploration per task in A. | Trace both trials and their file hashes for all three tasks. Check that grading uses the same files. Do not call the executor after selection. Formal acceptance requires official Docker, a trusted model gateway and official grading. Local checks cover only the development workflow. |
 | P1 Decisions and budget | 10 Office development tasks, K set to 2, experiment A with Retry. | Complete at least one blind selection among multiple composition outputs. Check each selected trial, score and budget. Review all regressions and disagreements between internal and external judgments. Resume after interruption without repeating completed steps. |
 | P2 Transfer | Assign a purpose to all 50 Office tasks and run experiment B. | Publish group counts and reasons for exclusions. Verify a nonempty holdout set with no leakage. Complete all scheduled pairs. Reproduce the primary metric, confidence interval, regression rate and cost from task results. Exclude development tasks from unseen tasks. |
 | P3 Other scenarios | Select groups in advance from the 80 Code tasks and 70 Web tasks. Repeat experiment B. | Check inputs, loading, deliverable boundaries and official scoring for code repositories and front-end interfaces separately. Report coverage, effects and costs by scenario. Of the 60 Security tasks, list only approved offline defensive tasks separately. Exclude them from the main results. |

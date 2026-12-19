@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-one-source-package-per-plugin": {
+      "zh": "f61c64c6de6765a73ab4d51fb55688f56e8f3e39a50c7602e3294a14ccf9ea48",
+      "en": "5e3658705d094c3a7b210025e717d8d97648d97e08457b54170a2f62cc9710c1"
+    },
+    "/decision-note-one-source-package-per-plugin/problem": {
+      "zh": "a5391671827866d598b6e1615bbc30dd71fa366f213a657ca9c7a35450bb6446",
+      "en": "e0eabfb7eebd2e9b6ce2dcb4cefa3f06fee8103b125f5f626627ad1d38758293"
+    },
+    "/decision-note-one-source-package-per-plugin/proposal": {
+      "zh": "c2919b24494f40f81e6afd6d1f8d68f32bf4a9869b473a0b36710232a9cea29a",
+      "en": "42eac1d1994b0f4bcc64078b44e09be91aa25488adf708479432748e4d4b20fa"
+    },
+    "/decision-note-one-source-package-per-plugin/proposal/package-boundaries": {
+      "zh": "ba9e7e4a2f3751f7dcf71fb6749be39fc7f38e76274691ac92dcd9c073bc10b5",
+      "en": "6ba6647c90e42c9f417fe36717246889793b2bb76ed30e327692f6f32fd370ed"
+    },
+    "/decision-note-one-source-package-per-plugin/proposal/target-directories-and-package-names": {
+      "zh": "1aa294d489a6f22e4354d3a38d6b0db4dabbf4047a22f07792ea64c5fcb374f1",
+      "en": "28aad7fdb966d639770a7095bdb329a73770e824d44bbe3921ded1ae91ee3939"
+    },
+    "/decision-note-one-source-package-per-plugin/proposal/dependencies-and-composition": {
+      "zh": "0b86ad8e9e8df340ddba4fe71683d4faedcecf24a34f96ef9dc3d0d3004c077c",
+      "en": "8147e374af4b6d8e0124181a09e448ab5920a7bb71364a91673372309cd6144f"
+    },
+    "/decision-note-one-source-package-per-plugin/alternatives-considered": {
+      "zh": "2c31a1431f40269ddf8f5e53616c9cd9b29abb6237cfe4d630ea12ffb5f45a61",
+      "en": "4d90e588602a5d3c6be421b612ffbe6d4a38b6e918fc53b4659ac8acebacc0bd"
+    },
+    "/decision-note-one-source-package-per-plugin/acceptance-criteria": {
+      "zh": "a5692ee88c6caaef66c4b476ae48cf2f7053ef51287c9ed60233630fb5455781",
+      "en": "e05a0d40dbf007eee91db88502cee938bfa35b5723e5bcd1a0fe5371c7a078e5"
+    }
+  }
+}

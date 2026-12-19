@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-run-isolated-trials-with-deepseek-harness": {
+      "zh": "ec8dfbb450ea1200afa3364fefc2606fb940ba4643f5096ff03afa3b6b2e4bc8",
+      "en": "bc9bd630e4fc484118ffbe349a67f35341f917d96edafaaca7b8c2848ad5d412"
+    },
+    "/decision-note-run-isolated-trials-with-deepseek-harness/problem": {
+      "zh": "8d4ea5739145144006612606ec32f13c03468bbfcdfe80585062a1f12cba3808",
+      "en": "56a95503e2dd7b0ba19d4ba69f1b1040fc0c11ff5bf6a26daefbc2519a08927d"
+    },
+    "/decision-note-run-isolated-trials-with-deepseek-harness/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-run-isolated-trials-with-deepseek-harness/proposal/responsibilities-and-scope": {
+      "zh": "cacffed44f3209ba2d519464d6594f34a7fe8ca399ffe63b332ef960cece34eb",
+      "en": "294e4dbf622fc26e975f3fd7deeeac7245061964e55bc421f470cabd64645239"
+    },
+    "/decision-note-run-isolated-trials-with-deepseek-harness/proposal/binding-and-isolation": {
+      "zh": "ea30cc6e033b5dbb1960faa5e6feead10e6b1f05c9512c68b9b173944503a86c",
+      "en": "7625e4eedebb299356b3f8939ccae29d6100dd90e809329fbc87e4965a420643"
+    },
+    "/decision-note-run-isolated-trials-with-deepseek-harness/proposal/evidence-and-completion": {
+      "zh": "e20f46ebb5df0976f0b7657c8a9fbf8fbfb3cd0746786caec8de3f9e8b351582",
+      "en": "be45a0e0d119f46d09c8d297a256fd6dd4957248c5bbe1a48ef04723112e7a3c"
+    },
+    "/decision-note-run-isolated-trials-with-deepseek-harness/alternatives-considered": {
+      "zh": "e652f1285a8021d7c8dc773811ad839e6eb1e6ab5ce364c267a68a34a2538865",
+      "en": "9faf636d6b589bddfa2141a4cd8c97b071d01503a81be407d0afd9c538f46d6b"
+    },
+    "/decision-note-run-isolated-trials-with-deepseek-harness/acceptance-criteria": {
+      "zh": "341a41c0c43a8875ed6141e1f8a1ac2701bace6c9f041f3718f73db996609dcd",
+      "en": "7c56f44de3ad43a2edf34c59ae16aa098ad53b0cda22e05a6649351c8e197c2c"
+    }
+  }
+}

@@ -69,7 +69,7 @@ Runtime defines the shared `AgentSelection` value. `agent` identifies the produc
 
 An Agent plugin may implement a read-only task source port (TaskSource) for Workspace. Resolve a selected source reference to the current session or a specified excerpt and return native records, verifiable coverage, and gaps. Workspace checks project identity and authorization and creates the [real task execution record](2026-12-11-harness-rsi-framework-design.en.md). If the Agent lacks read support, accept manual material with distinct provenance.
 
-Currently only the Codex adapter registers isolated execution and Skill activation checks. Claude Code and DSH support static checks, static Skill discovery and selected transcript access. If the target lacks execution support, the improver cannot run the trial in its place. Inject experiment adapters only in the experiment scope. They cannot affect concurrent CLI requests.
+Currently only the Codex adapter registers isolated execution and Skill activation checks. Claude Code and DSH support static checks, static Skill discovery and selected transcript access. The [DSH integration proposal](2026-12-19-dsh-execution.en.md) adds isolated task execution. Other session capabilities still require separate verification. If the target lacks execution support, the improver cannot run the trial in its place. Inject experiment adapters only in the experiment scope. They cannot affect concurrent CLI requests.
 
 Agents invoke the [CLI](2026-12-17-cli-only.en.md) as callers. Runtime loads internal Agent plugins for the capabilities a task requires. Invoking the CLI does not register an adapter.
 

@@ -1,6 +1,21 @@
 {
   "pairs": [
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-dsh-execution.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-dsh-execution.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-dsh-execution.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-plugin-packages.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-plugin-packages.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-plugin-packages.i18n.json"
+    },
+    {
       "zh": "benchmarks/workbuddy/README.zh-CN.md",
       "en": "benchmarks/workbuddy/README.md",
       "record": "benchmarks/workbuddy/README.i18n.json"
