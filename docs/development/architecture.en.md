@@ -16,10 +16,10 @@ Improvement → Workspace
 | Core plugin | Decisions | Records |
 |---|---|---|
 | Workspace | Which assets are effective and which revision can be applied or undone | Harness, HarnessAsset, Revision, Task, Case, Suite, Fixture, Lesson, Receipt |
-| Evaluation | How well the Agent completed the task, which results are comparable, and how quality, behavior, and efficiency changed | Plan, Trial, Assessment, Comparison, execution evidence, and run progress |
+| Evaluation | Manages evaluation runs and trials, verifies evidence and checks comparability | Plan, Trial, Assessment, Comparison, evidence and progress |
 | Improvement | Manage explorations and attempts, check authorization, budget and results, seal and return results | Exploration, Attempt and optional Selection |
 
-Workspace reads selected tasks through the source Agent plugin. Evaluation manages trials. Each owns its execution records. The entry passes references for the source to verify. Reassessment preserves prior verdicts.
+Workspace reads selected tasks through the source Agent plugin. Each plugin owns its records. The entry passes references for the source to verify. Reassessment preserves prior verdicts.
 
 ## Composition by task
 
@@ -30,12 +30,12 @@ The [CLI](../decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the o
 | Read configuration | Workspace | Agent plugin, Storage |
 | Check or recheck | Workspace | Rules, Agent plugin, Storage |
 | Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains independent comparison evidence for the exact revision as needed. Workspace checks permissions and the cumulative diff or undo receipt. |
-| Query status or generate reports | Read services of the record owners | Storage, plus Renderer for reports |
-| Rescore archived evidence | Evaluation | Storage, selected Evaluators and a review Agent if needed |
-| Verify triggers, compare versions or run suites | Workspace and Evaluation | Use Rules for prerequisites, Executor for trials and Evaluator for verdicts as needed |
+| Query status or generate reports | Read services of the record owners | Storage |
+| Rescore archived evidence | Evaluation | Storage, Scorer and a review Agent if needed |
+| Verify triggers, compare versions or run suites | Workspace and Evaluation | Bind the Evaluator, Solver and Scorers as needed |
 | Run an improvement | Workspace and Improvement, plus Evaluation as needed | Select Rules or Harness². Bind checks, execution and review as needed |
 
-Renderer generates reports from committed results. External benchmarks score independently after selection is sealed. Proposers cannot see judge results.
+The CLI summarizes committed results. External benchmarks score independently after selection is sealed. Proposers cannot see judge results.
 
 ## Runtime and plugins
 
@@ -47,9 +47,9 @@ Register components with `ctx.use` per request. Cordis activates and releases se
 
 ### Choosing Agents and models
 
-Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals, compositions or reflections from the current conversation.
+Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the Solver and its settings, executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals, compositions or reflections from the current conversation.
 
-Runtime defines Session and StructuredCall interfaces and verifies each role’s AgentSelection without silent substitution. Cordis binds the execution session to Executor and separate read-only sessions to the improver and reviewer. DSH supports isolated task execution, while Codex can handle improvement and review.
+Runtime defines Session and StructuredCall and verifies each role’s AgentSelection. It prevents silent substitutions. Improvement and review use separate read-only sessions.
 
 Each Agent plugin interprets its native configuration for static checks. Workspace uses these facts to organize [assets and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md). Revisions fix edits and dependencies. Evaluation records assembly, loading and outcomes separately.
 
@@ -59,11 +59,11 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 ## Independent evaluation
 
-The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md) separates execution from assessment. Under the [execution environment proposal](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md), Local automatically discovers and reuses approved tools. Only `WOMBAT_TOOLS` can override paths. Evaluation checks the Agent and environment together. The Plan fixes the task, rules and key conditions. Report unknowns separately.
+The [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-methods.en.md) designs the experiment and specifies pairing, scoring and review rules. Evaluation checks the Agent and environment and freezes the [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md). List unknowns separately. [Local](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) discovers approved tools. Only `WOMBAT_TOOLS` can override paths. Codex checks native isolation. DSH can delegate commands to the environment.
 
-Executor uses the ExecutionSpec to create an isolated copy per Trial. It gives the Agent only a restricted SessionEnvironment. Codex checks native isolation. DSH can delegate commands to the environment. Executor seals the SessionTurn and deliverables before releasing the copy. Evaluation checks the ExecutionResult and returns evidence references. It verifies Evaluator verdicts and records an Assessment as needed.
+The [trial runner](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages an isolated copy. Only this component can open a writable session. The Solver directs interactions through that session. The Agent handles native calls. The runner closes the session and seals evidence. The environment provider releases the copy. Skill probes use native discovery and separate read-only sessions.
 
-Comparison aligns verdicts or compares anonymous deliverables blindly. Pair by case and repetition. Aggregate within each case, then weight comparable cases equally. List coverage gaps separately. Measure quality, behavior and efficiency separately. Reassessment and comparisons can reuse verified materials. Individual and batch runs share progress, cancellation and checkpoint handling.
+A Scorer assesses criteria or compares anonymous outputs directly. The Evaluator reduces repetitions within each case, then weights comparable cases equally. Evaluation verifies coverage and conclusions and records an Assessment or Comparison. Reassessment reuses evidence without a Solver. Report gaps separately. Measure quality, behavior and efficiency separately. Single and batch runs share progress, cancellation and checkpoints.
 
 ## Improvement runs and methods
 
@@ -74,12 +74,12 @@ Cordis binds one Improver per exploration. The method organizes attempts through
 [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) runs K baseline trials before the following steps.
 
 1. **Propose** generates invariant and domain changes in parallel. Workspace registers revisions.
-2. **Probe** requests isolated trials from Evaluation. It returns trial and evidence references with deterministic checks. Grading is off by default.
+2. **Probe** requests isolated trials from Evaluation. It returns trial and evidence references with deterministic checks. Model grading is off by default.
 3. **Compose** uses diffs, traces and outputs to merge, adopt or keep. Run Probe again after Workspace resolves the revision.
 
-Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. Evaluation compares multiple outputs blindly. Improvement checks the proposal and seals the Selection.
+Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. Evaluation calls a Scorer to compare multiple outputs blindly. Improvement checks the proposal and seals the Selection.
 
-Harness² returns references to the files from the selected trial and identifies their source. This ends exploration. External judges score those exact files. Users who want to apply a revision can separately compare it with the original, review the diff and explicitly apply it. Independent evaluation and authorized reflection leave selection intact.
+Harness² delivers references to the selected files and their origin. This ends exploration. External judges score those files. Users can compare the revision with the original, review it and explicitly apply it. Independent evaluation and authorized reflection preserve the selection.
 
 ## Runs, storage, and recovery
 
@@ -102,16 +102,16 @@ plugins/
   workspace/   evaluation/   improvement/   storage/
   agents/
     codex/   claude-code/   dsh/
-  executors/
-    isolated/
   environments/
     local/
   evaluators/
+    standard/
+  solvers/
+    native/
+  scorers/
     deterministic/   content/   blind/
   improvers/
     harness2/   rules/
-  renderers/
-    html/
 apps/cli/
 ```
 

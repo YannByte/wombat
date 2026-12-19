@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test,type TestContext} from 'node:test';
-import {mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {localEnvironment} from '../src/index.js';
@@ -73,6 +73,12 @@ test('only portable facts survive a probe, each copy and command remains confine
   }
   await assert.rejects(localEnvironment.prepare({...a.binding,fingerprint:'changed'},
     {location:location('changed'),project,signal}),{code:'CHANGE_CONFLICT'});
+  assert.equal(existsSync(location('changed').parent),false);
+  right.release();
+  assert.equal(existsSync(location('right').parent),false);
+  assert.equal(Buffer.from(left.read('folder/file')).toString(),'left');
+  left.release();
+  assert.equal(existsSync(location('left').parent),false);
 });
 
 test('replacing an approved executable blocks a frozen binding',{skip:process.platform!=='darwin'},async t=>{

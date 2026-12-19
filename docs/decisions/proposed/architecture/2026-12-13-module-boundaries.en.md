@@ -30,7 +30,7 @@ Consumers define narrow interfaces. Plugins depend on these interfaces. Composit
 
 This decision supersedes the directory-based division in the [application architecture](2026-12-09-harness-rsi-application-architecture.en.md) and the four-context implementation constraint in the [framework design](2026-12-11-harness-rsi-framework-design.en.md). Both retain their public operations, revision identities, evidence, and recovery semantics. [Improver](2026-12-14-improvement-contract.en.md) owns method orchestration. The [Agent plugin](2026-12-13-cordis-host-plugins.en.md) composition responsibilities still apply.
 
-Workspace owns [Case and Suite](2026-12-12-evaluation-cases-design.en.md) definitions. Evaluation owns run progress. The [shared operation contract](2026-12-13-host-operations.en.md) defines continuation across requests. File locations in the original [review report](2026-12-12-local-review-report.en.md) and [local workspace](2026-12-12-wombat-workspace.en.md) decisions illustrate earlier implementation choices. Their behavior, isolation, data, and acceptance requirements still apply.
+Workspace owns [Case and Suite](2026-12-12-evaluation-cases-design.en.md) definitions. Evaluation owns run progress. The [shared operation contract](2026-12-13-host-operations.en.md) defines continuation across requests. File locations in the original [local workspace](2026-12-12-wombat-workspace.en.md) decision illustrate earlier implementation choices. Its behavior, isolation, data, and acceptance requirements still apply.
 
 ## Alternatives considered
 

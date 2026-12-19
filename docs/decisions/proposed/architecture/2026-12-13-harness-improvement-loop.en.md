@@ -25,7 +25,7 @@ The model draws on the Harness² attempt ledger, OpenEvolve's distinction betwee
 | Entry points and sessions | Callers submit goals and stop requests through the CLI. It displays progress and candidate diffs and follows the scope checks for [noninteractive execution](2026-12-18-noninteractive-execution.en.md). | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
 | Improvement | Create the Exploration, provide context, authorize dispatch, settle usage and seal the selection | Control access. Request execution, verification and comparison from Evaluation |
 | Harness² Improver | Organize proposals, trials and composition. Suggest a selection and explain when to stop | Use restricted operations in the exploration context. No direct writes |
-| Agent, Executor, Evaluator | Supply restricted sessions, execution and comparison | Evaluation mediates execution and assessment. Access and budget limits apply to role sessions |
+| Agent, Solver, Scorer | Provide sessions, solving and scoring | Evaluation manages trials and comparisons. Access and budget limits apply to role sessions |
 | Evaluation and Workspace | Evaluation verifies evidence and determines comparability. Workspace manages revisions, lessons, and authorized writes. | Services exchange stable references under the [core plugin decision](2026-12-13-core-plugins.en.md). Evaluation runs independently of Improvement. |
 
 Following Pi’s `prepareRequest` and `finishTurn`, build a role view from verified records before each call. Commit the result reference, checkpoint progress and settle usage afterwards. Keep complete evidence locally under the approved permissions. Use the same path for initial runs and recovery. On cancellation or a run failure, save the facts and stop dispatch.
@@ -43,7 +43,7 @@ Freeze Improvement Harness references and bindings at startup. Report missing ca
 | Composer | Common origin, committed candidate diffs, trial evidence and history | One composition decision with its sources and rationale. |
 | Reflector | Authorized attempts, reasons, and evidence after the final selection is sealed | Draft lessons for confirmation. This capability is optional. |
 
-Harness² schedules batches and chooses origins. Improvement checks scope and budget before dispatch. Probe requests trials through restricted operations. Selector uses an Evaluator in Evaluation for blind comparison. For multiple eligible outputs, the method returns a proposed label and comparison evidence. For a sole output, it references the trial directly. Improvement verifies the proposal and seals the Selection.
+Harness² schedules batches and chooses origins. Improvement checks scope and budget before dispatch. Probe requests trials through restricted operations. The Selector requests a blind comparison from a Scorer through Evaluation. For multiple eligible outputs, the method returns a proposed label and comparison evidence. For a sole output, it references the trial directly. Improvement verifies the proposal and seals the Selection.
 
 Model calls use controlled ports. Built-in plugins are trusted code. An in-process contract cannot isolate arbitrary third-party code. Release resources on completion or interruption. Verify the original assembly fingerprint on resume and start a separate exploration if the assembly changes. Progress events serve only display and reporting.
 
@@ -176,7 +176,7 @@ In a settlement example, 20 slots less two spent on baselines, five reserved for
 
 ### Reflection and lessons
 
-Freeze improvement, execution and review settings independently under [role selection](2026-12-13-plugin-responsibilities.en.md). Proposals, composition and reflection each use a read-only view. For `source: current`, supply authorized materials and validate the reply against its contract. Open no extra session and infer no Agent, model or usage for the conversation. Reflection on sealed results needs neither Executor nor Evaluator.
+Freeze improvement, execution and review settings independently under [role selection](2026-12-13-plugin-responsibilities.en.md). Proposals, composition and reflection each use a read-only view. For `source: current`, supply authorized materials and validate the reply against its contract. Open no extra session and infer no Agent, model or usage for the conversation. Reflection on sealed results requires no trial runner, Solver, Scorer or Evaluator.
 
 Model reflection requires a plan that specifies materials, model service and budget. If the plan excludes reflection, seal the selection first. The caller can request reflection separately. Preserve the selection even if reflection never runs.
 

@@ -12,14 +12,14 @@ const hash=(value:unknown)=>digest(JSON.stringify(value));
 
 function facts(plan:EvaluationPlan,run:EvaluationRun,trial:EvaluationTrial):Facts {
   const {criteria,attempts,...evidence}=trial;
-  return {kind:'assessment',origin:'original',createdAt:trial.finishedAt??trial.startedAt,
+  return {kind:'assessment',origin:'original',scoringSha256:plan.scoringSha256,createdAt:trial.finishedAt??trial.startedAt,
     evidenceSha256:hash([plan.evaluationId,run.runId,plan.snapshotSha256,evidence]),
-    rulesSha256:hash([plan.scoringSha256,plan.criteria,plan.criteria.some(c=>c.kind==='content')?[plan.reviewerAgent??plan.agent,plan.reviewerBinding]:null]),
+    rulesSha256:hash([plan.scoringSha256,plan.reviewPolicy,plan.criteria,plan.criteria.some(c=>c.kind==='content')?[plan.reviewerAgent??plan.agent,plan.reviewerBinding]:null]),
     reviewer:attempts?.length?plan.reviewerModel??plan.model:undefined,criteria,attempts};
 }
 
 export function sealAssessment(plan:EvaluationPlan,run:EvaluationRun,trial:EvaluationTrial,
-  rescore?:Pick<AssessmentResult,'previous'|'requestId'|'executionScopeSha256'|'human'|'reviewer'>):AssessmentResult {
+  rescore?:Pick<AssessmentResult,'previous'|'requestId'|'executionScopeSha256'|'human'|'reviewer'|'comparedWith'>):AssessmentResult {
   const details=facts(plan,run,trial);
   if (rescore) Object.assign(details,rescore,{origin:rescore.human?'human':'rescore',createdAt:new Date().toISOString()});
   const reference={evaluationId:plan.evaluationId,runId:run.runId,trialId:trial.trialId,assessmentId:hash(details)};
@@ -42,14 +42,15 @@ export function assessmentFor(transaction: EvaluationStorage, plan:EvaluationPla
   if (sameAssessment(recorded,ref)) return initial;
   const value=transaction(transaction.files.open(plan.project),db=>db.read('assessment',ref.assessmentId)?.value);
   if (!isAssessmentResult(value)||value.kind!=='assessment'||!sameAssessment(ref,value.reference)||
-      value.evidenceSha256!==initial.evidenceSha256||value.rulesSha256!==initial.rulesSha256)
+      value.evidenceSha256!==initial.evidenceSha256||value.rulesSha256!==facts({...plan,scoringSha256:value.scoringSha256},run,trial).rulesSha256)
     throw new CoreError('CHANGE_UNVERIFIED','The assessment does not belong to this trial.');
   const {reference,comparisons,...content}=value;
   if (hash(content)!==reference.assessmentId || comparisons) throw storageError();
   return value;
 }
 
-export function assessedTrial(transaction: EvaluationStorage, plan:EvaluationPlan,run:EvaluationRun,trial:EvaluationTrial,ref:TrialReference) {
-  const {criteria,attempts}=assessmentFor(transaction, plan,run,trial,ref);
+export function assessedTrial(transaction: EvaluationStorage, plan:EvaluationPlan,run:EvaluationRun,trial:EvaluationTrial,ref:TrialReference,expectedScoring=plan.scoringSha256) {
+  const {criteria,attempts,scoringSha256}=assessmentFor(transaction, plan,run,trial,ref);
+  if (scoringSha256!==expectedScoring) throw conflict('The assessment uses different scoring rules.');
   return {...trial,criteria,attempts};
 }

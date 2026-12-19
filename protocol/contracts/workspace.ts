@@ -136,7 +136,9 @@ const ratio={type:'number',minimum:0,maximum:1};
 const delta={type:'number',minimum:-1,maximum:1};
 const blindOutcome=enumOf('win','tie','loss','unconfirmed');
 const paired={purpose,metric:enumOf('task_pass','activation'),planned:count,valid:count,delta:optional(delta)};
+const reduction=enumOf('mean','all');
 const pairedSummary=shape({
+  reduction,
   cases:list(shape({...paired,caseId:note,revision:digest,
     preference:optional(shape({wins:count,ties:count,losses:count,unconfirmed:count,
       outcome:enumOf('improved','unchanged','regressed','unconfirmed')})),
@@ -167,8 +169,6 @@ const summaryFields = {caseId:note,revision:digest,title:note,tags,caseType,targ
   health:enumOf('ready','stale'),stalePaths:list(text,36)};
 const stats = list(shape({split:enumOf('development','holdout'),side:enumOf('baseline','candidate'),
   hits:count,misses:count,falseTriggers:count,correctNegatives:count,explicitLoads:count,unconfirmed:count}),4);
-const reportKeys = {project:text,evaluationId:optional(note),runId:optional(note),changeId:optional(note),revision:optional(digest),
-  skillEvaluationId:optional(note),suiteRunId:optional(note),baseline:optional(evaluationRef)};
 const materialRole=enumOf('input','trace','delivery','correction');
 const selectedMaterial={path:note,role:materialRole,sha256:digest};
 const taskKeys={project:text,taskId:note};
@@ -203,7 +203,7 @@ const projectActions = [
   shape({action:property('suite_cancel'),...runKey,segmentId:digest}),
   shape({action:property('suite_stop'),...runKey,segmentId:digest}),
   shape({action:property('suite_status'),...runKey}),
-  shape({action:property('report_render'),...reportKeys}),
+  shape({action:property('suite_summarize'),...runKey,reduction}),
 ];
 const runState=optional(ref('RunState'));
 const capability=enumOf('evidence.read','evidence.correction','revision.register','check.recheck','evaluation.execute','evaluation.compare','agent.invoke');
@@ -239,11 +239,10 @@ const projectResults = {
     trials:optional(list(evaluationRef,2)),skillEvaluationIds:optional(list(note,2)),stats:optional(stats),
     comparisons:optional(list(ref('EvaluationComparison'),8)),criteria:optional(list(shape({criterionId:note,mandatory:optional(bool),status:enumOf('pass','fail','unconfirmed')}),8)),
     usage:optional(totals)}),
-  SuiteResult:shape({runState,...execution,needs:optional(shape({task:bool,skill:bool,content:bool,blind:bool})),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),executionScopeSha256:optional(digest),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
+  SuiteResult:shape({runState,sourceSuiteRunId:optional(note),methodSha256:digest,solverSha256:optional(digest),reduction,...execution,needs:optional(shape({task:bool,skill:bool,content:bool,blind:bool})),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),executionScopeSha256:optional(digest),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
     userFiles:mounted,status:enumOf('planned','running','interrupted','completed','stopped'),reason:optional(text),
     rows:list(ref('SuiteRow'),320),summary:optional(pairedSummary),estimatedSessions:count,maxSessions:count,sessions:count,timeoutMs:count,elapsedMs:count,
     usage:optional(totals),changeId:optional(note),revision:optional(digest)}),
-  ReportResult:shape({kind:property('report'),...reportKeys,reportId:note,reportPath:optional(text),createdAt:text,gap:optional(text)}),
 };
 export const workspaceActions = [
   shape({action:property('agent_list')}),
@@ -441,6 +440,7 @@ export const workspaceResultDefinitions = {
   }),
   AssessmentResult:shape({
     kind:property('assessment'),reference:evaluationRef,previous:optional(evaluationRef),
+    scoringSha256:digest,comparedWith:optional(evaluationRef),
     origin:enumOf('original','rescore','human'),human:optional(shape({source:property('terminal'),comment:note,criteria:list(note,8)})),createdAt:text,rulesSha256:digest,evidenceSha256:digest,
     reviewer:optional(note),requestId:optional(note),executionScopeSha256:optional(digest),
     criteria:list(ref('EvaluationCriterionResult'),8),attempts:optional(reviewAttempts),
@@ -453,11 +453,13 @@ export const workspaceResultDefinitions = {
       estimate:shape({sessions:count}),verification:enumOf('behavioral','static'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest})),
   }),
   EvaluationPlan: shape({
+    methodSha256:digest,solverSha256:digest,
+    reviewPolicy:shape({discovery:bool,followup:bool,conflict:bool}),
     lessonBinding:optional(digest),
     reviews:optional(shape({content:bool,blind:bool})),
     staticCheck:optional(shape({materials:list(shape({path:text,sha256:digest})),reference:prerequisiteRef,factsSha256:digest,assemblySha256:digest,
       revisions:list(shape({rule:note,revision:note}),32)})),
-    ...execution,probeOnly:optional(bool),reviewerBinding:optional(digest),scoringSha256:optional(digest),assemblySha256:optional(digest),contextSha256:optional(digest),
+    ...execution,probeOnly:optional(bool),reviewerBinding:optional(digest),scoringSha256:digest,assemblySha256:optional(digest),contextSha256:optional(digest),
     parentRun:optional(shape({kind:enumOf('suite','exploration'),id:note})),effectiveScope:optional(loading),userFiles:optional(mounted),fixture:optional(shape({caseId:note,revision:digest})),
     evaluationId: text, changeId: optional(text), revision: optional(digest), activationVersion: optional(activationVersion), project: text, target: text,
     status: enumOf('ready','blocked'), capabilityGap: optional(text), createdAt: text,

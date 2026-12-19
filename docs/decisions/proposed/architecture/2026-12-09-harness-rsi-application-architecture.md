@@ -70,13 +70,13 @@ CLI 可显式指定目标，也可使用项目默认值。目标不明确时请�
 | 审阅与应用 | 审阅确切修订及证据，确认后回选或应用，按本系统签发的回执撤销或复核磁盘状态。回选与写入确认的身份校验见整体框架。 |
 | 反思与经验 | 对照归因与复盘，提议、确认、检索、挂起及留出验证可复用经验修订。 |
 | Case 资产与回归集 | 维护项目专属工作区中的轻量回归 Case 与微缩夹具，执行模型升级与 Harness 精简批量对比。见[轻量评测 Case 技术方案](2026-12-12-evaluation-cases-design.md)。 |
-| 审阅报告 | 从已提交的工作区记录生成[本地静态审阅页](2026-12-12-local-review-report.md)。 |
+| 审阅报告 | [CLI](../../implemented/architecture/2026-12-19-cli-reporting.md) 只读已提交的工作区记录，输出文本或 JSON。 |
 
 [Rules](2026-12-14-rule-based-improvement.md) 返回检查摘要和结果引用。用户请求修复后，可审阅修订、批准应用并复查。需要运行证据或任务对照时，再生成验证计划。客户端通过结构化 API 发现可用操作和结果契约。
 
 ### 详细设计
 
-[改进循环](2026-12-13-harness-improvement-loop.md)定义调度和筛选，[宿主插件](2026-12-13-cordis-host-plugins.md)定义服务绑定与生命周期。[整体框架详细设计](2026-12-11-harness-rsi-framework-design.md)定义核心领域模型、候选写入与回选、验证状态机、多宿主端口及内核与后续切片的交付顺序；[Skill 候选结构与触发验证设计](2026-12-12-skill-candidate-and-trigger-evaluation.md)定义 Skill 基线布局、产物反馈迭代与触发描述验证；[多角色协同、评阅隔离与经验回流设计](2026-12-12-harness-rsi-orchestration-and-reflection.md)定义角色契约、上下文隔离、回选及经验回流；[项目专属 Wombat 工作区](2026-12-12-wombat-workspace.md)定义项目定位和路径隔离。[Storage 决策](2026-12-13-workspace-storage.md)定义资产文件、快照和项目数据库的职责。[轻量评测 Case 与回归集技术方案](2026-12-12-evaluation-cases-design.md)定义可复用 Case 资产、漂移检测与跨模型/精简批量回归。[本地静态审阅页生成与数据契约](2026-12-12-local-review-report.md)定义离线单文件审阅页的触发时机、图形化视图契约与安全边界。
+[改进循环](2026-12-13-harness-improvement-loop.md)定义调度和筛选，[宿主插件](2026-12-13-cordis-host-plugins.md)定义服务绑定与生命周期。[整体框架详细设计](2026-12-11-harness-rsi-framework-design.md)定义核心领域模型、候选写入与回选、验证状态机、多宿主端口及内核与后续切片的交付顺序；[Skill 候选结构与触发验证设计](2026-12-12-skill-candidate-and-trigger-evaluation.md)定义 Skill 基线布局、产物反馈迭代与触发描述验证；[多角色协同、评阅隔离与经验回流设计](2026-12-12-harness-rsi-orchestration-and-reflection.md)定义角色契约、上下文隔离、回选及经验回流；[项目专属 Wombat 工作区](2026-12-12-wombat-workspace.md)定义项目定位和路径隔离。[Storage 决策](2026-12-13-workspace-storage.md)定义资产文件、快照和项目数据库的职责。[轻量评测 Case 与回归集技术方案](2026-12-12-evaluation-cases-design.md)定义可复用 Case 资产、漂移检测与跨模型/精简批量回归。
 
 ## 考虑过的方案
 

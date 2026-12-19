@@ -10,40 +10,40 @@
       "en": "0e5ca7446fd9ee203ef6a3c9f3c25ed79fcf1301af7a19ce303fa4bcf4859e2a"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal": {
-      "zh": "f85792f8b9b13b26ade779e2c5d8601e30a2891d225959996b3eaa9406197e68",
-      "en": "80360469e45a371f35ec2162e9bc4800e3cfad1458b22c85670ff8e6a746913e"
+      "zh": "c566c7eca4af7dcd9100d8f7fa3f69cde51702ca31d42df69509317374d789de",
+      "en": "69db3c85d7561a945e73793d60a4a8959afdafac0e3678095ad9e0905ef5615d"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/when-to-split": {
       "zh": "07c840df78f769bc13bf3a8e644d4c4b712918dc8e5e8bc32f75f5d5148d2523",
       "en": "cde9d436b56d827d908d4174a88991eb576d0b26db8d3343daf3590ba68d60a8"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/core-and-capability-plugins": {
-      "zh": "b9f816dd0d1894892cd40141e8dc8356f2dd37a51d8198fb09020c5dbe15928b",
-      "en": "5e4bdb90457baeacfd975eb07551336f64c732d9e219a43d69f0a68537a08daf"
+      "zh": "f8b4d1d8f040d8d5a3d8125d5540becf00b3e67c8dbf24559390c700141e0d92",
+      "en": "8267a804043b0c6d74d044966edd00b1e41a059ff811603d72334429248b85e8"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/target-agent-and-role-selection": {
-      "zh": "b5d4d53304828f0b3047d3445140593acbedce041573216085e44ec1c1232642",
-      "en": "5f8efb8963767a2cf60977cbbac9c16dcfa797ae7f955541d0141539915369ce"
+      "zh": "47a92a5fbdb7dae629d88a778b2906e05ccf431185b57bc5f3c18dd146686035",
+      "en": "ff13be5dc7e4fc7db1d61c6a3ebc6da72a32ab85e9e42ad2a88ee8d3b6b65c01"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/session-isolation-for-improvement-and-execution": {
-      "zh": "499ffe1e1efca6a1ae734c3a547e0cd511ff3c7f82853b36533a94ea3ba65e47",
-      "en": "e8f3922683f6ff8d53f3a0f3f8480b9cf604123c511cc0cf5074bcf48bfafe82"
+      "zh": "081110d117f13f19bb44f99f33788cb9263cfeb13adcb817aa1f62f99fece1d5",
+      "en": "74ae75c0bd78d9e99f27ec80cfdd4e711ed1281e652b926771077e389bc1bee7"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/improvement-methods-and-roles": {
       "zh": "60f9c00f09b323979b2759d90a12f8e229c7342554871f2fe47cb500b69c23b3",
       "en": "4ee8d769605c784515aec1a4796d51c5280cbc1d6c15a5a9163e3232d6bcd6df"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/composition-by-operation": {
-      "zh": "a2bfc32c6b02c0eb84af9c1db94ea566326cf2779d467e834110818fc6b47b5b",
-      "en": "7894b4361c1230e6fc05d95c85d11153f4b0f0df8dd20c95cb840727dd2b2ea2"
+      "zh": "a82f8229406963aa1f35f446fae6fa074d2d44657ca7efe2e08221b592a719f6",
+      "en": "51787f9bffb68bc7287f7d066a6aa781dfc6a621a6eb0700381bde462eecfc55"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/alternatives-considered": {
-      "zh": "281816e49cbe438adf9779367d41b1a5fb97c935ff0feb51ed8b0421148e0733",
-      "en": "8876038285912f9b5979f9e951055f47f815544f3af8fbdb25b81e9f2fb38dd0"
+      "zh": "c5a057eb7be6574a33b45461388459c71a4e974f7194a61d14512416b2070d1d",
+      "en": "003fa8410d47f9ccb1e1dd9009d5bd3bb2b6214ad3da1251e058ad36711c36b2"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/acceptance-criteria": {
-      "zh": "714edbbefac6c34a0aede3bd07acb68c05363fb41104dbb0fd1d6d854e8c294e",
-      "en": "8cde6a9186a66a4c53e662803859a70a58787718c2cde06c65e29281f5870a76"
+      "zh": "550b4d762a6b7c5751349e1b4c6112799df674fa6a8cf88e9ccf34b2e42b5e61",
+      "en": "f9947a2b5ef554df027a44f71d1af91eb208450d46ea28f6c5bb0c79649ceae8"
     }
   }
 }

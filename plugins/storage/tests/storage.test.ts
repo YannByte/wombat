@@ -15,7 +15,6 @@ test('storage only exposes publication methods assigned to each owner',()=>{
   assert.equal('publishTrial' in improvement.files,false);
   assert.equal('readRegular' in improvement.files,false);
   assert.equal('handoff' in evaluation.files,false);
-  assert.equal('saveReport' in workspace.files,false);
 });
 
 test('workspace transactions isolate module records, roll back on failure and reject stale writes',t=>{

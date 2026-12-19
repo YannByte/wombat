@@ -2,16 +2,16 @@
   "version": 2,
   "sections": {
     "/wombat-cli-guide": {
-      "zh": "ee38148ce41841c0a281989921f047f3f367731ac467bb05316b5b6b7ed02e37",
-      "en": "b4bd845b214ff44ab90539237855883aff7e02623211aea4e06db0efde169f72"
+      "zh": "a49fc153d4808f226aa02087aa161e207df6281df867c72c00c0c4b5edf94d64",
+      "en": "18aa1360517d56d3d8e2fe1d44426a1ef8cc51ddf8eb288e30c0b2caf4e5c549"
     },
     "/wombat-cli-guide/start-in-the-current-agent": {
       "zh": "ba5428dc87153732fecc2d6e1e0664819d042fec8c3dd3fed2f5ed64950fed9e",
       "en": "ad657cd4d649f7f4a468d695424da1d5627b49ef131bc3ade62a165b09ed527a"
     },
     "/wombat-cli-guide/start-with-one-comparison": {
-      "zh": "92f1f5ae8ee5c9986aeb791feb484bed4835c3e31f432ffc562ae6fcc66e035c",
-      "en": "c90d632537a9cdde3db713040565a767355292b4197408ac5afe267e9cf8e190"
+      "zh": "5d95615977f1f47b76ed4e2c9de6047b5a6b220a094663d5c5908f2ad746911d",
+      "en": "63921447f90497bf1a3e3c4f7e3ec527ba8164797061e871c732f92cbc7d1e62"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
       "zh": "c72ab97c057d1066e392093cdea98c7fa06ea7c8e9adc18e78a88600b966bef2",
@@ -22,12 +22,12 @@
       "en": "d2410bb88f41601011112427565c93f30ab7255db7be2ec04c24b27429c86554"
     },
     "/wombat-cli-guide/review-apply-and-undo": {
-      "zh": "5d72fde8ff5a34ffc97ede1b2c94992c8398ba4b364535fdcec42ce67790cbe9",
-      "en": "ece14b316e3dbc1db337fa5aaded634424cc3618f0fc740b99e065140095aa38"
+      "zh": "18e775deed8101e5151b7f855ff6895dc0f0d2b3a9f0e82a8940b8957767b2ad",
+      "en": "e2828cdd8bcacc7597d1a7212572cb165161c1eddcb399bc3cc08f627ddd7752"
     },
     "/wombat-cli-guide/read-details-and-manage-records": {
-      "zh": "c4e361ab3c4b9975b790a96e704924c329411e6bd989d5362e00fd15a73ce967",
-      "en": "22c4ca64f3cb95258d5c699da03dd19ec2be554b42b10d3ca0c39dc54e5f0f28"
+      "zh": "fe55198e02a2d921b833fdd29bde1cefb2ce737a322808410c31d7020316ddd6",
+      "en": "a506d77144078ffaa96a32176511a449edd0477398458c9894b10270b7cd7a28"
     },
     "/wombat-cli-guide/independent-verification-and-reflection": {
       "zh": "b90708e2bc1e669c023e96bc309ddcc6b9e78f8ea4c0068a9a658284a87d4bb8",

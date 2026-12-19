@@ -26,19 +26,19 @@ Codex、Claude Code 和 DSH 各自注册 Cordis 组件，却共用 `@wombat/agen
 |---|---|
 | `{workspace,evaluation,improvement,storage}/` | `@wombat/{workspace,evaluation,improvement,storage}` |
 | `agents/{codex,claude-code,dsh}/` | `@wombat/agent-{codex,claude-code,dsh}` |
-| `executors/isolated/` | `@wombat/executor-isolated` |
 | `environments/local/` | `@wombat/environment-local` |
-| `evaluators/{deterministic,content,blind}/` | `@wombat/evaluator-{deterministic,content,blind}` |
+| `evaluators/standard/` | `@wombat/evaluator-standard` |
+| `solvers/native/` | `@wombat/solver-native` |
+| `scorers/{deterministic,content,blind}/` | `@wombat/scorer-{deterministic,content,blind}` |
 | `improvers/{harness2,rules}/` | `@wombat/improver-{harness2,rules}` |
-| `renderers/html/` | `@wombat/renderer-html` |
 
 分类目录只组织子目录，不放包清单、聚合导出或注册入口。`AGENTS.md` 最多放到一级目录（如 `plugins/AGENTS.md`），不在各核心插件、分类目录或插件包重复放置。每个插件有自己的 `package.json`、`tsconfig.json`、`src/index.ts`、`src/plugin.ts` 和 `tests/`。通过公开入口导出契约与注册组件。插件随 CLI 统一构建和发行，版本由根清单管理。
 
 ### 依赖与装配
 
-Runtime 定义 Session 和调用生命周期。Workspace 定义资产事实与任务来源端口，Evaluation 定义 Executor 和 Evaluator 端口，Improvement 定义 Improver 端口。实现包只依赖所需的公开契约。核心插件之间沿用[现有依赖方向](2026-12-13-core-plugins.md)。同类实现不得互相导入，跨插件不得访问私有路径或存储。
+Runtime 定义 Session 和调用生命周期。Workspace 定义资产事实与任务来源端口。Evaluation 定义 [Evaluator、Solver 和 Scorer 端口](2026-12-19-evaluation-methods.md)。[单次试跑](2026-12-19-evaluation-trial-lifecycle.md)由包内组件管理。Improvement 定义 Improver 端口。实现包只依赖所需的公开契约。核心插件之间沿用[现有依赖方向](2026-12-13-core-plugins.md)。同类实现不得互相导入，跨插件不得访问私有路径或存储。
 
-只有 CLI 的受信装配入口知道完整的内置插件集合。它按操作选择实现，由 Runtime 通过 Cordis 注入。以 DSH 执行、Codex 提案为例，Executor 取得[执行环境](2026-12-19-execution-environment.md)和 DSH 执行会话，Improvement 只取得 Codex 的只读提案会话。两个适配器都无需了解对方。包名和目录不参与运行身份，绑定仍按所选插件、行为修订号和有效配置核验。
+只有 CLI 的受信装配入口知道完整的内置插件集合。它按操作选择实现，由 Runtime 通过 Cordis 注入。以 DSH 执行、Codex 提案为例，Evaluation 的试跑组件取得[执行环境](2026-12-19-execution-environment.md)并将已绑定的 DSH 会话交给 Native Solver。Improvement 只取得 Codex 的只读提案会话。两个适配器都无需了解对方。包名和目录不参与运行身份，绑定仍按所选插件、行为修订号和有效配置核验。
 
 ## 考虑过的方案
 

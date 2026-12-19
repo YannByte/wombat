@@ -1,10 +1,10 @@
 import {CoreError,type RoleAttempt,type EvaluationTrial,type EvaluationCriterionResult as Row} from '@wombat/protocol/contracts';
 import {digest,type CallContext} from '@wombat/runtime';
-import type {ContentVerdict,Evaluator,ReviewSample} from '../ports/evaluator.js';
+import type {ContentVerdict,Scorer,ReviewSample} from '../ports/scorer.js';
 import type {reviewMaterials} from './review-input.js';
 
 function invalid():never {
-  throw new CoreError('CHANGE_UNVERIFIED','Evaluator output does not match the selected evidence.');
+  throw new CoreError('CHANGE_UNVERIFIED','Scorer output does not match the selected evidence.');
 }
 
 export function appendAttempts(prior:RoleAttempt[],added:RoleAttempt[],role:'grader'|'comparator') {
@@ -24,9 +24,10 @@ function checked(row:Row,id:string) {
       (row.evidence==='insufficient' && row.status!=='unconfirmed')) invalid();
 }
 
-export function judgeTrial(evaluator:Pick<Evaluator,'judge'>,...args:Parameters<Evaluator['judge']>) {
+export function judgeTrial(scorer:Pick<Scorer,'judge'>,...args:Parameters<Scorer['judge']>) {
   const [criteria,execution,artifacts]=args;
-  const rows=structuredClone(evaluator.judge(...structuredClone(args)));
+  const evidence=artifacts.map(({path,status,partial,sha256,bytes})=>({path,status,partial,sha256,bytes}));
+  const rows=structuredClone(scorer.judge(structuredClone(criteria),structuredClone(execution),evidence));
   if (!Array.isArray(rows) || rows.length!==criteria.length) invalid();
   return criteria.map((criterion,index)=>{
     const row=rows[index];
@@ -46,6 +47,7 @@ export function judgeTrial(evaluator:Pick<Evaluator,'judge'>,...args:Parameters<
         if (!artifact || artifact.partial || execution.status!=='completed' ||
             artifact.status==='unreadable' || artifact.status==='unchanged' ||
             artifact.status==='missing' && row.status!=='fail' ||
+            criterion.kind==='artifact' && criterion.expectedSha256 && artifact.sha256!==criterion.expectedSha256 && row.status==='pass' ||
             criterion.kind==='content' && artifact.status!=='missing') invalid();
       }
     }
@@ -56,7 +58,7 @@ export function judgeTrial(evaluator:Pick<Evaluator,'judge'>,...args:Parameters<
   });
 }
 
-export async function gradeTrial(evaluator:Pick<Evaluator,'grade'>,context:CallContext,
+export async function gradeTrial(scorer:Pick<Scorer,'grade'>,context:CallContext,
     materials:ReturnType<typeof reviewMaterials>,trial:EvaluationTrial,base?:EvaluationTrial,
     checkpoint?:(patch:Required<Pick<EvaluationTrial,'criteria'|'attempts'>>)=>void) {
   const {plan}=materials;
@@ -84,7 +86,7 @@ export async function gradeTrial(evaluator:Pick<Evaluator,'grade'>,context:CallC
         ? {criterionId:c.id,status:'unconfirmed' as const,evidence:'insufficient' as const,reason:'Check the cited location.'}
         : result(c)):source.criteria.filter(row=>selected.some(c=>c.id===row.criterionId)),
     });
-    const verdict=await evaluator.grade(context,{
+    const verdict=await scorer.grade(context,{
       stage,criteria:structuredClone(selected),prompt:materials.request.prompt,
       locations:stage==='conflict'?selected.map(c=>({id:c.id,quote:result(c).reviews?.at(-1)?.quote})):[],
       reviewText(name) {
@@ -130,7 +132,7 @@ export async function gradeTrial(evaluator:Pick<Evaluator,'grade'>,context:CallC
   // outstanding dispute, so resumption cannot publish the initial loss.
   const fresh=criteria.filter(c=>!result(c).reviews?.length);
   if (await review('initial',fresh)) return pending();
-  const discovery=trial.specId==='baseline' && bundle;
+  const discovery=plan.reviewPolicy.discovery && trial.specId==='baseline' && bundle;
   if (discovery && fresh.filter(required).every(c=>result(c).reviews?.length) &&
       fresh.some(c=>required(c) && c.purpose==='improve') &&
       fresh.some(c=>required(c) && (c.purpose==='improve'?result(c).status==='pass' && result(c).gap:result(c).status==='fail'))) {
@@ -144,8 +146,8 @@ export async function gradeTrial(evaluator:Pick<Evaluator,'grade'>,context:CallC
   }
   const followup=criteria.filter(c=>required(c) && result(c).status==='unconfirmed' &&
     result(c).reviews?.at(-1)?.stage==='initial' && !result(c).reviews?.at(-1)?.disputed);
-  if (await review('followup',followup)) return pending();
-  if (trial.specId==='candidate' && base) {
+  if (plan.reviewPolicy.followup && await review('followup',followup)) return pending();
+  if (plan.reviewPolicy.conflict && trial.specId==='candidate' && base) {
     const improved=plan.criteria.some(c=>c.mandatory!==false && c.purpose==='improve' &&
       original(c.id)?.status==='fail' && rows.some(r=>r.criterionId===c.id && r.status==='pass'));
     const disputed=criteria.filter(c=>required(c) && c.purpose==='preserve' &&

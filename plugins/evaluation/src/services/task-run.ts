@@ -185,8 +185,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
   const plan = original.plan;
   if (plan.parentRun && (!ports.sessionAllowance || plan.parentRun.id!==ports.parentRun?.id ||
       plan.parentRun.kind!==ports.parentRun.kind)) throw conflict('Resume the parent run to continue a child evaluation.');
-  const executor=await verifyAgent(plan, ports, outer);
-  const {binding}=executor;
+  const {binding}=await verifyAgent(plan, ports, outer);
   const review=!plan.probeOnly && (plan.criteria.some(item=>item.kind==='content') || plan.mode==='compare' && plan.blind)
     ? await verifyReviewer(plan,ports,outer):undefined;
   const { candidate, inputs, mounted } = verifyWorkspace(transaction.files, original, ports);
@@ -251,7 +250,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const base=context.session.reviewFiles && archived.specId==='candidate'
           ? plan.baseline ? referencedBaseline(transaction, plan) : latestCompleted(commit(current=>current),'baseline')
           : undefined;
-        const verdict=await gradeTrial(ports.evaluator,context,reviewMaterials(transaction.files,original,archived,base),archived,base,patch=>{
+        const verdict=await gradeTrial(ports.scorer,context,reviewMaterials(transaction.files,original,archived,base),archived,base,patch=>{
           Object.assign(archived,patch);
           persist(true);
         });
@@ -312,7 +311,6 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
             receipt=fingerprint({trace,commands:turn.commands,status:turn.status,actual:turn.actual});
             return trace;
           },
-          clear:()=>clearTrial(transaction.files,trialId),
         });
         if (receipt!==fingerprint({trace:execution.trace,commands:execution.commands,status:execution.status,actual:execution.actual}) ||
             execution.status==='completed' && execution.trace.environmentSha256!==plan.environment?.fingerprint ||
@@ -339,7 +337,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
           trial.turnId = execution.turnId;
           trial.trace = execution.trace;
           trial.artifacts = artifacts;
-          trial.criteria = judgeTrial(ports.evaluator,plan.criteria,{
+          trial.criteria = judgeTrial(ports.scorer,plan.criteria,{
             status:status==='completed'?'completed':'failed',commands:execution.commands,traceComplete:execution.trace.complete,
           },artifacts);
           if (status === 'completed') current.pendingSpecIds = current.pendingSpecIds.filter(id => id !== specId);
@@ -360,7 +358,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         if (base && after && (!current.blind || current.blind.gap === 'CANCELLED')) {
           if (!context) throw replan();
           try {
-            current.blind=await reviewPair(transaction,ports.evaluator,context,reviewMaterials(transaction.files,original,after,base),current,base,after);
+            current.blind=await reviewPair(transaction,ports.scorer,context,reviewMaterials(transaction.files,original,after,base),current,base,after);
           } finally {
             commit(value=>{value.attempts=current.attempts;value.blind=current.blind;});
           }
@@ -481,7 +479,7 @@ export function requireVerifiedChange(transaction: EvaluationStorage, reference:
     if (plan.mode!=='compare' || !source.probeOnly || plan.parentRun?.kind==='exploration' ||
         source.snapshotSha256!==plan.snapshotSha256 || source.promptSha256!==plan.promptSha256 ||
         source.target!==plan.target || source.project!==plan.project || source.agent!==plan.agent ||
-        source.model!==plan.model || source.effort!==plan.effort || source.speed!==plan.speed ||
+        source.solverSha256!==plan.solverSha256 || source.model!==plan.model || source.effort!==plan.effort || source.speed!==plan.speed ||
         source.agentVersion!==plan.agentVersion || source.isolation!==plan.isolation ||
         !plan.environment || source.environment?.fingerprint!==plan.environment.fingerprint ||
         source.effectiveScope!==plan.effectiveScope || source.trialTimeoutMs!==plan.trialTimeoutMs ||

@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { pluginCategories, workspacePackageNames, workspacePackages } from './workspace-packages.ts';
 
 const agentDependencies = ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/agent-support'];
-const evaluatorDependencies = ['@wombat/protocol', '@wombat/runtime', '@wombat/evaluation'];
+const scorerDependencies = ['@wombat/protocol', '@wombat/runtime', '@wombat/evaluation'];
 
 const publicDependencies = {
   protocol: [],
@@ -18,13 +18,13 @@ const publicDependencies = {
   'plugins/agents/claude-code': agentDependencies,
   'plugins/agents/dsh': agentDependencies,
   'plugins/environments/local': ['@wombat/protocol', '@wombat/runtime', '@wombat/agent-support'],
-  'plugins/executors/isolated': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
-  'plugins/evaluators/deterministic': evaluatorDependencies,
-  'plugins/evaluators/content': evaluatorDependencies,
-  'plugins/evaluators/blind': evaluatorDependencies,
+  'plugins/solvers/native': ['@wombat/evaluation'],
+  'plugins/evaluators/standard': ['@wombat/protocol', '@wombat/evaluation'],
+  'plugins/scorers/deterministic': scorerDependencies,
+  'plugins/scorers/content': scorerDependencies,
+  'plugins/scorers/blind': scorerDependencies,
   'plugins/improvers/harness2': ['@wombat/protocol', '@wombat/runtime', '@wombat/improvement'],
   'plugins/improvers/rules': ['@wombat/improvement', '@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
-  'plugins/renderers/html': ['@wombat/protocol', '@wombat/protocol/locale', '@wombat/runtime'],
   'apps/cli': [
     '@wombat/protocol',
     '@wombat/protocol/locale',
@@ -47,10 +47,13 @@ function sourceFiles(dir) {
 
 const ownsRecords = owner => ['plugins/workspace', 'plugins/improvers/rules', 'plugins/evaluation', 'plugins/improvement'].includes(owner);
 const isAgentPackage = owner => owner.startsWith('plugins/agents/');
-const isEvaluatorPackage = owner => owner.startsWith('plugins/evaluators/');
+const isMethod = owner => owner.startsWith('plugins/evaluators/') || owner.startsWith('plugins/solvers/');
+const isScorerPackage = owner => owner.startsWith('plugins/scorers/');
 
 function checkImport(owner, file, specifier) {
   const report = reason => issues.push(file + ': ' + reason + ' ' + specifier);
+  if ((isMethod(owner) || isScorerPackage(owner)) && /^(?:node:)?(?:fs|os|child_process|worker_threads|cluster|net|http|https)(?:\/|$)/.test(specifier))
+    return report('use an injected capability');
   if (specifier.startsWith('file:') || path.posix.isAbsolute(specifier) || path.win32.isAbsolute(specifier)) {
     report('absolute source import');
     return;
@@ -96,7 +99,7 @@ function inspect(owner, file) {
   const methodNeutral = owner === 'plugins/improvement' || file === 'protocol/contracts/workspace.ts';
   const visit = node => {
     if (ts.isIdentifier(node)) {
-      if (owner === 'runtime' && /^(?:AssetFiles|ReportFiles|(?:Rules|Workspace|Evaluation|Improvement)Storage|RulesFiles|EvaluationFiles|EvaluationRun|Finding)$/.test(node.text))
+      if (owner === 'runtime' && /^(?:AssetFiles|(?:Rules|Workspace|Evaluation|Improvement)Storage|RulesFiles|EvaluationFiles|EvaluationRun|Finding)$/.test(node.text))
         issues.push(file + ': keep domain contracts with their owners ' + node.text);
       if (owner === 'plugins/improvement' && /^(EvaluationPorts|EvaluationContext)$/.test(node.text))
         issues.push(file + ': use the public evaluation client ' + node.text);
@@ -106,8 +109,17 @@ function inspect(owner, file) {
         issues.push(file + ': pass verified lesson evidence as data');
       if (owner === 'plugins/evaluation' && /^(RoleContext|Advise|ReviewPending|advicePlugin)$/.test(node.text))
         issues.push(file + ': common call contracts belong to Runtime');
-      if (isEvaluatorPackage(owner) && node.text === 'EvaluationTrial')
-        issues.push(file + ': evaluators receive review samples and return verdicts');
+      if (isMethod(owner) && /^(?:agentSessions|structuredCall|executionScope|reviewAgent|runTrial|evaluationStorage|sessionChecks|environmentCheck|fetch|process)$/.test(node.text))
+        issues.push(file + ': methods receive only explicit inputs');
+      if (isScorerPackage(owner) && node.text === 'EvaluationTrial')
+        issues.push(file + ': scorers receive review samples and return verdicts');
+    }
+    if ((isMethod(owner) || isScorerPackage(owner)) && ts.isPropertyAssignment(node) &&
+        (ts.isIdentifier(node.name) || ts.isStringLiteralLike(node.name)) && node.name.text === 'inject') {
+      const modelReview = isScorerPackage(owner) && owner !== 'plugins/scorers/deterministic';
+      if (!ts.isArrayLiteralExpression(node.initializer) ||
+          node.initializer.elements.some(item => !modelReview || !ts.isStringLiteralLike(item) || item.text !== 'structuredCall'))
+        issues.push(file + ': unexpected evaluation capability injection');
     }
     if (methodNeutral && ts.isStringLiteralLike(node) &&
         /^(?:invariant|domain-specific|combined|merge|adopt|keep|harness2|parallel|sequential|proposer|composer|composition)$/.test(node.text))
@@ -131,6 +143,12 @@ function inspect(owner, file) {
       specifier = node.arguments[0];
     }
     if (specifier) {
+      if ((isMethod(owner) || isScorerPackage(owner)) && ts.isStringLiteralLike(specifier) && specifier.text === '@wombat/evaluation') {
+        const clause = ts.isImportDeclaration(node) && node.importClause;
+        if (!clause || !clause.isTypeOnly && (clause.name || !clause.namedBindings ||
+            !ts.isNamedImports(clause.namedBindings) || !clause.namedBindings.elements.every(item => item.isTypeOnly)))
+          issues.push(file + ': import only Evaluation contract types');
+      }
       if (ts.isStringLiteralLike(specifier)) checkImport(owner, file, specifier.text);
       else issues.push(file + ': use a literal module specifier');
     }

@@ -25,7 +25,7 @@ Start with task quality. Execution records facts, assessment interprets one tria
 
 A Trial can have no model verdict. Several Assessments or Comparisons can cite it. A deliberate new execution of identical content creates a new Trial. Recovery retrieves committed results and fills gaps. Reassessment and direct blind comparison need no repeat execution. For criterion comparisons pin both assessment versions.
 
-The plan references specific versions of a task or case, inputs, and Harness from Workspace. Execution conditions include the executing Agent, model, reasoning effort, speed, permissions, and dependencies. Assessment rules include reviewer methods, versions, thresholds, and evidence requirements. Check these groups separately to determine whether a different review method can reuse the deliverables.
+The Plan references specific versions of tasks or cases, inputs and Harness from Workspace. Execution conditions include the Solver and its settings, executing Agent, model, effort, speed, permissions and dependencies. Evaluation rules include the Evaluator’s pairing, assessment, review and aggregation rules, the Scorer, review bindings and evidence requirements. Check both groups separately to determine whether deliverables are reusable.
 
 Run management handles progress, cancellation, retries and recovery. Batches maintain checkpoints by case. A plan can compare several versions. Run records do not determine domain object identity.
 
@@ -34,7 +34,7 @@ Run management handles progress, cancellation, retries and recovery. Batches mai
 | Purpose | Inputs and results | Limits |
 |---|---|---|
 | Exploration probe | Improvement submits a frozen plan, exact revision and allowance through the public service. Evaluation runs the ExecutionSpec in isolation. It returns a Trial reference, actual assembly, loading evidence, trace, outputs, usage, deterministic checks and gaps. | Probes of candidates and compositions share this contract. Evaluation needs no proposal direction or composition rationale. No automatic grading, follow-up, dispute review or semantic baseline comparison. Unknown loading cannot prove activation. |
-| Blind selection | Receive authorized trials and public checks. Verify the task and frozen conditions. An independent Selector compares anonymous deliverables and cites the decisive evidence. | Compare the pool once without prior grades. Evaluation seals the Comparison before resolving the mapping. Improvement owns the Selection. |
+| Blind selection | Receive authorized trials and public checks. Verify the task and frozen conditions. The Selector requests a blind Scorer through Evaluation to compare anonymous deliverables and cite evidence. | Compare the pool once without prior grades. Evaluation seals the Comparison before resolving the mapping. Improvement owns the Selection. |
 | Standalone evaluation | Check one result, compare versions, reassess or run a Suite on request. | Requires no exploration or selection. Identical evidence and rules give identical deterministic verdicts. |
 
 ### Independent comparisons
@@ -71,12 +71,12 @@ Before execution, freeze each case’s repetition count, primary metric and dire
 
 Specify the expectation, method, required evidence, improvement or preservation purpose, and mandatory status of each criterion separately. An observation can report a value alone. Record each verdict as passed (`passed`), failed (`failed`), unconfirmed (`unconfirmed`), or not applicable (`not_applicable`). A completed trial can fail if the required file is verifiably absent. Corrupt collection or a judge timeout indicates an evidence or assessment gap.
 
-### Two capability interfaces
+### Trial and review responsibilities
 
-Evaluation checks commands, status, traces and artifacts against the execution receipt. Reviewers receive only the requested criteria, samples and evidence. Check counts, order, evidence type, citations and call identity before merging results. Duplicate call IDs, unauthorized verdicts or missing rows block updates. Apply the same checks on reassessment.
+Evaluation checks commands, status, traces and artifacts against the execution receipt. Scorers receive only the requested criteria, samples and evidence. Check counts, order, evidence type, citations and call identity before merging results. Duplicate call IDs, unauthorized verdicts or missing rows block updates. Apply the same checks on reassessment.
 
-- **Executor** registers independently under the [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md). It prepares an isolated copy from the specification, calls the selected Agent plugin to run the task, checks the actual installation and permissions, and returns an execution record. Keep authorized original material locally. Callers use references to read it on demand.
-- **Evaluator** receives criteria and permitted evidence. It can assess one result or compare several directly. Implementations can use rules, models including vision models, Agents, human review, or benchmark adapters. Evaluation checks evidence, applies fixed rules, and aggregates results. Evidence extraction, comparison, and statistics need no separate plugin types.
+- **Method and solving.** Under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md), the Evaluator designs the experiment and aggregates results. The [trial runner](2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages the copy and gives the Solver a scoped session. The runner checks installation and permissions and seals evidence. Keep authorized original materials locally. Callers use references to read them on demand.
+- **Scorer** receives criteria and permitted evidence. It can assess one result or compare several directly. Implementations can use rules, models including vision models, Agents, human review, or benchmark adapters. Evaluation checks evidence and verdicts and confirms conclusions under frozen rules. Evidence extraction, comparison, and statistics need no separate plugin types.
 
 ### Grading records for independent evaluation
 
@@ -88,13 +88,13 @@ After verifying the evidence, Evaluation records the final verdict, the review i
 
 ### How to compare
 
-1. **Check conditions.** Pair by case version (task version for a single task) and repetition number. Hold the execution model fixed for Harness comparisons and the Harness fixed for model comparisons. Check inputs, actual execution conditions, and assessment rules. If conditions differ outside the planned variables, record the mismatch and withhold claims of improvement.
+1. **Check conditions.** Pair by case version (task version for a single task) and repetition number. For Harness or model comparisons, fix the Solver and its settings. Vary only the specified factor. Check inputs, actual execution conditions, and assessment rules. If conditions differ outside the planned variables, record the mismatch and withhold claims of improvement.
 2. **Align verdicts or compare directly.** Match the same requirement. For binary criteria, a fix requires a change from fail to pass on a target. A change from pass to fail on a preservation criterion is a regression. For open-ended quality, compare anonymous deliverables directly without prior absolute scores. Seal preferences, reasons, and evidence before revealing identities. A preference or total score cannot override a failed requirement, a preservation regression, or missing required evidence.
 3. **Count samples.** Each planned repetition contributes one sample. Only predefined infrastructure faults allow retries. A replacement execution retains the repetition number and creates a new Trial. Reassessment creates only a new Assessment. Count each side once per number and retain all attempts and costs. Include ordinary task failures and genuine zeros. Never retry until success or pick the best attempt. Apply the planned rule for task timeouts. Leave missing scores unscored.
 
 ### Aggregate repetitions and cases
 
-Follow Inspect AI in combining repeated results for each sample before aggregating across samples. Use Anthropic’s distinction between occasional and consistent success. A Comparison retains criterion evidence, case conclusions, and the overall summary. Evaluation computes the statistics.
+Follow Inspect AI in combining repeated results for each sample before aggregating across samples. Use Anthropic’s distinction between occasional and consistent success. A Comparison retains criterion evidence, case conclusions, and the overall summary. The following rules govern aggregation by the Standard Evaluator. Evaluation checks pairing, coverage and conclusions.
 
 1. **Within a case.** By default, require all planned pairs for mandatory coverage. For each metric, calculate changes only from pairs with applicable criteria and valid evidence on both sides. List inapplicable criteria separately. Compute pass rates and numeric means separately for each side. Count blind wins, ties, and losses from the candidate’s perspective. Apply the planned preference rule. By default, more wins than losses indicate improvement and more losses indicate regression. Retain individual results, minimum scores, and error counts. Report any failure of a criterion that must pass every time.
 2. **Classify change.** Use the direction and thresholds of each case’s primary metric. Record a qualifying gain as `improved`, a qualifying loss as `regressed`, and other changes as `unchanged`. Equal values or equal win and loss counts mean unchanged. Use `incomparable` for mismatched conditions and `unconfirmed` for missing required pairs or evidence. Even with gaps, show known failures, regressions, and descriptive results for valid pairs. Partial samples cannot establish an overall gain.
@@ -106,7 +106,7 @@ External benchmarks use their own scoring and aggregation rules. Use external sc
 
 ### Resume, rerun, and reassess
 
-Check execution and review capabilities separately. Verify a read-only binding only when the plan needs that review. A replacement Executor leaves archived evidence available for reassessment. A changed review method or binding prevents reuse of the original rules. Evaluation reports regression results and evidence. Application still requires verification of the comparison evidence, current revision and approval.
+Check execution and review capabilities separately. Verify a read-only binding only when the plan needs that review. Reassessment of complete archived evidence works without the trial runner. A changed review method or binding prevents reuse of the original rules. The Evaluator summarizes regression results. Evaluation verifies and saves conclusions and evidence. Application still requires verification of the comparison evidence, current revision and approval.
 
 Evaluation owns the budget of a standalone EvaluationRun or SuiteRun. For a run started by an exploration or suite, retain the parent reference, operation ID, and allowance. SuiteRun can allocate slots to cases. Each level manages only its immediate children. Return progress, result references, cumulative usage, and shortfalls under the [run contract](2026-12-13-core-plugins.en.md). Querying a child does not start its parent. Direct resume requires the entry point to verify the original parent’s active authorization, balance, and time limits. A child cannot dispatch independently while its parent is paused or after it ends.
 

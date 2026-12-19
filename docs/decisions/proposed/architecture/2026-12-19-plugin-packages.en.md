@@ -26,19 +26,19 @@ Paths are relative to `plugins/`. Match the names in braces one by one. For exam
 |---|---|
 | `{workspace,evaluation,improvement,storage}/` | `@wombat/{workspace,evaluation,improvement,storage}` |
 | `agents/{codex,claude-code,dsh}/` | `@wombat/agent-{codex,claude-code,dsh}` |
-| `executors/isolated/` | `@wombat/executor-isolated` |
 | `environments/local/` | `@wombat/environment-local` |
-| `evaluators/{deterministic,content,blind}/` | `@wombat/evaluator-{deterministic,content,blind}` |
+| `evaluators/standard/` | `@wombat/evaluator-standard` |
+| `solvers/native/` | `@wombat/solver-native` |
+| `scorers/{deterministic,content,blind}/` | `@wombat/scorer-{deterministic,content,blind}` |
 | `improvers/{harness2,rules}/` | `@wombat/improver-{harness2,rules}` |
-| `renderers/html/` | `@wombat/renderer-html` |
 
 The category directories contain only subdirectories. Keep package manifests, aggregate exports and registration entries out of them. Place `AGENTS.md` at most one directory deep (such as `plugins/AGENTS.md`), not inside every core plugin, category directory or plugin package. Each plugin has its own `package.json`, `tsconfig.json`, `src/index.ts`, `src/plugin.ts` and `tests/`. Export contracts and registration components through the public entry. Build and ship the plugins with the CLI. The root manifest owns the release version.
 
 ### Dependencies and composition
 
-Runtime defines Session and call lifetimes. Workspace owns the asset fact and task source ports. Evaluation defines the Executor and Evaluator ports. Improvement defines the Improver port. Implementations depend only on the public contracts they need. Core plugins retain their [dependency direction](2026-12-13-core-plugins.en.md). Implementations in the same category must not import each other. Plugins must not access another plugin’s private paths or storage.
+Runtime defines Session and call lifetimes. Workspace owns the asset fact and task source ports. Evaluation defines the [Evaluator, Solver and Scorer ports](2026-12-19-evaluation-methods.en.md). An internal component manages [each trial](2026-12-19-evaluation-trial-lifecycle.en.md). Improvement defines the Improver port. Implementations depend only on the public contracts they need. Core plugins retain their [dependency direction](2026-12-13-core-plugins.en.md). Implementations in the same category must not import each other. Plugins must not access another plugin’s private paths or storage.
 
-Only the trusted CLI composition root knows all built-in plugins. It selects implementations for each operation. Runtime injects them through Cordis. For example, when DSH executes a task and Codex proposes changes, Executor receives the [execution environment](2026-12-19-execution-environment.en.md) and the DSH execution session. Improvement receives only the read-only Codex proposal session. Neither adapter needs to know about the other. Package names and directories do not affect run identity. Binding checks still use the selected plugins, behavior revisions and effective settings.
+Only the trusted CLI composition root knows all built-in plugins. It selects implementations for each operation. Runtime injects them through Cordis. For example, when DSH executes a task and Codex proposes changes, the trial runner in Evaluation receives the [execution environment](2026-12-19-execution-environment.en.md) and gives the bound DSH session to the Native Solver. Improvement receives only the read-only Codex proposal session. Neither adapter needs to know about the other. Package names and directories do not affect run identity. Binding checks still use the selected plugins, behavior revisions and effective settings.
 
 ## Alternatives considered
 

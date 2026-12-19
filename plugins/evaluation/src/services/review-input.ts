@@ -4,7 +4,7 @@ import type {EvaluationRecord} from './records.js';
 import {priorOutputs,reviewEvidence} from './review-files.js';
 import {reviewText} from './task-files.js';
 
-// Capture the approved identities before handing a trial to an evaluator.
+// Capture the approved identities before handing a trial to a scorer.
 export function reviewMaterials(io:EvaluationFiles,{plan,request}:EvaluationRecord,trial:EvaluationTrial,baseline?:EvaluationTrial) {
   const current=structuredClone(trial);
   const prior=baseline && structuredClone(baseline);

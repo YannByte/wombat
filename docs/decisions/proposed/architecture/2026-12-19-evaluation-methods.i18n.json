@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-separate-evaluation-management-methods-solving-and-scoring": {
+      "zh": "af0b43e78a51f6d8be2220dad30fbcf8c748af01cdbc87d66236f8cc43339fc9",
+      "en": "399082a2a8e4acf991d045edd380d62e4e5f7dd8cee9f26930cfd5c3c74a0438"
+    },
+    "/decision-note-separate-evaluation-management-methods-solving-and-scoring/problem": {
+      "zh": "f997c260a21c0076b304001c4f046f6426bbb4baefeb211488d47c3f8c1e5d9a",
+      "en": "a0f91afcc7d6a315862ebd5dfd18310e926a6f8de26fccd8f8ce0776dab46154"
+    },
+    "/decision-note-separate-evaluation-management-methods-solving-and-scoring/proposal": {
+      "zh": "5e77ed8354202726ef1f9122c97484737a80ede112f7eabca13d0a39d7e835b5",
+      "en": "26437a9553f603d642a7b4c5a73ad750aceb0c5b0fef47ea91c1e9a29836fb25"
+    },
+    "/decision-note-separate-evaluation-management-methods-solving-and-scoring/proposal/from-request-to-conclusion": {
+      "zh": "87e2d67da9406b6406679c3fd3c72f089f2ad57a7893de444594e913a6c81089",
+      "en": "22005f39053e7932f5b961c831d2f00b162665f854a9f4fb5646472b52610d2d"
+    },
+    "/decision-note-separate-evaluation-management-methods-solving-and-scoring/proposal/capability-selection-and-reuse": {
+      "zh": "579bfd4fa31e1e1dd2660cdebbbfec9c42fd593e5626478452d2bce36a45ea54",
+      "en": "4f1cdb291f2eb783b44087709d2493752fa77ef997cd687568425f73b53e08d0"
+    },
+    "/decision-note-separate-evaluation-management-methods-solving-and-scoring/alternatives-considered": {
+      "zh": "1f9af9114d01d24f8ba8f21c37534ca2cd0eea91fc88d3ae5a3760da84421d40",
+      "en": "4f9e20f5d47bc2aae99f486f7f687d7cd9393f53d0d240a9f92d3f4c84e91b16"
+    },
+    "/decision-note-separate-evaluation-management-methods-solving-and-scoring/acceptance-criteria": {
+      "zh": "9d0185d6f1f2f1efed490ff2c3d59149cc8d6c85639d1b8cb7976950feecd936",
+      "en": "e5a9e9f219fe67ddf343ccbc26a52c975ba47f06a67058abce75a1b38cf0595b"
+    }
+  }
+}

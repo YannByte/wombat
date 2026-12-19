@@ -8,7 +8,7 @@ import {reviewer} from './model-settings.js';
 import {baselineKey,verifyReviewer,type EvaluationPorts} from './task-plan.js';
 import {trialArtifact,trialDetails} from './task-files.js';
 import {appendAttempts} from './verdict.js';
-import type {PoolVerdict} from '../ports/evaluator.js';
+import type {PoolVerdict} from '../ports/scorer.js';
 import {packDocuments} from './review-files.js';
 
 type Trial=Pick<TrialReference,'evaluationId'|'runId'|'trialId'>;
@@ -144,7 +144,7 @@ export async function compareDeliveries(storage:EvaluationStorage,baseline:Trial
   // the full audit history and spends only the remaining session budget.
   const batch:RoleAttempt[]=[];
   try {
-    const verdict=await ports.evaluator.reviewPool({...binding,...reviewer(plan),signal,
+    const verdict=await ports.scorer.reviewPool({...binding,...reviewer(plan),signal,
       timeoutMs:plan.trialTimeoutMs,reserveSession:ports.reserveSession,materials:files},request.prompt,[...labels.keys()],batch,checks);
     const checked=appendAttempts(attempts,batch,'comparator');
     const accepted=batch.filter(call=>call.status==='accepted');

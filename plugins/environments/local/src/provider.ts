@@ -1,4 +1,4 @@
-import {lstatSync,mkdirSync,readFileSync,realpathSync,writeFileSync} from 'node:fs';
+import {lstatSync,rmSync,mkdirSync,readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {CoreError} from '@wombat/protocol/shared';
 import {fingerprint,isMissing,within,type EnvironmentProvider,type TrialEnvironment} from '@wombat/runtime';
@@ -6,7 +6,7 @@ import {discover,mountTools,pdfViews} from './tools.js';
 import {sandbox} from './command.js';
 
 const unsafe=()=>new CoreError('ISOLATION_UNCONFIRMED','Local requires an isolated trial directory.');
-export const revision=1;
+export const revision=2;
 
 async function inspect({home,cwd,project,signal,requirements}:Parameters<EnvironmentProvider['bind']>[0]) {
   signal.throwIfAborted();
@@ -47,38 +47,45 @@ export const localEnvironment:EnvironmentProvider={
     signal.throwIfAborted();
     const {parent,home,workspace:cwd}=location;
     if (path.dirname(home)!==parent || path.dirname(cwd)!==parent || within(project,parent)) throw unsafe();
-    for (const dir of [parent,home,cwd]) mkdirSync(dir,{mode:0o700});
-    const current=await inspect({home,cwd,project,signal,requirements:[]});
-    if (fingerprint(binding)!==fingerprint(current.binding))
-      throw new CoreError('CHANGE_CONFLICT','Local tools or permissions changed. Create a new plan and baseline.');
-    const {session}=current;
-    return {
-      fingerprint:current.binding.fingerprint,
-      session,
-      read(name) {
-        signal.throwIfAborted();
-        const file=relative(session.cwd,name);
-        const stat=lstatSync(file);
-        if (!stat.isFile()||realpathSync(file)!==file||stat.nlink!==1||stat.size>4*1024*1024) throw unsafe();
-        return readFileSync(file);
-      },
-      write(name,bytes,mode) {
-        signal.throwIfAborted();
-        const root=mode==='overlay'?session.home:session.cwd;
-        const file=relative(root,name);
-        let dir=root;
-        for (const part of path.relative(root,file).split(path.sep).slice(0,-1)) {
-          dir=path.join(dir,part);
-          try {
-            if (!lstatSync(dir).isDirectory()) throw unsafe();
-          } catch (error) {
-            if (!isMissing(error)) throw error;
-            mkdirSync(dir,{mode:0o700});
+    mkdirSync(parent,{mode:0o700});
+    const release=()=>rmSync(parent,{recursive:true,force:true});
+    try {
+      for (const dir of [home,cwd]) mkdirSync(dir,{mode:0o700});
+      const current=await inspect({home,cwd,project,signal,requirements:[]});
+      if (fingerprint(binding)!==fingerprint(current.binding))
+        throw new CoreError('CHANGE_CONFLICT','Local tools or permissions changed. Create a new plan and baseline.');
+      const {session}=current;
+      return {
+        fingerprint:current.binding.fingerprint,
+        session,release,
+        read(name) {
+          signal.throwIfAborted();
+          const file=relative(session.cwd,name);
+          const stat=lstatSync(file);
+          if (!stat.isFile()||realpathSync(file)!==file||stat.nlink!==1||stat.size>4*1024*1024) throw unsafe();
+          return readFileSync(file);
+        },
+        write(name,bytes,mode) {
+          signal.throwIfAborted();
+          const root=mode==='overlay'?session.home:session.cwd;
+          const file=relative(root,name);
+          let dir=root;
+          for (const part of path.relative(root,file).split(path.sep).slice(0,-1)) {
+            dir=path.join(dir,part);
+            try {
+              if (!lstatSync(dir).isDirectory()) throw unsafe();
+            } catch (error) {
+              if (!isMissing(error)) throw error;
+              mkdirSync(dir,{mode:0o700});
+            }
           }
-        }
-        writeFileSync(file,bytes,{flag:'wx',mode:mode==='overlay'?0o400:mode==='executable'?0o700:0o600});
-      },
-      views:inputs=>pdfViews(inputs,current.tools,signal),
-    };
+          writeFileSync(file,bytes,{flag:'wx',mode:mode==='overlay'?0o400:mode==='executable'?0o700:0o600});
+        },
+        views:inputs=>pdfViews(inputs,current.tools,signal),
+      };
+    } catch (error) {
+      release();
+      throw error;
+    }
   },
 };

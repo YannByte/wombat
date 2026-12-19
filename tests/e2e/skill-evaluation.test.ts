@@ -137,21 +137,17 @@ test('Skill-only Suite reports holdout triggers, actual agent and zero grading c
   const suite=call({action:'suite_run',project,suiteRunId,requestId:'activate'}) as import('@wombat/protocol').SuiteResult;
   assert.equal(suite.rows[0].status,'completed',JSON.stringify(suite));
   assert.equal(suite.usage?.overhead.total,0);
-  const page=call({action:'report_render',project,suiteRunId}) as import('@wombat/protocol').ReportResult;
-  const html=readFileSync(page.reportPath!,'utf8');
-  assert.match(html,/>1\/1<\/text>/);
-  assert.match(html,/data-split="holdout"/);
-  assert.ok(html.includes('codex')&&!html.includes(prompt));
+  assert.equal(suite.agent,'codex');
+  assert.equal(suite.rows[0].stats?.find(item=>item.split==='holdout'&&item.side==='baseline')?.hits,1);
+  assert.ok(!JSON.stringify(suite.rows).includes(prompt));
   const change=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(improved).digest('hex'),
     content:improved.replace('Prepare a monthly report with a','Monthly'),goal:'Shorten description'}) as ChangeResult;
   const pruning=call({action:'suite_plan',project,agent:'codex',mode:'harness_pruning',model:'test-model',
     changeId:change.changeId,revision:change.revision}) as import('@wombat/protocol').SuiteResult;
   const key={project,suiteRunId:pruning.suiteRunId};
-  call({action:'suite_run',...key,requestId:'compare'});
-  const review=()=>readFileSync((call({action:'report_render',...key}) as import('@wombat/protocol').ReportResult).reportPath!,'utf8');
-  assert.ok(review().includes(['wombat apply',change.changeId,'--revision',change.revision,'--activation-version',change.activationVersion].join(' ')));
+  const completed=call({action:'suite_run',...key,requestId:'compare'});
   write(source,'Revised source');
-  assert.doesNotMatch(review(),/wombat apply/);
+  assert.deepEqual(call({action:'suite_status',...key}),completed);
 });
 
 test('new Skill uses its native layout and tests natural hits, false triggers, and explicit loading separately', t => {

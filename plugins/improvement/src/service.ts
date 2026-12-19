@@ -34,7 +34,6 @@ export function improvementEvidence(transaction:ImprovementStorage,evaluation:Ev
       }
       return evaluation.requireVerifiedChange(ref,change);
     },
-    openExploration:openExploration.bind(null,transaction,evaluation),
     reviewReflection:reviewReflection.bind(null,transaction),
     lessonReflections:reflectionReader(transaction),
   };

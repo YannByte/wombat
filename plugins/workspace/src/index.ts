@@ -20,5 +20,5 @@ export { staticHarness } from './services/static-harness.js';
 export type { WorkspaceService, WorkspaceFactReader } from './service.js';
 export type {TaskSource} from './ports/task-source.js';
 export type {LessonResolver} from './domain/lesson/index.js';
-export {canOfferApplication} from './services/review-action.js';
+
 export {definition,readMaterial} from './services/definition.js';

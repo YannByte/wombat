@@ -53,13 +53,6 @@ function* entries(directory:string) {
   } finally { stream.closeSync(); }
 }
 
-function saveReport(project:string,id:string,html:string) {
-  if (!/^[0-9a-f-]{36}$/.test(id)) throw storageError();
-  const file=path.join(wombatWorkspace(project).root,'reports',id+'.html');
-  atomicWrite(file,html,0o600);
-  return file;
-}
-
 // Only Workspace can edit project files. The other owners receive bounded
 // publication methods that derive their destinations from verified identities.
 export function localStorage() {
@@ -87,6 +80,6 @@ export function localStorage() {
     evaluation:bind('evaluation',{...reader,userHome:()=>realpathSync(homedir()),
       probe,skillSandbox,trialFile,trialSandbox,publishTrial,clearTrial,saveSkillReport}),
     improvement:bind('improvement',{...access,probe}),
-    entry:bind('entry',{...access,probe,saveReport}),
+    entry:bind('entry',{...access,probe}),
   });
 }

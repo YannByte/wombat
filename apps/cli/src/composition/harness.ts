@@ -1,11 +1,12 @@
 import {harness2Plugin,harness2Binding} from '@wombat/improver-harness2';
 import {callPlugin,selectAgent} from '@wombat/runtime';
-import {rendererPlugin} from '@wombat/renderer-html';
 import {localEnvironmentPlugin} from '@wombat/environment-local';
-import {executorPlugin} from '@wombat/executor-isolated';
-import {deterministicPlugin} from '@wombat/evaluator-deterministic';
-import {contentPlugin} from '@wombat/evaluator-content';
-import {blindPlugin} from '@wombat/evaluator-blind';
+import {nativePlugin} from '@wombat/solver-native';
+import {standardPlugin} from '@wombat/evaluator-standard';
+import {trialPlugin,skillProbePlugin,summaryPlugin} from '@wombat/evaluation';
+import {deterministicPlugin} from '@wombat/scorer-deterministic';
+import {contentPlugin} from '@wombat/scorer-content';
+import {blindPlugin} from '@wombat/scorer-blind';
 import {rulesOperations,rulesPlugin,rulesMethodPlugin,rulesReaderPlugin} from '@wombat/improver-rules';
 import { localStorage, handoffPlugin, storagePlugin } from '@wombat/storage';
 import {
@@ -23,7 +24,6 @@ import {
 import {scopeFor,checkPolicy} from './policy.js';
 import type { QueryOptions } from './query-options.js';
 import { lessonBridge } from './lessons.js';
-import { report } from './report.js';
 import {agentCapabilities,listAgents,modelsFor,layouts,workspaceAgents,readSessionsFor,sessionsFor,providers } from './agents.js';
 import { agentFor } from './agent-plugin.js';
 
@@ -31,7 +31,6 @@ const operations = validateCatalog<Request['action']>({
   ...workspaceOperations, ...rulesOperations, ...evaluationOperations, ...improvementOperations,
   agent_list:operation('agent.list','List Agent availability and capabilities','agent_list','AgentList','read'),
   model_list:operation('model.list','List models for one Agent','model_list','ModelList','read'),
-  report_render: operation('report.render','Render a private offline report','report_render','ReportResult','read'),
 });
 export const registeredOperations = Object.freeze(Object.values(operations));
 
@@ -76,11 +75,11 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
   if (!agent || !source) throw new CoreError('INVALID_ARGUMENT','Missing execution binding.');
   const models='models' in source?source.models:
     source.action==='suite_plan' && source.mode==='model_upgrade'?[source.baselineModel!,source.candidateModel!]:[source.model!];
+  const primary=agent;
   const profile={models,effort:source.effort,speed:source.speed};
   const review=plan??suite??(planning?request:undefined);
   const prepare:Parameters<typeof evaluationPlugin>[1]=(assets,results)=>
     lessonBridge(assets,results,reflections).prepareLessons;
-  const binding=sessionsFor(agent,profile);
   const selectedReview=review && reviewer({...review,agent,model:models[0]});
   const reviewId=selectedReview?.agent??agent;
   const assessment=assessmentComponents(reviewId,{
@@ -93,13 +92,17 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
     const parent=assemblyFingerprint([evaluationStore,...surfaces,...extra],workspaceId);
     const lessonBinding=reflections?assemblyFingerprint([improvementStore,evaluationEvidencePlugin,improvementEvidencePlugin],workspaceId):undefined;
     const selected=[
-      ...needs.agent?[binding]:[],
-      ...needs.judge||freeze?[localEnvironmentPlugin(needs.judge)]:[],
+      ...needs.agent?[sessionsFor(primary,profile,needs)]:[],
+      ...needs.task||freeze?[localEnvironmentPlugin(needs.task)]:[],
       ...reviewing?[assessment.reader]:[],
-      ...needs.execute?[executorPlugin(needs.judge)]:[],
+      ...needs.method?[standardPlugin]:[],
+      ...needs.task?[nativePlugin,trialPlugin]:[],
+      ...needs.skill?[skillProbePlugin]:[],
       ...needs.grade?assessment.grade:needs.blind?[callPlugin]:[],
       ...needs.judge?[deterministicPlugin]:[],...needs.blind?[blindPlugin]:[],
-      evaluationPlugin(scopeFor,prepare,needs,{lessonBinding,scoring:assessment.scoring,plannedAssembly:freeze?plannedAssembly:undefined}),
+      evaluationPlugin(scopeFor,prepare,needs,{lessonBinding,
+        methodSha256:assemblyFingerprint([standardPlugin]),solverSha256:assemblyFingerprint([nativePlugin]),
+        scoring:assessment.scoring,plannedAssembly:freeze?plannedAssembly:undefined}),
     ];
     return {surfaces,extra,parent,selected};
   }
@@ -188,6 +191,9 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         }
         case 'evaluation_status': case 'evaluation_pause': case 'evaluation_stop': case 'evaluation_cancel':
           return (await lookup()).evaluationState(request);
+        case 'suite_summarize':
+          await mount(ctx,[evaluationStore,standardPlugin,summaryPlugin(assemblyFingerprint([standardPlugin]))]);
+          return ctx.summarizeSuite(request);
         case 'suite_status': case 'suite_pause': case 'suite_stop': case 'suite_cancel':
           return (await lookup()).suiteState(request);
       }
@@ -237,7 +243,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       }
 
       if (request.action==='exploration_status'||request.action==='exploration_pause'||request.action==='exploration_cancel'||request.action==='exploration_stop'||
-          request.action==='reflection_review'||request.action==='reflection'||request.action==='report_render'||
+          request.action==='reflection_review'||request.action==='reflection'||
           request.action==='case_save'||belongs<WorkspaceRequest>(request,workspaceOperations)&&request.action!=='case_draft') {
         await lookup();
         if (!ctx.get('evaluationEvidence')) await mount(ctx,[evaluationEvidencePlugin]);
@@ -269,10 +275,6 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           return service.reflect(request,{assets:assets.service.assets,archivedRevision:assets.service.archivedRevision,readAgent:request.suggestion?undefined:ctx.readAgent,
             authorize:scopeFor(operations.reflection,fingerprint),call:request.suggestion?undefined:ctx.structuredCall},bridge.attribution,
             request.suggestion?undefined:ctx.improver,ctx.requestSignal);
-        }
-        if (request.action==='report_render') {
-          await mount(ctx,[rendererPlugin],evidenceId);
-          return report(storage.entry.files,request,assets.service,results,service,ctx.renderer);
         }
       }
       if (request.action==='case_draft') {

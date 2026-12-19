@@ -88,7 +88,11 @@ export interface SessionBinder {
   bind(home:string,cwd:string,model:string,signal:AbortSignal,settings?:ModelSettings,environment?:EnvironmentPreview):Promise<SessionBinding>;
 }
 
-// Planning can check isolation and request read-only evidence review. Only the executor opens a writable session.
+export interface SkillSessions extends Pick<AgentSessions,'discovery'> {
+  session(agent:AgentId):{open(options:Omit<Extract<SessionOptions,{access:'workspace-read'}>,'access'>):Promise<Session>}|undefined;
+}
+
+// Planning can check isolation without opening a writable session.
 export interface SessionChecks {
   binding(id:AgentId):SessionBinder|undefined;
   canProbeSkill(id:AgentId):boolean;

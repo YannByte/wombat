@@ -6,8 +6,8 @@ import type {EvaluationClient,EvaluationOptions,ReviewInput,ReviewSample} from '
 
 type HasNone<T,K extends PropertyKey>=Extract<keyof T,K> extends never?true:false;
 const publicSurface:[
-  HasNone<EvaluationClient,'service'|'ports'|'role'|'agent'|'execute'|'probe'|'evaluator'>,
-  HasNone<EvaluationOptions,'execute'|'probe'|'evaluator'|'authorize'|'role'|'agent'>,
+  HasNone<EvaluationClient,'service'|'ports'|'role'|'agent'|'execute'|'probe'|'evaluator'|'scorer'|'solver'>,
+  HasNone<EvaluationOptions,'execute'|'probe'|'evaluator'|'scorer'|'solver'|'authorize'|'role'|'agent'>,
   HasNone<ReviewSample,'trialId'|'usage'|'trace'|'artifacts'|'threadId'>,
   HasNone<ReviewInput,'plan'|'request'|'project'>,
 ]=[true,true,true,true];
@@ -29,11 +29,17 @@ test('review contracts expose only selected data and reject mismatched verdicts'
       {...execution,commands:[]},[{...artifact}]);
     assert.equal(actual[0].mandatory!==false,mandatory);
   }
+  const archived={...artifact,sha256:'b'.repeat(64),storedPath:'/private/copy'};
+  assert.throws(()=>judgeTrial({judge(_rules,_exec,artifacts){
+    assert.equal('storedPath' in artifacts[0],false);
+    return [row];
+  }},[{...criterion,expectedSha256:'a'.repeat(64)}],{...execution,commands:[]},
+    [archived]),/selected evidence/);
   assert.throws(()=>verdict('another',false),/selected evidence/);
   assert.throws(()=>verdict(criterion.id,true),/selected evidence/);
 });
 
-test('an evaluator may append attempts for its own role exactly once',()=>{
+test('a scorer may append attempts for its own role exactly once',()=>{
   const attempt:RoleAttempt={attemptId:'one',role:'grader',inputSha256:'a'.repeat(64),status:'accepted'};
   const saved=appendAttempts([], [attempt], 'grader');
   assert.throws(()=>appendAttempts(saved,[attempt],'grader'),/selected evidence/);

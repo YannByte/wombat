@@ -73,7 +73,7 @@ The `effects` list can combine reads, model calls, task execution, durable asset
 
 1. **Show the plan.** List materials, model services, tools, permissions, isolation and budget before execution. Check actual scope under [noninteractive execution](2026-12-18-noninteractive-execution.en.md). Execute permitted operations directly. Reject excess scope without a terminal approval prompt.
 2. **Follow the plan.** The CLI reports progress and requests missing input from the caller. Within scope, the current session can submit proposals, combinations, or reflections under the [role contracts](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). The selected method organizes attempts. Improvement verifies budget and selection eligibility. Evaluation runs and assesses tasks independently. The main conversation cannot supply trial results, grade work, or select the winner.
-3. **Lead with the result.** For example, “Omissions fell from two to zero. One behavior still needs verification. Wait before applying.” Show coverage, regressions, evidence gaps, the diff, and the [review report](2026-12-12-local-review-report.en.md). Invoke apply and undo explicitly and separately. Distinguish a file change, loading in a fresh session, and better task performance.
+3. **Lead with the result.** For example, “Omissions fell from two to zero. One behavior still needs verification. Wait before applying.” Show coverage, regressions, evidence gaps, the diff, and the [CLI summary](../../implemented/architecture/2026-12-19-cli-reporting.en.md). Invoke apply and undo explicitly and separately. Distinguish a file change, loading in a fresh session, and better task performance.
 
 ### Continuing after a request
 

@@ -1,7 +1,5 @@
 import {subcommands} from './routes.js';
 import {checkReference} from './finding.js';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import { requestHarness, type Result } from './composition/index.js';
 import { CoreError, validateCommand, type CheckResult } from '@wombat/protocol';
@@ -39,42 +37,25 @@ export function displayCheck(value: CheckResult, json: boolean, focused=false) {
 
 export async function workspaceCli(command:'check'|'view', args:string[]) {
   const view = command === 'view';
-  const {get,positionals,json,help,flags,values} = parseOptions(args, ['--project', ...view ?
-    ['--evaluation','--run','--skill','--suite','--change','--revision','--trial','--assessment'] : ['--agent','--recheck']], view ? ['--open'] : []);
+  const {get,positionals,json,help} = parseOptions(args,view?['--project']:['--project','--agent','--recheck'],[]);
   if (help) {
     const text = [t(view ? 'cli.view.help' : 'cli.check.help'),...subcommands(command).map(k=>'wombat '+k+' --help')].join('\n');
     if (json) write({outputVersion:1,command:'wombat '+command,commands:subcommands(command),help:text,examples:[],next:[]});
     else process.stdout.write(text+'\n');
     return 0;
   }
-  if (positionals.length>1 || positionals.length && (!view || flags.has('--open') ||
-      [...values.keys()].some(k=>k!=='--project')) || get('--recheck') && get('--agent')) invalidInput(command);
-  const project = resolve(get('--project') ?? process.cwd());
-  const assessmentId=get('--assessment'),trialId = get('--trial'), evaluationId = get('--evaluation'), runId = get('--run');
-  if (!!trialId!==!!assessmentId || trialId && (!evaluationId || !runId) || runId && !evaluationId || get('--revision') && !get('--change')) invalidInput(command);
-  const params = positionals.length ? {action:'check_findings',project,...checkReference(positionals[0])}
+  if (positionals.length!==(view?1:0) || get('--recheck') && get('--agent')) invalidInput(command);
+  const project=resolve(get('--project')??process.cwd());
+  const params=view ? {action:'check_findings',project,...checkReference(positionals[0])}
     : get('--recheck') ? {action:'recheck',project,...checkReference(get('--recheck')!)}
-    : view ? {
-    action:'report_render',project,changeId:get('--change'),revision:get('--revision'),
-    skillEvaluationId:get('--skill'),suiteRunId:get('--suite'),
-    ...(trialId ? {baseline:{evaluationId,runId,trialId,assessmentId}} : {evaluationId,runId}),
-  } : {action:'check',project,...get('--agent') ? {configurationAgents:[get('--agent')]} : {}};
+    : {action:'check',project,...get('--agent') ? {configurationAgents:[get('--agent')]} : {}};
   const request: unknown = Object.fromEntries(Object.entries(params).filter(([,value])=>value!==undefined));
   if (!validateCommand(request)) invalidInput(command);
   return withCancellation(async signal => {
     try {
       const result = await requestHarness(request,{signal});
       if (result.kind === 'check') displayCheck(result,json,positionals.length>0);
-      else if (result.kind === 'report') {
-        if (json) write(result);
-        else process.stdout.write((result.reportPath ?? result.gap)+'\n');
-        if (flags.has('--open') && result.reportPath) {
-          try {
-            await promisify(execFile)(process.platform === 'darwin' ? '/usr/bin/open' : process.platform === 'win32' ? 'explorer.exe' : 'xdg-open',
-              [result.reportPath],{timeout:5000,maxBuffer:16384,signal});
-          } catch { process.stderr.write('OPEN_UNAVAILABLE\n'); }
-        }
-      } else throw new CoreError('PROTOCOL_ERROR', command);
+      else throw new CoreError('PROTOCOL_ERROR', command);
       return 0;
     } catch (error) {
       const response = cliErrorOutput(error,signal.aborted);

@@ -8,8 +8,9 @@ export function stampEvaluation(plan:EvaluationPlan,run:EvaluationRun) {
 }
 export function stampSuite(s:SuiteResult) {
   const {project,assemblySha256,models,agent,suite,changeId,revision,maxSessions,timeoutMs}=s;
-  const cases=s.rows.map(row=>[row.caseId,row.revision,row.scopeSha256]);
+  const cases=s.rows.map(row=>[row.caseId,row.revision,row.scopeSha256,row.repetition,row.repetitions,row.threshold,row.purpose]);
   stampRun(s,runStatus(s,limits),s.suiteRunId,{project,assemblySha256,models,agent,suite,changeId,revision,cases,
+    method:s.methodSha256,solver:s.solverSha256,reduction:s.reduction,source:s.sourceSuiteRunId,
     effort:s.effort,speed:s.speed,reviewerAgent:s.reviewerAgent,reviewerModel:s.reviewerModel,reviewerEffort:s.reviewerEffort,reviewerSpeed:s.reviewerSpeed},
     {maxSessions,timeoutMs},s.rows.flatMap(row=>row.children??[]));
 }

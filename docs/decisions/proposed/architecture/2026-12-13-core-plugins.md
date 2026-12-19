@@ -47,7 +47,7 @@ Improvement → Workspace
 
 ### 核心服务与可选检查接口
 
-服务调用只传本次业务需要的数据。Improvement 通过 EvaluationClient 请求试跑、核验或比较，EvaluationOptions 只允许传入明确列出的条件。Evaluation 在模块内部绑定执行器、评阅器和存储。这样，新增评测能力不会同时扩大改进方的权限。
+服务调用只传本次业务需要的数据。Improvement 通过 EvaluationClient 请求试跑、核验或比较，EvaluationOptions 只允许传入明确列出的条件。Evaluation 在模块内部按需绑定[评测方法、求解器和评分器](2026-12-19-evaluation-methods.md)，管理试跑与存储。这样，新增评测能力不会同时扩大改进方的权限。
 
 每个核心插件提供一个公开服务，按职责分组。下表列出设计中的服务操作，具体调用方只获得所需端口。操作名用于说明内部协作，公开命令与字段由协议契约定义。
 

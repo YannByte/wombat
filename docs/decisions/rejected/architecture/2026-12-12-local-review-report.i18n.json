@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-local-static-review-report-generation-and-data-contract": {
+      "zh": "e04525022491ce45fec1d60e7e911afe7a23619f08846087e22f6b3a9d02de59",
+      "en": "ae738bed1346f8b4ab1e2a5253621b26063c92af4f215553266112b2bb8c21b2"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/problem": {
+      "zh": "e43f122a06ad6f81694a6374a4b2117e7a1951b8b042ad396b5480f56907c39f",
+      "en": "6117b569c02908f1e6eb26e6e95e68f774b3bf12e760a83377762b4ea5e65cb0"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal": {
+      "zh": "34e98c6a581cfafd0d0dcdf8df9b0316502caad765baffe4ed5b2ed15bdb5b2d",
+      "en": "53a4b9d591fd97c0f4d74322162f3c629756f2a51756cf122e9a21fd83e42fc1"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal/trigger-timing-and-module-ownership": {
+      "zh": "b07685e17ce12e47b149728d8741a302d09946a23b7e509abba732ea6a91b3d5",
+      "en": "80508e53a0c17277f148dcffe45f92d1645c005b9504011473baeece431a5c32"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal/visual-layout-and-real-data-boundaries": {
+      "zh": "0dfd86729d83fd40ecd65983c73a1c238698b4517378f70fc933b6b697a7a640",
+      "en": "a142c3ddabeb6337bc981f8fdd5b28adbf5dbe05b9502aa0e7a0b518f3349a1d"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/proposal/security-and-size-bounds": {
+      "zh": "89022ecc4e3537f954e477346886dc6c77af542f86a308bc8299607e27d40878",
+      "en": "e93dbf15ec63315d5a1a63f63b1d481621745ef89372fd547aa520b2e632892a"
+    },
+    "/decision-note-local-static-review-report-generation-and-data-contract/alternatives-considered": {
+      "zh": "973b78d73f6b9d4c1413cb66127037ae8d9a6726377f194e278d56d517ed13a6",
+      "en": "4662eb3023c1dc5e1f316882c5bd511063ce530ccacb58cae56fd00906218821"
+    }
+  }
+}

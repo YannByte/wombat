@@ -15,27 +15,27 @@ Improvement → Workspace
 
 | 核心插件 | 负责的决定 | 保存的记录 |
 |---|---|---|
-| Workspace | 哪些资产生效，哪个修订获准写入或撤销 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
-| Evaluation | 任务质量、行为、效率和结果可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
+| Workspace | 生效资产、任务来源与写入授权 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
+| Evaluation | 管理评测运行与试跑，核验证据及可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
 | Improvement | 组织尝试，核验授权、预算与结果，封存交付 | Exploration、Attempt、可选 Selection |
 
-Workspace 经来源 Agent 读取任务，Evaluation 管试跑。各存记录，入口传引用，来源方核验。重评保留原判定。
+入口传引用，来源方核验。重评保留原判定。
 
 ## 按任务装配
 
-[CLI](../decisions/proposed/architecture/2026-12-17-cli-only.md) 是唯一入口，具名命令调用内部[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。按引用串联步骤，文本和结构化摘要同源。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。
+[CLI](../decisions/proposed/architecture/2026-12-17-cli-only.md) 是唯一入口，具名命令调用[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。步骤传引用，文本和结构化摘要同源。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。
 
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|
 | 查看配置 | Workspace | Agent 插件、Storage |
 | 静态检查与复查 | Workspace | Rules、Agent 插件、Storage |
-| 审阅、应用、撤销 | Workspace | 存储、锁和受控文件操作。入口按需取得确切修订的独立对照证据。Workspace 核对权限、累计差异或回执 |
-| 状态与报告 | 记录所属插件 | Storage，报告另用 Renderer |
-| 重评归档证据 | Evaluation | Storage、所选 Evaluator，按需绑定评阅 Agent |
-| 触发验证、版本对照、回归 | Workspace、Evaluation | Rules 查前提，Executor 试跑，Evaluator 判定 |
-| 改进 | Workspace、Improvement，按需加 Evaluation | Rules 或 Harness²，按需检查、执行与评阅 |
+| 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。入口按需取确切修订的独立对照证据。核对权限、累计差异或回执 |
+| 状态与报告 | 记录所属插件 | Storage |
+| 重评归档证据 | Evaluation | Storage、Scorer，按需绑定评阅 Agent |
+| 触发验证、对照、回归 | Workspace、Evaluation | 按需绑定 Evaluator、Solver、Scorer |
+| 改进 | Workspace、Improvement，按需加 Evaluation | Rules 或 Harness² |
 
-报告只读已提交结果。外部基准在选择封存后独立评分，提案方看不到裁判结果。
+报告只读已提交结果。提案方看不到外部评分。
 
 ## Runtime 与插件
 
@@ -47,23 +47,23 @@ Workspace 经来源 Agent 读取任务，Evaluation 管试跑。各存记录，�
 
 ### 选择 Agent 和模型
 
-Agent 声明可用性、模型、Harness、轨迹和会话能力。默认目标为执行方。Harness 对照固定 Agent、模型、推理强度与速度。改进方另选 Agent 和模型，也可由当前对话提交提案、组合或复盘。
+Agent 声明可用性、模型、Harness、轨迹和会话能力。默认目标为执行方。Harness 对照固定 Solver 及其设置、Agent、模型、推理强度与速度。改进方另选 Agent 和模型，也可由当前对话提交提案、组合或复盘。
 
-Runtime 定义 Session 和结构化调用，按角色核验 AgentSelection，禁止静默替换。Executor 使用执行会话，改进与评阅各用只读会话，可选 Codex。
+Runtime 定义 Session 和结构化调用，逐角色核验 AgentSelection，禁止静默替换。改进和评阅各用只读会话。
 
 Agent 插件解析原生配置，Workspace 据此组织[资产及依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。修订固定改动和依赖，Evaluation 分别记录装配、加载和结果。
 
 ## 静态检查与规则修复
 
-[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 用 `check` 读取 Workspace 事实并保存覆盖与发现，`read` 读原记录，`recheck` 重新取证，均无需探索或模型。作为 Improver 可提出确定性修复并复查隔离修订。Harness² 可请求检查。有静态前提时，Evaluation 在试跑前核验调用方提供的证据。
+[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 用 `check` 查 Workspace 并记录覆盖与发现，`read` 读原记录，`recheck` 重新取证，均无需探索或模型。作为 Improver 可提出确定性修复并复查隔离修订。Harness² 可请求检查。Evaluation 试跑前核验静态前提证据。
 
 ## 独立评测
 
-[评测模型](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)分开执行与判定。按[执行环境提案](../decisions/proposed/architecture/2026-12-19-execution-environment.md)，Local 自动发现并复用获准工具，仅 `WOMBAT_TOOLS` 可覆盖路径。Evaluation 核验 Agent 与环境，Plan 冻结任务、规则和关键条件，未知项单列。
+[Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-methods.md) 设计实验，声明配对、评分与复核规则。Evaluation 预检 Agent 和环境，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 自动发现获准工具，仅 `WOMBAT_TOOLS` 可覆盖路径。Codex 核验原生隔离，DSH 可委托环境执行命令。
 
-Executor 按 ExecutionSpec 为每个 Trial 创建隔离副本，只向 Agent 传递受限的 SessionEnvironment。Codex 核验原生隔离，DSH 可委托环境执行命令。Executor 封存 SessionTurn 和交付物后释放副本。Evaluation 核对 ExecutionResult，返回证据引用，按需核验 Evaluator 判定并写入 Assessment。
+Evaluation 的[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)装配隔离副本，独占可写会话。Solver 组织交互，Agent 处理原生调用。组件关闭会话、封存证据，环境提供者释放副本。Skill 探测另用原生发现与只读会话。
 
-Comparison 对齐判定或盲比匿名交付物。按用例和重复编号配对，先按用例汇总，再等权汇总可比用例，单列缺口。质量、行为和效率分计。重评与对照可复用已核验材料。单次与批量共用进度、取消与检查点。
+Scorer 按项判定或直接盲比。Evaluator 先汇总用例内重复，再等权汇总可比用例。Evaluation 核验覆盖与结论，记录 Assessment 或 Comparison。重评复用证据，无须 Solver。缺口单列，质量、行为、效率分计。单次与批量共用进度、取消和检查点。
 
 ## 改进过程与方法
 
@@ -74,12 +74,12 @@ Comparison 对齐判定或盲比匿名交付物。按用例和重复编号配对
 [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 先试跑原版 K 次，再按以下步骤推进。
 
 1. **Propose** 并行提出通用和领域改法，Workspace 登记修订。
-2. **Probe** 请求 Evaluation 隔离试跑，返回 Trial、证据引用与确定性检查，默认不打分。
+2. **Probe** 请求 Evaluation 隔离试跑，返回 Trial、证据引用与确定性检查，默认不调用模型评分。
 3. **Compose** 依据差异、轨迹与交付物决定合并、采用或保留。Workspace 核定修订后再做一次 Probe。
 
-顺序探索继承上步组合与历史。并行探索的 K 个组合方共享 2K 份候选结果。结束只回选组合交付物，多份由 Evaluation 盲比。Improvement 核验建议，封存 Selection。
+顺序探索继承上步组合与历史。并行探索的 K 个组合方共享 2K 份候选结果。结束只回选组合交付物，多份经 Evaluation 调用 Scorer 盲比。Improvement 核验建议，封存 Selection。
 
-Harness² 回选后直接交付入选试跑的文件引用和来源。探索到此结束。外部评测按引用对原始文件评分。用户若要采用修订，可另行对照原版和确切修订、审阅后显式应用。独立评测与获准的反思均不改变回选。
+Harness² 交付入选文件引用和来源后结束探索。外部评测按原文件评分。用户可另行对照原版和修订、审阅后显式应用。独立评测与获准反思不改变回选。
 
 ## 运行、存储与恢复
 
@@ -102,16 +102,16 @@ plugins/
   workspace/   evaluation/   improvement/   storage/
   agents/
     codex/   claude-code/   dsh/
-  executors/
-    isolated/
   environments/
     local/
   evaluators/
+    standard/
+  solvers/
+    native/
+  scorers/
     deterministic/   content/   blind/
   improvers/
     harness2/   rules/
-  renderers/
-    html/
 apps/cli/
 ```
 

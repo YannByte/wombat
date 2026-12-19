@@ -48,13 +48,13 @@ export const routes = {
   'lesson suspend': route('lesson_suspend', 'lesson reason', 'project'),
   'reflection create': route('reflection', '', 'baseline attemptIds suggestion feedback reflectorAgent reflectorModel reflectorEffort reflectorSpeed verification alternatives project source agent model effort speed'),
   'reflection review': route('reflection_review', 'reflectionId'),
-  'report render': route('report_render', '', 'project evaluationId runId changeId revision skillEvaluationId suiteRunId baseline'),
   'skill evaluate': route('skill_evaluate', 'changeId revision agent', 'effort speed files model cases descriptionOnly timeoutMs'),
   'suite cancel': route('suite_cancel', 'suiteRunId segmentId', 'project'),
   'suite pause': route('suite_pause', 'suiteRunId segmentId', 'project'),
   'suite plan': route('suite_plan', 'agent mode', 'project effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel repetitions caseSettings model baselineModel candidateModel changeId revision target tags suiteId caseIds maxSessions timeoutMs effectiveScope userFiles'),
   'suite resume': route('suite_resume', 'suiteRunId', 'project requestId stepBudgetMs continueToken'),
   'suite start': route('suite_run', 'suiteRunId', 'project requestId stepBudgetMs'),
+  'suite summarize': route('suite_summarize', 'suiteRunId reduction', 'project'),
   'suite status': route('suite_status', 'suiteRunId', 'project'),
   'suite stop': route('suite_stop', 'suiteRunId segmentId', 'project'),
   'task read': route('task_read', 'taskId', 'project artifactId'),
@@ -152,7 +152,7 @@ export const nativeCommands:Record<string,[number,string[],string[]?]>={
   'lesson list':[0,[]],'lesson review':[1,['revision']],'lesson confirm':[1,['revision']],
   'lesson suggest':[0,['from','run','criterion','agent','source','task-key','topic','target','practice','invalid-when','counterexample']],
   'lesson test':[1,['revision','control','treatment']],
-  report:[1,['run'],['usage','html','summary']],
+  report:[1,['run'],['usage','summary']],
 };
 const planning=['--case','--executor-agent','--executor-model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
 export const taskValues={

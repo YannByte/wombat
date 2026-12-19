@@ -409,20 +409,10 @@ export type Command =
       suiteRunId: string;
     }
   | {
-      action: "report_render";
+      action: "suite_summarize";
       project: string;
-      evaluationId?: string;
-      runId?: string;
-      changeId?: string;
-      revision?: string;
-      skillEvaluationId?: string;
-      suiteRunId?: string;
-      baseline?: {
-        evaluationId: string;
-        runId: string;
-        trialId: string;
-        assessmentId: string;
-      };
+      suiteRunId: string;
+      reduction: "mean" | "all";
     }
   | {
       action: "check";

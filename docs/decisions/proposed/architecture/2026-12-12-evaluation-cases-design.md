@@ -63,7 +63,7 @@ Status: proposed
 对照模式按[评测模型](2026-12-13-evaluation-model.md)冻结用例用途、重复次数和汇总规则。预算预览计入各版本待执行的重复和必要评阅。SuiteRun 按用例与重复编号关联子运行，分别展示逐项判定、用例变化和整体覆盖。跳过的 `stale` 用例仍列在计划清单中，缺少必需用例时报告缺口。单侧运行只报告实测结果。
 
 - **进程租约与中断恢复。** SuiteRun 与 EvaluationRun 共用[存储租约](2026-12-13-workspace-storage.md)和[评测恢复规则](2026-12-13-evaluation-model.md)。进程退出后可及时接管。`suite_resume` 按子运行引用和重复编号核验已完成材料，只补未完成的步骤。达到会话或累计执行时间上限时保留部分结果并列出缺口。
-- **审阅视图与分账汇总（Stage 3）**：`SuiteResult` 直接聚合底层各 `EvaluationTrial` 与 `roleAttempt` 上由宿主执行层原生采集的 Token 用量（分别输出任务执行 Token 变化与 Wombat 自身评阅编排开销，未上报时保留 `unavailable`，绝不由报告层推算），同时包含 `effectiveScope`、逐 Case 对比矩阵、分集（`development` / `holdout`）触发统计、跳过原因与子试验引用（`evaluationId` / `runId` / `trialId`），供工作区 `reports/` 下的[本地静态审阅页](2026-12-12-local-review-report.md)直接消费，无需额外后端服务。
+- **结果与分账汇总（Stage 3）**：`SuiteResult` 直接聚合底层各 `EvaluationTrial` 与 `roleAttempt` 上由宿主执行层原生采集的 Token 用量（分别输出任务执行 Token 变化与 Wombat 自身评阅编排开销，未上报时保留 `unavailable`，绝不由报告层推算），同时包含 `effectiveScope`、逐 Case 对比矩阵、分集（`development` / `holdout`）触发统计、跳过原因与子试验引用（`evaluationId` / `runId` / `trialId`），供 CLI 查询。
 
 ## 考虑过的方案
 

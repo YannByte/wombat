@@ -16,7 +16,7 @@ import type { SkillObservation } from '../ports/execution.js';
 type EvaluationRequest = Extract<Command, { action: 'skill_evaluate' }>;
 type Candidate = { additionalFiles?:{path:string;before:string|null;after:string}[];project: string; target: string; baseline: string | null; candidate: string;
   dependencies: { path: string; sha256: string | null }[] };
-import type {SkillExecutor,SkillSide} from '../ports/skill-executor.js';
+import type {SkillProbeFactory,SkillSide} from '../trial/skill-port.js';
 type Side = SkillSide & { discovery: SkillDiscoveryResult; skill?: NativeSkill };
 
 const portable = (file: string) => file.split(path.sep).join('/');
@@ -68,7 +68,7 @@ function snapshot(directories:readonly string[],io:EvaluationFiles, spec: Candid
   return files;
 }
 
-function makeSide(io:EvaluationFiles, sandbox:ReturnType<SkillExecutor>, label: string, project: string, agent: EvaluationRequest['agent'], target: string,
+function makeSide(io:EvaluationFiles, sandbox:ReturnType<SkillProbeFactory>, label: string, project: string, agent: EvaluationRequest['agent'], target: string,
   frozen: Map<string, string>, content: string | null, staticAgent: StaticWorkspaceAgent): Side {
   const contents=new Map(frozen);
   if (content!==null) {
@@ -159,7 +159,7 @@ function classify(kind: 'positive' | 'negative' | 'explicit', observation: Skill
 }
 
 export async function evaluateSkill(transaction: EvaluationStorage, request: EvaluationRequest, spec: Candidate, staticAgent: StaticWorkspaceAgent,
-  openSkill:SkillExecutor,nativeAgent: boolean, callerSignal?: AbortSignal,single = false,archived?:EvaluationCase,authorize?:Authorize,
+  openSkill:SkillProbeFactory,nativeAgent: boolean, callerSignal?: AbortSignal,single = false,archived?:EvaluationCase,authorize?:Authorize,
   operationId?:string,reserve?:()=>void): Promise<SkillEvaluation> {
   const target = portable(spec.target);
   if (!staticAgent.directories(request.agent).some(root => target.startsWith(root + '/'))) {

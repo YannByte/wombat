@@ -30,7 +30,7 @@ Status: proposed
 
 本决定取代[应用架构](2026-12-09-harness-rsi-application-architecture.md)按交付目录划定模块的方案，以及[框架设计](2026-12-11-harness-rsi-framework-design.md)按四个上下文分配实现的约束。保留两者的公共操作、修订身份、证据和恢复语义。[Improver](2026-12-14-improvement-contract.md) 负责方法编排。沿用[Agent 插件](2026-12-13-cordis-host-plugins.md)的装配职责。
 
-[用例与回归集](2026-12-12-evaluation-cases-design.md)的定义归 Workspace，运行进度归 Evaluation。[统一操作契约](2026-12-13-host-operations.md)定义跨请求续接。[审阅报告](2026-12-12-local-review-report.md)和[本机工作区](2026-12-12-wombat-workspace.md)原方案中的文件位置只说明原有实现思路。各自的用户行为、隔离、数据和验收要求继续有效。
+[用例与回归集](2026-12-12-evaluation-cases-design.md)的定义归 Workspace，运行进度归 Evaluation。[统一操作契约](2026-12-13-host-operations.md)定义跨请求续接。[本机工作区](2026-12-12-wombat-workspace.md)原方案中的文件位置只说明原有实现思路。其用户行为、隔离、数据和验收要求继续有效。
 
 ## 考虑过的方案
 

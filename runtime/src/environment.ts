@@ -37,7 +37,8 @@ export interface EnvironmentCheck {
 export interface TrialEnvironment {
   fingerprint:string;
   session:SessionEnvironment;
-  // Only the executor can derive reviewer views from frozen inputs.
+  release():void;
+  // Only the trial runner can derive reviewer views from frozen inputs.
   views(inputs:readonly {path:string;bytes:Uint8Array}[]):Promise<ReadonlyMap<string,string>>;
   read(path:string):Uint8Array;
   write(path:string,bytes:Uint8Array|string,mode:'input'|'executable'|'overlay'):void;

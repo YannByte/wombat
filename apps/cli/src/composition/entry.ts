@@ -202,7 +202,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     const review=await call({action:'change_review',project,...candidate});
     if (review.kind!=='change' || review.project!==project) throw invalid();
     const summary=[t('cli.task.repaired'),'wombat status '+result.explorationId,review.diff,'wombat view '+recheckId+':'+result.source.findingId,
-      'wombat view --change '+review.changeId+' --revision '+review.revision].join('\n');
+      'wombat change review --change-id '+review.changeId+' --revision '+review.revision].join('\n');
     return {status:'completed',summary,data:{...result,diff:review.diff}};
   }
   if (command==='eval'||command==='improve') {

@@ -8,7 +8,7 @@
 |---|---|---|
 | 检查指令、Skill、Hook 和工作流引用 | `wombat check` | 不需要 |
 | 在当前 Agent 里描述问题 | 请 Agent 运行 Wombat CLI | 需要 |
-| 审阅已有结果 | `wombat view --project . --evaluation EVALUATION_ID` | 不需要 |
+| 审阅已有结果 | `wombat report EVALUATION_ID --json` | 不需要 |
 | 把同一项任务留到下次复跑 | 先用 `wombat case save` 收藏，再用 `wombat suite run` 预览 | 收藏和预览不需要，试跑需要 |
 
 在项目目录中打开终端，先运行 `wombat --version` 和 `wombat --help`。如果帮助中找不到 `check` 或 `view`，请核对终端实际调用的版本。用 `wombat system doctor --json` 检查安装，或用 `wombat system update --check` 检查更新。安装和恢复步骤见[安装指南](installation.md)。
@@ -59,9 +59,9 @@ preserve: Keep totals
 
 用 `lesson suggest --from EVALUATION_ID` 提交有证据的做法，按 `--help` 补充主题、做法、反例和失效条件。也可以用 `--source FILE --target AGENTS.md` 记录约定。用 `lesson list` 和 `lesson review ID` 查看后，执行 `lesson confirm ID --revision HASH`。验证时用独立材料分别对照，保持 `--task-key` 相同，仅处理组指定 `--lesson ID --lesson-revision HASH`。运行 `lesson test ID --revision HASH --control CONTROL --treatment TREATMENT` 核对两份评测证据。确认本身不能证明迁移有效。
 
-同一评测重跑后须指定运行。对 `status`、`resume`、`report`、`case save --from` 和 `lesson suggest --from` 使用 `--run RUN_ID`。详情命令 `eval status` 和 `report render` 使用 `--run-id`，`case create` 和 `case draft` 使用 `--from-run-id`。`lesson test` 的两份证据分别用 `EVALUATION_ID:RUN_ID`。
+同一评测重跑后须指定运行。对 `status`、`resume`、`report`、`case save --from` 和 `lesson suggest --from` 使用 `--run RUN_ID`。详情命令 `eval status` 使用 `--run-id`，`case create` 和 `case draft` 使用 `--from-run-id`。`lesson test` 的两份证据分别用 `EVALUATION_ID:RUN_ID`。
 
-用 `report ID` 查看通过率，或加 `--html` 生成本地报告。任务只统计有明确结论的必选验收项，Skill 统计有结论的触发探针。可选项仍显示在明细中。分母为零时显示 `N/A`，JSON 返回 `null`。用 `suite results ID --failed` 定位失败或执行出错的用例。证据不足的行不能用于 `suite diff`。
+用 `report ID` 查看通过率，加 `--json` 获取结构化结果。任务只统计有明确结论的必选验收项，Skill 统计有结论的触发探针。可选项仍显示在明细中。分母为零时显示 `N/A`，JSON 返回 `null`。用 `suite results ID --failed` 定位失败或执行出错的用例。证据不足的行不能用于 `suite diff`。
 
 回归集的最低会话数覆盖首个可执行用例的一次完整执行，包括成对试跑和必要评阅。预计值还包括后续用例、重复执行和评阅重试。低于最低值时计划失败。只低于预计值时会提示 `INSUFFICIENT_BUDGET`，可能只能完成部分任务。`--jsonl` 的最后一行给出匹配数、返回数和完整性。缺少末行意味着输出中断。
 
@@ -142,11 +142,11 @@ wombat change recheck --receipt-id RECEIPT_ID --json
 wombat undo RECEIPT_ID
 ```
 
-只有明确执行应用或撤销命令才会写回项目。探索得到的修订还需指定 `--evaluation ID --run RUN_ID --assessment ID`。离线报告会在满足条件时提供固定修订和激活版本的命令。遇到 `CHANGE_CONFLICT` 时重新审阅差异与依赖。
+只有明确执行应用或撤销命令才会写回项目。探索得到的修订还需指定 `--evaluation ID --run RUN_ID --assessment ID`。应用前用 `change review` 核对修订和激活版本。遇到 `CHANGE_CONFLICT` 时重新审阅差异与依赖。
 
 ## 读取详情与管理记录
 
-用子命令的 `--help` 查看允许的输入。常用任务命令用 `--json` 返回摘要和 `data`。下列详情命令可直接返回完整记录。单次输出上限为 2 MiB。需要更多证据时优先按标识筛选或打开离线报告。
+用子命令的 `--help` 查看允许的输入。常用任务命令用 `--json` 返回摘要和 `data`。下列详情命令可直接返回完整记录。单次输出上限为 2 MiB。需要更多证据时优先按标识筛选。
 
 ```sh
 wombat case search --tag monthly --json
@@ -155,9 +155,12 @@ wombat case update --case-id CASE_ID --revision REVISION --title "Monthly source
 wombat case refresh --case-id CASE_ID --revision REVISION
 wombat case archive --case-id CASE_ID --revision REVISION
 wombat suite status --suite-run-id SUITE_RUN_ID --json
+wombat suite summarize --suite-run-id SUITE_RUN_ID --reduction all --json
 wombat eval status --evaluation-id EVALUATION_ID --run-id RUN_ID --json
-wombat report render --evaluation-id EVALUATION_ID --run-id RUN_ID --json
+wombat report EVALUATION_ID --run RUN_ID --json
 ```
+
+用 `suite summarize` 重新汇总已完成或已停止的配对评测。`mean` 计算每个用例多次执行的平均分，`all` 检查是否每次都通过。命令核验已保存的证据并返回新的 `suiteRunId`，不重跑任务，也不调用模型。缺少配对的用例仍为未确认。
 
 每次修改前从最新记录读取修订号。`case refresh` 会更新材料快照，`case archive` 会将用例移出常规选择范围。`case export --help` 列出导出所需的目标和脱敏材料。
 

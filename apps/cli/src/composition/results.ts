@@ -36,18 +36,12 @@ export async function readResult(command:string,args:string[],project:string,get
     if (get('run')&&(uuid.test(id)||/^[a-f0-9]{64}$/.test(id))) invalid('run');
     if (/^[a-f0-9]{64}$/.test(id)) {
       const history=await call({action:'improvement_status',project,explorationId:id});
-      if (history.kind!=='improvement'||flags.has('--html')) return invalid('report');
+      if (history.kind!=='improvement') return invalid('report');
       return {status:'completed',summary:history.status,data:{id,state:history.status,reason:history.reason,
         attempts:history.attempts.length,verification:history.verification,selection:history.selection,
         ...flags.has('--usage')?{usage:history.runState?.usage??null}:{}}};
     }
     const s=uuid.test(id)?await suite(id):await evaluation(id);
-    if (flags.has('--html')) {
-      const report=await call({action:'report_render',project,...s.kind==='suite'?{suiteRunId:id}:
-        {evaluationId:s.plan.evaluationId,runId:s.run?.runId}});
-      if (report.kind!=='report') return invalid('report');
-      return {status:report.gap?'failed':'completed',summary:report.reportPath??report.gap??report.reportId,data:report};
-    }
     const source=s.kind==='suite'?s:s.run;
     const state=source?.status??(s.kind==='evaluation'&&s.plan.status==='blocked'?'blocked':'planned');
     const stats=outcomes(s);

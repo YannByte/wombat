@@ -1,6 +1,11 @@
 {
   "pairs": [
     {
+      "zh": "docs/decisions/implemented/architecture/2026-12-19-cli-reporting.md",
+      "en": "docs/decisions/implemented/architecture/2026-12-19-cli-reporting.en.md",
+      "record": "docs/decisions/implemented/architecture/2026-12-19-cli-reporting.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.md",
       "en": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.i18n.json"
@@ -14,6 +19,16 @@
       "zh": "docs/decisions/proposed/architecture/2026-12-19-execution-environment.md",
       "en": "docs/decisions/proposed/architecture/2026-12-19-execution-environment.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-19-execution-environment.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-evaluation-methods.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-evaluation-methods.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-evaluation-methods.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/architecture/2026-12-19-plugin-packages.md",
@@ -356,9 +371,9 @@
       "record": "docs/decisions/rejected/architecture/2026-12-12-wombat-agent-runtime.i18n.json"
     },
     {
-      "zh": "docs/decisions/proposed/architecture/2026-12-12-local-review-report.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-12-local-review-report.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-12-local-review-report.i18n.json"
+      "zh": "docs/decisions/rejected/architecture/2026-12-12-local-review-report.md",
+      "en": "docs/decisions/rejected/architecture/2026-12-12-local-review-report.en.md",
+      "record": "docs/decisions/rejected/architecture/2026-12-12-local-review-report.i18n.json"
     },
     {
       "zh": "docs/decisions/implemented/product/2026-11-01-extension-review.md",

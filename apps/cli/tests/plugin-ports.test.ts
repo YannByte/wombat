@@ -5,18 +5,20 @@ import test from 'node:test';
 import {mount, runRequest} from '@wombat/runtime';
 import {workspacePlugin} from '@wombat/workspace';
 import {rulesReaderPlugin} from '@wombat/improver-rules';
-import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin, type Evaluator} from '@wombat/evaluation';
+import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin, type Scorer} from '@wombat/evaluation';
 import {type Improver,improvementEvidencePlugin,improvementPlugin, improvementServicePlugin} from '@wombat/improvement';
 import {providers, workspaceAgents} from '../src/composition/agents.js';
 import {localEnvironmentPlugin} from '@wombat/environment-local';
-import {executorPlugin} from '@wombat/executor-isolated';
-import {deterministicPlugin} from '@wombat/evaluator-deterministic';
-import {contentPlugin} from '@wombat/evaluator-content';
-import {blindPlugin} from '@wombat/evaluator-blind';
+import {nativePlugin} from '@wombat/solver-native';
+import {standardPlugin} from '@wombat/evaluator-standard';
+import {trialPlugin,skillProbePlugin} from '@wombat/evaluation';
+import {deterministicPlugin} from '@wombat/scorer-deterministic';
+import {contentPlugin} from '@wombat/scorer-content';
+import {blindPlugin} from '@wombat/scorer-blind';
 
 const denied=():never=>assert.fail('Unexpected access to storage, an approval or a native process');
 const memory=Object.assign(denied,{
-  files:{canonical:denied,stat:denied,entries:denied,probe:denied,trialFile:denied,trialSandbox:denied,skillSandbox:denied,publishTrial:denied,clearTrial:denied,saveSkillReport:denied,userHome:denied,saveReport:denied,
+  files:{canonical:denied,stat:denied,entries:denied,probe:denied,trialFile:denied,trialSandbox:denied,skillSandbox:denied,publishTrial:denied,clearTrial:denied,saveSkillReport:denied,userHome:denied,
     names:denied,createDirectory:denied,removeFile:denied,removeDirectory:denied,open:denied,locate:denied,lock:denied,
     readRegular:denied,readRegularBytes:denied,atomicWrite:denied,writeNewFile:denied,syncDirectory:denied,
     workspaceRecordId:denied,assertDataOutside:denied,projectRoot:denied,publishImmutable:denied,
@@ -27,8 +29,26 @@ type Context=Parameters<typeof mount>[0];
 const store=(owner:string)=>({name:'test.'+owner,revision:1,apply(ctx:Context){ctx.provide(owner+'Storage',memory);}});
 const handoff={name:'test.handoff',revision:1,apply(ctx:Context){ctx.provide('handoffFiles',{handoff:denied});}};
 const assets=[store('workspace'),workspacePlugin(denied,[])];
-const trials=[callPlugin,localEnvironmentPlugin(true),executorPlugin(true),contentPlugin,blindPlugin,store('evaluation'),evaluationPlugin(denied,()=>denied,{agent:true,execute:true,judge:true,grade:true,blind:true})];
+const trials=[callPlugin,standardPlugin,localEnvironmentPlugin(true),nativePlugin,trialPlugin,contentPlugin,blindPlugin,store('evaluation'),evaluationPlugin(denied,()=>denied,{agent:true,method:true,task:true,skill:false,judge:true,grade:true,blind:true},{methodSha256:"m",solverSha256:"s",scoring:()=>"d"})];
 const loop=[handoff,store('improvement'),improvementServicePlugin,improvementPlugin(denied,false,true,denied)];
+
+test('planning and Skill discovery never receive the writable trial service',async()=>{
+  for (const skill of [false,true]) await runRequest(undefined,async ctx=>{
+    await mount(ctx,[...workspaceAgents(['codex']),sessionsFor('codex',{},{task:false,skill}),...skill?[skillProbePlugin]:[]]);
+    assert.ok(ctx.sessionChecks.canProbeSkill('codex'));
+    assert.equal(ctx.get('agentSessions'),undefined);
+    assert.equal(ctx.get('solver'),undefined);
+    assert.equal(ctx.get('runTrial'),undefined);
+    assert.equal(!!ctx.get('openSkill'),skill);
+    assert.equal(!!ctx.get('skillSessions'),skill);
+  });
+});
+
+test('trial dispatch fails closed without a Solver',async()=>{
+  await assert.rejects(runRequest(undefined,ctx=>mount(ctx,[
+    ...workspaceAgents(['codex']),sessionsFor('codex'),localEnvironmentPlugin(true),trialPlugin,
+  ])),/solver/);
+});
 
 test('only trial execution receives environment preparation',async()=>{
   await runRequest(undefined,async ctx=>{
@@ -37,7 +57,7 @@ test('only trial execution receives environment preparation',async()=>{
     assert.equal(ctx.get('environment'),undefined);
   });
   await assert.rejects(runRequest(undefined,async ctx=>{
-    await mount(ctx,[...workspaceAgents(['dsh']),sessionsFor('dsh'),executorPlugin(true)]);
+    await mount(ctx,[...workspaceAgents(['dsh']),sessionsFor('dsh'),nativePlugin,trialPlugin]);
   }),/environment/);
 });
 
@@ -106,9 +126,9 @@ test('DSH execution binds independently from Codex improvement and Codex review'
   });
 });
 
-test('only the selected Evaluator and Strategy change their consumers’ fingerprints',async()=>{
+test('only the selected Scorer and Strategy change their consumers’ fingerprints',async()=>{
   let calls=0;
-  const replacement:Evaluator={grade:denied,reviewPool:denied,blindReview:denied,judge(){calls++;return [];}};
+  const replacement:Scorer={grade:denied,reviewPool:denied,blindReview:denied,judge(){calls++;return [];}};
   const fake={name:'test.judge',revision:1,apply(ctx:Context){ctx.provide('judge',replacement.judge);}};
   const parallelComposePlugin=harness2Plugin(true);
   const alternative=harness2Plugin(false);
@@ -175,7 +195,7 @@ test('committed evidence is readable without agents, rule groups, models or exec
     await mount(ctx,[...assets,store('evaluation'),evaluationLookupPlugin,evaluationEvidencePlugin,
       store('improvement'),improvementEvidencePlugin]);
     assert.equal(typeof ctx.improvementEvidence.state,'function');
-    for (const name of ['rules','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','executor','improver'])
+    for (const name of ['rules','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','runTrial','solver','evaluator','improver'])
       assert.equal(ctx.get(name),undefined);
   });
 });

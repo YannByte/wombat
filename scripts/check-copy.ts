@@ -1,6 +1,6 @@
 /** Source-only copy and key checks. Source content and open protocol values are not translations. */
 import { workspacePackageNames, workspacePackages } from './workspace-packages.ts';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -231,8 +231,7 @@ export function checkProject(root: string): string[] {
   const localeDir = path.dirname(localeFile);
   const zhFile = path.join(localeDir, 'zh.ts'), enFile = path.join(localeDir, 'en.ts');
   const zh = readDictionary(zhFile, readFileSync(zhFile, 'utf8')), en = readDictionary(enFile, readFileSync(enFile, 'utf8'));
-  const renderer=path.join(root,'plugins/renderers/html/src');
-  const sourceFiles = [...files(path.join(root, 'apps/cli/src')), ...(existsSync(renderer)?files(renderer):[]), localeFile];
+  const sourceFiles = [...files(path.join(root, 'apps/cli/src')), localeFile];
   const program = ts.createProgram([...sourceFiles, zhFile, enFile], {
     target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
     strict: true, skipLibCheck: true, noEmit: true,

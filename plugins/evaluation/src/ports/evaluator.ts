@@ -1,26 +1,33 @@
-import type { RoleAttempt, EvaluationArtifact, EvaluationCriterionResult, EvaluationPlan, EvaluationRun, EvaluationTrial } from '@wombat/protocol/contracts';
-import type {CallContext} from '@wombat/runtime';
-import type { TaskExecution } from './execution.js';
+import type {EvaluationPlan,SuiteResult,SuiteRow} from '@wombat/protocol/contracts';
 
-type Evidence=typeof import('../services/review-files.js');
-export interface ReviewInput {
-  criteria:readonly Extract<EvaluationPlan['criteria'][number],{kind:'content'}>[];
-  prompt:string;
-  stage:'initial'|'followup'|'conflict';
-  locations:readonly {id:string;quote?:string}[];
-  reviewText(path:string):string|undefined;
-  reviewEvidence():ReturnType<Evidence['reviewEvidence']>|undefined;
-  priorOutputs():ReturnType<Evidence['priorOutputs']>|undefined;
-}
-export type ReviewSample=Pick<EvaluationTrial,'specId'|'criteria'|'attempts'>;
-export type ContentVerdict={criteria:EvaluationCriterionResult[];attempts:RoleAttempt[];pending?:true};
-export type BlindVerdict={judgments?:BlindJudgment[];attempts:RoleAttempt[];pending?:true};
-export type BlindInput={task:string;dimensions:string[];A:string;B:string};
-export type BlindJudgment=Omit<NonNullable<EvaluationRun['blind']>['results'][number],'favored'>;
-export type PoolVerdict={label:string;reason:string;alternative:string;quote:string;alternativeQuote:string};
+export type CasePurpose='improve'|'preserve'|'observe';
+export type CaseOutcome='improved'|'regressed'|'unchanged'|'incomparable'|'unconfirmed';
+
+export type Sample={
+  preference?:'win'|'loss'|'tie'|'unconfirmed';
+  caseId:string;revision:string;purpose:CasePurpose;repetition:number;repetitions:number;
+  metric:'task_pass'|'activation';threshold:number;before?:number;after?:number;
+  failure?:boolean;regression?:boolean;gap?:string;incomparable?:boolean;
+};
+
+export type ReviewPolicy=EvaluationPlan['reviewPolicy'];
+export type TaskDesign={
+  variants:('baseline'|'candidate')[];
+  content:boolean;
+  blind:boolean;
+  reviewPolicy:ReviewPolicy;
+};
+export type SuiteDesign={
+  models:string[];
+  pairing:'model'|'harness'|'single';
+  reduction:SuiteResult['reduction'];
+};
+type CaseOptions=Pick<SuiteRow,'purpose'|'threshold'|'repetitions'>;
+
+// Read-only design inputs omit authorized files, session handles and storage.
 export interface Evaluator {
-  judge(criteria:Readonly<EvaluationPlan['criteria']>,execution:Readonly<TaskExecution>,artifacts:readonly EvaluationArtifact[]):EvaluationCriterionResult[];
-  grade(context:CallContext,input:ReviewInput,trial:Readonly<ReviewSample>,baseline?:Readonly<ReviewSample>):Promise<ContentVerdict>;
-  reviewPool(context:CallContext,task:string,labels:readonly string[],attempts:RoleAttempt[],checks?:string):Promise<PoolVerdict|undefined>;
-  blindReview(context:CallContext,input:BlindInput,attempts:readonly RoleAttempt[]):Promise<BlindVerdict>;
+  task(input:Readonly<{mode:EvaluationPlan['mode'];reuseBaseline:boolean;probe:boolean;content:boolean;blind:boolean}>):TaskDesign;
+  suite(input:Readonly<{mode:SuiteResult['mode'];change:boolean;model?:string;baselineModel?:string;candidateModel?:string}>):SuiteDesign;
+  case(input:Readonly<Partial<CaseOptions> & {mode:SuiteResult['mode']}>):CaseOptions;
+  summarize(samples:Sample[],reduction:SuiteResult['reduction']):NonNullable<SuiteResult['summary']>;
 }

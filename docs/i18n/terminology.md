@@ -140,7 +140,11 @@ The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
-| 评测计划 | Plan | 冻结任务输入、被测版本、执行条件、用例用途、重复次数和判定与汇总规则。对照时指定允许变化的因素。 | Fixes inputs, versions, execution conditions, case purposes, repetitions, assessment and aggregation rules, and permitted variables for comparison. |
+| 评测框架 | Evaluation | 管理[评测过程](../decisions/proposed/architecture/2026-12-19-evaluation-methods.md)的核心插件。核验并冻结计划，调度执行与评分，核对证据和可比性，保存结果。 | The core plugin that manages [evaluation](../decisions/proposed/architecture/2026-12-19-evaluation-methods.en.md). It checks and freezes plans, dispatches execution and scoring, verifies evidence and comparability, and stores results. |
+| 评测方法插件 | Evaluator | 实现评测策略。设计实验，规定采样、配对、评分和复核条件，根据核验后的结果计算指标并建议结论。 | Implements the evaluation strategy. Designs experiments, specifies sampling, pairing, scoring and review conditions, computes metrics from verified results and proposes conclusions. |
+| 求解器 | Solver | 通过本次试跑绑定的会话组织任务交互。Native Solver 直接提交任务，由执行 Agent 处理原生工具循环。 | Directs task interactions through the session bound to a trial. The Native Solver submits the task directly. The executing Agent controls its native tool loop. |
+| 评分器 | Scorer | 根据获准证据给出逐项判定或匿名比较偏好，附理由和证据位置。可以没有数值分数。 | Uses authorized evidence to give criterion verdicts or a blind preference, with reasons and evidence locations. A numeric score is optional. |
+| 评测计划 | Plan | 冻结任务输入、被测版本、含 Solver 的执行条件、用例用途、重复次数和判定与汇总规则。对照时指定允许变化的因素。 | Fixes inputs, versions, execution conditions including the Solver, case purposes, repetitions, assessment and aggregation rules, and permitted variables for comparison. |
 | 试跑记录 | Trial | 一个版本的一次实际执行，可含多轮交互。保留状态、轨迹、交付物与消耗。相同修订再次执行产生新记录。 | One actual execution of a version, possibly over several turns. Records status, trace, deliverables and usage. Executing the same revision again creates a distinct record. |
 | 评测结果 | Assessment | 在一套规则下对一次试跑的逐项判定和证据。一次试跑可有多份评测结果。 | Verdicts and evidence for one trial under a set of rules. One trial can have multiple assessments. |
 | 对照结果 | Comparison | 对齐评测结果或直接盲比。保留逐项证据、用例结论、整体变化和覆盖缺口。 | Aligns assessments or compares deliverables blindly. Retains criterion evidence, case conclusions, overall changes, and gaps in coverage. |
@@ -171,6 +175,7 @@ The [evaluation model](../decisions/proposed/architecture/2026-12-13-evaluation-
 | 验收项 | criterion | 一条可核验的预期，说明验证方法、必要证据、用途及是否必选。 | A testable expectation with a method, required evidence, purpose, and mandatory status. |
 | 单项判定 | verdict | 逐项给出通过（`passed`）、失败（`failed`）、未确认（`unconfirmed`）或不适用（`not_applicable`），附依据和来源。 | Records a pass, failure, unconfirmed result, or inapplicability for one criterion, with evidence and sources. |
 | 得分 / 指标 | score / metric | 得分是按规则给出的数值。指标说明怎样衡量表现，如有效配对的平均得分差或误触发率。 | A score is a numeric assessment under a rule. A metric defines a measure such as mean paired score change or false activation rate. |
+| 归约函数 | Reducer | Evaluator 内部按同一用例的多次有效结果计算用例结果的函数。指标按冻结口径汇总可比用例。 | A function inside the Evaluator that combines valid repetitions of one case. Metrics aggregate comparable cases under the frozen rules. |
 | 改善项 / 保留项 | improvement / preservation criterion | 改善项（`improve`）衡量目标问题是否解决，保留项（`preserve`）检查已有行为是否退步。 | The target checks whether the problem was fixed. A preservation criterion protects existing behavior. |
 | 盲比 | blind comparison | 隐藏版本身份后比较交付物，适合开放式质量判断。偏好不能推翻必选项失败。 | Compares anonymous deliverables for open-ended quality. A preference cannot override a failed requirement. |
 
@@ -216,11 +221,11 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 提案方向 / 提案方式 | direction / method | 方向指定通用流程（INV）或领域做法（DOM）。方式说明如何新建、修正或精简。 | The direction selects an invariant procedure (INV) or a domain practice (DOM). The method describes creation, refinement or simplification. |
 | 父版本 / 参考版本 | parent / reference | 修订从父版本继承或合并内容。仅启发改法的版本列为提案依据。 | A revision inherits or merges content from parents. The proposal cites versions that only inspired the change. |
 | 试跑 | Probe | Harness² 请求 Evaluation 隔离执行确切版本，取回 Trial 和证据引用。 | Harness² requests an isolated execution of an exact version from Evaluation and receives trial and evidence references. |
-| 执行 / 评测 | execution / evaluation | Evaluation 调度 Executor 执行任务，核对试跑证据并按需调用 Evaluator 判定或比较。 | Evaluation schedules an Executor to perform a task, checks trial evidence and invokes an Evaluator for assessment or comparison as needed. |
+| 执行 / 评测 | execution / evaluation | Solver 组织交互，执行方完成任务。Evaluation 管理运行，按需调用 Scorer 判定和 Evaluator 汇总。 | The Solver directs interaction and the executing Agent performs the task. Evaluation manages the run and calls Scorers for verdicts and the Evaluator for aggregation as needed. |
 | 组合 / 组合决定 | Compose / Composition | Compose 依据试跑证据决定合并改动、原样采用本批或历史修订、或保留起点。Composition 记录决定、来源与理由。每项决定均须另行试跑。 | Compose uses trial evidence to merge edits, adopt a current or historical revision, or keep the origin. A Composition records the decision, sources and rationale. Each decision requires a fresh trial. |
 | 探索起点 | exploration origin | 本步改动的起始修订。顺序探索可从暂时退步的组合继续，基线保持不变。 | Starting revision for a step. Sequential exploration can continue from a regression while the baseline stays fixed. |
 | 策略 / 步数 | strategy / steps | K 表示顺序探索的连续步数或并行探索的独立组合数。并发上限另行控制。 | K counts successive steps in sequential exploration or independent compositions in parallel exploration. Concurrency is a separate limit. |
-| 交付物回选 / 回选方 | deliverable selection / Selector | Harness² 仅从组合试跑中回选。Selector 匿名比较多份有效交付物，Improvement 核验建议并封存 Selection。 | Harness² considers only composition trials. Selector compares multiple eligible deliverables blindly. Improvement checks the proposal and seals the Selection. |
+| 交付物回选 / 回选方 | deliverable selection / Selector | Harness² 仅从组合试跑中回选。Selector 经 Evaluation 请求 Scorer 盲比多份有效交付物，Improvement 核验建议并封存 Selection。 | Harness² considers only composition trials. The Selector requests a blind comparison of eligible deliverables from a Scorer through Evaluation. Improvement checks the proposal and seals the Selection. |
 | 选择 | Selection | 探索结束时封存一次的回选记录。关联候选池、排除理由、对照依据、获选试跑与确切修订。 | The record sealed once at the end of exploration. Links the pool, exclusions, comparison evidence, winning trial and exact revision. |
 | 尝试历史 | history | 本次改进中已发生的尝试及其引用，包括落选和中断记录。 | References to attempts in this improvement, including rejected and interrupted attempts. |
 | 公开操作 | Operation | 具名命令使用的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) used by named commands. It declares a name, purpose, input, output, and possible effects. |
@@ -289,18 +294,18 @@ These terms follow the [target architecture](../development/architecture.en.md) 
 | 改进方 | improvement role | 负责分析证据、提案、组合或反思的 Agent 或当前对话。Agent 和模型选择独立于方法插件。 | Agent or current conversation that analyzes evidence, proposes, composes or reflects. Agent and model selection is independent of the method plugin. |
 | 执行方 | executing Agent | 用冻结的模型和设置完成试跑任务的 Agent。 | The Agent that runs the task with the model and settings fixed in the plan. |
 | 评阅方 | reviewer | 依据获准材料独立评阅结果。需要模型时使用单独的只读会话。 | Assesses results independently from approved evidence. Uses a separate read-only session when a model is needed. |
-| 执行器 | Executor | 按 ExecutionSpec 编排一次执行。通过 EnvironmentProvider 准备副本，调用执行方会话，采集并封存证据。 | Orchestrates one execution from an ExecutionSpec. Uses EnvironmentProvider to prepare a copy, calls the executing Agent’s session and collects and seals evidence. |
+| 试跑组件 | trial runner | Evaluation 内部负责[单次任务试跑](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)的组件。它装配隔离副本，为 Solver 绑定执行会话，封存证据并确保释放资源。 | The internal Evaluation component that manages [one task trial](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.en.md). It stages the isolated copy, binds the execution session for the Solver, seals evidence and ensures resource release. |
 | 工具要求 | tool requirement | 任务、Case 或必需的 Harness 资产可按名称指定必要工具。声明不授予权限，也无须列出完整依赖。 | A task, Case or required Harness asset can name a necessary tool. This grants no access and requires no full dependency list. |
 | 环境提供者 | EnvironmentProvider | 发现并复用可信本机工具的能力插件。`bind()` 核验关键条件，`prepare(binding, context)` 为一次试跑准备隔离实例。 | A capability plugin that discovers and reuses trusted local tools. `bind()` checks key conditions. `prepare(binding, context)` prepares an isolated instance for one trial. |
 | 环境绑定 | EnvironmentBinding | Plan 冻结的关键执行条件，含提供者、平台、工具程序指纹、可核实版本、隔离方式和权限上限。未知项单列。绑定不能证明依赖完全一致或工具实际被调用。 | Key conditions fixed in the Plan, including provider, platform, executable fingerprints, verifiable versions, isolation and permission limits. List unknowns separately. The binding cannot establish full dependency equivalence or actual tool use. |
 | 执行环境 | Environment | 单个 Trial 的[隔离实例](../decisions/proposed/architecture/2026-12-19-execution-environment.md)。复用获准工具，提供受限的 `read`、`write` 和 `exec`，证据封存后释放。 | An [isolated instance](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) for one Trial. It reuses approved tools and provides scoped `read`, `write` and `exec` operations. Release it after sealing evidence. |
 | 会话环境 | SessionEnvironment | Agent 获得的受限环境视图。只含本次目录、获准工具、有效权限及可选的命令执行能力。 | The limited view given to an Agent. It includes only session directories, approved tools, effective permissions and optional command execution. |
-| 执行规格 / 执行结果 | ExecutionSpec / ExecutionResult | Evaluation 为一次执行冻结条件。Executor 返回运行事实和证据引用，判定另存。 | Evaluation fixes the conditions for one execution. Executor returns observations and evidence references. Assessment is separate. |
+| 执行规格 / 执行结果 | ExecutionSpec / ExecutionResult | Evaluation 内部的单次执行输入与输出。规格固定任务和执行条件，结果记录实际情况与证据引用。判定另存。 | Internal inputs and outputs for one execution in Evaluation. The specification fixes the task and conditions. The result records observations and evidence references. Assessment is separate. |
 | 会话提供者 | SessionProvider | Runtime 定义接口，Agent 插件实现。按选定的模型和权限打开会话，调用方决定角色。 | Runtime defines the interface. The Agent plugin opens a session with the selected model and permissions. The caller assigns the role. |
 | 结构化调用 | StructuredCall | Runtime 通过只读会话请求结构化结果。角色定义材料与验收方式。 | Runtime requests a structured result through a read-only session. The role defines the materials and validation. |
 | 角色调用记录 | RoleAttempt | 一次角色调用的输入摘要、结果和消耗。一个改进尝试可关联多次调用，也可不调用模型。 | Input summary, result and usage of one role call. An Attempt can involve several calls or run without a model. |
-| 会话轮次结果 | SessionTurn | Agent 插件返回一次交互的响应与可观察事实。Executor 据此采集执行证据并返回 ExecutionResult。 | The response and observations from one Agent interaction. Executor uses them to collect evidence and return an ExecutionResult. |
-| 角色 | role | 一次调用的职责与可见材料范围。提案方建议修改，执行方完成任务，评阅方独立判断。 | A responsibility and a view of the evidence. The proposer suggests edits, the executor performs the task, and the grader assesses it independently. |
+| 会话轮次结果 | SessionTurn | Agent 插件返回一次交互的响应与可观察事实。试跑组件据此采集执行证据并返回 ExecutionResult。 | The response and observations from one Agent interaction. The trial runner uses them to collect evidence and return an ExecutionResult. |
+| 角色 | role | 一次调用的职责与可见材料范围。提案方建议修改，执行方完成任务，评阅方独立判断。 | A responsibility and a view of the evidence. The proposer suggests edits, the executing Agent performs the task, and the grader assesses it independently. |
 | 模型 | model | 某个 Agent 提供的模型，按产品核实其标识和可用性。 | A model offered through an Agent. Verify its ID and availability for that product. |
 | 推理强度与速度 | reasoning effort and speed | 每个角色按所选 Agent 和模型支持的选项分别设置，如中等推理强度和 Fast 模式。 | Settings selected per role from the options supported by the Agent and model, such as medium effort and Fast mode. |
 | 会话 / 对话轮次 | session / turn | 会话承载交互或角色调用，turn 是一次对话推进。一个改进步骤可以包含多个会话。 | A session holds an interaction or role call. A turn advances the conversation once. One improvement step can use multiple sessions. |
@@ -321,14 +326,14 @@ A role describes a responsibility in a call. A plugin name identifies a capabili
 
 | 消费方 / Consumer | 能力插件 / Provider | 职责 | Responsibility |
 |---|---|---|---|
-| Workspace、Executor、Improvement、Evaluator | Agent 插件 / Agent plugin | 各消费方分别取得获准的原生规则、轨迹读取或会话能力。 | Each consumer receives only the authorized native rules, trace access or session capabilities it needs. |
+| Workspace、Evaluation、Improvement、Scorer | Agent 插件 / Agent plugin | 各消费方分别取得获准的原生规则、轨迹读取或会话能力。 | Each consumer receives only the authorized native rules, trace access or session capabilities it needs. |
 | 入口、Improvement / Entry points, Improvement | Rules | `check` 检查，`read` 读原记录，`recheck` 重新取证。均不改变所选改进方法。 | `check` runs checks, `read` retrieves stored evidence and `recheck` collects fresh facts. All preserve the selected improvement method. |
-| Evaluation | Executor | 按计划准备隔离副本，调用选定的 Agent 插件执行任务，交回实际条件、轨迹和产物。 | Prepares an isolated copy from the plan, calls the selected Agent plugin to run the task and returns actual conditions, traces and artifacts. |
-| Evaluation、Executor | EnvironmentProvider | Evaluation 预检并冻结条件。Executor 为每次新试跑请求独立实例。 | Evaluation checks and freezes the conditions. Executor requests a separate instance for each new trial. |
-| Evaluation | Evaluator | 根据获准证据评阅单次试跑或直接比较多份结果。Evaluation 核验判定。 | Assesses one trial or compares results directly using permitted evidence. Evaluation verifies the verdicts. |
+| Evaluation | EnvironmentProvider | Evaluation 预检并冻结条件。试跑组件为每次任务试跑申请独立实例，提供者负责创建与释放。 | Evaluation checks and freezes conditions. The trial runner requests a separate instance per task trial. The provider creates and releases it. |
+| Evaluation | Evaluator | 提供实验设计和汇总建议，无权直接派发。 | Supplies experiment designs and proposed summaries without dispatch authority. |
+| Evaluation | Solver | 仅在给定会话中求解，返回响应和执行事实。 | Solves the task only through the supplied session and returns responses and observations. |
+| Evaluation | Scorer | 按验收项判定或盲比。模型评分使用独立只读会话。 | Assesses criteria or compares outputs blindly. Model grading uses a separate read-only session. |
 | Improvement | Improver | 接收改进上下文，编排方法并交回建议与依据。 | Receives the improvement context, orchestrates the method and returns proposals with evidence. |
 | 核心插件与交互入口 / Core plugins and interfaces | Storage | 本地存储插件（Local Storage）为每个工作区管理文件和一个 SQLite 数据库。各模块通过独立端口读写，决定各自的状态变化。 | Local Storage manages files and one SQLite database per workspace. Each module uses its own ports and owns its state transitions. |
-| 交互入口 / Interfaces | Renderer | 从已有结果生成报告。打开报告不会发起试跑。 | Renders recorded results. Opening a report starts no trial. |
 
 Harness² 的 Proposer（提案方）、Composer（组合方）和 Reflector（反思方）是方法内部角色。各自按授权读取证据，分别提交改法、组合决定或待确认的经验草案。
 

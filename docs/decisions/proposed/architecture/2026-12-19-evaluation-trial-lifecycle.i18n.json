@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-evaluation-manages-each-trial": {
+      "zh": "a56c1e92841ec85dad01506a22b9cc7e38f27501cf641a0abeede37071c007a9",
+      "en": "16f78bb921df5b2a27268ca1a495a85878735f8980ad9eac36d0abcb7399b850"
+    },
+    "/decision-note-evaluation-manages-each-trial/problem": {
+      "zh": "55fa321eb6d4a768f90a5148763c0a9cb78d17a692d152c54af73e8df9ba331f",
+      "en": "2163e04b9d3d5c35d95e1230d4943967d526b3637674473a032ec7a8d3f0414b"
+    },
+    "/decision-note-evaluation-manages-each-trial/proposal": {
+      "zh": "3f8efee67bf13b45adeebd2d214aacf283286c8d7ffc2aee6e2147bc7b1b4357",
+      "en": "e1b8a0bd977fd99f4cbc42f7219b2149ff3fb476b7b05ce9635c9776b1f486a1"
+    },
+    "/decision-note-evaluation-manages-each-trial/proposal/one-task-trial": {
+      "zh": "031f488050ea8972b3469cece65e605ea61c201cc5846aba135dc4c665734bb2",
+      "en": "ff270f35a39a65e51d62d05b4a153bc69af35e5ac8921ca537b90f4db5b56e1a"
+    },
+    "/decision-note-evaluation-manages-each-trial/proposal/grant-capabilities-by-operation": {
+      "zh": "4be238f94722b3e451ea1c341b38e9b79eb58d48371df2bef7a8e51bf5ac5fa2",
+      "en": "274f4e70ae4225c113504489c16b7e479c610d11c56283a858c795b1c31757c5"
+    },
+    "/decision-note-evaluation-manages-each-trial/alternatives-considered": {
+      "zh": "c4b4659bca3439b6fcc0c26928297d2d31bdf2d6abdea82686b0c6581241576b",
+      "en": "e7430bc2032728655fb20867cde46281260c4671a9c2d44a95b7e0878234edce"
+    },
+    "/decision-note-evaluation-manages-each-trial/acceptance-criteria": {
+      "zh": "e8ce221ab2d1d92e367d9cfe461eed64dbe8cc347b0f3b236d0dec5bb5b03d62",
+      "en": "20c10df058c102c8846e03ff2d0d3c729ca47c00f3a62a561a9877c62ff35fd1"
+    }
+  }
+}

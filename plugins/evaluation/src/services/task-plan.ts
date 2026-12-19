@@ -68,8 +68,9 @@ export type EvaluationPorts = EvaluationOptions & {
   probe: import('@wombat/runtime').Probe;
   assets: WorkspaceService['assets'];
   staticAgent:StaticWorkspaceAgent;
-  execute:import('../ports/executor.js').Executor['execute'];
+  execute:import('../trial/types.js').TrialRunner;
   evaluator:import('../ports/evaluator.js').Evaluator;
+  scorer:import('../ports/scorer.js').Scorer;
   candidate(changeId: string, revision: string): CandidateSnapshot;
   authorize?:Authorize;
 
@@ -77,7 +78,9 @@ export type EvaluationPorts = EvaluationOptions & {
   lessonBinding?:string;
 
   plannedAssembly?(needs:{content:boolean;blind:boolean;task:boolean;skill:boolean}):string;
-  scoring?(content:boolean,agent:EvaluationPlan['agent']):string;
+  solverSha256:string;
+  methodSha256:string;
+  scoring(content:boolean,agent:EvaluationPlan['agent']):string;
 
   lessons:import('@wombat/workspace').LessonResolver;
 
@@ -89,8 +92,8 @@ function snapshot(request: PlanRequest, ports: EvaluationPorts) {
   return request.mode === 'baseline' ? ports.assets.baselineSnapshot(request.project, request.target) : ports.candidate(request.changeId, request.revision);
 }
 
-export function baselineKey(plan: EvaluationPlan, includeLessons = true): string {
-  return digest(JSON.stringify([plan.project, plan.snapshotSha256, plan.promptSha256, plan.assemblySha256,
+export function baselineKey(plan: EvaluationPlan, includeLessons = true,scoring=plan.scoringSha256): string {
+  return digest(JSON.stringify([plan.project, plan.snapshotSha256, plan.promptSha256, plan.solverSha256, scoring,
     plan.effort,plan.speed,plan.reviewerBinding ? [plan.reviewerAgent??plan.agent,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessonBinding : null, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
     plan.agent, plan.agentVersion, plan.isolation, plan.environment?.fingerprint, plan.requires, plan.model, plan.trialTimeoutMs, plan.blind?.path, plan.blind?.dimensions,
     plan.criteria.map(item => item.kind === 'command' ? [item.id, item.kind, item.purpose, item.mandatory!==false, item.command] :
@@ -105,14 +108,14 @@ export function referencedBaseline(transaction: EvaluationStorage, plan: Evaluat
   const trial = run?.trials.find(item => item.trialId === ref.trialId);
   const spec = previous.plan.specs.find(item => item.specId === trial?.specId);
   const latest = run?.trials.filter(item => item.specId === spec?.specId).at(-1);
-  if (baselineKey(plan) !== baselineKey(previous.plan) ||
+  if (baselineKey(plan) !== baselineKey(previous.plan,true,plan.scoringSha256) ||
       (JSON.stringify(plan.source) !== JSON.stringify(previous.plan.source)) ||
       (run?.status === 'running' || run?.status === 'awaiting_review') || !trial || latest !== trial ||
       spec?.variant !== 'baseline' || trial.status !== 'completed' || !artifactsIntact(transaction.files, trial)) {
     throw conflict('The referenced baseline no longer matches the plan or its evidence cannot be verified. Create a new evaluation plan.');
   }
   if (!run) throw replan();
-  return assessedTrial(transaction, previous.plan,run,trial,ref);
+  return assessedTrial(transaction, previous.plan,run,trial,ref,plan.scoringSha256);
 }
 
 async function bind(ports:Pick<EvaluationPorts,'probe'|'environment'>,agent:SessionBinder,
@@ -183,27 +186,32 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const mode = request.mode ?? 'compare';
   const baseline = request.mode === 'baseline' ? undefined : request.baseline;
   if (mode === 'candidate' && baseline) throw invalid('A reused baseline requires comparison mode.');
-  const specs: EvaluationPlan['specs'] = [
-    ...(mode !== 'candidate' && !baseline ? [{ specId: 'baseline', variant: 'baseline' as const }] : []),
-    ...(request.mode === 'baseline' ? [] : [{ specId: 'candidate', variant: 'candidate' as const, revision: request.revision }]),
-  ];
+  const content=criteria.some(c=>c.kind==='content');
+  const probe=!!ports.probeOnly;
+  const design=structuredClone(ports.evaluator.task({mode,reuseBaseline:!!baseline,probe,content,blind:!!request.blind}));
+  const {variants,reviewPolicy}=design;
+  if (!Array.isArray(variants) || JSON.stringify(variants)!==JSON.stringify(mode==='baseline'?['baseline']:
+      mode==='candidate'||baseline?['candidate']:['baseline','candidate']) ||
+      design.content!==(content&&!probe) || design.blind!==(!!request.blind&&!probe&&mode==='compare') ||
+      !reviewPolicy || [reviewPolicy.discovery,reviewPolicy.followup,reviewPolicy.conflict].some(v=>typeof v!=='boolean'||v&&!design.content))
+    throw invalid('The evaluation method changed the requested variants or review scope.');
+  const specs:EvaluationPlan['specs']=variants.map(variant=>variant==='baseline'
+    ?{specId:variant,variant}:{specId:variant,variant,revision:'revision' in request?request.revision:undefined});
   const trialTimeoutMs = request.trialTimeoutMs ?? 30000;
   const maxRunMs=1200000;
   if (trialTimeoutMs<1000 || trialTimeoutMs>240000 || !Number.isInteger(trialTimeoutMs))
     throw invalid('The trial timeout must be between 1000 and 240000 milliseconds.');
-  const runTimeoutMs = Math.min(ports.timeLimitMs??Infinity, request.runTimeoutMs ?? Math.min(maxRunMs, trialTimeoutMs * (specs.length * (criteria.some(item => item.kind === 'content') ? 3 : 1) + (request.blind ? 2 : 1))));
+  const runTimeoutMs = Math.min(ports.timeLimitMs??Infinity, request.runTimeoutMs ?? Math.min(maxRunMs, trialTimeoutMs * (specs.length * (design.content ? 3 : 1) + (design.blind ? 2 : 1))));
   const maxAttempts = request.maxAttempts ?? specs.length * 2;
   const maxSessions=request.maxSessions??
-    maxAttempts*(criteria.some(item=>item.kind==='content')?5:1)+(request.blind?2:0);
-  const cost=trialCost(specs.length,!ports.probeOnly && criteria.some(item=>item.kind==='content'),
-    !ports.probeOnly && mode==='compare' && !!request.blind);
+    maxAttempts*(design.content?5:1)+(design.blind?2:0);
+  const cost=trialCost(specs.length,design.content,design.blind);
   requireBudget(sessionBudget(cost.minimum,cost.estimated,maxSessions));
   if (maxAttempts < specs.length || runTimeoutMs < trialTimeoutMs || runTimeoutMs > maxRunMs) {
     throw invalid('The evaluation budget cannot start all planned trials.');
   }
 
-  const content=criteria.some(c=>c.kind==='content');
-  const reviews={content:content||!!ports.reviews?.content,blind:!!request.blind||!!ports.reviews?.blind};
+  const reviews={content:design.content||!!ports.reviews?.content,blind:design.blind||!!ports.reviews?.blind||(!probe&&!!request.blind)};
   const agent = ports.agent(request.agent);
   let binding: SessionBinding | undefined;
   let environment:EvaluationPlan['environment'],environmentError:string|undefined;
@@ -239,7 +247,8 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     staticCheck,
     probeOnly:ports.probeOnly,contextSha256:ports.contextSha256,effort:request.effort,speed:request.speed,reviewerEffort:review.effort,reviewerSpeed:review.speed,
     ...(ports.fixture?{fixture:{caseId:ports.fixture.caseId,revision:ports.fixture.revision}}:{}),
-    reviewerBinding,reviews,scoringSha256:ports.scoring?.(content,review.agent),reviewerAgent:review.agent,
+    methodSha256:ports.methodSha256,solverSha256:ports.solverSha256,reviewPolicy,
+    reviewerBinding,reviews,scoringSha256:ports.scoring(design.content,review.agent),reviewerAgent:review.agent,
     lessonBinding:lessons?.length?ports.lessonBinding:undefined,
     assemblySha256:ports.plannedAssembly?.({...reviews,task:true,skill:false})??ports.assemblySha256,
     parentRun:ports.parentRun,reviewerModel:review.model,effectiveScope,userFiles,evaluationId: transaction.files.workspaceRecordId(candidate.project), ...(request.mode === 'baseline' ? {} :
@@ -284,8 +293,8 @@ export function verifyWorkspace(io:EvaluationFiles, { plan, request }: Evaluatio
   }
 }
 
-export async function verifyAgent(plan: EvaluationPlan, ports: Pick<EvaluationPorts,'agent'|'probe'|'assemblySha256'|'environment'>, signal?: AbortSignal) {
-  if (plan.assemblySha256!==ports.assemblySha256) throw replan();
+export async function verifyAgent(plan: EvaluationPlan, ports: Pick<EvaluationPorts,'agent'|'probe'|'assemblySha256'|'environment'|'solverSha256'|'methodSha256'>, signal?: AbortSignal) {
+  if (plan.assemblySha256!==ports.assemblySha256 || plan.solverSha256!==ports.solverSha256 || plan.methodSha256!==ports.methodSha256) throw replan();
   const agent = ports.agent(plan.agent);
   if (!agent || plan.status !== 'ready') throw new CoreError('EVALUATION_UNAVAILABLE', 'The frozen plan has no supported isolated agent.');
   try {

@@ -14,7 +14,7 @@ Introduce a lightweight workspace-scoped evaluation Case asset layer and tiered 
 
 ### Dedicated Wombat workspace and privacy boundary
 
-Evaluation Cases, micro-fixtures, regression suite results, and local review pages live in the [dedicated per-project Wombat workspace](../architecture/2026-12-12-wombat-workspace.en.md) outside the target repository (following the [privacy rules](../../../reference/privacy.en.md)). They stay out of project Git by default; only an explicit sanitized export writes shareable fixtures into the repository.
+Evaluation Cases, micro-fixtures and regression suite results live in the [dedicated per-project Wombat workspace](../architecture/2026-12-12-wombat-workspace.en.md) outside the target repository (following the [privacy rules](../../../reference/privacy.en.md)). They stay out of project Git by default; only an explicit sanitized export writes shareable fixtures into the repository.
 
 - **Task regression Case**: Stores a minimal four-part record: task prompt, minimal selected input file list or small fixture (reusing the sandbox limits of up to 32 files and bounded bytes), recommended one to three (capped at eight) `improve` or `preserve` criteria (plus optional blind dimensions), and target bindings (`target`) with tags such as `smoke` or `model-upgrade`.
 - **Skill trigger Case set**: Groups `positive`, `negative`, and `explicit` prompts per target Skill with explicit `development` and `holdout` splits. Raise the per-run `skill_evaluate` case limit above eight so tuning and holdout evaluation fit cleanly in one saved set.
@@ -39,12 +39,12 @@ Add a thin suite orchestrator (`suite_run`) over existing `evaluation_plan`, `ev
 
 - **Stage 1 (Wombat workspace, Case store, and suite execution)**: Add the external per-project Wombat workspace (`cases/`, `fixtures/`, `suites/`), save-from-run, a higher Skill trigger case limit, and a thin `suite_run` aggregator over the existing isolated runtime.
 - **Stage 2 (AI-assisted Case drafting)**: Reuse the tool-free `advise` channel to draft task Cases and Skill trigger prompts, keeping explicit review before persistence.
-- **Stage 3 (Workspace review page and staleness hygiene)**: Generate local HTML review pages under `reports/` showing cross-model and pruning comparison matrices, alongside `stale` refresh prompts and archive suggestions for consistently non-discriminating Cases.
+- **Stage 3 (Review and stale Cases)**: Compare results in the CLI before and after a model upgrade or Harness pruning. Flag `stale` Cases for updates and suggest archiving Cases that consistently fail to distinguish variants.
 
 ## Alternatives considered
 
 - **General-purpose heavyweight Eval platform (hundreds of golden cases, custom assertion DSL, CI matrix)**: Authoring and maintenance overhead does not fit per-workspace Harness iteration, where a handful of real failure Cases capture most actionable regression signal.
-- **Scattering Cases across flat hash-named folders or storing them inside project Git by default**: Flat hash folders are opaque for human inspection, editing, backup, and local review pages, while storing raw Cases in project Git conflicts with the [privacy rules](../../../reference/privacy.en.md). An external one-to-one Wombat workspace with opt-in sanitized export solves both.
+- **Scattering Cases across flat hash-named folders or storing them inside project Git by default**: Flat hash folders are opaque for human inspection, editing and backup, while storing raw Cases in project Git conflicts with the [privacy rules](../../../reference/privacy.en.md). An external one-to-one Wombat workspace with opt-in sanitized export solves both.
 - **Running the full workspace suite automatically on every edit**: Unbounded session count and token cost discourage regular verification. Target-scoped filtering and upfront budget previews keep execution predictable.
 
 ## Acceptance criteria

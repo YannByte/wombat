@@ -25,7 +25,7 @@ Pi 把模型接入、Agent 运行时和交互入口分开。DeepSeek Harness 通
 | 入口与会话 | 调用方通过 CLI 提交目标和停止请求。CLI 展示进度与候选差异，按[无交互执行决策](2026-12-18-noninteractive-execution.md)核验范围。 | 共用同一应用入口。重新订阅进度不会重放试跑。 |
 | Improvement | 建立 Exploration，提供上下文、核准派发、结算消耗、封存回选 | 控制授权，委托 Evaluation 执行、核验和比较 |
 | Harness² Improver | 安排提案、试跑与组合，提出回选建议和停止理由 | 按探索上下文使用受限操作，不能直接写回 |
-| Agent、Executor、Evaluator | 提供受限会话、执行与比较能力 | 执行和判定经 Evaluation 交接。角色会话按授权与预算调用 |
+| Agent、Solver、Scorer | 提供会话、求解与评分能力 | Evaluation 管理试跑与比较。角色会话按授权与预算调用 |
 | Evaluation 与 Workspace | Evaluation 核验证据，判断结果是否可比。Workspace 管理修订、经验和获准的写入。 | 按[核心插件决策](2026-12-13-core-plugins.md)通过稳定引用交接。Evaluation 可独立于 Improvement 运行。 |
 
 借鉴 Pi 的 `prepareRequest` 和 `finishTurn`，每次调用前按角色从已核验记录生成上下文。调用后提交结果引用、更新检查点并结算消耗。完整证据按权限保存在本机。首次运行与恢复共用同一路径。取消或运行故障时保存事实，停止派发。
@@ -43,7 +43,7 @@ Pi 把模型接入、Agent 运行时和交互入口分开。DeepSeek Harness 通
 | Composer | 共同起点、已提交的候选差异、试跑证据及历史 | 一项组合决定及其来源和理由 |
 | 反思方 Reflector | 最终选择封存后获准查看的尝试、理由和证据 | 可供确认的经验草案。该能力可选。 |
 
-Harness² 安排批次与起点。Improvement 核验范围和预算后派发。Probe 经受限操作请求 Evaluation 试跑。Selector 通过 Evaluation 的 Evaluator 盲比。多份有效结果时，方法提交建议标签与比较依据。仅一份时直接引用试跑。Improvement 核验建议后封存 Selection。
+Harness² 安排批次与起点。Improvement 核验范围和预算后派发。Probe 经受限操作请求 Evaluation 试跑。Selector 经 Evaluation 请求 Scorer 盲比。多份有效结果时，方法提交建议标签与比较依据。仅一份时直接引用试跑。Improvement 核验建议后封存 Selection。
 
 模型调用通过受控端口发起。内置插件属于受信代码，进程内契约无法隔离任意第三方代码。任务结束或中断时释放调用资源。恢复须核对原装配指纹，装配变化时另启探索。进度事件只供展示和报告使用。
 
@@ -176,7 +176,7 @@ K 为 1 时，两种策略都要完成双方向提案、两次候选试跑、一
 
 ### 反思与经验
 
-按[角色选择](2026-12-13-plugin-responsibilities.md)分别冻结改进、执行和评阅配置。提案、组合与反思各用只读视图。`source: current` 只交付获准材料并按对应契约校验回复，不另开会话，不推断当前对话的 Agent、模型或用量。对已封存结果的反思无须 Executor 或 Evaluator。
+按[角色选择](2026-12-13-plugin-responsibilities.md)分别冻结改进、执行和评阅配置。提案、组合与反思各用只读视图。`source: current` 只交付获准材料并按对应契约校验回复，不另开会话，不推断当前对话的 Agent、模型或用量。对已封存结果的反思无须试跑组件、Solver、Scorer 或 Evaluator。
 
 模型反思须在计划中明确限定材料、模型服务和预算。若原计划未包含反思，先封存选择。调用方可另行请求反思，未执行反思时仍保留已选结果。
 

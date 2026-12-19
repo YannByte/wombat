@@ -12,7 +12,7 @@ const help={
   compare:'wombat compare --task TEXT --input FILE --target AGENTS.md --change NEW.md --expect TEXT [--artifact report.txt] --executor-model MODEL [--sessions N] [--task-key KEY] [--lesson ID --lesson-revision HASH]\nwombat compare --file TASK.yaml --executor-model MODEL\nwombat compare --case ID --change ID [--revision HASH] --executor-model MODEL',
   suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --executor-model MODEL [--repetitions 1|3|5]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
   lesson:'wombat lesson suggest (--from EVALUATION [--run RUN] [--criterion ID] | --source FILE --target PATH) --topic TEXT --practice TEXT --invalid-when TEXT --counterexample TEXT\nwombat lesson list\nwombat lesson review ID\nwombat lesson confirm ID --revision HASH\nwombat lesson test ID --revision HASH --control EVALUATION[:RUN] --treatment EVALUATION[:RUN]',
-  report:'wombat report ID [--run RUN] [--summary | --usage | --html]',
+  report:'wombat report ID [--run RUN] [--summary | --usage]',
 };
 export async function nativeCli(argv:string[]) {
   const root=argv[0] as keyof typeof help;

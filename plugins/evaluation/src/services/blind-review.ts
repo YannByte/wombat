@@ -2,7 +2,7 @@ import {randomInt} from 'node:crypto';
 import {InputPending,digest,fingerprint,object,type RecordStore} from '@wombat/runtime';
 import {type EvaluationStorage} from '../storage.js';
 import type {EvaluationPlan,EvaluationRun,EvaluationTrial} from '@wombat/protocol/contracts';
-import type {BlindJudgment,Evaluator} from '../ports/evaluator.js';
+import type {BlindJudgment,Scorer} from '../ports/scorer.js';
 import type {CallContext} from '@wombat/runtime';
 
 type BlindReview=NonNullable<EvaluationRun['blind']>;
@@ -34,7 +34,7 @@ export function verifiedMapping(db:RecordStore,review:BlindReview,trialIds:strin
   return fingerprint(reveal(value.judgments,value.swap))===fingerprint(review.results);
 }
 
-export async function reviewPair(storage:EvaluationStorage,evaluator:Evaluator,context:CallContext,
+export async function reviewPair(storage:EvaluationStorage,scorer:Scorer,context:CallContext,
   record:Materials,run:Pick<EvaluationRun,'attempts'>,base:EvaluationTrial,candidate:EvaluationTrial):Promise<BlindReview> {
   const { path: name, dimensions } = record.plan.blind!;
   const first = record.reviewText(base.trialId, base.artifacts, name);
@@ -45,7 +45,7 @@ export async function reviewPair(storage:EvaluationStorage,evaluator:Evaluator,c
   const swap = randomInt(2) === 1;
   const A = swap ? second : first, B = swap ? first : second;
   const previous=run.attempts??[];
-  const verdict=await evaluator.blindReview(context,{task:record.request.prompt,dimensions:[...dimensions],A,B},structuredClone(previous));
+  const verdict=await scorer.blindReview(context,{task:record.request.prompt,dimensions:[...dimensions],A,B},structuredClone(previous));
   const judgments=structuredClone(verdict.judgments);
   if (judgments && (!Array.isArray(judgments) || judgments.length!==dimensions.length || judgments.some((row,i)=>
     row.dimension!==dimensions[i] || !['A','B','tie'].includes(row.preference) || !row.reason?.trim() ||

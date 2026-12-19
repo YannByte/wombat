@@ -17,6 +17,7 @@ declare module 'cordis' {
     structuredCall:StructuredCall;
     environmentCheck:import('./environment.js').EnvironmentCheck;
     environment:Pick<import('./environment.js').EnvironmentProvider,'prepare'>;
+    skillSessions:import('./session.js').SkillSessions;
     sessionChecks:import('./session.js').SessionChecks;
     agentSessions:import('./session.js').AgentSessions;
     reviewAgent:import('./session.js').ReadAgent;
@@ -31,12 +32,20 @@ export const callPlugin=defineComponent({
   apply(ctx){ctx.provide('structuredCall',structuredCall(ctx.executionScope));},
 });
 
-function provideSessions(ctx:Context,primary:AgentId|undefined,selected:AgentSessions) {
+function provideSessions(ctx:Context,primary:AgentId|undefined,selected:AgentSessions,needs:SessionNeeds) {
   const execution:AgentSessions={
     session:id=>id===primary?selected.session(id):undefined,
     discovery:id=>id===primary?selected.discovery(id):undefined,
   };
-  ctx.provide('agentSessions',execution);
+  if (needs.task) ctx.provide('agentSessions',execution);
+  if (needs.skill) ctx.provide('skillSessions',{
+    discovery:execution.discovery,
+    session(id) {
+      const provider=execution.session(id);
+      return provider && {open:({home,cwd,model,settings,signal})=>
+        provider.open({access:'workspace-read',home,cwd,model,settings,signal})};
+    },
+  });
   ctx.provide('sessionChecks',{
     binding(id) {
       const provider=execution.session(id);
@@ -47,16 +56,18 @@ function provideSessions(ctx:Context,primary:AgentId|undefined,selected:AgentSes
 }
 
 type SessionProfile=Pick<Binding,'models'|'effort'|'speed'>;
-export function sessionsFor(primary:AgentId,execution:SessionProfile={}) {
+type SessionNeeds={task:boolean;skill:boolean};
+export function sessionsFor(primary:AgentId,execution:SessionProfile={},needs:SessionNeeds={task:true,skill:false}) {
+  const ports=['sessionChecks',...needs.task?['agentSessions']:[],...needs.skill?['skillSessions']:[]];
   return defineComponent({
-    name:'agent.sessions',revision:9,inject:['agent.'+primary],
-    bindings:[{consumer:'executor',port:'agentSessions',role:'execution',provider:'agent.'+primary,...execution}],
+    name:'agent.sessions',revision:10,inject:['agent.'+primary],
+    bindings:ports.map(port=>({consumer:'evaluation',port,role:'execution',provider:'agent.'+primary,...execution})),
     apply(ctx) {
       const product=ctx[`agent.${primary}`];
       provideSessions(ctx,primary,{
         session:()=>product.sessions,
         discovery:()=>product.skill,
-      });
+      },needs);
     },
   });
 }

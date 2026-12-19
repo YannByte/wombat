@@ -6,32 +6,32 @@
       "en": "1a56cc3aab5cf753e0004f65f911ce7b54962b0d5bffef43e03e47dec3101427"
     },
     "/wombat-architecture/core-modules-and-dependency-direction": {
-      "zh": "a2c909a1e664beeef3d8ecae0061b22031bee1342e12f1d93a18cb0ab85d81ec",
-      "en": "b7c74400e8cdc8cd4841891f5963900e84d528f71fe169dcd8c379caa96e2898"
+      "zh": "ad52b6c42f3ee675fc43411e013e0ff79e311c6405a0aa318db44502b2fd9e47",
+      "en": "34979908ed59195fecdb4c620da5eee22e41b718910f6e401ccfd27af771fc3e"
     },
     "/wombat-architecture/composition-by-task": {
-      "zh": "d4b7bacf3b9f2c733b5c6933ed7f5cfe07f13e536233a354a7092824f117b0a1",
-      "en": "04de66c2179485c749e0fb63864f411d99da314de5457e0c123177ea42e842c2"
+      "zh": "2d6611355ff5e82140057584c1a4151ab11ceb7ae8bb35e512e0143a225f5a11",
+      "en": "bf19faabf1925743fd67517a61a5c727ddc58a89316ef59a11aaf4b4e89f41ac"
     },
     "/wombat-architecture/runtime-and-plugins": {
       "zh": "b31584dc0e5bc56efaff42b08c4d4ca881f56690c8f2ad093789eb5222045b90",
       "en": "c19bcdedf6ac74acd06fbedb89110a334a9360c7dc0903af15f6ce00f240c42d"
     },
     "/wombat-architecture/runtime-and-plugins/choosing-agents-and-models": {
-      "zh": "1aeb8f65ebb2605c0ea299fe87826a5db0678db46e85e3b148acbfa657ee516a",
-      "en": "6a4631fcd7368da9dfbd61a34a4ec985efec8268a1192304e89e57757d15f0c2"
+      "zh": "31a09a13cf0963b927660babdf825a2e857690c328b792545581f2f15d53f8d6",
+      "en": "30bc8d97eab6042f6a4f1b79062390ab01077a9336b6459e034faeb7a3ef4904"
     },
     "/wombat-architecture/static-checks-and-rule-based-repair": {
-      "zh": "6e3832763ca9b35ae2f5e1713de144d1e8ea83d884e3d1f9fe2a615e89180bd2",
+      "zh": "e1fcee5b622c8a68dbbb3a0c3b2dcf4511606254a3deada95f86e12f34447f47",
       "en": "2c5676c6b70dee68f1ec60cb0498f2e21eb2ccff5d7713fa4aa085ee1d333a66"
     },
     "/wombat-architecture/independent-evaluation": {
-      "zh": "933e4725f8d021649b49135f1eb46d36d0052ccf97168a051984e59a24a5c2af",
-      "en": "dd5aefb4a04cdc905205feb4a62e7c1e315eaa96a84357c64e832cbc8ca4cc55"
+      "zh": "92ccacfdb33f9b87e6d2a355d704cf7ddf3a9eb8f4996199b6f6c05fdb7bb945",
+      "en": "ac7948e9a8f00bfacd7765d4bd16afa7ce4716ac4947313b0a8d086c5f262e5c"
     },
     "/wombat-architecture/improvement-runs-and-methods": {
-      "zh": "28e8d6ec31d4d831a54aa09aad1fd50026bcc7e0b374350d5f8a3aa8f7cb979e",
-      "en": "7dad022b329fce9b5d3f018ad9d9b724f0a0e66f3c60e62a6dbebb73ad1111b8"
+      "zh": "4129078aad4cd5ec6e0100fec7e9578355ca75512eb610dc9bb984a9e16c6023",
+      "en": "9ad285a60514d891761a53d1395ddd89b39027889b319c2b19e1292839683806"
     },
     "/wombat-architecture/runs-storage-and-recovery": {
       "zh": "aa25747ca903dc060e51eab4ef250bc346ef2ad41e99c9f7891076b8b4429f4b",

@@ -30,9 +30,6 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
       authorize:Parameters<typeof caseAction>[3], source:Parameters<typeof caseAction>[4]) {
       return caseAction(transaction.files,request,caseInputs.bind(null,transaction),authorize,source);
     },
-    reviewChange(project:string, changeId:string, revision?:string) {
-      return changeAction(transaction,{action:'change_review',project,changeId,revision},undefined,undefined);
-    },
     archivedRevision: archivedRevision.bind(null, transaction),
     facts:Object.freeze({
       canonical:transaction.files.canonical,

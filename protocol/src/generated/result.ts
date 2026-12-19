@@ -15,8 +15,7 @@ export type Response =
   | TaskList
   | TaskResult
   | CaseResult
-  | SuiteResult
-  | ReportResult;
+  | SuiteResult;
 export type AgentId = "codex" | "claude-code" | "dsh";
 
 export interface AgentList {
@@ -401,6 +400,13 @@ export interface AssessmentResult {
     trialId: string;
     assessmentId: string;
   };
+  scoringSha256: string;
+  comparedWith?: {
+    evaluationId: string;
+    runId: string;
+    trialId: string;
+    assessmentId: string;
+  };
   origin: "original" | "rescore" | "human";
   human?: {
     source: "terminal";
@@ -690,6 +696,13 @@ export interface EvaluationResult {
   };
 }
 export interface EvaluationPlan {
+  methodSha256: string;
+  solverSha256: string;
+  reviewPolicy: {
+    discovery: boolean;
+    followup: boolean;
+    conflict: boolean;
+  };
   lessonBinding?: string;
   reviews?: {
     content: boolean;
@@ -729,7 +742,7 @@ export interface EvaluationPlan {
   reviewerModel?: string;
   probeOnly?: boolean;
   reviewerBinding?: string;
-  scoringSha256?: string;
+  scoringSha256: string;
   assemblySha256?: string;
   contextSha256?: string;
   parentRun?: {
@@ -1768,6 +1781,10 @@ export interface EvaluationCase {
 }
 export interface SuiteResult {
   runState?: RunState;
+  sourceSuiteRunId?: string;
+  methodSha256: string;
+  solverSha256?: string;
+  reduction: "mean" | "all";
   effort?: string;
   speed?: "fast";
   reviewerAgent?: AgentId;
@@ -1811,6 +1828,7 @@ export interface SuiteResult {
    */
   rows: SuiteRow[];
   summary?: {
+    reduction: "mean" | "all";
     /**
      * @maxItems 64
      */
@@ -2017,24 +2035,4 @@ export interface SuiteRow {
       total?: number;
     };
   };
-}
-export interface ReportResult {
-  kind: "report";
-  project: string;
-  evaluationId?: string;
-  runId?: string;
-  changeId?: string;
-  revision?: string;
-  skillEvaluationId?: string;
-  suiteRunId?: string;
-  baseline?: {
-    evaluationId: string;
-    runId: string;
-    trialId: string;
-    assessmentId: string;
-  };
-  reportId: string;
-  reportPath?: string;
-  createdAt: string;
-  gap?: string;
 }

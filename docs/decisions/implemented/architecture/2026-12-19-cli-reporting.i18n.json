@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-review-results-in-the-cli": {
+      "zh": "1cc75eaa8ec6f0836b2eb685e756a3aaae89bbbb00af21c832f15fc607ad57c7",
+      "en": "1e57a2c3501e05e0959bd6b85be1daa235073d0531c9b3e9df069b5d45a0db2a"
+    },
+    "/decision-note-review-results-in-the-cli/problem": {
+      "zh": "d3d49c34dfb243e514f27695706d17a7f3ed03d658cdc8a33effd22ee3cd5ab3",
+      "en": "5033a5af49ec6bf3abb7d00e6e26e8558c7da2df01aa29749c0d37c3e1ecc569"
+    },
+    "/decision-note-review-results-in-the-cli/decision": {
+      "zh": "e6e8458ef396973727c04b7b3cd5a944a39ba626a9d782b00fc0005cfb848930",
+      "en": "c92622f7c02b107f7d269f9999af74f327b37404dbeaf838b0f0a9a9641729ee"
+    },
+    "/decision-note-review-results-in-the-cli/alternatives-considered": {
+      "zh": "b533a41b9a6a9bc7939c04ed768191eb66ea9d1da7f31989d0d88a7605bd69c9",
+      "en": "853fa234b0f8220395e4c618dfd83569eb592cc7e510caaabdbf803f7c6f733a"
+    },
+    "/decision-note-review-results-in-the-cli/consequences-and-verification": {
+      "zh": "aea4826ebb75e12de1cc6a90f1f5ce9f39dbe185b36a25e17bdd7d4d7fffb5d8",
+      "en": "e03177aa6143d7741a6537c6c0a7b55eb8c7328defcc095d90ceb2fc737ae2d4"
+    }
+  }
+}

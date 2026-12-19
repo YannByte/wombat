@@ -1,32 +1,22 @@
-import {reviewSuite} from './services/suite-review.js';
 import {lessonTrials} from './services/lesson-evidence.js';
 import type {EvaluationStorage} from './storage.js';
 import {compareDeliveries,readDeliveryComparison} from './services/delivery.js';
 import { reviewEvidence } from './services/review-files.js';
-import { reviewText } from './services/task-files.js';
 import { verifyWorkspace, verifyAgent } from './services/task-plan.js';
 import { probeEvidence,trialEvidence } from './services/evidence.js';
 import { evaluateSkill } from './services/skill.js';
 import { evaluationAction, requireVerifiedChange } from './services/task-run.js';
-import { openSuite } from './services/suite-record.js';
 import {sameAssessment} from './services/assessment.js';
-import {invalid,replan,result,selectRun,type TrialReference,readEvaluation} from './services/records.js';
+import {invalid,replan,type TrialReference,readEvaluation} from './services/records.js';
 import { referencedBaseline } from './services/task-plan.js';
-import { skillRecord, verifiedCaseSource } from './services/case-source.js';
+import { verifiedCaseSource } from './services/case-source.js';
 import { suiteAction } from './services/suites.js';
 
 export function evaluationEvidence(transaction:EvaluationStorage) {
   return {
     readDeliveryComparison:readDeliveryComparison.bind(null,transaction),
     reviewEvidence:reviewEvidence.bind(null,transaction.files),
-    reviewText: reviewText.bind(null, transaction.files),
-    reviewSuite:reviewSuite.bind(null,transaction),
-    openSuite: openSuite.bind(null, transaction),
     readPlan(id:string) { return readEvaluation(transaction,id).plan; },
-    readRun(id:string,runId?:string) {
-      const record=readEvaluation(transaction,id);
-      return result(record.plan,selectRun(record,runId));
-    },
     baselineUsage(ref:TrialReference) {
       const {plan,runs}=readEvaluation(transaction,ref.evaluationId);
       const run=runs.find(item=>item.runId===ref.runId);
@@ -45,7 +35,6 @@ export function evaluationEvidence(transaction:EvaluationStorage) {
       return runs[0]?.sessions??0;
     },
     requireVerifiedChange: requireVerifiedChange.bind(null, transaction),
-    skillRecord: skillRecord.bind(null, transaction),
     lessonTrials:lessonTrials.bind(null,transaction),
     probeEvidence:probeEvidence.bind(null,transaction),
     trialEvidence: trialEvidence.bind(null, transaction),

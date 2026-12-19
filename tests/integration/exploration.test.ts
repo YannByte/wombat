@@ -352,8 +352,7 @@ test('installed CLI independently proposes, runs two probes and a fresh composit
   assert.equal(result.reason,'DELIVERY_SELECTED');
   assert.deepEqual(call(request),result);
   assert.deepEqual(call({action:'exploration_status',baseline}),result);
-  const page=call({action:'report_render',project,baseline});
-  assert.ok(readFileSync(page.reportPath,'utf8').includes(first.probe!.trialId));
+  assert.ok(first.probe?.trialId);
   const turns = events();
   assert.equal(turns.length,result.sessions);
   assert.equal(new Set(turns.map(turn => turn.cwd)).size,turns.length);
@@ -598,8 +597,13 @@ test('unavailable or unconfirmed Codex settings stop before dispatch and cannot 
   const {baseline}=call({action:'evaluation_run',evaluationId,requestId:'base'}).run;
   const {changeId,revision}=call({action:'propose',project:spec.project,path:spec.target,content:'invariant',
     goal:'Cite sources',expectedSha256:createHash('sha256').update('original').digest('hex')});
-  const reuse={...comparisonFields(spec),changeId,revision,baseline,effort:base.effort,speed:base.speed,
+  const comparison={...comparisonFields(spec),changeId,revision,baseline,effort:base.effort,speed:base.speed,
     reviewerModel:base.model,reviewerEffort:base.effort};
+  call(comparison,'CHANGE_CONFLICT');
+  const graded=call({action:'evaluation_rescore',reference:baseline,requestId:'grade-probe'});
+  assert.equal(graded.reference.trialId,baseline.trialId);
+  assert.equal(events().filter(e=>e.role==='executor').length,1);
+  const reuse={...comparison,baseline:graded.reference};
   assert.equal(call(reuse).plan.status,'ready');
   call({...reuse,effort:'high'},'CHANGE_CONFLICT');
   call({...reuse,reviewerEffort:'low'},'CHANGE_CONFLICT');
@@ -726,6 +730,25 @@ test('a suite owns the continuation and settles a resumed grader once',t=>{
   assert.deepEqual(events().map(e=>e.role),['executor','grader']);
 });
 
+test('two cases and three repetitions produce twelve distinct trials, then reuse all pairs',t=>{
+  const {call,project,spec,events}=setup(t);
+  for (const title of ['Monthly report','Monthly appendix']) {
+    call({action:'case_save',project,title,target:spec.target,prompt:title,
+      criteria:[{kind:'artifact',purpose:'improve',id:'delivery',path:'report.txt'}]});
+  }
+  const {changeId,revision}=call({action:'propose',project,path:spec.target,content:'invariant',goal:'Cite sources',
+    expectedSha256:createHash('sha256').update('original').digest('hex')});
+  const plan=call({action:'suite_plan',project,mode:'regression',agent:'codex',model:'fixture',changeId,revision,repetitions:3});
+  const run=call({action:'suite_run',project,suiteRunId:plan.suiteRunId,requestId:'paired'});
+  const ids=run.rows.flatMap((row:{trials:{trialId:string}[]})=>row.trials.map(t=>t.trialId));
+  assert.equal(new Set(ids).size,12);
+  assert.equal(run.sessions,12);
+  const comparison=call({action:'suite_summarize',project,suiteRunId:plan.suiteRunId,reduction:'all'});
+  assert.equal(comparison.summary.cases.length,2);
+  assert.equal(comparison.sessions,0);
+  assert.equal(events().length,12);
+});
+
 test('a paired suite freezes repetitions and keeps incomplete pairs out of its improvement count',t=>{
   const {call,project,spec,events}=setup(t);
   const selected=call({action:'case_save',project,title:'Deliver the report',target:spec.target,prompt:spec.prompt,
@@ -744,6 +767,13 @@ test('a paired suite freezes repetitions and keeps incomplete pairs out of its i
   assert.equal(complete.sessions,6);
   assert.deepEqual(run(plan.suiteRunId),complete);
   assert.equal(events().length,6);
+  const stable=call({action:'suite_summarize',suiteRunId:complete.suiteRunId,project,reduction:'all'});
+  assert.equal(stable.sourceSuiteRunId,complete.suiteRunId);
+  assert.equal(stable.sessions,0);
+  assert.equal(stable.summary.reduction,'all');
+  assert.deepEqual(stable.rows.map((row:{trials:unknown})=>row.trials),complete.rows.map((row:{trials:unknown})=>row.trials));
+  assert.equal(events().length,6);
+  assert.deepEqual(call({action:'suite_status',suiteRunId:stable.suiteRunId,project}),stable);
   const short=run(call({...request,maxSessions:2}).suiteRunId);
   assert.equal(short.reason,'SESSION_LIMIT');
   assert.equal(short.summary.cases[0].valid,1);
@@ -1506,8 +1536,6 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   const before=readdirSync(project);
   spec.exploration!.options={directions:['invariant']};
   const run=observe();
-  const report=call({action:'report_render',project,evaluationId:run.baseline!.evaluationId});
-  assert.ok(readFileSync(report.reportPath,'utf8').includes('Monthly figures'));
   assert.equal(run.usage?.execution.total,27);
   assert.equal(run.usage?.overhead.total,27);
   const save={action:'case_save',project,title:'Monthly figures',fromEvaluationId:run.baseline!.evaluationId} as const;
@@ -1699,24 +1727,17 @@ test('project Cases draft separately and resume a killed Suite, keeping task and
   const count=events().length;
   assert.deepEqual(call(resume),done);
   assert.equal(events().length,count);
-  const report=call({action:'report_render',...key});
-  assert.ok(readFileSync(report.reportPath,'utf8').includes('model_upgrade'));
+  assert.equal(call({action:'suite_status',...key}).mode,'model_upgrade');
 });
 
-test('project review escapes untrusted text and leaves the project unchanged',t=>{
-  const {call,project,mode,cli,env,events}=setup(t);
+test('reviewing a revision returns its diff without writing or starting a session',t=>{
+  const {call,project,events}=setup(t);
   const target='.agents/skills/monthly/SKILL.md';
-  const content='---\nname: monthly\ndescription: Monthly reports\n---\n<script>private()</script>\n';
-  const proposal=call({action:'propose',project,path:target,expectedSha256:null,goal:'Monthly reports',content});
-  const {changeId,revision,activationVersion}=proposal;
-  const view=spawnSync(process.execPath,[cli[0],'view','--project',project,'--change',changeId,'--json'],{encoding:'utf8',env});
-  const page=JSON.parse(view.stdout).reportPath;
-  if(process.platform!=='win32') assert.equal(statSync(page).mode&0o777,0o600);
-  const html=readFileSync(page,'utf8');
-  assert.ok(html.includes('&lt;script&gt;private()&lt;/script&gt;'));
-  assert.doesNotMatch(html,/<script>private|https?:\/\//);
+  const content='---\nname: monthly\ndescription: Monthly reports\n---\nSynthetic instructions\n';
+  const {changeId,revision}=call({action:'propose',project,path:target,expectedSha256:null,goal:'Monthly reports',content});
+  const review=call({action:'change_review',project,changeId,revision});
+  assert.match(review.diff,/Synthetic instructions/);
   assert.equal(events().length,0);
-  assert.ok(html.includes('data-filter="bad"')&&html.includes('data-filter="unknown"'));
   assert.equal(existsSync(path.join(project,target)),false);
 });
 test('project trials isolate personal files and require a new plan after overlay drift',t=>{
@@ -1738,7 +1759,7 @@ test('project trials isolate personal files and require a new plan after overlay
   call({...request,userFiles:['.codex/config.toml']},'INVALID_ARGUMENT');
 });
 
-test('project Skill Cases require exact probe evidence and keep raw prompts out of offline pages',t=>{
+test('project Skill Cases require exact probe evidence and keep raw prompts out of probe results',t=>{
   const {call,project}=setup(t);
   const target='.claude/skills/monthly/SKILL.md';
   const {changeId,revision}=call({action:'propose',project,path:target,content:'---\nname: monthly\ndescription: Prepare monthly reports\n---\nWrite monthly reports.',expectedSha256:null,goal:'Compare reports'});
@@ -1751,8 +1772,7 @@ test('project Skill Cases require exact probe evidence and keep raw prompts out 
   const save={action:'case_save',project,title:'Trigger',fromSkillEvaluationId:record.evaluationId,probes} as const;
   call({...save,probes:probes.map(p=>({...p,prompt:p.prompt+' modified'}))},'INVALID_ARGUMENT');
   assert.equal(call(save).item.probes.length,24);
-  const html=readFileSync(call({action:'report_render',project,skillEvaluationId:record.evaluationId}).reportPath,'utf8');
-  assert.ok(html.includes('holdout')&&!html.includes('Private trigger'));
+  assert.ok(!JSON.stringify(record.cases).includes('Private trigger'));
 });
 
 test('project pruning compares one revision under the same model and flags the regression',t=>{
@@ -1769,18 +1789,14 @@ test('project pruning compares one revision under the same model and flags the r
   const {rows}=call({action:'suite_run',project,suiteRunId,requestId:'compare'});
   assert.equal(rows[0].comparisons?.[0].outcome,'regressed',JSON.stringify(rows));
   assert.equal(readFileSync(path.join(project,target),'utf8'),before);
-  const html=readFileSync(call({action:'report_render',project,suiteRunId}).reportPath,'utf8');
-  assert.match(html,/Check sources/);
-  assert.match(html,/class="sides"/);
-  assert.doesNotMatch(html,/wombat apply/);
+  assert.match(call({action:'change_review',project,changeId,revision}).diff,/Check sources/);
   writeFileSync(path.join(project,target),content);
   const better=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(content).digest('hex'),content:before,goal:'Add sources'});
   const plan=call({action:'suite_plan',project,agent:'codex',model:'fixture',mode:'harness_pruning',changeId:better.changeId,revision:better.revision});
   const key={project,suiteRunId:plan.suiteRunId};
   const improved=call({action:'suite_run',...key,requestId:'improve'});
   assert.equal(improved.rows[0].comparisons[0].outcome,'improved');
-  const page=readFileSync(call({action:'report_render',...key}).reportPath,'utf8');
-  assert.ok(page.includes(['wombat apply',better.changeId,'--revision',better.revision,'--activation-version',better.activationVersion].join(' '))&&page.includes(improved.rows[0].trials[1].trialId));
+  assert.equal(call({action:'suite_status',...key}).rows[0].trials[1].trialId,improved.rows[0].trials[1].trialId);
 });
 
 test('project workspace initializes once under contention and refuses links into the business project',async t=>{
@@ -2264,8 +2280,7 @@ test('preview warns at seven versus six, blocks an impossible pair and never gra
   const preview=run(['improve','Add sources','--case',item.caseId,...model,'--sessions','6']);
   assert.deepEqual(preview.budget,{minimum:1,estimated:7,allowed:6,warning:'INSUFFICIENT_BUDGET'});
   assert.match(preview.summary,/INSUFFICIENT_BUDGET/);
-  const html=run(['report',preview.data.plan.evaluationId,'--html']);
-  assert.match(readFileSync(html.data.reportPath,'utf8'),/<strong>N\/A<\/strong>/);
+  assert.equal(run(['report',preview.data.plan.evaluationId]).data.passRate,null);
   writeFileSync(path.join(project,'candidate.md'),'Add sources.');
   const compare=['compare','--task','Write report.txt','--input','ledger.txt','--target','AGENTS.md',
     '--change','candidate.md','--expect','Cite the ledger','--preserve','Keep totals',...model];
@@ -2292,7 +2307,7 @@ function taskCliFixture(t:TestContext) {
   return {...fixture,command,invoke,follow,cwd,models:['--executor-agent','codex','--executor-model','fixture']};
 }
 
-test('mandatory checks drive task and suite rates, filters, diffs and offline reports',t=>{
+test('mandatory checks drive task and suite rates, filters, diffs and summaries',t=>{
   const {call,command,models,follow,project}=taskCliFixture(t);
   const {item}=call({action:'case_save',project,title:'Report',target:'AGENTS.md',prompt:'Write report.txt',
     files:['ledger.txt'],criteria:[{id:'delivery',purpose:'improve',kind:'artifact',path:'report.txt'},
@@ -2310,7 +2325,6 @@ test('mandatory checks drive task and suite rates, filters, diffs and offline re
   assert.equal(results[0].criteria[1].status,'fail');
   assert.deepEqual(command(['suite','results',id,'--failed']).data,[]);
   assert.equal(command(['suite','diff',id,id]).data[0].before,'pass');
-  assert.match(readFileSync(command(['report',id,'--html']).data.reportPath,'utf8'),/<strong>100%<\/strong>/);
   writeFileSync(path.join(project,'ledger.txt'),'Changed');
   const shown=command(['case','show',item.caseId,'--fields','title']).data;
   assert.equal(shown.health,'stale');
@@ -2332,9 +2346,8 @@ test('reruns require one explicit source across status, report, case and lesson 
     assert.deepEqual(command(args,1).data.runs,[first,second]);
   }
   assert.deepEqual(invoke(['eval','status','--evaluation-id',evaluationId],1).error.runs,[first,second]);
-  assert.deepEqual(command(['report','render','--evaluation-id',evaluationId],1).error.runs,[first,second]);
   assert.equal(command(['report',evaluationId,'--run',second]).data.runId,second);
-  assert.equal(command(['report',evaluationId+':'+first,'--html']).data.runId,first);
+  assert.equal(command(['report',evaluationId+':'+first,'--summary']).data.runId,first);
   assert.equal(command(['case','save','--from',evaluationId,'--run',second]).data.provenance.trial.runId,second);
   assert.equal(command(['case','save','--from',evaluationId+':'+first]).data.provenance.trial.runId,first);
   assert.equal(events().length,count);

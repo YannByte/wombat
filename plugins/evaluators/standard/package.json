@@ -1,0 +1,26 @@
+{
+  "name": "@wombat/evaluator-standard",
+  "version": "1.0.0-alpha.5",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "cordis": "4.0.0-rc.15",
+    "@wombat/evaluation": "workspace:*",
+    "@wombat/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  },
+  "license": "MIT"
+}

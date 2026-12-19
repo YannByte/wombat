@@ -8,7 +8,7 @@ Suppose the agent calculates the correct totals each month but often omits the s
 |---|---|---|
 | Check instructions, Skills, Hooks, and workflow references | `wombat check` | No |
 | Describe a problem in your current Agent | Ask the Agent to run the Wombat CLI | Yes |
-| Review an existing result | `wombat view --project . --evaluation EVALUATION_ID` | No |
+| Review an existing result | `wombat report EVALUATION_ID --json` | No |
 | Save a task to repeat later | Save it with `wombat case save` and preview with `wombat suite run` | Only the trial needs a model |
 
 Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `check` or `view`, check which version your terminal uses. Run `wombat system doctor --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
@@ -59,9 +59,9 @@ preserve: Keep totals
 
 Use `lesson suggest --from EVALUATION_ID` to propose an evidence-backed practice. See `--help` for the topic, practice, counterexample and invalidation condition. To record a convention use `--source FILE --target AGENTS.md`. Inspect it with `lesson list` and `lesson review ID`, then use `lesson confirm ID --revision HASH`. Run two comparisons on independent material with the same `--task-key`. Only the treatment uses `--lesson ID --lesson-revision HASH`. Use `lesson test ID --revision HASH --control CONTROL --treatment TREATMENT` to check both evaluations. Confirmation alone does not establish transfer.
 
-After a rerun, specify the run. Use `--run RUN_ID` with `status`, `resume`, `report`, `case save --from` and `lesson suggest --from`. Use `--run-id` with `eval status` and `report render`, or `--from-run-id` with `case create` and `case draft`. For `lesson test`, specify each reference as `EVALUATION_ID:RUN_ID`.
+After a rerun, specify the run. Use `--run RUN_ID` with `status`, `resume`, `report`, `case save --from` and `lesson suggest --from`. Use `--run-id` with `eval status`, or `--from-run-id` with `case create` and `case draft`. For `lesson test`, specify each reference as `EVALUATION_ID:RUN_ID`.
 
-Use `report ID` to see the pass rate. Add `--html` to generate a local report. The rate counts conclusive required criteria for tasks and conclusive probes for Skills. Details still show optional criteria. With no verdicts the rate is `N/A` or JSON `null`. Use `suite results ID --failed` to find failures and execution errors. A row with insufficient evidence prevents `suite diff`.
+Use `report ID` to see the pass rate. Use `--json` for structured results. The rate counts conclusive required criteria for tasks and conclusive probes for Skills. Details still show optional criteria. With no verdicts the rate is `N/A` or JSON `null`. Use `suite results ID --failed` to find failures and execution errors. A row with insufficient evidence prevents `suite diff`.
 
 The minimum suite budget covers one complete repetition of the first runnable case, including paired trials and required reviews. The estimate also includes later cases, repetitions and review retries. Planning fails below the minimum. A budget below the estimate can trigger `INSUFFICIENT_BUDGET` and leave work unfinished. The last `--jsonl` line gives matched and returned counts and completeness. A missing final line means interrupted output.
 
@@ -142,11 +142,11 @@ wombat change recheck --receipt-id RECEIPT_ID --json
 wombat undo RECEIPT_ID
 ```
 
-Explicit apply and undo commands write to the project. An exploration revision also requires `--evaluation ID --run RUN_ID --assessment ID`. When eligible, the offline report provides a command pinned to the reviewed revision and activation version. Review changes and dependencies again after `CHANGE_CONFLICT`.
+Explicit apply and undo commands write to the project. An exploration revision also requires `--evaluation ID --run RUN_ID --assessment ID`. Before you apply, use `change review` to check the revision and activation version. Review changes and dependencies again after `CHANGE_CONFLICT`.
 
 ## Read details and manage records
 
-Use subcommand `--help` to find accepted inputs. Common task commands with `--json` return a summary and `data`. The detail commands below can return full records directly. Each output is limited to 2 MiB. Filter by ID or open the offline report for more evidence.
+Use subcommand `--help` to find accepted inputs. Common task commands with `--json` return a summary and `data`. The detail commands below can return full records directly. Each output is limited to 2 MiB. Filter by ID for more evidence.
 
 ```sh
 wombat case search --tag monthly --json
@@ -155,9 +155,12 @@ wombat case update --case-id CASE_ID --revision REVISION --title "Monthly source
 wombat case refresh --case-id CASE_ID --revision REVISION
 wombat case archive --case-id CASE_ID --revision REVISION
 wombat suite status --suite-run-id SUITE_RUN_ID --json
+wombat suite summarize --suite-run-id SUITE_RUN_ID --reduction all --json
 wombat eval status --evaluation-id EVALUATION_ID --run-id RUN_ID --json
-wombat report render --evaluation-id EVALUATION_ID --run-id RUN_ID --json
+wombat report EVALUATION_ID --run RUN_ID --json
 ```
+
+Use `suite summarize` on a completed or stopped paired suite. `mean` averages the repetitions of each case. `all` checks whether every repetition passed. The command verifies the saved evidence and returns a new `suiteRunId`. It does not run tasks or call a model. Missing pairs stay unconfirmed.
 
 Read the current revision before each edit. `case refresh` updates the material snapshot. `case archive` removes a case from ordinary selection. See `case export --help` for the required destination and redacted material.
 

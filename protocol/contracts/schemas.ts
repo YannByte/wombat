@@ -117,7 +117,6 @@ export const contracts = {
       { $ref: '#/definitions/TaskResult' },
       { $ref: '#/definitions/CaseResult' },
       { $ref: '#/definitions/SuiteResult' },
-      { $ref: '#/definitions/ReportResult' },
     ],
     definitions: workspaceResultDefinitions,
   },
