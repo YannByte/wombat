@@ -17,7 +17,7 @@ import {InputPending} from '@wombat/runtime';
 import { compare, comparableProfiles } from './judgement.js';
 import { archiveTrace, artifactsIntact, clearTrial, captureArtifact,outputs,sandbox, safeFile } from './task-files.js';
 import { createPlan, referencedBaseline, verifyAgent,verifyReviewer, verifyWorkspace, type EvaluationPorts } from './task-plan.js';
-import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, updateEvaluation, type EvaluationRecord, type EvaluationRequest, type RunRecord, type RuntimeRequest, type TrialReference } from './records.js';
+import { selectRun as select, conflict, invalid, readEvaluation, replan, result, saveEvaluation, updateEvaluation, type EvaluationRecord, type EvaluationRequest, type RunRecord, type RuntimeRequest, type TrialReference } from './records.js';
 
 const now = () => new Date().toISOString();
 const failedLease = () => conflict('The active evaluation worker changed.');
@@ -48,17 +48,6 @@ function reconcile(transaction: EvaluationStorage, record: EvaluationRecord): vo
   delete run.lease;
   saveEvaluation(transaction, record);
   if (trial) clearTrial(transaction.files, trial.trialId);
-}
-
-function select(record: EvaluationRecord, runId?: string): RunRecord | undefined {
-  if (!runId) return record.runs.at(-1);
-  const run = record.runs.find(item => item.runId === runId);
-  if (!run) throw missingRun();
-  return run;
-}
-
-function missingRun() {
-  return new CoreError('EVALUATION_NOT_FOUND', 'The selected run does not belong to this plan.');
 }
 
 function signature(request: RuntimeRequest): string {
@@ -209,7 +198,8 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
     const rerun=first ? first.signature===signature({action:'evaluation_rerun',evaluationId:plan.evaluationId,requestId:first.id})
       : request.action==='evaluation_rerun';
     if (past && (!past.executionScopeSha256||!first)) throw conflict('This run has no matching execution scope.');
-    executionScopeSha256=ports.authorize({effects:['model','execute'],project:plan.project,operation:rerun?'evaluation.rerun':'evaluation.run',details:{
+    executionScopeSha256=ports.authorize({effects:['model','execute'],project:plan.project,operation:rerun?'evaluation.rerun':'evaluation.run',
+    bindings:{models:[plan.model,plan.reviewerModel],sessions:plan.maxSessions},details:{
       requestId:first?.id??request.requestId,plan,prompt:original.request.prompt,
       roles:['executor',...plan.criteria.some(rule=>rule.kind==='content')?['grader']:[],...plan.blind?['comparator']:[]],
       permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,

@@ -4,7 +4,7 @@ import { type EvaluationCriterionResult } from '@wombat/protocol/contracts';
 import { digest } from '@wombat/runtime';
 import {isUtf8} from 'node:buffer';
 import { assessmentFor, sealAssessment } from './assessment.js';
-import { conflict, invalid, readEvaluation, type TrialReference } from './records.js';
+import { conflict, invalid, readEvaluation, selectRun, type TrialReference } from './records.js';
 import {note} from '@wombat/runtime';
 import { trialArtifact } from './task-files.js';
 
@@ -33,7 +33,7 @@ function load(transaction: EvaluationStorage, project:string,reference:TrialRefe
 export function reviewInput(transaction: EvaluationStorage, project:string,evaluationId:string,side?:'candidate'|'baseline',runId?:string,assessmentId?:string) {
   const record=readEvaluation(transaction, evaluationId);
   if (record.plan.project!==transaction.files.projectRoot(project)) throw invalid('Select a plan in this workspace.');
-  const run=runId?record.runs.find(r=>r.runId===runId):record.runs.length===1?record.runs[0]:undefined;
+  const run=selectRun(record,runId);
   const selected=side==='baseline'?run?.baseline:side==='candidate'?run?.candidate:run?.candidate??run?.baseline;
   if (!selected) throw invalid('Select an exact run and side.');
   const reference={...selected,assessmentId:assessmentId??selected.assessmentId};

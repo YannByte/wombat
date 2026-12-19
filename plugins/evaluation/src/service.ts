@@ -10,7 +10,7 @@ import { evaluateSkill } from './services/skill.js';
 import { evaluationAction, requireVerifiedChange } from './services/task-run.js';
 import { openSuite } from './services/suite-record.js';
 import {sameAssessment} from './services/assessment.js';
-import {invalid,replan,result,type TrialReference,readEvaluation} from './services/records.js';
+import {invalid,replan,result,selectRun,type TrialReference,readEvaluation} from './services/records.js';
 import { referencedBaseline } from './services/task-plan.js';
 import { skillRecord, verifiedCaseSource } from './services/case-source.js';
 import { suiteAction } from './services/suites.js';
@@ -24,8 +24,8 @@ export function evaluationEvidence(transaction:EvaluationStorage) {
     openSuite: openSuite.bind(null, transaction),
     readPlan(id:string) { return readEvaluation(transaction,id).plan; },
     readRun(id:string,runId?:string) {
-      const {plan,runs}=readEvaluation(transaction,id);
-      return result(plan,runId===undefined?runs.at(-1):runs.find(run=>run.runId===runId));
+      const record=readEvaluation(transaction,id);
+      return result(record.plan,selectRun(record,runId));
     },
     baselineUsage(ref:TrialReference) {
       const {plan,runs}=readEvaluation(transaction,ref.evaluationId);

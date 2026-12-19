@@ -5,7 +5,7 @@ import { type Command, type EvaluationPlan, type SkillEvaluation } from '@wombat
 import { digest, storageError } from '@wombat/runtime';
 import path from 'node:path';
 import { assessmentFor } from './assessment.js';
-import { conflict, invalid, readEvaluation, type TrialReference } from './records.js';
+import { conflict, invalid, readEvaluation, selectRun, type TrialReference } from './records.js';
 import { trialDetails } from './task-files.js';
 
 type Save=Extract<Command,{action:'case_save'}>;
@@ -17,13 +17,13 @@ export function skillRecord(transaction: EvaluationStorage, id:string):SkillEval
   return raw;
 }
 
-// Drafting uses the latest run. Do not mix its failures with earlier attempts
-// or accidentally include a baseline from another plan.
+// Keep failures within the selected run and exclude borrowed baselines.
 export function verifiedFailures(transaction: EvaluationStorage, request:Extract<Command,{action:'case_draft'}>) {
   if (!request.fromEvaluationId || request.mode!=='from_correction' || request.source)
     throw invalid('Choose one source for the draft.');
-  const {plan,runs,request:original}=readEvaluation(transaction, request.fromEvaluationId);
-  const run=runs.at(-1);
+  const record=readEvaluation(transaction,request.fromEvaluationId);
+  const {plan,request:original}=record;
+  const run=selectRun(record,request.fromRunId);
   if (plan.project!==transaction.files.projectRoot(request.project) || plan.target!==request.target || run?.status!=='completed')
     throw invalid('Choose a completed task for this project and target.');
   const failed=[run.baseline,run.candidate].flatMap(ref=>{
@@ -39,8 +39,7 @@ export function verifiedFailures(transaction: EvaluationStorage, request:Extract
     evidence:{prompt:original.prompt,failures:failed.flatMap(item=>item.failures)}};
 }
 
-// A plan's prompt and inputs are invariant across reruns. Pin the first completed
-// run with its own trial, never a baseline borrowed from another evaluation.
+// Pin the selected run's own trial, never a borrowed baseline.
 export function verifiedCaseSource(transaction: EvaluationStorage, request:Save):CaseSource {
   const {fromEvaluationId,fromSkillEvaluationId,probes}=request;
   if (request.fromTaskId || !!fromEvaluationId===!!fromSkillEvaluationId || request.source || request.files ||
@@ -56,11 +55,12 @@ export function verifiedCaseSource(transaction: EvaluationStorage, request:Save)
     return {kind:'skill_trigger',evaluationId:fromSkillEvaluationId,project,target:r.target,inputs:r.inputs,probes};
   }
   if (!fromEvaluationId || probes) throw invalid('Select a task evaluation.');
-  const {plan,runs,request:original}=readEvaluation(transaction, fromEvaluationId);
-  const run=runs.find(r=>r.status==='completed' && (r.candidate??r.baseline)?.evaluationId===fromEvaluationId);
+  const record=readEvaluation(transaction,fromEvaluationId);
+  const {plan,request:original}=record;
+  const run=selectRun(record,request.fromRunId);
   const ref=run?.candidate??run?.baseline;
   const trial=run?.trials.find(t=>t.trialId===ref?.trialId);
-  if (plan.project!==project || !run || !trial || !ref)
+  if (plan.project!==project || run?.status!=='completed' || !trial || ref?.evaluationId!==fromEvaluationId)
     throw invalid('Select a completed task trial from this project.');
   assessmentFor(transaction, plan,run,trial,ref);
   const source:CaseSource={kind:'task',evaluationId:fromEvaluationId,project,target:plan.target,trial:ref,

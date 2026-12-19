@@ -6,7 +6,7 @@ export {selectAgent,type AgentSelection} from './agent.js';
 export { type Binding, assemblyFingerprint, mount, runRequest } from './cordis.js';
 export {
   type Operation, type Effect, type Catalog, type Result, type Authorize,
-  scopeProvider, type OperationScope, type ScopeProvider, type RunContext, type ExecutionScope, checkEffects, operation, validateCatalog,
+  enforceLimits, checkOperation, type Limits, scopeProvider, type OperationScope, type ScopeProvider, type RunContext, type ExecutionScope, checkEffects, operation, validateCatalog,
 } from './operations.js';
 export { object } from './services/object.js';
 export { stepWindow, type StepWindow } from './step.js';

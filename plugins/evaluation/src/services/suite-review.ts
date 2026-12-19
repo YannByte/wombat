@@ -1,47 +1,31 @@
-import {CoreError,type EvaluationRun,type EvaluationTrial,type SuiteResult,type SkillEvaluation} from '@wombat/protocol/contracts';
+import {CoreError,type EvaluationRun,type EvaluationTrial,type SuiteResult} from '@wombat/protocol/contracts';
 import type {EvaluationStorage} from '../storage.js';
 import {artifactsIntact} from './task-files.js';
 import {readEvaluation} from './records.js';
 import {currentSkillComparison} from './suites.js';
 
-function skillCounts(stats:NonNullable<SkillEvaluation['stats']>) {
-  let passed=0,failed=0,unknown=0;
-  for (const row of stats) if (row.side==='candidate') {
-    passed+=row.hits+row.explicitLoads+row.correctNegatives;
-    failed+=row.misses+row.falseTriggers;
-    unknown+=row.unconfirmed;
-  }
-  return {passed,failed,unknown,total:passed+failed};
-}
+import {outcomes,rowOutcome} from '../outcomes.js';
 
 export function reviewSuite(storage:EvaluationStorage,s:SuiteResult,assets:Parameters<typeof currentSkillComparison>[3]) {
-  const counts={total:0,passed:0};
-  const count=(ok:boolean)=>{counts.total++; if (ok) counts.passed++;};
+  const {conclusive:total,passed}=outcomes(s);
+  const counts={total,passed};
   let verified=s.status==='completed' && s.rows.length>0 && !s.rows.some(row=>row.purpose==='observe'||
     row.pair?.incomparable||row.pair?.gap||row.pair?.failure||row.pair?.regression);
   const references:NonNullable<EvaluationRun['candidate']>[]=[];
   const rows=[];
   for (const row of s.rows) {
     const comparisons=row.comparisons?.filter(c=>c.mandatory!==false)??[];
-    const required=row.criteria?.filter(c=>c.mandatory!==false)??[];
-    let status=row.reason??comparisons.find(c=>c.outcome==='regressed')?.outcome??
-      comparisons.find(c=>c.outcome==='criterion_failed'||c.outcome==='unconfirmed')?.outcome??
-      required.find(c=>c.status!=='pass')?.status??row.status;
+    const outcome=rowOutcome(row);
+    let status:string=row.reason??(row.status==='completed'?
+      outcome==='pass'&&comparisons.some(c=>c.outcome==='improved')?'improved':outcome:row.status);
     const sides:{trial:EvaluationTrial;label:string}[]=[];
     if (row.status==='completed') {
       if (row.stats) {
-        const stats=skillCounts(row.stats);
-        counts.passed+=stats.passed;
-        counts.total+=stats.total;
-        status=stats.failed?'fail':stats.unknown||!stats.total?'unconfirmed':'pass';
         if (s.mode==='harness_pruning' && status==='pass' &&
             (row.stats.some(group=>group.unconfirmed) || !currentSkillComparison(storage,s,row,assets))) {
           status='unconfirmed';
         }
       } else {
-        for (const c of required) if (c.status==='pass'||c.status==='fail') count(c.status==='pass');
-        if (status==='completed') status=!required.length?'unconfirmed':
-          comparisons.some(c=>c.outcome==='improved')?'improved':'pass';
         for (const [i,reference] of (row.trials??[]).entries()) {
           try {
             const {plan,runs}=readEvaluation(storage,reference.evaluationId);

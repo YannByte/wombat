@@ -1,3 +1,4 @@
+import {trialCost,requireBudget,sessionBudget} from '../session-budget.js';
 import type {EvaluationFiles} from '../storage.js';
 import type {EvaluationStorage} from '../storage.js';
 import { type WorkspaceService, type StaticWorkspaceAgent, validateCriterion } from '@wombat/workspace';
@@ -186,8 +187,9 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const maxAttempts = request.maxAttempts ?? specs.length * 2;
   const maxSessions=request.maxSessions??
     maxAttempts*(criteria.some(item=>item.kind==='content')?5:1)+(request.blind?2:0);
-  if (maxSessions<specs.length)
-    throw new CoreError('INSUFFICIENT_BUDGET','The session budget must cover the trials.',{minimum:specs.length,allowed:maxSessions});
+  const cost=trialCost(specs.length,!ports.probeOnly && criteria.some(item=>item.kind==='content'),
+    !ports.probeOnly && mode==='compare' && !!request.blind);
+  requireBudget(sessionBudget(cost.minimum,cost.estimated,maxSessions));
   if (maxAttempts < specs.length || runTimeoutMs < trialTimeoutMs || runTimeoutMs > maxRunMs) {
     throw invalid('The evaluation budget cannot start all planned trials.');
   }

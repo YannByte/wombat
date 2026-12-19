@@ -1,4 +1,4 @@
-import {subcommands} from './routes.js';
+import {subcommands,taskValues as valued} from './routes.js';
 import {checkReference} from './finding.js';
 import {resolve} from 'node:path';
 import {workspaceCommand,summarize,type Command} from './composition/index.js';
@@ -8,14 +8,6 @@ import {cliErrorOutput} from './cli-error.js';
 import {printResult} from './output.js';
 import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 
-const planning=['--case','--executor-agent','--executor-model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
-const valued={
-  agents:[],models:['--agent'],
-  eval:[...planning,'--suite','--repetitions'],
-  improve:[...planning,'--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy'],
-  status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--activation-version','--evaluation','--run','--assessment'],undo:[],
-};
-
 export function isCommand(value:string):value is Command {return Object.hasOwn(valued,value);}
 
 export async function taskCli(command:Command,args:string[]) {
@@ -23,7 +15,7 @@ export async function taskCli(command:Command,args:string[]) {
   const {get,positionals,json,help,flags,values}=parseOptions(args,
     command==='agents'||command==='models'?valued[command]:['--project','--fields',...valued[command]],[...fast,...command==='status'?['--brief']:[]]);
   if (help) {
-    const text=[t('cli.task.help'),...subcommands(command).map(k=>'wombat '+k+' --help')].join('\n');
+    const text=[t('cli.task.help'),t('cli.native.help'),...subcommands(command).map(k=>'wombat '+k+' --help')].join('\n');
     process.stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:subcommands(command),help:text,examples:[],next:[]}):text)+'\n');
     return 0;
   }
@@ -61,14 +53,16 @@ export async function taskCli(command:Command,args:string[]) {
       let result=await workspaceCommand(command,options,{signal});
       while (!json && command==='resume' && !signal.aborted && result.status==='in_progress' &&
           result.next?.operation==='resume' && result.next.continueToken && result.next.continueToken!==options.continueToken) {
+        options.value=result.next.id??options.value;
+        options.runId=result.next.runId;
         options.continueToken=result.next.continueToken;
         result=await workspaceCommand(command,options,{signal});
       }
-      printResult(summarize(result,flags.has('--brief')),json,get('--fields'),false,false);
+      printResult(summarize(result,flags.has('--brief')),json,get('--fields'),false,false,get('--project'));
       return result.status==='failed'?1:0;
     } catch(error) {
       const {error:failure}=cliErrorOutput(error,signal.aborted);
-      printResult({status:'failed',summary:failure.message,data:failure},json);
+      printResult({status:'failed',summary:failure.message,data:failure},json,undefined,false,false,get('--project'));
       return failure.code==='CANCELLED'?130:1;
     }
   });

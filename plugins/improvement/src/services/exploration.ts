@@ -40,9 +40,11 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const { baseline } = request;
   if (request.action==='exploration_status'||request.action==='exploration_cancel'||request.action==='exploration_pause'||request.action==='exploration_stop')
     return explorationState(transaction,evaluation,request);
+  const frozen=evaluation.readPlan(baseline.evaluationId);
+  if ('project' in request && transaction.files.projectRoot(request.project)!==frozen.project)
+    throw new CoreError('CHANGE_CONFLICT','Select the original workspace.');
   const snapshot=openExploration(transaction,evaluation,baseline);
   const previous=snapshot.report;
-  const frozen=evaluation.readPlan(baseline.evaluationId);
   const source=evaluation.taskInputs(frozen.evaluationId);
   const policy=readImprovement(transaction,frozen);
   const findings=proposalFindings(ports,frozen.project,frozen.agent,policy.budget);
@@ -66,7 +68,8 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
       if (prior && !executionScope) throw new CoreError('CHANGE_CONFLICT','Missing original exploration executionScope.');
       const scope=prior&&executionScope?executionScope:{version:snapshot.version!,current:previous.baseline,sessions:previous.sessions};
       const {version,current,sessions}=scope;
-      const sha256=ports.authorize({effects:['model','execute'],project:frozen.project,operation:'improvement.start',details:{
+      const sha256=ports.authorize({effects:['read','asset','model','execute'],project:frozen.project,operation:'improvement.start',
+        bindings:{models:[frozen.model,frozen.reviewerModel,policy.budget.improverModel],sessions:policy.budget.maxSessions},details:{
         request:{action:'improvement_start',baseline,requestId},plan:frozen,budget:policy.budget,version,current,sessions,findings,
         prompt:source.prompt,roles:[...policy.sessions,'executor',...!frozen.probeOnly && frozen.reviews?.content?['grader']:[],...frozen.reviews?.blind?['comparator']:[]],
         materials:['selected inputs','trace','deliverables','reviewed lessons','candidate revisions','completed attempts, assessment history and selections'],

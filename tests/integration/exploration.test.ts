@@ -1,4 +1,4 @@
-import {nativeArgs} from '../commands.js';
+import {nativeArgs,type OperationInput} from '../commands.js';
 import {reviewInput,saveHumanReview,type HumanReview} from '@wombat/cli/operations';
 import {inFixture} from '../workspace-fixture.js';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { validateHarnessResult, type OperationInput, type ExplorationResult, type EvaluationResult } from '@wombat/protocol';
+import { validateHarnessResult, type ExplorationResult, type EvaluationResult } from '@wombat/protocol';
 
 const agentScript = String.raw`const fs = require('node:fs');
 const path = require('node:path');
@@ -2187,4 +2187,98 @@ test('preview warns at seven versus six, blocks an impossible pair and never gra
   assert.equal(run([...compare,'--sessions','1'],1).data.code,'INSUFFICIENT_BUDGET');
   assert.equal(run(['suite','create','partial','--cases',item.caseId+',absent'],1).data.code,'NO_MATCHING_CASES');
   assert.deepEqual(events(),[]);
+});
+
+function taskCliFixture(t:TestContext) {
+  const fixture=setup(t);
+  const {project,env,cli}=fixture;
+  const cwd=path.dirname(project);
+  const invoke=(args:string[],status=0)=>{
+    const child=spawnSync(process.execPath,[...cli,...args,'--json'],{cwd,env,encoding:'utf8',timeout:25000});
+    assert.ifError(child.error);
+    assert.equal(child.status,status,child.stdout+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const command=(args:string[],status=0)=>invoke([...args,'--project',project],status);
+  const follow=(next:{action:string;arguments:string[]})=>invoke([next.action,...next.arguments]);
+  return {...fixture,command,invoke,follow,cwd,models:['--executor-agent','codex','--executor-model','fixture']};
+}
+
+test('mandatory checks drive task and suite rates, filters, diffs and offline reports',t=>{
+  const {call,command,models,follow,project}=taskCliFixture(t);
+  const {item}=call({action:'case_save',project,title:'Report',target:'AGENTS.md',prompt:'Write report.txt',
+    files:['ledger.txt'],criteria:[{id:'delivery',purpose:'improve',kind:'artifact',path:'report.txt'},
+      {id:'extra',purpose:'improve',kind:'artifact',path:'extra.txt',mandatory:false}]});
+  const preview=command(['eval','--case',item.caseId,...models]);
+  const id=preview.data.suiteRunId;
+  const completed=follow(preview.next);
+  assert.equal(completed.data.outcomes.passRate,1);
+  assert.equal(completed.data.outcomes.planned,1);
+  const report=command(['report',id]).data;
+  assert.equal(report.unit,'criterion');
+  assert.equal(report.passRate,1);
+  assert.equal(report.failed,0);
+  const results=command(['suite','results',id]).data;
+  assert.equal(results[0].criteria[1].status,'fail');
+  assert.deepEqual(command(['suite','results',id,'--failed']).data,[]);
+  assert.equal(command(['suite','diff',id,id]).data[0].before,'pass');
+  assert.match(readFileSync(command(['report',id,'--html']).data.reportPath,'utf8'),/<strong>100%<\/strong>/);
+  writeFileSync(path.join(project,'ledger.txt'),'Changed');
+  const shown=command(['case','show',item.caseId,'--fields','title']).data;
+  assert.equal(shown.health,'stale');
+  assert.deepEqual(shown.stalePaths,['ledger.txt']);
+  assert.deepEqual(shown.stalePaths,command(['case','list']).data[0].stalePaths);
+});
+
+test('reruns require one explicit source across status, report, case and lesson commands',t=>{
+  const {call,command,models,follow,project,invoke,events}=taskCliFixture(t);
+  writeFileSync(path.join(project,'next.md'),'Include sources');
+  const preview=command(['compare','--task','Write report.txt','--target','AGENTS.md','--input','ledger.txt',
+    '--change','next.md','--artifact','report.txt',...models]);
+  const {evaluationId}=preview.data.plan;
+  const first=follow(preview.next).data.run.runId;
+  const second=call({action:'evaluation_rerun',evaluationId,requestId:'again'}).run.runId;
+  const count=events().length;
+  for (const args of [['status',evaluationId],['report',evaluationId],['case','save','--from',evaluationId],
+      ['lesson','suggest','--from',evaluationId]]) {
+    assert.deepEqual(command(args,1).data.runs,[first,second]);
+  }
+  assert.deepEqual(invoke(['eval','status','--evaluation-id',evaluationId],1).error.runs,[first,second]);
+  assert.deepEqual(command(['report','render','--evaluation-id',evaluationId],1).error.runs,[first,second]);
+  assert.equal(command(['report',evaluationId,'--run',second]).data.runId,second);
+  assert.equal(command(['report',evaluationId+':'+first,'--html']).data.runId,first);
+  assert.equal(command(['case','save','--from',evaluationId,'--run',second]).data.provenance.trial.runId,second);
+  assert.equal(command(['case','save','--from',evaluationId+':'+first]).data.provenance.trial.runId,first);
+  assert.equal(events().length,count);
+});
+
+test('suite minimum admits one full graded row and current-session next accepts the requested reply',t=>{
+  const {project,spec,command,models,call,follow,events,cwd}=taskCliFixture(t);
+  const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
+  const plan=['eval','--case',item.caseId,...models,'--sessions'];
+  const denied=command([...plan,'1'],1).data;
+  assert.equal(denied.code,'INSUFFICIENT_BUDGET');
+  assert.equal(denied.minimum,2);
+  assert.equal(denied.estimated,3);
+  assert.equal(events().length,0);
+  const preview=command([...plan,'2']);
+  assert.deepEqual(preview.budget,{minimum:2,estimated:3,allowed:2,warning:'INSUFFICIENT_BUDGET'});
+  assert.equal(follow(preview.next).data.status,'completed');
+  assert.equal(events().length,2);
+  const improvement=command(['improve','Add sources','--case',item.caseId,...models,'--improver-agent','current']);
+  const waiting=follow(improvement.next);
+  assert.equal(waiting.status,'waiting');
+  const {data,next}=command(['status',waiting.data.explorationId,'--fields','status']);
+  assert.equal(next.action,'explore');
+  assert.equal(next.arguments[0],'submit');
+  assert.deepEqual(next.requiredInputs,['--result-file']);
+  assert.ok(next.arguments.includes(data.handoff.handoffId));
+  assert.deepEqual(JSON.parse(readFileSync(data.handoff.baselinePath,'utf8')),data.source.baseline);
+  const request=JSON.parse(readFileSync(data.handoff.inputPath,'utf8'));
+  assert.equal(request.role,'proposer');
+  writeFileSync(path.join(cwd,'RESULT.json'),JSON.stringify({content:'Cite the ledger',hypothesis:'Include sources',
+    scope:'Monthly reports',counterexample:'Formatting only',evidence:request.data.evidence[0].id}));
+  const submitted=follow(next);
+  assert.equal(submitted.explorationId,data.explorationId);
+  assert.notEqual(submitted.handoff?.handoffId,data.handoff.handoffId);
 });

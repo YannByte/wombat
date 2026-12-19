@@ -192,7 +192,8 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
     }
     return files;
   }
-  if (cases.length && nativeAgent) authorize?.({effects:['model','execute'],project:spec.project,operation:'skill.evaluate',details:{
+  if (cases.length && nativeAgent) authorize?.({effects:['model','execute'],project:spec.project,operation:'skill.evaluate',
+    bindings:{models:[request.model],sessions:cases.length*2},details:{
     request,target,inputs:Array.from(frozen,([path,text])=>({path,sha256:digest(text)})),
     sessions:cases.length*2,timeoutMs:request.timeoutMs??120000,permissions:'isolated Skill activation probes',
   }});

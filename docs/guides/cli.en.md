@@ -17,6 +17,12 @@ Open a terminal in your project directory. Run `wombat --version` and `wombat --
 
 Ask an Agent with shell access to use the Wombat CLI to check the monthly report process. Identify the report, the source references it must include, and the totals that must stay correct. Review which materials, model services, and budget a trial would use. Exclude credentials and unrelated files. See [privacy and local data](../reference/privacy.en.md).
 
+From another directory, use `--project PATH` to select the project. Select the original project for review, apply and undo. The caller controls authorization. A trusted launcher can restrict the child process with environment variables. Task files cannot grant permissions.
+
+- `WOMBAT_ALLOWED_EFFECTS` accepts a comma-separated list of `read,asset,model,execute,write,export`. Use `read` for checks and `read,asset` to start or resume a Rules repair. Apply and undo also require `write`.
+- `WOMBAT_ALLOWED_MODELS` accepts comma-separated model IDs. Include the selected execution, improvement and review models.
+- `WOMBAT_MAX_SESSIONS` sets a positive integer limit on the session budget. Resume checks the frozen plan and current limits. After `POLICY_DENIED`, reduce the scope or create a new plan. If the Agent can change the environment, enforce restrictions in the host or operating system.
+
 Use `wombat check` in the project directory for a local inspection. Add `--agent codex` to narrow the scope or `--json` to read the summary and structured result in `data`. This check runs without a model. Use `wombat view CHECK_ID:FINDING_ID` to inspect the evidence. Run `wombat improve --from CHECK_ID:FINDING_ID` to request a candidate. Rules rechecks it in isolation and leaves the workspace unchanged.
 
 ## Start with one comparison
@@ -49,11 +55,15 @@ expect: Cite the ledger
 preserve: Keep totals
 ```
 
-`wombat task import` takes a file containing only `task` and `inputs`. Inspect records with `task list` and `task show ID`. For `case save --file` omit `change` from the example. Use `case show ID` to inspect a revision. Compare an existing candidate with `compare --case CASE_ID --change CHANGE_ID` and an execution model.
+`wombat task import` takes a file containing only `task` and `inputs`. Inspect records with `task list` and `task show ID`. For `case save --file` omit `change` from the example. Use `case show ID` to inspect a revision. Both this command and `case list` show `health` and `stalePaths`. Compare an existing candidate with `compare --case CASE_ID --change CHANGE_ID` and an execution model.
 
 Use `lesson suggest --from EVALUATION_ID` to propose an evidence-backed practice. See `--help` for the topic, practice, counterexample and invalidation condition. To record a convention use `--source FILE --target AGENTS.md`. Inspect it with `lesson list` and `lesson review ID`, then use `lesson confirm ID --revision HASH`. Run two comparisons on independent material with the same `--task-key`. Only the treatment uses `--lesson ID --lesson-revision HASH`. Use `lesson test ID --revision HASH --control CONTROL --treatment TREATMENT` to check both evaluations. Confirmation alone does not establish transfer.
 
-`report ID` counts conclusive criteria or case repetitions. With no verdicts the rate is `N/A` or JSON `null`. Use `--html` for a local report. The last `--jsonl` line gives matched and returned counts and completeness. A missing final line means interrupted output. An estimate above budget triggers `INSUFFICIENT_BUDGET`. Replan if the budget falls below the minimum.
+After a rerun, specify the run. Use `--run RUN_ID` with `status`, `resume`, `report`, `case save --from` and `lesson suggest --from`. Use `--run-id` with `eval status` and `report render`, or `--from-run-id` with `case create` and `case draft`. For `lesson test`, specify each reference as `EVALUATION_ID:RUN_ID`.
+
+Use `report ID` to see the pass rate. Add `--html` to generate a local report. The rate counts conclusive required criteria for tasks and conclusive probes for Skills. Details still show optional criteria. With no verdicts the rate is `N/A` or JSON `null`. Use `suite results ID --failed` to find failures and execution errors. A row with insufficient evidence prevents `suite diff`.
+
+The minimum suite budget covers one complete repetition of the first runnable case, including paired trials and required reviews. The estimate also includes later cases, repetitions and review retries. Planning fails below the minimum. A budget below the estimate can trigger `INSUFFICIENT_BUDGET` and leave work unfinished. The last `--jsonl` line gives matched and returned counts and completeness. A missing final line means interrupted output.
 
 ## Start from a saved task
 
@@ -81,6 +91,8 @@ wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-ag
 The executing Agent determines the Harness layout. The example runs execution and improvement in Fast mode and reviews separately. An unspecified role inherits the execution settings. A different Agent requires its own model. Changing the Agent or model resets unspecified effort and speed. Use `--reviewer-speed fast` for Fast review. If an option cannot be confirmed, check the affected role and create a new plan. With `--improver-agent current`, omit all other improver options. Standalone `wombat eval` needs no improver.
 
 Scripts can use `wombat agents --json` and `wombat models --agent codex --json`. Resume preserves the selected roles and settings.
+
+For the current session, read the role instructions and evidence references in `data.handoff.inputPath`. Save the reply in a JSON file outside the project. Replace `RESULT.json` in `next.arguments` with that path. Pass `next.action` and the argument array to `wombat`. Keep the baseline file, handoff ID, role and project arguments. Do not join the text into a shell command. Use `status ID --json` to get the next step.
 
 Harness² returns the delivery after selection. The terminal lists the files and archive locations. Use `wombat status ID --json` to inspect `data.selection.artifacts`. Each `path` names the requested file. The `storedPath` points to its local archive copy.
 

@@ -76,7 +76,8 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
   const limit=4;
   let sessions=pending?.sessions??0;
   if (!Number.isSafeInteger(sessions) || sessions<0 || sessions>limit) throw conflict('Invalid rescore budget.');
-  const executionScopeSha256=reviewer?ports.authorize?.({effects:['model'],project:plan.project,operation:'evaluation.rescore',details:{
+  const executionScopeSha256=reviewer?ports.authorize?.({effects:['model'],project:plan.project,operation:'evaluation.rescore',
+    bindings:{models:[profile.model],sessions:limit},details:{
     request,...profile,agent:plan.reviewerAgent??plan.agent,isolation:reviewer.binding.isolation,criteria:plan.criteria,baseline:baseRef,
     role:'grader',evidence:original.evidenceSha256,permissions:'read-only evidence',sessions:limit,timeoutMs:plan.runTimeoutMs,
   }}):undefined;

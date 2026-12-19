@@ -5,7 +5,7 @@ export { resolveHarness, affectedAssets, checkDependencies, treeFingerprint, typ
 export type { ChangeEvidence } from './domain/change/index.js';
 export { type FactState, type Files, type Agent, type Scope, type Source, type NativeFact, ancestors, collectFiles, nativeFact, evidence, lineAt, object, scopedPath } from './domain/workspace-inventory.js';
 export { type CandidateSnapshot, type SnapshotInput, collectInputs, inputIdentities, safeCandidate, outsideProject, safeFile, validateCriterion } from './services/snapshot.js';
-export { type CaseSource, validateDraft } from './services/cases.js';
+export { type CaseSource, matchingCases, validateDraft } from './services/cases.js';
 
 export { delta as revisionDelta } from './domain/lesson/attribution.js';
 export { type LessonEvidence, attribute } from './domain/lesson/index.js';
@@ -21,4 +21,4 @@ export type { WorkspaceService, WorkspaceFactReader } from './service.js';
 export type {TaskSource} from './ports/task-source.js';
 export type {LessonResolver} from './domain/lesson/index.js';
 export {canOfferApplication} from './services/review-action.js';
-export {definition} from './services/definition.js';
+export {definition,readMaterial} from './services/definition.js';

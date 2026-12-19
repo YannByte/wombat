@@ -158,6 +158,13 @@ export function validateDraft(layout:WorkspaceLayout,draft:Draft,source?:string)
   }
 }
 
+export function matchingCases(cases:CaseResult['cases'],caseId?:string,query='') {
+  if (caseId) return cases.filter(item=>item.caseId===caseId);
+  const exact=cases.filter(item=>item.caseId===query || item.title===query);
+  return exact.length?exact:cases.filter(item=>!query || item.title.includes(query) ||
+    query.includes(item.title) || item.tags.some(tag=>query.includes(tag)));
+}
+
 export function caseHealth(io:AssetFiles, item:EvaluationCase):CaseResult['cases'][number] {
   const {project,target,caseId,revision,title,tags,caseType,status} = item;
   const stalePaths:string[] = [];
@@ -197,7 +204,7 @@ function freezeInputs(io:AssetFiles, item:EvaluationCase,ws:Workspace,files:Inpu
 
 function fromRequest(io:AssetFiles, request:Extract<Request,{action:'case_save'}>,ws:Workspace,taskInputs:TaskInputs,verified?:CaseSource) {
   const {fromTaskId,fromEvaluationId,fromSkillEvaluationId,title,tags,source} = request;
-  if ([fromEvaluationId,fromSkillEvaluationId,fromTaskId].filter(Boolean).length>1) throw invalid('Choose one source.');
+  if (request.fromRunId&&!fromEvaluationId || [fromEvaluationId,fromSkillEvaluationId,fromTaskId].filter(Boolean).length>1) throw invalid('Choose one source.');
   const now = new Date().toISOString();
   const item:EvaluationCase = {project:ws.project,caseId:randomUUID(),revision:'',status:'active',title,tags:tags??[],
     caseType:request.caseType ?? (request.probes?'skill_trigger':'task'),target:request.target??'*',createdAt:now,updatedAt:now,
@@ -218,6 +225,7 @@ function fromRequest(io:AssetFiles, request:Extract<Request,{action:'case_save'}
   }
   if (fromEvaluationId || fromSkillEvaluationId) {
     if (!verified || verified.project!==ws.project ||
+        request.fromRunId && (verified.kind!=='task'||verified.trial.runId!==request.fromRunId) ||
         verified.evaluationId!==(verified.kind==='task'?fromEvaluationId:fromSkillEvaluationId) ||
         request.target && request.target!==verified.target || request.caseType && request.caseType!==verified.kind)
       throw invalid('The Case must match the verified evaluation source.');

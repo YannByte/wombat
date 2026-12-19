@@ -17,7 +17,13 @@
 
 请有命令执行权限的 Agent 用 Wombat CLI 检查月报流程。说明要检查哪份报告、必须列出哪些来源、哪些合计金额要保持正确。试跑前核对材料、模型服务和预算，排除凭据与无关文件。详见[隐私与本地数据](../reference/privacy.md)。
 
-只检查本机配置时，在项目目录执行 `wombat check`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。 用 `wombat view CHECK_ID:FINDING_ID` 查看证据。要生成修复候选，运行 `wombat improve --from CHECK_ID:FINDING_ID`。Rules 会在隔离副本复查，工作区保持原样。
+从其他目录运行时，用 `--project PATH` 指定项目。审阅、应用和撤销都要选择原项目。调用方负责授权。可信启动程序可用环境变量限制子进程，任务文件不能授予权限。
+
+- `WOMBAT_ALLOWED_EFFECTS` 接受逗号分隔的 `read,asset,model,execute,write,export`。只检查用 `read`。生成或恢复 Rules 修复用 `read,asset`。应用与撤销还需 `write`。
+- `WOMBAT_ALLOWED_MODELS` 接受逗号分隔的模型 ID。请包含所选的执行、改进和评阅模型。
+- `WOMBAT_MAX_SESSIONS` 是会话预算上限，须为正整数。恢复时同时检查冻结计划和当前限制。收到 `POLICY_DENIED` 后缩小范围或重新规划。若 Agent 能改写环境变量，请用宿主或操作系统限制权限。
+
+只检查本机配置时，在项目目录执行 `wombat check`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。用 `wombat view CHECK_ID:FINDING_ID` 查看证据。要生成修复候选，运行 `wombat improve --from CHECK_ID:FINDING_ID`。Rules 会在隔离副本复查，工作区保持原样。
 
 ## 从一次对照开始
 
@@ -49,11 +55,15 @@ expect: Cite the ledger
 preserve: Keep totals
 ```
 
-`wombat task import` 接受只含 `task` 和 `inputs` 的文件。`task list` 和 `task show ID` 查看记录。`case save --file` 使用上面的定义并去掉 `change`。`case show ID` 查看修订。用 `compare --case CASE_ID --change CHANGE_ID` 和执行模型对照已有候选。
+`wombat task import` 接受只含 `task` 和 `inputs` 的文件。`task list` 和 `task show ID` 查看记录。`case save --file` 使用上面的定义并去掉 `change`。用 `case show ID` 查看修订。它和 `case list` 都显示 `health` 和 `stalePaths`。用 `compare --case CASE_ID --change CHANGE_ID` 和执行模型对照已有候选。
 
 用 `lesson suggest --from EVALUATION_ID` 提交有证据的做法，按 `--help` 补充主题、做法、反例和失效条件。也可以用 `--source FILE --target AGENTS.md` 记录约定。用 `lesson list` 和 `lesson review ID` 查看后，执行 `lesson confirm ID --revision HASH`。验证时用独立材料分别对照，保持 `--task-key` 相同，仅处理组指定 `--lesson ID --lesson-revision HASH`。运行 `lesson test ID --revision HASH --control CONTROL --treatment TREATMENT` 核对两份评测证据。确认本身不能证明迁移有效。
 
-`report ID` 只统计有明确结论的验收项或用例重复次数，分母为零时显示 `N/A`，JSON 返回 `null`。用 `--html` 生成本地报告。`--jsonl` 的最后一行给出匹配数、返回数和完整性。缺少末行意味着输出中断。超过预计预算时查看 `INSUFFICIENT_BUDGET`，低于最低执行要求时重新规划。
+同一评测重跑后须指定运行。对 `status`、`resume`、`report`、`case save --from` 和 `lesson suggest --from` 使用 `--run RUN_ID`。详情命令 `eval status` 和 `report render` 使用 `--run-id`，`case create` 和 `case draft` 使用 `--from-run-id`。`lesson test` 的两份证据分别用 `EVALUATION_ID:RUN_ID`。
+
+用 `report ID` 查看通过率，或加 `--html` 生成本地报告。任务只统计有明确结论的必选验收项，Skill 统计有结论的触发探针。可选项仍显示在明细中。分母为零时显示 `N/A`，JSON 返回 `null`。用 `suite results ID --failed` 定位失败或执行出错的用例。证据不足的行不能用于 `suite diff`。
+
+回归集的最低会话数覆盖首个可执行用例的一次完整执行，包括成对试跑和必要评阅。预计值还包括后续用例、重复执行和评阅重试。低于最低值时计划失败。只低于预计值时会提示 `INSUFFICIENT_BUDGET`，可能只能完成部分任务。`--jsonl` 的最后一行给出匹配数、返回数和完整性。缺少末行意味着输出中断。
 
 ## 从已保存的任务开始
 
@@ -81,6 +91,8 @@ wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-ag
 执行方决定使用哪种 Harness 布局。示例为执行方和改进方开启 Fast，评阅方单独设置。未指定的角色沿用执行配置。切换 Agent 时须指定该产品的模型。切换 Agent 或模型后，未指定的强度和速度回到新模型的默认值。要加速评阅，加 `--reviewer-speed fast`。若无法确认选项，请核对对应角色后重新规划。使用 `--improver-agent current` 时省略其他改进方选项。单独运行 `wombat eval` 无需改进方。
 
 脚本可运行 `wombat agents --json` 和 `wombat models --agent codex --json`。恢复时沿用已冻结的角色和设置。
+
+使用当前对话时，读取 `data.handoff.inputPath` 中的角色要求和证据引用，把答复写入项目外的 JSON 文件。将 `next.arguments` 中的 `RESULT.json` 换成该文件的路径。用 `wombat` 执行 `next.action` 和参数数组，保留基线文件、交接标识、角色和项目参数。不要把文本拼成 Shell 命令。再用 `status ID --json` 查看下一步。
 
 Harness² 在回选后直接返回交付物。终端列出文件名和归档位置。用 `wombat status ID --json` 查看 `data.selection.artifacts`。其中 `path` 是任务要求的文件名，`storedPath` 是本地只读副本的位置。
 

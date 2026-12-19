@@ -5,7 +5,7 @@ import {
 } from '@wombat/protocol';
 import {type ReportFiles} from './storage.js';
 
-import { skillStats, type EvaluationEvidence } from '@wombat/evaluation';
+import { outcomes, skillStats, type EvaluationEvidence } from '@wombat/evaluation';
 import {canOfferApplication,type WorkspaceService} from '@wombat/workspace';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -66,7 +66,12 @@ export function report(io:ReportFiles,request:Request,
     model.cards.push(card);
   };
   if (ref.evaluationId) {
-    const {plan,run}=readRun(ref.evaluationId,ref.runId);
+    const result=readRun(ref.evaluationId,ref.runId);
+    const {plan,run}=result;
+    output.runId=run?.runId;
+    const {passed,conclusive}=outcomes(result);
+    model.passed=passed;
+    model.total=conclusive;
     if (plan.project!==project) throw invalid();
     if(ref.revision || ref.changeId) throw invalid();
     if (ref.runId && !run) throw invalid();
@@ -84,14 +89,12 @@ export function report(io:ReportFiles,request:Request,
     for(const criterion of plan.criteria) {
       const rows=trials.map(t=>({side:t.specId,criterion:t.criteria.find(r=>r.criterionId===criterion.id),artifacts:t.artifacts}));
       const status=run?.comparisons.find(c=>c.criterionId===criterion.id)?.outcome??rows.at(-1)?.criterion?.status??plan.capabilityGap??'unconfirmed';
-      const outcome=rows.find(row=>row.side===(plan.mode==='baseline'?'baseline':'candidate'))?.criterion?.status;
-      if (outcome==='pass'||outcome==='fail') count(outcome==='pass');
       add({title:criterion.purpose+' · '+criterion.id,status,
         sides:trials.map(t=>trialSide(evaluation,t,t.specId,criterion.id)),evidence:pretty({criterion,rows})});
     }
     if (run?.blind) add({title:t('report.blind'),blindReview:true,status:run.blind.gap??'reviewed',evidence:pretty(run.blind.results.map(({favored,...rest})=>rest)),blind:pretty(run.blind.results)});
     if (plan.changeId) {
-      const c=change(plan.changeId,plan.revision);
+      const c=change(project,plan.changeId,plan.revision);
       if (c.project!==project) throw invalid();
       add({title:c.path,status:c.status,diff:c.diff,evidence:pretty(run?.candidate),
         applyCommand:run?.candidate && plan.activationVersion===c.activationVersion?verifiedApplication(c,run.candidate):undefined});
@@ -118,7 +121,7 @@ export function report(io:ReportFiles,request:Request,
       add({title:row.title+(row.repetitions>1?' · '+row.repetition+'/'+row.repetitions:''),status,sides,stats,body:comparisons.map(c=>c.criterionId+' · '+c.outcome).join('\n'),evidence:pretty(row)});
     }
     if (s.mode==='harness_pruning' && s.changeId && s.revision) {
-      const c=change(s.changeId,s.revision);
+      const c=change(project,s.changeId,s.revision);
       const verification=review.references.at(-1);
       const eligible=review.eligible && review.references.every(ref=>verifiedApplication(c,ref)!==undefined);
       if (c.project!==project) throw invalid();
@@ -147,7 +150,7 @@ export function report(io:ReportFiles,request:Request,
     model.scope=[plan.agent,plan.model,plan.effectiveScope??'workspace',...plan.userFiles?.map(f=>f.path)??[]].join(' · ');
     for (const [i,round] of e.batches.entries()) for(const option of round.attempts) {
       if (!('revision' in option)) continue;
-      const c=change(option.changeId,option.revision);
+      const c=change(project,option.changeId,option.revision);
       if(c.project!==project) throw invalid();
       const selected=!!option.probe && e.selection?.selected?.trialId===option.probe.trialId;
       const excluded=e.selection?.excluded?.find(row=>row.trial.trialId===option.probe?.trialId);
@@ -156,7 +159,7 @@ export function report(io:ReportFiles,request:Request,
         evidence:pretty({metadata:option.metadata,parents:option.parents,probe:option.probe,verification:option.verification,selection:e.selection,gaps:round.gaps})});
     }
   } else if (ref.changeId) {
-    const c=change(ref.changeId,ref.revision);
+    const c=change(project,ref.changeId,ref.revision);
     if (c.project!==project) throw invalid();
     add({title:c.path,status:c.status,diff:c.diff,evidence:pretty({revision:c.revision,verification:c.verification}),applyCommand:application(c,c.verification)});
   } else throw invalid();

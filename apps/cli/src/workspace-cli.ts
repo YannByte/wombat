@@ -8,7 +8,7 @@ import { CoreError, validateCommand, type CheckResult } from '@wombat/protocol';
 import { t } from '@wombat/protocol/locale';
 import { cliErrorOutput } from './cli-error.js';
 import { invalidInput, parseOptions, withCancellation } from './human-input.js';
-import { OUTPUT_BYTES } from './output.js';
+import { commandText, OUTPUT_BYTES } from './output.js';
 
 function write(value: unknown) {
   const encoded = JSON.stringify(value) + '\n';
@@ -23,15 +23,16 @@ export function displayCheck(value: CheckResult, json: boolean, focused=false) {
     issues: totals?.issue ?? count('issue'), unknown: totals?.unconfirmed ?? count('unconfirmed'),
   });
   if (json) return write({ outputVersion:1,status:'completed', summary, data:value } satisfies Result<CheckResult>&{outputVersion:1});
+  const hint=(...args:string[])=>commandText([...args,...value.project!==process.cwd()?['--project',value.project]:[]]);
   const lines = value.findings.filter(f => focused || f.status === 'issue' || f.status === 'unconfirmed')
     .map(f => {
       const ref=value.checkId+':'+f.id;
       const source=f.evidence[0];
       const location=source?[source.source,source.line].filter(Boolean).join(':'):f.subject;
-      return [[f.status,location,f.message].join('  '),'  wombat view '+ref,
-        ...f.repairable?['  wombat improve --from '+ref]:[]].join('\n');
+      return [[f.status,location,f.message].join('  '),'  '+hint('view',ref),
+        ...f.repairable?['  '+hint('improve','--from',ref)]:[]].join('\n');
     });
-  lines.push('wombat check --recheck '+value.checkId);
+  lines.push(hint('check','--recheck',value.checkId));
   if (value.summary) lines.push(value.summary.reportPath);
   process.stdout.write([summary,...lines].join('\n').replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,'')+'\n');
 }

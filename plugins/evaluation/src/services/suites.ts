@@ -1,6 +1,7 @@
 import type {EvaluationFiles} from '../storage.js';
 import {reviewUsage,sumUsage} from './trial-usage.js';
 import type {EvaluationStorage} from '../storage.js';
+import {evaluationBudget,requireBudget,trialCost} from '../session-budget.js';
 import {reviewer} from './model-settings.js';
 import {settings} from '@wombat/runtime';
 import { allocate, available, digest, heartbeat, requestControl, settle, watchCancellation } from '@wombat/runtime';
@@ -76,13 +77,15 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
     const bound=reason?undefined:binding(transaction.files, s,target,ports);
     const scopeSha256=bound?.hash??digest(target);
     const sides=changeId?2:models.length;
-    const sessions=skill?sides*(item.probes?.length??0):sides*(item.criteria?.some(c=>c.kind==='content')?3:1)+(item.blind&&changeId?2:0);
+    const plannedChecks=skill?item.probes?.length??0:item.criteria?.filter(rule=>rule.mandatory!==false).length??0;
+    const {minimum:minimumSessions,estimated:sessions}=skill?trialCost(sides*plannedChecks,false,false):
+      trialCost(sides,!!item.criteria?.some(c=>c.kind==='content'),!!(item.blind&&changeId));
     const setting=overrides.get(caseId);
     const repetitions=setting?.repetitions??r.repetitions??1;
     const purpose=setting?.purpose??(mode==='harness_pruning'?'preserve':'improve');
     const threshold=setting?.threshold??0;
     for (let repetition=1;repetition<=repetitions;repetition++)
-      s.rows.push({caseId,title,target,revision:item.revision,caseType,scopeSha256,sessions,status:reason?'skipped':'pending',
+      s.rows.push({caseId,title,target,revision:item.revision,caseType,scopeSha256,sessions,minimumSessions,plannedChecks,status:reason?'skipped':'pending',
         purpose,repetition,repetitions,threshold,reason,stalePaths:stalePaths.length?stalePaths:undefined});
     if (!reason) s.estimatedSessions+=sessions*repetitions;
   }
@@ -90,9 +93,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
     s.status='stopped';
     s.reason='ISOLATED_EXECUTION_UNAVAILABLE';
   }
-  const minimum=changeId?2:models.length;
-  if (s.estimatedSessions&&s.maxSessions<minimum)
-    throw new CoreError('INSUFFICIENT_BUDGET','Cannot start a pair.',{minimum,estimated:s.estimatedSessions,allowed:s.maxSessions});
+  requireBudget(evaluationBudget(s));
   const included=items.filter(item=>s.rows.some(row=>row.caseId===item.caseId&&row.status==='pending'));
   s.needs={task:included.some(i=>i.caseType!=='skill_trigger'),skill:included.some(i=>i.caseType==='skill_trigger'),
     content:included.some(i=>i.criteria?.some(c=>c.kind==='content')),blind:!!changeId && included.some(i=>!!i.blind)};
@@ -207,9 +208,11 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     if (existing) finish(existing);
     let run=existing;
     if (!run || run.recoverable) {
+      // A retry on the first model must leave room for the second model.
+      const remaining=(s.models.length-index-1)*row.minimumSessions/s.models.length;
       const needed=Math.min(plan.maxSessions-child.spent,row.sessions/s.models.length);
-      if (needed>child.allocated-child.spent && available(s,reservations)>0)
-        allocate(s,reservations,child,needed-(child.allocated-child.spent));
+      const grant=Math.min(needed-(child.allocated-child.spent),available(s,reservations)-remaining);
+      if (grant>0) allocate(s,reservations,child,grant);
       if (child.allocated<=child.spent) throw new CoreError('SESSION_LIMIT','No sessions for a pending task.');
       checkpoint();
       const call=run?{action:'evaluation_resume' as const,evaluationId,runId:run.runId,requestId:'resume-'+run.segmentId}
@@ -275,10 +278,11 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
     const prior=requests?.find(row=>row.id===r.requestId);
     if (!prior && plan.status===(r.action==='suite_run'?'planned':'interrupted')) {
       const {suiteRunId,suite,mode,agent,models,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs}=plan;
-      const cases=plan.rows.map(({caseId,title,revision,target,scopeSha256,caseType,sessions,repetition,repetitions,purpose,threshold})=>
-        ({caseId,title,revision,target,scopeSha256,caseType,sessions,repetition,repetitions,purpose,threshold}));
+      const cases=plan.rows.map(({caseId,title,revision,target,scopeSha256,caseType,sessions,minimumSessions,plannedChecks,repetition,repetitions,purpose,threshold})=>
+        ({caseId,title,revision,target,scopeSha256,caseType,sessions,minimumSessions,plannedChecks,repetition,repetitions,purpose,threshold}));
       if (r.action==='suite_resume' && !plan.executionScopeSha256) throw invalid('Missing original suite scope.');
-      executionScopeSha256=ports.authorize({effects:['model','execute'],project,operation:'suite.run',details:{
+      executionScopeSha256=ports.authorize({effects:['model','execute'],project,operation:'suite.run',
+    bindings:{models:[...models,plan.reviewerModel],sessions:maxSessions},details:{
         suiteRunId,suite,mode,agent,models,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerModel:plan.reviewerModel??models[0],reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs,cases,
         permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
       }},plan.executionScopeSha256);
@@ -307,7 +311,7 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
       control.check();
       if (signal.aborted || remaining()<=0) {stop(timer.aborted?'TIME_LIMIT':'CANCELLED',!timer.aborted);break;}
       const item=ports.assets.frozenCase(project,row,s.suite);
-      if (row.status==='pending' && !row.reason && row.sessions>available(s,s.rows.flatMap(r=>r.children??[]))) {stop('SESSION_LIMIT');break;}
+      if (row.status==='pending' && !row.reason && row.minimumSessions>available(s,s.rows.flatMap(r=>r.children??[]))) {stop('SESSION_LIMIT');break;}
       progress?.('case '+row.caseId+' '+row.repetition+'/'+row.repetitions);
       row.status='running';
       delete row.reason;

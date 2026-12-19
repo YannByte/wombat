@@ -1,3 +1,6 @@
+import path from 'node:path';
+import type {Inventory} from '@wombat/runtime';
+import {safeFile} from '../domain/material-path.js';
 import {JSON_SCHEMA,load} from 'js-yaml';
 import {CoreError} from '@wombat/protocol/contracts';
 
@@ -16,4 +19,14 @@ export function definition(text:string,fields:readonly string[]) {
     result.set('--'+(key==='inputs'?'input':key),items);
   }
   return result;
+}
+
+export function readMaterial(io:Inventory,project:string,directories:readonly string[],name:string,optional=false) {
+  const invalid=()=>new CoreError('INVALID_DEFINITION','Invalid workspace material.',{field:'path'});
+  try {
+    const file=path.join(project,safeFile(name,directories));
+    if (optional&&!io.stat(file,{throwIfNoEntry:false})) return null;
+    if (io.canonical(file)!==file) throw invalid();
+    return io.readRegular(file,1024*1024).text;
+  } catch {throw invalid();}
 }

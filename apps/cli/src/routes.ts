@@ -6,19 +6,19 @@ function route(action: OperationInput['action'], required: string, optional = ''
 }
 export const routes = {
   'case archive': route('case_archive', 'caseId revision', 'project'),
-  'case create': route('case_save', 'title', 'project target caseType tags prompt files criteria blind probes inputMode fromTaskId fromEvaluationId fromSkillEvaluationId source origin'),
-  'case draft': route('case_draft', 'agent model target mode', 'project effort speed source fromEvaluationId neighbors'),
+  'case create': route('case_save', 'title', 'project target caseType tags prompt files criteria blind probes inputMode fromTaskId fromEvaluationId fromRunId fromSkillEvaluationId source origin'),
+  'case draft': route('case_draft', 'agent model target mode', 'project effort speed source fromEvaluationId fromRunId neighbors'),
   'case export': route('case_export', 'caseId revision destination redacted', 'project'),
   'case inspect': route('case_get', 'caseId', 'project'),
   'case refresh': route('case_refresh', 'caseId revision', 'project inputMode'),
   'case search': route('case_list', '', 'project target tags caseType status'),
   'case update': route('case_update', 'caseId revision', 'project prompt files criteria blind probes inputMode title tags target'),
-  'change apply': route('change_apply', 'changeId revision activationVersion', 'verification'),
+  'change apply': route('change_apply', 'changeId revision activationVersion', 'project verification'),
   'change propose': route('propose', 'content', 'operationId project path expectedSha256 goal additionalFiles changeId activationVersion'),
-  'change recheck': route('change_recheck', 'receiptId'),
-  'change reselect': route('change_reselect', 'changeId revision activationVersion reason', 'requestId verification'),
-  'change review': route('change_review', 'changeId', 'revision'),
-  'change undo': route('change_undo', 'receiptId'),
+  'change recheck': route('change_recheck', 'receiptId', 'project'),
+  'change reselect': route('change_reselect', 'changeId revision activationVersion reason', 'project requestId verification'),
+  'change review': route('change_review', 'changeId', 'project revision'),
+  'change undo': route('change_undo', 'receiptId', 'project'),
   'check findings': route('check_findings', 'checkId', 'project findingId path rule status'),
   'check recheck': route('recheck', 'checkId', 'project findingId'),
   'check scan': route('check', '', 'project cwd configurationAgents agentVersions requiredInstructions generatedTargets sourceSkillRoots rules evidenceFile task candidate'),
@@ -36,7 +36,7 @@ export const routes = {
   'explore pause': route('exploration_pause', 'baseline segmentId'),
   'explore status': route('exploration_status', 'baseline'),
   'explore stop': route('exploration_stop', 'baseline segmentId'),
-  'explore submit': route('exploration_submit', 'baseline handoffId role result', 'stepBudgetMs'),
+  'explore submit': route('exploration_submit', 'baseline handoffId role result', 'project stepBudgetMs'),
   'improve plan': route('improvement_plan', 'agent model', 'mode project target staticCheck operationId effectiveScope userFiles taskKey lessons effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel prompt files criteria source blind trialTimeoutMs runTimeoutMs maxSessions maxAttempts exploration caseId revision findings goal improverAgent improverEffort improverSpeed improverSource improverModel options currentRoles steps timeoutMs'),
   'improve resume': route('improvement_resume', 'explorationId segmentId', 'project stepBudgetMs continueToken'),
   'improve start': route('improvement_start', '', 'stepBudgetMs timeoutMs project checkId findingId baseline requestId'),
@@ -123,3 +123,40 @@ export function subcommands(group:string) {
 export function routeName(key:string):key is keyof typeof routes {
   return Object.hasOwn(routes,key);
 }
+
+const singular:Record<string,string> = {
+  files:'input', rules:'rule', tags:'tag', configurationAgents:'agent', sourceSkillRoots:'skill-root',
+  requiredInstructions:'instruction', generatedTargets:'generated-target', caseIds:'case', userFiles:'user-file',
+  neighbors:'neighbor', dependencies:'dependency', currentRoles:'current-role', attemptIds:'attempt',
+};
+export function flag(key:string) {
+  const name=singular[key]??key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
+  return '--'+name+(['file','text'].includes(fieldKinds[key])?'-file':'');
+}
+
+export function detailCommand(action:OperationInput['action']) {
+  const name=Object.keys(routes).find(key=>routeName(key)&&routes[key].action===action);
+  if (!name) throw new Error('Unknown CLI route');
+  return name.split(' ');
+}
+
+const task=['task','input','file'];
+const criteria=[...task,'target','name','artifact','check','expect','preserve'];
+const run=['executor-agent','executor-model','reviewer-model','sessions','change','revision','repetitions'];
+export const nativeCommands:Record<string,[number,string[],string[]?]>={
+  'task list':[0,[]],'task import':[0,task],'task show':[1,[]],
+  'case list':[0,['target']],'case show':[1,[]],'case save':[0,[...criteria,'from','run','from-task']],
+  compare:[0,[...criteria,...run,'case','lesson','lesson-revision','task-key']],
+  'suite create':[1,['cases']],'suite run':[1,run],'suite results':[1,[],['failed']],'suite diff':[2,[]],
+  'lesson list':[0,[]],'lesson review':[1,['revision']],'lesson confirm':[1,['revision']],
+  'lesson suggest':[0,['from','run','criterion','agent','source','task-key','topic','target','practice','invalid-when','counterexample']],
+  'lesson test':[1,['revision','control','treatment']],
+  report:[1,['run'],['usage','html','summary']],
+};
+const planning=['--case','--executor-agent','--executor-model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
+export const taskValues={
+  agents:[],models:['--agent'],
+  eval:[...planning,'--suite','--repetitions'],
+  improve:[...planning,'--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy'],
+  status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--activation-version','--evaluation','--run','--assessment'],undo:[],
+};

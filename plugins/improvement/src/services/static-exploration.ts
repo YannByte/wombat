@@ -1,3 +1,5 @@
+import {repairEffects} from '../operations.js';
+import type {Authorize} from '@wombat/runtime';
 import type {Repair,WorkspaceService} from '@wombat/workspace';
 import {CoreError,type Command,type ImprovementResult} from '@wombat/protocol/contracts';
 import {isImprovementResult} from '@wombat/protocol/records';
@@ -27,18 +29,18 @@ export function repairEvidence(storage:ImprovementStorage,source:Source & Revisi
 }
 
 type Progress={cursor?:MethodState;origin?:string;reason?:string;completedSteps:number};
-type Frozen={policy:ImprovementRequirements;progress:Progress};
+type Frozen={scope:string;policy:ImprovementRequirements;progress:Progress};
 
 function restore(value:unknown,conditions:object,attempts:ImprovementResult['attempts']):Frozen {
   if (!object(value) || !object(value.frozen) || !object(value.frozen.policy) ||
-      !object(value.frozen.progress) || value.seal!==fingerprint([conditions,value.frozen,attempts]))
+      typeof value.frozen.scope!=='string' || !object(value.frozen.progress) || value.seal!==fingerprint([conditions,value.frozen,attempts]))
     throw new CoreError('INVALID_RECORD','Static exploration plan or checkpoint changed.');
   return value.frozen as Frozen;
 }
 
 export async function staticExploration(storage:ImprovementStorage,method:Improver,checks:StaticChecks,
     register:WorkspaceService['registerRepair'],request:StaticRequest,signal:AbortSignal,
-    assemblySha256:string,step?:StepWindow):Promise<ImprovementResult> {
+    assemblySha256:string,authorize:Authorize,step?:StepWindow):Promise<ImprovementResult> {
   const project=storage.files.projectRoot(request.project);
   const source={checkId:request.checkId,findingId:request.findingId};
   const id=explorationId(project,source);
@@ -61,7 +63,9 @@ export async function staticExploration(storage:ImprovementStorage,method:Improv
     goal:{description:edit?.goal??'Resolve finding',preserve:'Preserve unrelated workspace content'},
     scope:{editable:edit?[edit.path]:[]},feedback:[{kind:'finding',ref:source}],lessons:[],verification:'static',budget};
   const conditions={input,assemblySha256,method:method.id,revision:method.revision};
-  const frozen:Frozen=prior?restore(row?.value,conditions,prior.attempts):{policy:planMethod(method,input),progress:{completedSteps:0}};
+  const restored=prior?restore(row?.value,conditions,prior.attempts):undefined;
+  const scope=authorize({operation:'improvement.start',project,effects:repairEffects,details:conditions},restored?.scope);
+  const frozen:Frozen=restored??{scope,policy:planMethod(method,input),progress:{completedSteps:0}};
   const {policy,progress}=frozen;
   const spent=(prior?.runState?.usage.elapsedMs??0)+Math.ceil(performance.now()-started);
   const lease=storage.leases.acquire(project,Math.min(spent,timeoutMs),timeoutMs);

@@ -250,6 +250,7 @@ export interface ImprovementResult {
     handoffId: string;
     role: string;
     inputPath: string;
+    baselinePath: string;
   };
   /**
    * @maxItems 10000
@@ -1037,6 +1038,7 @@ export interface ExplorationResult {
     handoffId: string;
     role: string;
     inputPath: string;
+    baselinePath: string;
   };
   kind: "exploration";
   outputVersion: 4;
@@ -1880,6 +1882,8 @@ export interface SuiteRow {
   stalePaths?: string[];
   scopeSha256: string;
   sessions: number;
+  minimumSessions: number;
+  plannedChecks: number;
   /**
    * @maxItems 2
    */

@@ -1,26 +1,40 @@
+import {resolve} from 'node:path';
 import {CoreError} from '@wombat/protocol';
 import {t} from '@wombat/protocol/locale';
 import type {Result} from './composition/index.js';
 export const OUTPUT_BYTES = 2 * 1024 * 1024;
 
 const clean=(text:string)=>text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'');
-const identity=['code','message','recovery','plan','suiteRunId','run','outcomes','omitted','explorationId','kind','caseId','taskId','lessonId','revision','status','reason','gap','failed','id','state','complete','passRate','unit','planned','executed','conclusive','unconfirmed'];
+const identity=['health','stalePaths','handoff','runId','runs','evaluationId','minimum','estimated','allowed','outcome','code','message','recovery','plan','suiteRunId','run','outcomes','omitted','explorationId','kind','caseId','taskId','lessonId','revision','status','reason','gap','failed','id','state','complete','passRate','unit','planned','executed','conclusive','unconfirmed'];
 function project(data:unknown,fields?:string) {
   if (!fields||!data||typeof data!=='object') return data;
   const selected=fields.split(',');
-  return Object.fromEntries(Object.entries(data).filter(([key])=>identity.includes(key)||selected.includes(key)));
+  return Object.fromEntries(Object.entries(data).filter(([key])=>identity.includes(key)||key==='source'&&'handoff' in data||selected.includes(key)));
 }
 function describe(row:unknown) {
   if (!row||typeof row!=='object') return String(row);
   return Object.entries(row).filter(([,v])=>v!==undefined).map(([key,v])=>key+' '+(v===null?'N/A':typeof v==='object'?JSON.stringify(v):v)).join('  ');
 }
 
-export function printResult(result:Result<unknown>,json:boolean,fields?:string,jsonl=false,detail=true) {
+export function commandText(args:string[]) {
+  const quote=(arg:string)=>/^[\w./:-]+$/.test(arg)?arg:"'"+arg.replaceAll("'","'\\''")+"'";
+  return ['wombat',...args.map(quote)].join(' ');
+}
+function nextStep(result:Result<unknown>,project?:string) {
   const recovery=result.status==='failed'&&result.data&&typeof result.data==='object'&&'code' in result.data&&result.data.code==='NO_MATCHING_CASES';
-  const next=recovery||result.next?.operation==='case.list'?{actor:'caller',action:'case',operation:'case.list',arguments:['list']}:result.next?{...result.next,actor:'caller',action:result.next.operation,arguments:
-    [result.next.id,...result.next.continueToken?['--continue',result.next.continueToken]:[]].filter(Boolean)}:undefined;
+  const step=recovery?{operation:'case.list'}:result.next;
+  if (!step) return;
+  const [action,...verbs]=step.operation.split('.');
+  const args=step.arguments??[...verbs,...step.id?[step.id]:[],
+    ...step.runId?['--run',step.runId]:[],...step.continueToken?['--continue',step.continueToken]:[]];
+  return {...step,actor:'caller',action,arguments:[...args,...project?['--project',resolve(project)]:[]]};
+}
+
+export function printResult(result:Result<unknown>,json:boolean,fields?:string,jsonl=false,detail=true,selectedProject?:string) {
+  const next=nextStep(result,selectedProject);
   const header={outputVersion:1,status:result.status,summary:result.summary,next,...'budget' in result?{budget:result.budget}:{}};
-  const more=next?.operation==='resume'?'\nwombat resume '+next.arguments.join(' '):next?.operation==='case.list'&&!result.summary.includes('wombat case list')?'\nwombat case list':'';
+  const more=next && (next.arguments.length||next.operation==='case.list')
+    ?'\n'+commandText([next.action,...next.arguments]):'';
   const array=Array.isArray(result.data)?result.data:undefined;
   const matched=array?.length??0;
   const data:unknown[]=[];

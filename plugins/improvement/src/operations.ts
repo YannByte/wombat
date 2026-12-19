@@ -3,22 +3,27 @@ import {sessionSource} from './services/advice.js';
 import type {ImprovementService} from './service.js';
 import type {WorkspaceService,LessonResolver,StaticWorkspaceAgent} from '@wombat/workspace';
 import type {EvaluationClient} from '@wombat/evaluation';
-import { operation, type ReadAgent,type ScopeProvider, type RunContext } from '@wombat/runtime';
+import { operation, type Effect, type ReadAgent,type ScopeProvider, type RunContext } from '@wombat/runtime';
 import { type ImprovementResult, type EvaluationResult, type ExplorationResult, type Command } from '@wombat/protocol/contracts';
 import type {Improver} from './improver.js';
+
+export const repairEffects = ['read','asset'] as const;
+function improvementEffects(input:object):readonly Effect[] {
+  return 'checkId' in input?repairEffects:['read','asset','model','execute'];
+}
 
 export const improvementOperations = {
   improvement_status: operation('improvement.status','Read an exploration by ID','improvement_status','ImprovementResult','read'),
   improvement_stop: operation('improvement.stop','End a selected exploration','improvement_stop','ImprovementResult','execute'),
   improvement_plan: operation('improvement.plan','Freeze the goal and budget for an improvement','improvement_plan','EvaluationResult','read'),
-  improvement_start: operation('improvement.start', 'Start a scoped improvement', 'improvement_start', 'ImprovementResult', 'read', 'model', 'execute'),
-  exploration_submit: operation('exploration.submit','Submit advice for the pending role','exploration_submit','ExplorationResult','read','model','execute'),
+  improvement_start: {...operation('improvement.start', 'Start a scoped improvement', 'improvement_start', 'ImprovementResult', 'read', 'model', 'execute','asset'),effectsFor:improvementEffects},
+  exploration_submit: operation('exploration.submit','Submit advice for the pending role','exploration_submit','ExplorationResult','read','model','execute','asset'),
   exploration_pause: operation('exploration.pause','Pause after the current step of the active exploration segment','exploration_pause','ExplorationResult','execute'),
   exploration_cancel: operation('exploration.cancel','Cancel the active exploration segment','exploration_cancel','ExplorationResult','execute'),
   exploration_stop: operation('exploration.stop','End the selected exploration segment','exploration_stop','ExplorationResult','execute'),
-  improvement_resume: operation('improvement.resume','Continue the selected paused segment','improvement_resume','ImprovementResult','read','model','execute'),
+  improvement_resume: {...operation('improvement.resume','Continue the selected paused segment','improvement_resume','ImprovementResult','read','model','execute','asset'),effectsFor:improvementEffects},
   exploration_status: operation('exploration.status', 'Inspect an exploration', 'exploration_status', 'ExplorationResult', 'read'),
-  reflection: operation('reflection.create', 'Reflect on a comparison', 'reflection', 'ReflectionResult', 'read', 'model'),
+  reflection: {...operation('reflection.create', 'Reflect on a comparison', 'reflection', 'ReflectionResult', 'read', 'model'),effectsFor:(input:object):readonly Effect[]=>'suggestion' in input?['read']:['read','model']},
   reflection_review: operation('reflection.review', 'Review a saved reflection', 'reflection_review', 'ReflectionResult', 'read'),
 };
 export type ImprovementCommand = Extract<Command, {action: keyof typeof improvementOperations}>;

@@ -1,4 +1,4 @@
-import {nativeArgs} from '../commands.js';
+import {nativeArgs,type OperationInput} from '../commands.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -8,7 +8,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import type { CheckResult, ImprovementResult, ChangeResult } from '@wombat/protocol';
-import type { OperationInput } from '@wombat/protocol';
 import { validateHarnessResult as validate } from '@wombat/protocol';
 
 function changeRecord(data:string,id:string) {
@@ -172,12 +171,15 @@ test('static method yields to the step window and resumes with its frozen budget
   write('package.json',{scripts:{'verify:install':'touch unexpected'}});
   const {checkId,findings}=call({action:'check',project,rules:['workflow.entry']}) as CheckResult;
   const start={action:'improvement_start' as const,project,checkId,findingId:findings[0].id,timeoutMs:45000,stepBudgetMs:1};
-  const paused=call(start) as ImprovementResult;
+  const denied=(input:OperationInput)=>assert.equal((call(input,1,'read') as {error:{code:string}}).error.code,'POLICY_DENIED');
+  denied(start);
+  const paused=call(start,0,'read,asset') as ImprovementResult;
   assert.equal(paused.runState?.reason,'step_budget_too_small');
   assert.equal(paused.attempts.length,0);
   const resume={action:'improvement_resume' as const,project,explorationId:paused.explorationId,segmentId:paused.segmentId!};
   assert.deepEqual(call({...resume,continueToken:'0'.repeat(64)}),paused);
-  const done=call(resume) as ImprovementResult;
+  denied(resume);
+  const done=call(resume,0,'read,asset') as ImprovementResult;
   assert.equal(done.runState?.budget.timeoutMs,45000);
   assert.equal(done.verification?.status,'passed');
   assert.equal(done.attempts.length,1);
@@ -200,7 +202,9 @@ test('a static recheck survives a lost checkpoint and resumes by exploration ID 
       json_type(NEW.body,'$.report.attempts[0].recheckId')='text'
     BEGIN SELECT RAISE(ABORT,'lost parent write'); END`);
   try { call(start,1); } finally { db.exec('DROP TRIGGER lost'); }
-  const paused=call(start) as ImprovementResult;
+  const denied=(input:OperationInput)=>assert.equal((call(input,1,'read') as {error:{code:string}}).error.code,'POLICY_DENIED');
+  denied(start);
+  const paused=call(start,0,'read,asset') as ImprovementResult;
   assert.equal(paused.status,'paused');
   assert.equal(paused.runState?.status,'paused');
   assert.equal(paused.attempts.length,1);
@@ -780,3 +784,38 @@ for (const added of ['run-job.js','runjob.js']) {
     assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),original);
   });
 }
+
+test('both change entry points require the selected workspace before recovery or replay',t=>{
+  const {project,root,write,data,call}=setup(t);
+  const other=path.join(root,'unrelated');
+  mkdirSync(other);
+  write('AGENTS.md','before');
+  const {changeId,revision}=call({action:'propose',project,path:'AGENTS.md',content:'after',
+    expectedSha256:createHash('sha256').update('before').digest('hex'),goal:'Update guidance'}) as ChangeResult;
+  const invoke=(args:string[],status=1)=>{
+    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,'--json'],{
+      cwd:other,env:{...process.env,WOMBAT_DATA_HOME:data},timeout:10000,encoding:'utf8'});
+    assert.ifError(child.error);
+    assert.equal(child.status,status,child.stdout+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const version=['--revision',revision,'--activation-version','1'];
+  const apply=['change','apply','--change-id',changeId,...version];
+  invoke(['apply',changeId,...version]);
+  invoke(apply);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'before');
+  const {receiptId}=invoke([...apply,'--project',project],0);
+  using journal=changeRecord(data,changeId);
+  const pending=JSON.parse(journal.read());
+  pending.applications[0].phase='applying';
+  journal.write(JSON.stringify(pending));
+  invoke(['change','review','--change-id',changeId]);
+  invoke(['undo',receiptId]);
+  const undo=['change','undo','--receipt-id',receiptId];
+  invoke(undo);
+  assert.equal(journal.read(),JSON.stringify(pending));
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'after');
+  assert.equal(invoke([...undo,'--project',project],0).status,'undone');
+  invoke(undo);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'before');
+});

@@ -1,3 +1,4 @@
+import {evaluationBudget,sessionBudget} from '@wombat/evaluation';
 import {outsideProject} from '@wombat/workspace';
 import { isImprovementPlan } from '@wombat/protocol/records';
 import {CoreError, type EvaluationPlan, type EvaluationResult} from '@wombat/protocol/contracts';
@@ -33,4 +34,8 @@ export function readImprovement(storage:ImprovementStorage,plan:EvaluationPlan):
 
 export function describeEvaluation(storage:ImprovementStorage,result:EvaluationResult):EvaluationResult {
   return result.plan.contextSha256 ? {...result,improvement:readImprovement(storage,result.plan)} : result;
+}
+
+export function improvementBudget(result:EvaluationResult,policy:ImprovementPlan) {
+  return sessionBudget(evaluationBudget(result).minimum,policy.estimate.sessions,policy.budget.maxSessions);
 }

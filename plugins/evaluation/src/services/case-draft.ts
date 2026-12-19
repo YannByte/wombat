@@ -19,7 +19,7 @@ export async function draftCase(io:EvaluationFiles, r:Extract<Command,{action:'c
   const agent=ports.role(r.agent);
   if (!agent) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','No isolated model.');
   const skill=r.mode==='from_skill';
-  if ((r.target!=='*'&&!ports.assets.layout.accepts(r.target)) || !r.model.trim() || /[\x00-\x1f\x7f]/.test(r.model) ||
+  if (r.fromRunId&&!r.fromEvaluationId || (r.target!=='*'&&!ports.assets.layout.accepts(r.target)) || !r.model.trim() || /[\x00-\x1f\x7f]/.test(r.model) ||
       (skill?(r.source||r.fromEvaluationId):!!r.source===!!r.fromEvaluationId||r.neighbors?.length)) throw invalid('Select exactly one source and a fixed model.');
   let evidence:unknown;
   if (skill) {
@@ -35,7 +35,8 @@ export async function draftCase(io:EvaluationFiles, r:Extract<Command,{action:'c
   } else throw invalid('Choose a correction or failed evaluation.');
   const result:CaseResult={kind:'case',project,cases:[],attempts:[]};
   const {binding,session:reader}=await bindReadSession(io.probe,agent,r,signal);
-  ports.authorize?.({effects:['model'],project,operation:'case.draft',details:{request:r,references:verified?.references,evidence,role:'drafter',sessions:2,
+  ports.authorize?.({effects:['model'],project,operation:'case.draft',
+    bindings:{models:[r.model],sessions:2},details:{request:r,references:verified?.references,evidence,role:'drafter',sessions:2,
     timeoutMs:90000,isolation:binding.isolation,agentVersion:binding.version}});
   result.draft=await ports.advise({agent:r.agent,session:reader,binding,signal,model:r.model,...settings(r),timeoutMs:30000},result.attempts!,'drafter',
     {target:r.target,evidence},skill?

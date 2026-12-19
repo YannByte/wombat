@@ -55,7 +55,7 @@ const discoveryState = enumOf('present', 'absent', 'unconfirmed');
 const adviceSource=enumOf('current','isolated');
 const attemptSource=enumOf('current','isolated','method');
 const role={type:'string',pattern:'^[a-z][a-z0-9_.-]{0,63}$'};
-const handoff=optional(shape({handoffId:digest,role,inputPath:text}));
+const handoff=optional(shape({handoffId:digest,role,inputPath:text,baselinePath:text}));
 // Only the bound method interprets options, its checkpoint and attempt annotations.
 const properties={type:'object',maxProperties:24,propertyNames:{type:'string',pattern:'^[a-zA-Z][a-zA-Z0-9_-]{0,63}$'}};
 const methodData={...properties,additionalProperties:{oneOf:[note,list(note,100)]}};
@@ -176,7 +176,7 @@ const projectActions = [
     materials:list(shape({...selectedMaterial,retain:bool}),0)}),
   shape({action:property('task_read'),...taskKeys,artifactId:optional(note)}),
   shape({action:property('case_save'),project:text,title:note,target:optional(note),caseType:optional(caseType),
-    tags:optional(tags),...details,fromTaskId:optional(note),fromEvaluationId:optional(note),fromSkillEvaluationId:optional(note),
+    tags:optional(tags),...details,fromTaskId:optional(note),fromEvaluationId:optional(note),fromRunId:optional(note),fromSkillEvaluationId:optional(note),
     source:optional(source),origin:optional(enumOf('manual','draft','correction'))}),
   shape({action:property('case_get'),project:text,caseId:note}),
   shape({action:property('case_list'),project:text,...filter}),
@@ -185,7 +185,7 @@ const projectActions = [
   shape({action:property('case_refresh'),...identity,inputMode:optional(inputMode)}),
   shape({action:property('case_export'),...identity,destination:text,redacted:shape(draftFields)}),
   shape({action:property('case_draft'),project:text,agent,model:note,...generation,target:note,mode:enumOf('from_correction','from_skill'),
-    source:optional(source),fromEvaluationId:optional(note),neighbors:optional(list(note,4))}),
+    source:optional(source),fromEvaluationId:optional(note),fromRunId:optional(note),neighbors:optional(list(note,4))}),
   shape({action:property('suite_plan'),project:text,agent,mode:suiteMode,...execution,repetitions:optional(repetitions),
     caseSettings,
     model:optional(note),baselineModel:optional(note),
@@ -228,7 +228,7 @@ const projectResults = {
   SuiteRow:shape({caseId:note,revision:digest,title:note,target:note,caseType,purpose,repetitions,repetition:integer,threshold:ratio,
     pair:optional(shape({preference:optional(blindOutcome),before:optional(ratio),after:optional(ratio),failure:bool,regression:bool,
       incomparable:optional(bool),gap:optional(note)})),status:enumOf('pending','running','completed','failed','skipped'),
-    reason:optional(text),stalePaths:optional(list(text,36)),scopeSha256:digest,sessions:count,
+    reason:optional(text),stalePaths:optional(list(text,36)),scopeSha256:digest,sessions:count,minimumSessions:count,plannedChecks:count,
     children:optional(list(shape({evaluationId:note,allocated:count,spent:count,closed:bool}),2)),
     trials:optional(list(evaluationRef,2)),skillEvaluationIds:optional(list(note,2)),stats:optional(stats),
     comparisons:optional(list(ref('EvaluationComparison'),8)),criteria:optional(list(shape({criterionId:note,mandatory:optional(bool),status:enumOf('pass','fail','unconfirmed')}),8)),
@@ -253,12 +253,12 @@ export const workspaceActions = [
     path: optional(text), rule: optional(text), status: optional(status) }),
   shape({ action: property('propose'), operationId, project: text, path: text, expectedSha256: nullableDigest, content, goal: note,
     additionalFiles:optional(list(shape({path:note,expectedSha256:nullableDigest,content}),7)) }),
-  shape({ action: property('propose'), operationId, changeId: text, activationVersion, content }),
-  shape({ action: property('change_review'), changeId: text, revision: optional(digest) }),
-  shape({ action: property('change_reselect'), changeId: text, revision: digest, activationVersion, reason: note, requestId: note, verification: optional(evaluationRef) }),
-  shape({ action: property('change_apply'), changeId: text, revision: digest, activationVersion, verification: optional(evaluationRef) }),
-  shape({ action: property('change_undo'), receiptId: text }),
-  shape({ action: property('change_recheck'), receiptId: text }),
+  shape({ action: property('propose'), operationId, project: text, changeId: text, activationVersion, content }),
+  shape({ action: property('change_review'), project: text, changeId: text, revision: optional(digest) }),
+  shape({ action: property('change_reselect'), project: text, changeId: text, revision: digest, activationVersion, reason: note, requestId: note, verification: optional(evaluationRef) }),
+  shape({ action: property('change_apply'), project: text, changeId: text, revision: digest, activationVersion, verification: optional(evaluationRef) }),
+  shape({ action: property('change_undo'), project: text, receiptId: text }),
+  shape({ action: property('change_recheck'), project: text, receiptId: text }),
   shape({ action: property('lesson_propose'), ...lessonDraft, source }),
   shape({ action: property('lesson_propose'), ...lessonDraft, verification: evaluationRef, criterionId: note }),
   shape({ action: property('lesson_confirm'), project: text, lesson: lessonRef }),
@@ -282,7 +282,7 @@ export const workspaceActions = [
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
     maxSessions:optional({type:'integer',minimum:1,maximum:100}),timeoutMs:optional(explorationTimeout)}),
   shape({ action: property('improvement_start'), stepBudgetMs, baseline: evaluationRef, requestId: note }),
-  shape({action:property('exploration_submit'),stepBudgetMs,baseline:evaluationRef,handoffId:digest,role,
+  shape({action:property('exploration_submit'),project:text,stepBudgetMs,baseline:evaluationRef,handoffId:digest,role,
     result:{type:'object',maxProperties:32,additionalProperties:true}}),
   shape({ action: property('exploration_pause'), baseline: evaluationRef, segmentId:digest }),
   shape({ action: property('exploration_cancel'), baseline: evaluationRef, segmentId:digest }),

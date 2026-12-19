@@ -107,7 +107,7 @@ try {
   const repair=query(['improve','start','--project',workspace,'--check-id',check.checkId,'--finding-id',check.findings[0].id]);
   assert.equal(repair.reason,'RECHECK_PASSED');
   const {changeId,revision}=repair.candidates[0];
-  const pin=['--change-id',changeId,'--revision',revision];
+  const pin=['--project',workspace,'--change-id',changeId,'--revision',revision];
   const change=query(['change','review',...pin]);
   const candidateFile=path.join(scratch,'candidate.json');
   writeFileSync(candidateFile,JSON.stringify({changeId,revision}));
@@ -123,7 +123,7 @@ try {
   const applied=query(['change','apply',...pin,'--activation-version',String(change.activationVersion)]);
   assert.equal(applied.status,'applied');
   assert.match(readFileSync(instructions,'utf8'),/verify:install`/);
-  query(['change','undo','--receipt-id',applied.receiptId]);
+  query(['change','undo','--project',workspace,'--receipt-id',applied.receiptId]);
   assert.match(readFileSync(instructions, 'utf8'), /verify:installation/);
 
   assert.equal(JSON.parse(run(launcher, ['--version', '--json'])).version, set.version);

@@ -34,11 +34,13 @@ test('installed runtime discovers native commands and runs outside the repositor
     assert.equal(finding.repairable,true);
     const repair=run(['improve','start','--project',project,'--check-id',check.checkId,'--finding-id',finding.id]);
     assert.equal(repair.reason,'RECHECK_PASSED');
-    const review = run(['change','review','--change-id',repair.candidates[0].changeId,'--revision',repair.candidates[0].revision]);
-    const applied = run(['change','apply','--change-id',review.changeId,'--revision',review.revision,'--activation-version',String(review.activationVersion)]);
+    const pin=['--change-id',repair.candidates[0].changeId,'--revision',repair.candidates[0].revision];
+    run(['change','review',...pin],1);
+    const review = run(['change','review','--project',project,...pin]);
+    const applied = run(['change','apply','--project',project,...pin,'--activation-version',String(review.activationVersion)]);
     assert.equal(applied.status, 'applied');
     assert.equal(run(['check','recheck','--project',project,'--check-id',check.checkId,'--finding-id',finding.id]).findings[0].status, 'passed');
-    assert.equal(run(['change','undo','--receipt-id',applied.receiptId]).status, 'undone');
+    assert.equal(run(['change','undo','--project',project,'--receipt-id',applied.receiptId]).status, 'undone');
     assert.equal(readFileSync(instructions, 'utf8'), before);
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

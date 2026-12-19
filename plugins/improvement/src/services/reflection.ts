@@ -215,7 +215,8 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
   if (!context || !reflector || !ports.call) throw invalid('Select a reflection source.');
   result.origin='isolated';
   result.reflectorAgent='verification' in request || 'baseline' in request?request.reflectorAgent??result.agent:request.agent;
-  ports.authorize?.({effects:['model'],project:result.project,operation:'reflection.create',details:{
+  ports.authorize?.({effects:['model'],project:result.project,operation:'reflection.create',
+    bindings:{models:[context.model],sessions:2},details:{
     request,agent:result.reflectorAgent,role:'reflector',model:context.model,...settings(context),isolation:context.binding.isolation,agentVersion:context.binding.version,
     timeoutMs:90000,sessions:2,evidence,materials:execution?digest(JSON.stringify(execution)):undefined,
   }});

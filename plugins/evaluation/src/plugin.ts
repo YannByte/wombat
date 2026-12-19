@@ -41,8 +41,8 @@ function lookup(storage:EvaluationStorage) {
     evaluationState:evaluationState.bind(null,storage),
     suiteState:suiteState.bind(null,storage),
     plan(id:string) {
-      const {plan,runs}=readEvaluation(storage,id);
-      return {project:plan.project,staticCheck:plan.staticCheck?.reference,agent:plan.agent,runCount:runs.length,content:plan.criteria.some(c=>c.kind==='content'),blind:!!plan.blind,
+      const {plan}=readEvaluation(storage,id);
+      return {project:plan.project,staticCheck:plan.staticCheck?.reference,agent:plan.agent,content:plan.criteria.some(c=>c.kind==='content'),blind:!!plan.blind,
         reviews:plan.reviews,lessons:!!plan.lessons?.length,models:[plan.model],effort:plan.effort,speed:plan.speed,
         reviewerModel:plan.reviewerModel,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,reviewerAgent:plan.reviewerAgent};
     },
@@ -59,7 +59,7 @@ export const evaluationLookupPlugin=defineComponent({
 });
 
 export const evaluationEvidencePlugin=defineComponent({
-  name:'evaluation.evidence',revision:8,inject:['evaluationStorage'],
+  name:'evaluation.evidence',revision:9,inject:['evaluationStorage'],
   apply(ctx){ctx.provide('evaluationEvidence',evaluationEvidence(ctx.evaluationStorage));},
 });
 
@@ -79,7 +79,7 @@ function unavailable():never {
 
 export function caseDraftPlugin(scopeFor:ScopeProvider) {
   return defineComponent({
-    name:'evaluation.case-draft',revision:2,
+    name:'evaluation.case-draft',revision:3,
     inject:['evaluationStorage','workspace','requestSignal','readAgent','structuredCall'],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {evaluationStorage:storage,workspace,requestSignal,readAgent,structuredCall}=ctx;
@@ -93,7 +93,7 @@ export function caseDraftPlugin(scopeFor:ScopeProvider) {
 
 export function rescorePlugin(scopeFor:ScopeProvider,content:boolean,scoring:NonNullable<EvaluationPorts['scoring']>) {
   return defineComponent({
-    name:'evaluation.rescore',revision:6,
+    name:'evaluation.rescore',revision:7,
     inject:['evaluationStorage','requestSignal','judge',...content?['reviewAgent','grade']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {evaluationStorage:storage,requestSignal,judge}=ctx;
@@ -129,7 +129,7 @@ export type EvaluationNeeds={
 export function evaluationPlugin(scopeFor:ScopeProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'>={}) {
   const review=needs.grade || needs.blind || !!bindings.plannedAssembly;
   return defineComponent({
-    name:'core.evaluation', revision:21,
+    name:'core.evaluation', revision:22,
     inject:['workspace','workspaceAgent','evaluationStorage','requestSignal',
       ...needs.agent?['sessionChecks']:[],...review?['reviewAgent']:[],
       ...needs.execute?['executor','openSkill']:[],

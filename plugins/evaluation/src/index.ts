@@ -1,3 +1,5 @@
+export {outcomes,suiteDiff,suiteRows} from './outcomes.js';
+export {evaluationBudget,sessionBudget,requireBudget,trialCost} from './session-budget.js';
 export { blindOutcome, taskScore, summarizePairs, type Sample, type CasePurpose, type CaseOutcome } from './summary.js';
 export {caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin,humanReviewPlugin,trialNeeds,evaluationNeeds,evaluationPlugin,type EvaluationNeeds,type EvaluationLookup,type HumanReviewService} from './plugin.js';
 export {evaluationOperations,type EvaluationRequest,type Execution} from './operations.js';

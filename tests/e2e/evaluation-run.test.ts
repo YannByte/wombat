@@ -1,4 +1,4 @@
-import {nativeArgs} from '../commands.js';
+import {nativeArgs,type OperationInput} from '../commands.js';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
 import { validateHarnessResult } from '@wombat/protocol';
-import type { OperationInput, ChangeResult, EvaluationResult, EvaluationRun } from '@wombat/protocol';
+import type { ChangeResult, EvaluationResult, EvaluationRun } from '@wombat/protocol';
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 const bundle = 'synthetic release artifact';

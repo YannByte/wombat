@@ -1,4 +1,4 @@
-import {nativeArgs} from '../commands.js';
+import {nativeArgs,type OperationInput} from '../commands.js';
 import { setTimeout as pause } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { spawn,spawnSync } from 'node:child_process';
@@ -7,7 +7,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import type { OperationInput } from '@wombat/protocol';
 import type { ChangeResult, SkillEvaluation } from '@wombat/protocol';
 import { validateHarnessResult as validate } from '@wombat/protocol';
 

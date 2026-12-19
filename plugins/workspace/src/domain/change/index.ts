@@ -347,14 +347,17 @@ function verifyLocation(io:AssetFiles, project: string): void {
   io.assertDataOutside(project, 'workspace-locks-v1');
 }
 
-function update(transaction: WorkspaceStorage, id: string, work: (change: Change, file: ChangeStore) => ChangeResult, receiptId?: string): ChangeResult {
+function update(transaction: WorkspaceStorage, selected: string, id: string, work: (change: Change, file: ChangeStore) => ChangeResult, receiptId?: string): ChangeResult {
   const file = changeStore(transaction.files, id);
   const initial = readChange(transaction, file, id);
-  verifyLocation(transaction.files, initial.project);
-  if (within(initial.project, file.workspace.root)) throw invalid('Wombat data must be outside the selected project.');
-  return transaction.files.lock(initial.project, () => {
+  const project = transaction.files.projectRoot(selected);
+  if (initial.project !== project) throw missing();
+  verifyLocation(transaction.files, project);
+  if (within(project, file.workspace.root)) throw invalid('Wombat data must be outside the selected project.');
+  return transaction.files.lock(project, () => {
     const change = readChange(transaction, file, id);
-    if (change.project !== initial.project) throw conflict();
+    // Recovery can persist progress. Verify ownership before it touches the record.
+    if (change.project !== project || transaction.files.projectRoot(selected) !== project) throw conflict();
     if (receiptId && !change.applications.some(application => application.receiptId === receiptId)) throw missing();
     recover(transaction, file, change);
     return work(change, file);
@@ -392,7 +395,7 @@ export function proposeExploration(transaction: WorkspaceStorage, project: strin
 export function proposeWorkspaceEdit(transaction: WorkspaceStorage, request: Propose): ChangeResult {
   const op=operation('propose',request.operationId,request);
   if ('changeId' in request) {
-    return update(transaction, request.changeId, (change, file) => {
+    return update(transaction, request.project, request.changeId, (change, file) => {
       const prior=replay(transaction, file,op);
       if (prior) return prior;
       if (change.activationVersion !== request.activationVersion || change.applications.some(item => item.phase !== 'undone')) throw conflict();
@@ -456,6 +459,7 @@ function sameReference(a?: TrialReference, b?: TrialReference): boolean {
 
 export function repairForWrite(transaction:WorkspaceStorage,request:WriteRequest):RepairProof {
   const change=readChange(transaction,changeStore(transaction.files,request.changeId),request.changeId);
+  if (change.project!==transaction.files.projectRoot(request.project)) throw missing();
   if (request.action==='change_reselect'
       ? request.verification || change.selections.some(s=>s.requestId===request.requestId)
       : change.applications.some(a=>a.phase==='applied')) return;
@@ -469,6 +473,7 @@ export function evidenceForWrite(transaction: WorkspaceStorage, request:WriteReq
   if (!request.verification) return;
   const file=changeStore(transaction.files, request.changeId);
   const change=readChange(transaction, file,request.changeId);
+  if (change.project!==transaction.files.projectRoot(request.project)) throw missing();
   const {action,revision,activationVersion,verification}=request;
   if (request.action==='change_reselect' && change.selections.some(s=>s.requestId===request.requestId) ||
       action==='change_apply' && change.applications.some(a=>a.phase==='applied')) return;
@@ -638,7 +643,7 @@ export function changeAction(transaction: WorkspaceStorage, request: ChangeActio
   if (request.action === 'change_undo' || request.action === 'change_recheck') {
     const id = request.receiptId.split('.')[0];
     if (!scopedId.test(id) || !receiptSuffix(id, request.receiptId)) throw missing();
-    return update(transaction, id, (change, file) => {
+    return update(transaction, request.project, id, (change, file) => {
       if (request.action === 'change_undo') return undo(transaction, change, file, request.receiptId,authorize);
       const receipt = change.applications.find(item => item.receiptId === request.receiptId)!;
       const candidate = candidateOf(change, receipt.revision);
@@ -646,7 +651,7 @@ export function changeAction(transaction: WorkspaceStorage, request: ChangeActio
       return result(change, candidate, receipt);
     }, request.receiptId);
   }
-  return update(transaction, request.changeId, (change, file) => {
+  return update(transaction, request.project, request.changeId, (change, file) => {
     switch (request.action) {
       case 'change_review': {
         const candidate = candidateOf(change, request.revision);

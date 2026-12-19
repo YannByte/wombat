@@ -35,6 +35,10 @@ export function cliErrorOutput(
   if (code==='CHANGE_CONFLICT') message=t('cli.native.conflict');
   if (code==='INSUFFICIENT_BUDGET') message=t('cli.native.short')+' '+t('cli.native.budget',{
     minimum:String(info.minimum??'N/A'),estimated:String(info.estimated??'N/A'),allowed:String(info.allowed??'N/A')});
-  const failure={code,message,recovery};
+  const runs=code==='INVALID_ARGUMENT' && info.field==='run' && Array.isArray(info.runs)
+    ?info.runs.map(safe):undefined;
+  if (runs) message=t('cli.native.field',{field:'--run / --run-id'})+' '+runs.join(', ');
+  const failure={code,message,recovery,...runs?{runs}:{},...code==='INSUFFICIENT_BUDGET'?
+    {minimum:info.minimum,estimated:info.estimated,allowed:info.allowed}:{}};
   return {outputVersion:1,status:'failed',summary:message,error:failure};
 }

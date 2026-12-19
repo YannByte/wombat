@@ -1,38 +1,14 @@
-import {CoreError,type OperationInput,type HarnessResult,type SuiteResult,type SuiteRow,type EvaluationResult} from '@wombat/protocol';
-import {fingerprint,type Result} from '@wombat/runtime';
-import {uuid} from '@wombat/evaluation';
+import {CoreError,type OperationInput,type HarnessResult} from '@wombat/protocol';
+import {type Result} from '@wombat/runtime';
+import {uuid,outcomes,suiteRows,suiteDiff} from '@wombat/evaluation';
 import {isAgent} from '@wombat/agents';
 
 const invalid=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Check the required field.',{field});};
-const failure=(row:SuiteRow)=>row.status==='failed'||row.pair?.failure||row.pair?.regression||
-  row.criteria?.some(c=>c.status==='fail')||row.comparisons?.some(c=>['regressed','criterion_failed'].includes(c.outcome))||
-  row.stats?.some(c=>c.side==='candidate'&&(c.misses||c.falseTriggers));
-function distribution(rows:{status:string}[],planned:number,executed:number) {
-  const passed=rows.filter(c=>c.status==='pass').length;
-  const failed=rows.filter(c=>c.status==='fail').length;
-  const conclusive=passed+failed;
-  return {planned,executed,conclusive,passed,failed,unconfirmed:executed-conclusive,
-    passRate:conclusive?passed/conclusive:null,complete:conclusive===planned};
+export function evaluationRef(ref:string,explicit?:string) {
+  const [evaluationId,inline,...extra]=ref.split(':');
+  if (!evaluationId||extra.length||inline===''||inline&&explicit) invalid('run');
+  return {evaluationId,runId:inline??explicit};
 }
-export function outcomes(result:SuiteResult|EvaluationResult) {
-  if (result.kind==='suite') {
-    const rows=result.rows.filter(r=>r.status==='completed'||r.status==='failed');
-    return {unit:'case_repetition',...distribution(rows.map(row=>({
-      status:row.status==='failed'?'unconfirmed':failure(row)?'fail':
-        row.pair?.gap||row.pair?.incomparable||row.comparisons?.some(c=>c.outcome==='unconfirmed')?'unconfirmed':
-        row.criteria?.length&&row.criteria.every(c=>c.status==='pass')||
-        row.stats?.some(c=>c.side==='candidate')&&!row.stats.some(c=>c.unconfirmed)?'pass':'unconfirmed'
-    })),result.rows.length,rows.length)};
-  }
-  const {plan,run}=result;
-  const side=plan.mode==='baseline'?'baseline':'candidate';
-  const trial=run?.trials.findLast(t=>t.specId===side);
-  return {unit:'criterion',side,...distribution(trial?.criteria??[],plan.criteria.length,trial?plan.criteria.length:0)};
-}
-
-const comparable=(s:SuiteResult)=>fingerprint({agent:s.agent,models:s.models,mode:s.mode,effort:s.effort,speed:s.speed,
-  reviewer:[s.reviewerAgent,s.reviewerModel,s.reviewerEffort,s.reviewerSpeed],scope:s.effectiveScope,files:s.userFiles,
-  rows:s.rows.map(({caseId,revision,repetition,purpose,threshold,scopeSha256})=>({caseId,revision,repetition,purpose,threshold,scopeSha256}))});
 
 export async function readResult(command:string,args:string[],project:string,get:(key:string)=>string|undefined,
     flags:Set<string>,call:(request:OperationInput)=>Promise<HarnessResult>):Promise<Result<unknown>> {
@@ -43,26 +19,21 @@ export async function readResult(command:string,args:string[],project:string,get
     return s.kind==='suite'?s:invalid('suite');
   };
   const evaluation=async(ref:string)=>{
-    const [evaluationId,runId,...extra]=ref.split(':');
-    if (extra.length||runId==='') invalid('run');
+    const {evaluationId,runId}=evaluationRef(ref,get('run'));
     const e=await call({action:'evaluation_status',evaluationId,runId});
     return e.kind==='evaluation'&&e.plan.project===project?e:invalid('evaluation');
   };
   if (command==='suite results'||command==='suite diff') {
     const left=await suite(id);
     if (command==='suite results') {
-      const data=left.rows.filter(row=>!flags.has('--failed')||failure(row)).map(row=>({
-        caseId:row.caseId,title:row.title,revision:row.revision,repetition:row.repetition,status:row.status,
-        failed:!!failure(row),reason:row.reason??row.pair?.gap,trials:row.trials,criteria:row.criteria}));
+      const data=suiteRows(left,flags.has('--failed'));
       return {status:'completed',summary:left.status+' · '+data.length,data};
     }
     const right=await suite(args[1]);
-    if (left.status!=='completed'||right.status!=='completed'||comparable(left)!==comparable(right)||
-        !outcomes(left).complete||!outcomes(right).complete) throw new CoreError('INCOMPARABLE_RUNS','Incompatible runs.');
-    return {status:'completed',summary:id+' → '+args[1],data:left.rows.map((row,n)=>({
-      caseId:row.caseId,repetition:row.repetition,before:!!failure(row)?'fail':'pass',after:failure(right.rows[n])?'fail':'pass'}))};
+    return {status:'completed',summary:id+' → '+args[1],data:suiteDiff(left,right)};
   }
   if (command==='report') {
+    if (get('run')&&(uuid.test(id)||/^[a-f0-9]{64}$/.test(id))) invalid('run');
     if (/^[a-f0-9]{64}$/.test(id)) {
       const history=await call({action:'improvement_status',project,explorationId:id});
       if (history.kind!=='improvement'||flags.has('--html')) return invalid('report');
@@ -81,7 +52,7 @@ export async function readResult(command:string,args:string[],project:string,get
     const state=source?.status??(s.kind==='evaluation'&&s.plan.status==='blocked'?'blocked':'planned');
     const stats=outcomes(s);
     return {status:'completed',summary:state+' · '+(stats.passRate===null?'N/A':Math.round(100*stats.passRate)+'%'),
-      data:{id,state,...stats,sessions:source?.sessions??0,elapsedMs:source?.elapsedMs??null,
+      data:{id,state,...s.kind==='evaluation'?{evaluationId:s.plan.evaluationId,runId:s.run?.runId}:{},...stats,sessions:source?.sessions??0,elapsedMs:source?.elapsedMs??null,
         ...flags.has('--usage')?{usage:source?.usage??null}:{}}};
   }
   const lessons=async(request:OperationInput)=>{
@@ -95,7 +66,7 @@ export async function readResult(command:string,args:string[],project:string,get
   const request=async()=>{
     if (command==='lesson suggest') {
       const source=get('source'),from=get('from');
-      if (!!source===!!from||source&&get('criterion')) return invalid('from');
+      if (get('run')&&!from||!!source===!!from||source&&get('criterion')) return invalid('from');
       const record=from?await evaluation(from):undefined;
       const agent=record?.plan.agent??get('agent')??'codex';
       if (!isAgent(agent)||record&&(get('target')||get('agent'))) return invalid('agent');

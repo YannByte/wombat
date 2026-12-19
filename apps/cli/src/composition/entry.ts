@@ -1,16 +1,16 @@
+import {detailCommand,flag} from '../routes.js';
+import { matchingCases } from '@wombat/workspace';
 import { localStorage } from '@wombat/storage';
-import { improverProfile } from '@wombat/improvement';
-import { reviewer } from '@wombat/evaluation';
+import { improverProfile,improvementBudget } from '@wombat/improvement';
+import { reviewer,evaluationBudget,outcomes,uuid } from '@wombat/evaluation';
 import { type Result } from '@wombat/runtime';
 import { CoreError, type AgentId, type OperationInput, type HarnessResult } from '@wombat/protocol';
 import { t } from '@wombat/protocol/locale';
-import { uuid } from '@wombat/evaluation';
 import type { QueryOptions } from './query-options.js';
 import { currentAgent, isAgent, supportsTaskExecution } from '@wombat/agents';
-import {outcomes} from './results.js';
 import { withHarness } from './harness.js';
 
-export type Command='agents'|'models'|'eval'|'improve'|'resume'|'pause'|'stop'|'cancel'|'status'|'apply'|'undo';
+export type Command=keyof typeof import('../routes.js').taskValues;
 export type Options={
   method?:string; finding?:{checkId:string;findingId:string};
   project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; target?:string;
@@ -21,22 +21,18 @@ export type Options={
 };
 
 const invalid=()=>new CoreError('INVALID_ARGUMENT','Invalid command or workspace scope.');
-const wait=(summary:string,operation:string):Result<never>=>({status:'waiting',summary,next:{operation}});
+const wait=(summary:string,operation:string):Result<never>=>({status:'waiting',summary,next:{operation,arguments:operation==='case.list'?undefined:['--help']}});
 const status=(id:string,state:string)=>state==='STEP_BUDGET_TOO_SMALL'?t('cli.task.shortStep',{id}):
   state==='STEP_BUDGET'?t('cli.task.yielded',{id}):t('cli.task.state',{id,state});
-const next=(id:string,continueToken?:string)=>({operation:'resume',id,continueToken});
+const next=(id:string,continueToken?:string,runId?:string)=>({operation:'resume',id,continueToken,runId});
+function submit(handoff:NonNullable<Extract<HarnessResult,{kind:'exploration'}>['handoff']>) {
+  const [action,verb]=detailCommand('exploration_submit');
+  const {handoffId,role,baselinePath}=handoff;
+  return {operation:action+'.'+verb,id:handoffId,arguments:[verb,flag('baseline'),baselinePath,
+    flag('handoffId'),handoffId,flag('role'),role,flag('result'),'RESULT.json'],requiredInputs:[flag('result')]};
+}
 const display=({agent,model,effort,speed}:{agent?:AgentId;model:string;effort?:string;speed?:string})=>
   [agent,model,effort,speed].filter(Boolean).join(' · ');
-function sessionBudget(value:Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
-  const suite=value.kind==='suite';
-  const minimum=suite?(value.rows.some(r=>r.status!=='skipped')?(value.changeId?2:value.models.length):null):
-    value.improvement?(!value.plan.probeOnly&&value.plan.reviews?.content?3:1):value.plan.specs.length;
-  const estimated=suite?value.estimatedSessions:value.improvement?.estimate.sessions??
-    (value.plan.specs.length*(value.plan.reviews?.content?3:1)+(value.plan.reviews?.blind?2:0));
-  const allowed=suite?value.maxSessions:value.improvement?.budget.maxSessions??value.plan.maxSessions;
-  const warning=estimated>allowed?'INSUFFICIENT_BUDGET':undefined;
-  return {minimum,estimated,allowed,warning};
-}
 function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   if (value.kind==='suite') {
     const rows=[...new Map(value.rows.map(row=>[row.caseId,row])).values()];
@@ -59,11 +55,11 @@ function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
 export const action=(value:HarnessResult):Result<HarnessResult>=>{
   const result=present(value);
   if (value.kind==='suite'||value.kind==='evaluation') {
-    const budget=sessionBudget(value);
+    const budget=value.kind==='evaluation'&&value.improvement?improvementBudget(value,value.improvement):evaluationBudget(value);
     result.summary+='\n'+t('cli.native.budget',{minimum:String(budget.minimum??'N/A'),estimated:String(budget.estimated),allowed:String(budget.allowed)});
     if (budget.warning) result.summary+='\n'+t('cli.native.short');
     const stats=outcomes(value);
-    result.summary+='\n'+t('cli.native.coverage',{executed:String(stats.executed),planned:String(stats.planned),
+    result.summary+='\n'+t('cli.native.coverage',{unit:stats.unit==='criterion'?t('cli.native.criterion'):stats.unit==='probe'?t('cli.native.probe'):t('cli.native.mixed'),executed:String(stats.executed),planned:String(stats.planned),
       conclusive:String(stats.conclusive),unknown:String(stats.unconfirmed),
       rate:stats.passRate===null?'N/A':Math.round(100*stats.passRate)+'%'});
     Object.assign(result,{budget});
@@ -82,7 +78,7 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
     const state=evaluation?.run?.status??('status' in value?value.status:evaluation?.plan.status);
     const reason=evaluation?.run?.reason??('reason' in value?value.reason:evaluation?.plan.capabilityGap);
     const coverage=value.kind==='suite'||value.kind==='evaluation'?outcomes(value):undefined;
-    return {...result,summary:result.summary.split('\n')[0],data:{id,state,reason,outcomes:coverage}};
+    return {...result,summary:result.summary.split('\n')[0],data:{id,state,reason,runId:evaluation?.run?.runId,handoff:'handoff' in value?value.handoff:undefined,outcomes:coverage}};
   }
   if (value.kind==='evaluation') {
     const {plan,run,improvement}=value;
@@ -125,7 +121,7 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
       const state=run?.runState;
       return {status:state?.continueToken||run?.status==='running'?'in_progress':pending?'waiting':state?.status==='failed'||plan.status==='blocked'?'failed':'completed',
         summary:[status(plan.evaluationId,run?.reason??run?.status??plan.capabilityGap??plan.status),preview(value)].filter(Boolean).join('\n'),
-        data:value,...pending?{next:next(plan.evaluationId,state?.continueToken)}:{}};
+        data:value,...pending?{next:next(plan.evaluationId,state?.continueToken,run?.runId)}:{}};
     }
     case 'improvement':return {
       status:value.runState?.continueToken||value.status==='running'?'in_progress':
@@ -133,14 +129,14 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
       summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):
         [status(value.explorationId,[value.reason??value.status,value.verification?.status,value.verification?.reason].filter(Boolean).join(' · ')),
           ...value.selection?.artifacts.map(a=>a.path+' → '+(a.storedPath??a.sha256))??[]].join('\n'),data:value,
-      ...value.handoff?{next:{operation:'exploration.submit',id:value.handoff.handoffId}}:
+      ...value.handoff?{next:submit(value.handoff)}:
         value.status==='paused'?{next:next(value.explorationId,value.runState?.continueToken)}:{},
     };
     case 'exploration':return {status:value.runState?.continueToken||value.status==='running'?'in_progress':
       value.runState?.status==='failed'?'failed':value.status==='stopped'?'completed':'waiting',
       summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):status(value.explorationId,value.reason??value.status),data:value,
-      ...value.handoff?{next:{operation:'exploration.submit',id:value.handoff.handoffId}}:
-        ['ready','paused'].includes(value.status)?{next:next(value.segmentId?value.explorationId:value.baseline.evaluationId,value.runState?.continueToken)}:{}};
+      ...value.handoff?{next:submit(value.handoff)}:
+        ['ready','paused'].includes(value.status)?{next:next(value.segmentId?value.explorationId:value.baseline.evaluationId,value.runState?.continueToken,value.segmentId?undefined:value.baseline.runId)}:{}};
     default:throw invalid();
   }
 };
@@ -159,7 +155,7 @@ export async function workspaceCommand(command:Command,options:Options,query:Que
 }
 
 async function executeCommand(command:Command,options:Options,call:(request:OperationInput)=>Promise<HarnessResult>,
-  lookupPlan:(id:string)=>Promise<{project:string;runCount:number}>):Promise<Result<unknown>> {
+  lookupPlan:(id:string)=>Promise<{project:string}>):Promise<Result<unknown>> {
   if (command==='agents') {
     const data=await call({action:'agent_list'});
     if (data.kind!=='agents') throw invalid();
@@ -189,7 +185,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
   };
   const evaluation=async(id:string)=>{
     const record=await lookupPlan(id);
-    if (record.project!==project||record.runCount>1&&!runId) throw invalid();
+    if (record.project!==project) throw invalid();
     const response=await call({action:'evaluation_status',evaluationId:id,runId});
     if (response.kind!=='evaluation') throw invalid();
     return response;
@@ -203,7 +199,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     const recheckId=result.attempts[0]?.recheckId;
     if (!candidate||!recheckId)
       return {status:'completed',summary:[t('cli.task.noRepair',{reason:result.reason??''}),'wombat status '+result.explorationId].join('\n'),data:result};
-    const review=await call({action:'change_review',...candidate});
+    const review=await call({action:'change_review',project,...candidate});
     if (review.kind!=='change' || review.project!==project) throw invalid();
     const summary=[t('cli.task.repaired'),'wombat status '+result.explorationId,review.diff,'wombat view '+recheckId+':'+result.source.findingId,
       'wombat view --change '+review.changeId+' --revision '+review.revision].join('\n');
@@ -223,12 +219,9 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     if (command==='improve'||!suite) {
       const list=await call({action:'case_list',project,status:'active',caseType:command==='improve'?'task':undefined});
       if (list.kind!=='case') throw invalid();
-      const key=caseId??value??'';
-      const exact=list.cases.filter(item=>item.caseId===key||!caseId&&item.title===key);
-      const matches=exact.length||caseId?exact:list.cases.filter(item=>!key||item.title.includes(key)||
-        key.includes(item.title)||item.tags.some(tag=>key.includes(tag)));
+      const matches=matchingCases(list.cases,caseId,value);
       if (!matches.length) throw new CoreError('NO_MATCHING_CASES','Select a matching Case.');
-      if (matches.length!==1) return {...wait(t('cli.task.select'),'case.list'),data:matches.length?matches:list.cases};
+      if (matches.length!==1) return {...wait(t('cli.task.select'),'case.list'),data:matches};
       selected=matches[0];
     }
     if (!agent||!model) return wait(t('cli.task.model'),command);
@@ -249,16 +242,16 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
   if (command==='apply'||command==='undo') {
     if (command==='apply'&&!options.revision) throw new CoreError('INVALID_DEFINITION','Pin a revision.',{field:'revision'});
     const changeId=command==='undo'?value.split('.')[0]:value;
-    const review=await call({action:'change_review',changeId,revision:options.revision});
+    const review=await call({action:'change_review',project,changeId,revision:options.revision});
     if (review.kind!=='change'||review.project!==project) throw invalid();
-    if (command==='undo') return action(await call({action:'change_undo',receiptId:value}));
+    if (command==='undo') return action(await call({action:'change_undo',project,receiptId:value}));
     if (options.activationVersion===undefined)
       throw new CoreError('INVALID_DEFINITION','Pin the reviewed activation.',{field:'activation-version'});
     if ((runId||options.assessmentId||options.evaluationId)&&!(runId&&options.assessmentId&&options.evaluationId))
       throw new CoreError('INVALID_DEFINITION','Pin the complete evidence reference.',{field:'evaluation'});
     const verification=options.evaluationId?(await evaluation(options.evaluationId)).run?.candidate:undefined;
     if (options.evaluationId&&!verification) throw invalid();
-    return action(await call({action:'change_apply',changeId,revision:review.revision,
+    return action(await call({action:'change_apply',project,changeId,revision:review.revision,
       activationVersion:options.activationVersion,verification:verification&&{
         ...verification,assessmentId:options.assessmentId??verification.assessmentId}}));
   }

@@ -10,16 +10,33 @@ export interface Operation {
   input: string;
   output: string;
   effects: Effect[];
+  effectsFor?(input:object):readonly Effect[];
 }
 export type Catalog<A extends string=string> = Record<A, Operation>;
 export type Result<T> = {
   status: 'completed' | 'in_progress' | 'waiting' | 'failed';
   summary: string;
   data?: T;
-  next?: { operation: string; id?:string; continueToken?: string };
+  next?: { operation: string; id?:string; continueToken?: string; runId?:string; arguments?:string[]; requiredInputs?:string[] };
 };
+export type Limits = {effects?:readonly string[];models?:readonly string[];maxSessions?:number};
+export type BindingLimits = {models?:readonly (string|undefined)[];sessions?:number};
+
+export function enforceLimits(limits:Limits,operation:string,effects:readonly Effect[],bindings:BindingLimits={}) {
+  const effect=effects.find(item=>limits.effects && !limits.effects.includes(item)) ??
+    (bindings.models?.some(model=>model!==undefined && limits.models && !limits.models.includes(model))?'model':
+      bindings.sessions!==undefined && limits.maxSessions!==undefined && bindings.sessions>limits.maxSessions?'sessions':undefined);
+  if (effect) throw new CoreError('POLICY_DENIED','Operation outside host policy.',{operation,effect});
+}
+
+export function checkOperation(limits:Limits,operation:Operation,input:object,bindings:BindingLimits) {
+  const effects=operation.effectsFor?.(input)??operation.effects;
+  checkEffects(operation,operation.name,effects);
+  enforceLimits(limits,operation.name,effects,bindings);
+}
+
 export type OperationScope=Readonly<{
-  project:string; operation:string; details:object; effects:readonly Effect[];
+  project:string; operation:string; details:object; bindings?:BindingLimits; effects:readonly Effect[];
 }>;
 export type Authorize=(scope:OperationScope,expectedId?:string)=>string;
 type ScopePolicy={continues?:readonly Operation[]};
@@ -27,7 +44,7 @@ export type ScopeProvider=(operation:Operation,fingerprint:string,policy?:ScopeP
 
 // Continuations must use an existing scope, and both declarations must
 // permit the requested effects. Only the owning plugin knows the run lineage.
-export function scopeProvider(record:(scope:OperationScope & {assembly:string},expectedId:string|undefined)=>string):ScopeProvider {
+export function scopeProvider(record:(scope:OperationScope & {assembly:string},expectedId:string|undefined)=>string, limits?:()=>Limits):ScopeProvider {
   return (operation,assembly,policy)=>(scope,expectedId)=>{
     if (policy?.continues) {
       checkEffects(operation,operation.name,scope.effects);
@@ -35,6 +52,7 @@ export function scopeProvider(record:(scope:OperationScope & {assembly:string},e
       if (!original || !expectedId) throw invalid('Missing authorization for the original operation.');
       checkEffects(original,scope.operation,scope.effects);
     } else checkEffects(operation,scope.operation,scope.effects);
+    if (limits) enforceLimits(limits(),scope.operation,scope.effects,scope.bindings);
     return record({...scope,assembly},expectedId);
   };
 }

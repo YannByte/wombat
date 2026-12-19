@@ -33,7 +33,7 @@ export type AdviceCall=(project:string,input:AdviceInput,submission?:Submission)
     data:object,batch:number,accept:(value:unknown)=>T|undefined)=>Promise<T|undefined>;
 
 export interface HandoffFiles {
-  handoff(project:string,id:string,input:string,files:Record<string,string>,verify:boolean):string;
+  handoff(project:string,id:string,input:string,baseline:string,files:Record<string,string>,verify:boolean):{inputPath:string;baselinePath:string};
 }
 export type AdvicePorts={handoff?:HandoffFiles;call?:StructuredCall};
 export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:import('../improver.js').Improver['instructions']):AdviceCall=>(project,report,submission)=>{
@@ -51,8 +51,8 @@ export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:im
     const handoffId=digest(input);
     if (pending && (pending.role!==role||pending.handoffId!==handoffId)) throw conflict();
     if (!io) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing current-session handoff.');
-    const inputPath=io.handoff(project,handoffId,input,files,!!pending);
-    const handoff={handoffId,role,inputPath} as const;
+    const paths=io.handoff(project,handoffId,input,JSON.stringify(report.baseline),files,!!pending);
+    const handoff={handoffId,role,...paths} as const;
     if (!pending) throw new AwaitingAdvice(handoff);
     const result=accept(pending.result);
     if (result===undefined) throw new AwaitingAdvice(handoff,true);

@@ -125,6 +125,7 @@ export type Command =
       inputMode?: "workspace_ref" | "frozen_fixture";
       fromTaskId?: string;
       fromEvaluationId?: string;
+      fromRunId?: string;
       fromSkillEvaluationId?: string;
       source?: {
         path: string;
@@ -307,6 +308,7 @@ export type Command =
         line?: number;
       };
       fromEvaluationId?: string;
+      fromRunId?: string;
       /**
        * @maxItems 4
        */
@@ -512,17 +514,20 @@ export type Command =
   | {
       action: "propose";
       operationId?: string;
+      project: string;
       changeId: string;
       activationVersion: number;
       content: string;
     }
   | {
       action: "change_review";
+      project: string;
       changeId: string;
       revision?: string;
     }
   | {
       action: "change_reselect";
+      project: string;
       changeId: string;
       revision: string;
       activationVersion: number;
@@ -537,6 +542,7 @@ export type Command =
     }
   | {
       action: "change_apply";
+      project: string;
       changeId: string;
       revision: string;
       activationVersion: number;
@@ -549,10 +555,12 @@ export type Command =
     }
   | {
       action: "change_undo";
+      project: string;
       receiptId: string;
     }
   | {
       action: "change_recheck";
+      project: string;
       receiptId: string;
     }
   | {
@@ -1099,6 +1107,7 @@ export type Command =
     }
   | {
       action: "exploration_submit";
+      project: string;
       stepBudgetMs?: number;
       baseline: {
         evaluationId: string;

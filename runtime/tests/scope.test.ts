@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scopeProvider,operation} from '../src/operations.js';
+import {checkOperation,scopeProvider,operation} from '../src/operations.js';
 
 test('scope checks actual effects before dispatch',()=>{
   const consumed:boolean[]=[];
@@ -35,4 +35,19 @@ test('continuation requires an original scope and effects allowed on both operat
   assert.throws(()=>authorize({...scope,effects:['execute']},'frozen-scope'));
   assert.throws(()=>authorize({...scope,operation:'resume',effects:['model']},'frozen-scope'));
   assert.equal(authorize({...scope,effects:['model']},'frozen-scope'),'frozen-scope');
+});
+
+test('resolved effects stay inside the declaration and the current host limits apply to frozen bindings',()=>{
+  const op=operation('task','Task','task','Result','read','model');
+  const limits={effects:['read'],models:['fixed'],maxSessions:2};
+  checkOperation(limits,{...op,effectsFor:()=>['read']},{},{});
+  assert.throws(()=>checkOperation(limits,op,{},{}));
+  assert.throws(()=>checkOperation({}, {...op,effectsFor:()=>['asset']},{},{}));
+  const authorize=scopeProvider(()=> 'scope',()=>limits)(op,'assembly');
+  const scope={operation:op.name,project:'/test',details:{model:'free text'},effects:['model'] as const};
+  assert.throws(()=>authorize(scope));
+  limits.effects.push('model');
+  assert.throws(()=>authorize({...scope,bindings:{models:['other']}}));
+  assert.throws(()=>authorize({...scope,bindings:{sessions:3}}));
+  assert.equal(authorize({...scope,bindings:{models:['fixed'],sessions:2}}),'scope');
 });

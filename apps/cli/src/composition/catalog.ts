@@ -1,13 +1,13 @@
 import path from 'node:path';
 import {CoreError,type EvaluationPlan,type AgentId,type OperationInput} from '@wombat/protocol';
 import {digest,scopedId,type Result} from '@wombat/runtime';
-import {definition,safeFile,validateCriterion} from '@wombat/workspace';
+import {definition,readMaterial,validateCriterion} from '@wombat/workspace';
 import {localStorage} from '@wombat/storage';
 import {currentAgent,isAgent,layouts} from '@wombat/agents';
 import {runHarness} from './harness.js';
 import {action} from './entry.js';
 import {enforce} from './policy.js';
-import {readResult} from './results.js';
+import {evaluationRef,readResult} from './results.js';
 
 const inputError=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Invalid field.',{field});};
 const repeated=['--input','--expect','--preserve','--check'];
@@ -21,12 +21,7 @@ export async function catalog(command:string,args:string[],values:Map<string,str
   const call=(request:OperationInput)=>runHarness(request,{signal});
   const material=(name:string,optional=false)=>{
     enforce('material.read',['read']);
-    try {
-      const file=path.join(project,safeFile(name,layouts.flatMap(item=>item.skillDirectories)));
-      if (optional&&!io.stat(file,{throwIfNoEntry:false})) return null;
-      if (io.canonical(file)!==file) return inputError('path');
-      return io.readRegular(file,1024*1024).text;
-    } catch {return inputError('path');}
+    return readMaterial(io,project,layouts.flatMap(item=>item.skillDirectories),name,optional);
   };
   const file=get('file')??(command==='task import'?args[0]:undefined);
   if (file) {
@@ -79,15 +74,17 @@ export async function catalog(command:string,args:string[],values:Map<string,str
     case 'case list': case 'case show': case 'case save': case 'suite create': {
       const title=get('name')??get('task')?.slice(0,100)??get('from')??get('from-task');
       const from=get('from'),task=get('from-task');
+      if (get('run')&&!from) inputError('run');
+      const ref=from?evaluationRef(from,get('run')):undefined;
       if (from&&[...caseFields.filter(k=>k!=='name'),'input','from-task'].some(k=>get(k))||task&&(get('task')||files.length)) inputError('from');
       const result=await call(command==='case list'?{action:'case_list',project,target:get('target')}:
         command==='case show'?{action:'case_get',project,caseId:id}:
         command==='suite create'?{action:'suite_create',project,suiteId:id,caseIds:requireField('cases').split(',')}:
-        {action:'case_save',project,title:title??inputError('name'),...from?{fromEvaluationId:from}:
+        {action:'case_save',project,title:title??inputError('name'),...ref?{fromEvaluationId:ref.evaluationId,fromRunId:ref.runId}:
           {target:get('target'),criteria:criteria(),...task?{fromTaskId:task}:{prompt:requireField('task'),files}}});
       if (result.kind==='case') {
         if (result.suite) return shown(result,result.suite.id);
-        if (result.item) return shown(result.item,result.item.caseId);
+        if (result.item) return shown({...result.item,...result.cases[0]},result.item.caseId);
         return shown(result.cases,String(result.cases.length));
       }
       break;
@@ -101,7 +98,7 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       const repetitions=Number(get('repetitions')??1);
       if (repetitions!==1&&repetitions!==3&&repetitions!==5) return inputError('repetitions');
       if (command==='suite run'||caseId) {
-        const review=change?await call({action:'change_review',changeId:change,revision:get('revision')}):undefined;
+        const review=change?await call({action:'change_review',project,changeId:change,revision:get('revision')}):undefined;
         if (review&&(review.kind!=='change'||review.project!==project||review.activeRevision!==review.revision)) return inputError('change');
         return action(await call({action:'suite_plan',project,mode:'regression',...settings,repetitions,
           caseIds:caseId?[caseId]:undefined,suiteId:id,changeId:change,revision:review?.revision}));

@@ -7,7 +7,7 @@ import {type EvaluationResult} from '@wombat/protocol/contracts';
 import type {Improver} from './improver.js';
 import {describeEvaluation} from './services/improvement-plan.js';
 import {createImprovementService,improvementEvidence,type ImprovementService} from './service.js';
-import {improvementOperationsFor} from './operations.js';
+import {improvementOperations,improvementOperationsFor} from './operations.js';
 
 declare module 'cordis' {
   interface Context {
@@ -44,7 +44,7 @@ export const improvementPlanPlugin=defineComponent({
 
 export function improvementPlugin(scopeFor:ScopeProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:31,
+    name:'core.improvement', revision:32,
     inject:['workspace','workspaceAgent','evaluation','improvements','improver','requestSignal',...isolated?['readAgent','structuredCall']:[],...handoff?['handoffFiles']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {improver}=ctx;
@@ -68,13 +68,15 @@ export const improvementHistoryPlugin=defineComponent({
   apply(ctx){ctx.provide('improvementHistory',history(ctx.improvementStorage));},
 });
 
-export function staticImprovementPlugin(checks:StaticChecks) {
+export function staticImprovementPlugin(checks:StaticChecks,scopeFor:ScopeProvider) {
   return defineComponent({
-    name:'improvement.static',revision:2,inject:['improvementStorage','workspace','improver','requestSignal'],
+    name:'improvement.static',revision:3,inject:['improvementStorage','workspace','improver','requestSignal'],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {improvementStorage,workspace,improver,requestSignal}=ctx;
       ctx.provide('staticImprovement',(request:StaticRequest,step?:import('@wombat/runtime').StepWindow)=>staticExploration(improvementStorage,improver,checks,
-        workspace.service.registerRepair,request,requestSignal,fingerprint,step));
+        workspace.service.registerRepair,request,requestSignal,fingerprint,
+        scopeFor(improvementOperations[request.action],fingerprint,{continues:request.action==='improvement_resume'
+          ?[improvementOperations.improvement_start]:undefined}),step));
     },
   });
 }

@@ -7,17 +7,7 @@ import { present, requestHarness } from './composition/index.js';
 import { cliErrorOutput } from './cli-error.js';
 import { invalidInput, parseOptions, withCancellation } from './human-input.js';
 import { OUTPUT_BYTES, printResult } from './output.js';
-import { fieldKinds, routes } from './routes.js';
-
-const singular:Record<string,string> = {
-  files:'input', rules:'rule', tags:'tag', configurationAgents:'agent', sourceSkillRoots:'skill-root',
-  requiredInstructions:'instruction', generatedTargets:'generated-target', caseIds:'case', userFiles:'user-file',
-  neighbors:'neighbor', dependencies:'dependency', currentRoles:'current-role', attemptIds:'attempt',
-};
-function flag(key:string) {
-  const name=singular[key]??key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
-  return '--'+name+(['file','text'].includes(fieldKinds[key])?'-file':'');
-}
+import { flag,fieldKinds, routes } from './routes.js';
 
 // Files contain one named value. They cannot select a command or supply sibling flags.
 function readValue(path:string, name:string, text:boolean) {
@@ -40,7 +30,7 @@ function readValue(path:string, name:string, text:boolean) {
   finally {if (fd!==undefined) closeSync(fd);}
 }
 
-function display(result:HarnessResult,json:boolean) {
+function display(result:HarnessResult,json:boolean,project?:string) {
   if (json) {
     const encoded=JSON.stringify(result)+'\n';
     if (Buffer.byteLength(encoded)>OUTPUT_BYTES) throw new CoreError('OUTPUT_LIMIT','OUTPUT_LIMIT');
@@ -50,7 +40,7 @@ function display(result:HarnessResult,json:boolean) {
   switch (result.kind) {
     case 'check': return displayCheck(result,false,true);
     case 'evaluation': case 'improvement': case 'exploration': case 'suite':
-      return printResult(present(result),false,undefined,false,false);
+      return printResult(present(result),false,undefined,false,false,project);
     case 'case': case 'lesson': {
       const records=result.kind==='lesson'?result.lessons:result.item?[result.item]:result.cases;
       const data=records.map(row=>Object.fromEntries(Object.entries(row).filter(
@@ -88,7 +78,7 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
     else if (kind==='hash'&&value==='absent') input[key]=null;
     else input[key]=key==='project'?resolve(value):value;
   }
-  if (keys.includes('project')&&!(action==='propose'&&input.changeId||action==='evaluation_plan'&&input.changeId||
+  if (keys.includes('project')&&!(action==='evaluation_plan'&&input.changeId||
       action==='improvement_start'&&input.baseline||action==='reflection'&&!input.source)) input.project??=process.cwd();
   if (keys.includes('requestId')&&(action!=='improvement_start'||input.baseline)) input.requestId??=randomUUID();
   if (!validateCommand(input)) invalidInput('wombat '+name+' --help');
@@ -96,7 +86,7 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
     try {
       const result=await requestHarness(input,{signal});
       if (signal.aborted) throw new CoreError('CANCELLED','CANCELLED');
-      display(result,options.json);
+      display(result,options.json,options.get('--project'));
       return 0;
     } catch (error) {
       const failure=cliErrorOutput(error,signal.aborted);

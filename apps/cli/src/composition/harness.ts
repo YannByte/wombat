@@ -115,7 +115,7 @@ function isLesson(request:WorkspaceRequest):request is Extract<WorkspaceRequest,
 
 interface HarnessOperations {
   call(request:Request):Promise<HarnessResult>;
-  lookupPlan(id:string):Promise<{project:string;runCount:number}>;
+  lookupPlan(id:string):Promise<{project:string}>;
 }
 
 export function runHarness(request:Request,query:QueryOptions) {
@@ -205,7 +205,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         const scope=(await rulesReader()).scope(request.project,request.checkId);
         const selected=await rulesFor(scope);
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
-        if (!ctx.get('staticImprovement')) await mount(ctx,[rulesMethodPlugin,staticImprovementPlugin(selected)],assemblyFingerprint([improvementStore],selected.binding(scope)));
+        if (!ctx.get('staticImprovement')) await mount(ctx,[rulesMethodPlugin,staticImprovementPlugin(selected,scopeFor)],assemblyFingerprint([improvementStore],selected.binding(scope)));
         return ctx.staticImprovement(request,query.step);
       }
       const repair=request.action==='change_apply'||request.action==='change_reselect'
@@ -358,14 +358,15 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
     async function call(request:Request):Promise<HarnessResult> {
       if (!validateCommand(request) || !Object.hasOwn(operations,request.action))
         throw new CoreError('INVALID_ARGUMENT','Invalid Harness request');
-      checkPolicy(operations[request.action],request);
       const query='stepBudgetMs' in request && request.stepBudgetMs
         ? {...options,step:stepWindow(request.stepBudgetMs)} : options;
       if (request.action==='improvement_resume') {
+        checkPolicy(operations.improvement_status,request);
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
         if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
       }
       const resolved=request.action==='improvement_resume'?ctx.improvementHistory.resolve(request):request;
+      checkPolicy(operations[resolved.action],resolved);
       let response=await dispatch(resolved,query);
       if (response.kind==='evaluation' && response.plan.contextSha256) {
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);

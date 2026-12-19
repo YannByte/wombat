@@ -29,6 +29,18 @@ export const invalid = (message: string) => new CoreError('INVALID_ARGUMENT', me
 export const conflict = (message: string) => new CoreError('CHANGE_CONFLICT', message);
 export const replan = () => conflict('Frozen workspace, candidate or agent conditions changed. Create a new evaluation plan.');
 
+// Only a unique run can be inferred. Reruns never retarget an evidence reference.
+export function selectRun(record:EvaluationRecord,runId?:string) {
+  if (runId===undefined) {
+    if (record.runs.length>1) throw new CoreError('INVALID_ARGUMENT','Select a run.',
+      {field:'run',runs:record.runs.map(run=>run.runId)});
+    return record.runs[0];
+  }
+  const selected=record.runs.find(item=>item.runId===runId);
+  if (!selected) throw new CoreError('EVALUATION_NOT_FOUND','The selected run does not belong to this plan.');
+  return selected;
+}
+
 export function result(plan: EvaluationPlan, record?: RunRecord): EvaluationResult {
   if (!record) return { kind: 'evaluation', outputVersion: 1, plan };
   const { lease, ...run } = record;

@@ -6,7 +6,7 @@ import { wombatWorkspace } from './workspace.js';
 
 const conflict=()=>new CoreError('CHANGE_CONFLICT','The selected advice request or evidence changed.');
 
-export function handoff(project:string,id:string,input:string,files:Record<string,string>,verify:boolean) {
+export function handoff(project:string,id:string,input:string,baseline:string,files:Record<string,string>,verify:boolean) {
   if (!/^[a-f0-9]{64}$/.test(id)) throw conflict();
   const {root}=wombatWorkspace(project);
   const folder=privateDirectory(path.join(root,'artifacts','snapshots',id));
@@ -21,5 +21,7 @@ export function handoff(project:string,id:string,input:string,files:Record<strin
   }
   const inputPath=path.join(folder,'input.json');
   pin(inputPath,Buffer.from(input));
-  return inputPath;
+  const baselinePath=path.join(folder,'baseline.json');
+  pin(baselinePath,Buffer.from(baseline));
+  return {inputPath,baselinePath};
 }

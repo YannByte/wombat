@@ -1,3 +1,4 @@
+export {improvementBudget} from './services/improvement-plan.js';
 export { allocations, reservePair, reserveBatch, settleBranch } from './batch.js';
 export {type BatchView,type AttemptRequest,type AttemptDecision,type AttemptBatch} from './attempt.js';
 export { eligibility } from './selection.js';

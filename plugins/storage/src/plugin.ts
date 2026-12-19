@@ -4,7 +4,7 @@ import {handoff} from './handoff.js';
 export {localStorage} from './records.js';
 
 export const handoffPlugin=defineComponent({
-  name:'storage.local.handoff',revision:1,
+  name:'storage.local.handoff',revision:2,
   apply(ctx) { ctx.provide('handoffFiles',{handoff}); },
 });
 
