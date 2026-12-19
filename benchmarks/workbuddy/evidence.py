@@ -20,6 +20,9 @@ def evidence(root, trial):
 
 def trajectory(details):
     """WorkBuddy consumes action records. Preserve commands, including failed attempts."""
+    timeline = details["timeline"]
+    if any(row.get("type") == "tool/call" for row in timeline):
+        return tool_trajectory(timeline)
     actions = []
     commands = {row["itemId"]: row for row in details["commands"]}
     changes = {row["item"]["id"]: row["item"] for row in details["timeline"]
@@ -45,5 +48,29 @@ def trajectory(details):
         else:
             raise ValueError("Unknown execution action")
     if commands or changes or not actions:
+        raise ValueError("Incomplete action log")
+    return "".join(json.dumps(action, ensure_ascii=False) + "\n" for action in actions)
+
+
+def tool_trajectory(timeline):
+    """Use the CLI's sealed tool events, never an Agent's session files."""
+    actions, pending, seen = [], {}, set()
+    for row in timeline:
+        if row.get("type") == "tool/call":
+            key = row["callId"]
+            if key in seen or not isinstance(row.get("arguments"), dict):
+                raise ValueError("Invalid tool call")
+            seen.add(key)
+            action = dict(type="tool_call", name=row["tool"], arguments=row["arguments"])
+            actions.append(action)
+            pending[key] = action
+        elif row.get("type") == "tool/result":
+            action = pending.pop(row["callId"], None)
+            if not action or action["name"] != row["tool"]:
+                raise ValueError("Unmatched tool result")
+            action["failed"] = row["failed"]
+            if "exitCode" in row:
+                action["exitCode"] = row["exitCode"]
+    if pending or not actions:
         raise ValueError("Incomplete action log")
     return "".join(json.dumps(action, ensure_ascii=False) + "\n" for action in actions)

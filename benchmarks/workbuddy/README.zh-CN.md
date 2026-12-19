@@ -6,11 +6,13 @@
 
 ## 准备环境
 
-使用 macOS、Python 3.12、系统 `sandbox-exec` 和 Codex CLI。评分依赖 pytest 8.3.4 与 PyYAML 6.0.2。激活评分虚拟环境。使用受管安装的 Wombat，或运行 `corepack pnpm build`，将 `WOMBAT_BENCH_CLI` 设为 `dist/wombat.js` 的绝对路径。安装可信的 Poppler。如果 PATH 中没有 `pdftotext`，将 `WOMBAT_BENCH_PDFTOTEXT` 设为其可执行文件的绝对路径。隔离会话显式指定 Python 和 PDF 工具路径，并将可执行文件哈希纳入会话绑定。
+使用 macOS、Python 3.12、系统 `sandbox-exec` 和 Codex CLI。评分依赖 pytest 8.3.4 与 PyYAML 6.0.2。激活评分虚拟环境。使用受管安装的 Wombat，或运行 `corepack pnpm build`，将 `WOMBAT_BENCH_CLI` 设为 `dist/wombat.js` 的绝对路径。安装可信的 Poppler。如果 PATH 中没有 `pdftotext`，将 `WOMBAT_BENCH_PDFTOTEXT` 设为其可执行文件的绝对路径。DSH 和 Codex 会话都绑定 Python 3 和 `pdftotext` 的路径与可执行文件哈希。
 
 将 Office v1.0 原始压缩包放在 `~/.cache/wombat/workbuddy/wb-bench-office-v1.0.tar.gz`，或在每次调用时传入 `--archive`。入口核验固定的 SHA-256。只在仓库外的私有目录保存输入、执行轨迹、交付物和评分。请勿将凭据放入任务目录或提交运行数据。
 
-执行使用 GPT-6.1 Terra 中，改进和内部评阅使用 GPT-6.3 Astra 高，均启用 Fast。使用 PATH 中的 macOS 原生 Codex 可执行文件。在运行环境中通过 `CODEX_API_KEY` 或 `OPENAI_API_KEY` 为获准的模型服务提供独立凭据。入口拒绝登录包装脚本和缺少凭据的执行请求。不要把个人登录文件链接到会话目录。模型可用性需另行确认。
+默认由 DSH 使用 `deepseek-official/deepseek-flash` 执行任务。按 [CLI 指南](../../docs/guides/cli.md) 配置后，运行 `wombat models --agent dsh` 确认模型可用。DSH 通过原生 Bash 在断网沙箱内调用 `python3` 和 `pdftotext`。如果同一目录还有 `pdfinfo`，入口也会为 DSH 配置它。
+
+单独做 Codex 对照时，新建实验目录，每个阶段都加 `--executor codex`。执行使用 GPT-6.1 Terra 中，启用 Fast。两种配置的改进和内部评阅均使用独立的 Codex 会话，选择 GPT-6.3 Astra 高，启用 Fast。使用 PATH 中的 macOS 原生 Codex 可执行文件。在运行环境中通过 `CODEX_API_KEY` 或 `OPENAI_API_KEY` 为获准的模型服务提供独立凭据。入口拒绝登录包装脚本和缺少凭据的执行请求。不要把个人登录文件链接到会话目录。模型可用性需另行确认。
 
 ## 执行与恢复
 

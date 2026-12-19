@@ -6,11 +6,13 @@ Use three Office development tasks to check Harness² delivery quality. The publ
 
 ## Prepare the environment
 
-Use macOS, Python 3.12, the system `sandbox-exec` and the Codex CLI. Install pytest 8.3.4 and PyYAML 6.0.2 for scoring. Activate the scoring environment. Use the managed Wombat installation, or run `corepack pnpm build` and set `WOMBAT_BENCH_CLI` to the absolute path of `dist/wombat.js`. Install a trusted Poppler distribution. Set `WOMBAT_BENCH_PDFTOTEXT` to the absolute path of its `pdftotext` executable if it is outside PATH. The isolated sessions get explicit Python and PDF tool paths. Their executable hashes are part of the session binding.
+Use macOS, Python 3.12, the system `sandbox-exec` and the Codex CLI. Install pytest 8.3.4 and PyYAML 6.0.2 for scoring. Activate the scoring environment. Use the managed Wombat installation, or run `corepack pnpm build` and set `WOMBAT_BENCH_CLI` to the absolute path of `dist/wombat.js`. Install a trusted Poppler distribution. Set `WOMBAT_BENCH_PDFTOTEXT` to the absolute path of its `pdftotext` executable if it is outside PATH. DSH and Codex sessions bind the paths and executable hashes of Python 3 and `pdftotext`.
 
 Put the original Office v1.0 archive at `~/.cache/wombat/workbuddy/wb-bench-office-v1.0.tar.gz` or pass `--archive` on each call. The tool checks the pinned SHA-256. Store inputs, traces, deliverables and scores in a private directory outside the repository. Keep credentials out of task directories and run data out of Git.
 
-Execution uses GPT-6.1 Terra at medium effort. Improvement and internal review use GPT-6.3 Astra at high effort. All roles use Fast. Use the native macOS Codex executable on PATH. Provision an independent credential for the authorized model service through `CODEX_API_KEY` or `OPENAI_API_KEY` in the runner environment. The runner rejects login wrappers and missing credentials. Never link a personal login file into a session. Check model availability separately.
+By default, DSH runs tasks with `deepseek-official/deepseek-flash`. Follow the [CLI setup](../../docs/guides/cli.en.md) and check `wombat models --agent dsh`. DSH runs `python3` and `pdftotext` through native Bash in a sandbox without network access. If the same directory contains `pdfinfo`, the script also configures it for DSH.
+
+For a separate Codex control, add `--executor codex` at every stage and use a new run directory. This selects GPT-6.1 Terra at medium effort with Fast. Both configurations use separate Codex sessions for improvement and internal review with GPT-6.3 Astra at high effort with Fast. Use the native macOS Codex executable on PATH. Provision an independent credential for the authorized model service through `CODEX_API_KEY` or `OPENAI_API_KEY` in the runner environment. The runner rejects login wrappers and missing credentials. Never link a personal login file into a session. Check model availability separately.
 
 ## Run and resume
 

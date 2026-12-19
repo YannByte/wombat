@@ -12,7 +12,7 @@ from judge import run_rule, score_from
 from evidence import evidence
 from environment import cli, trial_environment, bind_build
 
-EXECUTOR = "gpt-6.1-terra"
+EXECUTORS = {"dsh": "deepseek-official/deepseek-flash", "codex": "gpt-6.1-terra"}
 IMPROVER = "gpt-6.3-astra"
 REPO = Path(__file__).resolve().parents[2]
 
@@ -50,7 +50,24 @@ def call(root, name, *args):
     return result
 
 
-def improve(root, archive):
+def execution_options(agent):
+    options = ["--agent", agent, "--model", EXECUTORS[agent]]
+    if agent == "codex":
+        options.extend(["--effort", "medium", "--speed", "fast"])
+    return options
+
+
+def verify_execution(actual, agent):
+    if agent == "codex":
+        valid = actual == dict(agent=agent, model=EXECUTORS[agent], effort="medium", serviceTier="priority")
+    else:
+        valid = (isinstance(actual, dict) and actual.get("agent") == agent
+                 and actual.get("model") == EXECUTORS[agent] and "serviceTier" not in actual)
+    if not valid:
+        raise ValueError("Unconfirmed execution settings")
+
+
+def improve(root, archive, agent):
     prompt, files, output, rubric = public_task(archive, root.name)
     project = root / "project"
     install(project, files)
@@ -61,7 +78,7 @@ def improve(root, archive):
                 "--prompt=" + prompt, "--input-mode", "frozen_fixture", "--criteria-file", str(criteria.resolve()),
                 *["--input=" + file for file in sorted(files)])["item"]
     plan = call(root, "plan", "improve", "plan", "--case-id", item["caseId"], "--revision", item["revision"],
-                "--agent", "codex", "--model", EXECUTOR, "--effort", "medium", "--speed", "fast",
+                *execution_options(agent), "--reviewer-agent", "codex",
                 "--reviewer-model", IMPROVER, "--reviewer-effort", "high", "--reviewer-speed", "fast",
                 "--improver-agent", "codex", "--improver-model", IMPROVER, "--improver-effort", "high",
                 "--improver-speed", "fast", "--goal=" + rubric, "--steps", "1", "--trial-timeout-ms", "180000",
@@ -69,16 +86,16 @@ def improve(root, archive):
     if plan["status"] != "ready":
         raise RuntimeError(plan.get("capabilityGap", plan["status"]))
     if (not plan.get("probeOnly") or plan["trialTimeoutMs"] != 180000
-            or plan["agent"] != "codex" or plan["model"] != EXECUTOR
-            or plan["effort"] != "medium" or plan["speed"] != "fast"
+            or plan["agent"] != agent or plan["model"] != EXECUTORS[agent]
+            or (plan.get("effort"), plan.get("speed")) != (("medium", "fast") if agent == "codex" else (None, None))
+            or plan.get("reviewerAgent") != "codex"
             or plan["reviewerModel"] != IMPROVER or plan["reviewerEffort"] != "high"
             or plan["reviewerSpeed"] != "fast"):
         raise ValueError("Unexpected trial conditions")
     run = call(root, "baseline", "eval", "run", "--evaluation-id", plan["evaluationId"], "--request-id", "p0")["run"]
     if run["status"] != "completed" or not run.get("baseline"):
         raise RuntimeError((run["status"], run.get("reason")))
-    if run["trials"][0].get("actual") != dict(agent="codex", model=EXECUTOR, effort="medium", serviceTier="priority"):
-        raise ValueError("Unconfirmed execution settings")
+    verify_execution(run["trials"][0].get("actual"), agent)
     reference = root / "reference.json"
     save(reference, run["baseline"])
     result = call(root, "exploration", "improve", "start", "--baseline-file", str(reference.resolve()),
@@ -91,6 +108,7 @@ def confirm_attempts(root, journal):
     calls = [c for batch in journal["batches"] for c in batch["calls"] if c["status"] == "accepted"]
     attempts = [a for batch in journal["batches"] for a in batch["attempts"]]
     if (sorted(c["role"] for c in calls) != ["composer", "proposer", "proposer"]
+            or any(c.get("agent") != "codex" for c in calls)
             or any((c["model"], c["effort"], c["speed"]) != (IMPROVER, "high", "fast") for c in calls)
             or sorted(c["ownerAttemptId"] for c in calls) != sorted(a["attemptId"] for a in attempts)):
         raise ValueError("Incomplete step or unexpected improvement settings")
@@ -143,15 +161,16 @@ def freeze(root, archive):
         raise ValueError("Delivery differs from the selected trial")
     if plan["project"] != live["plan"]["project"] or any(
             plan.get(key) != live["plan"].get(key) for key in (
-                "inputs", "snapshotSha256", "promptSha256", "isolation", "agentVersion", "trialTimeoutMs")):
+                "inputs", "snapshotSha256", "promptSha256", "isolation", "agentVersion", "trialTimeoutMs",
+                "agent", "model", "speed", "effort", "reviewerAgent", "reviewerModel", "reviewerEffort", "reviewerSpeed")):
         raise ValueError("Inconsistent trial conditions")
     return result, before, run
 
 
-def delivery(root, run, ref, output):
+def delivery(root, run, ref, output, agent):
     trial, = [t for t in run["trials"] if t["trialId"] == ref["trialId"]]
-    if (run["runId"] != ref["runId"] or trial["status"] != "completed"
-            or trial.get("actual") != dict(agent="codex", model=EXECUTOR, effort="medium", serviceTier="priority")):
+    verify_execution(trial.get("actual"), agent)
+    if run["runId"] != ref["runId"] or trial["status"] != "completed":
         raise ValueError("Invalid execution evidence")
     artifact, = trial["artifacts"]
     path = Path(artifact["storedPath"])
@@ -175,14 +194,17 @@ def score_checks(logs):
             if k in ("tests_passed", "tests_total", "test_status")}
 
 
-def compare(root, archive, prepared):
+def compare(root, archive, prepared, agent):
     result, before, after = prepared
     selection = result["selection"]
     _, files, output, _ = public_task(archive, root.name)
     sides = {"baseline": (before, result["source"]["baseline"]), "selected": (after, selection["selected"])}
     scores, checks = {}, {}
-    for side, (run, ref) in sides.items():
-        content, trial = delivery(root, run, ref, output)
+    deliveries = {side: delivery(root, run, ref, output, agent) for side, (run, ref) in sides.items()}
+    if deliveries["baseline"][1]["actual"] != deliveries["selected"][1]["actual"]:
+        raise ValueError("Execution conditions changed")
+    for side, (content, trial) in deliveries.items():
+        _, ref = sides[side]
         trace = trial["trace"]
         details = evidence(root, trial)
         harness = trace["harness"]
@@ -207,7 +229,7 @@ def compare(root, archive, prepared):
         checks[side] = score_checks(logs)
     row = dict(task=root.name, explorationId=result["explorationId"], seal=selection["seal"],
                references={key: ref for key, (_, ref) in sides.items()}, revision=selection.get("revision"),
-               executor=EXECUTOR, improver=IMPROVER, checks=checks, **scores,
+               executor=EXECUTORS[agent], executorAgent=agent, actual=trial["actual"], improver=IMPROVER, checks=checks, **scores,
                deltaPoints=round(100*(scores["selected"]-scores["baseline"]), 6),
                sessions=result["runState"]["usage"]["sessions"])
     save(root/"result.json", row)
@@ -256,6 +278,7 @@ def main():
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--archive", type=Path, default=Path.home()/".cache/wombat/workbuddy"/(DATASET+".tar.gz"))
     parser.add_argument("--task", choices=TASKS)
+    parser.add_argument("--executor", choices=EXECUTORS, default="dsh")
     parser.add_argument("--stage", choices=["improve","compare","report"], default="improve")
     args = parser.parse_args()
     os.umask(0o077)
@@ -265,7 +288,7 @@ def main():
     run.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (run / "environment.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        bind_build(run)
+        bind_build(run, args.executor)
     if args.stage == "report":
         return report(run)
     if args.stage == "compare":
@@ -282,10 +305,10 @@ def main():
             with (root / "run.lock").open("a") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if args.stage == "compare":
-                    row = compare(root, args.archive, frozen[task])
+                    row = compare(root, args.archive, frozen[task], args.executor)
                     print(task, row["baseline"], row["selected"], flush=True)
                 else:
-                    _, result = improve(root, args.archive)
+                    _, result = improve(root, args.archive, args.executor)
                     blocked |= not result.get("selection") or result["status"] != "stopped"
         except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
             print(task, str(exc)[:400], file=sys.stderr)

@@ -59,9 +59,9 @@ def trial_environment():
     return {"WOMBAT_CODEX_BIN": str(binary), "WOMBAT_TOOLS": json.dumps(tools)}
 
 
-def bind_build(root):
+def bind_build(root, executor='dsh'):
     _, build = cli()
-    data = {"cli": build}
+    data = {"cli": build, "executor": executor}
     for name in ("p0.py", "judge.py", "office.py", "evidence.py", "environment.py"):
         data[name] = file_hash(Path(__file__).with_name(name))
     file = root / "environment.json"

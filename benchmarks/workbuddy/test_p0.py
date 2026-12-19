@@ -3,7 +3,7 @@ import os
 from types import SimpleNamespace
 from environment import bind_build, native_agent
 from evidence import trajectory
-from p0 import call
+from p0 import call, execution_options, verify_execution
 import tempfile
 import unittest
 from pathlib import Path
@@ -64,6 +64,8 @@ class PilotTests(unittest.TestCase):
     def test_changed_build_and_live_queries(self):
         with patch("environment.cli", return_value=(["app"], "first")):
             bind_build(self.root)
+            with self.assertRaisesRegex(ValueError, "changed"):
+                bind_build(self.root, "codex")
         with patch("environment.cli", return_value=(["app"], "second")):
             with self.assertRaisesRegex(ValueError, "changed"):
                 bind_build(self.root)
@@ -74,6 +76,17 @@ class PilotTests(unittest.TestCase):
             for i in range(2):
                 self.assertEqual(call(task, "live", "eval", "status")["revision"], i)
             self.assertEqual(run.call_count, 2)
+
+    def test_independent_dsh_profile_and_public_tool_events(self):
+        self.assertEqual(execution_options("dsh"), ["--agent", "dsh", "--model", "deepseek-official/deepseek-flash"])
+        self.assertIn("--speed", execution_options("codex"))
+        with self.assertRaises(ValueError):
+            verify_execution(dict(agent="codex", model="gpt-6.1-terra"), "dsh")
+        events = [dict(type="tool/call", tool="write", arguments=dict(file_path="a"), callId="first"),
+                  dict(type="tool/result", tool="write", failed=True, callId="first")]
+        self.assertTrue(json.loads(trajectory(dict(timeline=events)))["failed"])
+        with self.assertRaises(ValueError):
+            trajectory(dict(timeline=events[:-1]))
 
     def test_failed_commands_and_file_changes_reach_verifier(self):
         actions = trajectory(dict(commands=[dict(itemId="c", command="false")],
@@ -93,7 +106,7 @@ class PilotTests(unittest.TestCase):
         selection = dict(selected=ref, pool=[ref], artifacts=files)
         before = dict(baseline=base, status="completed")
         result = dict(selection=selection, source=before, status="stopped", reason="DELIVERY_SELECTED")
-        calls = [dict(ownerAttemptId=str(i), role=role, status="accepted", model=IMPROVER, effort="high", speed="fast")
+        calls = [dict(ownerAttemptId=str(i), agent="codex", role=role, status="accepted", model=IMPROVER, effort="high", speed="fast")
                  for i, role in enumerate(("proposer", "proposer", "composer"))]
         journal = dict(selection=selection, baseline=base, completedSteps=1, method="harness2",
                        batches=[dict(calls=calls, attempts=[
@@ -149,9 +162,9 @@ class PilotTests(unittest.TestCase):
                                               "<testcase><failure/></testcase>"*(5-passed) + "</testsuite>")
             return value
         grade.side_effect = score
-        first = compare(root, None, (result, before, after))
+        first = compare(root, None, (result, before, after), "codex")
         self.assertEqual(first["deltaPoints"], 40)
-        self.assertEqual(compare(root, None, (result, before, after)), first)
+        self.assertEqual(compare(root, None, (result, before, after), "codex"), first)
         self.assertEqual(grade.call_count, 2)
         first["deltaPoints"] = 100
         (root / "result.json").write_text(json.dumps(first))
@@ -160,7 +173,7 @@ class PilotTests(unittest.TestCase):
         candidate = root / "scores" / "selected" / "verifier" / "results.xml"
         candidate.write_bytes(candidate.read_bytes() + b" ")
         with self.assertRaisesRegex(ValueError, "Unbound score"):
-            compare(root, None, (result, before, after))
+            compare(root, None, (result, before, after), "codex")
         (data / "composition").write_bytes(b"edited")
         with self.assertRaisesRegex(ValueError, "changed"):
-            compare(root, None, (result, before, after))
+            compare(root, None, (result, before, after), "codex")
