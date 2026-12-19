@@ -1,6 +1,5 @@
 import {originals,revisions,assessed,archivedContent,parentOf,type Choice,type BatchContext} from './batch-context.js';
 import {explorationView} from './history.js';
-import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {CoreError, type ExplorationBatch} from '@wombat/protocol/contracts';
 import {sameAssessment} from '@wombat/evaluation';
@@ -172,6 +171,7 @@ export function prepareDispatch(input:DispatchContext) {
       citations:keys=>structuredClone(view.resolve(keys)),
     });
     const offset=round.attempts.length;
+    const owner=(slot:number)=>fingerprint([report.explorationId,key(offset+slot+1)]);
     const inputs=requests.map((request,index)=>fingerprint({role:batch.role,session:batch.session,source,
       cursor:round.cursor,origin:round.origin,index,request}));
     if (requests.length>100 || offset>requests.length || round.attempts.some((a,n)=>
@@ -187,12 +187,12 @@ export function prepareDispatch(input:DispatchContext) {
       if ('decision' in request && !batch.session) return structuredClone(request.decision);
       if ('decision' in request || !batch.session)
         throw new CoreError('INVALID_ARGUMENT','The attempt does not match the authorized session.');
-      return requestAdvice({...session,materials:view.files},round.calls,batch.session,
+      return requestAdvice({...session,ownerAttemptId:owner(slot),materials:view.files},round.calls,batch.session,
         {...request.data,slot:offset+slot+1},report.batches.length,request.decode);
     },(slot,response)=>{
-      const attemptId=randomUUID();
+      const attemptId=owner(slot);
       const decision:AttemptDecision=response??{kind:'skip',action:'unavailable',
-        reason:round.calls.at(-1)?.reason??'REVIEW_UNAVAILABLE',parents:[]};
+        reason:round.calls.findLast(c=>c.ownerAttemptId===attemptId)?.reason??'REVIEW_UNAVAILABLE',parents:[]};
       const {action,reason}=decision;
       const parents=[...decision.parents];
       const metadata={...pending[slot].metadata,...decision.metadata};

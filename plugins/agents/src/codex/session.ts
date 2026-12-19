@@ -7,10 +7,20 @@ import { launcherDigest } from '../launcher.js';
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { adviceProfile, attestIsolation, openThread, skillProbeProfile, isolationConfig, isolationOptions, prepareIsolation, trialProfile } from './isolated-session.js';
+import {mountTools,pdfViews,sessionTools,type Tool} from './tools.js';
 import { nativeVersion } from './process.js';
 
 const adviceConfig = isolationConfig(adviceProfile, 'read');
 const config = isolationConfig(trialProfile, 'write');
+
+function configure(home:string,restricted:boolean,tools:Tool[]) {
+  const mounted=mountTools(home,tools);
+  prepareIsolation(home,isolationConfig(restricted?adviceProfile:trialProfile,restricted?'read':'write',mounted));
+}
+
+function isolation(binary:string,hash:string,tools:Tool[]) {
+  return digest(JSON.stringify([config,adviceConfig,process.platform,process.arch,binary,hash,tools]));
+}
 
 function executable(): string {
   const selected = process.env.WOMBAT_CODEX_BIN ?? 'codex';
@@ -30,9 +40,10 @@ export const codexSessions:SessionProvider={
     const hash = await launcherDigest(binary, signal);
     const version = await nativeVersion({ signal }, isolationOptions(home, cwd, binary));
     const restricted=access==='read-only';
-    prepareIsolation(home,restricted?adviceConfig:config);
+    const tools=await sessionTools(signal);
+    configure(home,restricted,tools);
     await attestIsolation(home,cwd,model,binary,signal,restricted?adviceProfile:trialProfile,settings);
-    return { binary, version, isolation: digest(JSON.stringify([config, adviceConfig, process.platform, process.arch, binary, hash])) };
+    return { binary, version, isolation:isolation(binary,hash,tools) };
   },
   async open(options) {
     const {home,cwd,model,settings,access}=options;
@@ -47,7 +58,15 @@ export const codexSessions:SessionProvider={
       }
     }
     const profile=restricted?adviceProfile:access==='workspace-write'?trialProfile:skillProbeProfile;
-    if (profile!==skillProbeProfile) prepareIsolation(home,restricted?adviceConfig:config);
+    let inputViews:ReadonlyMap<string,string>|undefined;
+    if (options.access!=='workspace-read') {
+      const tools=await sessionTools(options.signal);
+      const {binary,isolation:expected}=options.binding;
+      if (isolation(binary,await launcherDigest(binary,options.signal),tools)!==expected)
+        throw new CoreError('CHANGE_CONFLICT','Agent or isolated tools changed after planning.');
+      configure(home,restricted,tools);
+      if (options.access==='workspace-write') inputViews=await pdfViews(options.inputs??[],tools,options.signal);
+    }
     const binary=access==='workspace-read'?undefined:options.binding.binary;
     const approved=access==='workspace-write'?options.binding.userFiles?.map(file=>path.join(home,file.path.slice('.codex/'.length)))??[]:[];
     const controller=new AbortController();
@@ -86,7 +105,7 @@ export const codexSessions:SessionProvider={
           if (message.skill) input.push({type:'skill',name:message.skill.name,path:message.skill.path});
           const turn=await thread.send(input);
           if (turn.status!=='completed') await close();
-          return {...transcript(turn,cwd,restricted,!!files),actual:thread.actual};
+          return {...transcript(turn,cwd,restricted,!!files),inputViews,instructionSources:thread.instructionSources,actual:thread.actual};
         } finally { active=false; }
       },
     };

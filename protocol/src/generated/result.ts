@@ -362,6 +362,11 @@ export interface EvaluationArtifact {
   storedPath?: string;
 }
 export interface RoleAttempt {
+  ownerAttemptId?: string;
+  /**
+   * @maxItems 128
+   */
+  evidenceReads?: string[];
   agent?: AgentId;
   model?: string;
   effort?: string;
@@ -962,6 +967,19 @@ export interface EvaluationTrial {
   trace?: {
     complete: boolean;
     detailSha256?: string;
+    detailPath?: string;
+    harness?: {
+      target: string;
+      sha256: string | null;
+      status: "observed" | "absent" | "unconfirmed";
+      /**
+       * @maxItems 64
+       */
+      sources: {
+        path: string;
+        sha256: string;
+      }[];
+    };
     /**
      * @maxItems 64
      */

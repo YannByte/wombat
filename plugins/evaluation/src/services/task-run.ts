@@ -306,7 +306,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
           },
           seal:turn=>{
             if (receipt) throw replan();
-            const trace=archiveTrace(transaction.files,trialId,turn,inputs);
+            const trace=archiveTrace(transaction.files,trialId,turn,inputs,plan.target,baseline?candidate.baseline:candidate.candidate);
             receipt=fingerprint({trace,commands:turn.commands,status:turn.status,actual:turn.actual});
             return trace;
           },

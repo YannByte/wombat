@@ -39,6 +39,8 @@ export type SessionTraceEvent={
 };
 
 export interface SessionTurn {
+  inputViews?:ReadonlyMap<string,string>;
+  instructionSources?:{path:string;sha256:string}[];
   actual?:{agent:AgentId;model:string;effort?:string;serviceTier?:string};
   status: 'completed' | 'failed' | 'aborted' | 'interrupted';
   threadId?: string;
@@ -65,7 +67,7 @@ export type SessionOptions = {
   settings:ModelSettings;
   signal:AbortSignal;
 } & (
-  | {access:'workspace-write';binding:SessionBinding}
+  | {access:'workspace-write';binding:SessionBinding;inputs?:readonly {path:string;bytes:Uint8Array}[]}
   | {access:'read-only';binding:SessionBinding;files?:ReviewFiles}
   | {access:'workspace-read'}
 );

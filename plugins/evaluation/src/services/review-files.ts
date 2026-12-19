@@ -28,7 +28,7 @@ export function reviewEvidence(io:EvaluationFiles, trial:EvaluationTrial, prefix
   }
   const trace=prefix+'-trace.json';
   files[trace]=encode(JSON.stringify({
-    complete:trial.trace?.complete ?? false,events,
+    complete:trial.trace?.complete ?? false,harness:trial.trace?.harness,events,
     timeline:details?.timeline,commands,response:details?.response,
   },null,2));
   const {texts,entries}=packDocuments(files,prefix,documents);

@@ -1,5 +1,5 @@
 import {CoreError,type RoleAttempt} from '@wombat/protocol/contracts';
-import {fingerprint,materialIndex,type ReviewFiles,type SessionDocument} from '@wombat/runtime';
+import {digest,fingerprint,materialIndex,type ReviewFiles,type SessionDocument} from '@wombat/runtime';
 import type {EvaluationStorage} from '../storage.js';
 import {isUtf8} from 'node:buffer';
 import {probeEvidence} from './evidence.js';
@@ -75,6 +75,8 @@ export async function compareDeliveries(storage:EvaluationStorage,baseline:Trial
   const markers=[plan.project,plan.target,baseline.runId,baseline.trialId,baseline.evaluationId];
   const visible=[request.prompt,checks??''];
   let opaque=false;
+  const frozen=new Map(plan.inputs.map(file=>[file.path,file.sha256]));
+  const views=new Map<string,string>();
   const sorted=[...refs].sort((a,b)=>fingerprint(a).localeCompare(fingerprint(b)));
   const seen=new Set<string>();
   for (const ref of sorted) {
@@ -105,11 +107,23 @@ export async function compareDeliveries(storage:EvaluationStorage,baseline:Trial
       }
       for (const doc of docs) {
         const bytes=Buffer.from(doc.base64,'base64');
-        // Do not expose native paths, opaque metadata or unreviewed binary payloads.
+        // Binary input is admitted only as a consistent text rendering of the frozen source.
+        // A view never authorizes sending opaque outputs or their metadata to the comparator.
+        if (!isUtf8(bytes) || bytes.includes(0)) {
+          const sha=digest(bytes);
+          if (doc.kind!=='input' || frozen.get(doc.name)!==sha || !doc.view?.trim() || doc.view.includes('\0') ||
+              (views.has(sha) && views.get(sha)!==doc.view)) {
+            opaque=true;
+          } else {
+            views.set(sha,doc.view);
+            doc.base64=Buffer.from(doc.view).toString('base64');
+            doc.name+='.txt';
+            delete doc.view;
+          }
+        }
         doc.name=doc.name.split(/[\\/]/).at(-1)!;
         visible.push(doc.name,doc.view??'');
-        if (isUtf8(bytes) && !bytes.includes(0)) visible.push(bytes.toString());
-        else opaque=true;
+        if (!opaque) visible.push(Buffer.from(doc.base64,'base64').toString());
       }
       const label='delivery'+(labels.size+1);
       labels.set(label,ref);

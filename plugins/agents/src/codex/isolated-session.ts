@@ -4,8 +4,8 @@ import type {SessionUsage as Usage} from '@wombat/runtime';
 import type { ModelSettings } from '@wombat/runtime';
 import { CoreError } from '@wombat/protocol/shared';
 import { object } from '@wombat/workspace';
-import { within } from '@wombat/runtime';
-import { writeFileSync } from 'node:fs';
+import { digest, within } from '@wombat/runtime';
+import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { connectCodex } from './rpc.js';
 import { nativeVersion, type CodexOptions } from './process.js';
@@ -17,14 +17,15 @@ const windowsRoot = process.env.SystemRoot ?? 'C:\\Windows';
 const shellPath = process.platform === 'win32' ? path.join(windowsRoot, 'System32') + path.delimiter + windowsRoot :
   '/usr/bin:/bin:/usr/sbin:/sbin';
 
-export function isolationConfig(profile: string, access: 'read' | 'write'): string {
+export function isolationConfig(profile: string, access: 'read' | 'write', tools?:{dir:string;read:string[]}): string {
   return [
     'default_permissions = "' + profile + '"',
     'approval_policy = "never"',
+    'cli_auth_credentials_store = "file"',
     'web_search = "disabled"',
     'allow_login_shell = false',
     'shell_environment_policy.inherit = "none"',
-    'shell_environment_policy.set = { PATH = ' + JSON.stringify(shellPath) + ' }',
+    'shell_environment_policy.set = { PATH = ' + JSON.stringify(tools?tools.dir+path.delimiter+shellPath:shellPath) + ' }',
     '[features]',
     'hooks = false',
     'multi_agent = false',
@@ -33,6 +34,7 @@ export function isolationConfig(profile: string, access: 'read' | 'write'): stri
     'shell_snapshot = false',
     '[permissions.' + profile + '.filesystem]',
     '":minimal" = "read"',
+    ...tools?[tools.dir,...tools.read].map(file=>JSON.stringify(file)+' = "read"'):[],
     '":workspace_roots" = { "." = "' + access + '" }',
     '[permissions.' + profile + '.network]',
     'enabled = false',
@@ -77,6 +79,22 @@ export async function availableModels(home:string,cwd:string,signal:AbortSignal)
   finally { await rpc.close(); }
 }
 
+// Only publish relative identities for files reported by the native thread, before the task runs.
+export function observedSources(cwd:string, approved:string[], sources:unknown[]) {
+  const records:{path:string;sha256:string}[]=[];
+  if (sources.length>64) throw new CoreError('ISOLATION_UNCONFIRMED','Too many instruction sources.');
+  for (const file of sources) {
+    if (typeof file!=='string' || !path.isAbsolute(file) || (!within(cwd,file) && !approved.includes(file)))
+      throw new CoreError('ISOLATION_UNCONFIRMED','Unapproved instruction source.');
+    const stat=lstatSync(file);
+    if (!stat.isFile() || stat.size>1024*1024 || realpathSync(file)!==file)
+      throw new CoreError('ISOLATION_UNCONFIRMED','Unverified instruction source.');
+    const relative=within(cwd,file)?path.relative(cwd,file):'.codex/'+path.relative(path.join(cwd,'..','agent'),file);
+    records.push({path:relative.split(path.sep).join('/'),sha256:digest(readFileSync(file))});
+  }
+  return records;
+}
+
 async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, profile: IsolatedProfile, approved:string[] = [],
   settings:ModelSettings={}) {
   // A native thread must attest the exact model and tier even if discovery succeeded.
@@ -104,11 +122,10 @@ async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, pr
         !Array.isArray(start.sandbox.writableRoots) ||
         start.sandbox.writableRoots.some(root => typeof root !== 'string' || !path.isAbsolute(root) || !within(cwd, root)))) ||
       start.approvalPolicy !== 'never' || start.cwd !== cwd ||
-      !Array.isArray(start.instructionSources) || (profile === adviceProfile && start.instructionSources.length !== 0) ||
-      start.instructionSources.some(value => typeof value !== 'string' || !path.isAbsolute(value) || (!within(cwd, value) && !approved.includes(value)))) {
+      !Array.isArray(start.instructionSources) || (profile === adviceProfile && start.instructionSources.length !== 0)) {
     throw new CoreError('ISOLATION_UNCONFIRMED', 'The agent could not attest to an isolated workspace session.');
   }
-  return {id:start.thread.id,actual:{agent:'codex' as const,model:start.model,
+  return {id:start.thread.id,instructionSources:observedSources(cwd,approved,start.instructionSources),actual:{agent:'codex' as const,model:start.model,
     effort:typeof start.reasoningEffort==='string'?start.reasoningEffort:undefined,
     serviceTier:typeof start.serviceTier==='string'?start.serviceTier:undefined}};
 }
@@ -177,7 +194,7 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
       return result(error.code === 'CODEX_DISCONNECTED' ? 'interrupted' : 'failed', error.code);
     }
   }
-  return {send,close:rpc.close,actual:opened.actual};
+  return {send,close:rpc.close,actual:opened.actual,instructionSources:opened.instructionSources};
 }
 
 function waitForCompletion(disconnected: Promise<Error>, signal: AbortSignal,

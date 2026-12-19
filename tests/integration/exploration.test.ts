@@ -40,7 +40,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     return reply({
     reasoningEffort:mode==='wrong-effort'?'low':configured.effort,
     serviceTier:mode==='wrong-speed'?'standard':configured.serviceTier,
-    thread:{id:'t',ephemeral:true},cwd,model:mode==='wrong-model'?'other':params.model,approvalPolicy:'never',instructionSources:[],
+    thread:{id:'t',ephemeral:true},cwd,model:mode==='wrong-model'?'other':params.model,approvalPolicy:'never',instructionSources:fs.existsSync(path.join(cwd,'AGENTS.md'))?[path.join(cwd,'AGENTS.md')]:[],
     activePermissionProfile:{id:read?'wombat_advice_read':'wombat_trial_write'},
     sandbox:{type:read?'readOnly':'workspaceWrite',networkAccess:false,writableRoots:[cwd],excludeTmpdirEnvVar:true,excludeSlashTmp:true}});
   }
@@ -66,6 +66,11 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     if (mode === 'missing') event('item/started',{...scope,item:{type:'commandExecution',id:'tool',cwd,command:'verify'}});
   } else {
     const {role,data,attemptId} = JSON.parse(text);
+    if (mode==='pdf' && role==='comparator') {
+      const names=fs.readdirSync('evidence');
+      if (names.some(n=>n.endsWith('.pdf')) || names.filter(n=>n.endsWith('.txt') &&
+          fs.readFileSync(path.join('evidence',n),'utf8').trim()==='Rendered source').length!==2) process.exit(51);
+    }
     const index=data.trace?.index;
     const evidence=index ? JSON.parse(fs.readFileSync(index,'utf8')) : undefined;
     const history=data.history && JSON.parse(fs.readFileSync(data.history.index,'utf8'));
@@ -362,6 +367,16 @@ test('installed CLI independently proposes, runs two probes and a fresh composit
   }
   assert.equal(turns.filter(turn=>['grader','comparator'].includes(turn.role)).length,0);
   const combinedRun=call({action:'evaluation_status',evaluationId:combined.evaluationId!}).run;
+  assert.equal(combinedRun.trials[0].trace.harness.status,'observed');
+  assert.equal(combinedRun.trials[0].trace.harness.target,'AGENTS.md');
+  assert.ok(existsSync(combinedRun.trials[0].trace.detailPath));
+  for (const batch of result.batches) {
+    for (const attempt of batch.attempts) {
+      const matches=batch.calls.filter(c=>c.ownerAttemptId===attempt.attemptId && c.status==='accepted');
+      assert.equal(matches.length,1);
+      assert.match(matches[0].outputSha256!,/^[0-9a-f]{64}$/);
+    }
+  }
   assert.ok(!combinedRun.blind?.results?.length);
   assert.deepEqual(combinedRun.probe.reference,combined.probe);
   assert.equal(combinedRun.candidate,undefined);
@@ -2072,6 +2087,42 @@ test('a mandatory missing content file cannot win on the strength of an attachme
   assert.equal(result.selection.reason,'NO_DELIVERY');
   assert.equal(result.selection.excluded[0].reason,'MANDATORY_CHECK_FAILED');
   assert.equal(result.selection.selected,undefined);
+});
+
+test('anonymous selection sees rendered frozen PDF inputs, never raw bytes',
+    {skip:process.platform!=='darwin'||!process.env.WOMBAT_TEST_PDFTOTEXT},t=>{
+  const {project,spec,mode,observe,call,env}=setup(t);
+  const stream='BT /F1 12 Tf 24 96 Td (Rendered source) Tj ET';
+  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    '<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let pdf='%PDF-1.4\n%\xff\xff\xff\xff\n',table='xref\n0 6\n0000000000 65535 f \n';
+  for (const [i,object] of objects.entries()) {
+    table+=String(pdf.length).padStart(10,'0')+' 00000 n \n';
+    pdf+=(i+1)+' 0 obj\n'+object+'\nendobj\n';
+  }
+  pdf+=table+'trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n'+pdf.length+'\n%%EOF\n';
+  writeFileSync(path.join(project,'source.pdf'),pdf,'latin1');
+  spec.files=['ledger.txt','source.pdf'];
+  Object.assign(spec.exploration!,{steps:2,options:{strategy:'sequential'}});
+  Object.assign(env,{WOMBAT_CODEX_TOOLS:JSON.stringify({pdftotext:process.env.WOMBAT_TEST_PDFTOTEXT})});
+  mode('pdf');
+  const baseline=observe().baseline!;
+  const result=call({action:'improvement_start',baseline,requestId:'pdf'});
+  assert.equal(result.reason,'DELIVERY_SELECTED');
+  assert.equal(result.selection.pool.length,2);
+});
+
+test('anonymous selection stops on a binary source without a verified view',t=>{
+  const {project,spec,observe,call}=setup(t);
+  const file=path.join(project,'source.pdf');
+  writeFileSync(file,Buffer.from([0,1,2,3]));
+  spec.files=['ledger.txt','source.pdf'];
+  Object.assign(spec.exploration!,{steps:2,options:{strategy:'sequential'}});
+  const baseline=observe().baseline!;
+  const result=call({action:'improvement_start',baseline,requestId:'pdf'});
+  assert.equal(result.reason,'ANONYMITY_UNAVAILABLE');
+  assert.ok(!result.selection);
 });
 
 test('identity in a delivery prevents anonymous comparison without sealing a winner',t=>{

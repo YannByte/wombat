@@ -29,7 +29,7 @@ export type AdviceInput={
   budget:Pick<ExplorationResult['budget'],'improverSource'|'currentRoles'>;
 };
 export type AdviceCall=(project:string,input:AdviceInput,submission?:Submission)=>
-  <T>(context:CallContext|Pick<CallContext,'materials'>,attempts:RoleAttempt[],role:string,
+  <T>(context:CallContext|Pick<CallContext,'materials'|'ownerAttemptId'>,attempts:RoleAttempt[],role:string,
     data:object,batch:number,accept:(value:unknown)=>T|undefined)=>Promise<T|undefined>;
 
 export interface HandoffFiles {
@@ -56,7 +56,7 @@ export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:im
     if (!pending) throw new AwaitingAdvice(handoff);
     const result=accept(pending.result);
     if (result===undefined) throw new AwaitingAdvice(handoff,true);
-    attempts.push({role,attemptId:handoffId,inputSha256:handoffId,outputSha256:hash(pending.result),
+    attempts.push({role,ownerAttemptId:context.ownerAttemptId,attemptId:handoffId,inputSha256:handoffId,outputSha256:hash(pending.result),
       source:'current',status:'accepted'});
     pending=undefined;
     return result;

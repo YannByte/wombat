@@ -20,6 +20,7 @@ export interface CallContext extends ModelSettings {
   timeoutMs: number;
   signal: AbortSignal;
   reserveSession?(): void;
+  ownerAttemptId?:string;
   materials?: ReviewFiles;
   // Validation hints are generated locally. Never feed a rejected model reply back as instructions.
   retryScope?:'input'|'role';
@@ -41,7 +42,7 @@ export function structuredCall(scope:ExecutionScope) {
   return async function call<T>(context: CallContext, attempts: RoleAttempt[], role: RoleAttempt['role'], data: object,
     contract: string, accept: (value: unknown) => T | undefined): Promise<T | undefined> {
     const { agent, session, model, signal, timeoutMs } = context;
-    const profile={agent,model,...settings(context)};
+    const profile={agent,model,...settings(context),ownerAttemptId:context.ownerAttemptId};
     if (context.materials && !session.reviewFiles)
       throw new CoreError('CAPABILITY_UNAVAILABLE','This role needs read-only access to its evidence.');
     const view=context.materials && roleView(context.materials);
@@ -85,7 +86,14 @@ export function structuredCall(scope:ExecutionScope) {
           if (exact(response, ['attemptId', 'result']) && response.attemptId === attemptId) {
             const accepted = accept(response.result);
             if (accepted !== undefined) {
-              attempts.push({ source:'isolated',...profile,attemptId, role, inputSha256, usage, status: 'accepted' });
+              const evidenceReads=context.ownerAttemptId && files ? [...new Set(answer.reads?.flatMap(read=>{
+                const name=read.path.split(/[\\/]/).at(-1);
+                if (!name || !Object.hasOwn(files,name)) return [];
+                const content=Buffer.from(files[name],'base64').toString('utf8').trimEnd();
+                return digest(content)===read.sha256?[name]:[];
+              }))].slice(0,128) : undefined;
+              attempts.push({ source:'isolated',...profile,attemptId, role, inputSha256, usage,
+                outputSha256:digest(JSON.stringify(response.result)),evidenceReads,status: 'accepted' });
               return accepted;
             }
           }

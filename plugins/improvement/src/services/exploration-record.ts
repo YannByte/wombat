@@ -37,7 +37,7 @@ function read(value:unknown,baseline:TrialReference):Journal|undefined {
       !object(row) || typeof row.input!=='string' || fingerprint([key,row.input,row.value])!==row.seal))) throw bad();
   if (value.pending!==undefined) {
     const pending=value.pending;
-    if (!object(pending) || typeof pending.attemptId!=='string' || !/^[a-f0-9-]{36}$/.test(pending.attemptId) ||
+    if (!object(pending) || typeof pending.attemptId!=='string' || !/^[a-f0-9]{64}$/.test(pending.attemptId) ||
         !object(pending.suggestion) || !note(pending.suggestion.evidence) ||
         typeof pending.suggestion.content!=='string' || !pending.suggestion.content.trim()) throw bad();
     const batch=value.report.batches.at(-1);

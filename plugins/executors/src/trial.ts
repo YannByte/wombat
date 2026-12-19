@@ -41,7 +41,7 @@ async function run(resolve:Sessions,spec:ExecutionSpec,context:ExecutionContext,
   const sessions=resolve(spec.agent);
   if (!sessions) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing execution agent.');
   assemble(spec,location,signal);
-  const session=await sessions.open({access:'workspace-write',home:location.home,cwd:location.workspace,
+  const session=await sessions.open({access:'workspace-write',home:location.home,cwd:location.workspace,inputs:spec.task.inputs,
     model:spec.model,binding:spec.binding,settings:spec.settings,signal});
   try {
     signal.throwIfAborted();

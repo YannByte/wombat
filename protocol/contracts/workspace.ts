@@ -109,7 +109,7 @@ const task = {
   runTimeoutMs: optional(runTimeout), maxSessions:optional(integer), maxAttempts: optional(attemptsLimit),
 };
 const parent = shape({ changeId: text, revision: digest });
-const roleAttempt = shape({ agent:optional(agent),model:optional(note),...generation,source:optional(adviceSource),outputSha256:optional(digest),attemptId: text, usage:optional(usage),role,
+const roleAttempt = shape({ ownerAttemptId:optional(note),evidenceReads:optional(list(note,128)),agent:optional(agent),model:optional(note),...generation,source:optional(adviceSource),outputSha256:optional(digest),attemptId: text, usage:optional(usage),role,
   inputSha256: digest, status: enumOf('accepted','rejected'), reason: optional(text) });
 // Up to 64 requests can interrupt a review. Keep the history plus one invalid-output retry.
 const reviewAttempts = list(ref('RoleAttempt'), 65);
@@ -482,7 +482,9 @@ export const workspaceResultDefinitions = {
   EvaluationTrial: shape({reviewPending:optional(bool),
     actual:optional(shape({agent,model:note,effort:optional(note),serviceTier:optional(note)})),
     usage:optional(usage),
-    trace:optional(shape({ complete:bool, detailSha256:optional(digest), events:list(shape({
+    trace:optional(shape({ complete:bool, detailSha256:optional(digest), detailPath:optional(text),
+      harness:optional(shape({target:text,sha256:nullableDigest,status:enumOf('observed','absent','unconfirmed'),
+        sources:list(shape({path:text,sha256:digest}),64)})), events:list(shape({
       itemId:note, phase:enumOf('started','finished'), kind:enumOf('command','fileChange'),
       commandSha256:optional(digest), tool:optional(note), exitCode:optional({type:'integer'}),
       path:optional(note), durationMs:optional(count),
