@@ -97,22 +97,26 @@ test('DSH deduplicates trimmed content within candidate groups and enforces 65,5
   );
   assert.equal(discovery.equivalent.get(path.join(project, 'CLAUDE.md')), path.join(project, 'AGENTS.md'));
 
-  // Single-file overflow -> truncated, and subsequent file -> omitted.
-  write('AGENTS.md', 'A'.repeat(DSH_DEFAULT_INSTRUCTION_MAX_BYTES + 10));
+  write('AGENTS.md', 'A'.repeat(70000));
   write('CLAUDE.md', 'Different text.');
-  const singleOverflow = dshStaticAdapter.instructions(makeFiles(project), scope, dshStaticAdapter.configuration(makeFiles(project), scope));
-  assert.ok(singleOverflow.truncated.has(path.join(project, 'AGENTS.md')));
-  assert.ok(singleOverflow.omitted?.has(path.join(project, 'CLAUDE.md')));
+  const inspect = () => dshStaticAdapter.instructions(makeFiles(project), scope, config);
+  const config = dshStaticAdapter.configuration(files, scope);
+  const firstOverflow = inspect();
+  assert.ok(firstOverflow.omitted?.has(path.join(project, 'AGENTS.md')));
+  assert.equal(firstOverflow.truncated.size,0);
 
-  // Combined multi-file overflow -> first fits, second overflows (truncated), third omitted.
-  const half = 'B'.repeat(40000);
-  write('AGENTS.md', half);
-  write('CLAUDE.md', 'C'.repeat(40000));
-  write('AGENTS.local.md', 'Small trailing local instructions.');
-  const combinedOverflow = dshStaticAdapter.instructions(makeFiles(project), scope, dshStaticAdapter.configuration(makeFiles(project), scope));
-  assert.deepEqual(combinedOverflow.instructions.map(f => path.basename(f.source)), ['AGENTS.md']);
-  assert.ok(combinedOverflow.truncated.has(path.join(project, 'CLAUDE.md')));
-  assert.ok(combinedOverflow.omitted?.has(path.join(project, 'AGENTS.local.md')));
+  write('AGENTS.md','B'.repeat(35000));
+  write('CLAUDE.md','C'.repeat(35000));
+  const combined = inspect();
+  assert.deepEqual(combined.instructions.map(f=>path.basename(f.source)),['CLAUDE.md','AGENTS.local.md','CLAUDE.local.md']);
+  assert.ok(combined.omitted?.has(path.join(project,'AGENTS.md')));
+
+  write('AGENTS.local.md','D'.repeat(70000));
+  write('CLAUDE.local.md','D'.repeat(70000));
+  const overflow = inspect();
+  assert.equal(overflow.instructions.length,0);
+  assert.equal(overflow.equivalent.size,0);
+  for (const name of ['AGENTS.local.md','CLAUDE.local.md']) assert.ok(overflow.truncated.has(path.join(project,name)));
 });
 
 test('DSH validates Skills before duplicate-name precedence, rejects invalid/legacy keys and keeps guidance ignored', t => {
@@ -126,15 +130,15 @@ test('DSH validates Skills before duplicate-name precedence, rejects invalid/leg
   };
 
   // Invalid candidate in .dsh/skills MUST NOT shadow valid candidate in .agents/skills!
-  write('.dsh/skills/deploy.md', '---\nname: deploy\ndescription: Broken invocation.\nuser-invocable: "yes"\n---\nBody.');
+  write('.dsh/skills/deploy.md', '---\nname: deploy\ndescription: Broken invocation.\nuser-invocable: "maybe"\n---\nBody.');
   write('.agents/skills/deploy/SKILL.md', '---\nname: deploy\ndescription: Valid shared deploy.\ndisable-model-invocation: true\n---\nBody.');
 
   // Unsupported legacy key rejected and does not shadow valid candidate.
-  write('.dsh/skills/audit/SKILL.md', '---\nname: audit\ndescription: Legacy field.\nuser_invocable: false\n---\nBody.');
+  write('.dsh/skills/audit/SKILL.md', '---\nname: audit\ndescription: Legacy field.\nuserInvocable: false\n---\nBody.');
   write('.agents/skills/audit.md', '---\nname: audit\ndescription: Valid flat audit.\nuser-invocable: false\n---\nBody.');
 
   // Valid duplicate in .dsh/skills DOES take precedence over .agents/skills.
-  write('.dsh/skills/review.md', '---\nname: review\ndescription: Native DSH review.\n---\nBody.');
+  write('.dsh/skills/review.md', '---\nname: review\ndescription: Native DSH review.\nuser-invocable: "yes"\ndisable-model-invocation: 0\n---\nBody.');
   write('.agents/skills/review/SKILL.md', '---\nname: review\ndescription: Shared review.\n---\nBody.');
 
   // Top-level directory guidance without frontmatter is ignored (not invalid!).
@@ -156,13 +160,15 @@ test('DSH validates Skills before duplicate-name precedence, rejects invalid/leg
   const legacyAudit = result.facts.find(f => f.evidence[0]?.source === path.join(project, '.dsh/skills/audit/SKILL.md'));
   const validAudit = result.facts.find(f => f.evidence[0]?.source === path.join(project, '.agents/skills/audit.md'));
   assert.equal(legacyAudit?.state, 'invalid');
-  assert.match(legacyAudit?.detail ?? '', /legacy field "user_invocable"/);
+  assert.match(legacyAudit?.detail ?? '', /legacy field "userInvocable"/);
   assert.equal(validAudit?.state, 'present');
   assert.deepEqual(result.invocation?.get(path.join(project, '.agents/skills/audit.md')), {
     userInvocable: false,
     modelInvocable: true,
   });
 
+  assert.deepEqual(result.invocation?.get(path.join(project,'.dsh/skills/review.md')),
+    {userInvocable:true,modelInvocable:true});
   const sharedReview = result.facts.find(f => f.evidence[0]?.source === path.join(project, '.agents/skills/review/SKILL.md'));
   assert.equal(sharedReview?.state, 'present');
   assert.match(sharedReview?.detail ?? '', /takes precedence/);

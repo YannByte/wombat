@@ -44,6 +44,14 @@ test('Codex static adapter handles instruction overrides, fallbacks, byte budget
   assert.equal(oversized.instructions.length, 0);
   assert.ok(oversized.truncated.has(path.join(project, 'AGENTS.override.md')));
 
+  write('AGENTS.override.md','a'.repeat(48));
+  write('nested/AGENTS.md','b'.repeat(48));
+  write('nested/deep/AGENTS.md','c');
+  const chain=codexStaticAdapter.instructions(makeFiles(project),{...scope,cwd:path.join(project,'nested/deep')},config);
+  assert.equal(chain.instructions.length,1);
+  assert.ok(chain.truncated.has(path.join(project,'nested/AGENTS.md')));
+  assert.ok(chain.omitted?.has(path.join(project,'nested/deep/AGENTS.md')));
+
   const skills = codexStaticAdapter.skills(makeFiles(project), scope, []);
   const validFact = skills.facts.find(f => f.identity.includes('valid-skill'));
   const mismatchFact = skills.facts.find(f => f.identity.includes('mismatch'));

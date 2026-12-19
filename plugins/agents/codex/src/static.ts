@@ -149,6 +149,8 @@ function discoverCodexInstructions(
 
   const observed: Source[] = [];
   const limit = typeof budget === 'number' ? budget : CODEX_DEFAULT_MAX_BYTES;
+  let remaining = limit;
+  const omitted = new Set<string>();
   for (const directory of ancestors(scope.project, scope.cwd)) {
     const candidates = names.map(name => files.file(path.join(directory, name)));
     observed.push(...candidates);
@@ -157,10 +159,14 @@ function discoverCodexInstructions(
     const selected = (unknown < 0 ? candidates : candidates.slice(0, unknown)).filter(file => file.text?.trim());
     const winner = selected[0];
     if (winner) {
-      if (utf8ByteLength(winner.text ?? '') > limit) {
-        truncated.add(winner.source);
-        reasons.set(winner.source, `Exceeds Codex project_doc_max_bytes (${limit} bytes).`);
+      const size = utf8ByteLength(winner.text ?? '');
+      if (size > remaining) {
+        (remaining ? truncated : omitted).add(winner.source);
+        reasons.set(winner.source, 'The combined Codex instruction chain exceeds project_doc_max_bytes (' +
+          limit + ' bytes). This entry is ' + (remaining ? 'truncated.' : 'omitted.'));
+        remaining = 0;
       } else {
+        remaining -= size;
         effective.add(winner.source);
         instructions.push(winner);
       }
@@ -178,7 +184,7 @@ function discoverCodexInstructions(
     ? !!settings.invalid
     : config.facts.some(item => item.evidence[0]?.source.endsWith('config.toml'));
   const dependencies = settings && (Array.isArray(fallback) || typeof budget === 'number') ? [settings.source] : [];
-  return { instructions, observed, equivalent, truncated, shadowedBy, reasons, uncertain, dependencies };
+  return { instructions, observed, equivalent, truncated, omitted, shadowedBy, reasons, uncertain, dependencies };
 }
 
 function discoverCodexSkills(files: Files, scope: Scope, sourceRoots: string[]): SkillDiscoveryResult {
@@ -299,7 +305,7 @@ function observeCodexTask(
 export const codexStaticAdapter: StaticAgentAdapter = {
   instructionTarget: 'AGENTS.md',
   skillDirectories: CODEX_SKILL_DIRS,
-  surface: 'codex.workspace@1',
+  surface: 'codex.workspace@2',
   supportsOverlay: true,
   matchesLayout(target) {
     return target === 'AGENTS.md' || (skillTarget.test(target) && CODEX_SKILL_DIRS.some(root => target.startsWith(root + '/')));

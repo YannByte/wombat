@@ -5,8 +5,15 @@ import {commandSubject} from './commands.js';
 import {group,rule} from './rule.js';
 
 export const skills=group(
-  rule('skill.manifest','manifests',{ revision: '2', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'discovery and frontmatter' },
-    facts=>facts.map(item=>subjectFor('skill.manifest',item))),
+  rule('skill.manifest','manifests',{ revision: '3', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'discovery and frontmatter' },
+    facts=>facts.map(item=>{
+      const result=subjectFor('skill.manifest',item);
+      if (item.ignored) return {...result,state:'irrelevant' as const};
+      const access=item.invocation;
+      if (access) result.message+=' User invocation: '+(access.userInvocable?'yes':'no')+
+        ', model invocation: '+(access.modelInvocable?'yes':'no')+'.';
+      return result;
+    })),
   rule('skill.reference','references',{ revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'required materials and target locations' },
     references),
   rule('workflow.entry','workflows',{ revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'literal workflow references and package scripts' },

@@ -14,16 +14,21 @@ const DSH_CANDIDATE_GROUPS = [
   ['AGENTS.md', 'CLAUDE.md'],
   ['AGENTS.local.md', 'CLAUDE.local.md'],
 ] as const;
-const DSH_LEGACY_SKILL_KEYS = new Set([
-  'user_invocable',
-  'userInvocable',
-  'disable_model_invocation',
-  'disableModelInvocation',
-  'model-invocable',
-  'model_invocable',
-  'modelInvocable',
-  'invocable',
-]);
+const DSH_LEGACY_SKILL_KEYS = new Set(['userInvocable','disableModelInvocation','modelInvocable']);
+
+function invocationFlag(value: unknown, fallback: boolean): boolean | undefined {
+  if (value === undefined) return fallback;
+  if (typeof value === 'boolean') return value;
+  if (value === 1 || value === '1') return true;
+  if (value === 0 || value === '0') return false;
+  if (typeof value === 'string') {
+    switch (value.toLowerCase()) {
+      case 'true': case 'yes': case 'on': return true;
+      case 'false': case 'no': case 'off': return false;
+    }
+  }
+  return undefined;
+}
 
 export function declaresDsh(manifest: unknown): boolean {
   return object(manifest) && (
@@ -180,9 +185,16 @@ function parseDshConfiguration(files: Files, scope: Scope): {
   return { records, facts, hooks };
 }
 
-function renderDshSection(root: string, file: Source): string {
-  const relative = path.relative(root, file.source).split(path.sep).join('/');
-  return `# ${relative}\n\n${(file.text ?? '').trim()}`;
+// The native instruction frame includes a 235-byte introduction, opening
+// and closing tags, separators, headings and (when necessary) an omission notice.
+// Keep the source bytes intact. Only duplicate detection trims whitespace.
+function instructionBytes(root: string, chain: Source[], start: number) {
+  const name = (file: Source) => path.relative(root,file.source).split(path.sep).join('/');
+  const marker = start ? 'Workspace instruction budget ' + DSH_DEFAULT_INSTRUCTION_MAX_BYTES +
+    ' bytes: omitted ' + chain.slice(0,start).map(name).join(', ') + '\n\n' : '';
+  const blocks = chain.slice(start).map(file => 'Instructions from: ' + name(file) + '\n\n' + file.text);
+  const body = (marker + blocks.join('\n\n')).replaceAll('</system-reminder>', '<\\/system-reminder>');
+  return 235 + utf8ByteLength('<system-reminder>\n\n\n' + body + '\n</system-reminder>');
 }
 
 function discoverDshInstructions(files: Files, scope: Scope): InstructionDiscovery {
@@ -218,43 +230,23 @@ function discoverDshInstructions(files: Files, scope: Scope): InstructionDiscove
     }
   }
 
-  // Apply DSH's default 65,536-byte budget to the rendered instruction chain.
-  const instructions: Source[] = [];
-  let usedBytes = 0;
-  let budgetExhausted = false;
-  for (const entry of candidates) {
-    const rendered = renderDshSection(root, entry);
-    const sepBytes = usedBytes > 0 ? utf8ByteLength('\n\n') : 0;
-    const entryBytes = utf8ByteLength(rendered);
-    if (budgetExhausted) {
-      omitted.add(entry.source);
-      reasons.set(entry.source, `Omitted because earlier instruction entries exhausted the default ${DSH_DEFAULT_INSTRUCTION_MAX_BYTES}-byte DSH instruction budget.`);
-      continue;
-    }
-    if (usedBytes === 0 && entryBytes > DSH_DEFAULT_INSTRUCTION_MAX_BYTES) {
-      truncated.add(entry.source);
-      reasons.set(entry.source, `Exceeds the default ${DSH_DEFAULT_INSTRUCTION_MAX_BYTES}-byte DSH instruction budget on its own and is truncated.`);
-      usedBytes = DSH_DEFAULT_INSTRUCTION_MAX_BYTES;
-      budgetExhausted = true;
-      continue;
-    }
-    if (usedBytes + sepBytes + entryBytes > DSH_DEFAULT_INSTRUCTION_MAX_BYTES) {
-      const remaining = DSH_DEFAULT_INSTRUCTION_MAX_BYTES - usedBytes - sepBytes;
-      if (remaining > 0) {
-        truncated.add(entry.source);
-        reasons.set(entry.source, `Combined rendered instruction chain exceeds the default ${DSH_DEFAULT_INSTRUCTION_MAX_BYTES}-byte DSH budget; this entry is truncated.`);
-      } else {
-        omitted.add(entry.source);
-        reasons.set(entry.source, `Combined rendered instruction chain exceeds the default ${DSH_DEFAULT_INSTRUCTION_MAX_BYTES}-byte DSH budget; this entry is omitted.`);
-      }
-      usedBytes = DSH_DEFAULT_INSTRUCTION_MAX_BYTES;
-      budgetExhausted = true;
-      continue;
-    }
-    usedBytes += sepBytes + entryBytes;
-    instructions.push(entry);
+  // Preserve the most specific suffix first. Only the last entry can
+  // be truncated, after all less specific sections have been omitted.
+  let start = 0;
+  while (start < candidates.length && instructionBytes(root,candidates,start) > DSH_DEFAULT_INSTRUCTION_MAX_BYTES) {
+    const file = candidates[start++]!;
+    const last = start === candidates.length;
+    (last ? truncated : omitted).add(file.source);
+    reasons.set(file.source, 'The ' + DSH_DEFAULT_INSTRUCTION_MAX_BYTES + '-byte DSH instruction budget ' +
+      (last ? 'truncates this entry.' : 'omits this entry to preserve more specific instructions.'));
   }
-
+  const instructions = candidates.slice(start);
+  for (const [file,owner] of equivalent) {
+    if (!truncated.has(owner) && !omitted.has(owner)) continue;
+    equivalent.delete(file);
+    (truncated.has(owner) ? truncated : omitted).add(file);
+    reasons.set(file,'The equivalent entry is not fully included in the DSH instruction budget.');
+  }
   return {
     instructions,
     observed,
@@ -361,14 +353,14 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
         continue;
       }
 
-      const rawUserInvocable = metadata['user-invocable'];
-      if (rawUserInvocable !== undefined && typeof rawUserInvocable !== 'boolean') {
+      const rawUserInvocable = invocationFlag(metadata['user-invocable'],true);
+      if (rawUserInvocable === undefined) {
         facts.push(nativeFact(file, 'invalid', 'The DSH Skill field "user-invocable" must be a boolean.'));
         sources.push(file);
         continue;
       }
-      const rawDisableModel = metadata['disable-model-invocation'];
-      if (rawDisableModel !== undefined && typeof rawDisableModel !== 'boolean') {
+      const rawDisableModel = invocationFlag(metadata['disable-model-invocation'],false);
+      if (rawDisableModel === undefined) {
         facts.push(nativeFact(file, 'invalid', 'The DSH Skill field "disable-model-invocation" must be a boolean.'));
         sources.push(file);
         continue;
@@ -377,18 +369,17 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
       const skillName = metadata.name;
       const description = metadata.description;
       const validIdentity = typeof skillName === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skillName) &&
-        typeof description === 'string' && Boolean(description.trim());
+        typeof description === 'string' && description.length > 0;
       if (!validIdentity) {
         facts.push(nativeFact(file, 'invalid', 'The DSH Skill frontmatter requires a kebab-case name and nonempty description.'));
         sources.push(file);
         continue;
       }
 
-      const userInvocable = rawUserInvocable !== false;
-      const modelInvocable = rawDisableModel !== true;
+      const userInvocable = rawUserInvocable;
+      const modelInvocable = !rawDisableModel;
       invocation.set(file.source, { userInvocable, modelInvocable });
-      const accessNote = `user-invocable: ${userInvocable ? 'yes' : 'no'}, model-invocable: ${modelInvocable ? 'yes' : 'no'}`;
-      const subject = nativeFact(file, 'present', `The Skill frontmatter is valid (${accessNote}).`);
+      const subject = nativeFact(file, 'present', 'The Skill frontmatter is valid.');
       facts.push(subject);
       sources.push(file);
       validCandidates.push({
@@ -461,7 +452,7 @@ function observeDshTask(
 export const dshStaticAdapter: StaticAgentAdapter = {
   instructionTarget: 'AGENTS.md',
   skillDirectories: DSH_SKILL_DIRS,
-  surface: 'dsh.workspace@2',
+  surface: 'dsh.workspace@3',
   supportsOverlay: false,
   matches(files, project, version) {
     return declaresDsh(files.json(files.file(path.join(project, 'package.json')))) ||

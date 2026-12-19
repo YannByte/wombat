@@ -56,7 +56,11 @@ export function observeAgent(files:Files,scope:Scope,agent:StaticWorkspaceAgent,
     configuration:[...config.facts,...manifest && needs.has('configuration')?agent.bundle(files,scope,manifest):[]],
     instructions:{dependencies:discovery.dependencies,observed:discovery.observed,instructions:discovery.instructions,uncertain:discovery.uncertain,required},
     imports:imports.facts,
-    manifests:manifests.facts,
+    manifests:manifests.facts.map(fact=>{
+      const source=fact.evidence[0]?.source;
+      return {...fact,invocation:source?manifests.invocation?.get(source):undefined,
+        ignored:source?manifests.ignored?.get(source):undefined};
+    }),
     references:dependencies.links,
     workflows:{manifest,scripts,commands:dependencies.workflows,
       guards:[...config.records.map(r=>r.source),...imports.sources,...manifests.sources]},
