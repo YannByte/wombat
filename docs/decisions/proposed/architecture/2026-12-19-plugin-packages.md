@@ -32,7 +32,7 @@ Codex、Claude Code 和 DSH 各自注册 Cordis 组件，却共用 `@wombat/agen
 | `improvers/{harness2,rules}/` | `@wombat/improver-{harness2,rules}` |
 | `renderers/html/` | `@wombat/renderer-html` |
 
-分类目录只组织子目录和共同指令，不放包清单、聚合导出或注册入口。每个插件有自己的 `AGENTS.md`、`package.json`、`tsconfig.json`、`src/index.ts`、`src/plugin.ts` 和 `tests/`。通过公开入口导出契约与注册组件。插件随 CLI 统一构建和发行，版本由根清单管理。
+分类目录只组织子目录，不放包清单、聚合导出或注册入口。`AGENTS.md` 最多放到一级目录（如 `plugins/AGENTS.md`），不在各核心插件、分类目录或插件包重复放置。每个插件有自己的 `package.json`、`tsconfig.json`、`src/index.ts`、`src/plugin.ts` 和 `tests/`。通过公开入口导出契约与注册组件。插件随 CLI 统一构建和发行，版本由根清单管理。
 
 ### 依赖与装配
 

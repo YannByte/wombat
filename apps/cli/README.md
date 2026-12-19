@@ -2,7 +2,7 @@
 
 English | [中文](README.zh-CN.md)
 
-Use `compare`, `task`, `case`, `suite`, `lesson` and `report` in the workspace. Commands print summaries by default. Lists support `--jsonl`. Start a plan with `resume`. The caller manages authorization. Write and reverse changes explicitly with `apply` and `undo`. See the [CLI guide](../../docs/guides/cli.en.md) and [module instructions](AGENTS.md).
+Use `compare`, `task`, `case`, `suite`, `lesson` and `report` in the workspace. Commands print summaries by default. Lists support `--jsonl`. Start a plan with `resume`. The caller manages authorization. Write and reverse changes explicitly with `apply` and `undo`. See the [CLI guide](../../docs/guides/cli.en.md) and [module instructions](../AGENTS.md).
 
 Use `wombat check` for a local inspection. Add `--agent` to select an Agent. With `--json`, read the request status, summary and the inspection result in `data`.
 

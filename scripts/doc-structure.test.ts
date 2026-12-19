@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { structureErrors } from './check-doc-structure.ts';
+import { agentsDepthErrors, structureErrors } from './check-doc-structure.ts';
 
 test('prose wrapping is rejected at the source line, including nested list paragraphs', () => {
   assert.deepEqual(structureErrors('guide.md', '# Guide\n\nFirst line\ncontinued.\n'), [
@@ -45,6 +45,12 @@ test('the command discovers paired docs and scoped instructions and exits nonzer
     assert.ok(invalid.stderr.includes(`${file}:3:`));
     writeFileSync(path.join(root, file), '# Title\n');
   }
+  mkdirSync(path.join(root, 'a/b'), { recursive: true });
+  writeFileSync(path.join(root, 'a/b/AGENTS.md'), '# Deep\n');
+  const tooDeep = run();
+  assert.ifError(tooDeep.error);
+  assert.equal(tooDeep.status, 1);
+  assert.ok(tooDeep.stderr.includes('a/b/AGENTS.md: place AGENTS.md at most one directory deep'));
 });
 
 test('empty, missing, duplicate and misplaced document titles fail', () => {
@@ -53,4 +59,12 @@ test('empty, missing, duplicate and misplaced document titles fail', () => {
   }
   assert.match(structureErrors('guide.md', '# Title\n\n##\n')[0]!, /heading must have a title/);
   assert.deepEqual(structureErrors('guide.md', '# 标题\n\n正文。\n\n## 子标题\n'), []);
+});
+
+test('scoped AGENTS.md files are allowed up to one directory deep and rejected deeper', () => {
+  assert.deepEqual(agentsDepthErrors(['AGENTS.md', 'plugins/AGENTS.md']), []);
+  assert.deepEqual(agentsDepthErrors(['plugins/improvers/AGENTS.md', 'plugins/improvers/rules/AGENTS.md']), [
+    'plugins/improvers/AGENTS.md: place AGENTS.md at most one directory deep',
+    'plugins/improvers/rules/AGENTS.md: place AGENTS.md at most one directory deep',
+  ]);
 });

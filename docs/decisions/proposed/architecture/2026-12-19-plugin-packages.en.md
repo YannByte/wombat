@@ -32,7 +32,7 @@ Paths are relative to `plugins/`. Match the names in braces one by one. For exam
 | `improvers/{harness2,rules}/` | `@wombat/improver-{harness2,rules}` |
 | `renderers/html/` | `@wombat/renderer-html` |
 
-The category directories contain only subdirectories and shared instructions. Keep package manifests, aggregate exports and registration entries out of them. Each plugin has its own `AGENTS.md`, `package.json`, `tsconfig.json`, `src/index.ts`, `src/plugin.ts` and `tests/`. Export contracts and registration components through the public entry. Build and ship the plugins with the CLI. The root manifest owns the release version.
+The category directories contain only subdirectories. Keep package manifests, aggregate exports and registration entries out of them. Place `AGENTS.md` at most one directory deep (such as `plugins/AGENTS.md`), not inside every core plugin, category directory or plugin package. Each plugin has its own `package.json`, `tsconfig.json`, `src/index.ts`, `src/plugin.ts` and `tests/`. Export contracts and registration components through the public entry. Build and ship the plugins with the CLI. The root manifest owns the release version.
 
 ### Dependencies and composition
 

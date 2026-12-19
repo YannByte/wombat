@@ -8,7 +8,7 @@ Add a page only for a distinct task or responsibility. Parent pages orient reade
 
 | Subject | Owner |
 |---|---|
-| Standing Agent rules | Root and scoped `AGENTS.md` files in English, exempt from pairing |
+| Standing Agent rules | Root and scoped `AGENTS.md` files (at most one directory deep) in English, exempt from pairing |
 | Contributor procedures | [Development workflow](development/workflow.en.md) and task-specific Skills in `.agents/skills/` |
 | Durable rationale, tradeoffs and unfinished acceptance | [Decisions](decisions/README.md). Keep pending requirements in the owning proposal. Local fixes need no record |
 | Module boundaries and data flow | [Architecture](development/architecture.en.md) |
@@ -25,3 +25,11 @@ Add a page only for a distinct task or responsibility. Parent pages orient reade
 - Edit affected owners and links only. Preserve open requirements when removing duplicates. Change proposal status only when acceptance changes.
 - [Budgets](../scripts/doc-budgets.json) count non-whitespace Unicode characters. Condense or relocate before raising limits. Justify changes, including language conversions. Preserve failure and limitation rules.
 - For moves or deletions, update incoming links, bilingual records, budgets and release manifests together.
+
+## Decisions
+
+Use [decision maintenance](development/decision-maintenance.en.md) for format, lifecycle, supersession and consolidation.
+
+- Search existing decisions first and refine the current owner for the same choice. For reversals, link the new decision to its predecessor and review what it replaces.
+- Keep rationale, alternatives and acceptance in decisions; leave current behavior to module references and execution evidence to tests or CI. Preserve unique tradeoffs and verification gaps; partial replacement keeps both owners linked.
+- Keep external citations in the [shared list](decisions/REFERENCES.md) and explain their relevance and Wombat evidence in the decision. Check rationale separately from automated validation.

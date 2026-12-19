@@ -8,4 +8,4 @@ Workspace 负责资产、候选修订、写入和回执。静态检查使用工�
 
 经验按工作区保存，提议与确认分别记录。Workspace 按行定位组件。只有单行新增或替换且效果可单独核实时才允许复用。验证前重新读取原修订，核对依赖与产物指纹。撤销、停用或证据失效会阻止后续复用。
 
-Agent 适配器提供静态事实和原生观察。Agent 支持范围见 [CLI 指南](../../docs/guides/cli.md)，公开字段见[协议](../../protocol/README.zh-CN.md)，开发约束见[模块指令](AGENTS.md)。
+Agent 适配器提供静态事实和原生观察。Agent 支持范围见 [CLI 指南](../../docs/guides/cli.md)，公开字段见[协议](../../protocol/README.zh-CN.md)，开发约束见[模块指令](../AGENTS.md)。

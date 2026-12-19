@@ -17,8 +17,8 @@ Identify the requested outcome, responsible module and behavior to preserve. Fol
 
 Consult [Wombat architecture](../../../docs/development/architecture.en.md) to locate the owner. Read only the applicable decisions linked from its instructions. Trace both sides of a changed handoff.
 
-- For improvement runs, consult [Improvement instructions](../../../plugins/improvement/AGENTS.md). Trace authorization, budget, evidence and recovery with a replaceable method. Check how a run ends without a Selection.
-- For checks and deterministic repairs, follow [Rules](../../../plugins/improvers/rules/AGENTS.md). For proposal and composition policy, consult [Harness²](../../../plugins/improvers/harness2/AGENTS.md). Follow [Evaluation](../../../plugins/evaluation/AGENTS.md) for trial and assessment behavior.
-- For session changes, consult [Agent capabilities](../../../plugins/agents/AGENTS.md) and follow [Runtime lifetimes](../../../runtime/AGENTS.md). Trace a supported request and a missing capability through the same entry. Identify the resources released and operations still available.
+- For improvement runs, consult [core plugin instructions](../../../plugins/AGENTS.md#core-plugins). Trace authorization, budget, evidence and recovery with a replaceable method. Check how a run ends without a Selection.
+- For checks, deterministic repairs and Harness² proposal/composition policy, follow [replaceable implementation instructions](../../../plugins/AGENTS.md#replaceable-implementations). Follow [Evaluation instructions](../../../plugins/AGENTS.md#core-plugins) for trial and assessment behavior.
+- For session changes, consult [Agent capabilities](../../../plugins/AGENTS.md#replaceable-implementations) and follow [Runtime lifetimes](../../../runtime/AGENTS.md). Trace a supported request and a missing capability through the same entry. Identify the resources released and operations still available.
 
 Use [wombat-verify](../wombat-verify/SKILL.md) for the actual diff. Report observed behavior and outstanding acceptance separately.

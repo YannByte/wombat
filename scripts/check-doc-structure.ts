@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fromMarkdown } from 'mdast-util-from-markdown';
@@ -60,19 +60,51 @@ export function readmePairErrors(pairs: Array<{ zh: string; en: string }>): stri
   });
 }
 
+/** Keep scoped AGENTS.md files at most one directory deep (e.g. a/AGENTS.md). */
+export function agentsDepthErrors(files: Iterable<string>): string[] {
+  const errors: string[] = [];
+  for (const file of files) {
+    if (path.posix.basename(file) === 'AGENTS.md' && file.split('/').length > 2) {
+      errors.push(`${file}: place AGENTS.md at most one directory deep`);
+    }
+  }
+  return errors;
+}
+
+function findAgentsFiles(root: string, directory = ''): string[] {
+  const found: string[] = [];
+  const ignored = new Set(['node_modules', '.git', 'dist', 'target', 'vendor']);
+  for (const entry of readdirSync(directory ? path.join(root, directory) : root, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (ignored.has(entry.name)) continue;
+      found.push(...findAgentsFiles(root, directory ? `${directory}/${entry.name}` : entry.name));
+    } else if (entry.isFile() && entry.name === 'AGENTS.md') {
+      found.push(directory ? `${directory}/${entry.name}` : entry.name);
+    }
+  }
+  return found;
+}
+
 function main(): void {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const manifest = JSON.parse(readFileSync(path.join(root, 'scripts/doc-i18n.manifest.json'), 'utf8')) as {
     pairs: Array<{ zh: string; en: string }>;
+    excluded?: string[];
   };
   const budgets = JSON.parse(readFileSync(path.join(root, 'scripts/doc-budgets.json'), 'utf8')) as Record<string, number>;
   const files = new Set([
     ...manifest.pairs.flatMap(pair => [pair.zh, pair.en]),
     ...Object.keys(budgets).filter(file => path.basename(file) === 'AGENTS.md'),
   ]);
+  const agentsFiles = new Set([
+    ...findAgentsFiles(root),
+    ...Object.keys(budgets),
+    ...(manifest.excluded ?? []),
+  ]);
   const sources = Object.fromEntries([...files].map(file => [file, readFileSync(path.join(root, file), 'utf8')]));
   const errors = [
     ...readmePairErrors(manifest.pairs),
+    ...agentsDepthErrors(agentsFiles),
     ...Object.entries(sources).flatMap(([file, source]) => structureErrors(file, source)),
     ...audienceBoundaryErrors(sources),
   ];
