@@ -41,7 +41,7 @@ Renderer generates reports from committed results. External benchmarks score ind
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md) uses Cordis for composition. A Binding fixes the plugin, behavior revision and effective settings.
 
-[Plugins](../decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md) can share a source package. Register an Agent per product, an Evaluator per assessment method and an Improver per improvement method.
+[Each plugin has its own source package](../decisions/proposed/architecture/2026-12-19-plugin-packages.en.md). Multiple Cordis components in the same package can start and stop independently.
 
 Register components with `ctx.use` per request. Cordis activates and releases services by dependency. Dispatch when the required Fibers are ready. Child scopes reuse services and isolate sessions, processes and copies. RunContext carries cancellation, deadlines, progress and budget.
 
@@ -49,9 +49,9 @@ Register components with `ctx.use` per request. Cordis activates and releases se
 
 Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals, compositions or reflections from the current conversation.
 
-Runtime defines Session and StructuredCall interfaces and verifies each role’s AgentSelection without silent substitution. Cordis injects execution session access into Executor and independent read-only session access into the improver and reviewer.
+Runtime defines Session and StructuredCall interfaces and verifies each role’s AgentSelection without silent substitution. Cordis binds the execution session to Executor and separate read-only sessions to the improver and reviewer. DSH supports isolated task execution, while Codex can handle improvement and review.
 
-Workspace resolves [assets and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md) using the target Agent’s rules. Revisions fix edits and dependencies. Evaluation records assembly, loading and outcomes separately.
+Each Agent plugin interprets its native configuration for static checks. Workspace uses these facts to organize [assets and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md). Revisions fix edits and dependencies. Evaluation records assembly, loading and outcomes separately.
 
 ## Static checks and rule-based repair
 
@@ -89,27 +89,32 @@ Record the operation ID and input fingerprint before cross-module calls. The own
 
 ## Source layout and dependencies
 
-`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The proposed layout groups product adapters under `plugins/agents/`.
+`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The tree shows the layout.
 
 ```text
 runtime/
 protocol/
+packages/
+  agent-support/
 plugins/
-  workspace/      evaluation/   improvement/
+  workspace/   evaluation/   improvement/   storage/
   agents/
-    codex/        claude-code/  dsh/
-  storage/
-  executors/      evaluators/   renderers/
+    codex/   claude-code/   dsh/
+  executors/
+    isolated/
+  evaluators/
+    deterministic/   content/   blind/
   improvers/
-    rules/        harness2/
-apps/
-  cli/
+    harness2/   rules/
+  renderers/
+    html/
+apps/cli/
 ```
 
-Agent plugins adapt individual products inside Wombat. Workspace Skills remain assets to improve.
+Leaf directories under `plugins/` are packages, and `packages/` holds internal libraries. Workspace Skills remain assets to improve.
 
 `protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Evaluation owns the scope of independent evaluations. Improvement owns its budget. The baseline plan stores only the improvement plan fingerprint. The entry checks it before attaching the improvement plan.
 
 Each core plugin exposes public interfaces through `index.ts`. Code in `services/` calls rules in `domain/` and uses narrow interfaces in `ports/`. Capability plugins implement these ports. Plugins use public contracts and cannot import each other’s implementations or read each other’s storage directly.
 
-Only Runtime composition code and each plugin's `plugin.ts` registration entry may reference Cordis. Only the composition root knows the full set of plugins. Domain models, business services, public protocols, and persistent records remain independent of Cordis. See the [delivery workflow](workflow.en.md) for development checks.
+Only Runtime composition code and each plugin's `plugin.ts` registration entry may reference Cordis. Only the CLI composition root knows all built-in plugins. Domain models, business services, public protocols, and persistent records remain independent of Cordis. See the [delivery workflow](workflow.en.md) for development checks.

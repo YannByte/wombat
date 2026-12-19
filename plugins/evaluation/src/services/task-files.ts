@@ -113,10 +113,14 @@ export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTur
     }));
     const text=JSON.stringify({events,response:execution.response,commands:execution.details?.commands ?? [],
       timeline:execution.details?.timeline,documents});
-    if (Buffer.byteLength(text)>detailLimit) throw new CoreError('RESOURCE_LIMIT','Trial evidence exceeds the local storage limit.');
-    io.publishTrial(id,undefined,text);
-    trace.detailSha256=digest(text);
-    trace.detailPath=detailPath(io,id);
+    if (Buffer.byteLength(text)>detailLimit) {
+      // Exceeding storage limits is an explicit evidence gap; never seal a truncated copy as complete.
+      trace.complete=false;
+    } else {
+      io.publishTrial(id,undefined,text);
+      trace.detailSha256=digest(text);
+      trace.detailPath=detailPath(io,id);
+    }
   }
   return trace;
 }

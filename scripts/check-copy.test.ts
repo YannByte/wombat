@@ -52,7 +52,7 @@ test('native result keys resolve without built artifacts and fail for missing or
   assert.ok(checkProject(root).some(e=>e.includes('not finite')));
 }));
 test('renderer translation keys follow the source contract without dist',()=>fixture(root=>{
-  const dir=path.join(root,'plugins/renderers/src');
+  const dir=path.join(root,'plugins/renderers/html/src');
   mkdirSync(dir,{recursive:true});
   const contract=path.join(root,'protocol/src/contracts.ts');
   writeFileSync(contract,"export type Report={status:'complete'|'failed'};");

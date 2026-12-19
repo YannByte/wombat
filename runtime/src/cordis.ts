@@ -1,11 +1,19 @@
 import {structuredCall,type StructuredCall} from './call.js';
 import type {ExecutionScope,RunContext} from './operations.js';
 import { Context, Inject, defineComponent, type Component } from 'cordis';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError, type AgentId } from '@wombat/protocol/shared';
 import { fingerprint } from './services/operation.js';
+import type { AgentSessions, ReadProvider, SessionProvider, SkillDiscovery } from './session.js';
+
+interface AgentSessionCapability {
+  readonly sessions?:SessionProvider;
+  readonly skill?:SkillDiscovery;
+  readonly readOnly?:ReadProvider;
+}
 
 declare module 'cordis' {
   interface Context {
+    [name:`agent.${string}`]:AgentSessionCapability;
     structuredCall:StructuredCall;
     sessionChecks:import('./session.js').SessionChecks;
     agentSessions:import('./session.js').AgentSessions;
@@ -20,6 +28,49 @@ export const callPlugin=defineComponent({
   name:'runtime.structured-call',revision:4,inject:['executionScope'],
   apply(ctx){ctx.provide('structuredCall',structuredCall(ctx.executionScope));},
 });
+
+function provideSessions(ctx:Context,primary:AgentId|undefined,selected:AgentSessions) {
+  const execution:AgentSessions={
+    session:id=>id===primary?selected.session(id):undefined,
+    discovery:id=>id===primary?selected.discovery(id):undefined,
+  };
+  ctx.provide('agentSessions',execution);
+  ctx.provide('sessionChecks',{
+    binding(id) {
+      const provider=execution.session(id);
+      return provider && {bind:provider.bind.bind(provider,'workspace-write')};
+    },
+    canProbeSkill:id=>!!(execution.session(id) && execution.discovery(id)),
+  });
+}
+
+type SessionProfile=Pick<Binding,'models'|'effort'|'speed'>;
+export function sessionsFor(primary:AgentId,execution:SessionProfile={}) {
+  return defineComponent({
+    name:'agent.sessions',revision:9,inject:['agent.'+primary],
+    bindings:[{consumer:'executor',port:'agentSessions',role:'execution',provider:'agent.'+primary,...execution}],
+    apply(ctx) {
+      const product=ctx[`agent.${primary}`];
+      provideSessions(ctx,primary,{
+        session:()=>product.sessions,
+        discovery:()=>product.skill,
+      });
+    },
+  });
+}
+
+// Expose only the selected agent, and never pass its writable provider to a reader.
+export function readSessionsFor(id:AgentId,role:'proposal'|'reflection'|'review'|'draft',profile:SessionProfile={}) {
+  return defineComponent({
+    name:role==='review'?'agent.review':'agent.read',revision:5,inject:['agent.'+id],
+    bindings:[{consumer:role==='review'||role==='draft'?'evaluation':'improvement',
+      port:role==='review'?'reviewAgent':'readAgent',role,provider:'agent.'+id,...profile}],
+    apply(ctx) {
+      const reader=ctx[`agent.${id}`].readOnly;
+      ctx.provide(role==='review'?'reviewAgent':'readAgent',name=>name===id?reader:undefined);
+    },
+  });
+}
 
 // Role-specific selections are separate even when the same provider implements both ports.
 export interface Binding {

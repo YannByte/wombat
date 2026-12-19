@@ -1,7 +1,8 @@
 # Agent instructions
 
-Follow the [Agent capability rules](../../docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md).
+See [capabilities](../../docs/decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md) and [static checks](../../docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.en.md).
 
-- Register one plugin per product. Declare version, models, Harness, TaskSource and session access separately. Report native facts, precedence, sources and limits. Rules evaluates these facts. Callers assign roles.
-- Use Runtime session interfaces. Never import Evaluation. Reject missing capabilities or permissions before invocation. Only Codex currently opens isolated sessions.
-- Isolate sessions and clean up on cancellation. Distinguish configuration, loading and execution. Test missing capabilities, version drift and malformed events with synthetic fixtures.
+- One plugin per product. Declare version, models, Harness, TaskSource and sessions separately. Callers assign roles.
+- Keep native parsing, discovery, precedence and limits in each Agent plugin. No product switches in shared code. Send facts and sources to Workspace for Rules.
+- Use Runtime sessions. Never import Evaluation. Check capabilities and permissions. Isolate sessions; clean up on cancel. Codex and DSH run tasks; Codex also reads/probes.
+- Distinguish setup, loads and outcomes. Test capability gaps, version drift and malformed events with fixtures.

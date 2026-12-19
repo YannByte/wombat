@@ -28,16 +28,21 @@
   "dependencies": {
     "@wombat/protocol": "workspace:*",
     "@wombat/runtime": "workspace:*",
+    "@wombat/agent-support": "workspace:*",
     "@wombat/workspace": "workspace:*",
     "@wombat/evaluation": "workspace:*",
     "@wombat/improvement": "workspace:*",
-    "@wombat/agents": "workspace:*",
     "@wombat/storage": "workspace:*",
-    "@wombat/executors": "workspace:*",
-    "@wombat/evaluators": "workspace:*",
-    "@wombat/harness2": "workspace:*",
-    "@wombat/renderers": "workspace:*",
-    "@wombat/rules": "workspace:*"
+    "@wombat/agent-codex": "workspace:*",
+    "@wombat/agent-claude-code": "workspace:*",
+    "@wombat/agent-dsh": "workspace:*",
+    "@wombat/executor-isolated": "workspace:*",
+    "@wombat/evaluator-deterministic": "workspace:*",
+    "@wombat/evaluator-content": "workspace:*",
+    "@wombat/evaluator-blind": "workspace:*",
+    "@wombat/improver-harness2": "workspace:*",
+    "@wombat/improver-rules": "workspace:*",
+    "@wombat/renderer-html": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.4",

@@ -38,7 +38,8 @@ export function observeAgent(files:Files,scope:Scope,agent:StaticWorkspaceAgent,
     const target=scopedPath(project,project,entry);
     const file:Source=target?files.file(target):{state:'unknown',source:entry,detail:'Out of scope.'};
     const other=discovery.equivalent.get(file.source);
-    return {entry,file,equivalent:other?files.file(other):undefined,truncated:discovery.truncated.has(file.source)};
+    return {entry,file,equivalent:other?files.file(other):undefined,truncated:discovery.truncated.has(file.source),
+      omitted:discovery.omitted?.has(file.source)??false,reason:discovery.reasons?.get(file.source)};
   });
   const manifest=needs.has('configuration')||needs.has('workflows')?files.file(path.join(project,'package.json')):undefined;
   const data=manifest && needs.has('workflows')?files.json(manifest):undefined;

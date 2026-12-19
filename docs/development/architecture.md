@@ -41,17 +41,17 @@ Workspace 通过来源 Agent 插件读取选定任务，Evaluation 管理试跑�
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md) 用 Cordis 装配服务。Binding 固定插件、行为修订号和有效配置。
 
-[插件](../decisions/proposed/architecture/2026-12-13-plugin-responsibilities.md)可共用源码包。按产品注册 Agent，按评测方式注册 Evaluator，按改进方法注册 Improver。
+每个插件[独立成包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)，包内可按需启停多个 Cordis 组件。
 
-每个请求用 `ctx.use` 注册组件。Cordis 按依赖激活和释放服务，Fiber 就绪后派发。子作用域复用服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
+按请求用 `ctx.use` 注册组件。Cordis 按依赖启停服务，Fiber 就绪后派发。子作用域复用服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
 
 ### 选择 Agent 和模型
 
-Agent 插件声明可用性、模型、Harness、轨迹和会话能力。执行方默认决定目标 Agent。对比 Harness 时，Evaluation 固定执行方的 Agent、模型、推理强度和速度。Improvement 独立选择 Agent 和模型，也可接收当前对话的提案、组合或复盘。
+Agent 插件声明可用性、模型、Harness、轨迹和会话能力。默认以执行方为目标。Evaluation 对照时固定 Agent、模型、推理强度和速度。Improvement 独立选择 Agent 和模型，也可接收当前对话的提案、组合或复盘。
 
-Runtime 定义 Session 和结构化调用接口，按角色核验 AgentSelection，禁止静默替换。Cordis 分别向 Executor 注入执行会话能力，向改进方和评阅方注入独立的只读会话能力。
+Runtime 定义 Session 和结构化调用接口，按角色核验 AgentSelection，禁止静默替换。Cordis 为 Executor 绑定执行会话，为改进和评阅绑定只读会话。支持 DSH 执行、Codex 改进和评阅。
 
-Workspace 按目标 Agent 的规则解析[资产及依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。修订固定改动和依赖，Evaluation 分别记录装配、加载和结果。
+原生静态解析归对应 Agent 插件。Workspace 据此组织[资产及依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。修订固定改动和依赖，Evaluation 分别记录装配、加载和结果。
 
 ## 静态检查与规则修复
 
@@ -89,27 +89,32 @@ EvaluationRun、SuiteRun 和 Exploration 各自保存 RunState。父运行按阶
 
 ## 源码组织与依赖
 
-`runtime/` 通过接口访问外部能力。Storage 实现文件访问、事务和租约。产品适配器归入 `plugins/agents/`。
+Runtime 通过接口访问外部能力。Storage 管理文件、事务和租约。目录布局如下。
 
 ```text
 runtime/
 protocol/
+packages/
+  agent-support/
 plugins/
-  workspace/      evaluation/   improvement/
+  workspace/   evaluation/   improvement/   storage/
   agents/
-    codex/        claude-code/  dsh/
-  storage/
-  executors/      evaluators/   renderers/
+    codex/   claude-code/   dsh/
+  executors/
+    isolated/
+  evaluators/
+    deterministic/   content/   blind/
   improvers/
-    rules/        harness2/
-apps/
-  cli/
+    harness2/   rules/
+  renderers/
+    html/
+apps/cli/
 ```
 
-Agent 插件负责内部适配。工作区 Skill 仍是改进对象。
+`plugins/` 末级目录成包，`packages/` 放内部库。工作区 Skill 仍是改进对象。
 
-`protocol/` 定义可移植契约。入口校验操作参数与结果，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管理改进预算，Evaluation 管理独立评测范围，基线计划只存关联指纹，入口核对后附上改进计划。
+`protocol/` 定义可移植契约。入口校验请求和结果，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管改进预算，Evaluation 管独立评测范围。基线计划只存关联指纹，入口核对后附上改进计划。
 
 核心插件通过 `index.ts` 公开接口。`services/` 调用 `domain/` 的规则并使用 `ports/` 定义的窄接口。能力插件实现端口。跨插件只用公开契约，禁止导入对方实现或直读其存储。
 
-仅 Runtime 装配代码和各插件的 `plugin.ts` 可引用 Cordis。仅装配入口知道完整插件集合。领域模型、业务服务、公开协议和持久化记录都与 Cordis 无关。开发检查见[交付流程](workflow.md)。
+仅 Runtime 装配代码和各插件的 `plugin.ts` 可引用 Cordis。仅 CLI 装配入口知道全部内置插件。领域模型、业务服务、公开协议和持久化记录都与 Cordis 无关。开发检查见[交付流程](workflow.md)。

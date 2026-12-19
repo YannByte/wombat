@@ -1,5 +1,5 @@
 /** Source-only copy and key checks. Source content and open protocol values are not translations. */
-import { workspacePackages } from './workspace-packages.ts';
+import { workspacePackageNames, workspacePackages } from './workspace-packages.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -231,7 +231,7 @@ export function checkProject(root: string): string[] {
   const localeDir = path.dirname(localeFile);
   const zhFile = path.join(localeDir, 'zh.ts'), enFile = path.join(localeDir, 'en.ts');
   const zh = readDictionary(zhFile, readFileSync(zhFile, 'utf8')), en = readDictionary(enFile, readFileSync(enFile, 'utf8'));
-  const renderer=path.join(root,'plugins/renderers/src');
+  const renderer=path.join(root,'plugins/renderers/html/src');
   const sourceFiles = [...files(path.join(root, 'apps/cli/src')), ...(existsSync(renderer)?files(renderer):[]), localeFile];
   const program = ts.createProgram([...sourceFiles, zhFile, enFile], {
     target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
@@ -243,7 +243,7 @@ export function checkProject(root: string): string[] {
       '@wombat/protocol/records': [path.join(root, 'protocol/src/generated/validate-records.d.ts')],
       '@wombat/protocol/locale': [localeFile],
       ...Object.fromEntries(workspacePackages.filter(name=>name!=='protocol'&&name!=='apps/cli')
-        .map(name=>['@wombat/'+path.basename(name),[path.join(root,name,'src/index.ts')]])),
+        .map(name=>[workspacePackageNames[name],[path.join(root,name,'src/index.ts')]])),
     },
   });
   const syntaxErrors = program.getSyntacticDiagnostics().map(diagnostic => {

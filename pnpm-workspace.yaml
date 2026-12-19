@@ -1,6 +1,14 @@
 packages:
   - protocol
-  - 'apps/*'
-  - 'plugins/*'
-  - 'plugins/improvers/*'
   - runtime
+  - 'packages/*'
+  - 'apps/*'
+  - 'plugins/workspace'
+  - 'plugins/evaluation'
+  - 'plugins/improvement'
+  - 'plugins/storage'
+  - 'plugins/agents/*'
+  - 'plugins/executors/*'
+  - 'plugins/evaluators/*'
+  - 'plugins/improvers/*'
+  - 'plugins/renderers/*'

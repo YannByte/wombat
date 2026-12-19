@@ -553,6 +553,7 @@ test('source Skill roots report coverage, resolve nested Markdown links, and ign
 test('default workspace check finds DSH project instructions and the two native Skill roots', t => {
   const { project, write, call, report } = setup(t);
   const manifest = '---\nname: verify\ndescription: Verify the project.\n---\n';
+  mkdirSync(path.join(project, '.git'));
   write('AGENTS.md', 'Run `make check`.');
   write('Makefile', 'check:\n\ttouch unexpected\n');
   write('.dsh/skills/verify.md', manifest);
@@ -584,7 +585,7 @@ test('default workspace check follows a DSH Bundle manifest and reports static f
   const baseline = report(call(input) as CheckResult);
   assert.deepEqual(baseline.configurationAgents, ['dsh']);
   assert.equal(baseline.findings.filter(item => item.status === 'issue').length, 0);
-  assert.ok(baseline.findings.some(item => item.subject.endsWith('#dsh.bundle.patch') && item.status === 'passed'));
+  assert.ok(baseline.findings.some(item => item.subject.endsWith('#dsh.bundle.patch') && item.status === 'unconfirmed'));
   assert.ok(baseline.findings.some(item => item.subject.endsWith('#scripts.check') && item.status === 'passed'));
   assert.ok(baseline.coverage?.documents.includes(path.join(project, 'skills/verify/SKILL.md')));
   assert.ok(baseline.coverage?.documents.includes(path.join(project, 'prompts/team/notes.md')));

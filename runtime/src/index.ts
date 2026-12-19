@@ -1,6 +1,6 @@
 export {materialIndex,roleView} from './materials.js';
 export {type StructuredCall,type CallContext,InputPending,settings,exact,note} from './call.js';
-export {callPlugin} from './cordis.js';
+export {callPlugin,sessionsFor,readSessionsFor} from './cordis.js';
 export * from './session.js';
 export {selectAgent,type AgentSelection} from './agent.js';
 export { type Binding, assemblyFingerprint, mount, runRequest } from './cordis.js';

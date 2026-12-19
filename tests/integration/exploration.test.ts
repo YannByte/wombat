@@ -604,11 +604,11 @@ test('short commands select one Case and execute without a terminal', t => {
   const catalog=command('agents').data;
   assert.ok(validateHarnessResult(catalog) && catalog.kind==='agents');
   assert.equal(catalog.agents[0].version,'0.177.1');
-  assert.deepEqual(catalog.agents.map((row:{capabilities:{execution:boolean}})=>row.capabilities.execution),[true,false,false]);
+  assert.deepEqual(catalog.agents.map((row:{capabilities:{execution:boolean}})=>row.capabilities.execution),[true,false,true]);
   const available=command('models','--agent','codex').data;
   assert.ok(validateHarnessResult(available) && available.kind==='models');
   assert.deepEqual(available.models[1],{model:'advisor',efforts:['low','medium','high'],fast:'supported'});
-  assert.equal(command('models','--agent','dsh').data.gap,'MODEL_DISCOVERY_UNAVAILABLE');
+  assert.equal(command('models','--agent','dsh').data.gap,'AGENT_UNAVAILABLE');
   assert.deepEqual(command('case','list').data,[]);
   const {item,workspace}=call({action:'case_save',project,title:'Monthly report',prompt:spec.prompt,
     criteria:spec.criteria,target:spec.target,files:['ledger.txt']});
@@ -1435,10 +1435,11 @@ test('operation IDs recover committed revisions, plans and lesson drafts without
   assert.deepEqual(events(),[]);
 });
 
-test('static agents never start a task or silently switch to Codex',t=>{
+test('static agents and unavailable DSH executables never start a task or silently switch to Codex',t=>{
   const {call,project,spec,events,cli,env}=setup(t);
-  for (const agent of ['claude-code','dsh'] as const) {
-    const target=agent==='claude-code'?'CLAUDE.md':'AGENTS.md';
+  {
+    const agent='claude-code' as const;
+    const target='CLAUDE.md';
     const {plan}=call({...standalone(spec),agent,target,blind:undefined,
       criteria:[{id:'answer',purpose:'improve',kind:'artifact',path:'answer.txt'}]});
     assert.equal(plan.status,'blocked');
@@ -1463,6 +1464,25 @@ test('static agents never start a task or silently switch to Codex',t=>{
       assert.ok(result.summary.includes('wombat check --agent '+agent)&&result.summary.includes('--executor-agent codex'));
       assert.equal(result.data,undefined);
     }
+  }
+  {
+    const agent='dsh' as const;
+    const target='AGENTS.md';
+    const {plan:badRoute}=call({...standalone(spec),agent,target,blind:undefined,
+      criteria:[{id:'answer',purpose:'improve',kind:'artifact',path:'answer.txt'}]});
+    assert.equal(badRoute.status,'blocked');
+    assert.equal(badRoute.capabilityGap,'MODEL_PROFILE_UNSUPPORTED');
+    const {plan}=call({...standalone(spec),agent,model:'deepseek-official/deepseek-flash',target,blind:undefined,
+      criteria:[{id:'answer',purpose:'improve',kind:'artifact',path:'answer.txt'}]});
+    assert.equal(plan.status,'blocked');
+    assert.equal(plan.capabilityGap,'AGENT_UNAVAILABLE');
+    call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'blocked'},'EVALUATION_UNAVAILABLE');
+    const {item}=call({action:'case_save',project,target,title:agent,prompt:spec.prompt,criteria:spec.criteria});
+    // DSH defers read-only review sessions, so content-graded suites require an explicit reviewerAgent.
+    call({action:'suite_plan',project,agent,model:'deepseek-official/deepseek-flash',mode:'regression',caseIds:[item.caseId]},'INVALID_ARGUMENT');
+    const reflection=call({action:'reflection',project,agent,model:'deepseek-official/deepseek-flash',source:spec.source!});
+    assert.equal(reflection.gap,'ISOLATED_EXECUTION_UNAVAILABLE');
+    assert.deepEqual(reflection.attempts,[]);
   }
   assert.deepEqual(events(),[]);
 });

@@ -1,5 +1,5 @@
 export type {Repair} from './services/repairs.js';
-export {workspacePlugin,workspaceFactsPlugin} from './plugin.js';
+export {workspacePlugin,workspaceFactsPlugin,workspaceAgentsPlugin} from './plugin.js';
 export {workspaceOperations,type WorkspaceRequest,type WorkspaceAgent} from './operations.js';
 export { resolveHarness, affectedAssets, checkDependencies, treeFingerprint, type Tree } from './harness.js';
 export type { ChangeEvidence } from './domain/change/index.js';
@@ -11,7 +11,7 @@ export { delta as revisionDelta } from './domain/lesson/attribution.js';
 export { type LessonEvidence, attribute } from './domain/lesson/index.js';
 export {snapshotPath} from './domain/material-path.js';
 export { skillTarget, type Layout } from './domain/workspace-target.js';
-export type { ImportFact, ImportResolver, TaskObservation, InstructionDiscovery, Hook, AgentConfiguration, SkillRoot, StaticAgentProfile, StaticWorkspaceAgent } from './ports/agent.js';
+export type { ImportFact, ImportResolver, TaskObservation, InstructionDiscovery, SkillDiscoveryResult, AgentTask, Hook, AgentConfiguration, SkillRoot, StaticAgentAdapter, WorkspaceAgentProvider, StaticWorkspaceAgent } from './ports/agent.js';
 export { scanDocument, type Reference } from './domain/markdown.js';
 export type {WorkspaceFacts} from './services/observations.js';
 export {commandFact,equivalentName,type CommandFact} from './domain/command.js';

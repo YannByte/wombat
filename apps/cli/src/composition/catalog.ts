@@ -3,7 +3,7 @@ import {CoreError,type EvaluationPlan,type AgentId,type OperationInput} from '@w
 import {digest,scopedId,type Result} from '@wombat/runtime';
 import {definition,readMaterial,validateCriterion} from '@wombat/workspace';
 import {localStorage} from '@wombat/storage';
-import {currentAgent,isAgent,layouts} from '@wombat/agents';
+import {currentAgent,isAgent,layouts} from './agents.js';
 import {runHarness} from './harness.js';
 import {action} from './entry.js';
 import {enforce} from './policy.js';

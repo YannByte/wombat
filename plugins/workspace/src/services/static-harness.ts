@@ -65,14 +65,19 @@ export function staticHarness(files:Files,scope:Scope,agent:StaticWorkspaceAgent
     return id;
   }
   for (const file of discovery.observed) {
+    const owner=discovery.shadowedBy?.get(file.source);
     const selected=discovery.uncertain ? undefined :
+      discovery.shadowedBy ? (owner ? discovery.instructions.find(entry=>entry.source===owner) : undefined) :
       discovery.instructions.find(entry=>path.dirname(entry.source)===path.dirname(file.source));
-    const expected=selected && discovery.instructions.includes(file);
-    const shadowed=selected && !expected && !!file.text?.trim();
-    register(file,'instruction','always',expected?'expected':shadowed?'shadowed':'unconfirmed');
-    const from=selected && ids.get(selected.source),to=ids.get(file.source);
+    const expected=!discovery.uncertain && discovery.instructions.includes(file);
+    const shadowed=!discovery.uncertain && (discovery.shadowedBy ? Boolean(!expected && owner) : Boolean(selected && !expected && file.text?.trim()));
+    const omitted=discovery.omitted?.has(file.source) || discovery.truncated.has(file.source);
+    register(file,'instruction','always',expected?'expected':shadowed?'shadowed':omitted?'unconfirmed':'unconfirmed');
+    const from=owner ? ids.get(owner) : (selected && ids.get(selected.source));
+    const to=ids.get(file.source);
     if (shadowed && from && to) relate({kind:'overrides',from,to,state:'present'});
   }
+  for (const reason of discovery.gaps??[]) gap(reason);
   for (const record of config.records)
     register(record.source,'configuration','always',record.invalid?'blocked':'expected');
   for (const hook of config.hooks) {
@@ -83,17 +88,21 @@ export function staticHarness(files:Files,scope:Scope,agent:StaticWorkspaceAgent
   for (const root of manifests.roots) {
     if (root.status==='partial' || root.status==='unconfirmed') gap('Incomplete Skill discovery at '+root.path);
   }
-  const overrides:[string,string][]=[];
+  const overrides:[string,string][]=[...(manifests.overrides??[]).map(([a,b]):[string,string]=>[a,b])];
+  const shadowedSkills=new Set(overrides.map(([,b])=>b));
   for (const subject of manifests.facts) {
     const [source,winner]=subject.evidence;
     if (!source) continue;
     const file=files.file(source.source);
     const native=manifests.roots.some(root=>root.origin==='agent' && within(root.path,file.source));
     const name=path.basename(file.source)==='SKILL.md'?path.basename(path.dirname(file.source)):path.basename(file.source,'.md');
-    register(file,'skill','on_demand',subject.state==='invalid'?'blocked':winner?'shadowed':
-      native && subject.state==='present'?'expected':'unconfirmed',name);
-    if (winner) overrides.push([winner.source,source.source]);
+    const isShadowed=manifests.overrides ? shadowedSkills.has(source.source) : Boolean(winner);
+    const availability=subject.state==='invalid'?'blocked':isShadowed?'shadowed':
+      native && subject.state==='present'?'expected':'unconfirmed';
+    register(file,'skill','on_demand',availability,name);
+    if (!manifests.overrides && winner) overrides.push([winner.source,source.source]);
   }
+  for (const reason of manifests.gaps??[]) gap(reason);
   for (const [a,b] of overrides) {
     const from=ids.get(a),to=ids.get(b);
     if (from && to) relate({kind:'overrides',from,to,state:'present'});

@@ -59,33 +59,48 @@ importers:
 
   apps/cli:
     dependencies:
-      '@wombat/agents':
+      '@wombat/agent-claude-code':
         specifier: workspace:*
-        version: link:../../plugins/agents
+        version: link:../../plugins/agents/claude-code
+      '@wombat/agent-codex':
+        specifier: workspace:*
+        version: link:../../plugins/agents/codex
+      '@wombat/agent-dsh':
+        specifier: workspace:*
+        version: link:../../plugins/agents/dsh
+      '@wombat/agent-support':
+        specifier: workspace:*
+        version: link:../../packages/agent-support
       '@wombat/evaluation':
         specifier: workspace:*
         version: link:../../plugins/evaluation
-      '@wombat/evaluators':
+      '@wombat/evaluator-blind':
         specifier: workspace:*
-        version: link:../../plugins/evaluators
-      '@wombat/executors':
+        version: link:../../plugins/evaluators/blind
+      '@wombat/evaluator-content':
         specifier: workspace:*
-        version: link:../../plugins/executors
-      '@wombat/harness2':
+        version: link:../../plugins/evaluators/content
+      '@wombat/evaluator-deterministic':
         specifier: workspace:*
-        version: link:../../plugins/improvers/harness2
+        version: link:../../plugins/evaluators/deterministic
+      '@wombat/executor-isolated':
+        specifier: workspace:*
+        version: link:../../plugins/executors/isolated
       '@wombat/improvement':
         specifier: workspace:*
         version: link:../../plugins/improvement
+      '@wombat/improver-harness2':
+        specifier: workspace:*
+        version: link:../../plugins/improvers/harness2
+      '@wombat/improver-rules':
+        specifier: workspace:*
+        version: link:../../plugins/improvers/rules
       '@wombat/protocol':
         specifier: workspace:*
         version: link:../../protocol
-      '@wombat/renderers':
+      '@wombat/renderer-html':
         specifier: workspace:*
-        version: link:../../plugins/renderers
-      '@wombat/rules':
-        specifier: workspace:*
-        version: link:../../plugins/improvers/rules
+        version: link:../../plugins/renderers/html
       '@wombat/runtime':
         specifier: workspace:*
         version: link:../../runtime
@@ -106,7 +121,7 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  plugins/agents:
+  packages/agent-support:
     dependencies:
       '@wombat/protocol':
         specifier: workspace:*
@@ -116,10 +131,7 @@ importers:
         version: link:../../runtime
       '@wombat/workspace':
         specifier: workspace:*
-        version: link:../workspace
-      cordis:
-        specifier: 4.0.0-rc.15
-        version: 4.0.0-rc.15
+        version: link:../../plugins/workspace
       js-yaml:
         specifier: 4.3.2
         version: 4.3.2
@@ -130,6 +142,72 @@ importers:
       '@types/js-yaml':
         specifier: 4.0.9
         version: 4.0.9
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  plugins/agents/claude-code:
+    dependencies:
+      '@wombat/agent-support':
+        specifier: workspace:*
+        version: link:../../../packages/agent-support
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
+      '@wombat/workspace':
+        specifier: workspace:*
+        version: link:../../workspace
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  plugins/agents/codex:
+    dependencies:
+      '@wombat/agent-support':
+        specifier: workspace:*
+        version: link:../../../packages/agent-support
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
+      '@wombat/workspace':
+        specifier: workspace:*
+        version: link:../../workspace
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  plugins/agents/dsh:
+    dependencies:
+      '@wombat/agent-support':
+        specifier: workspace:*
+        version: link:../../../packages/agent-support
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
+      '@wombat/workspace':
+        specifier: workspace:*
+        version: link:../../workspace
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -159,46 +237,84 @@ importers:
         specifier: 4.23.15
         version: 4.23.15
 
-  plugins/evaluators:
+  plugins/evaluators/blind:
     dependencies:
       '@wombat/evaluation':
         specifier: workspace:*
-        version: link:../evaluation
+        version: link:../../evaluation
       '@wombat/protocol':
         specifier: workspace:*
-        version: link:../../protocol
+        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../../runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
     devDependencies:
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
 
-  plugins/executors:
+  plugins/evaluators/content:
     dependencies:
       '@wombat/evaluation':
         specifier: workspace:*
-        version: link:../evaluation
+        version: link:../../evaluation
       '@wombat/protocol':
         specifier: workspace:*
-        version: link:../../protocol
+        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../../runtime
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  plugins/evaluators/deterministic:
+    dependencies:
+      '@wombat/evaluation':
+        specifier: workspace:*
+        version: link:../../evaluation
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  plugins/executors/isolated:
+    dependencies:
+      '@wombat/evaluation':
+        specifier: workspace:*
+        version: link:../../evaluation
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
       '@wombat/workspace':
         specifier: workspace:*
-        version: link:../workspace
+        version: link:../../workspace
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
     devDependencies:
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
 
   plugins/improvement:
     dependencies:
@@ -259,21 +375,18 @@ importers:
         specifier: 4.23.15
         version: 4.23.15
 
-  plugins/renderers:
+  plugins/renderers/html:
     dependencies:
       '@wombat/protocol':
         specifier: workspace:*
-        version: link:../../protocol
+        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../../runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
     devDependencies:
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
       tsx:
         specifier: 4.23.15
         version: 4.23.15

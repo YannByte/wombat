@@ -1,7 +1,7 @@
 import {CoreError,type OperationInput,type HarnessResult} from '@wombat/protocol';
 import {type Result} from '@wombat/runtime';
 import {uuid,outcomes,suiteRows,suiteDiff} from '@wombat/evaluation';
-import {isAgent} from '@wombat/agents';
+import {isAgent} from './agents.js';
 
 const invalid=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Check the required field.',{field});};
 export function evaluationRef(ref:string,explicit?:string) {

@@ -1,9 +1,9 @@
 # Plugin instructions
 
-Follow the [plugin responsibilities](../docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md). For handoffs check the [core contracts](../docs/decisions/proposed/architecture/2026-12-13-core-plugins.en.md).
+Follow [plugin responsibilities](../docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.en.md), [package boundaries](../docs/decisions/proposed/architecture/2026-12-19-plugin-packages.en.md) and [core contracts](../docs/decisions/proposed/architecture/2026-12-13-core-plugins.en.md).
 
-- Workspace supplies facts. Rules and Evaluation use them independently. Improvement can request either through public ports. Never import another plugin’s implementation or read its storage.
-- Split for independent ownership, replacement, activation or lifetime. Identify the consumer, narrow port and operations that survive removal. Keep helpers with their owner. One package can contain several plugins.
-- Register in `plugin.ts` with Cordis `defineComponent`, `inject` and `ctx.provide`. Keep domain code independent of Cordis. Leave selection to trusted composition and lifetimes to Cordis. No second registry, resolver, scope manager or global lookup.
+- Give each core plugin and replaceable implementation its own workspace package, dependencies, public entry, build and tests. Keep category directories free of manifests and aggregate exports. Keep helpers with their owner.
+- Identify the consumer, minimum port and operations that survive removal. Workspace supplies facts to Rules and Evaluation. Improvement uses public ports. Never import another plugin’s implementation or read its storage.
+- One package can register multiple Cordis components in `src/plugin.ts` with `defineComponent`, `inject` and `ctx.provide`. Keep domain code independent of Cordis. The trusted CLI selects plugins. Cordis manages lifetimes. No second registry, resolver, lifecycle manager or global lookup.
 - Bind only required capabilities. Preserve reads without models or trials. Fail before side effects on missing dependencies. Never silently switch Agent or model.
-- Check removal, replacement, cancellation and recovery. Revise affected behavior fingerprints only.
+- Test removal, replacement, cancellation and recovery. Revise only affected behavior fingerprints.

@@ -29,7 +29,7 @@ function instructionEntries({required,observed,instructions,dependencies,uncerta
         instructions.length ? 'An applicable workspace instruction entry was found.' : 'No workspace instruction entry was required.'));
     }
   }
-  for (const {entry,file,equivalent:other,truncated} of required) {
+  for (const {entry,file,equivalent:other,truncated,omitted,reason} of required) {
     const candidate = observed.find(item => item.source === file.source);
     const selected = effective.has(file.source) || !!other;
     const hasUncertainty = !candidate || uncertainSelection || (!selected &&
@@ -38,9 +38,11 @@ function instructionEntries({required,observed,instructions,dependencies,uncerta
       file.state === 'missing' ? 'missing' : 'shadowed';
     const message = state === 'present' ? 'The required or an equivalent instruction entry is selected.' :
       !candidate ? 'The required entry is outside the instruction search for this working directory.' :
-      state === 'unknown' ? 'The required instruction entry selection is unconfirmed.' :
+      state === 'unknown' ? (reason ?? 'The required instruction entry selection is unconfirmed.') :
         state === 'missing' ? 'The required instruction entry is absent.' :
-          truncated ? 'The required entry exceeds the agent byte budget.' : 'The required instruction entry is shadowed or empty.';
+          truncated ? (reason ?? 'The required entry exceeds the agent byte budget and is truncated.') :
+            omitted ? (reason ?? 'The required entry exceeds the agent byte budget and is omitted.') :
+              (reason ?? 'The required instruction entry is shadowed or empty.');
     const result = definition('instruction.entry', file, state, message, entry);
     if (other) result.evidence.push(evidence(other));
     subjects.push(result);

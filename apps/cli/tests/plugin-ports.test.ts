@@ -1,15 +1,17 @@
-import {harness2Plugin,harness2Binding} from '@wombat/harness2';
-import {callPlugin} from '@wombat/runtime';
+import {harness2Plugin,harness2Binding} from '@wombat/improver-harness2';
+import {callPlugin,sessionsFor,readSessionsFor} from '@wombat/runtime';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mount, runRequest} from '@wombat/runtime';
 import {workspacePlugin} from '@wombat/workspace';
-import {rulesReaderPlugin} from '@wombat/rules';
+import {rulesReaderPlugin} from '@wombat/improver-rules';
 import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin, type Evaluator} from '@wombat/evaluation';
 import {type Improver,improvementEvidencePlugin,improvementPlugin, improvementServicePlugin} from '@wombat/improvement';
-import {workspaceAgents, sessionsFor, readSessionsFor} from '@wombat/agents';
-import {executorPlugin} from '@wombat/executors';
-import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/evaluators';
+import {providers, workspaceAgents} from '../src/composition/agents.js';
+import {executorPlugin} from '@wombat/executor-isolated';
+import {deterministicPlugin} from '@wombat/evaluator-deterministic';
+import {contentPlugin} from '@wombat/evaluator-content';
+import {blindPlugin} from '@wombat/evaluator-blind';
 
 const denied=():never=>assert.fail('Unexpected access to storage, an approval or a native process');
 const memory=Object.assign(denied,{
@@ -44,13 +46,52 @@ test('Workspace and Evaluation resolve without Improvement or a model session',a
       assert.equal(typeof ports.childSessions,'function');
       assert.deepEqual(Object.keys(ctx.evaluation.evidence).sort(),['lessonTrials','trialEvidence']);
       assert.ok(!('role' in ports) && !('probe' in ports));
-      assert.equal(ctx.agentSessions.session(agent),undefined);
+      if (agent==='claude-code') assert.equal(ctx.agentSessions.session(agent),undefined);
+      else assert.equal(typeof ctx.agentSessions.session(agent)?.open,'function');
       assert.equal(ctx.agentSessions.discovery(agent),undefined);
+      assert.equal(ctx.reviewAgent(agent),undefined);
       assert.equal(typeof w.source?.(agent)?.resolve,'function');
       assert.ok(!('agent' in ports) && !('evaluator' in ports) && !('execute' in ports));
       assert.equal(ctx.get('improvement'),undefined);
     });
   }
+});
+
+test('removing an Agent or model reviewer preserves remaining capabilities and never silently substitutes',async()=>{
+  const reduced={codex:providers.codex,'claude-code':providers['claude-code']};
+  assert.throws(()=>workspaceAgents(['dsh'],reduced),{code:'CAPABILITY_UNAVAILABLE'});
+  await runRequest(undefined,async ctx=>{
+    const workspaceId=await mount(ctx,assets);
+    await mount(ctx,workspaceAgents(['codex','claude-code'],reduced));
+    assert.ok(ctx.workspaceAgent.static.directories('codex').length);
+    assert.ok(ctx.workspaceAgent.static.directories('claude-code').length);
+    assert.throws(()=>ctx.workspaceAgent.static.directories('dsh'),{code:'CAPABILITY_UNAVAILABLE'});
+    // Deterministic checks work without content or blind review plugins.
+    await mount(ctx,[deterministicPlugin],workspaceId);
+    const results=ctx.judge(
+      [{id:'a',purpose:'improve',kind:'artifact',path:'out.txt'}],
+      {status:'completed',traceComplete:true,commands:[]},
+      [{path:'out.txt',status:'new',partial:false,sha256:'abc'}],
+    );
+    assert.equal(results[0]?.status,'pass');
+  });
+});
+
+test('DSH execution binds independently from Codex improvement and Codex review',async()=>{
+  await runRequest(undefined,async ctx=>{
+    await mount(ctx,[providers.dsh,providers.codex]);
+    await mount(ctx,[
+      sessionsFor('dsh',{models:['deepseek-official/deepseek-flash']}),
+      readSessionsFor('codex','proposal',{models:['gpt-6.3-astra'],effort:'high',speed:'fast'}),
+      readSessionsFor('codex','review',{models:['gpt-6.3-astra'],effort:'high',speed:'fast'}),
+    ]);
+    assert.ok(ctx.agentSessions.session('dsh'));
+    assert.equal(ctx.agentSessions.session('codex'),undefined);
+    assert.ok(ctx.readAgent('codex'));
+    assert.equal(ctx.readAgent('dsh'),undefined);
+    assert.ok(ctx.reviewAgent('codex'));
+    assert.equal(ctx.reviewAgent('dsh'),undefined);
+  });
 });
 
 test('only the selected Evaluator and Strategy change their consumers’ fingerprints',async()=>{

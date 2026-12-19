@@ -1,5 +1,5 @@
 {
-  "name": "@wombat/rules",
+  "name": "@wombat/improver-rules",
   "version": "1.0.0-alpha.5",
   "private": true,
   "type": "module",

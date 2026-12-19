@@ -14,12 +14,12 @@
       "en": "04de66c2179485c749e0fb63864f411d99da314de5457e0c123177ea42e842c2"
     },
     "/wombat-architecture/runtime-and-plugins": {
-      "zh": "6f60810b8b8dc299420b6f496b21587def3bbc3ade5f6b92d53fead215121e38",
-      "en": "717e683fea10bff21060509283953a334b8d3c753ae3861f9f0dd55ed8acdf7e"
+      "zh": "d35d610fb58d9134f49a518d1691a23adc7aca8cab0834f67e2421deb3a22c9f",
+      "en": "c19bcdedf6ac74acd06fbedb89110a334a9360c7dc0903af15f6ce00f240c42d"
     },
     "/wombat-architecture/runtime-and-plugins/choosing-agents-and-models": {
-      "zh": "51562affbf7c6e99ec7409939978f0520336440c92910a26db19aa6b4d80b71d",
-      "en": "77ac8394f2c418db53fc699c32384316e080d2979fe0c16d9c3b96396a0c52fd"
+      "zh": "4b3120d3c5d83c5bca381f65eccf30bc7e56d57504fdfa2afee6fdf4e8f2119a",
+      "en": "6a4631fcd7368da9dfbd61a34a4ec985efec8268a1192304e89e57757d15f0c2"
     },
     "/wombat-architecture/static-checks-and-rule-based-repair": {
       "zh": "a99948a952e41ba0019f8cf541aa804b99f13af3e1526f03b5ef2e0598e25dc2",
@@ -38,8 +38,8 @@
       "en": "5feaaad25af68772158bcd7735b071c8dffdcc43dd95b9c71df0a93c70babede"
     },
     "/wombat-architecture/source-layout-and-dependencies": {
-      "zh": "3107dd247397bf6d9228c564cbb7675d2d65525342a447f80e1a648e4563a645",
-      "en": "7df0122249b13d614d559d3424db88bde8a939ac0e4ac727c73d978e56de6612"
+      "zh": "49a9771c99a78c7b41d4be35bc7b09d48620bb8a10358d397197e06199029834",
+      "en": "2c32cd2abdfecfec082e72c1e7c103144047f08430326db8d80ef8e214b5da61"
     }
   }
 }

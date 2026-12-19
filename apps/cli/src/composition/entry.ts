@@ -7,7 +7,7 @@ import { type Result } from '@wombat/runtime';
 import { CoreError, type AgentId, type OperationInput, type HarnessResult } from '@wombat/protocol';
 import { t } from '@wombat/protocol/locale';
 import type { QueryOptions } from './query-options.js';
-import { currentAgent, isAgent, supportsTaskExecution } from '@wombat/agents';
+import { currentAgent, isAgent, supportsTaskExecution } from './agents.js';
 import { withHarness } from './harness.js';
 
 export type Command=keyof typeof import('../routes.js').taskValues;

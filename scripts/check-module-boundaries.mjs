@@ -1,24 +1,38 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { workspacePackages } from './workspace-packages.ts';
+import { pluginCategories, workspacePackageNames, workspacePackages } from './workspace-packages.ts';
+
+const agentDependencies = ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/agent-support'];
+const evaluatorDependencies = ['@wombat/protocol', '@wombat/runtime', '@wombat/evaluation'];
 
 const publicDependencies = {
   protocol: [],
-  'runtime': ['@wombat/protocol'],
+  runtime: ['@wombat/protocol'],
+  'packages/agent-support': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
   'plugins/workspace': ['@wombat/protocol', '@wombat/runtime'],
-  'plugins/improvers/rules': ['@wombat/improvement', '@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
+  'plugins/storage': ['@wombat/protocol', '@wombat/runtime'],
   'plugins/evaluation': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
   'plugins/improvement': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
-  'plugins/agents': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
-  'plugins/storage': ['@wombat/protocol', '@wombat/runtime'],
-  'plugins/executors': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
-  'plugins/evaluators': ['@wombat/protocol', '@wombat/runtime', '@wombat/evaluation'],
+  'plugins/agents/codex': agentDependencies,
+  'plugins/agents/claude-code': agentDependencies,
+  'plugins/agents/dsh': agentDependencies,
+  'plugins/executors/isolated': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
+  'plugins/evaluators/deterministic': evaluatorDependencies,
+  'plugins/evaluators/content': evaluatorDependencies,
+  'plugins/evaluators/blind': evaluatorDependencies,
   'plugins/improvers/harness2': ['@wombat/protocol', '@wombat/runtime', '@wombat/improvement'],
-  'plugins/renderers': ['@wombat/protocol', '@wombat/protocol/locale', '@wombat/runtime'],
-  'apps/cli': ['@wombat/protocol', '@wombat/protocol/locale',
-    ...workspacePackages.filter(p => p === 'runtime' || p.startsWith('plugins/')).map(p => '@wombat/' + path.basename(p))],
+  'plugins/improvers/rules': ['@wombat/improvement', '@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
+  'plugins/renderers/html': ['@wombat/protocol', '@wombat/protocol/locale', '@wombat/runtime'],
+  'apps/cli': [
+    '@wombat/protocol',
+    '@wombat/protocol/locale',
+    ...workspacePackages
+      .filter(p => p === 'runtime' || p.startsWith('packages/') || p.startsWith('plugins/'))
+      .map(p => workspacePackageNames[p]),
+  ],
 };
+
 const root = process.cwd();
 const issues = [];
 
@@ -30,7 +44,9 @@ function sourceFiles(dir) {
   });
 }
 
-const ownsRecords = owner => ['plugins/workspace','plugins/improvers/rules','plugins/evaluation','plugins/improvement'].includes(owner);
+const ownsRecords = owner => ['plugins/workspace', 'plugins/improvers/rules', 'plugins/evaluation', 'plugins/improvement'].includes(owner);
+const isAgentPackage = owner => owner.startsWith('plugins/agents/');
+const isEvaluatorPackage = owner => owner.startsWith('plugins/evaluators/');
 
 function checkImport(owner, file, specifier) {
   const report = reason => issues.push(file + ': ' + reason + ' ' + specifier);
@@ -50,14 +66,13 @@ function checkImport(owner, file, specifier) {
   }
   if (/^(?:cordis|@cordisjs)(?:\/|$)/.test(specifier) &&
       !(owner === 'runtime' && file === 'runtime/src/cordis.ts') &&
-      !(owner.startsWith('plugins/') && file === owner + '/src/plugin.ts') &&
-      !/^plugins\/(agents|evaluators)\/src\/[^/]+\/plugin\.ts$/.test(file)) report('Cordis outside composition');
+      !(owner.startsWith('plugins/') && file === owner + '/src/plugin.ts')) report('Cordis outside composition');
   if (owner === 'protocol') return report('protocol must be portable and dependency-free');
-  else if (owner==='runtime' || owner.startsWith('plugins/')) {
-    if (specifier==='@wombat/protocol') return report('public transport belongs at the entry');
-    if (specifier==='@wombat/protocol/shared' && publicDependencies[owner].includes('@wombat/protocol')) return;
-    if (specifier==='@wombat/protocol/contracts' && owner!=='runtime' && publicDependencies[owner].includes('@wombat/protocol')) return;
-    if (specifier==='@wombat/protocol/records' && ownsRecords(owner)) return;
+  else if (owner === 'runtime' || owner.startsWith('packages/') || owner.startsWith('plugins/')) {
+    if (specifier === '@wombat/protocol') return report('public transport belongs at the entry');
+    if (specifier === '@wombat/protocol/shared' && publicDependencies[owner].includes('@wombat/protocol')) return;
+    if (specifier === '@wombat/protocol/contracts' && owner !== 'runtime' && publicDependencies[owner].includes('@wombat/protocol')) return;
+    if (specifier === '@wombat/protocol/records' && ownsRecords(owner)) return;
   }
   if (specifier.startsWith('@wombat/') && !publicDependencies[owner].includes(specifier)) report('non-public package import');
   else if (owner === 'apps/cli' && !file.includes('/composition/') &&
@@ -77,33 +92,33 @@ function inspect(owner, file) {
       node.moduleSpecifier.text === 'cordis' && node.importClause && !node.importClause.isTypeOnly);
     if (!native) issues.push(file + ': register services directly with Cordis');
   }
-  const methodNeutral=owner==='plugins/improvement' || file==='protocol/contracts/workspace.ts';
+  const methodNeutral = owner === 'plugins/improvement' || file === 'protocol/contracts/workspace.ts';
   const visit = node => {
     if (ts.isIdentifier(node)) {
-      if (owner==='runtime' && /^(?:AssetFiles|ReportFiles|(?:Rules|Workspace|Evaluation|Improvement)Storage|RulesFiles|EvaluationFiles|EvaluationRun|Finding)$/.test(node.text))
-        issues.push(file+': keep domain contracts with their owners '+node.text);
-      if (owner==='plugins/improvement' && /^(EvaluationPorts|EvaluationContext)$/.test(node.text))
-        issues.push(file+': use the public evaluation client '+node.text);
+      if (owner === 'runtime' && /^(?:AssetFiles|ReportFiles|(?:Rules|Workspace|Evaluation|Improvement)Storage|RulesFiles|EvaluationFiles|EvaluationRun|Finding)$/.test(node.text))
+        issues.push(file + ': keep domain contracts with their owners ' + node.text);
+      if (owner === 'plugins/improvement' && /^(EvaluationPorts|EvaluationContext)$/.test(node.text))
+        issues.push(file + ': use the public evaluation client ' + node.text);
       if (methodNeutral && /^(?:parallelCompose|prepareProposals|ProposalBatch|compositions|composerSource|directions|strategy|ExplorationRound)$/.test(node.text))
-        issues.push(file+': move Harness² scheduling into the method plugin');
-      if (owner==='plugins/workspace' && /^(EvidenceResolver|resolveEvidence)$/.test(node.text))
-        issues.push(file+': pass verified lesson evidence as data');
-      if (owner==='plugins/evaluation' && /^(RoleContext|Advise|ReviewPending|advicePlugin)$/.test(node.text))
-        issues.push(file+': common call contracts belong to Runtime');
-      if (owner==='plugins/evaluators' && node.text==='EvaluationTrial')
-        issues.push(file+': evaluators receive review samples and return verdicts');
+        issues.push(file + ': move Harness² scheduling into the method plugin');
+      if (owner === 'plugins/workspace' && /^(EvidenceResolver|resolveEvidence)$/.test(node.text))
+        issues.push(file + ': pass verified lesson evidence as data');
+      if (owner === 'plugins/evaluation' && /^(RoleContext|Advise|ReviewPending|advicePlugin)$/.test(node.text))
+        issues.push(file + ': common call contracts belong to Runtime');
+      if (isEvaluatorPackage(owner) && node.text === 'EvaluationTrial')
+        issues.push(file + ': evaluators receive review samples and return verdicts');
     }
     if (methodNeutral && ts.isStringLiteralLike(node) &&
         /^(?:invariant|domain-specific|combined|merge|adopt|keep|harness2|parallel|sequential|proposer|composer|composition)$/.test(node.text))
-      issues.push(file+': move Harness² policy into the method plugin '+node.text);
-    if ((owner==='plugins/agents'||owner==='plugins/workspace') && ts.isStringLiteralLike(node) &&
+      issues.push(file + ': move Harness² policy into the method plugin ' + node.text);
+    if ((isAgentPackage(owner) || owner === 'packages/agent-support' || owner === 'plugins/workspace') && ts.isStringLiteralLike(node) &&
         /^(?:config.structure|instruction.(?:entry|import)|skill.(?:manifest|reference)|hook.(?:activation|definition|target)|permission.task|workflow.entry)$/.test(node.text))
-      issues.push(file+': static rule belongs to Rules '+node.text);
-    if (owner.startsWith('plugins/') && owner!=='plugins/storage' &&
+      issues.push(file + ': static rule belongs to Rules ' + node.text);
+    if (owner.startsWith('plugins/') && owner !== 'plugins/storage' &&
         (ts.isIdentifier(node) || ts.isStringLiteralLike(node))) {
-      const key=/^(workspace|rules|evaluation|improvement)Storage$/i.exec(node.text);
-      if (key && path.posix.basename(owner)!==key[1].toLowerCase())
-        issues.push(file+': use the owning plugin service instead of foreign storage '+node.text);
+      const key = /^(workspace|rules|evaluation|improvement)Storage$/i.exec(node.text);
+      if (key && path.posix.basename(owner) !== key[1].toLowerCase())
+        issues.push(file + ': use the owning plugin service instead of foreign storage ' + node.text);
     }
     let specifier;
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) specifier = node.moduleSpecifier;
@@ -124,31 +139,49 @@ function inspect(owner, file) {
   if (owner === 'protocol' && unit.typeReferenceDirectives.length) issues.push(file + ': protocol must use portable types');
 }
 
-for (const directory of ['plugins','plugins/improvers','apps']) {
-  for (const item of readdirSync(directory, {withFileTypes:true})) {
-    if (item.isDirectory() && directory+'/'+item.name!=='plugins/improvers' && !workspacePackages.includes(directory+'/'+item.name))
-      issues.push(directory+'/'+item.name+': package is missing from the build and dependency policy');
+const categoryDirs = new Set(pluginCategories.map(name => 'plugins/' + name));
+for (const category of categoryDirs) {
+  if (existsSync(path.join(root, category, 'package.json')))
+    issues.push(category + '/package.json: category directory must not own a package manifest');
+  if (existsSync(path.join(root, category, 'src')))
+    issues.push(category + '/src: category directory must not contain aggregate exports or source');
+}
+
+for (const directory of ['packages', 'plugins', ...categoryDirs, 'apps']) {
+  if (!existsSync(path.join(root, directory))) continue;
+  for (const item of readdirSync(path.join(root, directory), { withFileTypes: true })) {
+    const candidate = directory + '/' + item.name;
+    if (item.isDirectory() && !categoryDirs.has(candidate) && !workspacePackages.includes(candidate))
+      issues.push(candidate + ': package is missing from the build and dependency policy');
   }
 }
-inspect('protocol','protocol/contracts/workspace.ts');
+
+inspect('protocol', 'protocol/contracts/workspace.ts');
 for (const owner of workspacePackages) {
   if (!Object.hasOwn(publicDependencies, owner)) throw new Error('Missing dependency policy for ' + owner);
-  const manifest = JSON.parse(readFileSync(path.join(owner, 'package.json'), 'utf8'));
+  const manifest = JSON.parse(readFileSync(path.join(root, owner, 'package.json'), 'utf8'));
+  if (manifest.name && manifest.name !== workspacePackageNames[owner]) {
+    issues.push(owner + '/package.json: package name must match ' + workspacePackageNames[owner]);
+  }
   for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
     for (const name of Object.keys(manifest[field] ?? {})) {
       if (owner === 'protocol' || ((name.startsWith('@wombat/') || owner === 'apps/cli') && !publicDependencies[owner].includes(name))) {
         issues.push(owner + '/package.json: unexpected ' + field + ' dependency ' + name);
       }
+      if (owner.startsWith('packages/') && /^(?:cordis|@cordisjs)(?:\/|$)/.test(name)) {
+        issues.push(owner + '/package.json: internal library must not depend on Cordis');
+      }
     }
   }
-  const sources = sourceFiles(path.join(owner, 'src')).map(file => file.split(path.sep).join('/'));
+  const sources = sourceFiles(path.join(root, owner, 'src')).map(file => path.relative(root, file).split(path.sep).join('/'));
   if (owner.startsWith('plugins/')) {
     if (!sources.includes(owner + '/src/plugin.ts')) issues.push(owner + ': missing Cordis entry src/plugin.ts');
     if (!manifest.dependencies?.cordis) issues.push(owner + '/package.json: missing direct Cordis dependency');
   }
   for (const source of sources) inspect(owner, source);
 }
+
 if (issues.length) {
   console.error(issues.join('\n'));
   process.exitCode = 1;
-} else console.log('Protocol, Runtime, core plugins, capability plugins and CLI boundaries passed.');
+} else console.log('Protocol, Runtime, internal libraries, core plugins, capability plugins and CLI boundaries passed.');

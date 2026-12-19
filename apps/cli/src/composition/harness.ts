@@ -1,9 +1,11 @@
-import {harness2Plugin,harness2Binding} from '@wombat/harness2';
+import {harness2Plugin,harness2Binding} from '@wombat/improver-harness2';
 import {callPlugin,selectAgent} from '@wombat/runtime';
-import {rendererPlugin} from '@wombat/renderers';
-import {executorPlugin} from '@wombat/executors';
-import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/evaluators';
-import {rulesOperations,rulesPlugin,rulesMethodPlugin,rulesReaderPlugin} from '@wombat/rules';
+import {rendererPlugin} from '@wombat/renderer-html';
+import {executorPlugin} from '@wombat/executor-isolated';
+import {deterministicPlugin} from '@wombat/evaluator-deterministic';
+import {contentPlugin} from '@wombat/evaluator-content';
+import {blindPlugin} from '@wombat/evaluator-blind';
+import {rulesOperations,rulesPlugin,rulesMethodPlugin,rulesReaderPlugin} from '@wombat/improver-rules';
 import { localStorage, handoffPlugin, storagePlugin } from '@wombat/storage';
 import {
   staticImprovementPlugin,improvementHistoryPlugin,improvementServicePlugin, improvementEvidencePlugin, improvementPlanPlugin, improvementOperations, improvementPlugin,
@@ -21,7 +23,7 @@ import {scopeFor,checkPolicy} from './policy.js';
 import type { QueryOptions } from './query-options.js';
 import { lessonBridge } from './lessons.js';
 import { report } from './report.js';
-import {listAgents,modelsFor,layouts,workspaceAgents,readSessionsFor,sessionsFor,providers } from '@wombat/agents';
+import {agentCapabilities,listAgents,modelsFor,layouts,workspaceAgents,readSessionsFor,sessionsFor,providers } from './agents.js';
 import { agentFor } from './agent-plugin.js';
 
 const operations = validateCatalog<Request['action']>({
@@ -162,11 +164,11 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       switch (request.action) {
         case 'agent_list': {
           await mount(ctx,Object.values(providers));
-          return listAgents(products.map(id=>ctx[`agent.${id}`]),storage.entry.files.probe,ctx.requestSignal);
+          return listAgents(products.map(id=>agentCapabilities(ctx as unknown as Record<string,unknown>,id)),storage.entry.files.probe,ctx.requestSignal);
         }
         case 'model_list': {
           await mount(ctx,[providers[request.agent]]);
-          return modelsFor(ctx[`agent.${request.agent}`],storage.entry.files.probe,ctx.requestSignal);
+          return modelsFor(agentCapabilities(ctx as unknown as Record<string,unknown>,request.agent),storage.entry.files.probe,ctx.requestSignal);
         }
         case 'evaluation_assessment': return (await lookup()).assessment(request.reference);
         case 'evaluation_rescore': {
