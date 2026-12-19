@@ -6,6 +6,11 @@
       "record": "docs/decisions/implemented/architecture/2026-12-19-cli-reporting.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-antigravity-agent.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-antigravity-agent.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-antigravity-agent.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.md",
       "en": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.i18n.json"

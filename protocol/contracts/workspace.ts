@@ -21,12 +21,12 @@ const shape = (fields: Record<string, object>) => ({
   required: Object.entries(fields).filter(([, value]) => !('schema' in value)).map(([name]) => name),
   properties: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, 'schema' in value ? value.schema : value])),
 });
-const agent = enumOf('codex', 'claude-code', 'dsh');
+const agent = enumOf('codex', 'claude-code', 'dsh', 'antigravity');
 const status = enumOf('passed', 'issue', 'unconfirmed', 'not_applicable');
 const count = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
-const versions = shape({ codex: optional(text), 'claude-code': optional(text), dsh: optional(text) });
+const versions = shape({ codex: optional(text), 'claude-code': optional(text), dsh: optional(text), antigravity: optional(text) });
 const scope = {
-  project: text, cwd: optional(text), configurationAgents: optional(list(agent, 3)), agentVersions: optional(versions),
+  project: text, cwd: optional(text), configurationAgents: optional(list(agent, 8)), agentVersions: optional(versions),
   requiredInstructions: optional(list(text, 16)), generatedTargets: optional(list(text, 32)),
   sourceSkillRoots: optional(list(text, 16)),
   rules: optional(list(text, 10)), evidenceFile: optional(text),
@@ -316,7 +316,7 @@ export const workspaceResultDefinitions = {
   AgentList:shape({kind:property('agents'),agents:list(shape({
     agent,availability:enumOf('available','unavailable','unknown'),version:optional(note),gap:optional(note),
     capabilities:shape({harness:bool,trace:bool,models:bool,execution:bool,readOnly:bool,skill:bool}),
-  }),3)}),
+  }),8)}),
   ModelList:shape({kind:property('models'),agent,gap:optional(note),models:list(shape({
     model:note,efforts:list(note,32),fast:enumOf('supported','unsupported','unknown'),
   }),1024)}),
@@ -360,10 +360,10 @@ export const workspaceResultDefinitions = {
     candidates:list(parent,10000),selection:optional(ref('DeliverySelection')),
   }),
   CheckResult: shape({
-    candidate:optional(parent),assemblySha256:digest, factsSha256:digest, harnesses:optional(list(ref('Harness'),3)),
+    candidate:optional(parent),assemblySha256:digest, factsSha256:digest, harnesses:optional(list(ref('Harness'),8)),
     outputVersion: { type: 'integer', const: 2 }, kind: property('check'), checkId: text,
-    project: text, cwd: text, configurationAgents: list(agent, 3), agentVersions: versions,
-    capabilities: list(shape({ agent, discovery: bool, loadObservation: bool, isolatedExecution: bool }), 3),
+    project: text, cwd: text, configurationAgents: list(agent, 8), agentVersions: versions,
+    capabilities: list(shape({ agent, discovery: bool, loadObservation: bool, isolatedExecution: bool }), 8),
     coverage: optional(shape({
       skillRoots: { type: 'array', items: shape({ agent, path: text, origin: enumOf('agent', 'source'),
         status: enumOf('scanned', 'absent', 'partial', 'unconfirmed') }) },

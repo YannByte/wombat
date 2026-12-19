@@ -25,7 +25,7 @@ Paths are relative to `plugins/`. Match the names in braces one by one. For exam
 | Directory | Workspace package |
 |---|---|
 | `{workspace,evaluation,improvement,storage}/` | `@wombat/{workspace,evaluation,improvement,storage}` |
-| `agents/{codex,claude-code,dsh}/` | `@wombat/agent-{codex,claude-code,dsh}` |
+| `agents/{codex,claude-code,dsh,antigravity}/` | `@wombat/agent-{codex,claude-code,dsh,antigravity}` |
 | `environments/local/` | `@wombat/environment-local` |
 | `evaluators/standard/` | `@wombat/evaluator-standard` |
 | `solvers/native/` | `@wombat/solver-native` |

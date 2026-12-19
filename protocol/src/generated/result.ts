@@ -16,12 +16,12 @@ export type Response =
   | TaskResult
   | CaseResult
   | SuiteResult;
-export type AgentId = "codex" | "claude-code" | "dsh";
+export type AgentId = "codex" | "claude-code" | "dsh" | "antigravity";
 
 export interface AgentList {
   kind: "agents";
   /**
-   * @maxItems 3
+   * @maxItems 8
    */
   agents: {
     agent: AgentId;
@@ -62,7 +62,7 @@ export interface CheckResult {
   assemblySha256: string;
   factsSha256: string;
   /**
-   * @maxItems 3
+   * @maxItems 8
    */
   harnesses?: Harness[];
   outputVersion: 2;
@@ -71,16 +71,17 @@ export interface CheckResult {
   project: string;
   cwd: string;
   /**
-   * @maxItems 3
+   * @maxItems 8
    */
   configurationAgents: AgentId[];
   agentVersions: {
     codex?: string;
     "claude-code"?: string;
     dsh?: string;
+    antigravity?: string;
   };
   /**
-   * @maxItems 3
+   * @maxItems 8
    */
   capabilities: {
     agent: AgentId;

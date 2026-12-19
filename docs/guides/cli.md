@@ -83,6 +83,8 @@ wombat resume ID
 
 在 macOS 上用 DSH 执行任务时，将 `WOMBAT_DSH_BIN` 设为可信的 DSH 启动程序绝对路径，或将 `dsh` 加入 PATH。将 `WOMBAT_DSH_MODEL_GATEWAY` 设为受信本机网关的地址，例如 `http://127.0.0.1:8080`。网关需提供 `/models`，声明 `api_capabilities.anthropic_messages`，并代理 `/v1/messages`。凭据留在网关。用 `wombat models --agent dsh` 核对模型。DSH 保留原生文件工具和 Bash，禁用网页工具。改进和评阅请另选支持只读会话的 Agent。
 
+Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 `wombat check --agent antigravity`、`wombat models --agent antigravity`、隔离试跑和只读评审会话。隔离会话优先使用 `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` 或 `GEMINI_API_KEY`，始终启用 `--sandbox` 与独立 `--settings`，不使用 `--dangerously-skip-permissions`。
+
 Codex 和 DSH 试跑共用本机工具。Local 在 macOS 的 `/opt/homebrew/bin` 和 `/usr/local/bin` 查找 `python`、`python3`、`pdftotext` 和 `pdfinfo`。如需指定某个工具，在启动 Wombat 的进程中设置 `WOMBAT_TOOLS`，例如 `{"python3":"/opt/homebrew/bin/python3.12"}`。其他工具继续自动发现。任务命令默认断网，写入范围限于试跑副本和专用临时目录。
 
 任务或 Case 的定义文件可用 `requires: [python3, pdftotext]` 声明必需工具。仅添加 PDF 输入不会要求安装 Poppler。缺少必需工具或覆盖无效时，请按计划中的提示检查路径和执行权限。工具或权限变化后，重新建计划并跑基线。

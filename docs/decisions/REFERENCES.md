@@ -114,6 +114,8 @@
 ## 技术文档与规范 / Technical documentation and specifications
 
 - **Anthropic**. [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+- **Antigravity** <a id="antigravity-docs"></a>
+  - [CLI reference](https://antigravity.google/docs/cli/reference.md) · [Rules](https://antigravity.google/docs/rules.md) · [Skills](https://antigravity.google/docs/skills.md) · [Hooks](https://antigravity.google/docs/hooks.md) · [Plugins](https://antigravity.google/docs/plugins.md) · [MCP](https://antigravity.google/docs/mcp.md) · [Permissions](https://antigravity.google/docs/permissions.md) · [Terminal sandbox](https://antigravity.google/docs/sandbox.md)
 - **Inspect AI**. [Reducing epochs](https://inspect.aisi.org.uk/metrics.html#reducing-epochs)
 - **MLflow**. [Building evaluation datasets from traces](https://mlflow.org/docs/latest/genai/datasets/)
 - **W3C PROV**. [Provenance data model](https://www.w3.org/TR/prov-dm/)

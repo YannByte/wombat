@@ -6,6 +6,7 @@ import { listAgents, modelsFor, type AgentCapabilities } from '@wombat/agent-sup
 import { codexPlugin } from '@wombat/agent-codex';
 import { claudeCodePlugin } from '@wombat/agent-claude-code';
 import { dshPlugin } from '@wombat/agent-dsh';
+import { antigravityPlugin } from '@wombat/agent-antigravity';
 
 export { sessionsFor, readSessionsFor, listAgents, modelsFor };
 
@@ -13,6 +14,7 @@ export const providers = {
   codex: codexPlugin,
   'claude-code': claudeCodePlugin,
   dsh: dshPlugin,
+  antigravity: antigravityPlugin,
 };
 
 export type BuiltinAgent = keyof typeof providers;

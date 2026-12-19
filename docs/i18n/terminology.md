@@ -29,7 +29,7 @@ A user wants the monthly report to cite its sources and keep the total correct. 
 | Wombat | Wombat | 改进工作区 Harness 的框架。核心插件按领域契约组合能力，用任务结果检验改动。 | A framework for improving a workspace’s Harness. Core plugins combine capabilities through domain contracts and use task outcomes to test changes. |
 | 工作区 | workspace | Agent 完成任务的项目环境。工作目录影响哪些指令生效。 | Project environment where the Agent works. The working directory affects which instructions apply. |
 | 项目专属 Wombat 工作区 | Wombat workspace | 与项目一一对应的本机私有目录，位于项目外。[工作区存储](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)管理其中的文件和数据库。 | Private local directory outside a single project. [Workspace storage](../decisions/proposed/architecture/2026-12-13-workspace-storage.en.md) manages its files and database. |
-| Agent | Agent | Wombat 接入的产品，如 Codex、Claude Code 或 DSH。用 `AgentId` 标识产品，同一产品可以承担不同角色。 | A product Wombat integrates with, such as Codex, Claude Code or DSH. `AgentId` identifies the product. One product can serve several roles. |
+| Agent | Agent | Wombat 接入的产品，如 Codex、Claude Code、DSH 或 Antigravity。用 `AgentId` 标识产品，同一产品可以承担不同角色。 | A product Wombat integrates with, such as Codex, Claude Code, DSH or Antigravity. `AgentId` identifies the product. One product can serve several roles. |
 | Agent Harness | Agent Harness | 在特定工作区中引导、支持和约束目标 Agent 的资产集合，简称 Harness。 | The assets that guide, support and constrain the target Agent in a workspace. Use Harness as the short form. |
 | 资产 | asset | 可以独立维护和复用的对象。运行引用资产的确定版本。 | An independently maintained, reusable object. A run references a specific version. |
 | 任务 | task | 要完成的工作及其约束，如根据台账生成月报。 | Work to perform and its constraints, such as preparing a report from a ledger. |

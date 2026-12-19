@@ -126,6 +126,25 @@ test('DSH execution binds independently from Codex improvement and Codex review'
   });
 });
 
+test('Antigravity mounts static, trace, execution and read-only review capabilities independently',async()=>{
+  await runRequest(undefined,async ctx=>{
+    const workspaceId=await mount(ctx,assets);
+    await mount(ctx,workspaceAgents(['antigravity']));
+    assert.ok(ctx.workspaceAgent.static.directories('antigravity').includes('.agents/skills'));
+    assert.equal(ctx.workspaceAgent.static.supportsOverlay('antigravity'),false);
+    assert.equal(typeof ctx.workspaceAgent.source?.('antigravity')?.resolve,'function');
+    await mount(ctx,[
+      ...trials,
+      sessionsFor('antigravity',{models:['gemini-4-neon']}),
+      readSessionsFor('antigravity','review',{models:['gemini-4-neon']}),
+      deterministicPlugin,
+    ],workspaceId);
+    assert.equal(typeof ctx.agentSessions.session('antigravity')?.open,'function');
+    assert.ok(ctx.reviewAgent('antigravity'));
+    assert.equal(ctx.agentSessions.discovery('antigravity'),undefined);
+  });
+});
+
 test('only the selected Scorer and Strategy change their consumers’ fingerprints',async()=>{
   let calls=0;
   const replacement:Scorer={grade:denied,reviewPool:denied,blindReview:denied,judge(){calls++;return [];}};

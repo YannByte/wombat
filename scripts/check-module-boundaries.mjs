@@ -17,6 +17,7 @@ const publicDependencies = {
   'plugins/agents/codex': agentDependencies,
   'plugins/agents/claude-code': agentDependencies,
   'plugins/agents/dsh': agentDependencies,
+  'plugins/agents/antigravity': agentDependencies,
   'plugins/environments/local': ['@wombat/protocol', '@wombat/runtime', '@wombat/agent-support'],
   'plugins/solvers/native': ['@wombat/evaluation'],
   'plugins/evaluators/standard': ['@wombat/protocol', '@wombat/evaluation'],

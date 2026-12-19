@@ -36,6 +36,7 @@
     "@wombat/agent-codex": "workspace:*",
     "@wombat/agent-claude-code": "workspace:*",
     "@wombat/agent-dsh": "workspace:*",
+    "@wombat/agent-antigravity": "workspace:*",
     "@wombat/environment-local": "workspace:*",
     "@wombat/solver-native": "workspace:*",
     "@wombat/evaluator-standard": "workspace:*",

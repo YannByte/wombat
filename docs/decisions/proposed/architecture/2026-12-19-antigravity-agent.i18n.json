@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-add-antigravity-agent-plugin": {
+      "zh": "c5cb915f2059aa7fcc9eb6437b9ea4d143f9df5bfca4415b82d788ae6a92917f",
+      "en": "8e611bf81a78a87779e2eaaea4428b4f7c645581749278fd6dfbf4418f5b8c48"
+    },
+    "/decision-note-add-antigravity-agent-plugin/problem": {
+      "zh": "5bb4d734ac0a1f8f0a8e80903f6564a7d7437033e23f4005efc43599be732654",
+      "en": "2fc5464993b6d9acf4bbbe7a9d6755b1e949a7d7de48c659faef43333397c092"
+    },
+    "/decision-note-add-antigravity-agent-plugin/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-add-antigravity-agent-plugin/proposal/package-boundaries-and-scope": {
+      "zh": "544661290b66136aec54eff6a89a3404aa4e6a72b4d5478b24be12b2aa1a9a67",
+      "en": "f490da2b84ee377c6f5593477171209c512948cb9faebf43ecf3851c41d7cc63"
+    },
+    "/decision-note-add-antigravity-agent-plugin/proposal/native-static-checks-and-tasksource": {
+      "zh": "78d179eedc12368594f0ee27d2462bb3edb8c6fc3456ef7b805420f678c16f31",
+      "en": "8195b9067b3c7ec309dbbfb94cf19c7d7e3b33d603b46894ff9bf3c6cec98089"
+    },
+    "/decision-note-add-antigravity-agent-plugin/proposal/non-interactive-execution-isolation-and-read-only-roles": {
+      "zh": "f5842db829a876e4063c1c4dea584586cb22f8450a2dd5a5d246797aeaf70316",
+      "en": "a071188eddc093451686eff4bf0cc5d0ecd013a7bc6122f8852f7bfa402bf83b"
+    },
+    "/decision-note-add-antigravity-agent-plugin/proposal/evidence-and-completion": {
+      "zh": "d67ae8830f743a02f6aefe6ff202110054690d37c234ea244dfae606c6aede4e",
+      "en": "2bb6080e7cb9f3036a39dcb2403acb295453334ef2b792a2a9ce1372c857c851"
+    },
+    "/decision-note-add-antigravity-agent-plugin/alternatives-considered": {
+      "zh": "d3bc7a8fbf8ac77c22b3726882a5a3f555bd1664169fcc39b8b63c5164dce3d4",
+      "en": "6c46d218dc9db1addd8d9d981ddb057675156d0a10a51986bd69622568e8d16b"
+    },
+    "/decision-note-add-antigravity-agent-plugin/acceptance-criteria": {
+      "zh": "e9d184c8a693211d6e054f16848e5f40ffbc5ad98c8615e277c7fdf4a5b18a52",
+      "en": "b3a7d54ed0c5b4b169d71837ca4329bfd06754c6f45eb074a7d23ec96634c7a3"
+    }
+  }
+}

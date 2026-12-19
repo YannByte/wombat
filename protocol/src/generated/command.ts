@@ -6,7 +6,7 @@ export type Command =
     }
   | {
       action: "model_list";
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
     }
   | {
       action: "task_list";
@@ -29,7 +29,7 @@ export type Command =
       action: "task_resolve";
       project: string;
       prompt: string;
-      agent?: "codex" | "claude-code" | "dsh";
+      agent?: "codex" | "claude-code" | "dsh" | "antigravity";
       /**
        * @maxItems 32
        */
@@ -44,7 +44,7 @@ export type Command =
       action: "task_resolve";
       project: string;
       sourceRef: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       /**
        * @maxItems 0
        */
@@ -309,7 +309,7 @@ export type Command =
   | {
       action: "case_draft";
       project: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       model: string;
       effort?: string;
       speed?: "fast";
@@ -329,11 +329,11 @@ export type Command =
   | {
       action: "suite_plan";
       project: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       mode: "regression" | "model_upgrade" | "harness_pruning";
       effort?: string;
       speed?: "fast";
-      reviewerAgent?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       reviewerEffort?: string;
       reviewerSpeed?: "fast";
       reviewerModel?: string;
@@ -419,13 +419,14 @@ export type Command =
       project: string;
       cwd?: string;
       /**
-       * @maxItems 3
+       * @maxItems 8
        */
-      configurationAgents?: ("codex" | "claude-code" | "dsh")[];
+      configurationAgents?: ("codex" | "claude-code" | "dsh" | "antigravity")[];
       agentVersions?: {
         codex?: string;
         "claude-code"?: string;
         dsh?: string;
+        antigravity?: string;
       };
       /**
        * @maxItems 16
@@ -569,7 +570,7 @@ export type Command =
       action: "lesson_propose";
       operationId?: string;
       project: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       target: string;
       taskKey: string;
       reflectionId?: string;
@@ -618,7 +619,7 @@ export type Command =
       action: "lesson_propose";
       operationId?: string;
       project: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       target: string;
       taskKey: string;
       reflectionId?: string;
@@ -694,7 +695,7 @@ export type Command =
   | {
       action: "lesson_query";
       project: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       target: string;
       taskKey: string;
       basis?: "convention" | "observation" | "holdout";
@@ -725,7 +726,7 @@ export type Command =
       speed?: "fast";
       changeId: string;
       revision: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       /**
        * @maxItems 32
        */
@@ -772,11 +773,11 @@ export type Command =
       }[];
       effort?: string;
       speed?: "fast";
-      reviewerAgent?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       reviewerEffort?: string;
       reviewerSpeed?: "fast";
       reviewerModel?: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       model: string;
       prompt: string;
       /**
@@ -870,11 +871,11 @@ export type Command =
       }[];
       effort?: string;
       speed?: "fast";
-      reviewerAgent?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       reviewerEffort?: string;
       reviewerSpeed?: "fast";
       reviewerModel?: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       model: string;
       prompt: string;
       /**
@@ -961,11 +962,11 @@ export type Command =
       }[];
       effort?: string;
       speed?: "fast";
-      reviewerAgent?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       reviewerEffort?: string;
       reviewerSpeed?: "fast";
       reviewerModel?: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       model: string;
       prompt: string;
       /**
@@ -1039,7 +1040,7 @@ export type Command =
           findingId: string;
         }[];
         deliveryChecks?: string;
-        improverAgent?: "codex" | "claude-code" | "dsh";
+        improverAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
         improverEffort?: string;
         improverSpeed?: "fast";
         improverSource?: "current" | "isolated";
@@ -1073,11 +1074,11 @@ export type Command =
         rules: string[];
       };
       goal: string;
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       model: string;
       effort?: string;
       speed?: "fast";
-      reviewerAgent?: "codex" | "claude-code" | "dsh";
+      reviewerAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       reviewerEffort?: string;
       reviewerSpeed?: "fast";
       reviewerModel?: string;
@@ -1092,7 +1093,7 @@ export type Command =
         revision: string;
       }[];
       trialTimeoutMs?: number;
-      improverAgent?: "codex" | "claude-code" | "dsh";
+      improverAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       improverEffort?: string;
       improverSpeed?: "fast";
       improverSource?: "current" | "isolated";
@@ -1210,7 +1211,7 @@ export type Command =
             }[];
           };
       feedback?: string;
-      reflectorAgent?: "codex" | "claude-code" | "dsh";
+      reflectorAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       reflectorModel?: string;
       reflectorEffort?: string;
       reflectorSpeed?: "fast";
@@ -1245,7 +1246,7 @@ export type Command =
         trialId: string;
         assessmentId: string;
       };
-      reflectorAgent?: "codex" | "claude-code" | "dsh";
+      reflectorAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
       reflectorModel?: string;
       reflectorEffort?: string;
       reflectorSpeed?: "fast";
@@ -1293,7 +1294,7 @@ export type Command =
         path: string;
         line?: number;
       };
-      agent: "codex" | "claude-code" | "dsh";
+      agent: "codex" | "claude-code" | "dsh" | "antigravity";
       model: string;
       effort?: string;
       speed?: "fast";

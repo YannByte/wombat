@@ -25,7 +25,7 @@ Codex、Claude Code 和 DSH 各自注册 Cordis 组件，却共用 `@wombat/agen
 | 目录 | 工作区包 |
 |---|---|
 | `{workspace,evaluation,improvement,storage}/` | `@wombat/{workspace,evaluation,improvement,storage}` |
-| `agents/{codex,claude-code,dsh}/` | `@wombat/agent-{codex,claude-code,dsh}` |
+| `agents/{codex,claude-code,dsh,antigravity}/` | `@wombat/agent-{codex,claude-code,dsh,antigravity}` |
 | `environments/local/` | `@wombat/environment-local` |
 | `evaluators/standard/` | `@wombat/evaluator-standard` |
 | `solvers/native/` | `@wombat/solver-native` |

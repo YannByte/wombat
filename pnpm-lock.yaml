@@ -59,6 +59,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@wombat/agent-antigravity':
+        specifier: workspace:*
+        version: link:../../plugins/agents/antigravity
       '@wombat/agent-claude-code':
         specifier: workspace:*
         version: link:../../plugins/agents/claude-code
@@ -145,6 +148,28 @@ importers:
       '@types/js-yaml':
         specifier: 4.0.9
         version: 4.0.9
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  plugins/agents/antigravity:
+    dependencies:
+      '@wombat/agent-support':
+        specifier: workspace:*
+        version: link:../../../packages/agent-support
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
+      '@wombat/workspace':
+        specifier: workspace:*
+        version: link:../../workspace
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
