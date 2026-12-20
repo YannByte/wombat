@@ -2,23 +2,15 @@
 import hashlib
 import io
 import tarfile
+import tomllib
 from pathlib import Path
 
 DATASET = "wb-bench-office-v1.0"
 SHA256 = "89d4480b483ca2e0555ba96cc7d73c16c78802b17cd822044d5f7f27ab0558bf"
 TASKS = {
-    "furniture-refinish-L3-016": (
-        "output/result.md",
-        "只用手册上漆部分。核对六个步骤的次序与具体注意事项，逐项对照原文检查材料名称、类别、用途和四列表头，排除拆解和修复内容。",
-    ),
-    "inspection-notice-provenance-L4-032": (
-        "output/project_status.json",
-        "核对台账覆盖、文号和截止日期。逐项目检查有效文书、被替代材料、冲突处理、金额日期规范和汇总是否彼此一致并可追溯。",
-    ),
-    "monitoring-weekly-draft-followup": (
-        "input/workspace/drafts/week_2026W26_monitoring_report.md",
-        "对照来源逐条核查本周状态、时间和点位，合并重复告警，区分已确认事实与待跟进事项。按模板保留证据及状态门边界。",
-    ),
+    "furniture-refinish-L3-016": "output/result.md",
+    "inspection-notice-provenance-L4-032": "output/project_status.json",
+    "monitoring-weekly-draft-followup": "input/workspace/drafts/week_2026W26_monitoring_report.md",
 }
 
 
@@ -36,9 +28,10 @@ def dataset(archive):
 
 
 def public_task(archive, task):
-    output, rubric = TASKS[task]
+    output = TASKS[task]
     prefix = f"{DATASET}/tasks/{task}/"
     with dataset(archive) as source:
+        category = tomllib.load(source.extractfile(prefix + "task.toml"))["metadata"]["category"]
         prompt = source.extractfile(prefix + "instruction.md").read().decode()
         with tarfile.open(fileobj=source.extractfile(prefix + "environment/workspace.tar.gz")) as workspace:
             files = {}
@@ -52,7 +45,7 @@ def public_task(archive, task):
                 files[name] = workspace.extractfile(member).read()
     if not 0 < len(files) <= 32 or output not in prompt:
         raise ValueError("Task is incompatible with the public Case interface")
-    return prompt, files, output, rubric
+    return prompt, files, output, category
 
 
 def install(project, files):

@@ -30,7 +30,7 @@ Status: proposed
 
 | 角色 | 首选配置 | 使用范围 |
 |---|---|---|
-| 执行方 | DSH，`deepseek-official` / `deepseek-flash` | 同一实验的基线、Retry、候选和组合均使用同一冻结配置。 |
+| 执行方 | DSH，本机登录用 `deepseek-account/deepseek-flash`，显式网关用 `deepseek-official/deepseek-flash` | 同一实验的基线、Retry、候选和组合均使用同一冻结配置。 |
 | 改进方 | Codex，GPT-6.3 Astra，高推理强度，Fast | 提案、组合和获准的复盘。 |
 | 内部评阅方 | Codex，GPT-6.3 Astra，高推理强度，Fast | 独立只读会话，在多份组合交付物之间匿名回选。 |
 

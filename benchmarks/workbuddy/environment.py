@@ -31,16 +31,19 @@ def cli():
     return [str(node), str(script)], identity
 
 
+DESKTOP_CODEX = Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex")
+
+
 def native_agent():
-    binary = Path(shutil.which("codex") or "missing-codex").resolve(strict=True)
+    binary = (DESKTOP_CODEX if DESKTOP_CODEX.is_file() else Path(shutil.which("codex") or "missing-codex")).resolve(strict=True)
     override = os.environ.get("WOMBAT_CODEX_BIN")
     if override and Path(override).resolve() != binary:
         raise ValueError("Custom Codex launchers are not allowed for Office trials")
     with binary.open("rb") as stream:
         if stream.read(4).hex() not in {"cffaedfe", "feedfacf", "cafebabe", "cafebabf"}:
             raise ValueError("Use the native macOS Codex executable without a login wrapper")
-    if not (os.environ.get("CODEX_API_KEY") or os.environ.get("OPENAI_API_KEY")):
-        raise ValueError("An independent model credential is required. Do not link personal login files.")
+    if binary != DESKTOP_CODEX and not (os.environ.get("CODEX_API_KEY") or os.environ.get("OPENAI_API_KEY")):
+        raise ValueError("Use the signed desktop CLI or an independent model credential.")
     return binary
 
 
@@ -59,10 +62,15 @@ def trial_environment():
     return {"WOMBAT_CODEX_BIN": str(binary), "WOMBAT_TOOLS": json.dumps(tools)}
 
 
+def dsh_route():
+    return "deepseek-official" if os.environ.get("WOMBAT_DSH_MODEL_GATEWAY") else "deepseek-account"
+
+
 def bind_build(root, executor='dsh'):
     _, build = cli()
-    data = {"cli": build, "executor": executor}
-    for name in ("p0.py", "judge.py", "office.py", "evidence.py", "environment.py"):
+    data = {"cli": build, "executor": executor,
+            "dshRoute": dsh_route() if executor == "dsh" else None}
+    for name in ("p0.py", "judge.py", "composite.py", "llm_worker.py", "office.py", "evidence.py", "environment.py"):
         data[name] = file_hash(Path(__file__).with_name(name))
     file = root / "environment.json"
     # Caller holds the run lock. Do not adopt a pre-existing unidentified trial.

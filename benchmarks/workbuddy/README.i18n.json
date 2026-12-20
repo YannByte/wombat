@@ -2,16 +2,24 @@
   "version": 2,
   "sections": {
     "/workbuddy-bench-local-development-checks": {
-      "zh": "5349d7853ad4d3c87b4285409fb968c1a6c5772e8f8bba8740f3c6ffaafb8f1e",
-      "en": "a4bb44e81e1550759f23fea2fde363efe15b786b8d31ace3a6f8b8d1b20939b4"
+      "zh": "2d8ae45230841d8e66542d2b5d0576cb5d0ffce620fb2a31967165df9f292f2d",
+      "en": "b483674d02affde1a239596b56d6c01d6e7727b146292ac3c2be6089d08b2cc4"
     },
     "/workbuddy-bench-local-development-checks/prepare-the-environment": {
-      "zh": "ce922b57a3c1514f72ed529bce54a44cb9cc5a0899c0c3d0562393cb8bcfba47",
-      "en": "3caf7acf2cc9d7af97089f0839270f16d51a1c72b5f6c5af827d623e0c3b20e2"
+      "zh": "3d9042d29b2926daaef813202f8133aa8e5f25a97513b3f8fb401f0d09b845a0",
+      "en": "5a04765ee70eb8eb2d4e52b22db763fde79b26c7e04037bfbfdd300003293fcb"
+    },
+    "/workbuddy-bench-local-development-checks/configure-the-external-judge": {
+      "zh": "df6ada8cca0d58d4663898e12ba96d474323b19b6faff105815516a82af91a22",
+      "en": "2ed1e7ff7886fd37d74278d2e7f06ee2bbac4c8ff72a00d90eca81650cdced42"
     },
     "/workbuddy-bench-local-development-checks/run-and-resume": {
-      "zh": "dcaed62b6d89694f7a876c60de1060b5ae8819679b3b952a1dbd3b873ca8c96b",
-      "en": "1cfaeba74a152edf56808dcc008dfa148fba9567a7e47f66a2b80daa77311285"
+      "zh": "24d33513fcedbf45007b9bd696c24c7158d02084fe9f209caebcd1c11c18ea04",
+      "en": "6dcea5897e86ef39fcefea714ec2a1b00f3de859ef76fdff67998feab133e31d"
+    },
+    "/workbuddy-bench-local-development-checks/read-the-scores": {
+      "zh": "a61333e0b37f70bf058ccb99c0d486bc996abba0c7a7e158798c6723f49cff0d",
+      "en": "4c3cbd83fabc4cdf64a02a44b6e72e5ae38aa194ae92e27d2204c4c160da5d7c"
     }
   }
 }

@@ -30,7 +30,7 @@ Once [DSH execution](../architecture/2026-12-19-dsh-execution.en.md) passes inte
 
 | Role | Preferred settings | Scope |
 |---|---|---|
-| Execution | DSH, `deepseek-official` / `deepseek-flash` | Use the same frozen settings for the baseline, Retry, candidates and compositions in one experiment. |
+| Execution | DSH with `deepseek-account/deepseek-flash` for local sign-in or `deepseek-official/deepseek-flash` for an explicit gateway | Use the same frozen settings for the baseline, Retry, candidates and compositions in one experiment. |
 | Improvement | Codex, GPT-6.3 Astra, high reasoning effort, Fast | Proposals, composition and authorized reflection. |
 | Internal review | Codex, GPT-6.3 Astra, high reasoning effort, Fast | Use an independent read-only session for blind selection among multiple composition outputs. |
 

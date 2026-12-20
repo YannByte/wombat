@@ -1,18 +1,21 @@
 """P0 runner. Use only public Wombat requests."""
 import argparse
+from contextlib import contextmanager
 import fcntl
 import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from office import DATASET, SHA256, TASKS, digest, install, public_task, snapshot
 from judge import run_rule, score_from
+from composite import JudgeFailure, combined_score, framework, judge_inputs, judge_profile, run_judge
 from evidence import evidence
-from environment import cli, trial_environment, bind_build
+from environment import cli, trial_environment, bind_build, dsh_route
 
-EXECUTORS = {"dsh": "deepseek-official/deepseek-flash", "codex": "gpt-6.1-terra"}
+EXECUTORS = {"dsh": dsh_route() + "/deepseek-flash", "codex": "gpt-6.1-terra"}
 IMPROVER = "gpt-6.3-astra"
 REPO = Path(__file__).resolve().parents[2]
 
@@ -26,7 +29,7 @@ def save(file, value):
 def call(root, name, *args):
     path = root / (name + ".json")
     inputs = [digest(Path(args[i + 1]).read_bytes()) for i, arg in enumerate(args)
-              if arg in ("--criteria-file", "--baseline-file")]
+              if arg in ("--criteria-file", "--baseline-file", "--options-file")]
     command, build = cli()
     if build != json.loads((root.parent / "environment.json").read_bytes())["cli"]:
         raise ValueError("CLI build changed during the experiment")
@@ -35,8 +38,15 @@ def call(root, name, *args):
         record = json.loads(path.read_bytes())
         if record["request"] != key:
             raise ValueError("Request changed. Use a new run directory.")
-        return record["response"]
-    env = {**os.environ, "WOMBAT_DATA_HOME": str(root.parent / "data")}
+        prior = record["response"]
+        if name != "exploration" or prior.get("status") != "paused" or prior.get("reason") != "ROLE_TIMEOUT":
+            return prior
+        # Reuse the frozen request and segment. A replay cannot spend twice.
+        args = ("improve", "resume", "--exploration-id", prior["explorationId"],
+                "--segment-id", prior["segmentId"])
+    env = {k: v for k, v in os.environ.items() if not k.startswith(
+        ("WORKBUDDY_VERIFIER_LLM_", "WOMBAT_BENCH_JUDGE", "WOMBAT_WORKBUDDY_HOME"))}
+    env["WOMBAT_DATA_HOME"] = str(root.parent / "data")
     if args[1] != "status":
         env.update(trial_environment())
     process = subprocess.run([*command, *args, "--json"], stdin=subprocess.DEVNULL,
@@ -44,8 +54,18 @@ def call(root, name, *args):
     result = json.loads(process.stdout)
     if process.returncode:
         raise RuntimeError(result.get("error"))
+    if name == "exploration" and (result["status"] == "stopped" or
+                                  (result["status"] == "paused" and result.get("reason") == "ROLE_TIMEOUT")):
+        save(path, {"request": key, "response": result})
+        if not delivered(result):
+            journal = call(root, "selection", "explore", "status", "--baseline-file", str(root/"reference.json"))
+            for i, attempt in enumerate(a for b in journal["batches"] for a in b["attempts"]):
+                ref = attempt.get("probe")
+                if ref:
+                    call(root, f"proposal-{i}", "eval", "status", "--evaluation-id", ref["evaluationId"],
+                         "--run-id", ref["runId"])
     if name == "exploration" and result["status"] != "stopped":
-        raise RuntimeError(f'Exploration {result["explorationId"]}: {result["status"]}')
+        raise RuntimeError(f'Exploration {result["explorationId"]}: {result["status"]} {result.get("reason", "")}')
     save(path, {"request": key, "response": result})
     return result
 
@@ -68,12 +88,15 @@ def verify_execution(actual, agent):
 
 
 def improve(root, archive, agent):
-    prompt, files, output, rubric = public_task(archive, root.name)
+    prompt, files, output, category = public_task(archive, root.name)
     project = root / "project"
     install(project, files)
+    options = root / "options.json"
+    save(options, {"domain": "office", "category": category})
     criteria = root / "criteria.json"
     save(criteria, [dict(kind="artifact", id="deliver", purpose="preserve", path=output),
-                    dict(kind="content", id="quality", purpose="improve", path=output, rubric=rubric)])
+                    dict(kind="content", id="quality", purpose="improve", path=output,
+                         rubric="Check the delivery against the original request and supplied sources.")])
     item = call(root, "case", "case", "create", "--target", "AGENTS.md", "--title", root.name,
                 "--prompt=" + prompt, "--input-mode", "frozen_fixture", "--criteria-file", str(criteria.resolve()),
                 *["--input=" + file for file in sorted(files)])["item"]
@@ -81,7 +104,8 @@ def improve(root, archive, agent):
                 *execution_options(agent), "--reviewer-agent", "codex",
                 "--reviewer-model", IMPROVER, "--reviewer-effort", "high", "--reviewer-speed", "fast",
                 "--improver-agent", "codex", "--improver-model", IMPROVER, "--improver-effort", "high",
-                "--improver-speed", "fast", "--goal=" + rubric, "--steps", "1", "--trial-timeout-ms", "180000",
+                "--improver-speed", "fast", "--goal=Improve task completion without changing the original requirements.",
+                "--options-file", str(options.resolve()), "--steps", "1", "--trial-timeout-ms", "180000",
                 "--max-sessions", "24", "--timeout-ms", "1800000")["plan"]
     if plan["status"] != "ready":
         raise RuntimeError(plan.get("capabilityGap", plan["status"]))
@@ -102,6 +126,55 @@ def improve(root, archive, agent):
                   "--request-id", "p0")
     print(root.name, result["status"], result.get("reason"), flush=True)
     return run, result
+
+
+def delivered(result):
+    selection = result.get("selection") or {}
+    selected = selection.get("selected")
+    return (result.get("status") == "stopped" and result.get("reason") == "DELIVERY_SELECTED"
+            and bool(selected) and selection.get("pool") == [selected])
+
+
+def response(root, name):
+    path = root / (name + ".json")
+    return json.loads(path.read_bytes())["response"] if path.is_file() else {}
+
+
+def attempts(run, task):
+    # The original always stays in place. Never select a run by score.
+    roots = [run/task]
+    for retry in sorted((run/"retries"/task).glob("run-*")):
+        if retry.is_symlink() or not retry.is_dir():
+            raise ValueError("Invalid retry directory")
+        roots.append(retry/task)
+    return roots
+
+
+def new_attempt(run, task, agent):
+    history = attempts(run, task)
+    previous = history[-1]
+    result = response(previous, "exploration")
+    if (result.get("status") != "stopped" or result.get("reason") != "NO_DELIVERY"
+            or (result.get("selection") or {}).get("selected") or (previous/"scores").exists()):
+        raise ValueError("Retry only a terminal NO_DELIVERY. Resume paused work or repeat compare instead.")
+    retry = run/"retries"/task/f"run-{len(history):06d}"
+    retry.mkdir(parents=True)
+    bind_build(retry, agent)
+    save(retry/"origin.json", dict(task=task, prior=str(previous), explorationId=result["explorationId"],
+                                   reason=result["reason"], gaps=result.get("gaps", [])))
+    return retry/task
+
+
+def check_round(roots):
+    # All decisions must be final before any external score is visible.
+    for task, root in roots.items():
+        result = response(root, "exploration")
+        if result.get("status") != "stopped":
+            raise ValueError(f"{task}: finish all explorations before scoring")
+        live = call(root, "selection", "explore", "status", "--baseline-file", str((root/"reference.json").resolve()))
+        if (live.get("status") != "stopped" or live.get("explorationId") != result["explorationId"]
+                or live.get("selection") != result.get("selection") or live.get("reason") != result.get("reason")):
+            raise ValueError(f"{task}: inconsistent exploration checkpoint")
 
 
 def confirm_attempts(root, journal):
@@ -140,14 +213,13 @@ def freeze(root, archive):
         raise ValueError("Wrong initial trial")
     journal = call(root, "selection", "explore", "status", "--baseline-file", str((root / "reference.json").resolve()))
     selection = result.get("selection")
-    if (result["status"] != "stopped" or not selection or journal.get("selection") != selection
+    if (not delivered(result) or journal.get("selection") != selection
             or journal["completedSteps"] != 1 or journal["method"] != "harness2"
             or journal["baseline"] != baseline or result["source"]["baseline"] != baseline):
         raise ValueError("Incomplete or inconsistent selection")
     confirm_attempts(root, journal)
     selected = selection.get("selected")
-    if (not selected or selection["pool"] != [selected] or selected["trialId"] == baseline["trialId"]
-            or result["reason"] != "DELIVERY_SELECTED"):
+    if selected["trialId"] == baseline["trialId"]:
         raise ValueError("No sealed composition to score")
     status = call(root, "selected", "eval", "status", "--evaluation-id", selected["evaluationId"],
                   "--run-id", selected["runId"])
@@ -161,7 +233,7 @@ def freeze(root, archive):
         raise ValueError("Delivery differs from the selected trial")
     if plan["project"] != live["plan"]["project"] or any(
             plan.get(key) != live["plan"].get(key) for key in (
-                "inputs", "snapshotSha256", "promptSha256", "isolation", "agentVersion", "trialTimeoutMs",
+                "inputs", "snapshotSha256", "promptSha256", "interactionSha256", "isolation", "agentVersion", "trialTimeoutMs",
                 "agent", "model", "speed", "effort", "reviewerAgent", "reviewerModel", "reviewerEffort", "reviewerSpeed")):
         raise ValueError("Inconsistent trial conditions")
     return result, before, run
@@ -186,7 +258,9 @@ def delivery(root, run, ref, output, agent):
 
 
 def score_files(logs):
-    return {name: digest((logs / name).read_bytes()) for name in ("score.json", "results.xml", "reward.json")}
+    inputs = judge_inputs(logs)
+    inputs["results.xml"] = (logs / "results.xml").read_bytes()
+    return {name: digest(data) for name, data in inputs.items()}
 
 
 def score_checks(logs):
@@ -194,12 +268,48 @@ def score_checks(logs):
             if k in ("tests_passed", "tests_total", "test_status")}
 
 
-def compare(root, archive, prepared, agent):
+def bind_judge(run):
+    profile = judge_profile()
+    framework()
+    path = run / "judge-profile.json"
+    if path.exists():
+        if json.loads(path.read_bytes()) != profile:
+            raise ValueError("Judge changed. Use a new run directory.")
+    elif any(run.glob("*/scores/*/submission.json")):
+        raise ValueError("Missing judge profile")
+    else:
+        save(path, profile)
+    return profile
+
+
+@contextmanager
+def measured(folder, stage):
+    path = folder/"costs.json"
+    records = json.loads(path.read_bytes()) if path.exists() else []
+    entry = dict(stage=stage, tokens=None, calls=None)
+    start = time.monotonic()
+    try:
+        yield entry
+    except Exception as exc:
+        if isinstance(exc, JudgeFailure):
+            entry.update(exc.usage)
+            entry["failure"] = exc.reason
+        else:
+            entry["failure"] = type(exc).__name__
+        raise
+    finally:
+        entry["elapsedMs"] = round((time.monotonic()-start)*1000)
+        save(path, [*records, entry])
+
+
+def compare(root, archive, prepared, agent, profile):
     result, before, after = prepared
     selection = result["selection"]
     _, files, output, _ = public_task(archive, root.name)
     sides = {"baseline": (before, result["source"]["baseline"]), "selected": (after, selection["selected"])}
-    scores, checks = {}, {}
+    scores, checks, components, submissions = {}, {}, {}, {}
+    result_file = root / "result.json"
+    previous = json.loads(result_file.read_bytes()) if result_file.exists() else None
     deliveries = {side: delivery(root, run, ref, output, agent) for side, (run, ref) in sides.items()}
     if deliveries["baseline"][1]["actual"] != deliveries["selected"][1]["actual"]:
         raise ValueError("Execution conditions changed")
@@ -216,43 +326,103 @@ def compare(root, archive, prepared, agent):
         workspace = folder / "workspace"
         install(workspace, files)
         manifest = dict(dataset=SHA256, task=root.name, seal=selection["seal"], reference=ref,
-                        sha256=digest(content), trace=trace["detailSha256"], harness=harness)
+                        judge=profile, sha256=digest(content), trace=trace["detailSha256"], harness=harness)
         record = folder / "submission.json"
         logs = folder / "verifier"
-        if logs.exists():
-            if not record.exists() or json.loads(record.read_bytes()) != dict(manifest, scores=score_files(logs)):
-                raise ValueError("Unbound score")
-            scores[side] = score_from(logs)
+        if previous is not None and (not record.is_file() or digest(record.read_bytes()) != previous["submissions"][side]):
+            raise ValueError("Submission changed after scoring")
+        if not logs.exists():
+            if record.exists():
+                raise ValueError("Missing rule evidence")
+            with measured(folder, "rules"):
+                run_rule(archive, root.name, workspace, snapshot(workspace), folder, details)
+                save(record, dict(manifest, scores=score_files(logs)))
+        saved = json.loads(record.read_bytes()) if record.is_file() else {}
+        if {k: v for k, v in saved.items() if k != "llm"} != dict(manifest, scores=score_files(logs)):
+            raise ValueError("Unbound score")
+        rule = score_from(logs)
+        if "llm" in saved:
+            components[side] = combined_score(archive, root.name, rule, saved["llm"])
         else:
-            scores[side] = run_rule(archive, root.name, workspace, snapshot(workspace), folder, details)
-            save(record, dict(manifest, scores=score_files(logs)))
+            with measured(folder, "judge") as entry:
+                verdicts = run_judge(archive, root.name, logs, profile)
+                entry.update(verdicts.get("usage", {}))
+                if score_files(logs) != saved["scores"]:
+                    raise ValueError("Evidence changed during judgment")
+                components[side] = combined_score(archive, root.name, rule, verdicts)
+                save(record, dict(saved, llm=verdicts))
+        submissions[side] = digest(record.read_bytes())
+        scores[side] = components[side]["overall"]
         checks[side] = score_checks(logs)
-    row = dict(task=root.name, explorationId=result["explorationId"], seal=selection["seal"],
+    row = dict(judge=profile, components=components, submissions=submissions,
+               task=root.name, explorationId=result["explorationId"], seal=selection["seal"],
                references={key: ref for key, (_, ref) in sides.items()}, revision=selection.get("revision"),
                executor=EXECUTORS[agent], executorAgent=agent, actual=trial["actual"], improver=IMPROVER, checks=checks, **scores,
                deltaPoints=round(100*(scores["selected"]-scores["baseline"]), 6),
                sessions=result["runState"]["usage"]["sessions"])
-    save(root/"result.json", row)
+    save(result_file, row)
     return row
 
 
-def report(root):
-    rows = []
+def attempt_summary(run, root):
+    result = response(root, "exploration")
+    journal = response(root, "selection")
+    if journal.get("segmentId") != result.get("segmentId"):
+        journal = {}
+    roles = [dict(role=c["role"], reason=c.get("reason"), status=c["status"],
+                  tokens=c.get("usage", {}).get("total"), elapsedMs=c.get("elapsedMs"))
+             for batch in journal.get("batches", []) for c in batch["calls"]]
+    executions = {}
+    for name in ["baseline", *(f.stem for f in sorted(root.glob("proposal-*.json"))), "selected"]:
+        trial = response(root, name).get("run")
+        if trial:
+            executions.setdefault(trial["runId"], dict(source=name, elapsedMs=trial.get("elapsedMs"),
+                tokens=trial.get("usage", {}).get("execution", {}).get("total")))
+    scoring = {}
+    for side in ("baseline", "selected"):
+        path = root/"scores"/side/"costs.json"
+        scoring[side] = json.loads(path.read_bytes()) if path.exists() else []
+    origin = root.parent/"origin.json"
+    return dict(directory=str(root.relative_to(run)), explorationId=result.get("explorationId"),
+                retryOf=json.loads(origin.read_bytes())["explorationId"] if root.parent != run else None,
+                status=result.get("status"), reason=result.get("reason"), gaps=result.get("gaps", []),
+                delivered=delivered(result), usage=result.get("runState", {}).get("usage"),
+                executions=list(executions.values()), roles=roles, scoring=scoring)
+
+
+def report(root, archive=None):
+    path = root / "judge-profile.json"
+    profile = json.loads(path.read_bytes()) if path.exists() else None
+    rows, history, missing = [], {}, {}
     for task in TASKS:
-        result = root / task / "result.json"
+        roots = attempts(root, task)
+        history[task] = [attempt_summary(root, folder) for folder in roots]
+        latest = history[task][-1]
+        result = roots[-1] / "result.json"
+        if not result.exists():
+            reason = latest["reason"] or "NO_EXPLORATION"
+            if latest["delivered"]:
+                reason = next((f"{side}/{entries[-1]['stage']}/{entries[-1]['failure']}"
+                               for side, entries in latest["scoring"].items() if entries and "failure" in entries[-1]),
+                              "NOT_SCORED")
+            missing[task] = reason
         if result.exists():
             row = json.loads(result.read_bytes())
-            if row["task"] != task or "selected" not in row:
+            if not profile or row.get("judge") != profile or row["task"] != task or "selected" not in row:
                 raise ValueError("Task mismatch")
             for side in ("baseline", "selected"):
                 folder = result.parent / "scores" / side
-                manifest = json.loads((folder / "submission.json").read_bytes())
+                raw = (folder / "submission.json").read_bytes()
+                manifest = json.loads(raw)
+                if digest(raw) != row["submissions"][side] or manifest["judge"] != profile:
+                    raise ValueError("Submission or judge changed")
+                component = combined_score(archive, task, score_from(folder / "verifier"), manifest["llm"])
                 if (manifest["dataset"] != SHA256 or manifest["task"] != task or manifest["seal"] != row["seal"]
                         or manifest["reference"] != row["references"][side]
-                        or manifest["sha256"] != digest((folder / "workspace" / TASKS[task][0]).read_bytes())
+                        or manifest["sha256"] != digest((folder / "workspace" / TASKS[task]).read_bytes())
                         or manifest["scores"] != score_files(folder / "verifier")
                         or row["checks"][side] != score_checks(folder / "verifier")
-                        or row[side] != score_from(folder / "verifier")):
+                        or row["components"][side] != component or row[side] != component["overall"]):
                     raise ValueError("Score does not match the submission")
             delta = round(100 * (row["selected"] - row["baseline"]), 6)
             if row["deltaPoints"] != delta:
@@ -262,9 +432,10 @@ def report(root):
     def mean(key):
         return round(sum(r[key] for r in rows)/len(rows), 6) if complete else None
 
-    summary = dict(mode="local-development", dataset=DATASET, datasetSha256=SHA256, grading="rule-only",
+    summary = dict(mode="local-development", dataset=DATASET, datasetSha256=SHA256, grading="rule+llm", judge=profile,
                    meanBaseline=mean("baseline"), meanSelected=mean("selected"),
-                   missing=[task for task in TASKS if task not in {r["task"] for r in rows}],
+                   missing=list(missing), missingReasons=missing, attemptHistory=history,
+                   firstPassDelivered=sum(entries[0]["delivered"] for entries in history.values()),
                    formalAcceptance=False, tasks=rows, total=len(TASKS), scored=len(rows),
                    paired=len(rows),
                    meanDeltaPoints=mean("deltaPoints"))
@@ -278,9 +449,12 @@ def main():
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--archive", type=Path, default=Path.home()/".cache/wombat/workbuddy"/(DATASET+".tar.gz"))
     parser.add_argument("--task", choices=TASKS)
+    parser.add_argument("--retry", action="store_true", help="Start a separate attempt after terminal NO_DELIVERY")
     parser.add_argument("--executor", choices=EXECUTORS, default="dsh")
     parser.add_argument("--stage", choices=["improve","compare","report"], default="improve")
     args = parser.parse_args()
+    if args.retry and (not args.task or args.stage != "improve"):
+        parser.error("--retry requires --stage improve --task TASK")
     os.umask(0o077)
     run = args.run.resolve()
     if run.is_relative_to(REPO):
@@ -289,27 +463,35 @@ def main():
     with (run / "environment.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         bind_build(run, args.executor)
+        if args.retry:
+            new_attempt(run, args.task, args.executor)
+        roots = {task: attempts(run, task)[-1] for task in TASKS}
+        for root in roots.values():
+            if root.parent != run:
+                bind_build(root.parent, args.executor)
+        if args.stage == "compare":
+            check_round(roots)
+            profile = bind_judge(run)
     if args.stage == "report":
-        return report(run)
-    if args.stage == "compare":
-        # No scores before all decisions are sealed.
-        for task in TASKS:
-            if not all((run/task/(step+".json")).is_file() for step in ("case","plan","baseline","exploration")):
-                raise ValueError("Complete all three explorations first")
-        frozen = {task: freeze(run/task, args.archive) for task in TASKS}
+        return report(run, args.archive)
     blocked = False
     for task in [args.task] if args.task else TASKS:
+        root = roots[task]
         try:
-            root = run/task
             root.mkdir(mode=0o700, exist_ok=True)
             with (root / "run.lock").open("a") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if args.stage == "compare":
-                    row = compare(root, args.archive, frozen[task], args.executor)
+                    result = response(root, "exploration")
+                    if not delivered(result):
+                        print(task, result.get("reason"), result.get("gaps", []), file=sys.stderr)
+                        blocked = True
+                        continue
+                    row = compare(root, args.archive, freeze(root, args.archive), args.executor, profile)
                     print(task, row["baseline"], row["selected"], flush=True)
                 else:
                     _, result = improve(root, args.archive, args.executor)
-                    blocked |= not result.get("selection") or result["status"] != "stopped"
+                    blocked |= not delivered(result)
         except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
             print(task, str(exc)[:400], file=sys.stderr)
             blocked = True
