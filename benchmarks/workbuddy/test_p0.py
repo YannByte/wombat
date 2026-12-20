@@ -25,12 +25,50 @@ class PilotTests(unittest.TestCase):
     def test_plan_only_supplies_the_public_category_and_a_shared_goal(self, _):
         with patch("p0.call", side_effect=[{"item": {"caseId": "id", "revision": "r"}}, {"plan": {"status": "blocked"}}]) as call:
             with self.assertRaises(RuntimeError):
-                improve(self.root, None, "dsh")
+                improve(self.root, None, "dsh", 300000)
         args = call.call_args.args
+        self.assertEqual(args[args.index("--trial-timeout-ms") + 1], "300000")
         options = Path(args[args.index("--options-file") + 1])
         self.assertEqual(json.loads(options.read_bytes()), {"domain": "office", "category": "doc-ops"})
         self.assertIn("--goal=Improve task completion without changing the original requirements.", args)
         self.assertNotIn("doc-ops", (self.root / "criteria.json").read_text())
+
+    def test_trial_budget_is_frozen_across_commands(self):
+        for invalid in (0, 999, 300001):
+            with self.assertRaisesRegex(ValueError, "trial-timeout-ms"):
+                p0.bind_experiment(self.root, None, invalid)
+        self.assertEqual(p0.bind_experiment(self.root, None, None), (list(p0.TASKS), 180000))
+        with self.assertRaisesRegex(ValueError, "scope or timeout"):
+            p0.bind_experiment(self.root, next(iter(p0.TASKS)), None)
+
+    @patch("p0.bind_build")
+    @patch("builtins.print")
+    @patch("p0.TASKS", {"a": "out", "b": "out"})
+    def test_single_task_budget_and_grading(self, *_):
+        self.addCleanup(os.umask, os.umask(0o077))
+        def run(*args):
+            with patch("sys.argv", ["p0", "--run", str(self.root), *args]):
+                return p0.main()
+        success = dict(explorationId="e", status="stopped", reason="DELIVERY_SELECTED",
+                       selection=dict(selected=1, pool=[1]))
+        with patch("p0.improve", return_value=({}, success)) as start:
+            self.assertEqual(run("--only-task", "a", "--trial-timeout-ms", "300000"), 0)
+            start.assert_called_once()
+            self.assertEqual(start.call_args.args[-1], 300000)
+            with self.assertRaisesRegex(ValueError, "scope or timeout"):
+                run("--trial-timeout-ms", "180000")
+            with self.assertRaisesRegex(ValueError, "outside"):
+                run("--task", "b")
+        p0.save(self.root/"a"/"exploration.json", dict(response=success))
+        with patch("p0.call", return_value=success) as status, patch("p0.bind_judge"), patch("p0.freeze"), \
+                patch("p0.compare", return_value=dict(baseline=0, selected=1)) as score:
+            self.assertEqual(run("--stage", "compare"), 0)
+            status.assert_called_once()
+            score.assert_called_once()
+        self.assertEqual(run("--stage", "report"), 1)
+        summary = json.loads((self.root/"report.json").read_bytes())
+        self.assertEqual((summary["total"], summary["trialTimeoutMs"], summary["missing"]), (1,300000,["a"]))
+        self.assertFalse((self.root/"b").exists())
 
     def test_wrong_archive_and_input_drift(self):
         file = self.root / "fake"

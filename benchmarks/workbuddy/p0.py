@@ -17,6 +17,7 @@ from environment import cli, trial_environment, bind_build, dsh_route
 
 EXECUTORS = {"dsh": dsh_route() + "/deepseek-flash", "codex": "gpt-6.1-terra"}
 IMPROVER = "gpt-6.3-astra"
+DEFAULT_TRIAL_TIMEOUT_MS = 180000
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -87,7 +88,7 @@ def verify_execution(actual, agent):
         raise ValueError("Unconfirmed execution settings")
 
 
-def improve(root, archive, agent):
+def improve(root, archive, agent, trial_timeout_ms=DEFAULT_TRIAL_TIMEOUT_MS):
     prompt, files, output, category = public_task(archive, root.name)
     project = root / "project"
     install(project, files)
@@ -105,11 +106,11 @@ def improve(root, archive, agent):
                 "--reviewer-model", IMPROVER, "--reviewer-effort", "high", "--reviewer-speed", "fast",
                 "--improver-agent", "codex", "--improver-model", IMPROVER, "--improver-effort", "high",
                 "--improver-speed", "fast", "--goal=Improve task completion without changing the original requirements.",
-                "--options-file", str(options.resolve()), "--steps", "1", "--trial-timeout-ms", "180000",
+                "--options-file", str(options.resolve()), "--steps", "1", "--trial-timeout-ms", str(trial_timeout_ms),
                 "--max-sessions", "24", "--timeout-ms", "1800000")["plan"]
     if plan["status"] != "ready":
         raise RuntimeError(plan.get("capabilityGap", plan["status"]))
-    if (not plan.get("probeOnly") or plan["trialTimeoutMs"] != 180000
+    if (not plan.get("probeOnly") or plan["trialTimeoutMs"] != trial_timeout_ms
             or plan["agent"] != agent or plan["model"] != EXECUTORS[agent]
             or (plan.get("effort"), plan.get("speed")) != (("medium", "fast") if agent == "codex" else (None, None))
             or plan.get("reviewerAgent") != "codex"
@@ -390,11 +391,12 @@ def attempt_summary(run, root):
                 executions=list(executions.values()), roles=roles, scoring=scoring)
 
 
-def report(root, archive=None):
+def report(root, archive=None, *, tasks=None, trial_timeout_ms=DEFAULT_TRIAL_TIMEOUT_MS):
+    tasks = list(TASKS) if tasks is None else tasks
     path = root / "judge-profile.json"
     profile = json.loads(path.read_bytes()) if path.exists() else None
     rows, history, missing = [], {}, {}
-    for task in TASKS:
+    for task in tasks:
         roots = attempts(root, task)
         history[task] = [attempt_summary(root, folder) for folder in roots]
         latest = history[task][-1]
@@ -428,7 +430,7 @@ def report(root, archive=None):
             if row["deltaPoints"] != delta:
                 raise ValueError("Inconsistent paired score")
             rows.append(row)
-    complete = len(rows) == len(TASKS)
+    complete = len(rows) == len(tasks)
     def mean(key):
         return round(sum(r[key] for r in rows)/len(rows), 6) if complete else None
 
@@ -436,7 +438,7 @@ def report(root, archive=None):
                    meanBaseline=mean("baseline"), meanSelected=mean("selected"),
                    missing=list(missing), missingReasons=missing, attemptHistory=history,
                    firstPassDelivered=sum(entries[0]["delivered"] for entries in history.values()),
-                   formalAcceptance=False, tasks=rows, total=len(TASKS), scored=len(rows),
+                   formalAcceptance=False, trialTimeoutMs=trial_timeout_ms, tasks=rows, total=len(tasks), scored=len(rows),
                    paired=len(rows),
                    meanDeltaPoints=mean("deltaPoints"))
     save(root/"report.json", summary)
@@ -444,16 +446,43 @@ def report(root, archive=None):
     return 0 if complete and summary["paired"] else 1
 
 
+def bind_experiment(run, only_task, trial_timeout_ms):
+    # Freeze the complete cohort before any trials. --task only distributes work within it.
+    path = run/"experiment.json"
+    if path.exists():
+        saved = json.loads(path.read_bytes())
+        if ((only_task is not None and saved["tasks"] != [only_task])
+                or (trial_timeout_ms is not None and saved["trialTimeoutMs"] != trial_timeout_ms)):
+            raise ValueError("Task scope or timeout changed. Use a new run directory.")
+        tasks, timeout = saved["tasks"], saved["trialTimeoutMs"]
+    else:
+        if any(run.glob("*/case.json")) or (run/"retries").exists():
+            raise ValueError("Missing experiment settings")
+        tasks = [only_task] if only_task else list(TASKS)
+        timeout = DEFAULT_TRIAL_TIMEOUT_MS if trial_timeout_ms is None else trial_timeout_ms
+    if tasks != list(TASKS) and not (len(tasks) == 1 and tasks[0] in TASKS):
+        raise ValueError("Invalid task scope")
+    if type(timeout) is not int or not 1000 <= timeout <= 300000:
+        raise ValueError("--trial-timeout-ms must be between 1000 and 300000")
+    if not path.exists():
+        save(path, dict(tasks=tasks, trialTimeoutMs=timeout))
+    return tasks, timeout
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--archive", type=Path, default=Path.home()/".cache/wombat/workbuddy"/(DATASET+".tar.gz"))
-    parser.add_argument("--task", choices=TASKS)
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--task", choices=TASKS, help="Run one task within the frozen experiment")
+    scope.add_argument("--only-task", choices=TASKS, help="Limit a new experiment to this task")
+    parser.add_argument("--trial-timeout-ms", type=int, help="Time per execution in ms (default 180000)")
     parser.add_argument("--retry", action="store_true", help="Start a separate attempt after terminal NO_DELIVERY")
     parser.add_argument("--executor", choices=EXECUTORS, default="dsh")
     parser.add_argument("--stage", choices=["improve","compare","report"], default="improve")
     args = parser.parse_args()
-    if args.retry and (not args.task or args.stage != "improve"):
+    task_filter = args.task or args.only_task
+    if args.retry and (not task_filter or args.stage != "improve"):
         parser.error("--retry requires --stage improve --task TASK")
     os.umask(0o077)
     run = args.run.resolve()
@@ -463,19 +492,26 @@ def main():
     with (run / "environment.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         bind_build(run, args.executor)
+        tasks, timeout = bind_experiment(run, args.only_task, args.trial_timeout_ms)
+        if task_filter and task_filter not in tasks:
+            raise ValueError("Task outside the frozen experiment")
         if args.retry:
-            new_attempt(run, args.task, args.executor)
-        roots = {task: attempts(run, task)[-1] for task in TASKS}
+            new_attempt(run, task_filter, args.executor)
+        roots = {task: attempts(run, task)[-1] for task in tasks}
         for root in roots.values():
             if root.parent != run:
                 bind_build(root.parent, args.executor)
+        for root in roots.values():
+            plan = response(root, "plan").get("plan")
+            if plan and plan.get("trialTimeoutMs") != timeout:
+                raise ValueError("Trial timeout differs from frozen experiment")
         if args.stage == "compare":
             check_round(roots)
             profile = bind_judge(run)
     if args.stage == "report":
-        return report(run, args.archive)
+        return report(run, args.archive, tasks=tasks, trial_timeout_ms=timeout)
     blocked = False
-    for task in [args.task] if args.task else TASKS:
+    for task in [task_filter] if task_filter else tasks:
         root = roots[task]
         try:
             root.mkdir(mode=0o700, exist_ok=True)
@@ -490,7 +526,7 @@ def main():
                     row = compare(root, args.archive, freeze(root, args.archive), args.executor, profile)
                     print(task, row["baseline"], row["selected"], flush=True)
                 else:
-                    _, result = improve(root, args.archive, args.executor)
+                    _, result = improve(root, args.archive, args.executor, timeout)
                     blocked |= not delivered(result)
         except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
             print(task, str(exc)[:400], file=sys.stderr)

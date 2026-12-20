@@ -39,7 +39,11 @@ export WOMBAT_DATA_HOME="$RUN/data"
 corepack pnpm bench:workbuddy --run "$RUN" --stage improve
 ```
 
-执行命令会直接运行所选范围内的试跑。可用 `--task` 选择单题。按相同条件重发时复用已完成步骤。单次任务试跑限时 180 秒。提案和组合的独立会话每次最多 300 秒，同时受探索剩余预算限制。遇到 `ROLE_TIMEOUT` 暂停时，重发 `--stage improve --task TASK`，从原分段继续，复用已完成的调用。
+默认运行三题。用 `--task TASK` 分开执行同一组中的任务，整组结束后再评分。若只想评测家具翻新，在新目录首次执行 `improve` 时加上 `--only-task furniture-refinish-L3-016 --trial-timeout-ms 300000`。这会创建独立单题实验，每次试跑最多 300 秒。
+
+`--trial-timeout-ms` 默认值为 180000，可设为 1000 至 300000 毫秒。基线、候选和组合采用相同上限。首次运行将任务范围和上限写入 `$RUN/experiment.json`。后续命令沿用这两项设置，若要更改，请新建实验目录。按相同条件重发时复用已完成步骤。
+
+提案和组合的独立会话每次最多 300 秒，同时受探索剩余预算限制。遇到 `ROLE_TIMEOUT` 暂停时，重发 `--stage improve --task TASK`，从原分段继续，复用已完成的调用。
 
 若以 `NO_DELIVERY` 结束，命令返回非零退出码。用 `--stage improve --task TASK --retry` 为该题另开一次尝试，原记录保留。已选出交付物的题目不能用此选项重试。
 
@@ -48,7 +52,7 @@ corepack pnpm bench:workbuddy --run "$RUN" --stage compare
 corepack pnpm bench:workbuddy --run "$RUN" --stage report
 ```
 
-三题探索均已结束后，`compare` 重新查询基线、回选和入选试跑，核对模型设置、Harness 加载证据和文件哈希。周报评分时分开保存原稿与提交稿，并向 Office 验证器传入封存的执行动作和最终回复。K 为 1 时只有一份组合交付物，直接采用。只要还有题目暂停，整组暂不评分。已结束但无交付物或指纹不符的题目缺分，其他有效配对仍可评分。
+实验内的所有探索结束后，`compare` 重新查询基线、回选和入选试跑，核对模型设置、Harness 加载证据和文件哈希。周报评分时分开保存原稿与提交稿，并向 Office 验证器传入封存的执行动作和最终回复。K 为 1 时只有一份组合交付物，直接采用。只要还有题目暂停，整组暂不评分。已结束但无交付物或指纹不符的题目缺分，其他有效配对仍可评分。
 
 ## 查看评分
 

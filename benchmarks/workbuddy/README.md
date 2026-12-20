@@ -39,7 +39,11 @@ export WOMBAT_DATA_HOME="$RUN/data"
 corepack pnpm bench:workbuddy --run "$RUN" --stage improve
 ```
 
-The command starts the selected trials directly. Select one task with `--task`. Repeating a command under the same conditions reuses completed steps. Each task trial has 180 seconds. Each isolated proposer or composer has up to 300 seconds within the remaining exploration budget. After a pause with `ROLE_TIMEOUT`, repeat `--stage improve --task TASK` to resume the same segment. Completed calls remain recorded.
+The default experiment includes all three tasks. Use `--task TASK` to run tasks separately within this group. Grading waits for the entire group. To evaluate furniture refinishing alone, add `--only-task furniture-refinish-L3-016 --trial-timeout-ms 300000` to the first `improve` command in a new directory. This creates a single-task experiment with 300 seconds per trial.
+
+`--trial-timeout-ms` defaults to 180000 and accepts 1000 to 300000 milliseconds. The same limit applies to the baseline, proposals and composition. The first command saves the task scope and limit in `$RUN/experiment.json`. Later commands reuse these settings. Start a new experiment to change either setting. Repeating a command under the same conditions reuses completed steps.
+
+Each isolated proposer or composer has up to 300 seconds within the remaining exploration budget. After a pause with `ROLE_TIMEOUT`, repeat `--stage improve --task TASK` to resume the same segment. Completed calls remain recorded.
 
 A terminal `NO_DELIVERY` returns a nonzero exit code. To start a separate attempt for that task, use `--stage improve --task TASK --retry`. The original stays in place. You cannot retry a selected delivery to seek a higher score.
 
@@ -48,7 +52,7 @@ corepack pnpm bench:workbuddy --run "$RUN" --stage compare
 corepack pnpm bench:workbuddy --run "$RUN" --stage report
 ```
 
-Once all three explorations have stopped, `compare` queries the live baseline, selection and chosen trial. It verifies model settings, Harness loading and file hashes. It keeps the original draft separate from the submitted weekly report and passes the sealed actions and final reply to the Office evaluator. At K = 1, use the sole composition. A paused task blocks grading for the entire group. A terminal failure or a hash mismatch leaves that pair unscored. Other valid pairs can still be graded.
+Once all explorations in the experiment have stopped, `compare` queries the live baseline, selection and chosen trial. It verifies model settings, Harness loading and file hashes. It keeps the original draft separate from the submitted weekly report and passes the sealed actions and final reply to the Office evaluator. At K = 1, use the sole composition. A paused task blocks grading for the entire group. A terminal failure or a hash mismatch leaves that pair unscored. Other valid pairs can still be graded.
 
 ## Read the scores
 
