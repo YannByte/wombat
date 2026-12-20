@@ -17,14 +17,14 @@ Wombat is an open-source framework for optimizing your workspace’s Agent Harne
 
 ## Quick start
 
-**Alpha: [`v1.0.0-alpha.5`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.5).**
+**Alpha: [`v1.0.0-alpha.6`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.6).**
 
 These commands install the Wombat CLI. Run it in a terminal or ask an agent with shell access to run it for you.
 
 macOS
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.5
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.6
 ```
 
 In your project directory, check the workspace configuration. Static checks run locally without calling a model or executing project Hooks or scripts.
@@ -75,7 +75,7 @@ Wombat connects strategies through a common `Improver` interface. Each strategy 
 | Built-in strategy | When to use it | What you get |
 |---|---|---|
 | **Rules** | A rule can identify a problem such as a renamed script or a broken reference | Applies a unique fix to an isolated copy and rechecks the original finding |
-| **Harness²** | You have a goal and want the agent to explore different edits to instructions or a Skill | Returns the selected files and their archive locations. You can compare the revision with the original separately |
+| **Harness²** | You want to improve instructions, Skills, scripts, Hooks or subagents together | Suggest drafts a revision. Quick tests it against the original. Full tests alternatives and selects a delivery |
 
 You can also evaluate a revision you wrote yourself. To develop a strategy, see the `Improver` interface and its built-in implementations. The CLI currently offers these two strategies only.
 
@@ -83,7 +83,7 @@ You can also evaluate a revision you wrote yourself. To develop a strategy, see 
 
 Release packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 
-Codex, Claude Code, and DeepSeek Harness (DSH) support static checks and access to traces you select. Only Codex supports isolated trials today. Run `wombat agents` to check the capabilities available on your machine.
+Codex, DeepSeek Harness (DSH) and Antigravity support isolated task trials. Claude Code supports static checks and access to traces you select. Run `wombat agents` to check local capabilities before choosing an Agent.
 
 Wombat stores execution records, reports, and receipts locally. Trials and model reviews can send selected materials to your model provider. Remove credentials and unrelated files first. See [Privacy](docs/reference/privacy.en.md).
 

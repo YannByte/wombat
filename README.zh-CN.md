@@ -19,14 +19,14 @@ Wombat 是一个开源的 Agent Harness 优化框架。它帮助你改进工作�
 
 ## 快速开始
 
-**Alpha 开发者预览版：[`v1.0.0-alpha.5`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.5)。**
+**Alpha 开发者预览版：[`v1.0.0-alpha.6`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.6)。**
 
 以下命令安装 Wombat CLI。你可以在终端直接运行，也可以请有命令执行权限的 Agent 代为运行。
 
 macOS
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.5
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.6
 ```
 
 进入项目目录，检查工作区配置。静态检查在本机运行，不调用模型，也不执行项目中的 Hooks 或脚本。
@@ -79,7 +79,7 @@ Wombat 通过统一的 `Improver` 接口接入不同策略。策略决定尝试�
 | 内置策略 | 何时使用 | 你会得到什么 |
 |---|---|---|
 | **Rules** | 脚本改名、引用失效等有明确规则的问题 | 有唯一修复方案时，在隔离副本中修复并复查原问题 |
-| **Harness²** | 有明确目标，想让 Agent 探索多种指令或 Skill 改法 | 返回入选文件及其归档位置。你可以另行对照获选修订和原版 |
+| **Harness²** | 想一起改进指令、Skill、脚本、Hook 或子 Agent | Suggest 起草修订，Quick 与原版做一次对照，Full 试跑多种方案并回选交付物 |
 
 已有自己的修改方案？可以直接对照原版评估。想开发新策略？可以从仓库中的 `Improver` 接口和内置实现入手。目前 CLI 仅支持表中的两种策略。
 
@@ -87,7 +87,7 @@ Wombat 通过统一的 `Improver` 接口接入不同策略。策略决定尝试�
 
 当前仅发布 macOS arm64/x64 安装包，分别适用于 Apple 芯片和 Intel 芯片的 Mac。
 
-Codex、Claude Code 和 DeepSeek Harness（DSH）均支持静态检查和读取你指定的执行轨迹。目前只有 Codex 支持隔离试跑。运行 `wombat agents` 查看本机可用能力。
+Codex、DeepSeek Harness（DSH）和 Antigravity 支持隔离试跑任务。Claude Code 支持静态检查和读取你指定的执行轨迹。选择 Agent 前，运行 `wombat agents` 查看本机可用能力。
 
 Wombat 在本机保存执行记录、报告和回执。试跑和模型评阅可能将选定材料发送给你使用的模型服务。开始前请移除凭据和无关文件。详见[隐私说明](docs/reference/privacy.md)。
 
