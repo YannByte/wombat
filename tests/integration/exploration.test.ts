@@ -356,14 +356,15 @@ test('a static prerequisite must be present in the frozen trial',t=>{
 
 test('extended trial, run and exploration deadlines survive CLI validation and frozen plan reads',t=>{
   const {call,spec}=setup(t);
-  const request={...spec,trialTimeoutMs:240000,runTimeoutMs:1200000,
+  const request={...spec,trialTimeoutMs:300000,runTimeoutMs:1200000,
     exploration:{...spec.exploration!,timeoutMs:3600000}};
   const {plan}=call(request);
   const status=call({action:'evaluation_status',evaluationId:plan.evaluationId});
-  assert.equal(status.plan.trialTimeoutMs,240000);
+  assert.equal(status.plan.trialTimeoutMs,300000);
   assert.equal(status.plan.runTimeoutMs,1200000);
   assert.equal(status.improvement.budget.timeoutMs,3600000);
-  call({...request,runTimeoutMs:239999},'INVALID_ARGUMENT');
+  call({...request,runTimeoutMs:299999},'INVALID_ARGUMENT');
+  call({...request,trialTimeoutMs:300001},'INVALID_ARGUMENT');
 });
 
 function checkEditingContract(contract:string,role:'proposer'|'composer') {

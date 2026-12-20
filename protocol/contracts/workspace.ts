@@ -47,7 +47,7 @@ const artifactCriterion = shape({ id: note, purpose: enumOf('improve', 'preserve
 const contentCriterion = shape({ id: note, purpose: enumOf('improve', 'preserve'), mandatory: optional(bool),
   kind: property('content'), path: note, rubric: note });
 const criteria = { type: 'array', minItems: 1, maxItems: 8, items: { oneOf: [commandCriterion, artifactCriterion, contentCriterion] } };
-const trialTimeout = { type: 'integer', minimum: 1000, maximum: 240000 };
+const trialTimeout = { type: 'integer', minimum: 1000, maximum: 300000 };
 const runTimeout = { type: 'integer', minimum: 1000, maximum: 1200000 };
 const explorationTimeout = { type: 'integer', minimum: 1000, maximum: 3600000 };
 const attemptsLimit = { type: 'integer', minimum: 1, maximum: 8 };

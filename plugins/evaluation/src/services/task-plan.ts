@@ -198,8 +198,8 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     ?{specId:variant,variant}:{specId:variant,variant,revision:'revision' in request?request.revision:undefined});
   const trialTimeoutMs = request.trialTimeoutMs ?? 30000;
   const maxRunMs=1200000;
-  if (trialTimeoutMs<1000 || trialTimeoutMs>240000 || !Number.isInteger(trialTimeoutMs))
-    throw invalid('The trial timeout must be between 1000 and 240000 milliseconds.');
+  if (trialTimeoutMs<1000 || trialTimeoutMs>300000 || !Number.isInteger(trialTimeoutMs))
+    throw invalid('The trial timeout must be between 1000 and 300000 milliseconds.');
   const runTimeoutMs = Math.min(ports.timeLimitMs??Infinity, request.runTimeoutMs ?? Math.min(maxRunMs, trialTimeoutMs * (specs.length * (design.content ? 3 : 1) + (design.blind ? 2 : 1))));
   const maxAttempts = request.maxAttempts ?? specs.length * 2;
   const maxSessions=request.maxSessions??
