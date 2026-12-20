@@ -179,7 +179,12 @@ wombat undo RECEIPT_ID
 
 Explicit apply and undo commands write to the project. A runnable exploration revision also requires `--evaluation ID --run RUN_ID --assessment ID`. Before you apply, use `change review` to check the revision and activation version. Review changes and dependencies again after `CHANGE_CONFLICT`.
 
-In Full mode, add `.codex/hooks.json` for synchronous command Hooks on macOS. Add `sub_agents/checker/AGENT.md` or `.codex/agents/checker.toml` for a named role. In the standing instructions, specify when to delegate to `checker` and wait for its result. Check `trace.harness.companions` in the trial. If a changed component has no completion evidence, the trial fails with `COMPONENT_UNCONFIRMED`. Check the event matcher and role name before you retry.
+For Full trials on macOS, authorize each component with `--companion`. Define a subagent in `sub_agents/checker/AGENT.md`. In the standing instructions, specify when to delegate and wait for its result.
+
+- Codex supports synchronous command Hooks in `.codex/hooks.json`. You can also define a role in `.codex/agents/checker.toml`.
+- For DSH trials, Wombat reads declarations from `.dsh/hooks.json`. Only synchronous `PostToolUse` commands are supported. Set `matcher` to a tool name such as `Bash` or to `*`. Commands read event JSON from standard input and send feedback to standard output. Include `description` in the YAML frontmatter of the role file. The optional `name` must match the role. Specify a call to `delegate_checker` with the complete assignment in `prompt`. The tool waits for the subagent to finish. DSH does not automatically load these two files outside Wombat.
+
+Check `trace.harness.companions` in the trial. If a changed component has no completion evidence, the trial fails with `COMPONENT_UNCONFIRMED`. Check the event matcher and role name before you retry.
 
 If `change review` lists `unverifiedPaths`, the revision could not run. Review the entire diff, including commands that Hooks can run in later sessions. Only for this case, use `--reviewed-tree-sha256 HASH` with `change apply` to accept the set. Copy `treeSha256` from the review. Keep the receipt for `wombat undo RECEIPT_ID`.
 

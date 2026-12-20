@@ -179,7 +179,12 @@ wombat undo RECEIPT_ID
 
 只有明确执行应用或撤销命令才会写回项目。可试跑的探索修订还需指定 `--evaluation ID --run RUN_ID --assessment ID`。应用前用 `change review` 核对修订和激活版本。遇到 `CHANGE_CONFLICT` 时重新审阅差异与依赖。
 
-Full 模式下，macOS 可添加 `.codex/hooks.json` 试跑同步命令 Hook。子 Agent 可用 `sub_agents/checker/AGENT.md` 或 `.codex/agents/checker.toml` 定义。在常驻指令中说明何时委派给 `checker` 并等待结果。查看试跑的 `trace.harness.companions`。改动的会话组件缺少完成证据时，试跑以 `COMPONENT_UNCONFIRMED` 失败。检查事件匹配条件和角色名后重试。
+在 macOS 上用 Full 模式试跑时，用 `--companion` 逐一授权组件。用 `sub_agents/checker/AGENT.md` 定义子 Agent，在常驻指令中说明何时委派并等待结果。
+
+- Codex 支持 `.codex/hooks.json` 同步命令 Hook，也可用 `.codex/agents/checker.toml` 定义角色。
+- DSH 试跑使用 Wombat 声明文件 `.dsh/hooks.json`。仅支持同步 `PostToolUse` 命令，`matcher` 可写工具名（如 `Bash`）或 `*`。命令从标准输入读取事件 JSON，通过标准输出提供反馈。角色文件的 YAML 前言须有 `description`，可带同名 `name`。指定调用 `delegate_checker` 并在 `prompt` 中给出完整任务。该工具等子 Agent 完成后返回。单独启动 DSH 不会自动装配这两个文件。
+
+查看试跑的 `trace.harness.companions`。改动的会话组件缺少完成证据时，试跑以 `COMPONENT_UNCONFIRMED` 失败。检查事件匹配条件和角色名后重试。
 
 若 `change review` 列出 `unverifiedPaths`，说明整组无法试跑。审阅完整差异，特别是 Hook 可能在后续会话执行的命令。只有这种情况可在 `change apply` 时用 `--reviewed-tree-sha256 HASH` 接受整组改动，`HASH` 取自审阅结果的 `treeSha256`。保存回执，用 `wombat undo RECEIPT_ID` 撤销。
 

@@ -1,3 +1,5 @@
+import type {ComponentFile} from '@wombat/workspace';
+import { dshComponent } from './components.js';
 import { dshLogin } from './account.js';
 import { defineComponent } from 'cordis';
 import { pythonSyntax, type AgentCapabilities } from '@wombat/agent-support';
@@ -17,11 +19,12 @@ const dsh: AgentCapabilities = {
 
 export const dshPlugin = defineComponent({
   name: 'agent.dsh',
-  revision: 11,
+  revision: 12,
   product: dsh.id,
   layout: {
     pythonSyntax:(text:string)=>pythonSyntax(text),
     product: dsh.id,
+    component:(name:string):ComponentFile|undefined=>dshComponent(name),
     instructionTarget: dsh.static.instructionTarget,
     skillDirectories: dsh.static.skillDirectories,
   },

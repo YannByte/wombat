@@ -30,14 +30,14 @@ function samplePdf() {
   return Buffer.from(pdf,'latin1');
 }
 
-function answer(res: ServerResponse, tool: boolean, wait: boolean, command?: string) {
+function answer(res: ServerResponse, tool: boolean, wait: boolean, command?: string, delegate=false) {
   res.writeHead(200,{'content-type':'text/event-stream'});
   function event(type: string, body: object) {
     res.write('event: '+type+'\ndata: '+JSON.stringify({type,...body})+'\n\n');
   }
   event('message_start',{message:{id:'msg_test',role:'assistant',model,type:'message',content:[],usage:{input_tokens:17,output_tokens:0}}});
-  event('content_block_start',{index:0,content_block:tool ? {type:'tool_use',id:'toolu_01',name:command?'bash':'write',input:{}} : {type:'text',text:''}});
-  const args = JSON.stringify(command?{command}:{file_path:'report.txt',content:'produced'});
+  event('content_block_start',{index:0,content_block:tool ? {type:'tool_use',id:'toolu_01',name:delegate?'delegate_checker':command?'bash':'write',input:{}} : {type:'text',text:''}});
+  const args = JSON.stringify(delegate?{prompt:'Check the report.'}:command?{command}:{file_path:'report.txt',content:'produced'});
   event('content_block_delta',{index:0,delta:tool ? {type:'input_json_delta',partial_json:args} : {type:'text_delta',text:wait?'X'.repeat(128*1024):'Done'}});
   if (wait) return;
   event('content_block_stop',{index:0});
@@ -56,7 +56,12 @@ test('real DSH Headless with local Messages service: baseline, revision, isolate
   const pdf=process.env.WOMBAT_TEST_PDFTOTEXT;
   const office=python && pdf;
   const document=samplePdf();
-  let bashOffered=false;
+  let bashOffered=false,checkerRequested=false,feedbackReceived=false;
+  const components=[
+    {path:'sub_agents/checker/AGENT.md',text:'---\ndescription: Independent review\n---\nVerify frozen-checker-instruction.'},
+    {path:'.dsh/hooks.json',text:JSON.stringify({hooks:{PostToolUse:[{matcher:'Bash',hooks:[{type:'command',
+      command:'test -z "$DSH_HOME$WOMBAT_LOCAL" && grep -q PostToolUse && echo hook-confirmed'}]}]}})},
+  ].map(file=>({...file,sha256:digest(file.text)}));
   let shellCommand='';
   const waiting = Promise.withResolvers<void>();
   const disconnected = Promise.withResolvers<void>();
@@ -71,6 +76,14 @@ test('real DSH Headless with local Messages service: baseline, revision, isolate
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (body.model !== model) {res.writeHead(400).end();return;}
     const text = JSON.stringify(body.messages);
+    if (text.includes('frozen-checker-instruction')) {
+      checkerRequested=true;
+      return answer(res,false,false);
+    }
+    if (text.includes('check-delegation')) {
+      return answer(res,!body.messages.some((m:{role:string})=>m.role==='assistant'),false,undefined,true);
+    }
+    if (text.includes('hook-confirmed')) feedbackReceived=true;
     const wait = text.includes('cancel-this-request');
     const fail=text.includes('failed-command');
     const shell=text.includes('check-shell') || fail;
@@ -155,7 +168,8 @@ test('real DSH Headless with local Messages service: baseline, revision, isolate
     const inputs=office && label==='check-shell'?[{path:'sample.pdf',bytes:document}]:[];
     for (const file of inputs) trial.write(file.path,file.bytes,'input');
     if (inputs.length) assert.match((await trial.views(inputs)).get('sample.pdf')??'',/Rendered source/);
-    const session=await dshSessions.open({access:'workspace-write',binding,environment:trial.session,model:route,settings,signal});
+    const session=await dshSessions.open({access:'workspace-write',binding,environment:trial.session,model:route,settings,signal,
+      components:label==='check-shell'||label==='check-delegation'?components:undefined});
     try {
       const turn=session.send({text:label});
       if (label==='stop-shell') {
@@ -181,6 +195,11 @@ test('real DSH Headless with local Messages service: baseline, revision, isolate
   assert.equal(shell.commands.at(-1)?.exitCode,0,output);
   assert.equal(shell.traceComplete,true);
   assert.match(output,/shell-ok/);
+  assert.ok(feedbackReceived,output);
+  assert.deepEqual(shell.componentRuns?.map(x=>[x.event,x.sha256]),[['PostToolUse',components[1]!.sha256]]);
+  const delegated=await run('check-delegation');
+  assert.ok(checkerRequested,JSON.stringify(delegated.details?.timeline).slice(0,800));
+  assert.deepEqual(delegated.componentRuns?.map(x=>[x.event,x.sha256]),[['subagent',components[0]!.sha256]]);
   assert.equal(readFileSync(path.join(root,'check-shell','workspace','shell.out'),'utf8'),'shell-ok\n');
   const [failure,stopped]=await Promise.all(['failed-command','stop-shell'].map(run));
   assert.equal(stopped.status,'aborted');

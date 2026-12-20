@@ -11,7 +11,7 @@ export type EnvironmentBinding = {
 };
 
 export type CommandExecution = (cwd:string, command:string, signal:AbortSignal,
-  output:(channel:'stdout'|'stderr', bytes:Uint8Array)=>void)=>Promise<number>;
+  output:(channel:'stdout'|'stderr', bytes:Uint8Array)=>void, stdin?:Uint8Array)=>Promise<number>;
 
 export type EnvironmentPreview = {
   tools?: {dir:string;read:string[]};

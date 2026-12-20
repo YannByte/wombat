@@ -37,6 +37,7 @@ DSH standard output omits some events and can truncate long fields. The plugin u
 
 | Fact | Verification |
 |---|---|
+| Session components | A trusted adapter binds frozen declarations to DSH services. Do not load workspace plugins. Use `tools/post-execute` to send matching commands to Local. Require all commands to succeed. For roles, use `spawn` with `delivery: caller` to wait for completion and nonempty text. Match both types of receipt to successful tool calls in the parent session. |
 | Execution completed | Require exit code zero, matching opening and closing session IDs, `final.reason.kind` equal to `completed` and a matching terminal state in the native record. Record tool completion and command exit codes separately. Check deliverables and task quality separately. |
 | Actual model and usage | Check the actual provider, model and requested settings for each request. Exclude unverified or mismatched runs from valid comparisons. Sum reported tokens by step. Mark missing usage as unknown. |
 | Harness loading | Check the sources and content admitted to context in the task’s `agent-instructions` messages against the frozen revision. Only a full match confirms loading. Report absence only when the target file is absent and no load occurred. Truncation, omission, mismatched content or insufficient evidence leave loading unconfirmed. |

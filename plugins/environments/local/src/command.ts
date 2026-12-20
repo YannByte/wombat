@@ -12,14 +12,16 @@ const bash = '/bin/bash';
 type Sandbox = {root: string; profile: string; env: NodeJS.ProcessEnv};
 
 function execute(box: Sandbox, cwd: string, command: string, signal: AbortSignal,
-    output: (channel: 'stdout'|'stderr', bytes: Buffer) => void) {
+    output: (channel: 'stdout'|'stderr', bytes: Buffer) => void, stdin?:Uint8Array) {
   return new Promise<number>((resolve,reject) => {
     signal.throwIfAborted();
     const child = spawn('/usr/bin/sandbox-exec', ['-p',box.profile,bash,'--noprofile','--norc','-c',command],
       {cwd, env:box.env, detached:true, stdio:'pipe'});
     const stop = () => stopProcess(child);
     signal.addEventListener('abort',stop,{once:true});
-    child.stdin.end();
+    // A command may deliberately finish without consuming its input.
+    child.stdin.on('error',()=>{});
+    child.stdin.end(stdin);
     let remaining = 8 * 1024 * 1024;
     for (const channel of ['stdout','stderr'] as const) {
       child[channel].on('data',(chunk:Buffer) => {
@@ -73,11 +75,11 @@ export async function sandbox(root:string,tmp:string,mounted:{dir:string;read:st
       throw invalid(tool.name);
     }
   }
-  const exec:CommandExecution=(cwd,command,cancel,output)=>{
+  const exec:CommandExecution=(cwd,command,cancel,output,stdin)=>{
     const directory=realpathSync(cwd);
     if (!path.isAbsolute(cwd) || !within(root,directory) || command.includes('\0') ||
         Buffer.byteLength(command)>256*1024) throw unavailable();
-    return execute(box,directory,command,AbortSignal.any([signal,cancel]),output);
+    return execute(box,directory,command,AbortSignal.any([signal,cancel]),output,stdin);
   };
   // Native command callbacks receive stdin from the Agent. Only fixed arguments and
   // shell-quoted literals reach the launcher. Parse the command inside Seatbelt.

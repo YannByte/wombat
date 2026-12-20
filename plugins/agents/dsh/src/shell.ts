@@ -4,7 +4,7 @@ import { mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { createServer, type Socket } from 'node:net';
 import path from 'node:path';
 import { CoreError } from '@wombat/protocol/shared';
-import { within } from '@wombat/runtime';
+import { object, within } from '@wombat/runtime';
 import type { CommandExecution } from '@wombat/runtime';
 import { launcherDigest } from '@wombat/agent-support';
 
@@ -53,7 +53,8 @@ export async function prepareRunner(signal:AbortSignal) {
   return {socket,identity:await launcherDigest(process.execPath,signal)};
 }
 
-type Runner=Awaited<ReturnType<typeof prepareRunner>> & {root:string;exec:CommandExecution};
+type Runner=Awaited<ReturnType<typeof prepareRunner>> & {root:string;exec:CommandExecution;
+  component?:(request:Record<string,unknown>,signal:AbortSignal)=>Promise<string>};
 
 function serve(socket: Socket, box: Runner, signal: AbortSignal) {
   const controller = new AbortController();
@@ -73,8 +74,13 @@ function serve(socket: Socket, box: Runner, signal: AbortSignal) {
       socket.removeListener('close',resolve);
       socket.setTimeout(0);
       try {
-        const {cwd,command} = shellRequest(box.root,JSON.parse(pending));
+        const request:unknown=JSON.parse(pending);
         const combined = AbortSignal.any([signal,controller.signal]);
+        if (object(request) && box.component) {
+          send('component',await box.component(request,combined));
+          return;
+        }
+        const {cwd,command} = shellRequest(box.root,request);
         const code = await box.exec(cwd,command,combined,(channel,bytes)=>send(channel,Buffer.from(bytes).toString('base64')));
         send('exit',code);
       } catch {

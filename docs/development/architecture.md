@@ -61,7 +61,7 @@ Agent 插件解析原生配置，Workspace 据此组织[资产及依赖](../deci
 
 [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md) 规定采样、配对、评分和复核。Evaluation 核验约束、能力和预算，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 自动发现获准工具，仅 `WOMBAT_TOOLS` 可覆盖路径。Codex 核验原生隔离，DSH 可委托环境执行命令。
 
-[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)独占可写会话，原样提交一次任务，分开传递冻结组件和任务文件。Agent 管理工具循环。Codex 在私有目录装配角色和 Hook，使用 Local 沙箱，按组件哈希回传完成证据。会话关闭后封存证据，环境释放副本。Skill 探测用原生发现和只读会话。
+[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)独占可写会话，原样提交一次任务，分开传递冻结组件和任务文件。Agent 管理工具循环。Codex 和 DSH 隔离装配角色与 Hook，用 Local 沙箱，按组件哈希回传完成证据。关闭会话后封存证据、释放副本。Skill 探测用原生发现和只读会话。
 
 标准 Scorer 按需绑定确定性检查、内容评分和盲比版本。标准 Evaluator 归约用例内重复，等权汇总可比用例。Evaluation 按样本核验覆盖、差值和结论，保存 Assessment 或 Comparison。重评复用证据。缺口单列，质量、行为、效率分计。单次与批量共用进度、取消和检查点。
 

@@ -64,6 +64,9 @@ If standing instructions are editable, name every Skill there. Include reference
 For sub_agents/<name>/AGENT.md give a frontmatter description and a bounded assignment. For .codex/agents/<name>.toml
 give name, description and developer_instructions. A .codex/hooks.json Hook needs a supported event and nonempty
 command hooks, e.g. {"hooks":{"PostToolUse":[{"hooks":[{"type":"command","command":"..."}]}]}}.
+For .dsh/hooks.json use the same JSON shape, synchronous PostToolUse only, with an exact tool matcher like Bash.
+For DSH role entries use only name and description in frontmatter. DSH exposes the role as the blocking tool
+delegate_<name> with a prompt argument, e.g. delegate_checker. Require that exact tool instead of generic delegation.
 A session component runs through the Agent. Give a named subagent a clear delegation trigger in standing instructions:
 specify the exact role name, pass task context, wait for its check and use its findings.
 Ask the subagent to finish its turn with the verdict in its final response. A progress message is not a result. Use synchronous command

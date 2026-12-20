@@ -1,4 +1,5 @@
 import {pathToFileURL} from 'node:url';
+import {componentPlugin} from './component-plugin.js';
 import {accountHost,accountClient} from './account-plugins.js';
 import { runnerConfig } from './shell.js';
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ export function trustedGateway(value = process.env.WOMBAT_DSH_MODEL_GATEWAY): UR
   throw new CoreError('ISOLATION_UNCONFIRMED', 'DSH requires a trusted local Messages gateway in WOMBAT_DSH_MODEL_GATEWAY.');
 }
 
-export function trustedHeadlessPatch(route: DshModelRoute, gateway: URL|undefined, socket: string, reasoningEffort?: string,client?:string): string {
+export function trustedHeadlessPatch(route: DshModelRoute, gateway: URL|undefined, socket: string, reasoningEffort?: string,client?:string,adapter?:string): string {
   // Cordis patches select an existing entry by id. Disable the independent
   // title request and network tools. Keep the native Bash policy and tool.
   const rows = [
@@ -27,6 +28,7 @@ export function trustedHeadlessPatch(route: DshModelRoute, gateway: URL|undefine
       {id:'llm-deepseek-account',disabled:true},
       {insert:[{id:'wombat-account',name:client,config:{socket:socket+'-model',model:route.model}}]},
     ],
+    ...adapter?[{insert:[{id:'wombat-components',name:adapter,config:{socket}}]}]:[],
     { id: 'sandbox', config: runnerConfig(socket) },
     ...['session-title-llm', 'tool-web'].map(id => ({ id, disabled: true })),
   ];
@@ -90,9 +92,10 @@ export function writeSeatbeltProfile(home: string, cwd: string, prepared: Return
 }
 
 export function dshIsolationFingerprint(launcher: DshLauncherBinding, version: string, gateway: URL|undefined,
-    patch: string, configuration: unknown, shell: {socket:string;identity:unknown},client?:string) {
-  const value=JSON.stringify({ launcher, version, gateway: gateway?.href, patch, configuration,
+    patch: string, configuration: unknown, shell: {socket:string;identity:unknown},client?:string,adapter?:string) {
+  let value=JSON.stringify({ adapter:digest(componentPlugin), launcher, version, gateway: gateway?.href, patch, configuration,
     account:gateway?undefined:digest(accountHost+accountClient),
     runner: shell.identity, policy: 'macos-sandbox-exec@4', access: 'workspace-write', approval: 'never' }).replaceAll(shell.socket,'<session-socket>');
+  if (adapter) value=value.replaceAll(pathToFileURL(adapter).href,'<component-adapter>').replaceAll(adapter,'<component-adapter>');
   return digest(client?value.replaceAll(pathToFileURL(client).href,'<account-adapter>').replaceAll(client,'<account-adapter>'):value);
 }

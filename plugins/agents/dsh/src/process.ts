@@ -137,6 +137,9 @@ export async function headlessConfig(binary: string, env: NodeJS.ProcessEnv, cwd
         entry('llm-deepseek-account').disabled!==true || entry('wombat-account').disabled===true ||
         entry('wombat-account').name!==pathToFileURL(path.join(env.DSH_HOME!,'wombat-account.mjs')).href ||
         !isDeepStrictEqual(entry('wombat-account').config,{socket:socket+'-model',model:route.model})) ||
+      entry('wombat-components').disabled===true ||
+      entry('wombat-components').name!==pathToFileURL(path.join(env.DSH_HOME!,'wombat-components.mjs')).href ||
+      !isDeepStrictEqual(entry('wombat-components').config,{socket}) ||
       !socket || entry('sandbox').name !== '@deepseek-ai/dsh-sandbox-local' || entry('sandbox').disabled ||
       !isDeepStrictEqual(entry('sandbox').config,runnerConfig(socket)) ||
       ['tool-bash','bash-sandbox','sandbox-policy'].some(id => entry(id).disabled === true || entry(id).name !== '@deepseek-ai/dsh-'+id) ||
