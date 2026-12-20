@@ -65,6 +65,28 @@ Use `report ID` to see the pass rate. Use `--json` for structured results. The r
 
 The minimum suite budget covers one complete repetition of the first runnable case, including paired trials and required reviews. The estimate also includes later cases, repetitions and review retries. Planning fails below the minimum. A budget below the estimate can trigger `INSUFFICIENT_BUDGET` and leave work unfinished. The last `--jsonl` line gives matched and returned counts and completeness. A missing final line means interrupted output.
 
+## Choose an improvement mode
+
+Use Suggest to simplify instructions. It asks the current session for a proposal by default. It needs no Case or execution model. The Codex option below only selects the instruction layout. Use `--correction FILE` or `--task TASK_ID` to authorize a correction or task. For an isolated session, specify `--improver-model MODEL`.
+
+```sh
+wombat improve "Simplify repeated instructions" --mode suggest --executor-agent codex --target AGENTS.md
+wombat resume ID --json
+```
+
+Open `data.handoff.inputPath` for the role instructions. Read the task and current Harness indexes first, then follow the evidence references as needed. Resolve `file` relative to `evidence/`. After submission, see `data.attempts` for the rationale and suggested check. Behavior remains unverified. The workspace stays unchanged.
+
+With a repeatable Case, use Quick for one baseline and one candidate trial. See `data.observations` for changes in deterministic checks. Unreviewed quality criteria remain unconfirmed. Full, the default, probes both directions, composes a candidate, tests it independently and selects a delivery. No mode applies the revision automatically.
+
+```sh
+wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
+wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
+```
+
+Each command shows a preview. Use `wombat resume ID` to continue the same exploration. To change modes, start a linked exploration with `data.explorationId` from the completed run. Alternatively, use `--baseline-file FILE` with a JSON file containing the complete baseline reference. Wombat checks the conditions and originals and counts only new sessions. Omit reuse options for fresh execution.
+
+In Suggest and Quick, select `--direction invariant` for process changes or `--direction domain-specific` for domain practices. To test a Suggest revision directly, set `--preserve` to the same checks as the Case when proposing it. Keep the goal, direction, bindings and authorized materials unchanged. Changes to the evidence supplied to the proposer require a new proposal.
+
 ## Start from a saved task
 
 Try `wombat eval "Monthly report" --executor-agent codex --executor-model MODEL` with your execution model. Use `--case CASE_ID` to select a specific task or `--suite SUITE_ID` for a regression suite. If several tasks match, select one from the list. To improve a report, preview the goal, checks to preserve, target file and budget first.
@@ -106,9 +128,9 @@ The executing Agent determines the Harness layout. The example runs execution an
 
 Scripts can use `wombat agents --json` and `wombat models --agent codex --json`. Resume preserves the selected roles and settings.
 
-For the current session, read the role instructions and evidence references in `data.handoff.inputPath`. Save the reply in a JSON file outside the project. Replace `RESULT.json` in `next.arguments` with that path. Pass `next.action` and the argument array to `wombat`. Keep the baseline file, handoff ID, role and project arguments. Do not join the text into a shell command. Use `status ID --json` to get the next step.
+For the current session, read the role instructions and evidence references in `data.handoff.inputPath`. Save the reply in a JSON file outside the project. Replace `RESULT.json` in `next.arguments` with that path. Pass `next.action` and the argument array to `wombat`. Keep all returned arguments. Do not join the text into a shell command. Use `status ID --json` to get the next step.
 
-Harness² returns the delivery after selection. The terminal lists the files and archive locations. Use `wombat status ID --json` to inspect `data.selection.artifacts`. Each `path` names the requested file. The `storedPath` points to its local archive copy.
+Full returns the delivery after selection. The terminal lists the files and archive locations. Use `wombat status ID --json` to inspect `data.selection.artifacts`. Each `path` names the requested file. The `storedPath` points to its local archive copy.
 
 To check a suite, run `wombat eval --suite SUITE_ID --executor-agent codex --executor-model MODEL --repetitions 3` separately. Choose 1, 3 or 5 repetitions. The results leave the selected files unchanged.
 

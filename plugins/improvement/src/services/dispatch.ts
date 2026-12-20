@@ -1,15 +1,19 @@
 import {originals,revisions,assessed,archivedContent,parentOf,type Choice,type BatchContext} from './batch-context.js';
+import {indexedObservations} from './materials.js';
 import {explorationView} from './history.js';
 import path from 'node:path';
 import {CoreError, type ExplorationBatch} from '@wombat/protocol/contracts';
 import {sameAssessment} from '@wombat/evaluation';
-import {note,fingerprint,type CallContext} from '@wombat/runtime';
+import {materialIndex,note,fingerprint,type CallContext} from '@wombat/runtime';
 import type {WorkspaceService} from '@wombat/workspace';
 import type {AttemptBatch,AttemptDecision,AttemptRequest} from '../attempt.js';
 import {sessionSource,type AdviceCall} from './advice.js';
 import type {RevisionIntent,AdviceJournal} from './exploration-record.js';
 
 interface DispatchContext extends BatchContext {
+  reusable:Choice[];
+  pinned?:import('@wombat/protocol/contracts').ImprovementResult['attempts'][number];
+  binding?:string;
   correctionAllowed:boolean;
   findings:ReturnType<typeof import('./plan-exploration.js').proposalFindings>;
   context?:CallContext;
@@ -53,7 +57,7 @@ export function prepareDispatch(input:DispatchContext) {
   const common = (view:ReturnType<typeof prepare>)=>({ goal, preserve, targetAgent:plan.agent,
     surface:{version:ports.layout.surface(plan.agent),instruction:ports.layout.instructionTarget(plan.agent),
       skillRoots:ports.layout.directories(plan.agent),editable:[plan.target]},
-    target: plan.target, current: start, task:task.prompt,
+    target: plan.target,current:'evidence/current-index.json',task:'evidence/task-index.json',
     trace:view.start.trace,history:view.history,
     startFrom:parent?.verification??report.batches.at(-1)?.origin??baseline,
     ...(inherited ? {baseline:{reference:baseline,trace:view.base.trace},
@@ -61,8 +65,8 @@ export function prepareDispatch(input:DispatchContext) {
     acceptance:plan.criteria.map(rule=>rule.kind==='content' ?
       {id:rule.id,purpose:rule.purpose,mandatory:rule.mandatory!==false,rubric:rule.rubric,path:rule.path} :
       {id:rule.id,purpose:rule.purpose,mandatory:rule.mandatory!==false,kind:rule.kind}),
-    ...(constraints.length ? {constraints} : {}),
-    ...(advice.length ? { lessons: advice } : {}) });
+    ...(constraints.length ? {constraints:'evidence/constraints-index.json'} : {}),
+    ...(advice.length ? { lessons:'evidence/lessons-index.json' } : {}) });
 
   function publish(batch:ExplorationBatch,intent:RevisionIntent) {
     const pending=batch.attempts.at(-1);
@@ -83,6 +87,7 @@ export function prepareDispatch(input:DispatchContext) {
 
   // Persist accepted advice before waiting on siblings. Replay only against
   // the same frozen role input, through the same result validator.
+  const reused=new Map<number,Choice>();
   const key=(slot:number)=>report.batches.length+'/'+slot;
   const requestAdvice:ReturnType<AdviceCall>=async (session,attempts,role,data,batchNumber,accept)=>{
     const id=key((data as {slot:number}).slot);
@@ -113,7 +118,7 @@ export function prepareDispatch(input:DispatchContext) {
     const count=pending.length;
     if (!count) return;
     const slotKey=(index:number)=>key(startSlot+index+1);
-    const costs=pending.map((request,n)=>'data' in request && !registration.advice[slotKey(n)]?sessionCost:0);
+    const costs=pending.map((request,n)=>'data' in request && !reused.has(n+startSlot) && !registration.advice[slotKey(n)]?sessionCost:0);
     let unstarted=costs.reduce((sum,cost)=>sum+cost,0);
     if (report.sessions+reserved+unstarted>maxSessions)
       throw new CoreError('SESSION_LIMIT','The complete advice batch exceeds the remaining budget.');
@@ -158,6 +163,8 @@ export function prepareDispatch(input:DispatchContext) {
       if (!round.gaps.includes(gap)) round.gaps.push(gap);
     }
     const view=prepare(round);
+    Object.assign(view.files,constraints.length?materialIndex('constraints',{constraints}):{},materialIndex('task',{prompt:task.prompt}),
+      materialIndex('current',{content:view.catalog.payload(start)}),advice.length?materialIndex('lessons',{advice}):{});
     const prior=report.batches.slice(0,-1).flatMap(b=>b.attempts.filter(a=>
       'revision' in a?assessed(a):a.kind==='original' && a.control?.trial));
     const labels=new Map(prior.map(c=>[view.branch(c),c]));
@@ -179,7 +186,7 @@ export function prepareDispatch(input:DispatchContext) {
     };
     const requests=batch.prepare({
       ...structuredClone({current:start,original,parent:parent && view.branch(parent),materials:common(view),available,
-        findings:input.findings,failures:facts,task:{id:'task',observation:task.prompt},
+        findings:input.findings,failures:facts,task:{id:'task',observation:'evidence/task-index.json'},
         uncertain:!!unknown.length,criteria:plan.criteria.map(c=>c.id)}),
       correction,
       content:label=>{
@@ -196,24 +203,74 @@ export function prepareDispatch(input:DispatchContext) {
         a.role!==batch.role || a.source!==source || a.inputSha256!==inputs[n]))
       throw new CoreError('CHANGE_CONFLICT','The frozen attempt batch changed.');
     if (registration.pending) publish(round,registration.pending);
+    // A slot number routes a reply, but is never part of the role's evidence.
+    // Match only committed first-batch edits against this view, before any
+    // sibling result is published. The new exploration owns its own attempts.
+    const views=requests.map(request=>'data' in request?indexedObservations(request.data,view.files):undefined);
+    const materials=fingerprint(view.files);
+    const signatures=requests.map(request=>'data' in request && batch.session?fingerprint({
+      role:batch.role,session:batch.session,source,binding:source==='isolated'?input.binding:undefined,
+      method:report.method,revision:report.methodRevision,workspace:plan.project,baseline,start,
+      prompt:ports.method.instructions?.(batch.session,request.data),request:request.data,materials,
+    }):undefined);
+    if (input.pinned) {
+      const {revision,metadata,reason,attemptId}=input.pinned;
+      if (!revision || !metadata?.evidence || requests.length!==1 || input.pinned.role!==batch.role)
+        throw new CoreError('CHANGE_UNVERIFIED','Expected one matching registered revision.');
+      const candidate=ports.candidateForEvaluation(revision.changeId,revision.revision);
+      if (candidate.activationVersion!==1 || candidate.project!==plan.project || candidate.target!==plan.target ||
+          candidate.baseline!==original) throw new CoreError('CHANGE_CONFLICT','The pinned revision changed.');
+      // Preserve the original evidence identity. A new baseline was not
+      // supplied to that role and cannot become part of its input fingerprint.
+      signatures[0]=undefined;
+      reused.set(0,{...revision,attemptId,source,metadata,action:'reuse',kind:'reuse',parents:[],
+        explanation:reason,reason,role:batch.role,inputSha256:inputs[0],eligible:false,evidence:metadata.evidence});
+    }
+    const used=new Set<string>();
+    for (const [index,signature] of signatures.entries()) {
+      const item=signature && input.reusable.find(c=>c.proposalSha256===signature&&!used.has(c.attemptId));
+      if (!item || item.parents.length) continue;
+      const candidate=ports.candidateForEvaluation(item.changeId,item.revision);
+      if (candidate.project!==plan.project||candidate.target!==plan.target||candidate.baseline!==original ||
+          candidate.candidate!==archivedContent(ports.archivedRevision,plan,item)) throw new CoreError('CHANGE_CONFLICT','Proposal changed.');
+      if (item.probe) {
+        const verified=evaluation.probeEvidence(item.probe,baseline);
+        if (verified.changeId!==item.changeId||verified.revision!==item.revision||item.evaluationId!==item.probe.evaluationId ||
+            verified.plan.activationVersion!==candidate.activationVersion) throw new CoreError('CHANGE_CONFLICT','Probe changed.');
+      }
+      used.add(item.attemptId);
+      reused.set(index,item);
+    }
     const pending=requests.slice(offset);
-    const reserved=(revisions(round).filter(c=>!c.allocation).length+
-      originals(round).filter(d=>!d.control).length+pending.filter(request=>!('gap' in request)).length)*branchCost+batch.reserve;
+    const reserved=(revisions(round).filter(c=>!c.allocation&&!c.probe).length+
+      originals(round).filter(d=>!d.control).length+pending.filter((request,n)=>!('gap' in request)&&!reused.get(n+offset)?.probe).length)*branchCost+batch.reserve;
     await adviseBatch<AttemptDecision|undefined>(round,pending,reserved,offset,async (slot,session)=>{
       const request=pending[slot];
+      if (reused.has(offset+slot)) return;
       if ('gap' in request) return {kind:'skip',action:'unavailable',reason:request.gap,parents:[]};
       if ('decision' in request && !batch.session) return structuredClone(request.decision);
       if ('decision' in request || !batch.session)
         throw new CoreError('INVALID_ARGUMENT','The attempt does not match the authorized session.');
-      const response=await requestAdvice({...session,ownerAttemptId:owner(slot),materials:view.files,
+      const visible=views[offset+slot]!;
+      const response=await requestAdvice({...session,ownerAttemptId:owner(slot),materials:visible.files,
         retryHint:request.retryHint},round.calls,batch.session,
-        {...request.data,slot:offset+slot+1},report.batches.length,request.decode);
+        {...visible.data,slot:offset+slot+1},report.batches.length,request.decode);
       if (response || !request.fallback || signal.aborted) return response;
       const rejected=round.calls.filter(c=>c.ownerAttemptId===owner(slot) && c.reason!=='CANCELLED' && c.reason!=='ROLE_TIMEOUT');
       if (rejected.length===2 && rejected.every(c=>c.status==='rejected' && c.reason==='ROLE_INVALID_OUTPUT'))
         return request.fallback();
     },(slot,response)=>{
       const attemptId=owner(slot);
+      const prior=reused.get(offset+slot);
+      if (prior) {
+        const {action,explanation,metadata,evidence,citations,references,probe}=prior;
+        round.attempts.push({attemptId,role:batch.role,source,action,explanation,metadata,evidence,citations,references,
+          reusedFrom:prior.attemptId,kind:'reuse',...parentOf(prior),eligible:false,parents:[],
+          inputSha256:inputs[offset+slot],proposalSha256:signatures[offset+slot],probe,
+          evaluationId:probe?.evaluationId,reason:probe?'PROBED':'PENDING_EXECUTION'});
+        checkpoint();
+        return;
+      }
       const decision:AttemptDecision=response??{kind:'skip',action:'unavailable',
         reason:round.calls.findLast(c=>c.ownerAttemptId===attemptId)?.reason??'REVIEW_UNAVAILABLE',parents:[]};
       const {action,reason,notes}=decision;
@@ -224,7 +281,7 @@ export function prepareDispatch(input:DispatchContext) {
             !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) || !note(value)))
         throw new CoreError('INVALID_ARGUMENT','Invalid attempt metadata.');
       const record={attemptId,role:batch.role,source,action,explanation:reason,reason,metadata,
-        ...(notes?{notes}:{}),inputSha256:inputs[offset+slot],parents:parents.flatMap(id=>{
+        ...(notes?{notes}:{}),inputSha256:inputs[offset+slot],proposalSha256:signatures[offset+slot],parents:parents.flatMap(id=>{
           const parent=lookup(id);
           return 'revision' in parent?[parentOf(parent)]:[];
         })};

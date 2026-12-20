@@ -6,9 +6,9 @@ type Action = EvaluationService['evaluationAction'];
 
 // Callers can request a frozen evaluation. Only Evaluation can dispatch a trial or judge its output.
 export function evaluationClient(service: EvaluationService, providers: EvaluationPorts) {
-  const bind=({checkProof,prerequisiteGap,probeOnly,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,parentRun,reserveSession,reviewerModel,fixture,edit,step}:EvaluationOptions):EvaluationPorts=>({
+  const bind=({checkProof,prerequisiteGap,reuseBaseline,reviewPlanId,probeOnly,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,parentRun,reserveSession,reviewerModel,fixture,edit,step}:EvaluationOptions):EvaluationPorts=>({
     ...providers,
-    checkProof,prerequisiteGap,probeOnly,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,
+    checkProof,prerequisiteGap,reuseBaseline,reviewPlanId,probeOnly,contextSha256,timeLimitMs,reviews,sessionAllowance,checkCancellation,
     parentRun,reserveSession,reviewerModel,fixture,edit,step,
   });
   const {reviewEvidence, readPlan, taskInputs, baselineUsage, childSessions, trialEvidence, referencedBaseline, requireVerifiedChange} = service;

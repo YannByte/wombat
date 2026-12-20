@@ -9,6 +9,7 @@ import type {Improver} from './improver.js';
 
 export const repairEffects = ['read','asset'] as const;
 function improvementEffects(input:object):readonly Effect[] {
+  if ('proposal' in input) return (input as {proposal:{improverSource:string}}).proposal.improverSource==='current'?repairEffects:['read','asset','model'];
   return 'checkId' in input?repairEffects:['read','asset','model','execute'];
 }
 
@@ -27,8 +28,10 @@ export const improvementOperations = {
   reflection_review: operation('reflection.review', 'Review a saved reflection', 'reflection_review', 'ReflectionResult', 'read'),
 };
 export type ImprovementCommand = Extract<Command, {action: keyof typeof improvementOperations}>;
-export type ResumeCommand=Extract<Command,{action:'improvement_resume'}> & ImprovementResult['source'];
-export type TaskRequest=Exclude<ImprovementCommand,{checkId:string}|{action:'improvement_status'|'improvement_stop'|'improvement_resume'}>
+export type Proposal=Extract<Command,{action:'improvement_start';proposal:object}>['proposal'];
+export type ResumeCommand=Extract<Command,{action:'improvement_resume'}> &
+  (Exclude<ImprovementResult['source'],{proposalId:string}>|{proposal:Proposal});
+export type TaskRequest=Exclude<ImprovementCommand,{proposal:object}|{checkId:string}|{action:'improvement_status'|'improvement_stop'|'improvement_resume'}>
   | Extract<ResumeCommand,{baseline:object}>;
 
 export function improvementOperationsFor(workspace:Pick<WorkspaceService,'proposeExploration'|'assets'|'candidateForEvaluation'|'archivedRevision'>,
@@ -52,7 +55,7 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
           const result=await explore(request,ports,{registerRevision:workspace.proposeExploration,
             evaluateTask},signal,query.progress);
           return request.action==='improvement_start'||request.action==='improvement_resume'
-            ?taskResult(evaluation.readPlan(request.baseline.evaluationId).project,result):result;
+            ?taskResult(evaluation.readPlan(request.planId??request.baseline.evaluationId).project,result):result;
       }
     },
   };

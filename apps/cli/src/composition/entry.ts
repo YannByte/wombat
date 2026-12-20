@@ -7,12 +7,13 @@ import { type Result } from '@wombat/runtime';
 import { CoreError, type AgentId, type OperationInput, type HarnessResult } from '@wombat/protocol';
 import { t } from '@wombat/protocol/locale';
 import type { QueryOptions } from './query-options.js';
-import { currentAgent, isAgent, supportsTaskExecution } from './agents.js';
+import {randomUUID} from 'node:crypto';
+import { providers,currentAgent, isAgent, supportsTaskExecution } from './agents.js';
 import { withHarness } from './harness.js';
 
 export type Command=keyof typeof import('../routes.js').taskValues;
 export type Options={
-  method?:string; finding?:{checkId:string;findingId:string};
+  reuseBaseline?:Extract<HarnessResult,{kind:'exploration'}>['baseline'];mode?:string;direction?:string;reuse?:string;taskId?:string;correction?:string;preserve?:string;method?:string; finding?:{checkId:string;findingId:string};
   project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; target?:string;
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
   effort?:string;reviewerEffort?:string;improverEffort?:string;speed?:string;
@@ -25,14 +26,19 @@ const wait=(summary:string,operation:string):Result<never>=>({status:'waiting',s
 const status=(id:string,state:string)=>state==='STEP_BUDGET_TOO_SMALL'?t('cli.task.shortStep',{id}):
   state==='STEP_BUDGET'?t('cli.task.yielded',{id}):t('cli.task.state',{id,state});
 const next=(id:string,continueToken?:string,runId?:string)=>({operation:'resume',id,continueToken,runId});
-function submit(handoff:NonNullable<Extract<HarnessResult,{kind:'exploration'}>['handoff']>) {
+function submit(handoff:NonNullable<Extract<HarnessResult,{kind:'exploration'}>['handoff']>,planId?:string) {
   const [action,verb]=detailCommand('exploration_submit');
   const {handoffId,role,baselinePath}=handoff;
-  return {operation:action+'.'+verb,id:handoffId,arguments:[verb,flag('baseline'),baselinePath,
+  return {operation:action+'.'+verb,id:handoffId,arguments:[verb,...planId?[flag('planId'),planId]:[],flag('baseline'),baselinePath,
     flag('handoffId'),handoffId,flag('role'),role,flag('result'),'RESULT.json'],requiredInputs:[flag('result')]};
 }
 const display=({agent,model,effort,speed}:{agent?:AgentId;model:string;effort?:string;speed?:string})=>
   [agent,model,effort,speed].filter(Boolean).join(' · ');
+function modeSummary(preview:Extract<HarnessResult,{kind:'improvement'}>['preview']) {
+  if (!preview) return '';
+  return t('cli.task.mode',{mode:preview.mode,stop:preview.stop,direction:preview.direction??'INV + DOM',
+    deliverable:preview.deliverable,sessions:String(preview.sessions)});
+}
 function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   if (value.kind==='suite') {
     const rows=[...new Map(value.rows.map(row=>[row.caseId,row])).values()];
@@ -51,7 +57,7 @@ function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
     model:display({model:plan.model,effort:plan.effort,speed:plan.speed}),proposer:limits.improverSource==='current'?t('cli.task.current'):display(improverProfile({...plan,exploration:limits})),reviewer:plan.reviews?.content||plan.reviews?.blind?display(reviewer(plan)):t('cli.task.deterministic'),
     strategy:String(limits.options?.strategy??'control'),steps:String(limits.steps??0),sessions:String(limits.maxSessions),seconds:String(limits.timeoutMs/1000)});
   if (value.improvement?.improverGap) return overview+'\n'+t('cli.task.improverGap',{agent:limits.improverAgent??plan.agent});
-  return overview;
+  return [modeSummary(value.improvement?.preview),overview].filter(Boolean).join('\n');
 }
 export const action=(value:HarnessResult):Result<HarnessResult>=>{
   const result=present(value);
@@ -102,6 +108,7 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
     return {...result,data:{...summary,batches:batches.length}};
   }
   if (value.kind==='improvement') {
+    if (value.preview?.direction) return result;
     const {attempts,...summary}=value;
     return {...result,data:{...summary,attempts:attempts.length}};
   }
@@ -128,16 +135,21 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
       status:value.runState?.continueToken||value.status==='running'?'in_progress':
         value.runState?.status==='failed'?'failed':value.status==='stopped'?'completed':'waiting',
       summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):
-        [status(value.explorationId,[value.reason??value.status,value.verification?.status,value.verification?.reason].filter(Boolean).join(' · ')),
+        [modeSummary(value.preview),status(value.explorationId,[value.reason??value.status,value.verification?.status,value.verification?.reason].filter(Boolean).join(' · ')),
+          ...value.decision==='review'&&value.preview?value.attempts.flatMap(a=>[a.reason,a.metadata?.counterexample]):[],
+          ...value.observations?.map(row=>row.criterionId+' · '+row.before+' → '+row.after+' · '+row.outcome)??[],
+          ...value.candidates.map(c=>'wombat change review --change-id '+c.changeId+' --revision '+c.revision),
           ...value.selection?.artifacts.map(a=>a.path+' → '+(a.storedPath??a.sha256))??[]].join('\n'),data:value,
-      ...value.handoff?{next:submit(value.handoff)}:
-        value.status==='paused'?{next:next(value.explorationId,value.runState?.continueToken)}:{},
+      ...value.handoff?{next:'proposalId' in value.source?{operation:'improve.resume',arguments:['resume','--exploration-id',value.explorationId,
+        '--segment-id',value.segmentId!,'--handoff-id',value.handoff.handoffId,'--result-file','RESULT.json'],requiredInputs:['--result-file']}:
+        submit(value.handoff,'planId' in value.source?value.source.planId:undefined)}:
+        value.status==='paused'||value.status==='ready'?{next:next(value.explorationId,value.runState?.continueToken)}:{},
     };
     case 'exploration':return {status:value.runState?.continueToken||value.status==='running'?'in_progress':
       value.runState?.status==='failed'?'failed':value.status==='stopped'?'completed':'waiting',
       summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):status(value.explorationId,value.reason??value.status),data:value,
-      ...value.handoff?{next:submit(value.handoff)}:
-        ['ready','paused'].includes(value.status)?{next:next(value.segmentId?value.explorationId:value.baseline.evaluationId,value.runState?.continueToken,value.segmentId?undefined:value.baseline.runId)}:{}};
+      ...value.handoff?{next:submit(value.handoff,value.planId)}:
+        ['ready','paused'].includes(value.status)?{next:next(value.segmentId?value.explorationId:value.planId??value.baseline.evaluationId,value.runState?.continueToken,value.segmentId||value.planId?undefined:value.baseline.runId)}:{}};
     default:throw invalid();
   }
 };
@@ -211,6 +223,20 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     const reviewerAgent=product(options.reviewerAgent),improverAgent=product(options.improverAgent);
     const reviewerSpeed=tier(options.reviewerSpeed),improverSpeed=tier(options.improverSpeed);
     if (options.improverSource==='current' && (improverAgent||options.improverModel||options.improverEffort||improverSpeed)) throw invalid();
+    const methodOptions={
+      ...(options.mode && {mode:options.mode}),...(options.direction && {directions:[options.direction]}),
+      ...(options.strategy && {strategy:options.strategy}),...(options.domain!==undefined && {domain:options.domain}),
+      ...(options.category!==undefined && {category:options.category})};
+    if (command==='improve' && options.mode==='suggest') {
+      if (!agent || !value?.trim()) throw invalid();
+      const isolated=!!(improverAgent||options.improverModel||options.improverEffort||improverSpeed);
+      if (isolated&&!options.improverModel) return wait(t('cli.task.roleModel'),command);
+      return action(await call({action:'improvement_start',project,proposal:{requestId:randomUUID(),agent,
+        target:options.target??providers[agent].layout.instructionTarget,goal:value,preserve:options.preserve??t('cli.task.preserve'),
+        taskId:options.taskId,source:options.correction?{path:options.correction}:undefined,findings:options.finding?[options.finding]:undefined,
+        options:methodOptions,improverSource:isolated?'isolated':'current',improverAgent,improverModel:options.improverModel,
+        improverEffort:options.improverEffort,improverSpeed,timeoutMs:300000,maxSessions:options.sessions??(isolated?1:0)}}));
+    }
     if (improverAgent && improverAgent!==agent && !options.improverModel ||
         reviewerAgent && reviewerAgent!==agent && !options.reviewerModel)
       return wait(t('cli.task.roleModel'),command);
@@ -234,11 +260,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
       return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
         caseId:selected.caseId,revision:selected.revision,findings:options.finding?[options.finding]:undefined,target:options.target,reviewerModel,speed,effort,reviewerEffort,improverEffort,
-        improverModel:options.improverModel,options:{
-          ...(options.strategy && {strategy:options.strategy}),
-          ...(options.domain!==undefined && {domain:options.domain}),
-          ...(options.category!==undefined && {category:options.category}),
-        },steps:options.steps,maxSessions:options.sessions}));
+        improverModel:options.improverModel,reuse:options.reuse,reuseBaseline:options.reuseBaseline,options:methodOptions,steps:options.steps,maxSessions:options.sessions}));
     }
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,
       caseIds:selected?[selected.caseId]:undefined,repetitions,maxSessions:options.sessions}));
@@ -269,10 +291,10 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     if (command==='status'||!segmentId||record.status==='stopped') return action(record);
     if (control==='stop') return action(await call({action:'improvement_stop',project,explorationId:value,segmentId}));
     if (continueToken && continueToken!==record.runState?.continueToken) return replay(record);
-    if (command==='resume' && record.status==='paused')
+    if (command==='resume' && (record.status==='paused'||record.status==='ready'))
       return action(await call({action:'improvement_resume',project,explorationId:value,stepBudgetMs,continueToken,segmentId}));
     if (control && record.status==='running' && 'baseline' in source)
-      return action(await call({action:`exploration_${control}`,baseline:source.baseline,segmentId}));
+      return action(await call({action:`exploration_${control}`,baseline:source.baseline,planId:source.planId,segmentId}));
     return action(record);
   }
   if (uuid.test(value)) {
@@ -289,7 +311,9 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
   let result=await evaluation(value);
   if (control && result.run?.segmentId && (result.run.status==='running'||control==='stop'&&result.run.recoverable))
     return action(await call({action:`evaluation_${control}`,evaluationId:value,runId:result.run.runId,segmentId:result.run.segmentId}));
-  if (command==='resume' && (!result.run||result.run.recoverable)) {
+  const linked=result.run?undefined:result.improvement?.reuseBaseline;
+  const planId=linked?result.plan.evaluationId:undefined;
+  if (command==='resume' && !linked && (!result.run||result.run.recoverable)) {
     if (continueToken && continueToken!==result.run?.runState?.continueToken) return replay(result);
     const started=await call(result.run?{action:'evaluation_resume',stepBudgetMs,continueToken,evaluationId:value,runId:result.run.runId,
       requestId:'resume-'+result.run.segmentId}:
@@ -297,15 +321,15 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     if (started.kind!=='evaluation') return action(started);
     result=started;
   }
-  const baseline=result.run?.baseline;
-  if (!result.improvement||result.run?.status!=='completed'||!baseline) return action(result);
-  const exploration=await call({action:'exploration_status',baseline});
+  const baseline=linked??result.run?.baseline;
+  if (!result.improvement||!linked&&result.run?.status!=='completed'||!baseline||result.plan.status!=='ready') return action(result);
+  const exploration=await call({action:'exploration_status',baseline,planId});
   if (exploration.kind!=='exploration') throw invalid();
   if (control) return (exploration.status==='running'||control==='stop'&&exploration.status!=='stopped')&&exploration.segmentId?
-    action(await call({action:`exploration_${control}`,baseline,segmentId:exploration.segmentId})):action(exploration);
+    action(await call({action:`exploration_${control}`,baseline,planId,segmentId:exploration.segmentId})):action(exploration);
   if (continueToken && continueToken!==exploration.runState?.continueToken) return replay(exploration);
   if (command==='resume'&&exploration.status==='paused'&&exploration.segmentId)
     return action(await call({action:'improvement_resume',project,explorationId:exploration.explorationId,stepBudgetMs,continueToken,segmentId:exploration.segmentId}));
   if (command==='status'||exploration.status!=='ready') return action(exploration);
-  return action(await call({action:'improvement_start',stepBudgetMs,baseline,requestId:exploration.explorationId}));
+  return action(await call({action:'improvement_start',stepBudgetMs,baseline,planId,requestId:exploration.explorationId}));
 }

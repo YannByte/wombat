@@ -10,7 +10,7 @@ import { OUTPUT_BYTES, printResult } from './output.js';
 import { flag,fieldKinds, routes } from './routes.js';
 
 // Files contain one named value. They cannot select a command or supply sibling flags.
-function readValue(path:string, name:string, text:boolean) {
+export function readValue(path:string, name:string, text:boolean) {
   let fd:number|undefined;
   try {
     fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);

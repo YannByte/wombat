@@ -25,10 +25,11 @@ export function sessionSource(budget:AdviceInput['budget'],role:Handoff['role'])
   return budget.currentRoles?.includes(role)?'current':budget.improverSource??'isolated';
 }
 export type AdviceInput={
-  baseline:ExplorationResult['baseline'];
+  baseline?:ExplorationResult['baseline'];
+  proposalId?:string;planId?:string;
   budget:Pick<ExplorationResult['budget'],'improverSource'|'currentRoles'>;
 };
-export type AdviceCall=(project:string,input:AdviceInput,submission?:Submission)=>
+export type AdviceCall=(project:string,input:AdviceInput,submission?:Pick<Submission,'handoffId'|'role'|'result'>)=>
   <T>(context:CallContext|Pick<CallContext,'materials'|'ownerAttemptId'>,attempts:RoleAttempt[],role:string,
     data:object,batch:number,accept:(value:unknown)=>T|undefined)=>Promise<T|undefined>;
 
@@ -47,11 +48,11 @@ export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:im
       return advise(context,attempts,role,data,contract,accept);
     }
     const {files,materials}=roleView(context.materials??{});
-    const input=JSON.stringify({role,contract,data,baseline:report.baseline,batch,materials});
+    const input=JSON.stringify({role,contract,data,baseline:report.baseline,proposalId:report.proposalId,planId:report.planId,batch,materials});
     const handoffId=digest(input);
     if (pending && (pending.role!==role||pending.handoffId!==handoffId)) throw conflict();
     if (!io) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing current-session handoff.');
-    const paths=io.handoff(project,handoffId,input,JSON.stringify(report.baseline),files,!!pending);
+    const paths=io.handoff(project,handoffId,input,JSON.stringify(report.baseline??{proposalId:report.proposalId}),files,!!pending);
     const handoff={handoffId,role,...paths} as const;
     if (!pending) throw new AwaitingAdvice(handoff);
     const result=accept(pending.result);

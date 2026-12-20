@@ -47,7 +47,7 @@ Improvement → Workspace
 
 ### 选择 Agent 和模型
 
-Agent 声明可用性、模型、Harness、轨迹和会话能力。默认目标为执行方。Harness 对照固定 交互方式和版本、Agent、模型、推理强度与速度。改进方另选 Agent 和模型，也可由当前对话提交提案、组合或复盘。
+Agent 声明可用性、模型、Harness、轨迹和会话能力。默认目标为执行方。Harness 对照固定交互方式和版本、Agent、模型、推理强度与速度。改进方另选 Agent 和模型，也可由当前对话提交提案、组合或复盘。
 
 Runtime 定义 Session 和结构化调用，逐角色核验 AgentSelection，禁止静默替换。改进和评阅各用只读会话。
 
@@ -67,27 +67,25 @@ Evaluation 的[试跑组件](../decisions/proposed/architecture/2026-12-19-evalu
 
 ## 改进过程与方法
 
-[Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 按 Exploration 冻结目标、范围、保留项、反馈、验证要求、预算和改进 Harness。Attempt 记录改法及相关修订与证据。检查点保存进度。
+[Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 按探索冻结目标、范围、保留项、反馈、验证要求、预算和改进 Harness。Attempt 关联改法、修订与证据。检查点保存进度。
 
-每次探索绑定一个 Improver。它解释配置、恢复位置和注解，经受限接口组织尝试、送验和提名。Improvement 分别记录尝试与角色调用，核验归属、预算和验证条件后封存建议。查询无需方法插件。
+每次探索绑定一个 Improver，按配置、检查点与注解组织获准尝试。Improvement 分别记录尝试与角色调用，核验归属、预算和验证条件后封存。查询无需方法插件。
 
-[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按角色装配随 CLI 发布的内置模板和领域提示词。Improvement 冻结所选标识与指纹。执行方不接收改进提示词。
+[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按模式决定停止位置。内置模板与领域提示词随 CLI 发布，Improvement 冻结标识与指纹。执行方不可见。
 
-原版试跑 K 次后进入循环。
+- **Suggest** 依据获准材料沿一个方向提案（Propose），Workspace 登记修订。无需基线，行为未验证。
+- **Quick** 由 Evaluation 隔离试跑（Probe）单个候选，对照基线，默认只做确定性检查。
+- **Full** 基于 K 份独立基线并行提出通用和领域改法。候选试跑后，组合方（Compose）据差异、轨迹和产物合并、采用或保留，再独立试跑。顺序探索继承上步组合与历史，并行时 K 位组合方共享 2K 份候选结果。
 
-1. **Propose** 并行提出通用和领域改法，Workspace 登记修订。
-2. **Probe** 请求 Evaluation 隔离试跑，返回 Trial、证据引用与确定性检查，默认不调用模型评分。
-3. **Compose** 依据差异、轨迹与交付物决定合并、采用或保留。Workspace 核定修订后再做一次 Probe。
+Improvement 按角色生成材料索引，视图内原件去重。Runtime 支持按需读取。真实轨迹可支持提案。升级模式另建关联探索，复核提案输入。Evaluation 核验试跑可比性，只补缺口。
 
-顺序探索继承上步组合和历史。并行探索中，K 个组合方共享 2K 份候选结果。只回选组合交付物。多份时 Evaluation 将公开检查项交给 Scorer 盲比。Improvement 核验并封存 Selection。
-
-Harness² 交付入选文件引用与来源后结束探索。外部评测按原件评分。用户可另行对照修订与原版，审阅后显式应用。独立评测与获准反思不改变回选。
+仅 Full 回选组合产物。多份时 Evaluation 按公开检查项请求 Scorer 盲比。Improvement 核验并封存 Selection，交付原件引用与来源。外部评分用原件。独立评测与获准反思不改变回选。写回须另行审阅授权。
 
 ## 运行、存储与恢复
 
 [本地存储插件](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)按项目隔离，各模块定义存储端口。当前内容以 Case、Suite 和 Lesson 文件为准，快照固定输入，`workspace.db` 记录绑定、装配指纹、进度、消耗、证据引用和范围。Lesson 修改后须重新确认。
 
-EvaluationRun、SuiteRun 和 Exploration 各自保存 RunState。父运行按阶段预留额度，按子运行新增消耗结算。并行时间只计一次，暂停冻结余额。中断时停止派发，限时回收。恢复时 Runtime 核对绑定指纹并重建作用域。业务模块取得租约，复核授权和冻结条件，只补缺口。条件变化时保留历史，另建计划或探索。查询和订阅不重放工作。
+EvaluationRun、SuiteRun 和 Exploration 各自保存 RunState。父运行分阶段预留，按子运行增量结算。并行时间只计一次，暂停冻结余额。中断后停止派发，限时回收。恢复时 Runtime 核对绑定指纹并重建作用域。业务模块取得租约，复核授权和冻结条件，只补缺口。条件变化时保留历史，另建计划或探索。查询和订阅不重放工作。
 
 跨模块先记操作标识和输入指纹。所属插件发布材料、提交记录、返回引用。调用方保存后推进检查点，中断后按原标识恢复。
 

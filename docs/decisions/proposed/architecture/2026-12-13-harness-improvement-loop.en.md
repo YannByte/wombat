@@ -10,9 +10,23 @@ A report can list every source and still use the wrong formula. Grading each tri
 
 ## Proposal
 
-Under the [improvement method contract](2026-12-14-improvement-contract.en.md), the built-in Harness² Improver coordinates Propose, Probe and Compose. The [loop design change](2026-12-14-propose-probe-compose.en.md) removes the generic node abstraction. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), composition determines the next starting point. Select one delivery after exploration. Return the selected files.
+Under the [improvement method contract](2026-12-14-improvement-contract.en.md), the built-in Harness² Improver coordinates Propose, Probe and Compose. The [loop design change](2026-12-14-propose-probe-compose.en.md) removes the generic node abstraction. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), Full uses composition to determine the next starting point. It selects once at the end and returns the selected files.
 
 This decision supersedes fixed scheduling and mandatory reviews of each candidate in [framework Slice 4](2026-12-11-harness-rsi-framework-design.en.md) and the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). Keep role isolation, optional grading, human review, revision reselection and lesson confirmation. All callers share the [CLI operation contract](2026-12-13-host-operations.en.md).
+
+### Three modes and where they stop
+
+For the same monthly report, a user may want to revise one instruction, try it on this month’s data or choose a report to deliver. One Harness² Improver stops at the requested outcome. Wombat defines the three modes. The sequential and parallel strategies from [Harness²](../../REFERENCES.md) apply within Full.
+
+| Mode | Starting point and operations | Result for the user | New sessions |
+|---|---|---|---|
+| Suggest | Use authorized materials to propose a change in one direction. No Case, baseline or execution session is required | Candidate revision, evidence, expected effect and a way to check it. Mark behavior as unverified | 0 for a proposal from the current conversation, 1 for an isolated proposer |
+| Quick | Obtain a comparable baseline, propose a change in one direction and probe the candidate once | Revision, execution facts for both sides, deterministic checks, differences and gaps. Leave quality claims unconfirmed if evidence is insufficient | 2 with a reused baseline, 3 with a new baseline |
+| Full | Obtain K independent baselines. Run both proposal directions, candidate probes, composition and composition trials in full steps | Select only from composition trials. Return sealed references to the delivery and its origin. Record why delivery failed if none qualifies | At K = 1, 6 with a reused baseline, 7 with a new baseline |
+
+Quick and Full counts assume fresh proposals, isolated roles and no retries. Charge only new sessions when reusing verified work or assigning an authorized role to the current conversation. Count model reviews, reflection and external grading separately. Quick uses deterministic checks by default. Plan content grading or blind comparison separately and show their costs. A required check cannot pass if omitted.
+
+The plan shows the mode, stopping point, expected result and estimated new sessions. All modes share the proposal contract, built-in domain prompts, revision registration and evidence. Suggest and Quick choose one direction based on the goal and fix it before dispatch. INV addresses how the Agent works, such as repeated reads. DOM addresses domain practice, such as distinguishing zeros from missing values. Report insufficient evidence without creating an empty revision. Neither mode composes, seals a Selection or counts as a full step. Budget pressure cannot silently change the mode. All modes require separate approval for workspace writes.
 
 ### Architecture principles and layers
 
@@ -43,7 +57,7 @@ Freeze Improvement Harness references and bindings at startup. Report missing ca
 | Composer | Common origin, committed candidate diffs, trial evidence and history | One composition decision with its sources and rationale. |
 | Reflector | Authorized attempts, reasons, and evidence after the final selection is sealed | Draft lessons for confirmation. This capability is optional. |
 
-Harness² schedules batches and chooses origins. Improvement checks scope and budget before dispatch. Probe requests trials through restricted operations. The Selector requests a blind comparison from a Scorer through Evaluation. For multiple eligible outputs, the method returns a proposed label and comparison evidence. For a sole output, it references the trial directly. Improvement verifies the proposal and seals the Selection.
+Harness² schedules batches and chooses origins. Improvement checks scope and budget before dispatch. Probe requests trials through restricted operations. Only Full uses the Selector to request a blind comparison from a Scorer through Evaluation. For multiple eligible outputs, the method returns a proposed label and comparison evidence. For a sole output, it references the trial directly. Improvement verifies the proposal and seals the Selection.
 
 Model calls use controlled ports. Built-in plugins are trusted code. An in-process contract cannot isolate arbitrary third-party code. Release resources on completion or interruption. Verify the original assembly fingerprint on resume and start a separate exploration if the assembly changes. Progress events serve only display and reporting.
 
@@ -61,7 +75,7 @@ Domain prompts contain data only. Use `work` to describe the job. Use `domainWor
 | Selector | `selectionLead`, `selectionChecks`, `selectionConformance` | Specify priorities, domain checks and how to examine formal compliance |
 | Reflector | Shared content only | Use evidence after selection to state when a lesson applies |
 
-For an office task, INV can suggest reopening the workbook. DOM can distinguish zero from a missing value. Each proposal still needs evidence from a trace. Exclude task answers, hidden criteria, grading weights and permission instructions from domain prompts. The upstream WorkBuddy `adapt` template allows verified mappings in the Harness. Wombat follows the transfer principle in `tts` and keeps mappings derived from this task in the evidence. The method fixes the prompt family. Callers cannot switch `promptPack`.
+For an office task, INV can suggest reopening the workbook. DOM can distinguish zero from a missing value. Each proposal must cite specific evidence. Claims about execution require a trace event. Exclude task answers, hidden criteria, grading weights and permission instructions from domain prompts. The upstream WorkBuddy `adapt` template allows verified mappings in the Harness. Wombat follows the transfer principle in `tts` and keeps mappings derived from this task in the evidence. The method fixes the prompt family. Callers cannot switch `promptPack`.
 
 #### Initial built-in domains
 
@@ -88,13 +102,13 @@ Apply the same role view rules to the current conversation and isolated sessions
 | Proposal | Why try this change and how can we test it? | Records the source, starting version, supporting evidence, hypothesis, intended edits, expected effect, and verification method. Links to the exact revision once Workspace validates and registers it. |
 | Selection | Which result should the user receive? | Record the pool, exclusions, blind comparison reference, selected trial, its revision and the reason. Seal once at the end of exploration. Record gaps on failure. |
 
-An exploration has one goal and a fixed baseline. Composition advances the starting revision. The selected trial identifies the revision that produced the deliverable. Start a new exploration if the goal, scope or criteria change.
+An exploration fixes its goal, mode and any baseline. Composition advances the starting revision. The selected trial identifies the revision that produced the deliverable. Start a new exploration if the goal, scope or criteria change.
 
 At K of 1, a complete exploration has three attempts and four trials. Run the baseline once. Each direction contributes one candidate attempt with its own trial. The composition decision starts another attempt with a fresh trial even when adopting a candidate unchanged. Blind comparison and reflection add no improvement attempts.
 
 Link each composition decision to its Attempt. Each Probe references an [exact revision](2026-12-13-harness-assets.en.md). Use the operation ID to retrieve [trials and evidence](2026-12-13-evaluation-model.en.md) from Evaluation. A version can run again. Batches schedule parallel work. Steps track composition experiments.
 
-### How a step advances
+### How a Full step advances
 
 ```text
 Propose (INV) → Probe ─┐
@@ -121,6 +135,10 @@ Would the instruction still hold if valid new inputs changed the answer while th
 Improvement rebuilds role views from the Exploration checkpoint. Each call reads authorized parts of the same committed history. Each operation has its own input and result types. Runtime’s RunContext controls the run without storing domain history, a shared conversation or an issue tracker.
 
 #### Contents of the context
+
+Each role view has three layers. The initial request contains only the goal, constraints, a reference to the current Harness and a directory of materials. Generate a material index from recorded facts without a model summary. List execution steps, tool calls and failures, deliverables, revision diffs and locations in the originals. The role reads the task and current Harness first, inspects the index for each visible trial or candidate, then follows relevant entries to excerpts or complete originals. Cite the exact locations checked for each change.
+
+For example, if the baseline and two candidates use the same manual, expose its identical contents once in the authorized view. Each of the three Trials references it independently. The timeline and command table can point to the same tool output. Preserve event, source and sample identities. Never share across permission boundaries or truncate originals.
 
 | Scope | Supply directly | Read by reference |
 |---|---|---|
@@ -161,15 +179,30 @@ A proposal can cite task requirements, user corrections, authorized sources, fin
 
 For example, the first step restores sources but breaks a formula. The second fixes the formula but loses formatting. The third can inspect both saved workbooks, the ledger and the traces to recover the first format and keep the second formula. The executor receives only the task, inputs and composed revision.
 
+#### Evidence reuse and changes of mode
+
+Follow the [upstream examples of shared baselines, call fingerprints and the experience library](../../REFERENCES.md). The source plugin rechecks permission, version and integrity before reuse. Evidence that supports a proposal may be insufficient for a comparison.
+
+| Existing record | What can be reused and when |
+|---|---|
+| Real task, user correction, finding or current asset | Workspace supplies authorized references. For example, cite duplicate instructions to propose a shorter version. Missing execution facts remain unknown. An ordinary conversation trace or partial output from a timeout cannot serve as a successful baseline |
+| Baseline or candidate Trial | Evaluation checks the workspace, task and inputs, effective Harness for that version, Agent and model settings, tools and permissions, environment, interaction procedure, timeout and sample identity. Require a completed trial with intact evidence that meets the new plan. If rules change, check eligibility for reassessment separately. One trial cannot fill multiple independent repetitions |
+| Committed Proposal and revision | Improvement checks the goal, scope, origin, direction, method and role versions, prompts, bindings and fingerprints of the evidence supplied to the role. Skip a proposal call only if its inputs match and the revision remains valid. Similar content alone can only inform a new proposal |
+| Prior Harness and Lesson | Use the index to look up practices for similar tasks. Check applicability, dependencies and conflicts. Supply only confirmed lessons that remain valid. A past selection cannot establish an improvement on this task |
+
+Changing mode starts a linked exploration. Fill gaps under its own authorization and budget. Preserve the previous outcome and usage. Register an attempt in the new exploration with references to the original evidence and revision. Do not nominate an Attempt from another exploration. Resuming keeps the original mode and checkpoint.
+
+For example, Suggest finds missing citations in a monthly report. Quick can test the same revision if proposal inputs still match. If a new baseline changes the evidence supplied to the proposer, propose again. When moving to Full, reuse a direction and its trial only if they meet the same origin and independence requirements. The other proposer sees the shared origin without the reused branch’s results. The composer decides after receiving the evidence. Run the composition independently even then. Reuse adds no sample or charge. An explicit rerun creates a new Trial.
+
 #### Failure handling and implementation order
 
 Report affected references and reasons for missing or damaged materials, invalid permissions or unavailable restricted access. If a required material is unavailable before dispatch, do not start the call. If a call cannot verify required evidence, keep the result unconfirmed and block selections that depend on it. Record gaps for optional materials and continue independent work. Never substitute the latest version, silently truncate originals or expand permissions.
 
 Evaluation first provides references to individual trials and evidence. Improvement resolves attempts from the checkpoint. Runtime and Agent plugins restrict reads. Proposals, composition and reflection use this path. Standalone evaluation needs only the plan and specified trials.
 
-### Applying the Harness² improvement method
+### How Full follows Harness²
 
-Use `strategy` and `steps` to specify the method and a positive step count K. Concurrency limits only affect scheduling. Remove the rule that counts proposal and composition as separate rounds. Reserve a single proposal for an explicit control experiment. Direct verification and deterministic repairs can run independently.
+Full uses `strategy` and `steps` to choose sequential or parallel exploration and a positive step count K. Concurrency limits only affect scheduling. Proposal and composition do not count as separate steps. Single-direction controls, direct verification of existing revisions and deterministic repairs can run independently.
 
 1. **Establish the baseline.** Run the original K times independently on the same task under frozen conditions. Distinguish recurring defects from variation. Both strategies can share the complete matching baseline set. Charge actual usage once.
 2. **Propose in parallel.** Invariant proposals (INV) address the earliest execution error with a simple procedure such as checking formulas after saving. Domain proposals (DOM) use controlling sources and professional risks to specify rules such as the date for assigning a transaction to a period. Proposal methods include creation, refinement and simplification. Both directions state their hypotheses, evidence and protected behavior.
@@ -196,7 +229,7 @@ For an invalid isolated reply, give the branch the specific validation error and
 | Adopt `adopt` | A current or historical revision reference and rationale. | Retrieve the exact revision. This also restores an earlier composition without another action. |
 | Keep `keep` | Reason to retain the starting revision. | Pin the step’s origin. Use the original only when it is the origin. |
 
-### Selection and delivery
+### Selection and delivery in Full
 
 1. **Build the delivery pool.** Include only outputs from composition trials in this exploration. Exclude baseline and probe trials. Deduplicate by Trial identity and keep separate executions of the same revision. Record exclusions for missing, corrupt or unreadable outputs, proven execution boundary violations or failed mandatory deterministic checks. Leave suspected regressions and disputed interpretations to the Selector.
 2. **Compare anonymously.** Report failure for an empty pool. Select a sole valid output directly and record that no comparison was possible. For several outputs, an independent Selector compares the entire pool once. Check completeness, conformance, source fidelity, internal consistency, usability and finish in order. State what decided the choice and where the nearest alternative fell short. Resume a failed comparison alone. Never use order to pick a winner.
@@ -207,7 +240,7 @@ For example, the second step restores report sources but breaks formatting. Step
 
 ### Budget, stopping, and recovery
 
-- **Reserve complete steps.** Without retries, both strategies require `4K` task executions (K baseline, 2K probes, K compositions) and `3K` improvement calls (2K proposals and K compositions). Reserve one extra blind comparison for multiple deliveries. Allocate branch slots under the [shared budget rules](2026-12-13-core-plugins.en.md). Track retries, reflection, and external scoring separately.
+- **Reserve by mode.** Reserve only outstanding operations. With isolated roles, no reuse and no retries, both Full strategies require `4K` task executions (K baseline, 2K probes, K compositions) and `3K` improvement calls (2K proposals and K compositions). Reserve one extra blind comparison for multiple deliveries. Allocate branch slots under the [shared budget rules](2026-12-13-core-plugins.en.md). Track retries, reflection, and external scoring separately.
 - **Account for calls.** Count actual model sessions started for proposals, composition, execution, review, retries, and authorized reflection. Direct submissions from the current session cost no extra slots. Branch retries and optional calls can request only available slots. Parallel branches share [cumulative active time](2026-12-13-cordis-host-plugins.en.md). Track tokens separately for execution, improvement, and internal review. The benchmark accounts for official scoring separately.
 - **Decide whether to continue.** Stop dispatch at the step limit, agreed goal or user request, or when no testable hypothesis or sufficient budget remains. Never reduce K during a fixed experiment and report completion. If the plan permits early stopping, select from available compositions and report coverage. Preserve the selection if reflection cannot fit.
 - **Resume from checkpoints.** Track steps, selection, verification and run status separately. Distinguish cancellation, environment failures, pending review and normal stops. Verify frozen conditions, approval, usage and references. Resolve committed child results by operation ID. Fill gaps without repeating executions, charges or selection. Follow the [request contract](2026-12-13-host-operations.en.md) for continuation.
@@ -232,6 +265,8 @@ Keep internal feedback separate from external scoring. Seal the selection before
 
 ## Alternatives considered
 
+A separate plugin for lighter use would duplicate role prompts, evidence handling and revision contracts. A smaller budget alone could interrupt work anywhere, leaving users unsure whether to expect a suggestion or a tested result. Defined stopping points make costs predictable but require checks of evidence and branch independence when changing modes.
+
 Caller-supplied prompts and workspace settings allow independent updates but require management of sources, precedence and historical versions. A Cordis plugin per domain adds installation costs. Built-in prompts give ordinary tasks and benchmark runs the same version. Updating domain content requires a CLI release.
 
 A shared conversation exposes grades to the executor and repeatedly sends irrelevant content. A summary of the latest attempt loses earlier failures and initial grading leads. A separate issue tracker in Improvement would need updates after reassessment, independent review and evidence invalidation. Building role views by reference requires access checks for each call. Agents must actively inspect relevant materials.
@@ -248,8 +283,8 @@ Generating two new proposals for every verification of an existing change wastes
 4. In a fixed sequential fixture, make three compositions regress, improve and regress again. Verify that step two starts from the first composition, blind selection can return the second composition and exploration leaves the workspace unchanged. In a parallel fixture each composer sees all six trial results and no other drafts. Check independent composition trials, blind isolation, missing deliverables, failed reviews, recovery without duplicate charges and withholding lessons when evidence falls short.
 5. Compare the baseline, one step, and multiple steps under the same executor configuration. Verify isolation of external scores, paired quality changes, and incremental costs. Passing internal checks alone cannot establish external quality gains.
 6. Change only the strategy within Harness². Verify that the same capabilities support sequential repair and parallel proposals followed by composition. Missing dependencies, duplicate bindings, and cycles trigger zero model calls. Reject a changed configuration fingerprint on resume. Simulate a plugin requesting unauthorized materials or bypassing mandatory checks and verify that the core refuses.
-7. Compare borrowing an idea from a rejected version with merging its content. Check references and parents. A proposal from the current session still requires revision registration and independent evaluation. When no change is viable, skip revision creation.
-8. With K = 1, a complete exploration without retries uses seven calls. Check that the delivered files match the selected trial. Resume must not rerun it. Missing files cannot trigger substitution or workspace changes.
+7. Compare borrowing an idea from a rejected version with merging its content. Check references and parents. A proposal from the current conversation still requires revision registration and the checks for its mode. When no change is viable, skip revision creation.
+8. At K = 1, Full uses seven calls with isolated roles, no reuse and no retries. Check that the delivered files match the selected trial. Resume must not rerun it. Missing files cannot trigger substitution or workspace changes.
 9. With funds for only one branch, do not start an incomplete two-direction step. Verify the stop reason, release of unused reservations and retry charges in both completion orders.
 10. Extract an independently supported practice from a rejected revision. Block reuse before confirmation. After confirmation, apply it only to subsequent matching tasks. Verify that history retains the rejected version and that the original selection and frozen lessons remain unchanged.
 11. Exclude a delivery that fails a mandatory deterministic check. Keep a delivery with only a disputed interpretation in the blind pool. Resume only a failed selection. Block external scoring before sealing.
@@ -260,3 +295,5 @@ Generating two new proposals for every verification of an existing change wastes
 16. Interrupt after a candidate trial commits, after a composition decision commits and after the composition trial commits but before the parent checkpoint advances. Resume by the original operation ID and complete only unfinished work. Test revoked approval, damaged required materials, missing optional materials and unavailable read access. Verify which operations stop, reported gaps and temporary view cleanup.
 17. Keep the method and task fixed. Switch between general and Office settings. Check the inputs to INV, DOM, Aggregate, Compose Round, Selector and Reflector. For roles that allow the current conversation, check that both session types use the same assembly rules. For the same revision, verify unchanged execution inputs and mandatory checks. Check that selection hides origins and skips the Selector for a single valid delivery.
 18. Compare each assembled field with the three bases in `WORKBUDDY_BASES` and the 15 passages in `WORKBUDDY_DOMAINS`. Include the Web selection priority. Test the default domain, unknown domains, category normalization and unmatched categories. Verify that workspace files and external parameters cannot override prompts. Remove the adapter and check that every built-in domain still works. Check transfer when inputs in the same domain produce different answers.
+19. Run Suggest with only authorized instructions and a user correction. Expect zero new sessions for the current conversation or one for an isolated proposer. Neither creates a Trial or Selection. Run Quick on the same candidate. Check that it omits model grading by default, composition and selection, and makes no quality claim without evidence.
+20. Give three trials the same input. Verify one original in the index and three distinct samples. Move from Suggest to Quick to Full. Fill only gaps, hide the prior candidate from the other proposer and run the composition independently. Change the prompt, execution timeout, input or permission separately. Reject invalid reuse and preserve historical usage.

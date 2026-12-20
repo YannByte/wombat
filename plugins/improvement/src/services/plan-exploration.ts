@@ -2,9 +2,11 @@ import {trialCost,requireBudget,sessionBudget} from '@wombat/evaluation';
 import type {WorkspaceService,StaticWorkspaceAgent,LessonResolver} from '@wombat/workspace';
 import type {ImprovementRequest,FeedbackRef} from '../improver.js';
 import {planMethod} from '../engine.js';
+import {explorationById} from './lifecycle.js';
+import {readProposal} from './proposal.js';
 import {sessionSource} from './advice.js';
 import {freezeImprovement,type ImprovementPlan} from './improvement-plan.js';
-import {selectAgent,bindingGap,bindReadSession,type ReadAgent} from '@wombat/runtime';
+import {fingerprint,selectAgent,bindingGap,bindReadSession,type ReadAgent} from '@wombat/runtime';
 import {type ImprovementStorage} from '../storage.js';
 import {type EvaluateTask,type EvaluationOptions} from '@wombat/evaluation';
 import {note} from '@wombat/runtime';
@@ -31,7 +33,7 @@ export type ImprovementPorts={
     revision:{changeId:string;revision:string}):{recheckId:string;passed:boolean};
   findingForProposal?:(project:string,agent:EvaluationPlan['agent'],ref:{checkId:string;findingId:string})=>{id:string;rule:string;revision:string;subject:string;observation:string};
 };
-export function proposalFindings(ports:ImprovementPorts,project:string,agent:EvaluationPlan['agent'],budget:ImprovementPlan['budget']) {
+export function proposalFindings(ports:Pick<ImprovementPorts,'findingForProposal'>,project:string,agent:EvaluationPlan['agent'],budget:ImprovementPlan['budget']) {
   const seen=new Set<string>();
   return budget.findings?.map(ref=>{
     const key=JSON.stringify([ref.checkId,ref.findingId]);
@@ -109,7 +111,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   const costs={
     pair:pair(request),currentRoles:settings.currentRoles??[],currentByDefault:settings.improverSource==='current',
   };
-  const {options,steps,probeOnly,blind,deliveryRoles,roles:sessions,capabilities,estimate,verification}=
+  const {options,steps,probeOnly,blind,deliveryRoles,roles:sessions,capabilities,estimate,verification,preview}=
     planMethod(ports.method,{...trialRequest({...request,lessons},settings,undefined,primary),costs},settings.options);
   if (capabilities.includes('check.recheck') && (!settings.findings?.length || !ports.recheckFinding))
     throw new CoreError('CAPABILITY_UNAVAILABLE','Select findings and bind Rules for candidate rechecks.');
@@ -137,7 +139,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     throw invalid('Reserve time and sessions for the baseline and its reviews within the session budget.');
   if (request.taskKey!==undefined && (!note(request.taskKey) || request.taskKey.trim()!==request.taskKey))
     throw invalid('Choose an exact task key.');
-  proposalFindings(ports,request.project,request.agent,exploration);
+  const findings=proposalFindings(ports,request.project,request.agent,exploration);
   const profile={...request,exploration};
   const selected=isolated?improverProfile(profile):undefined;
   const budget=selected?{...exploration,improverAgent:selected.agent,improverModel:selected.model,
@@ -150,9 +152,52 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     improverGap=bindingGap(error,signal);
   }
   const reviews={content:false,blind};
-  const contextSha256=freezeImprovement(storage,request.project,{method:ports.method.id,methodRevision:ports.method.revision,capabilities,estimate,verification,deliveryRoles,sessions,budget,sessionBinding,improverGap,assemblySha256:ports.improvementSha256});
+  const prior=budget.reuse?explorationById(storage,request.project,budget.reuse):undefined;
+  if (budget.reuse && (!prior||prior.status!=='stopped'||prior.kind==='improvement' && !('proposalId' in prior.source)))
+    throw invalid('Select a completed exploration in this workspace.');
+  if (prior && budget.reuseBaseline) throw invalid('Select one source for reuse.');
+  const reuseBaseline=prior?.kind==='exploration'?prior.baseline:budget.reuseBaseline;
+  if (reuseBaseline) estimate.sessions--;
+  // When the caller explicitly pins an existing edit for a single probe,
+  // the new baseline is comparison-only. Additional feedback requires fresh advice.
+  let reuseProposal:string|undefined;
+  if (prior?.kind==='improvement' && prior.decision==='review' && preview?.direction && probeOnly &&
+      !deliveryRoles.length && !lessons?.length && !primary?.provenance?.taskId) {
+    const {project,target,agent}=request;
+    const saved=readProposal(storage,project,prior.explorationId);
+    const correction=ports.assets.sourceIdentity(request,project);
+    const asset=ports.assets.baselineSnapshot(project,target);
+    const source=sessionSource(budget,sessions[0]);
+    const evidenceSha256=fingerprint({asset,correction,findings,binding:sessionBinding,
+      agent,goal:budget.goal,preserve:budget.preserve,source,direction:preview.direction,
+      profile:selected,version:ports.layout.surface(agent),method:ports.method.id,revision:ports.method.revision});
+    if (saved.evidenceSha256===evidenceSha256 && prior.candidates.length===1) {
+      const ref=prior.candidates[0];
+      const candidate=ports.candidateForEvaluation(ref.changeId,ref.revision);
+      if (candidate.project!==asset.project || candidate.target!==asset.target || candidate.baseline!==asset.baseline ||
+          candidate.activationVersion!==1 || candidate.additionalFiles?.length) throw invalid('The pinned candidate changed.');
+      reuseProposal=fingerprint([saved.evidenceSha256,prior]);
+      estimate.sessions-=Number(source==='isolated');
+    }
+  }
+  if (prior?.kind==='exploration') {
+    const priorBudget=prior.budget;
+    const common=(b:ImprovementPlan['budget'])=>fingerprint([b.goal,b.preserve,b.findings,b.improverAgent,b.improverModel,b.improverSpeed,b.improverEffort,b.improverSource,b.currentRoles]);
+    if (prior.method===ports.method.id && prior.methodRevision===ports.method.revision &&
+        (budget.steps??1)===1 && (priorBudget.steps??1)===1 && common(priorBudget)===common(budget)) {
+      const committed=prior.batches[0];
+      if (committed?.completed) for (const item of committed.attempts) {
+        if (!('revision' in item) || !item.proposalSha256 || !item.metadata ||
+            preview?.direction && preview.direction!==item.metadata.direction) continue;
+        estimate.sessions-=Number(item.source==='isolated')+Number(!!item.probe);
+      }
+    }
+  }
+  if (preview) preview.sessions=estimate.sessions;
+  if (probeOnly && !deliveryRoles.length) requireBudget(sessionBudget(estimate.sessions,estimate.sessions,maxSessions));
+  const contextSha256=freezeImprovement(storage,request.project,{method:ports.method.id,methodRevision:ports.method.revision,reuseBaseline,reuseProposal,capabilities,estimate,verification,preview,deliveryRoles,sessions,budget,sessionBinding,improverGap,assemblySha256:ports.improvementSha256});
   return evaluate({...trial,action:'evaluation_plan',maxSessions,lessons}, {
-    ...ports.trial,probeOnly:probeOnly||undefined,reviews,prerequisiteGap:improverGap,timeLimitMs:exploration.timeoutMs,
+    ...ports.trial,reuseBaseline,probeOnly:probeOnly||undefined,reviews,prerequisiteGap:improverGap,timeLimitMs:exploration.timeoutMs,
     contextSha256,
   },signal);
 }

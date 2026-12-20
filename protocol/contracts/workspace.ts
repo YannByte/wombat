@@ -60,7 +60,8 @@ const handoff=optional(shape({handoffId:digest,role,inputPath:text,baselinePath:
 const properties={type:'object',maxProperties:24,propertyNames:{type:'string',pattern:'^[a-zA-Z][a-zA-Z0-9_-]{0,63}$'}};
 const methodData={...properties,additionalProperties:{oneOf:[note,list(note,100)]}};
 const annotations={...properties,additionalProperties:note};
-const methodSettings={options:optional(methodData),currentRoles:optional({...list(role,16),uniqueItems:true})};
+const methodPreview=optional(shape({mode:note,stop:note,deliverable:note,sessions:count,direction:optional(note)}));
+const methodSettings={reuse:optional(digest),reuseBaseline:optional(evaluationRef),options:optional(methodData),currentRoles:optional({...list(role,16),uniqueItems:true})};
 const parentLabels={...list(note,100),uniqueItems:true};
 const steps=optional({type:'integer',minimum:1,maximum:50});
 const reflectionProposal=shape({cue:note,practice:note,observation:note,evidence:note,hypothesis:note,nextTest:note,limitation:note});
@@ -152,7 +153,7 @@ const pairedSummary=shape({
 const caseSettings=optional(list(shape({caseId:note,repetitions:optional(repetitions),purpose:optional(purpose),threshold:optional(ratio)}),64));
 const allocation=shape({allocated:count,spent:count,closed:bool});
 const rechecks=optional(list(shape({checkId:note,findingId:digest,recheckId:note,passed:bool}),8));
-const attemptFields={
+const attemptFields={proposalSha256:optional(digest),reusedFrom:optional(digest),
   attemptId:note,role,source:attemptSource,inputSha256:digest,action:note,explanation:note,reason:note,notes:optional(list(note)),
   parents:list(parent,100),metadata:optional(annotations),
 };
@@ -252,8 +253,12 @@ export const workspaceActions = [
   shape({ action: property('check'), ...scope, candidate:optional(parent) }),
   shape({action:property('improvement_status'),project:text,explorationId:digest}),
   shape({action:property('improvement_stop'),project:text,explorationId:digest,segmentId:digest}),
+  shape({action:property('improvement_start'),project:text,proposal:shape({
+    agent,target:note,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,options:methodData,
+    improverSource:adviceSource,improverAgent:optional(agent),improverModel:optional(note),improverEffort:effort,
+    improverSpeed:generation.speed,timeoutMs:explorationTimeout,maxSessions:count,requestId:note})}),
   shape({action:property('improvement_start'),stepBudgetMs,timeoutMs:optional(explorationTimeout),project:text,checkId:note,findingId:digest}),
-  shape({action:property('improvement_resume'),project:text,explorationId:digest,segmentId:digest,stepBudgetMs,continueToken}),
+  shape({action:property('improvement_resume'),project:text,explorationId:digest,segmentId:digest,stepBudgetMs,continueToken,handoffId:optional(digest),result:optional({type:'object',maxProperties:32,additionalProperties:true})}),
   shape({ action: property('recheck'), project:text, checkId: text, findingId: optional(text) }),
   shape({ action: property('check_findings'), project:text, checkId: text, findingId: optional(text),
     path: optional(text), rule: optional(text), status: optional(status) }),
@@ -287,14 +292,14 @@ export const workspaceActions = [
     trialTimeoutMs:optional(trialTimeout),
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
     maxSessions:optional({type:'integer',minimum:1,maximum:100}),timeoutMs:optional(explorationTimeout)}),
-  shape({ action: property('improvement_start'), stepBudgetMs, baseline: evaluationRef, requestId: note }),
-  shape({action:property('exploration_submit'),project:text,stepBudgetMs,baseline:evaluationRef,handoffId:digest,role,
+  shape({ action: property('improvement_start'),planId:optional(text), stepBudgetMs, baseline: evaluationRef, requestId: note }),
+  shape({action:property('exploration_submit'),planId:optional(text),project:text,stepBudgetMs,baseline:evaluationRef,handoffId:digest,role,
     result:{type:'object',maxProperties:32,additionalProperties:true}}),
-  shape({ action: property('exploration_pause'), baseline: evaluationRef, segmentId:digest }),
-  shape({ action: property('exploration_cancel'), baseline: evaluationRef, segmentId:digest }),
-  shape({ action: property('exploration_stop'), baseline: evaluationRef, segmentId:digest }),
-  shape({ action: property('exploration_status'), baseline: evaluationRef }),
-  shape({action:property('reflection'),baseline:evaluationRef,attemptIds:{...list(note,15),minItems:1,uniqueItems:true},
+  shape({ action: property('exploration_pause'),planId:optional(text), baseline: evaluationRef, segmentId:digest }),
+  shape({ action: property('exploration_cancel'),planId:optional(text), baseline: evaluationRef, segmentId:digest }),
+  shape({ action: property('exploration_stop'),planId:optional(text), baseline: evaluationRef, segmentId:digest }),
+  shape({ action: property('exploration_status'),planId:optional(text), baseline: evaluationRef }),
+  shape({action:property('reflection'),planId:optional(text),baseline:evaluationRef,attemptIds:{...list(note,15),minItems:1,uniqueItems:true},
     suggestion:optional(reflectionAdvice),feedback:optional(note),reflectorAgent:optional(agent),
     reflectorModel:optional(note),reflectorEffort:effort,reflectorSpeed:generation.speed}),
   shape({ action: property('reflection'), suggestion:optional(reflectionAdvice), verification: evaluationRef,
@@ -354,10 +359,13 @@ export const workspaceResultDefinitions = {
   ImprovementResult:shape({
     kind:property('improvement'),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
     verification:optional(verification),gaps:list(note,256),lessons:list(lessonRef,4),decision:optional(enumOf('no_change','review','verify','select')),
-    source:{oneOf:[shape({baseline:evaluationRef}),shape({checkId:note,findingId:digest})]},
+    source:{oneOf:[shape({baseline:evaluationRef,planId:optional(text)}),shape({checkId:note,findingId:digest}),shape({proposalId:digest})]},
+    preview:methodPreview,
+    reuse:optional(digest),
+    observations:optional(list(shape({criterionId:note,before:note,after:note,outcome:note}),8)),
     status:enumOf('ready','running','paused','awaiting_review','awaiting_proposal','stopped'),
     segmentId:optional(digest),reason:optional(note),runState,handoff,
-    attempts:list(shape({attemptId:note,role:note,reason:note,revision:optional(parent),
+    attempts:list(shape({attemptId:note,role:note,reason:note,metadata:optional(annotations),reusedFrom:optional(digest),revision:optional(parent),
       evidence:optional(trialRef),recheckId:optional(note),rechecks}),10000),
     candidates:list(parent,10000),selection:optional(ref('DeliverySelection')),
   }),
@@ -381,7 +389,7 @@ export const workspaceResultDefinitions = {
       coverage: shape({ skillRoots: count, readFiles: count, documents: count, excluded: count }),
     })),
   }),
-  ExplorationResult: shape({runState,
+  ExplorationResult: shape({runState,preview:methodPreview,planId:optional(text),observations:optional(list(shape({criterionId:note,before:note,after:note,outcome:note}),8)),
     explorationId:digest,method:note,methodRevision:note,completedSteps:count,
     lessons:list(lessonRef,4),decision:optional(enumOf('no_change','select','verify')),
     nominations:optional({...list(note,10000),uniqueItems:true}),
@@ -452,7 +460,8 @@ export const workspaceResultDefinitions = {
     kind: property('evaluation'), outputVersion: { const: 1, type: 'integer' },
     plan: ref('EvaluationPlan'), run: optional(ref('EvaluationRun')),
     improvement:optional(shape({method:note,methodRevision:note,capabilities:{...list(capability,7),uniqueItems:true},
-      estimate:shape({sessions:count}),verification:enumOf('behavioral','static'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest})),
+      reuseBaseline:optional(evaluationRef),reuseProposal:optional(digest),preview:methodPreview,
+      estimate:shape({sessions:count}),verification:enumOf('behavioral','static','proposal'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest})),
   }),
   EvaluationPlan: shape({
     methodSha256:digest,interactionSha256:digest,

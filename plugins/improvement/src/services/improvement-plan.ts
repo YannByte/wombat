@@ -37,5 +37,5 @@ export function describeEvaluation(storage:ImprovementStorage,result:EvaluationR
 }
 
 export function improvementBudget(result:EvaluationResult,policy:ImprovementPlan) {
-  return sessionBudget(evaluationBudget(result).minimum,policy.estimate.sessions,policy.budget.maxSessions);
+  return sessionBudget(policy.reuseBaseline?0:evaluationBudget(result).minimum,policy.estimate.sessions,policy.budget.maxSessions);
 }

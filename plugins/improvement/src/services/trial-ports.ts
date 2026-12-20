@@ -14,6 +14,8 @@ import {prepareDispatch} from './dispatch.js';
 import {probe} from './probe.js';
 import {probeResults} from './probe-results.js';
 import {sessionSource,methodAdvice} from './advice.js';
+import {readProposal} from './proposal.js';
+import {explorationById} from './lifecycle.js';
 import {attemptsOf,type RevisionIntent,type AdviceJournal} from './exploration-record.js';
 
 type MethodRun={
@@ -40,7 +42,7 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
   const {trial:scoped,readAgent}=ports;
   const {requestId}=round;
   const advise=methodAdvice(ports.advice,ports.method.instructions)(plan.project,
-    {baseline:structuredClone(baseline),budget:{improverSource:report.budget.improverSource,currentRoles:report.budget.currentRoles}},submission);
+    {baseline:structuredClone(baseline),planId:report.planId,budget:{improverSource:report.budget.improverSource,currentRoles:report.budget.currentRoles}},submission);
   let reservedCalls=0;
   const branchCost=trialSessions(plan);
   const profile={...plan,exploration:policy.budget};
@@ -58,6 +60,13 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
   const timeoutMs=Math.min(300_000,report.budget.timeoutMs);
   const context=role && {...role,...improverProfile(profile),timeoutMs,signal,
     reserveSession:()=>reserveSession(timeoutMs)};
+  const prior=report.budget.reuse?explorationById(transaction,plan.project,report.budget.reuse):undefined;
+  if (report.budget.reuse && (!prior||prior.status!=='stopped')) throw new CoreError('CHANGE_CONFLICT','The prior exploration is unavailable.');
+  const reusable=prior?.kind==='exploration' && prior.methodRevision===policy.methodRevision && prior.method===policy.method &&
+    prior.baseline.assessmentId===baseline.assessmentId && prior.batches[0]?.completed?revisions(prior.batches[0]):[];
+  const pinned=policy.reuseProposal && prior?.kind==='improvement'?readProposal(transaction,plan.project,prior.explorationId):undefined;
+  if (policy.reuseProposal && (!pinned || fingerprint([pinned.evidenceSha256,pinned.report])!==policy.reuseProposal))
+    throw new CoreError('CHANGE_CONFLICT','The pinned proposal changed.');
   const original = evaluation.verifyWorkspace(plan.evaluationId, scoped);
   const {recordOutcome,completed}=probeResults(execution);
   let current=round;
@@ -84,7 +93,8 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
     if (current.origin && !retained && !origin)
       throw new CoreError('INVALID_RECORD','Invalid exploratory starting revision.');
     return prepareDispatch({...execution,findings,original,correctionAllowed:policy.capabilities.includes('evidence.correction'),
-      parent:origin,registration,context,batch,advise,registerRevision,branchCost,
+      parent:origin,registration,context,batch,
+      pinned:pinned?.report.attempts[0],reusable:report.batches.length===1?reusable:[],binding:policy.sessionBinding,advise,registerRevision,branchCost,
       sessionCost:batch.session?sessionCost(batch.session):0,
       protect});
   }

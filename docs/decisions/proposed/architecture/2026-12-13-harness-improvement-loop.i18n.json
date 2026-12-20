@@ -10,32 +10,36 @@
       "en": "44bfeeb7a6f837407ff79b2447e0652096fb3cf947c70208ad8a7cb91f4d9ec3"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal": {
-      "zh": "f9ad8f058f47c07dcdfe9f79710355618a091bd4a6bce923acded5339b473589",
-      "en": "4051e109af87aa61abf18c895f94ddc31bc047117243eaddc845df1120f54024"
+      "zh": "3c5df2e14be9fec8566fd6eed57633ccc134eb8ace552a3b826a8607b4d4af58",
+      "en": "fdc97683a4d4e0104939265f8fa24ae54a4450513c20fa77459614386fbf55a9"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/three-modes-and-where-they-stop": {
+      "zh": "d4cd6f6bd8278e49d4955fd06b9af66844ad2a66ec31019b1eb0a51c73e26fbe",
+      "en": "9b88a53cea8e4ac691fd942142c234c620ff27faae191aba7c32d141f9ced6e3"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/architecture-principles-and-layers": {
       "zh": "50fd341562b6b67ff594fe2ef19af62e1658acc8bd19fb37528ac6e797dea53c",
       "en": "b96734dc64566cfeed453dcb1860d0d820c5a7a86083f8a7445c758a00d02548"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/how-plugins-orchestrate-an-improvement": {
-      "zh": "54a9e4330510b858cf6d6a3817f7edb2f899050916c1969e56ee8dcdc81ab6e7",
-      "en": "a4499f3d10cda54254313561d7d5e511d9572aa331cfcc2a44135ff902878312"
+      "zh": "f0e4788f7538b4a249081642e2eec7bcc87db00e65862c51a27b8cf6426027a6",
+      "en": "86e6801fa315407cb0f483398dd3f5ec7d3f489ee9ecfbec8256767947fbec39"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/domain-prompts-and-role-assembly": {
-      "zh": "4ec627edf673b070089a72f36a766e91e7337a198eb2c6cc260c68d08e5194d2",
-      "en": "8f7bbc5af96dba1a239ac4597b042faa7263356690ef229ed70937d36dc7b43e"
+      "zh": "2b2c26786073faa42075734ccba261504599dccff2fe373473c863acddaf11e1",
+      "en": "7a852e5b13e45193fd901374326516d61c76e7fc6ef9e33f1c584522d5a11b68"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/domain-prompts-and-role-assembly/initial-built-in-domains": {
       "zh": "a461186b2e04f791b800de6cf602063b8227761dfa1a946a5a4328b5fba091a7",
       "en": "43a4d3cdf763651b5fa2add58f135f8a23e6f7e5dab163d9bc1f16ea780d13c8"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/exploration-and-related-records": {
-      "zh": "abf59ea24463670803d61e3c92bcb9e3ba350ae4ee83bc1ed15f6d8d288904d1",
-      "en": "049863ab17d1753deaef672b6347b9d7d3a44b5b6036f79d848a0bc5c8f85a38"
+      "zh": "b22fb0f39b4a5ff0dc60cc792321603cf7a807ec4891df4486f92004cf8ef257",
+      "en": "1fe50228818188c755ba905bed91ad37c40a0fc53522882b60c4c82830fe29f3"
     },
-    "/decision-note-propose-probe-and-compose-in-harness²/proposal/how-a-step-advances": {
-      "zh": "4b8977d77e733fdc2d5e7c1b967f1b0851e564cef2247e048a7b9d606f156ce4",
-      "en": "eddac2bda43e3e18daa3f21b300e0570e6097f87488bd907abfe7740a35800c1"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/how-a-full-step-advances": {
+      "zh": "45fd6d705b18d6c21185148fe909ed00c7bcfab920bc0406da254efdbbdd4a45",
+      "en": "878a27c75b374429349df4f6c8aa5dcca3c82a96d61e151f4748b78845b1009c"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/what-proposers-and-composers-can-put-in-the-harness": {
       "zh": "973d8ecef646d8acfaacf14faa940d1bcc86be570a9db988c966d6543eab9623",
@@ -46,8 +50,8 @@
       "en": "6b5c20289a48be8c79c9d494c219b8c9ee7ac09115f75931970814a785380d6f"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/contents-of-the-context": {
-      "zh": "1e9df34ce00549588a7e77656af520ab9208769daf05a97401b07727e6dd3c67",
-      "en": "3526f8c56b4759ab6e6c72448d17d367ea26b592c0be1796ff3d5bee9972cae5"
+      "zh": "b92439df1fbb9d06e43c8c2f4f7e072ca921c411646e55f5d8f429874ebed836",
+      "en": "c7530fb60a61577b5a3077d4e1cb6e47df08f6bed543f13b1c0fe6d277455f50"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/read-materials-and-return-results-for-one-call": {
       "zh": "d2915aabd48b63c0f10043a51e11a52fd2e30f4af0c36a01bbe2da5ed971bdb4",
@@ -61,25 +65,29 @@
       "zh": "17aee698a159688c7064b996c09b790ea0ee5a062445d029f327335a0b80fc49",
       "en": "3f2afbc689da3ce85061608f0d96619f7e1df3d59c3417becae6d355f1de3978"
     },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/evidence-reuse-and-changes-of-mode": {
+      "zh": "7ed1cf08d3d017332ac222faed0c7c85bde702a2bd3214504fba282015ab58dc",
+      "en": "a032de1b5e7aa9c43b8c825553b364ffa66112b2f45c1a1f07f0cb66a99eb4c0"
+    },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/failure-handling-and-implementation-order": {
       "zh": "abc6016ab1fa9356902b3ee1d739c074c022082d2dbf66c60d59535ac1dec998",
       "en": "b4803fee65b34b0b4e7b72e408f4eed715c77b6d18ea10c659869f82938ac67f"
     },
-    "/decision-note-propose-probe-and-compose-in-harness²/proposal/applying-the-harness²-improvement-method": {
-      "zh": "5ceeb0feedf1bddf4a00413a24112fe57cd5fc4a9be35715904e4014094dbd0e",
-      "en": "8aad140b3b68a8978a13f04e405f7a2f5546bf86b245a470f99fa71c20c54f0d"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/how-full-follows-harness²": {
+      "zh": "13d998df685fb0f6fa2485d08820a8bd2bf0fddd970a96b047b53497aead31c3",
+      "en": "c2a7c35332d5718333adb6733ba43793b056e469adef7995c02999853229902c"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/composition-decisions-and-revision-origins": {
       "zh": "3fd36da947688dc228a4f1b7d4901d9e3cc723e7c62dc77a907641e1c9f34a97",
       "en": "94e286e86e5a84cd70ed7e14b704f7edd1f1789bfb29d1383d9691bdea34ab84"
     },
-    "/decision-note-propose-probe-and-compose-in-harness²/proposal/selection-and-delivery": {
-      "zh": "2dff62fecd2bed20872c72caf5fc94933bd0f7c79286c156bfb50cb530f622b7",
-      "en": "e7b6a5f62c97b2847123579db9dacdaf0788ea3e2f79f329bda344385f5061d4"
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/selection-and-delivery-in-full": {
+      "zh": "abfc6dee3219e9e104728ad0e0e6f5a6eda416e93cdd3aa15f88788b8f4f532b",
+      "en": "36758673a99e55da9c0ccbe7a3121ab937629a7000200e8a307650a52977d0be"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/budget-stopping-and-recovery": {
-      "zh": "0dc8d43abb811ca081e340f50db873301b3cded2a628444b2f2544eac728f013",
-      "en": "570afabbb2c26896a284cbb11072fdf0965f9921d87f20e2e74ad27e332f9ae2"
+      "zh": "708947d79c1cf1d4e3860df3c98c23c15ebd791df32a87bca8d53e28e4bc75a1",
+      "en": "651db4ae97fc44f215ecdc702796eb7333284aee06c9d2fcce40b40b3a7e8239"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/reflection-and-lessons": {
       "zh": "9b08a9b475a97eae5926ba062085c9a638798da4209f0299085fd2a738dd83ef",
@@ -90,12 +98,12 @@
       "en": "6727b717bbce368f74fd33e1ddcd8661d437ad510ecf3f76a3408ce02975ac1a"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/alternatives-considered": {
-      "zh": "e8bf90f770ca956b56816e9c31f80ca95c1d06677caa96694965156056f5223b",
-      "en": "7fee97b733225af277da2ce13d7e63c63aa490c142eca2368222651b046ebe61"
+      "zh": "b8c44e88586a6dbf23ab4f19f3b95a8579de5b1eee35bdf3d583be6d22aeab8d",
+      "en": "7a13b33168c586a6894ee7d20e552f92ca6b5623bc3a02b313ddcffab1d0d9a7"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/acceptance-criteria": {
-      "zh": "0be87e57a37faa164c0074faf1c45c74e7f8b9ff098db6f5716df79c2c7b7beb",
-      "en": "2e1b0e6d27ed7c2aa04c22fad75117a4c4c0d72ee6dff8a9563c9ba6abd26342"
+      "zh": "4efb125dd42ae9d22c1389960aee4427fef45927ecb2051c6447722abc13fafa",
+      "en": "3c3e30b8d941e9ca90d533bf917808663e12df0f48199c9768b7abd259c2be36"
     }
   }
 }

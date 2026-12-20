@@ -15,3 +15,4 @@ export type {Evaluator,Sample,CasePurpose,CaseOutcome,TaskDesign,SuiteDesign,Rev
 export {trialPlugin,skillProbePlugin,summaryPlugin} from './plugin.js';
 export {type Usage} from './services/trial-usage.js';
 export {type EvaluationClient, type EvaluateTask} from './client.js';
+export {probeObservations} from './services/judgement.js';

@@ -1,3 +1,4 @@
+import {proposalExploration} from './services/proposal.js';
 import {readProgress,resolveResume} from './services/lifecycle.js';
 import {staticExploration,repairEvidence,type StaticRequest,type StaticChecks} from './services/static-exploration.js';
 import {defineComponent} from 'cordis';
@@ -57,6 +58,7 @@ export function improvementPlugin(scopeFor:ScopeProvider,isolated:boolean,handof
 
 function history(storage:ImprovementStorage) {
   return {
+    propose:proposalExploration.bind(null,storage) as import('./services/proposal.js').ProposalHandler,
     resolve:resolveResume.bind(null,storage),
     progress:readProgress.bind(null,storage),
     repairEvidence:repairEvidence.bind(null,storage),

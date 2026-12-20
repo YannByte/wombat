@@ -468,6 +468,40 @@ export type Command =
     }
   | {
       action: "improvement_start";
+      project: string;
+      proposal: {
+        agent: "codex" | "claude-code" | "dsh" | "antigravity";
+        target: string;
+        goal: string;
+        preserve: string;
+        taskId?: string;
+        source?: {
+          path: string;
+          line?: number;
+        };
+        /**
+         * @minItems 1
+         * @maxItems 8
+         */
+        findings?: {
+          checkId: string;
+          findingId: string;
+        }[];
+        options: {
+          [k: string]: string | string[];
+        };
+        improverSource: "current" | "isolated";
+        improverAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
+        improverModel?: string;
+        improverEffort?: string;
+        improverSpeed?: "fast";
+        timeoutMs: number;
+        maxSessions: number;
+        requestId: string;
+      };
+    }
+  | {
+      action: "improvement_start";
       stepBudgetMs?: number;
       timeoutMs?: number;
       project: string;
@@ -481,6 +515,10 @@ export type Command =
       segmentId: string;
       stepBudgetMs?: number;
       continueToken?: string;
+      handoffId?: string;
+      result?: {
+        [k: string]: unknown;
+      };
     }
   | {
       action: "recheck";
@@ -1023,6 +1061,13 @@ export type Command =
       maxSessions?: number;
       maxAttempts?: number;
       exploration: {
+        reuse?: string;
+        reuseBaseline?: {
+          evaluationId: string;
+          runId: string;
+          trialId: string;
+          assessmentId: string;
+        };
         options?: {
           [k: string]: string | string[];
         };
@@ -1098,6 +1143,13 @@ export type Command =
       improverSpeed?: "fast";
       improverSource?: "current" | "isolated";
       improverModel?: string;
+      reuse?: string;
+      reuseBaseline?: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
       options?: {
         [k: string]: string | string[];
       };
@@ -1111,6 +1163,7 @@ export type Command =
     }
   | {
       action: "improvement_start";
+      planId?: string;
       stepBudgetMs?: number;
       baseline: {
         evaluationId: string;
@@ -1122,6 +1175,7 @@ export type Command =
     }
   | {
       action: "exploration_submit";
+      planId?: string;
       project: string;
       stepBudgetMs?: number;
       baseline: {
@@ -1138,6 +1192,7 @@ export type Command =
     }
   | {
       action: "exploration_pause";
+      planId?: string;
       baseline: {
         evaluationId: string;
         runId: string;
@@ -1148,6 +1203,7 @@ export type Command =
     }
   | {
       action: "exploration_cancel";
+      planId?: string;
       baseline: {
         evaluationId: string;
         runId: string;
@@ -1158,6 +1214,7 @@ export type Command =
     }
   | {
       action: "exploration_stop";
+      planId?: string;
       baseline: {
         evaluationId: string;
         runId: string;
@@ -1168,6 +1225,7 @@ export type Command =
     }
   | {
       action: "exploration_status";
+      planId?: string;
       baseline: {
         evaluationId: string;
         runId: string;
@@ -1177,6 +1235,7 @@ export type Command =
     }
   | {
       action: "reflection";
+      planId?: string;
       baseline: {
         evaluationId: string;
         runId: string;

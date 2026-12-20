@@ -20,6 +20,10 @@ export function instructions(bp:DomainPrompts,role:string,data:object) {
   const common=[answerFree,boundary,surface,proposal];
   if (role==='proposer') {
     const dom='direction' in data && data.direction==='domain-specific';
+    const untested='unverified' in data && data.unverified;
+    if (untested) return join(propose(bp,dom,round,steps,index,true),answerFree,boundary,
+      'Use targetAgent and surface for layout only. Return a revision for the single editable target. Do not write files.',proposal,
+      'No trial has been performed. Read task and current from the supplied indexes. Use only the authorized asset, correction or findings. Cite specific locations in hypothesis and give a concrete recheck in counterexample. Never invent observed behavior. Use an evidence[].id or return {"keep":"reason"} when evidence is insufficient.');
     return join(propose(bp,dom,round,steps,round||index),...common,
       'Use an evidence[].id. For KEEP_BASE return {"keep":"reason"}.',evidence);
   }

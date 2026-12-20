@@ -18,7 +18,7 @@
       "en": "6b0944510374fb0dcb0c705ad853b6e211cf32b7e4067f6170de52ee07a07b45"
     },
     "/wombat-architecture/runtime-and-plugins/choosing-agents-and-models": {
-      "zh": "225ad9bf1f72571e136f30e480273e3d9fc6012bcad535afd33c30ef24239775",
+      "zh": "8b35f541f5c04e06b84ac23230dcf4384b802fee21fbf2bf9fb7e67b264f56a7",
       "en": "cb5c285992c02c35620fede6b3d41594ce642459c3c2ccf2618f765d9cfdc571"
     },
     "/wombat-architecture/static-checks-and-rule-based-repair": {
@@ -30,11 +30,11 @@
       "en": "92351015cfe358253ae878a2f5c233ed9b3b836c383ad2ecc00d8566c370b48a"
     },
     "/wombat-architecture/improvement-runs-and-methods": {
-      "zh": "1913c4beed725c3260468a06152f856d45b1f8eeb70643f78d31d2c2496598d8",
-      "en": "8ce289e8fb6bd21a92569422d7627df10bbb4e70b88704931fa342130ca0853b"
+      "zh": "cd02c51696d466300a1c31d51ec30a5e781e65c4dfc422509d147857ab16488d",
+      "en": "00b36b7936945bc0e9da5b02ed86e7e6b90740c7169aaf6487966cc093967308"
     },
     "/wombat-architecture/runs-storage-and-recovery": {
-      "zh": "aa25747ca903dc060e51eab4ef250bc346ef2ad41e99c9f7891076b8b4429f4b",
+      "zh": "933e6758315f5a6876e6a63f1c35c14aec29dfd571a6d382f6a51be6bf1a345a",
       "en": "5feaaad25af68772158bcd7735b071c8dffdcc43dd95b9c71df0a93c70babede"
     },
     "/wombat-architecture/source-layout-and-dependencies": {

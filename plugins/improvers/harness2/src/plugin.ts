@@ -22,7 +22,7 @@ function builtinPlugin(parallel:boolean,domain:ReturnType<typeof resolveDomain>)
   });
 }
 
-export function harness2Binding(input:Extract<ImprovementCommand,{action:'improvement_plan'}>|Pick<ImprovementPlan,'method'|'budget'>) {
+export function harness2Binding(input:Extract<ImprovementCommand,{action:'improvement_plan'}>|Pick<ImprovementPlan,'method'|'budget'>|{budget:ImprovementPlan['budget']}) {
   if ('method' in input && input.method!==methodId)
     throw new CoreError('CAPABILITY_UNAVAILABLE','The frozen task method is not available.');
   const request='budget' in input?input.budget:input;

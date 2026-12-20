@@ -1,3 +1,4 @@
+import {readValue} from './detail-cli.js';
 import {subcommands,taskValues as valued} from './routes.js';
 import {checkReference} from './finding.js';
 import {resolve} from 'node:path';
@@ -30,6 +31,11 @@ export async function taskCli(command:Command,args:string[]) {
       fast.some(k=>flags.has(k)))) invalidInput('--method rules');
   const current=get('--improver-agent')==='current';
   if (current && (get('--improver-model') || get('--improver-effort') || flags.has('--improver-fast'))) invalidInput('--improver-agent current');
+  const mode=get('--mode'),direction=get('--direction');
+  if (mode && !['suggest','quick','full'].includes(mode)) invalidInput('--mode');
+  if (direction && (!['invariant','domain-specific'].includes(direction)||!mode||mode==='full')) invalidInput('--direction');
+  if (mode==='suggest' && (['--case','--baseline-file','--executor-model','--executor-effort','--reuse','--steps','--strategy','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'].some(k=>values.has(k))||flags.has('--executor-fast'))) invalidInput('--mode suggest');
+  if (mode!=='suggest' && (get('--task')||get('--correction')||get('--preserve'))) invalidInput('--mode');
   const strategy=get('--strategy');
   if (strategy!==undefined && strategy!=='sequential' && strategy!=='parallel') invalidInput('--strategy');
   const number=(key:string)=>{
@@ -41,7 +47,7 @@ export async function taskCli(command:Command,args:string[]) {
   return withCancellation(async signal=>{
     try {
       const options={project:resolve(get('--project')??process.cwd()),value:positionals[0],
-        method,finding:ref?.findingId?{checkId:ref.checkId,findingId:ref.findingId}:undefined,
+        mode,direction,reuseBaseline:get('--baseline-file')?readValue(get('--baseline-file')!,'--baseline-file',false):undefined,reuse:get('--reuse'),taskId:get('--task'),correction:get('--correction'),preserve:get('--preserve'),method,finding:ref?.findingId?{checkId:ref.checkId,findingId:ref.findingId}:undefined,
         agent:get(command==='models'?'--agent':'--executor-agent'),model:get('--executor-model'),suite:get('--suite'),caseId:get('--case'),target:get('--target'),
         repetitions:number('--repetitions'),steps:number('--steps'),domain:get('--domain'),category:get('--category'),
         strategy:strategy==='parallel'?'parallel' as const:strategy==='sequential'?'sequential' as const:undefined,sessions:number('--sessions'),

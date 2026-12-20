@@ -23,7 +23,7 @@ export type RevisionIntent={
   suggestion:Pick<Choice,'evidence'|'citations'> & {content:string};
 };
 export type AdviceJournal=Record<string,{input:string;value:unknown;seal:string}>;
-type Journal = { advice?:AdviceJournal; report: ExplorationResult; lease?: Lease; executionScope?: FrozenScope; pending?:RevisionIntent };
+type Journal = { seal?:string;advice?:AdviceJournal; report: ExplorationResult; lease?: Lease; executionScope?: FrozenScope; pending?:RevisionIntent };
 type Dispatch = {version:number;assembly?:string;resume?:string;handoffId?:string;executionScope?:FrozenScope};
 const bad = () => new CoreError('INVALID_RECORD', 'Unsupported or damaged exploration record.');
 const size = 2 * 1024 * 1024;
@@ -33,6 +33,7 @@ function read(value:unknown,baseline:TrialReference):Journal|undefined {
   if (!object(value) || !isExplorationResult(value.report) || value.report.kind!=='exploration' ||
       value.report.outputVersion!==4 || (value.report.status==='running')!==(value.lease!==undefined) ||
       value.lease!==undefined && !validLease(value.lease) || !sameAssessment(value.report.baseline,baseline)) throw bad();
+  if (value.report.status==='stopped' && value.seal!==fingerprint(value.report)) throw bad();
   if (value.advice!==undefined && (!object(value.advice) || Object.entries(value.advice).some(([key,row])=>
       !object(row) || typeof row.input!=='string' || fingerprint([key,row.input,row.value])!==row.seal))) throw bad();
   if (value.pending!==undefined) {
@@ -54,11 +55,11 @@ function read(value:unknown,baseline:TrialReference):Journal|undefined {
 export function attemptsOf(report:ExplorationResult):readonly import('../improver.js').Attempt[] {
   const seen=new Set<string>();
   return report.batches.flatMap(batch=>batch.attempts.map(item=>{
-    const {attemptId,role,metadata,parents}=item;
+    const {attemptId,role,metadata,parents,reusedFrom}=item;
     if (seen.has(attemptId) || item.kind==='pending' && batch.completed) throw bad();
     seen.add(attemptId);
     const control=item.kind==='original'?item.control:undefined;
-    return {attemptId,role,metadata,parents,rechecks:'revision' in item?item.rechecks:undefined,
+    return {attemptId,role,metadata,parents,reusedFrom,rechecks:'revision' in item?item.rechecks:undefined,
       revision:'revision' in item?{changeId:item.changeId,revision:item.revision}:undefined,
       evidence:'revision' in item?item.probe??item.verification:control?.trial,
       reason:control?.reason??item.reason};
@@ -71,11 +72,14 @@ export function permittedTrials(report:ExplorationResult,roles:readonly string[]
 }
 
 export function openExploration(transaction: ImprovementStorage, evaluation: EvaluationEvidence, baseline: TrialReference,
-  request?: Pick<ExplorationBatch, 'requestId'>, dispatch?:Dispatch,stopSegment?:string) {
-  const {plan,sessions,elapsedMs}=evaluation.baselineUsage(baseline);
-  const {budget,method,methodRevision,deliveryRoles,assemblySha256}=readImprovement(transaction,plan);
+  request?: Pick<ExplorationBatch, 'requestId'>, dispatch?:Dispatch,stopSegment?:string,planId?:string) {
+  const usage=evaluation.baselineUsage(baseline);
+  const plan=planId?evaluation.readPlan(planId):usage.plan;
+  const {budget,method,methodRevision,deliveryRoles,assemblySha256,reuseBaseline,preview}=readImprovement(transaction,plan);
+  if (planId && (!sameAssessment(reuseBaseline,baseline)||plan.status!=='ready')) throw bad();
+  const {sessions,elapsedMs}=planId?{sessions:0,elapsedMs:0}:usage;
   const workspace=transaction.files.open(plan.project);
-  const id=explorationId(plan.project,{baseline});
+  const id=explorationId(plan.project,{baseline,planId});
   // Read children outside the parent write transaction. Reconcile only if
   // the orphan snapshot is still current when the transaction starts.
   const snapshot=transaction(workspace,db=>db.read('exploration',id));
@@ -127,13 +131,14 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
       stampExploration(plan,next.report);
       if (!isExplorationResult(next.report)) throw bad();
       if (Buffer.byteLength(JSON.stringify(next))>size) throw new CoreError('RESOURCE_LIMIT','Exploration exceeds the storage limit.');
+      if (next.report.status==='stopped') next.seal=fingerprint(next.report);
       version=store.save('exploration',id,next,version);
     };
     const report: ExplorationResult = journal?.report ?? {
-      kind: 'exploration', outputVersion: 4, explorationId:id,method,methodRevision,lessons:plan.lessons??[],completedSteps:0,baseline, budget, status: 'ready', batches: [],
+      kind: 'exploration', outputVersion: 4, explorationId:id,planId,preview,method,methodRevision,lessons:plan.lessons??[],completedSteps:0,baseline, budget, status: 'ready', batches: [],
       sessions, elapsedMs,
     };
-    if (journal && (journal.report.method!==method || journal.report.methodRevision!==methodRevision ||
+    if (journal && (journal.report.planId!==planId || journal.report.explorationId!==id || journal.report.method!==method || journal.report.methodRevision!==methodRevision ||
         fingerprint(journal.report.lessons)!==fingerprint(plan.lessons??[]) || journal.report.assemblySha256!==assemblySha256 ||
         fingerprint(journal.report.budget)!==fingerprint(budget))) throw bad();
     const owner = journal?.lease;

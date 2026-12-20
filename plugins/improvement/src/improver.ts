@@ -34,6 +34,7 @@ export interface ImprovementRequirements<Options=MethodOptions> {
   capabilities:Capability[];
   roles:string[];
   estimate:{sessions:number};
+  preview?:ImprovementPlan['preview'];
   verification:ImprovementRequest['verification'];
   options?:Options;
   steps?:number;
@@ -46,6 +47,7 @@ export type Attempt=Readonly<{
   attemptId:string;
   revision?:RevisionRef;
   evidence?:TrialRef;
+  reusedFrom?:string;
   recheckId?:string;
   rechecks?:ImprovementResult['attempts'][number]['rechecks'];
   role:string;

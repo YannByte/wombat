@@ -71,10 +71,14 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       if (names.some(n=>n.endsWith('.pdf')) || names.filter(n=>n.endsWith('.txt') &&
           fs.readFileSync(path.join('evidence',n),'utf8').trim()==='Rendered source').length!==2) process.exit(51);
     }
+    const readIndex=file=>JSON.parse(fs.readFileSync(file,'utf8'));
+    const current=role==='proposer'||role==='composer'?readIndex(data.current).content:undefined;
+    const harness=current?.file?fs.readFileSync('evidence/'+current.file,'utf8'):current;
     const index=data.trace?.index;
     const evidence=index ? JSON.parse(fs.readFileSync(index,'utf8')) : undefined;
     const history=data.history && JSON.parse(fs.readFileSync(data.history.index,'utf8'));
     const prior=(role==='composer' && (mode==='guard'||mode==='keep-inv')) && JSON.parse(fs.readFileSync(history.batches.at(-1).candidates[0].proposal,'utf8'));
+    if (prior?.content?.file) prior.content=fs.readFileSync('evidence/'+prior.content.file,'utf8');
     const grade=prior && JSON.parse(fs.readFileSync(prior.samples[0].after.assessment,'utf8'));
     const draft=fs.existsSync('evidence/draft-index.json')?JSON.parse(fs.readFileSync('evidence/draft-index.json','utf8')):undefined;
     log({role,data,attemptId,draft,instruction:JSON.parse(text).instruction,contract:JSON.parse(text).contract,files:fs.readdirSync(cwd),evidence,history,prior,grade});
@@ -117,7 +121,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     };
     if (role === 'comparator') result = mode==='bad-selector'?{}:data.labels ? {label:data.labels[0],alternative:data.labels[1],quote:excerpt(data.labels[0]),alternativeQuote:excerpt(data.labels[1]),reason:'Clearer report'} : data.dimensions.map(dimension => ({dimension,
       preference:mode==='direct' && (data.A.includes('Detailed')||data.B.includes('Detailed')) ? (data.A.includes('Detailed')?'A':'B') : (data.A.includes('Sources')?'A':'B'),quoteA:data.A.split('\n')[0],quoteB:data.B.split('\n')[0],reason:'Clearer'}));
-    if (role === 'proposer') result = proposal((data.current === 'original'?'':'later ') + data.direction,data.evidence[0].id);
+    if (role === 'proposer') result = proposal((harness === 'original'?'':'later ') + data.direction,data.evidence[0].id);
     if (role === 'proposer' && mode === 'finding')
       result=proposal('Run \x60pnpm run verify:install\x60.',data.evidence[0].id);
     if (role === 'proposer' && mode === 'repair') {
@@ -125,9 +129,9 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       if (data.repair) result.citations=[grade.criteria[1].reviews[0].citation];
     }
     if (role === 'proposer' && mode === 'monthly') {
-      const training = data.task.includes('January');
-      const practice = data.lessons?.find(item => item.topic === 'sources')?.practice;
-      const content = data.current + (training ? '- Check sources\n' : 'Review totals\n' + (practice ? practice + '\n' : ''));
+      const training = readIndex(data.task).prompt.includes('January');
+      const practice = data.lessons && readIndex(data.lessons).advice.find(item => item.topic === 'sources')?.practice;
+      const content = harness + (training ? '- Check sources\n' : 'Review totals\n' + (practice ? practice + '\n' : ''));
       result = proposal(content,data.evidence[0].id);
     }
     if (role==='proposer' && (mode==='keep-both' || (mode==='keep-inv' || mode==='keep-later' && data.round===2)
@@ -135,12 +139,12 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     if (role==='proposer' && mode==='repair-slots' && (!draft || data.direction==='domain-specific'))
       result=proposal('broken '+data.direction,'unknown');
     if (role === 'composer') result = {action:'merge',
-      ...(data.round?{}:{notes:mode==='bad-notes'?['no evidence']:['kept -> source check -> r1c2 cited ledger','dropped -> duplicate scan -> r1c1 read twice']}),parents:data.candidates.map(c=>c.attempt),reason:'Check both',proposal:proposal(mode === 'two-changes' ? 'line one\nline two' : data.current==='combined'?'combined again':'combined','appendix')};
+      ...(data.round?{}:{notes:mode==='bad-notes'?['no evidence']:['kept -> source check -> r1c2 cited ledger','dropped -> duplicate scan -> r1c1 read twice']}),parents:data.candidates.map(c=>c.attempt),reason:'Check both',proposal:proposal(mode === 'two-changes' ? 'line one\nline two' : harness==='combined'?'combined again':'combined','appendix')};
     if (role==='composer' && mode==='keep-both')
       result={action:'adopt',parents:[data.candidates[0].attempt],proposal:null,
         reason:'Adopt unchanged INV',notes:['dropped -> additional checks -> both trials delivered the original report']};
     if (role === 'reflector') result = {cue:'Monthly report',practice:'Check source coverage',observation:'Sources requested',evidence:data.evidence[0].id,hypothesis:'Possible omission',nextTest:'Next month',limitation:'One report'};
-    if (role==='reflector' && (data.attribution?.isolated===false || data.exploration?.attempts[0].components.length>1)) {
+    if (role==='reflector' && ((data.edits && readIndex('evidence/observations-index.json').attribution?.isolated===false) || data.exploration?.attempts[0].components.length>1)) {
       const entries=JSON.parse(fs.readFileSync(data.edits,'utf8'));
       result={noEntry:'Cannot isolate changes',edits:entries[0].components.map(({line})=>({
         line,evidence:data.evidence[0].id,delta:'Sources added to report.txt',limitation:'Joint result'}))};
@@ -425,7 +429,7 @@ test('installed CLI independently proposes, runs two probes and a fresh composit
     }
     if (turn.role === 'proposer') {
       assert.match(turn.contract,turn.data.direction==='invariant'?/YOUR DIMENSION: INV -- how the agent WORKS/:/YOUR DIMENSION: DOM -- what a PRACTITIONER knows/);
-      assert.equal(turn.data.current,'original');
+      assert.equal(turn.data.current,'evidence/current-index.json');
       assert.deepEqual(turn.history.batches,[]);
       assert.ok(!JSON.stringify(turn.data).includes('Private unrelated'));
       assert.ok(!JSON.stringify(turn.data).includes(turn.data.direction === 'invariant'?'domain-specific':'invariant'));
@@ -673,7 +677,7 @@ test('keep executes the unchanged original as a fresh composition',t=>{
   assert.match(improvement.assemblySha256,/^[a-f0-9]{64}$/);
   assert.equal(improvement.assemblySha256,waiting.assemblySha256);
   assert.equal(waiting.selection,undefined);
-  assert.equal(JSON.parse(readFileSync(waiting.handoff.inputPath,'utf8')).data.current,'original');
+  assert.equal(JSON.parse(readFileSync(waiting.handoff.inputPath,'utf8')).data.current,'evidence/current-index.json');
   const count=events().length;
   const done=call({action:'exploration_submit',baseline,handoffId:waiting.handoff.handoffId,
     role:'composer',result:{action:'keep',parents:[],reason:'Keep the passing revision',notes:['dropped -> extra check -> r1c2 duplicated scan'],proposal:null}});
@@ -2610,4 +2614,153 @@ test('advice timeout resumes only the missing composition under the original bud
   assert.equal(events().filter(e=>e.role==='executor').length,4);
   assert.equal(events().filter(e=>e.role==='composer').length,3);
   assert.equal(resume().sessions,9);
+});
+
+test('Harness² modes: Suggest authorizes only a proposal and rechecks current-session inputs',t=>{
+  const {project,events,target,send,cli,env}=setup(t);
+  const preview=spawnSync(process.execPath,[...cli,'improve','Simplify instructions','--mode','suggest',
+    '--executor-agent','codex','--improver-agent','current','--correction','correction.md','--json'],{cwd:project,env,encoding:'utf8'});
+  assert.equal(preview.status,0,preview.stdout+preview.stderr);
+  const ready=JSON.parse(preview.stdout).data;
+  assert.equal(ready.preview.direction,'invariant');
+  assert.equal(ready.preview.sessions,0);
+  const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+  const waiting=send(resume);
+  assert.equal(waiting.status,'awaiting_proposal',JSON.stringify(waiting));
+  const {handoffId,inputPath}=waiting.handoff;
+  const input=JSON.parse(readFileSync(inputPath,'utf8'));
+  assert.equal(input.baseline,undefined);
+  const result={content:'Simpler instructions',hypothesis:'Line one can be shorter',scope:'Instructions',
+    counterexample:'Check all constraints',evidence:input.data.evidence[0].id};
+  writeFileSync(target,'drift');
+  send({...resume,handoffId,result},'CHANGE_CONFLICT');
+  writeFileSync(target,'original');
+  const done=send({...resume,handoffId,result});
+  assert.equal(done.decision,'review');
+  assert.equal(done.verification.status,'unverified');
+  assert.equal(done.candidates.length,1);
+  assert.equal(done.selection,undefined);
+  assert.equal(done.runState.usage.sessions,0);
+  assert.deepEqual(send({action:'improvement_status',project,explorationId:ready.explorationId}),done);
+  assert.equal(readFileSync(target,'utf8'),'original');
+  assert.deepEqual(events(),[]);
+});
+
+test('Harness² modes: isolated Suggest runs once without an executor or Case',t=>{
+  const {project,send,events}=setup(t);
+  const ready=send({action:'improvement_start',project,proposal:{goal:'Simplify instructions',preserve:'Keep requirements',
+    target:'AGENTS.md',agent:'codex',improverSource:'isolated',improverModel:'fixture',
+    requestId:'proposal',options:{mode:'suggest'},maxSessions:1,timeoutMs:30000}});
+  const done=send({action:'improvement_resume',project,explorationId:ready.explorationId,segmentId:ready.segmentId});
+  assert.equal(done.decision,'review',JSON.stringify(done));
+  assert.deepEqual(events().map(e=>e.role),['proposer']);
+  assert.equal(done.runState.usage.sessions,1);
+});
+
+test('Harness² modes: Quick to Full shares a baseline and matching probe, never a composition',t=>{
+  const {spec,send,events,project}=setup(t);
+  spec.exploration.options={mode:'quick',directions:['domain-specific']};
+  const planned=send(spec);
+  assert.equal(planned.improvement.estimate.sessions,3);
+  const {run}=send({action:'evaluation_run',evaluationId:planned.plan.evaluationId,requestId:'base'});
+  const baseline=run.baseline;
+  const quick=send({action:'improvement_start',baseline,requestId:'quick'});
+  assert.equal(quick.decision,'verify',JSON.stringify(quick));
+  assert.equal(quick.selection,undefined);
+  assert.equal(quick.observations[0].outcome,'unconfirmed');
+  assert.equal(quick.observations[2].outcome,'preserved');
+  assert.deepEqual(events().map(e=>e.role),['executor','proposer','executor']);
+  const direct=send({...spec,exploration:{...spec.exploration,reuseBaseline:baseline,options:{mode:'quick',directions:['invariant']}}});
+  assert.equal(direct.improvement.preview.sessions,2);
+  const again=send({action:'improvement_start',baseline,planId:direct.plan.evaluationId,requestId:'direct'});
+  assert.equal(again.runState.usage.sessions,2);
+  assert.notEqual(again.attempts[0].evidence.trialId,quick.attempts[0].evidence.trialId);
+  spec.exploration.options={mode:'full'};
+  spec.exploration.reuse=quick.explorationId;
+  send({...spec,trialTimeoutMs:13000},'CHANGE_CONFLICT');
+  const upgrade=send(spec);
+  assert.equal(upgrade.improvement.estimate.sessions,4);
+  assert.deepEqual(upgrade.improvement.reuseBaseline,baseline);
+  const full=send({action:'improvement_start',baseline,planId:upgrade.plan.evaluationId,requestId:'full'});
+  assert.equal(full.decision,'select',JSON.stringify(full));
+  assert.notEqual(full.explorationId,quick.explorationId);
+  const reused=full.attempts.find((a:{reusedFrom?:string})=>a.reusedFrom===quick.attempts[0].attemptId);
+  assert.ok(reused,JSON.stringify(full));
+  assert.notEqual(reused.attemptId,quick.attempts[0].attemptId);
+  assert.deepEqual(reused.evidence,quick.attempts[0].evidence);
+  assert.deepEqual(reused.revision,quick.attempts[0].revision);
+  assert.equal(full.runState.usage.sessions,4);
+  assert.deepEqual(events().slice(5).map(e=>e.role),['proposer','executor','composer','executor']);
+  assert.deepEqual(events()[5].history.batches,[]);
+  assert.equal(full.selection.pool.length,1);
+  assert.notEqual(full.selection.pool[0].trialId,reused.evidence.trialId);
+  assert.deepEqual(send({action:'improvement_status',project,explorationId:quick.explorationId}),quick);
+  assert.deepEqual(send({action:'improvement_status',project,explorationId:full.explorationId}),full);
+});
+
+test('Harness² modes: a pinned Suggest is probed unchanged, changed feedback needs a new proposal',t=>{
+  const {spec,send,events,project}=setup(t);
+  const {goal,preserve}=spec.exploration;
+  const ready=send({action:'improvement_start',project,proposal:{goal,preserve,source:spec.source,
+    target:spec.target,agent:'codex',improverSource:'isolated',improverModel:'fixture',
+    requestId:'pinned',options:{mode:'suggest'},maxSessions:1,timeoutMs:30000}});
+  const suggestion=send({action:'improvement_resume',project,explorationId:ready.explorationId,segmentId:ready.segmentId});
+  spec.exploration.options={mode:'quick'};
+  spec.exploration.reuse=suggestion.explorationId;
+  const {plan,improvement}=send(spec);
+  assert.equal(improvement.estimate.sessions,2,JSON.stringify(improvement));
+  const {run}=send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'base'});
+  const quick=send({action:'improvement_start',baseline:run.baseline,requestId:'verify'});
+  assert.equal(quick.decision,'verify',JSON.stringify(quick));
+  assert.deepEqual(quick.candidates,suggestion.candidates);
+  assert.equal(quick.attempts[0].reusedFrom,suggestion.attempts[0].attemptId);
+  assert.deepEqual(events().map(e=>e.role),['proposer','executor','executor']);
+  assert.equal(send({...spec,source:undefined}).improvement.estimate.sessions,3);
+  assert.equal(send({...spec,exploration:{...spec.exploration,goal:'Another goal'}}).improvement.estimate.sessions,3);
+  send({...spec,exploration:{...spec.exploration,steps:2}},'INVALID_ARGUMENT');
+});
+
+test('Harness² modes: CLI follows linked plans and refuses to downgrade a short Quick budget',t=>{
+  const {project,spec,command,models,call,follow,events}=taskCliFixture(t);
+  const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
+  const args=['improve','Add sources','--case',item.caseId,...models];
+  const light=[...args,'--mode','quick'];
+  assert.equal(command([...light,'--sessions','2'],1).data.code,'INSUFFICIENT_BUDGET');
+  const preview=command(light);
+  assert.equal(preview.data.improvement.preview.stop,'Probe');
+  assert.equal(events().length,0);
+  const quick=follow(preview.next).data;
+  assert.equal(quick.decision,'verify');
+  const upgrade=command([...args,'--mode','full','--reuse',quick.explorationId,'--sessions','4']);
+  assert.equal(upgrade.budget.estimated,4);
+  const full=follow(upgrade.next).data;
+  assert.ok(full.selection?.selected,JSON.stringify(full));
+  assert.equal(full.runState.usage.sessions,4);
+  assert.equal(command(['status',full.explorationId]).data.selection.seal,full.selection.seal);
+  assert.equal(events().length,7);
+});
+
+test('Harness² modes: Suggest indexes authorized task originals and reports unavailable references without a trial',t=>{
+  const {project,spec,send,events,cli,env}=setup(t);
+  const materials=['ledger.txt','correction.md'].map((name,index)=>({
+    path:name,role:'input' as const,retain:index===0,
+    sha256:createHash('sha256').update(readFileSync(path.join(project,name))).digest('hex'),
+  }));
+  const task=send({action:'task_resolve',project,prompt:spec.prompt,materials});
+  rmSync(path.join(project,'ledger.txt'));
+  writeFileSync(path.join(project,'correction.md'),'unapproved replacement');
+  const preview=spawnSync(process.execPath,[...cli,'improve','Cite sources','--mode','suggest',
+    '--executor-agent','codex','--task',task.taskId,'--json'],{cwd:project,env,encoding:'utf8'});
+  assert.equal(preview.status,0,preview.stdout+preview.stderr);
+  const {explorationId,segmentId}=JSON.parse(preview.stdout).data;
+  const {handoff}=send({action:'improvement_resume',project,explorationId,segmentId});
+  const dir=path.join(path.dirname(handoff.inputPath),'evidence');
+  const index=JSON.parse(readFileSync(path.join(dir,'task-index.json'),'utf8'));
+  assert.equal(index.prompt,spec.prompt);
+  assert.equal(readFileSync(path.join(dir,index.materials[0].file),'utf8'),'Frozen values');
+  assert.equal(index.materials[1].available,false);
+  assert.equal(index.materials[1].file,undefined);
+  assert.ok(index.gaps.includes('UNAVAILABLE:'+task.materials[1].artifactId));
+  assert.ok(!readFileSync(handoff.inputPath,'utf8').includes('Frozen values'));
+  assert.deepEqual(events(),[]);
 });

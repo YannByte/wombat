@@ -64,7 +64,7 @@ function identifying(text:string,markers:string[]) {
 // to the reviewer. Frozen identities give a stable order after interruption.
 export async function compareDeliveries(storage:EvaluationStorage,baseline:TrialReference,
     refs:Trial[],attempts:RoleAttempt[],ports:EvaluationPorts,signal:AbortSignal,checks?:string,instructions?:(poolSize:number)=>string) {
-  const {plan,request}=readEvaluation(storage,baseline.evaluationId);
+  const {plan,request}=readEvaluation(storage,ports.reviewPlanId??baseline.evaluationId);
   const record=comparisonRecord(storage,plan.project,baseline,refs);
   const sealed=record.read();
   if (sealed) return sealed;

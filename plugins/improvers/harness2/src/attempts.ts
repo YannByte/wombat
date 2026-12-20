@@ -49,14 +49,14 @@ function request(view:BatchView,metadata:Record<string,string>,data:object,full:
 type Position={steps?:number;round?:number};
 export type Schedule=(batch:{available:readonly Direction[];width:number})=>readonly Direction[];
 
-export function proposals(directions:readonly Direction[],width:number,reserve:number,schedule:Schedule,position:Position):AttemptBatch {
+export function proposals(directions:readonly Direction[],width:number,reserve:number,schedule:Schedule,position:Position,light=false,suggest=false):AttemptBatch {
   return {role:'proposal',session:'proposer',reserve,prepare(view) {
     const full=directions.length===2;
     return schedule({available:directions,width}).map((direction,slot):AttemptRequest=>{
       const method=view.current===null?'create':'refine';
       const evidence=direction==='invariant'
-        ? [...view.findings,...view.failures,...(!view.failures.length && full?[view.task]:[])]
-        : [...view.correction(),view.task,...view.failures];
+        ? [...view.findings,...view.failures,...(suggest?view.correction():[]),...(!view.failures.length && (full||light)?[view.task]:[])]
+        : [...view.correction(),...(suggest?view.findings:[]),view.task,...view.failures];
       if (!evidence.length) return {metadata:{direction,method},gap:view.uncertain?'INSUFFICIENT_EVIDENCE':'NO_OBSERVED_FAILURE'};
       return request(view,{direction,method},{...view.materials,...position,
         index:Math.floor(slot/directions.length)+1,direction,method,evidence},full,(value,reject)=>{

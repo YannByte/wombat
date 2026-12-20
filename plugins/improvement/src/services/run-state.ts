@@ -9,6 +9,6 @@ export function stampExploration(plan:EvaluationPlan,s:ExplorationResult) {
   const children=allocations(s);
   const partial=steps!==undefined && s.completedSteps<steps;
   const succeeded=s.status==='stopped' && (s.reason==='DELIVERY_SELECTED' && !!s.selection?.selected || s.reason==='TRIAL_READY');
-  stampRun(s,succeeded?{status:'completed',reason:partial?'no_progress':'goal_reached'}:runStatus(s,limits,stalled),s.baseline.runId,{plan,baseline:s.baseline,assembly:s.assemblySha256},
+  stampRun(s,succeeded?{status:'completed',reason:partial?'no_progress':'goal_reached'}:runStatus(s,limits,stalled),s.planId?s.explorationId:s.baseline.runId,{plan,baseline:s.baseline,assembly:s.assemblySha256},
     {maxSessions,timeoutMs,steps},children,undefined,s.completedSteps);
 }

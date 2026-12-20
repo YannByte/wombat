@@ -24,6 +24,6 @@ export async function planImprovement(storage:ImprovementStorage, request:Extrac
   return planExploration(storage,{action:'improvement_plan',mode:'baseline',project,target,agent,model,reviewerModel,reviewerAgent:request.reviewerAgent,...settings(request),reviewerEffort:request.reviewerEffort,reviewerSpeed:request.reviewerSpeed,
     trialTimeoutMs:request.trialTimeoutMs,staticCheck:request.staticCheck,taskKey:request.taskKey??item.caseId,lessons:request.lessons,
     requires:item.requires,prompt:item.prompt,source:item.provenance?.source,files:item.inputs.map(input=>input.path),criteria:item.criteria,blind:item.blind,
-    exploration:{improverAgent:request.improverAgent,findings:request.findings,goal,preserve:preserve.join(', '),options:request.options,currentRoles:request.currentRoles,steps:request.steps,maxSessions,timeoutMs,improverModel,improverEffort:request.improverEffort,improverSpeed:request.improverSpeed,improverSource}},
+    exploration:{reuse:request.reuse,reuseBaseline:request.reuseBaseline,improverAgent:request.improverAgent,findings:request.findings,goal,preserve:preserve.join(', '),options:request.options,currentRoles:request.currentRoles,steps:request.steps,maxSessions,timeoutMs,improverModel,improverEffort:request.improverEffort,improverSpeed:request.improverSpeed,improverSource}},
     {...ports,trial:{...ports.trial,fixture:item}},signal,evaluate);
 }

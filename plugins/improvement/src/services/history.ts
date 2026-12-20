@@ -1,3 +1,4 @@
+import {materialCatalog,changedLines} from './materials.js';
 import {revisions,archivedContent,type Entry,type Choice,type BatchContext} from './batch-context.js';
 import {CoreError,type EvaluationTrial,type ExplorationResult,type ExplorationBatch} from '@wombat/protocol/contracts';
 import {sameTrial} from './selection.js';
@@ -20,6 +21,7 @@ const invalid=():never=>{throw new CoreError('CHANGE_CONFLICT','Could not verify
 // citation keys are stable within this view, including after a handoff retry.
 export function assessmentView(evaluation:EvaluationEvidence,bundle=false) {
   const files:ReviewFiles={};
+  const catalog=materialCatalog(files);
   const citations=new Map<string,Citation>();
   const published=new Map<string,AssessmentEntry>();
   function add(id:string,ref:EvidenceRef,trial:EvaluationTrial) {
@@ -39,7 +41,8 @@ export function assessmentView(evaluation:EvaluationEvidence,bundle=false) {
       })};
     });
     const descriptor={id,trace,assessment:'evidence/'+id+'grade-index.json'};
-    Object.assign(files,materials,materialIndex(id+'grade',{criteria}));
+    catalog.add(id,materials);
+    Object.assign(files,materialIndex(id+'grade',{criteria}));
     published.set(fingerprint(ref),descriptor);
     return descriptor;
   }
@@ -59,7 +62,7 @@ export function assessmentView(evaluation:EvaluationEvidence,bundle=false) {
           fingerprint(entry.reference)===fingerprint(item.reference)) return key;
     }
   }
-  return {files,add,resolve,localKey,lookup:(ref:EvidenceRef)=>published.get(fingerprint(ref))};
+  return {files,catalog,add,resolve,localKey,lookup:(ref:EvidenceRef)=>published.get(fingerprint(ref))};
 }
 
 // Reconstruct from completed batches only. Neither a concurrent branch nor
@@ -110,13 +113,13 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
         repetition:1,before:base,after,comparisons:[]});
     } else if (verification) add(verification,id,choice.evaluationId);
     const citations=choice.citations?.map(item=>view.localKey(item)??{gap:'CITATION_UNAVAILABLE'});
-    Object.assign(view.files,materialIndex(id+'proposal',{content,metadata,explanation,notes:choice.notes,citations,
+    Object.assign(view.files,materialIndex(id+'proposal',{content:view.catalog.payload(content),diff:changedLines(originalContent,content),metadata,explanation,notes:choice.notes,citations,
       evidence:choice.evidence,parents:choice.parents.map(p=>byRevision.get(p.changeId+p.revision)??invalid()),samples}));
     branches.set(choice.attemptId,id);
     byRevision.set(choice.changeId+choice.revision,id);
     return {id,role,action,metadata,reason,eligible,proposal:'evidence/'+id+'proposal-index.json'};
   }
-  const controls=report.controls?.flatMap((c,i)=>c.trial?
+  const controls=(report.controls??[]).flatMap((c,i)=>c.trial?
     [view.add('baseline'+(i+2),c.trial,evaluation.probeEvidence(c.trial,baseline).trial)]:[]);
   for (const [r,item] of history.entries()) for (const [i,decision] of (item.attempts??[]).entries()) {
     const trial=decision.kind==='original'?decision.control?.trial:undefined;
@@ -131,7 +134,7 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
       const after=view.lookup(choice.control.trial)??invalid();
       const {role,action,reason,metadata,explanation,notes}=choice;
       branches.set(choice.attemptId,id);
-      Object.assign(view.files,materialIndex(id+'proposal',{content:originalContent,metadata,explanation,notes,
+      Object.assign(view.files,materialIndex(id+'proposal',{content:view.catalog.payload(originalContent),metadata,explanation,notes,
         samples:[{purpose:'improve',repetition:1,before:base,after,comparisons:[]}]}));
       return [{id,role,action,metadata,reason,eligible:false,proposal:'evidence/'+id+'proposal-index.json'}];
     });
@@ -139,8 +142,8 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
   });
   const source=parent?.verification??round.origin??parent?.probe;
   const start=source?view.lookup(source)??invalid():base;
-  Object.assign(view.files,materialIndex('original',{content:originalContent}),
+  Object.assign(view.files,materialIndex('original',{content:view.catalog.payload(originalContent)}),
     materialIndex('history',{baseline:{...base,harness:'evidence/original-index.json'},controls,start,batches}));
   return {...view,base,start,branch:(choice:Entry)=>branches.get(choice.attemptId)??invalid(),
-    history:{index:'evidence/history-index.json',completed:batches.length,stepLimit:report.budget.steps}};
+    history:{index:'evidence/history-index.json',completed:batches.length,stepLimit:report.budget.steps===1?undefined:report.budget.steps}};
 }

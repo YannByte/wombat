@@ -11,7 +11,7 @@ export function createPrompts(bp:DomainPrompts) {
   // Cover controls, parallel aggregation and sequential checkpoints. Only
   // the effective domain and lens participate in this assembly.
   const stages=[{}, {steps:1}, {steps:2,index:2}, {steps:2,round:1}, {steps:2,round:2}];
-  const revision=fingerprint([bp,reflectionText,deliveryInstructions(2),
+  const revision=fingerprint([bp,render('proposer',{unverified:true,direction:'invariant'}),render('proposer',{unverified:true,direction:'domain-specific'}),reflectionText,deliveryInstructions(2),
     ...stages.flatMap(stage=>[
       render('proposer',{...stage,direction:'invariant'}),
       render('proposer',{...stage,direction:'domain-specific'}),

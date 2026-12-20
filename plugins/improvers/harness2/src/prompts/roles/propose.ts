@@ -72,13 +72,13 @@ Every edit must trace to a moment in a trajectory. For each one ask: which run d
   3. a risk visible in a trajectory but not yet realised.
 Do not fix what the runs already got right, and do not restate what the harness already says clearly; duplicated instruction dilutes the rest.`;
 
-export function propose(bp:DomainPrompts,dom:boolean, t:number, k:number|undefined, index:number) {
+export function propose(bp:DomainPrompts,dom:boolean, t:number, k:number|undefined, index:number,unverified=false) {
   const paired=k!==undefined;
   return join(
     "You are adapting an autonomous agent's harness.",
     work(bp),dom?domain(bp,paired):invariant(bp,paired),
     generalize(bp),
-    how,
+    unverified?'Cite the observed asset or correction. Describe a testable effect and identify what still needs verification.':how,
     paired && k>1?`You are candidate ${index} of ${k} on this dimension, drawn independently from the same evidence.`:'',
     t>0?`This is round ${t}. You are editing the checkpoint the previous round produced, not the original harness, and the evidence includes every earlier round. In this stage \`KEEP_BASE\` means leave that CURRENT checkpoint unchanged; it never resets to the original harness.`:'',
     `Do not hedge toward an average or try to cover every base -- commit to the single most defensible version of your dimension.${paired?' A later stage compares and merges.':''}`,

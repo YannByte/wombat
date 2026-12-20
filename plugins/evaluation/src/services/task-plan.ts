@@ -48,6 +48,8 @@ function verifyMaterials(check:CheckBinding|undefined,candidate:CandidateSnapsho
 }
 
 export type EvaluationOptions={
+  reuseBaseline?:EvaluationPlan['baseline'];
+  reviewPlanId?:string;
   prerequisiteGap?:string;
   checkProof?:CheckEvidence;
   step?:StepWindow;
@@ -96,7 +98,7 @@ function snapshot(request: PlanRequest, ports: EvaluationPorts) {
 
 export function baselineKey(plan: EvaluationPlan, includeLessons = true,scoring=plan.scoringSha256): string {
   return digest(JSON.stringify([plan.project, plan.snapshotSha256, plan.promptSha256, plan.interactionSha256, scoring,
-    plan.effort,plan.speed,plan.reviewerBinding ? [plan.reviewerAgent??plan.agent,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessonBinding : null, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
+    plan.effort,plan.speed,!plan.probeOnly && plan.reviewerBinding ? [plan.reviewerAgent??plan.agent,plan.reviewerBinding,reviewer(plan)] : null,plan.effectiveScope ?? 'workspace',plan.userFiles ?? [],plan.taskKey, includeLessons ? plan.lessonBinding : null, includeLessons ? plan.lessons?.map(item => [item.lessonId, item.revision]) : null,
     plan.agent, plan.agentVersion, plan.isolation, plan.environment?.fingerprint, plan.requires, plan.model, plan.trialTimeoutMs, plan.blind?.path, plan.blind?.dimensions,
     plan.criteria.map(item => item.kind === 'command' ? [item.id, item.kind, item.purpose, item.mandatory!==false, item.command] :
       [item.id, item.kind, item.purpose, item.mandatory!==false, item.path, item.kind === 'content' ? item.rubric : item.expectedSha256])]));
@@ -110,7 +112,7 @@ export function referencedBaseline(transaction: EvaluationStorage, plan: Evaluat
   const trial = run?.trials.find(item => item.trialId === ref.trialId);
   const spec = previous.plan.specs.find(item => item.specId === trial?.specId);
   const latest = run?.trials.filter(item => item.specId === spec?.specId).at(-1);
-  if (baselineKey(plan) !== baselineKey(previous.plan,true,plan.scoringSha256) ||
+  if (baselineKey(plan) !== baselineKey({...previous.plan,probeOnly:plan.probeOnly},true,plan.scoringSha256) ||
       (JSON.stringify(plan.source) !== JSON.stringify(previous.plan.source)) ||
       (run?.status === 'running' || run?.status === 'awaiting_review') || !trial || latest !== trial ||
       spec?.variant !== 'baseline' || trial.status !== 'completed' || !artifactsIntact(transaction.files, trial)) {
@@ -263,6 +265,17 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     trialTimeoutMs, runTimeoutMs, maxSessions,maxAttempts, specs,
   };
   if (plan.lessons && binding) ports.lessons(plan, true);
+  if (ports.reuseBaseline) {
+    const {plan:prior,runs}=readEvaluation(transaction,ports.reuseBaseline.evaluationId);
+    if (prior.mode!=='baseline'||prior.target!==plan.target||prior.project!==plan.project||
+        !runs.some(run=>run.status==='completed' && run.runId===ports.reuseBaseline?.runId &&
+          run.baseline?.assessmentId===ports.reuseBaseline?.assessmentId)||
+        prior.methodSha256!==plan.methodSha256||prior.scoringSha256!==plan.scoringSha256||
+        JSON.stringify(prior.staticCheck)!==JSON.stringify(plan.staticCheck)||
+        JSON.stringify(prior.fixture)!==JSON.stringify(plan.fixture))
+      throw conflict('The referenced baseline belongs to different frozen conditions.');
+    referencedBaseline(transaction,{...plan,baseline:ports.reuseBaseline});
+  }
   referencedBaseline(transaction, plan);
   const id=saveEvaluation(transaction, { version: 1, plan, request, runs: [], requests: [] },op);
   return result(id===plan.evaluationId?plan:storedPlan(transaction, candidate.project,op!)!);

@@ -18,7 +18,7 @@ This decision assigns [direct orchestration](2026-12-14-propose-probe-compose.en
 
 | Phase | What Exploration records |
 |---|---|
-| Start | Stable ID, task and target Harness snapshot references, goal, protected behaviors, editable scope, initial feedback, verification requirements, budget, Improvement Harness fingerprint and version references |
+| Start | Stable ID, references to the target Harness snapshot and any available task snapshot, goal, protected behaviors, editable scope, initial feedback, verification requirements, budget, Improvement Harness fingerprint and version references |
 | Progress | Link committed attempts by ID. Save method checkpoints, usage and evidence gaps. Completion order in parallel runs does not determine ancestry |
 | End | Stop reason, candidate revisions and verification evidence. Link a Selection if the method selects a deliverable. Link later reflections and draft lessons by exploration ID. Preserve sealed results |
 
@@ -40,7 +40,7 @@ These domain operations describe collaboration. Public entry points follow the [
 | Contract | Data and meaning |
 |---|---|
 | `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, findings or trial evidence. `budget` limits usage. Configuration selects the method and roles with explicit overrides |
-| `improvement_start` | Start from a finding or a completed baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
+| `improvement_start` | Start from authorized materials, a finding or a completed baseline as the frozen plan requires. A proposal alone needs no baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
 | `improvement_status`, `improvement_resume`, `improvement_stop` | Look up a run by project and exploration ID. Resume and stop also require a segment ID. Resume only unfinished operations and account for started operations on stop |
 | `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `selection` identifies the selected trial and its files. Only static rechecks use `verification`. `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
 
@@ -58,16 +58,16 @@ Improver.improve(context) → ImprovementOutcome
 - **Plan.** Declare capabilities, session roles, estimated cost and verification mode before dispatch. Freeze the method version and requirements. The approved budget caps actual use.
 - **Input.** `ImprovementContext` contains a read-only exploration view, remaining budget, run controls and restricted operations for this run. Methods read evidence by reference. The context exposes no full core services, storage or session providers.
 - **Calls.** Methods schedule attempts, record progress and register revisions through restricted operations. They can request static rechecks, trials or comparisons as needed. Model roles read only authorized materials. Improvement checks access, reserves budget and commits result references for each call.
-- **Return.** A method submits attempt IDs, reasons, gaps and one decision. The core resolves candidates against committed history and rejects foreign references, duplicate nominations and incomplete delivery pools. Methods cannot seal selections or authorize writes.
+- **Return.** A method submits attempt IDs, reasons, gaps and one decision. The core resolves candidates against committed history and rejects direct nomination of another exploration’s attempts, duplicate nominations and incomplete delivery pools. Verify the source before referencing earlier evidence in a local attempt. Methods cannot seal selections or authorize writes.
 
 | Decision | Checks and next action |
 |---|---|
 | `no_change` | Require an empty candidate list. Keep evidence of skipped attempts or failed rechecks |
-| `review` | Require a static recheck for the original finding and exact revision. Offer the attempt for review only |
-| `verify` | Verify one attempt with execution evidence under the frozen criteria |
+| `review` | For review only. Check the attempt, evidence and exact revision. Mark behavior as unverified for a proposal alone. If the plan requires a static recheck, verify its result against the original finding and that revision |
+| `verify` | Check execution evidence for one attempt against the frozen criteria. Return the revision and comparison. Leave unassessed items open |
 | `select` | Require the complete delivery pool from authorized roles, including controls. Compare, seal the selection and return references to the delivery |
 
-Harness² ends exploration when it seals the selection. Report the reason if no delivery is available. Improvement neither decides whether to change the workspace nor starts another evaluation automatically.
+The [Harness² modes](2026-12-13-harness-improvement-loop.en.md) Suggest, Quick and Full normally end with `review`, `verify` and `select`, respectively. The method interprets the modes. Only Full requires selection. Report why no delivery qualified if the pool is empty. Improvement neither decides whether to change the workspace nor starts another evaluation automatically.
 
 - **Recovery.** Verify authorization and the snapshot again. Call `improve` with the same method and committed history. Retrieve completed results by operation ID. Method instances and role sessions need not stay alive. Reject a changed configuration on resume. Never substitute another implementation silently.
 

@@ -69,19 +69,17 @@ The standard Scorer package binds deterministic checks, content grading and blin
 
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) manages each run as an Exploration. It fixes the goal, scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness. Each Attempt records one approach and links any resulting revision and verification evidence. Checkpoints store method progress.
 
-Cordis binds one Improver per exploration. The method organizes attempts through restricted operations and returns suggestions. Improvement verifies and seals results. The method interprets its options, checkpoint cursor and attempt annotations. It nominates an attempt for verification or submits deliveries for selection. The core records attempts and role calls separately and checks ownership, budget and verification requirements. Reading a record requires no method plugin.
+Cordis binds one Improver per exploration. The method interprets its options, checkpoints and annotations and organizes attempts through restricted operations. Improvement records attempts and role calls separately. It checks ownership, budget and verification requirements before sealing results. Queries need no method plugin.
 
-[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) assembles built-in templates and domain prompts for each role. Both ship with the CLI. Improvement freezes the selected identifiers and fingerprint. The executing Agent does not receive improvement prompts.
+[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) uses role templates and domain prompts shipped with the CLI. Its mode determines where to stop. Improvement freezes identifiers and fingerprints. The executing Agent cannot see improvement prompts.
 
-The loop starts after K baseline trials.
+- **Suggest** uses authorized materials for a proposal in one direction (Propose). Workspace registers the candidate revision. No baseline is required. Behavior remains unverified.
+- **Quick** uses a baseline and one proposal direction. Evaluation runs an isolated Probe and returns trial evidence and deterministic checks. Model grading is off by default.
+- **Full** uses K independent baselines. Invariant and domain proposals run in parallel, followed by probes. Compose uses diffs, traces and outputs to merge, adopt or keep. Run a fresh trial of the resolved revision. Sequential steps inherit the previous composition and history. In parallel, K composers share 2K candidate results.
 
-1. **Propose** generates invariant and domain changes in parallel. Workspace registers revisions.
-2. **Probe** requests isolated trials from Evaluation. It returns trial and evidence references with deterministic checks. Model grading is off by default.
-3. **Compose** uses diffs, traces and outputs to merge, adopt or keep. Run Probe again after Workspace resolves the revision.
+Improvement builds a material index for each authorized role. Runtime provides read-only access. Identical originals appear once per view. Real task traces can support proposals. Changing modes starts a linked exploration. Improvement checks proposal inputs and Evaluation checks trial comparability before filling gaps.
 
-Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. For multiple outputs, Evaluation passes public checks to a Scorer for blind comparison. Improvement checks the proposal and seals the Selection.
-
-Harness² delivers references to the selected files and their origin. This ends exploration. External judges score those files. Users can compare the revision with the original, review it and explicitly apply it. Independent evaluation and authorized reflection preserve the selection.
+Only Full selects composition outputs. For multiple outputs, Evaluation requests a blind comparison from a Scorer using public checks. Improvement verifies and seals the Selection and delivers references to the originals and their origin. External grading uses the originals. Independent evaluation and authorized reflection preserve the selection. Writes require separate review and authorization.
 
 ## Runs, storage, and recovery
 

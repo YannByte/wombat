@@ -21,7 +21,8 @@ export function planMethod(method:Improver,request:ImprovementRequest,options:Me
       required.has('evaluation.execute')!==(verification==='behavioral') ||
       verification==='static' && !required.has('check.recheck') ||
       verification==='static' && (roles.length || deliveryRoles.length || plan.probeOnly || plan.blind || estimate.sessions) ||
-      plan.probeOnly!==!!deliveryRoles.length || plan.probeOnly&&!plan.blind)
+      deliveryRoles.length && (!plan.probeOnly || !plan.blind) ||
+      verification==='proposal' && (plan.probeOnly || plan.blind || deliveryRoles.length || !roles.length))
     throw missing();
   return plan;
 }
@@ -55,9 +56,9 @@ export function validateOutcome(binding:Binding,history:readonly Attempt[],resul
     case 'verify': {
       const selected=registered.get(decision.attempt);
       const review=decision.kind==='review';
-      if (review!==(binding.verification==='static') || binding.deliveryRoles.length ||
+      if (review!==(binding.verification!=='behavioral') || binding.deliveryRoles.length ||
           !ids.has(decision.attempt) || !selected?.revision ||
-          !(review?selected.recheckId:selected.evidence))
+          !(review?binding.verification==='proposal'||selected.recheckId:selected.evidence))
         return reject('The nominated attempt lacks the required evidence.');
       break;
     }

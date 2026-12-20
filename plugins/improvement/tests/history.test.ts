@@ -28,3 +28,27 @@ test('missing dependencies exclude only a new draft and never authorize executio
   assert.throws(()=>executionCandidate(missing,{...draft,evaluationId:'frozen'}),{code:'CHANGE_UNVERIFIED'});
   assert.throws(()=>executionCandidate(conflict,draft),{code:'CHANGE_CONFLICT'});
 });
+
+test('a view shares bytes across trials, preserving events, failure locations and full source text',async ()=>{
+  const {materialCatalog,changedLines}=await import('../src/services/materials.js');
+  const files:Record<string,string>={};
+  const catalog=materialCatalog(files);
+  const text='unabridged'.repeat(25000);
+  const encoded=(value:string)=>Buffer.from(value).toString('base64');
+  const read=(name:string)=>JSON.parse(Buffer.from(files[name],'base64').toString());
+  for (const id of ['base','left','right']) {
+    const file=id+'-0.txt',trace=id+'-trace.json';
+    catalog.add(id,{[file]:encoded(text),[id+'-index.json']:encoded(JSON.stringify({trace,documents:[{name:id,file}]})),
+      [trace]:encoded(JSON.stringify({events:[],timeline:[{callId:id,tool:'run',exitCode:1,output:text}],
+        commands:[{itemId:id,exitCode:1,output:text}]}))});
+    const index=read(id+'-index.json');
+    assert.equal(index.documents[0].name,id);
+    assert.equal(index.documents[0].file,'base-0.txt');
+    assert.equal(index.steps[0].callId,id);
+    assert.equal(index.failures[0].itemId,id);
+    assert.equal(read(trace).timeline[0].output.file,'base-0.txt');
+    assert.equal(read(trace).commands[0].output.file,'base-0.txt');
+  }
+  assert.equal(Object.values(files).filter(v=>v===encoded(text)).length,1);
+  assert.deepEqual(changedLines('a\nb\nc','a\nc'),{line:2,removed:1,added:0});
+});

@@ -238,11 +238,32 @@ export interface ImprovementResult {
           trialId: string;
           assessmentId: string;
         };
+        planId?: string;
       }
     | {
         checkId: string;
         findingId: string;
+      }
+    | {
+        proposalId: string;
       };
+  preview?: {
+    mode: string;
+    stop: string;
+    deliverable: string;
+    sessions: number;
+    direction?: string;
+  };
+  reuse?: string;
+  /**
+   * @maxItems 8
+   */
+  observations?: {
+    criterionId: string;
+    before: string;
+    after: string;
+    outcome: string;
+  }[];
   status: "ready" | "running" | "paused" | "awaiting_review" | "awaiting_proposal" | "stopped";
   segmentId?: string;
   reason?: string;
@@ -260,6 +281,10 @@ export interface ImprovementResult {
     attemptId: string;
     role: string;
     reason: string;
+    metadata?: {
+      [k: string]: string;
+    };
+    reusedFrom?: string;
     revision?: {
       changeId: string;
       revision: string;
@@ -652,10 +677,24 @@ export interface EvaluationResult {
       | "evaluation.compare"
       | "agent.invoke"
     )[];
+    reuseBaseline?: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
+    reuseProposal?: string;
+    preview?: {
+      mode: string;
+      stop: string;
+      deliverable: string;
+      sessions: number;
+      direction?: string;
+    };
     estimate: {
       sessions: number;
     };
-    verification: "behavioral" | "static";
+    verification: "behavioral" | "static" | "proposal";
     /**
      * @maxItems 100
      */
@@ -665,6 +704,13 @@ export interface EvaluationResult {
      */
     sessions: string[];
     budget: {
+      reuse?: string;
+      reuseBaseline?: {
+        evaluationId: string;
+        runId: string;
+        trialId: string;
+        assessmentId: string;
+      };
       options?: {
         [k: string]: string | string[];
       };
@@ -1060,6 +1106,23 @@ export interface EvaluationTrial {
 }
 export interface ExplorationResult {
   runState?: RunState;
+  preview?: {
+    mode: string;
+    stop: string;
+    deliverable: string;
+    sessions: number;
+    direction?: string;
+  };
+  planId?: string;
+  /**
+   * @maxItems 8
+   */
+  observations?: {
+    criterionId: string;
+    before: string;
+    after: string;
+    outcome: string;
+  }[];
   explorationId: string;
   method: string;
   methodRevision: string;
@@ -1111,6 +1174,13 @@ export interface ExplorationResult {
   segmentId?: string;
   assemblySha256?: string;
   budget: {
+    reuse?: string;
+    reuseBaseline?: {
+      evaluationId: string;
+      runId: string;
+      trialId: string;
+      assessmentId: string;
+    };
     options?: {
       [k: string]: string | string[];
     };
@@ -1185,6 +1255,8 @@ export interface ExplorationBatch {
    */
   attempts: (
     | {
+        proposalSha256?: string;
+        reusedFrom?: string;
         attemptId: string;
         role: string;
         source: "current" | "isolated" | "method";
@@ -1261,6 +1333,8 @@ export interface ExplorationBatch {
         eligible: boolean;
       }
     | {
+        proposalSha256?: string;
+        reusedFrom?: string;
         attemptId: string;
         role: string;
         source: "current" | "isolated" | "method";
@@ -1286,6 +1360,8 @@ export interface ExplorationBatch {
         control?: ControlTrial;
       }
     | {
+        proposalSha256?: string;
+        reusedFrom?: string;
         attemptId: string;
         role: string;
         source: "current" | "isolated" | "method";

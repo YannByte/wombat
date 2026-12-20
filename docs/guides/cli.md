@@ -65,6 +65,28 @@ preserve: Keep totals
 
 回归集的最低会话数覆盖首个可执行用例的一次完整执行，包括成对试跑和必要评阅。预计值还包括后续用例、重复执行和评阅重试。低于最低值时计划失败。只低于预计值时会提示 `INSUFFICIENT_BUDGET`，可能只能完成部分任务。`--jsonl` 的最后一行给出匹配数、返回数和完整性。缺少末行意味着输出中断。
 
+## 选择改进模式
+
+只想精简指令时，用 Suggest。它默认把提案交给当前对话，无需 Case 或执行模型。下面的 Codex 选项只指定工作区的指令布局。用 `--correction FILE` 或 `--task TASK_ID` 指定允许读取的纠正材料或任务。要用独立会话，指定 `--improver-model MODEL`。
+
+```sh
+wombat improve "Simplify repeated instructions" --mode suggest --executor-agent codex --target AGENTS.md
+wombat resume ID --json
+```
+
+用 `data.handoff.inputPath` 找到角色要求。先打开任务和当前 Harness 的索引，再按需读取证据。索引中的 `file` 相对于 `evidence/`。提交后查看 `data.attempts` 中的依据和复查方法。修订未经行为验证，工作区保持原样。
+
+有可重复执行的 Case 时，用 Quick 对照一次原版和候选。用 `data.observations` 查看确定性检查的变化。未评阅的质量项保持未确认。默认的 Full 会试跑两个方向，再组合、独立试跑并回选交付物。三种模式都不会自动应用修订。
+
+```sh
+wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
+wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
+```
+
+每条命令先返回预览。用 `wombat resume ID` 继续原探索。升级模式时，用上一次完成后的 `data.explorationId` 新建关联探索。也可用 `--baseline-file FILE` 单独指定包含完整基线引用的 JSON 文件。Wombat 核验条件和原件，只计新增会话。省略复用参数会重新执行。
+
+Suggest 和 Quick 可用 `--direction invariant` 指定工作流程，或用 `--direction domain-specific` 指定领域做法。要直接试跑 Suggest 的修订，提案时用 `--preserve` 指定与 Case 一致的保留项，并保持目标、方向、绑定和授权材料一致。给提案方的证据变化时，Wombat 会重新提案。
+
 ## 从已保存的任务开始
 
 先试 `wombat eval 月报 --executor-agent codex --executor-model MODEL`，把 `MODEL` 换成执行模型。也可用 `--case CASE_ID` 精确选择任务，或用 `--suite SUITE_ID` 选择回归集。若任务名匹配多项，按提示选择。要改进月报，先预览目标、保留项、文件和预算。
@@ -106,9 +128,9 @@ wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-ag
 
 脚本可运行 `wombat agents --json` 和 `wombat models --agent codex --json`。恢复时沿用已冻结的角色和设置。
 
-使用当前对话时，读取 `data.handoff.inputPath` 中的角色要求和证据引用，把答复写入项目外的 JSON 文件。将 `next.arguments` 中的 `RESULT.json` 换成该文件的路径。用 `wombat` 执行 `next.action` 和参数数组，保留基线文件、交接标识、角色和项目参数。不要把文本拼成 Shell 命令。再用 `status ID --json` 查看下一步。
+使用当前对话时，读取 `data.handoff.inputPath` 中的角色要求和证据引用，把答复写入项目外的 JSON 文件。将 `next.arguments` 中的 `RESULT.json` 换成该文件的路径。用 `wombat` 执行 `next.action` 和参数数组，保留返回的所有参数。不要把文本拼成 Shell 命令。再用 `status ID --json` 查看下一步。
 
-Harness² 在回选后直接返回交付物。终端列出文件名和归档位置。用 `wombat status ID --json` 查看 `data.selection.artifacts`。其中 `path` 是任务要求的文件名，`storedPath` 是本地只读副本的位置。
+Full 在回选后直接返回交付物。终端列出文件名和归档位置。用 `wombat status ID --json` 查看 `data.selection.artifacts`。其中 `path` 是任务要求的文件名，`storedPath` 是本地只读副本的位置。
 
 要检查回归集，单独运行 `wombat eval --suite SUITE_ID --executor-agent codex --executor-model MODEL --repetitions 3`。可选 1、3 或 5 次。回归结果不改变已交付的文件。
 

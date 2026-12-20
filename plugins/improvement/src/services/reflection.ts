@@ -79,15 +79,15 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
   let execution;
   let result: ReflectionResult;
   if ('baseline' in request) {
-    const {baseline,attemptIds}=request;
-    const {report}=openExploration(transaction,evaluation,baseline);
+    const {baseline,attemptIds,planId}=request;
+    const {report}=openExploration(transaction,evaluation,baseline,undefined,undefined,undefined,planId);
     if (method && (method.id!==report.method || method.revision!==report.methodRevision)) throw invalid('Use the original improvement method for reflection.');
     const {selection}=report;
     if (!selection || !selection.selected || !attemptIds.length || new Set(attemptIds).size!==attemptIds.length)
       throw invalid('Choose distinct attempts from a sealed exploration.');
     if (request.suggestion && (request.reflectorAgent || request.reflectorModel || request.reflectorEffort || request.reflectorSpeed))
       throw invalid('Choose a submitted reflection or a reflector session.');
-    const plan=evaluation.readPlan(baseline.evaluationId);
+    const plan=evaluation.readPlan(planId??baseline.evaluationId);
     const history=attemptsOf(report);
     const approved=attemptIds.map(id=>{
       const attempt=history.find(a=>a.attemptId===id);
@@ -120,7 +120,7 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
       const base=primary.source.base;
       if (base) items.push(view.add('baseline',baseline,base));
       Object.assign(view.files,materialIndex('edits',approved.map(({ref,edit},n)=>({
-        assessment:items[n].id,attemptId:ref.attemptId,components:ref.components,before:edit?.before,after:edit?.after,
+        assessment:items[n].id,attemptId:ref.attemptId,components:ref.components,before:edit&&view.catalog.payload(edit.before),after:edit&&view.catalog.payload(edit.after),
       }))));
       execution={files:view.files,edits:'evidence/edits-index.json',trace:items[0].trace,assessments:items};
     }
@@ -164,7 +164,7 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
         const {before,after}=archivedEdit(ports.archivedRevision,plan,item);
         if ((before===null?null:digest(before))!==item.beforeSha256 || digest(after)!==item.afterSha256)
           throw invalid('The archived edit does not match the attribution.');
-        return {assessment:view.lookup(item.candidate)?.id,before,after,components:item.components};
+        return {assessment:view.lookup(item.candidate)?.id,before:view.catalog.payload(before),after:view.catalog.payload(after),components:item.components};
       });
       Object.assign(view.files,materialIndex('edits',edits));
       execution={files:view.files,edits:'evidence/edits-index.json',trace:selected.trace,
@@ -228,11 +228,12 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
     request,agent:result.reflectorAgent,role:'reflector',model:context.model,...settings(context),isolation:context.binding.isolation,agentVersion:context.binding.version,
     timeoutMs:90000,sessions:2,evidence,materials:execution?digest(JSON.stringify(execution)):undefined,
   }});
+  if (execution) Object.assign(execution.files,materialIndex('observations',{evidence,attribution:result.attribution,alternatives:result.alternatives}));
   const input:Parameters<Reflector>[0]={
-    evidence,edits:execution?.edits,trace:execution?.trace,assessments:execution?.assessments,feedback,exploration:result.exploration,attribution:result.attribution,alternatives:result.alternatives,
+    evidence:execution?evidence.map(({id})=>({id,observation:'evidence/observations-index.json'})):evidence,edits:execution?.edits,trace:execution?.trace,assessments:execution?.assessments,feedback,exploration:result.exploration,attribution:execution?undefined:result.attribution,alternatives:execution?undefined:result.alternatives,
   };
   const suggestion=await ports.call({...context,materials:execution?.files},result.attempts,'reflector',
-    input,reflector(structuredClone(input)),accept);
+    input,reflector(structuredClone({...input,attribution:result.attribution})),accept);
   const accepted=accept(suggestion);
   if (accepted && 'noEntry' in accepted) return {...result,...accepted};
   if (accepted) result.proposal=accepted;

@@ -5,6 +5,7 @@ import type {ImprovementStorage} from '../storage.js';
 import {attemptsOf} from './exploration-record.js';
 import {trialRef} from './selection.js';
 
+import {readProposal} from './proposal.js';
 import {explorationId} from './identity.js';
 
 const invalid=()=>new CoreError('INVALID_RECORD','Invalid exploration identity or history.');
@@ -13,12 +14,12 @@ const invalid=()=>new CoreError('INVALID_RECORD','Invalid exploration identity o
 export function taskResult(project:string,report:ExplorationResult):ImprovementResult {
   const {baseline,method,explorationId,assemblySha256,status,segmentId,reason,runState,handoff,selection}=report;
   if (!assemblySha256) throw invalid();
-  const attempts=attemptsOf(report).map(({attemptId,role,reason,revision,rechecks,evidence})=>({attemptId,role,reason,revision,rechecks,evidence:evidence && trialRef(evidence)}));
+  const attempts=attemptsOf(report).map(({attemptId,role,reason,revision,rechecks,evidence,metadata,reusedFrom})=>({attemptId,role,reason,revision,rechecks,metadata,reusedFrom,evidence:evidence && trialRef(evidence)}));
   const nominations=new Set(report.nominations);
   const candidates=new Map(attempts.flatMap(a=>a.revision && nominations.has(a.attemptId)?[[fingerprint(a.revision),a.revision] as const]:[]));
   const {methodRevision,lessons,decision}=report;
   const gaps=[...new Set(report.batches.flatMap(b=>b.gaps))];
-  return {kind:'improvement',project,source:{baseline},method,explorationId,assemblySha256,
+  return {kind:'improvement',project,source:{baseline,planId:report.planId},observations:report.observations,preview:report.preview,reuse:report.budget.reuse,method,explorationId,assemblySha256,
     methodRevision,lessons,decision,gaps,
     status,segmentId,reason,runState,handoff,attempts,candidates:[...candidates.values()],selection};
 }
@@ -31,8 +32,11 @@ export function explorationById(storage:ImprovementStorage,requested:string,id:s
   const saved=row.value;
   if (!object(saved)) throw invalid();
   const report=saved.report;
+  if (isImprovementResult(report) && 'proposalId' in report.source) {
+    return readProposal(storage,project,id,stopSegment).report;
+  }
   if (isExplorationResult(report)) {
-    if (report.explorationId!==id || explorationId(project,{baseline:report.baseline})!==id ||
+    if (report.status==='stopped' && saved.seal!==fingerprint(report) || report.explorationId!==id || explorationId(project,{baseline:report.baseline,planId:report.planId})!==id ||
         storage.files.locate(report.baseline.evaluationId)?.project!==project) throw invalid();
     // The task owner revalidates its comparison, trial references and selected artifacts.
     return report;
@@ -76,7 +80,9 @@ export function explorationById(storage:ImprovementStorage,requested:string,id:s
 export function resolveResume(storage:ImprovementStorage,request:Extract<Command,{action:'improvement_resume'}>):import('../operations.js').ResumeCommand {
   const record=explorationById(storage,request.project,request.explorationId);
   if (!record) throw new CoreError('INVALID_ARGUMENT','Unknown exploration.');
-  const source=record.kind==='improvement'?record.source:{baseline:record.baseline};
+  const source=record.kind==='improvement'?record.source:{baseline:record.baseline,planId:record.planId};
+  if ('proposalId' in source) return {...request,proposal:readProposal(storage,request.project,request.explorationId).proposal};
+  if (request.handoffId||request.result) throw invalid();
   return {...request,...source};
 }
 
@@ -90,9 +96,9 @@ export async function readProgress(storage:ImprovementStorage,request:HistoryReq
   const record=explorationById(storage,project,request.explorationId,stopping?request.segmentId:undefined);
   if (!record) throw new CoreError('INVALID_ARGUMENT','Unknown exploration.');
   if (record.kind==='improvement') return record;
-  const {baseline}=record;
-  const state=await task(stopping?{action:'exploration_stop',baseline,segmentId:request.segmentId}:
-    {action:'exploration_status',baseline});
+  const {baseline,planId}=record;
+  const state=await task(stopping?{action:'exploration_stop',baseline,planId,segmentId:request.segmentId}:
+    {action:'exploration_status',baseline,planId});
   if (state.explorationId!==request.explorationId) throw invalid();
   return taskResult(project,state);
 }

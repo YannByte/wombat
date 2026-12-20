@@ -196,9 +196,9 @@ A case can improve, remain unchanged, or regress on its primary metric. Insuffic
 
 ## 改进循环 / Improvement loop
 
-[改进服务](../decisions/proposed/architecture/2026-12-14-improvement-contract.md)用 Exploration 管理一次改进，用 Attempt 记录每个改法。每次探索绑定一个 Improver。[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 根据规则修复并复查。[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按 `Propose → Probe → Compose → Probe` 推进，探索结束后回选一次。
+[改进服务](../decisions/proposed/architecture/2026-12-14-improvement-contract.md)用 Exploration 管理一次改进，用 Attempt 记录每个改法。每次探索绑定一个 Improver。[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 根据规则修复并复查。[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按模式决定停在提案、候选试跑还是组合交付。
 
-The [improvement service](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) manages a run as an Exploration and records each approach as an Attempt. Each exploration binds one Improver. [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) proposes and rechecks repairs. [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) follows `Propose → Probe → Compose → Probe` and selects once at the end.
+The [improvement service](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) manages a run as an Exploration and records each approach as an Attempt. Each exploration binds one Improver. [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) proposes and rechecks repairs. [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) uses its mode to stop after a proposal, a candidate trial or delivery of a composition.
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
@@ -215,9 +215,15 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 方法返回值 | ImprovementOutcome | 方法给出的候选、依据、停止原因、缺口和可选回选建议。由 Improvement 核验。 | Candidates, evidence, stop reason, gaps and optional selection proposal from the method. Improvement verifies them. |
 | 改进结果 | ImprovementResult | 经核验的探索与候选引用，可附封存的回选、交付物和经验引用。 | Verified exploration and candidate references with optional sealed selection, file references and lessons. |
 | 角色视图 | role view | 一次调用获准接收的任务说明、材料索引和受限读取入口。各角色独立获取。 | Instructions, a material index and restricted read access approved for one call. Each role receives its own view. |
-| 材料索引 | material index | 按角色列出可按需读取的材料及其定位方式。原件由来源插件保管。 | Lists materials a role can read on demand and how to locate them. The source plugin retains the originals. |
-| 探索策略 | exploration strategy | 方法内部安排尝试的方式。Harness² 支持顺序与并行。 | How a method schedules attempts. Harness² supports sequential and parallel strategies. |
-| 改进步骤 / 批次 | improvement step / batch | Harness² 的一步包括通用与领域提案、候选试跑、组合和组合试跑。批次是一组可并行调度的工作。 | A Harness² step covers invariant and domain proposals, probes, composition and a composition trial. A batch groups work that can run concurrently. |
+| 材料索引 | material index | 按角色列出事件、差异、交付物和原件位置，供按需读取。同一视图内相同内容可共用一份，来源和样本身份分别保留。 | Lists events, diffs, deliverables and original locations for on-demand reading by a role. A view can share identical content while preserving each source and sample identity. |
+| 改进模式 | improvement mode | Harness² 的停止位置和预期结果。三种模式共用同一方法。 | Where Harness² stops and what it returns. All three modes use one method. |
+| 建议 | Suggest | 单方向提案，返回有依据的候选修订，不运行任务。行为尚未验证。 | Propose in one direction and return a supported candidate revision without running the task. Behavior remains unverified. |
+| 快速验证 | Quick | 单方向提案后试跑候选，对照基线，默认只做确定性检查。无组合或回选。 | Probe one proposed revision against a baseline. Use deterministic checks by default. No composition or selection. |
+| 完整探索 | Full | 双方向提案、候选试跑、组合、独立试跑组合，最后只回选组合交付物。 | Propose in both directions, probe candidates, compose and run each composition independently. Select only from composition outputs. |
+| 证据复用 | evidence reuse | 核验权限、版本和适用条件后引用已有记录。真实轨迹可支持提案。复用试跑须由 Evaluation 核对可比性，不产生新样本。 | Reference existing records after checking access, version and applicability. Real traces can support proposals. Evaluation checks comparability before trial reuse. Reuse adds no sample. |
+| 模式升级 | mode upgrade | 新建关联探索，复用符合条件的工作并补齐缺口。恢复沿原模式和检查点继续。 | Start a linked exploration, reuse eligible work and fill gaps. Resume continues the original mode from its checkpoint. |
+| 探索策略 | exploration strategy | 方法内部安排尝试的方式。Full 支持顺序与并行。 | How a method schedules attempts. Full supports sequential and parallel strategies. |
+| 改进步骤 / 批次 | improvement step / batch | Full 的一步包括通用与领域提案、候选试跑、组合和组合试跑。批次是一组可并行调度的工作。 | A step in Full covers invariant and domain proposals, probes, composition and a composition trial. A batch groups work that can run concurrently. |
 | 尝试 | Attempt | 一次探索中针对一个改法或组合决定的记录。关联起点、依据、至多一个确切修订和零到多份验证记录。 | Record of one approach or composition decision within an exploration. Links origins, evidence, at most one exact revision and any number of verification records. |
 | 提案 | Propose / Proposal | Propose 根据同一起点与证据提出改法。Proposal 记录假设、依据、拟议差异和验证方法，经核对后关联修订。 | Propose generates changes from a common origin and evidence. A Proposal records the hypothesis, evidence, intended diff and test method. It links to a revision after verification. |
 | 提案方向 / 提案方式 | direction / method | 方向指定通用流程（INV）或领域做法（DOM）。方式说明如何新建、修正或精简。 | The direction selects an invariant procedure (INV) or a domain practice (DOM). The method describes creation, refinement or simplification. |
@@ -226,8 +232,8 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 执行 / 评测 | execution / evaluation | 试跑组件提交任务，执行方完成任务。Evaluation 管理运行，按需调用 Scorer 判定和 Evaluator 汇总。 | The trial runner submits the task and the executing Agent performs the task. Evaluation manages the run and calls Scorers for verdicts and the Evaluator for aggregation as needed. |
 | 组合 / 组合决定 | Compose / Composition | Compose 依据试跑证据决定合并改动、原样采用本批或历史修订、或保留起点。Composition 记录决定、来源与理由。每项决定均须另行试跑。 | Compose uses trial evidence to merge edits, adopt a current or historical revision, or keep the origin. A Composition records the decision, sources and rationale. Each decision requires a fresh trial. |
 | 探索起点 | exploration origin | 本步改动的起始修订。顺序探索可从暂时退步的组合继续，基线保持不变。 | Starting revision for a step. Sequential exploration can continue from a regression while the baseline stays fixed. |
-| 策略 / 步数 | strategy / steps | K 表示顺序探索的连续步数或并行探索的独立组合数。并发上限另行控制。 | K counts successive steps in sequential exploration or independent compositions in parallel exploration. Concurrency is a separate limit. |
-| 交付物回选 / 回选方 | deliverable selection / Selector | Harness² 仅从组合试跑中回选。Selector 经 Evaluation 请求 Scorer 盲比多份有效交付物，Improvement 核验建议并封存 Selection。 | Harness² considers only composition trials. The Selector requests a blind comparison of eligible deliverables from a Scorer through Evaluation. Improvement checks the proposal and seals the Selection. |
+| 策略 / 步数 | strategy / steps | Full 中 K 表示顺序探索的连续步数或并行探索的独立组合数。并发上限另行控制。 | In Full, K counts successive steps in sequential exploration or independent compositions in parallel exploration. Concurrency is a separate limit. |
+| 交付物回选 / 回选方 | deliverable selection / Selector | 仅 Full 回选，范围限于组合试跑。Selector 经 Evaluation 请求 Scorer 盲比多份有效交付物，Improvement 核验建议并封存 Selection。 | Only Full selects a delivery, and only composition trials qualify. The Selector requests a blind comparison of eligible deliverables from a Scorer through Evaluation. Improvement checks the proposal and seals the Selection. |
 | 选择 | Selection | 探索结束时封存一次的回选记录。关联候选池、排除理由、对照依据、获选试跑与确切修订。 | The record sealed once at the end of exploration. Links the pool, exclusions, comparison evidence, winning trial and exact revision. |
 | 尝试历史 | history | 本次改进中已发生的尝试及其引用，包括落选和中断记录。 | References to attempts in this improvement, including rejected and interrupted attempts. |
 | 公开操作 | Operation | 具名命令使用的[调用契约](../decisions/proposed/architecture/2026-12-13-host-operations.md)，说明名称、用途、输入、输出和可能的影响。 | The [contract](../decisions/proposed/architecture/2026-12-13-host-operations.en.md) used by named commands. It declares a name, purpose, input, output, and possible effects. |

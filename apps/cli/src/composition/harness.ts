@@ -61,7 +61,7 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
   const surfaces=workspaceAgents(agent?[agent]:products);
   const id=(
     request.action==='evaluation_run'||request.action==='evaluation_resume'||request.action==='evaluation_rerun'?request.evaluationId:
-    'baseline' in request && (request.action==='improvement_start'||request.action==='improvement_resume'||request.action==='exploration_submit')?request.baseline.evaluationId:undefined);
+    'baseline' in request && (request.action==='improvement_start'||request.action==='improvement_resume'||request.action==='exploration_submit')?request.planId??request.baseline.evaluationId:undefined);
   const plan=id?lookup.plan(id):undefined;
   const suite=request.action==='suite_resume'||request.action==='suite_run'?lookup.suitePlan(request.project,request.suiteRunId):undefined;
   const planning=request.action==='evaluation_plan'||request.action==='improvement_plan'||request.action==='suite_plan';
@@ -151,7 +151,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         request.action==='evaluation_run'||request.action==='evaluation_resume'||request.action==='evaluation_rerun'
           ? lookup.plan(request.evaluationId):
         'baseline' in request && (request.action==='improvement_start'||request.action==='improvement_resume'||request.action==='exploration_submit')
-          ? lookup.plan(request.baseline.evaluationId):undefined;
+          ? lookup.plan(request.planId??request.baseline.evaluationId):undefined;
       if (!target?.staticCheck) return;
       const project='project' in target ? ctx.workspace.service.facts.canonical(target.project)
         : ctx.workspace.service.candidateForEvaluation(target.changeId,target.revision).project;
@@ -209,6 +209,26 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         const scope=request.action==='check'?request:(await rulesReader()).scope(request.project,request.checkId);
         const service=await rulesFor(scope);
         return request.action==='check'?service.check(request):service.recheck(request);
+      }
+      if ('proposal' in request && (request.action==='improvement_start'||request.action==='improvement_resume')) {
+        const {proposal}=request;
+        const {agent,improverAgent,improverModel,improverEffort,improverSpeed,findings}=proposal;
+        const {method,isolated}=harness2Binding({budget:proposal});
+        const id=improverAgent??agent;
+        const agents=new Set([agent]);
+        const reader=findings?.length?await rulesReader():undefined;
+        if (reader) for (const {checkId} of findings??[])
+          for (const a of reader.scope(request.project,checkId).configurationAgents??products) agents.add(a);
+        await mount(ctx,workspaceAgents([...agents]));
+        if (isolated&&!agents.has(id)) await mount(ctx,[providers[id]]);
+        if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
+        if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
+        const selected=isolated?[callPlugin,readSessionsFor(id,'proposal',{models:[improverModel!],effort:improverEffort,speed:improverSpeed})]:[handoffPlugin];
+        const binding=assemblyFingerprint([improvementStore,method,...selected,...workspaceAgents([...new Set([...agents,id])])],workspaceId);
+        await mount(ctx,[method,...selected]);
+        return ctx.improvementHistory.propose(request,ctx.workspace.service,ctx.workspaceAgent.static,ctx.improver,binding,
+          scopeFor(improvementOperations[request.action],binding,request.action==='improvement_resume'?{continues:[improvementOperations.improvement_start]}:undefined),
+          ctx.requestSignal,isolated?{call:ctx.structuredCall}:{handoff:ctx.handoffFiles},isolated?ctx.readAgent:undefined,reader?.findingForProposal);
       }
       if ((request.action==='improvement_start'||request.action==='improvement_resume') && 'checkId' in request) {
         const scope=(await rulesReader()).scope(request.project,request.checkId);
@@ -270,7 +290,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           const baseline='baseline' in request?request.baseline:request.suggestion || !('verification' in request)?undefined:
             service.reflectionBaseline(assets.service.archivedRevision,request.verification)?.baseline;
           const fingerprint=request.suggestion?parent:await mount(ctx,[providers[id],readSessionsFor(id,'reflection'),callPlugin,
-            baseline?harness2Binding(service.binding(baseline.evaluationId)).method:harness2Plugin(false)],parent);
+            baseline?harness2Binding(service.binding('planId' in request && request.planId?request.planId:baseline.evaluationId)).method:harness2Plugin(false)],parent);
           return service.reflect(request,{assets:assets.service.assets,archivedRevision:assets.service.archivedRevision,readAgent:request.suggestion?undefined:ctx.readAgent,
             authorize:scopeFor(operations.reflection,fingerprint),call:request.suggestion?undefined:ctx.structuredCall},bridge.attribution,
             request.suggestion?undefined:ctx.improver,ctx.requestSignal);
@@ -294,10 +314,10 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           if (!ctx.get('evaluationEvidence')) await mount(ctx,[evaluationEvidencePlugin]);
           if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
           if (!ctx.get('improvementEvidence')) await mount(ctx,[improvementEvidencePlugin]);
-          binding=harness2Binding(ctx.improvementEvidence.binding(task.baseline.evaluationId));
+          binding=harness2Binding(ctx.improvementEvidence.binding(task.planId??task.baseline.evaluationId));
         }
         if (binding.findings?.length) {
-          const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.baseline.evaluationId);
+          const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.planId??task.baseline.evaluationId);
           const reader=await rulesReader();
           const agents=new Set([profile.agent]);
           for (const {checkId} of binding.findings) {
@@ -317,7 +337,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           ((request.action==='evaluation_run'||request.action==='evaluation_resume'||request.action==='evaluation_rerun')
             && reader.plan(request.evaluationId).lessons) ||
           (('baseline' in request && (request.action==='improvement_start'||request.action==='improvement_resume'||request.action==='exploration_submit'))
-            && reader.plan(request.baseline.evaluationId).lessons);
+            && reader.plan(request.planId??request.baseline.evaluationId).lessons);
         if (wantsLessons) {
           if (!ctx.get('evaluationEvidence')) await mount(ctx,[evaluationEvidencePlugin]);
           if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
@@ -342,7 +362,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       if (task && binding) {
         const {isolated,choice,handoff,method}=binding;
         if (!ctx.get('improvement')) {
-          const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.baseline.evaluationId);
+          const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.planId??task.baseline.evaluationId);
           const selection=isolated?selectAgent({...profile,model:'models' in profile?profile.models[0]:profile.model},choice):undefined;
           const id=selection?.agent??profile.agent;
           const evidenceId=assemblyFingerprint([improvementStore,improvementServicePlugin],workspaceId);

@@ -1,3 +1,4 @@
+import {probeObservations} from '@wombat/evaluation';
 import {runTrials,trialSessions} from './trial-ports.js';
 import {selectDelivery,trialRef} from './selection.js';
 import type {ImprovementStorage} from '../storage.js';
@@ -13,7 +14,7 @@ import { AwaitingAdvice, submitted } from './advice.js';
 import { openExploration } from './exploration-record.js';
 import {allocations} from '../batch.js';
 
-type Request = Extract<import('../operations.js').TaskRequest,{baseline:object}>;
+type Request = Exclude<Extract<import('../operations.js').TaskRequest,{baseline:object}>,{action:'reflection'}>;
 type ExplorationServices = {
   registerRevision: WorkspaceService['proposeExploration'];
   evaluateTask: EvaluateTask;
@@ -23,11 +24,11 @@ type StateRequest=Extract<Request,{action:'exploration_status'|'exploration_canc
 
 export function explorationState(transaction:ImprovementStorage,evaluation:EvaluationEvidence,request:StateRequest) {
   const {baseline}=request;
-  const snapshot=openExploration(transaction,evaluation,baseline,undefined,undefined,request.action==='exploration_stop'?request.segmentId:undefined);
+  const snapshot=openExploration(transaction,evaluation,baseline,undefined,undefined,request.action==='exploration_stop'?request.segmentId:undefined,request.planId);
   const previous=snapshot.report;
   if (request.action==='exploration_status' ||
       request.action==='exploration_stop' && previous.status==='stopped' && previous.segmentId===request.segmentId) return previous;
-  const plan=evaluation.readPlan(baseline.evaluationId);
+  const plan=evaluation.readPlan(request.planId??baseline.evaluationId);
   readImprovement(transaction,plan);
   requestControl(plan.project,transaction,request.action,request.segmentId,previous.status==='running'?previous.segmentId:undefined);
   return previous;
@@ -40,10 +41,10 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const { baseline } = request;
   if (request.action==='exploration_status'||request.action==='exploration_cancel'||request.action==='exploration_pause'||request.action==='exploration_stop')
     return explorationState(transaction,evaluation,request);
-  const frozen=evaluation.readPlan(baseline.evaluationId);
+  const frozen=evaluation.readPlan(request.planId??baseline.evaluationId);
   if ('project' in request && transaction.files.projectRoot(request.project)!==frozen.project)
     throw new CoreError('CHANGE_CONFLICT','Select the original workspace.');
-  const snapshot=openExploration(transaction,evaluation,baseline);
+  const snapshot=openExploration(transaction,evaluation,baseline,undefined,undefined,undefined,request.planId);
   const previous=snapshot.report;
   const source=evaluation.taskInputs(frozen.evaluationId);
   const policy=readImprovement(transaction,frozen);
@@ -79,7 +80,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     }
   }
   const {report,work}=openExploration(transaction, evaluation, baseline,{requestId},
-    {version:snapshot.version!,resume,handoffId:submission?.handoffId,executionScope,assembly});
+    {version:snapshot.version!,resume,handoffId:submission?.handoffId,executionScope,assembly},undefined,request.planId);
   if (!work) return report;
   const { checkpoint, remaining, registration } = work;
   const beat=heartbeat(checkpoint);
@@ -109,7 +110,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     if (report.status !== 'running') throw new CoreError('EXPLORATION_EXPIRED', 'The exploration time budget is exhausted.');
   };
   const {inspectCandidate}=ports;
-  const scoped = { ...ports.trial,reviews:plan.reviews,checkCancellation:control.childBoundary,fixture:plan.fixture && {...plan.fixture,inputs:plan.inputs}, reviewerModel:plan.reviewerModel, parentRun:{kind:'exploration' as const,id:baseline.runId} };
+  const scoped = { ...ports.trial,reviewPlanId:request.planId,reviews:plan.reviews,checkCancellation:control.childBoundary,fixture:plan.fixture && {...plan.fixture,inputs:plan.inputs}, reviewerModel:plan.reviewerModel, parentRun:{kind:'exploration' as const,id:baseline.runId} };
   const stop = (reason: string) => { report.status = 'stopped'; report.reason = reason; };
   try {
     const shared={evaluation,plan,task:source,report,checkpoint,signal,progress};
@@ -124,6 +125,13 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
       });
       if (outcome.kind==='review') throw new CoreError('CHANGE_UNVERIFIED','Unexpected static decision.');
       if (cancellation.aborted) return pause();
+      if (outcome.kind==='verify' && plan.probeOnly) {
+        const choice=work.round.attempts.find(a=>a.attemptId===outcome.attempt);
+        if (!choice || !('probe' in choice) || !choice.probe) throw new CoreError('CHANGE_UNVERIFIED','Missing probe.');
+        const {base,trial}=evaluation.probeEvidence(choice.probe,baseline);
+        report.observations=probeObservations(plan.criteria,base,trial);
+        for (const item of report.observations) if (item.outcome==='unconfirmed') work.round.gaps.push('UNCONFIRMED:'+item.criterionId);
+      }
       report.decision=outcome.kind;
       report.nominations=[...candidates];
       if (outcome.kind==='select') {
