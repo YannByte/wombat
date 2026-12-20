@@ -4,7 +4,7 @@ import { pythonSyntax, type AgentCapabilities } from '@wombat/agent-support';
 import { antigravitySource } from './source.js';
 import { antigravityRuleImports, antigravityStaticAdapter } from './static.js';
 import {
-  antigravityModels, antigravityReadSessions,
+  antigravityLogin, antigravityModels, antigravityReadSessions,
   antigravitySessions, antigravityVersion,
 } from './session.js';
 
@@ -19,6 +19,7 @@ const antigravity: AgentCapabilities = {
   id: 'antigravity',
   static: antigravityStaticAdapter,
   source: antigravitySource,
+  login: antigravityLogin,
   version: antigravityVersion,
   models: antigravityModels,
   readOnly: antigravityReadSessions,

@@ -29,6 +29,7 @@ export {
   type AntigravityLauncherBinding,
 } from './launcher.js';
 export {
+  ANTIGRAVITY_BASE_SHELL_PATH,
   parseTrustedGateway,
   resolveAuthMode,
   buildIsolatedSettings,

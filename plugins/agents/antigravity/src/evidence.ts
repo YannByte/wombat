@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { isUtf8 } from 'node:buffer';
+import { CoreError } from '@wombat/protocol/shared';
 import {
   digest, object, within,
   type NativeCommand, type SessionTraceEvent, type SessionTurn, type SessionUsage,
@@ -41,6 +42,8 @@ export interface VerifyAntigravityTurnInput {
   readonly stream: AntigravityStreamSummary;
   readonly transcript?: AntigravityTranscriptRecord;
   readonly frozenInstructions: ReadonlyMap<string, string>;
+  readonly restricted?: boolean;
+  readonly allowCommands?: boolean;
 }
 
 function sha256(content: Buffer | string): string {
@@ -268,7 +271,10 @@ function verifyInstructionLoading(
 }
 
 export function verifyAntigravityTurn(input: VerifyAntigravityTurnInput): SessionTurn {
-  const { expectedModel, expectedEffort, cwd, exitCode, aborted, stream, transcript, frozenInstructions } = input;
+  const {
+    expectedModel, expectedEffort, cwd, exitCode, aborted, stream, transcript,
+    frozenInstructions, restricted = false, allowCommands = false,
+  } = input;
   const combinedEvents = transcript ? transcript.events : stream.events;
 
   const successStatuses = new Set(['SUCCESS', 'COMPLETED', 'success', 'completed']);
@@ -317,9 +323,20 @@ export function verifyAntigravityTurn(input: VerifyAntigravityTurnInput): Sessio
   const commands: NativeCommand[] = [];
   const traceEvents: SessionTraceEvent[] = [];
   const commandDetails: { itemId: string; command: string; output: string }[] = [];
+  const timeline: unknown[] = [];
+  const reads: NonNullable<SessionTurn['reads']> = [];
+  let observationComplete = !stream.invalid && !stream.sequenceGap && (!stream.truncated || Boolean(transcript));
   let itemSeq = 0;
 
   for (const event of combinedEvents) {
+    if (event.type === 'init' || event.type === 'result' || event.type === 'assistant' || event.type === 'model') {
+      timeline.push({
+        type: event.type,
+        ...(event.status !== undefined ? { status: event.status } : {}),
+        ...(event.step_idx !== undefined ? { step_idx: event.step_idx } : {}),
+      });
+      continue;
+    }
     if (event.type !== 'step_update' && event.type !== 'tool_call' && event.type !== 'tool_result') continue;
     const toolInfo = row(event.tool_info ?? event.toolCall);
     const toolName = typeof toolInfo.name === 'string'
@@ -327,15 +344,50 @@ export function verifyAntigravityTurn(input: VerifyAntigravityTurnInput): Sessio
       : typeof event.step_type === 'string'
         ? event.step_type
         : undefined;
-    if (!toolName) continue;
+    if (!toolName) {
+      if (restricted) {
+        throw new CoreError('ROLE_UNEXPECTED_EVENT', 'Unverified operation in a read-only Antigravity session.');
+      }
+      observationComplete = false;
+      continue;
+    }
     const itemId = typeof event.step_id === 'string'
       ? event.step_id
       : typeof toolInfo.id === 'string'
         ? toolInfo.id
         : `item-${++itemSeq}`;
     const phase = event.phase === 'started' || event.type === 'tool_call' ? 'started' : 'finished';
+    timeline.push({ type: event.type, itemId, tool: toolName, phase });
+
+    if (toolName === 'read_file' || toolName === 'view_file') {
+      const args = row(toolInfo.args);
+      const rawPath = typeof args.Path === 'string'
+        ? args.Path
+        : typeof args.path === 'string'
+          ? args.path
+          : typeof toolInfo.path === 'string'
+            ? toolInfo.path
+            : undefined;
+      const output = typeof toolInfo.output === 'string'
+        ? toolInfo.output
+        : typeof event.output === 'string'
+          ? event.output
+          : undefined;
+      if (phase === 'finished' && rawPath && output !== undefined) {
+        reads.push({
+          itemId,
+          path: path.resolve(cwd, rawPath),
+          sha256: digest(output.trimEnd()),
+        });
+      }
+      continue;
+    }
 
     if (toolName === 'run_command' || toolName === 'command') {
+      observationComplete = false;
+      if (restricted && !allowCommands) {
+        throw new CoreError('ROLE_UNEXPECTED_EVENT', 'Unexpected command in a read-only Antigravity session.');
+      }
       const args = row(toolInfo.args);
       const commandText = typeof args.CommandLine === 'string'
         ? args.CommandLine
@@ -364,6 +416,10 @@ export function verifyAntigravityTurn(input: VerifyAntigravityTurnInput): Sessio
         commandDetails.push({ itemId, command: commandText, output });
       }
     } else if (toolName === 'write_file' || toolName === 'edit_file' || toolName === 'file_change') {
+      observationComplete = false;
+      if (restricted) {
+        throw new CoreError('ROLE_UNEXPECTED_EVENT', 'Unexpected write operation in a read-only Antigravity session.');
+      }
       const args = row(toolInfo.args);
       const filePath = typeof args.Path === 'string'
         ? args.Path
@@ -379,6 +435,11 @@ export function verifyAntigravityTurn(input: VerifyAntigravityTurnInput): Sessio
         tool: toolName,
         ...(filePath ? { path: filePath } : {}),
       });
+    } else {
+      observationComplete = false;
+      if (restricted) {
+        throw new CoreError('ROLE_UNEXPECTED_EVENT', `Unexpected operation "${toolName}" in a read-only Antigravity session.`);
+      }
     }
   }
 
@@ -415,7 +476,9 @@ export function verifyAntigravityTurn(input: VerifyAntigravityTurnInput): Sessio
     ...(instructionSources !== undefined ? { instructionSources } : {}),
     usage: stream.usage ?? { status: 'unavailable' },
     events: traceEvents,
-    details: { commands: commandDetails },
+    details: { commands: commandDetails, timeline },
+    reads,
+    observationComplete: observationComplete && status === 'completed' && Boolean(stream.response?.length),
     traceComplete,
     commands,
     ...(stream.response !== undefined ? { response: stream.response } : {}),

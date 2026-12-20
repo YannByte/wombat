@@ -50,7 +50,12 @@ async function prepareSession(
   const { effort } = validateAntigravityModelSettings(settings);
   const binary = resolveAntigravityExecutable();
   const launcher = await inspectAntigravityLauncher(binary, signal);
-  const prepared = prepareAntigravityHome(home, access);
+  const prepared = prepareAntigravityHome(
+    home,
+    access,
+    process.env,
+    access === 'workspace-write' ? environment?.tools : undefined,
+  );
 
   if (access === 'workspace-write') {
     requireIsolatedWorkspace(cwd, home);
@@ -84,6 +89,7 @@ async function prepareSession(
     prepared.settingsJson,
     prepared.auth.mode,
     prepared.auth.gateway,
+    access === 'workspace-write' ? environment?.tools : undefined,
   );
   return {
     binding: { binary, version, isolation },
@@ -101,6 +107,9 @@ export const antigravitySessions: SessionProvider = {
   async open(options) {
     if (options.access === 'workspace-read') {
       throw new CoreError('CAPABILITY_UNAVAILABLE', 'Antigravity Skill trigger probes are not enabled.');
+    }
+    if (options.access === 'workspace-write' && options.components?.length) {
+      throw new CoreError('CAPABILITY_UNAVAILABLE', 'Antigravity session components are not enabled in isolated trials.');
     }
     const access: AntigravityAccess = options.access;
     const { home, cwd } = options.access === 'workspace-write' ? options.environment : options;
@@ -200,6 +209,8 @@ export const antigravitySessions: SessionProvider = {
           stream: run.stream,
           transcript,
           frozenInstructions,
+          restricted: access === 'read-only',
+          allowCommands: Boolean(files),
         });
       },
     };

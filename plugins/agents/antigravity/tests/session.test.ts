@@ -5,15 +5,19 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { SessionEnvironment } from '@wombat/runtime';
 import {
+  ANTIGRAVITY_BASE_SHELL_PATH,
+  antigravityIsolationFingerprint,
   antigravityLogin,
   antigravityModels,
   antigravityReadSessions,
   antigravitySessions,
   antigravityVersion,
   buildAntigravityArgs,
+  buildIsolatedSettings,
   parseAntigravityModelsOutput,
   parseAntigravityNdjson,
   parseTrustedGateway,
+  prepareAntigravityHome,
   requireIsolatedWorkspace,
   snapshotFrozenInstructions,
   validateAntigravityModel,
@@ -26,7 +30,7 @@ function createFakeAgy(t: test.TestContext, scriptBody: string) {
   const home = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-agy-home-')));
   const cwd = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-agy-cwd-')));
   const bin = path.join(dir, 'agy');
-  writeFileSync(bin, `#!/usr/bin/env node\n${scriptBody}\n`);
+  writeFileSync(bin, `#!${process.execPath}\n${scriptBody}\n`);
   chmodSync(bin, 0o755);
 
   const prevBin = process.env.WOMBAT_ANTIGRAVITY_BIN;
@@ -92,6 +96,33 @@ test('model settings, gateway validation, workspace isolation and forbidden flag
   t.after(() => rmSync(sepCwd, { recursive: true, force: true }));
   writeFileSync(path.join(sepCwd, '.env'), 'SECRET=1\n');
   assert.throws(() => requireIsolatedWorkspace(sepCwd, parent), { code: 'ISOLATION_UNCONFIRMED' });
+
+  // prepareAntigravityHome isolates PATH and wires frozen environment.tools without leaking host PATH.
+  const isoHome = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-agy-path-')));
+  t.after(() => rmSync(isoHome, { recursive: true, force: true }));
+  const withoutTools = prepareAntigravityHome(isoHome, 'workspace-write', { PATH: '/host/custom/bin', GEMINI_API_KEY: 'k' });
+  assert.equal(withoutTools.env.PATH, ANTIGRAVITY_BASE_SHELL_PATH);
+  assert.ok(!withoutTools.env.PATH?.includes('/host/custom/bin'));
+  const withToolsA = prepareAntigravityHome(isoHome, 'workspace-write', { PATH: '/host/custom/bin', GEMINI_API_KEY: 'k' }, {
+    dir: '/tmp/tools-a',
+    read: ['/opt/homebrew/bin/python3'],
+  });
+  const withToolsB = prepareAntigravityHome(isoHome, 'workspace-write', { PATH: '/host/custom/bin', GEMINI_API_KEY: 'k' }, {
+    dir: '/tmp/tools-b',
+    read: ['/opt/homebrew/bin/python3'],
+  });
+  assert.equal(withToolsA.env.PATH, `/tmp/tools-a${path.delimiter}${ANTIGRAVITY_BASE_SHELL_PATH}`);
+  const launcher = { binary: '/usr/local/bin/agy', launcherSha256: 'a'.repeat(64) };
+  assert.equal(
+    antigravityIsolationFingerprint(launcher, '1.5.29', 'workspace-write', withToolsA.settingsJson, 'api_key', undefined, {
+      dir: '/tmp/tools-a', read: ['/opt/homebrew/bin/python3'],
+    }),
+    antigravityIsolationFingerprint(launcher, '1.5.29', 'workspace-write', withToolsB.settingsJson, 'api_key', undefined, {
+      dir: '/tmp/tools-b', read: ['/opt/homebrew/bin/python3'],
+    }),
+  );
+  const parsedSettings = JSON.parse(buildIsolatedSettings('workspace-write', { dir: '/tmp/tools-a', read: ['/opt/homebrew/bin/python3'] }));
+  assert.deepEqual(parsedSettings.sandbox.readPaths, ['/tmp/tools-a', '/opt/homebrew/bin/python3']);
 });
 
 test('model output parser handles JSON and plain-text agy models output', () => {
@@ -224,6 +255,33 @@ test('synthetic agy executable runs version, login, models, workspace-write tria
   assert.equal(roTurn.response, 'plan:deny-writes:Review evidence');
   assert.equal(readFileSync(path.join(roCwd, 'evidence', 'a1-b2.txt'), 'utf8'), 'review payload');
 
+  // Without files, read-only session rejects commands with ROLE_UNEXPECTED_EVENT.
+  const noFilesBinding = await antigravityReadSessions.bind(home, roCwd, 'gemini-4-neon', signal, { effort: 'high' });
+  const noFilesSession = await antigravityReadSessions.open({
+    home,
+    cwd: roCwd,
+    model: 'gemini-4-neon',
+    settings: { effort: 'high' },
+    signal,
+    binding: noFilesBinding,
+  });
+  await assert.rejects(noFilesSession.send({ text: 'No commands allowed' }), { code: 'ROLE_UNEXPECTED_EVENT' });
+  await noFilesSession.close();
+
+  // Passing unverified session components fails closed.
+  await assert.rejects(
+    antigravitySessions.open({
+      access: 'workspace-write',
+      model: 'gemini-4-neon',
+      settings: { effort: 'high' },
+      signal,
+      binding,
+      environment: env,
+      components: [{ path: '.agents/hooks.json', text: '{}', sha256: '0'.repeat(64) }],
+    }),
+    { code: 'CAPABILITY_UNAVAILABLE' },
+  );
+
   // Drift in binary triggers CHANGE_CONFLICT on open.
   writeFileSync(bin, readFileSync(bin, 'utf8') + '\n// drifted\n');
   await assert.rejects(
@@ -327,7 +385,61 @@ test('evidence verification rejects mismatched conversation IDs, sequence gaps a
   });
   assert.equal(gappedTurn.status, 'completed');
   assert.equal(gappedTurn.traceComplete, false);
+  assert.equal(gappedTurn.observationComplete, false);
   assert.deepEqual(gappedTurn.instructionSources, [{ path: 'AGENTS.md', sha256: frozen.get('AGENTS.md')! }]);
+
+  // Read-only evidence captures reads + timeline and rejects write operations.
+  const readStream = parseAntigravityNdjson([
+    JSON.stringify({ type: 'init', conversation_id: 'c-ro', model: 'gemini-4-neon' }),
+    JSON.stringify({
+      type: 'step_update',
+      conversation_id: 'c-ro',
+      step_id: 'r1',
+      step_idx: 0,
+      step_type: 'read_file',
+      phase: 'finished',
+      tool_info: { name: 'read_file', args: { Path: 'evidence/a1-b2.txt' }, output: 'hello world\n' },
+    }),
+    JSON.stringify({ type: 'result', conversation_id: 'c-ro', status: 'SUCCESS', model: 'gemini-4-neon', response: '{"ok":true}' }),
+  ]);
+  const readTurn = verifyAntigravityTurn({
+    expectedModel: 'gemini-4-neon',
+    cwd,
+    exitCode: 0,
+    aborted: false,
+    stream: readStream,
+    frozenInstructions: frozen,
+    restricted: true,
+    allowCommands: false,
+  });
+  assert.equal(readTurn.observationComplete, true);
+  assert.equal(readTurn.reads?.length, 1);
+  assert.equal(readTurn.reads?.[0]?.path, path.resolve(cwd, 'evidence/a1-b2.txt'));
+  assert.ok((readTurn.details?.timeline?.length ?? 0) >= 3);
+
+  const writeStream = parseAntigravityNdjson([
+    JSON.stringify({ type: 'init', conversation_id: 'c-rw', model: 'gemini-4-neon' }),
+    JSON.stringify({
+      type: 'step_update',
+      conversation_id: 'c-rw',
+      step_id: 'w1',
+      step_idx: 0,
+      step_type: 'write_file',
+      phase: 'finished',
+      tool_info: { name: 'write_file', args: { Path: 'bad.txt' } },
+    }),
+    JSON.stringify({ type: 'result', conversation_id: 'c-rw', status: 'SUCCESS', model: 'gemini-4-neon', response: 'done' }),
+  ]);
+  assert.throws(() => verifyAntigravityTurn({
+    expectedModel: 'gemini-4-neon',
+    cwd,
+    exitCode: 0,
+    aborted: false,
+    stream: writeStream,
+    frozenInstructions: frozen,
+    restricted: true,
+    allowCommands: false,
+  }), { code: 'ROLE_UNEXPECTED_EVENT' });
 });
 
 test('cancelling an active Antigravity session terminates the child process cleanly', async t => {
