@@ -32,7 +32,7 @@ The [CLI](../decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the o
 | Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains independent comparison evidence for the exact revision as needed. Workspace checks permissions and the cumulative diff or undo receipt. |
 | Query status or generate reports | Read services of the record owners | Storage |
 | Rescore archived evidence | Evaluation | Storage, Scorer and a review Agent if needed |
-| Verify triggers, compare versions or run suites | Workspace and Evaluation | Bind the Evaluator, Solver and Scorers as needed |
+| Verify triggers, compare versions or run suites | Workspace and Evaluation | Bind the Evaluator and Scorers as needed |
 | Run an improvement | Workspace and Improvement, plus Evaluation as needed | Select Rules or Harness². Bind checks, execution and review as needed |
 
 The CLI summarizes committed results. External benchmarks score independently after selection is sealed. Proposers cannot see judge results.
@@ -41,13 +41,13 @@ The CLI summarizes committed results. External benchmarks score independently af
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md) uses Cordis for composition. A Binding fixes the plugin, behavior revision and effective settings.
 
-[Each plugin has its own source package](../decisions/proposed/architecture/2026-12-19-plugin-packages.en.md). Multiple Cordis components in the same package can start and stop independently.
+[Plugin packages](../decisions/proposed/architecture/2026-12-19-plugin-packages.en.md) separate responsibilities that evolve independently and need replacement or distinct dependencies. Components within a package activate on demand.
 
 Register components with `ctx.use` per request. Cordis activates and releases services by dependency. Dispatch when the required Fibers are ready. Child scopes reuse services and isolate sessions, processes and copies. RunContext carries cancellation, deadlines, progress and budget.
 
 ### Choosing Agents and models
 
-Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the Solver and its settings, executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals, compositions or reflections from the current conversation.
+Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the interaction procedure and revision, executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals, compositions or reflections from the current conversation.
 
 Runtime defines Session and StructuredCall and verifies each role’s AgentSelection. It prevents silent substitutions. Improvement and review use separate read-only sessions.
 
@@ -59,11 +59,11 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 ## Independent evaluation
 
-The [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-methods.en.md) designs the experiment and specifies pairing, scoring and review rules. Evaluation checks the Agent and environment and freezes the [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md). List unknowns separately. [Local](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) discovers approved tools. Only `WOMBAT_TOOLS` can override paths. Codex checks native isolation. DSH can delegate commands to the environment.
+The [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.en.md) designs the experiment and specifies sampling, pairing, scoring and review rules. Evaluation checks user constraints, capabilities and budget and freezes the [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md). List unknowns separately. [Local](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) discovers approved tools. Only `WOMBAT_TOOLS` can override paths. Codex checks native isolation. DSH can delegate commands to the environment.
 
-The [trial runner](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages an isolated copy. Only this component can open a writable session. The Solver directs interactions through that session. The Agent handles native calls. The runner closes the session and seals evidence. The environment provider releases the copy. Skill probes use native discovery and separate read-only sessions.
+The [trial runner](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages an isolated copy. Only this component can open a writable session. The runner submits the unchanged task once. The Agent controls its native tool loop. The runner closes the session and seals evidence. The environment provider releases the copy. Skill probes use native discovery and separate read-only sessions.
 
-A Scorer assesses criteria or compares anonymous outputs directly. The Evaluator reduces repetitions within each case, then weights comparable cases equally. Evaluation verifies coverage and conclusions and records an Assessment or Comparison. Reassessment reuses evidence without a Solver. Report gaps separately. Measure quality, behavior and efficiency separately. Single and batch runs share progress, cancellation and checkpoints.
+The standard Scorer package binds deterministic checks, content grading and blind comparison independently by version and need. The standard Evaluator reduces repetitions within each case and weights comparable cases equally. Evaluation checks coverage, deltas and conclusions against the samples and records an Assessment or Comparison. Reassessment reuses evidence. Report gaps separately. Measure quality, behavior and efficiency separately. Single and batch runs share progress, cancellation and checkpoints.
 
 ## Improvement runs and methods
 
@@ -71,13 +71,15 @@ A Scorer assesses criteria or compares anonymous outputs directly. The Evaluator
 
 Cordis binds one Improver per exploration. The method organizes attempts through restricted operations and returns suggestions. Improvement verifies and seals results. The method interprets its options, checkpoint cursor and attempt annotations. It nominates an attempt for verification or submits deliveries for selection. The core records attempts and role calls separately and checks ownership, budget and verification requirements. Reading a record requires no method plugin.
 
-[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) runs K baseline trials before the following steps.
+[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) assembles built-in templates and domain prompts for each role. Both ship with the CLI. Improvement freezes the selected identifiers and fingerprint. The executing Agent does not receive improvement prompts.
+
+The loop starts after K baseline trials.
 
 1. **Propose** generates invariant and domain changes in parallel. Workspace registers revisions.
 2. **Probe** requests isolated trials from Evaluation. It returns trial and evidence references with deterministic checks. Model grading is off by default.
 3. **Compose** uses diffs, traces and outputs to merge, adopt or keep. Run Probe again after Workspace resolves the revision.
 
-Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. Evaluation calls a Scorer to compare multiple outputs blindly. Improvement checks the proposal and seals the Selection.
+Sequential exploration inherits the previous composition and history. In parallel, K composers share 2K candidate results. Only composition outputs qualify for delivery. For multiple outputs, Evaluation passes public checks to a Scorer for blind comparison. Improvement checks the proposal and seals the Selection.
 
 Harness² delivers references to the selected files and their origin. This ends exploration. External judges score those files. Users can compare the revision with the original, review it and explicitly apply it. Independent evaluation and authorized reflection preserve the selection.
 
@@ -101,24 +103,22 @@ packages/
 plugins/
   workspace/   evaluation/   improvement/   storage/
   agents/
-    codex/   claude-code/   dsh/
+    codex/   claude-code/   dsh/   antigravity/
   environments/
     local/
   evaluators/
     standard/
-  solvers/
-    native/
   scorers/
-    deterministic/   content/   blind/
+    standard/
   improvers/
     harness2/   rules/
 apps/cli/
 ```
 
-Leaf directories under `plugins/` are packages, and `packages/` holds internal libraries. Workspace Skills remain assets to improve.
+`packages/` holds internal libraries. Workspace Skills remain assets to improve.
 
 `protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Evaluation owns the scope of independent evaluations. Improvement owns its budget. The baseline plan stores only the improvement plan fingerprint. The entry checks it before attaching the improvement plan.
 
 Each core plugin exposes public interfaces through `index.ts`. Code in `services/` calls rules in `domain/` and uses narrow interfaces in `ports/`. Capability plugins implement these ports. Plugins use public contracts and cannot import each other’s implementations or read each other’s storage directly.
 
-Only Runtime composition code and each plugin's `plugin.ts` registration entry may reference Cordis. Only the CLI composition root knows all built-in plugins. Domain models, business services, public protocols, and persistent records remain independent of Cordis. See the [delivery workflow](workflow.en.md) for development checks.
+Only Runtime composition and each plugin’s `plugin.ts` can import Cordis. Only CLI composition knows the complete built-in set. It selects implementations from declared requirements. Domain models, services, public contracts and persisted records stay independent of Cordis. See the [delivery workflow](workflow.en.md) for checks.

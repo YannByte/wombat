@@ -36,16 +36,24 @@ export function reviewReflection(transaction: ImprovementStorage, id: string): R
 
 type Attribute = (ref: Attribution['candidate'], feedback?: string) => Attribution;
 
-export async function reflect(transaction: ImprovementStorage, evaluation: EvaluationEvidence, request: Request, ports: ReflectionPorts, attribute: Attribute, method:Pick<Improver,'id'|'reflection'>|undefined, outer?: AbortSignal) {
+export function reflectionBaseline(evaluation:EvaluationEvidence,read:ReflectionPorts['archivedRevision'],
+    ref:Parameters<EvaluationEvidence['trialEvidence']>[0]) {
+  const {plan,changeId,revision}=evaluation.trialEvidence(ref);
+  if (plan.parentRun?.kind!=='exploration') return;
+  const {baseline}=archivedEdit(read,plan,{changeId,revision});
+  if (!baseline || baseline.runId!==plan.parentRun.id)
+    throw invalid('Choose a comparison with a verifiable exploration.');
+  return {baseline,changeId,revision};
+}
+
+export async function reflect(transaction: ImprovementStorage, evaluation: EvaluationEvidence, request: Request, ports: ReflectionPorts, attribute: Attribute, method:Pick<Improver,'id'|'revision'|'reflection'>|undefined, outer?: AbortSignal) {
   if ('verification' in request) {
     for (const ref of [request.verification,...request.alternatives??[]]) {
-      const {plan,changeId,revision}=evaluation.trialEvidence(ref);
-      if (plan.parentRun?.kind!=='exploration') continue;
-      const {baseline}=archivedEdit(ports.archivedRevision,plan,{changeId,revision});
-      if (!baseline || baseline.runId!==plan.parentRun.id)
-        throw invalid('Choose a comparison with a verifiable exploration.');
+      const origin=reflectionBaseline(evaluation,ports.archivedRevision,ref);
+      if (!origin) continue;
+      const {baseline,changeId,revision}=origin;
       const {report}=openExploration(transaction,evaluation,baseline);
-      if (method && method.id!==report.method) throw invalid('Use the original improvement method for reflection.');
+      if (method && (method.id!==report.method || method.revision!==report.methodRevision)) throw invalid('Use the original improvement method for reflection.');
       const recorded=report.batches.some(round=>round.completed && revisions(round).some(c=>
         c.changeId===changeId && c.revision===revision && sameAssessment(c.verification,ref)));
       if (report.status!=='stopped' || !recorded || !report.selection?.selected && evaluation.readPlan(baseline.evaluationId).probeOnly)
@@ -61,7 +69,7 @@ export async function reflect(transaction: ImprovementStorage, evaluation: Evalu
   return value;
 }
 
-async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvidence, request: Request, ports: ReflectionPorts, attribute: Attribute, method:Pick<Improver,'id'|'reflection'>|undefined, outer?: AbortSignal): Promise<ReflectionResult> {
+async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvidence, request: Request, ports: ReflectionPorts, attribute: Attribute, method:Pick<Improver,'id'|'revision'|'reflection'>|undefined, outer?: AbortSignal): Promise<ReflectionResult> {
   const io=transaction.files;
   const timeout = AbortSignal.timeout(90000);
   const signal = outer ? AbortSignal.any([outer, timeout]) : timeout;
@@ -73,7 +81,7 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
   if ('baseline' in request) {
     const {baseline,attemptIds}=request;
     const {report}=openExploration(transaction,evaluation,baseline);
-    if (method && method.id!==report.method) throw invalid('Use the original improvement method for reflection.');
+    if (method && (method.id!==report.method || method.revision!==report.methodRevision)) throw invalid('Use the original improvement method for reflection.');
     const {selection}=report;
     if (!selection || !selection.selected || !attemptIds.length || new Set(attemptIds).size!==attemptIds.length)
       throw invalid('Choose distinct attempts from a sealed exploration.');

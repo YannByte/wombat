@@ -1,3 +1,4 @@
+import {codexBinary,loginMode} from './login.js';
 import {listModels} from './models.js';
 import {nativeUsage} from './usage.js';
 import type {SessionUsage as Usage} from '@wombat/runtime';
@@ -72,7 +73,12 @@ export type NativeTurn = {
 type IsolatedProfile = typeof skillProbeProfile | typeof trialProfile | typeof adviceProfile;
 type CodexRpc = Awaited<ReturnType<typeof connectCodex>>;
 
+function requireLogin(binary=codexBinary()) {
+  if (loginMode(binary)==='signed_out') throw new CoreError('LOGIN_REQUIRED','Sign in through Codex or configure an API key.');
+}
+
 export async function availableModels(home:string,cwd:string,signal:AbortSignal) {
+  requireLogin();
   prepareIsolation(home,isolationConfig(adviceProfile,'read'));
   const rpc=await connectCodex({signal},isolationOptions(home,cwd));
   try { return await listModels(rpc); }
@@ -131,6 +137,7 @@ async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, pr
 }
 
 export async function attestIsolation(home: string, cwd: string, model: string, binary: string, signal: AbortSignal,profile:IsolatedProfile,settings?:ModelSettings): Promise<void> {
+  requireLogin(binary);
   const rpc = await connectCodex({ signal }, isolationOptions(home, cwd, binary));
   try { await startIsolatedThread(rpc, cwd, model, profile,[],settings); }
   finally { await rpc.close(); }
@@ -149,6 +156,7 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
         !['item/started','item/completed'].includes(method)) return;
     emit({threadId,turnId,itemId:params.item.id,kind:params.item.type,phase:method==='item/started'?'started':'finished'});
   };
+  requireLogin(expectedBinary);
   const rpc=await connectCodex({signal},isolationOptions(home,cwd,expectedBinary),(method,params)=>{
     if (!['thread/tokenUsage/updated','item/completed','item/started','turn/completed'].includes(method)) return;
     if (events.length>=512) throw new CoreError('OUTPUT_LIMIT','Too many native events.');

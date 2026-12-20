@@ -11,7 +11,7 @@ import type {StructuredCall} from '@wombat/runtime';
 import { outsideProject, safeFile } from './task-files.js';
 import type {EvaluationPorts} from './task-plan.js';
 
-export async function draftCase(io:EvaluationFiles, r:Extract<Command,{action:'case_draft'}>, ports:Pick<EvaluationPorts,'role'|'authorize'|'assets'> & {advise:StructuredCall},
+export async function draftCase(io:EvaluationFiles, r:Extract<Command,{action:'case_draft'}>, ports:Pick<EvaluationPorts,'authorize'|'assets'> & {role:NonNullable<EvaluationPorts['role']>;advise:StructuredCall},
   outer?:AbortSignal,verified?:ReturnType<typeof verifiedFailures>) {
   const project=io.projectRoot(r.project);
   outsideProject(io, project);

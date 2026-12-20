@@ -15,7 +15,7 @@ const spec:ExecutionSpec={
     platform:'test',arch:'test',isolation:'test',permissions:{write:'trial-only',network:'none'},tools:[],fingerprint:'test'}},
 };
 
-for (const mode of ['complete','multi','forged','close-error','cancel','seal-error','input-drift'] as const)
+for (const mode of ['complete','send-error','close-error','cancel','seal-error','input-drift'] as const)
   test('local execution owns the copy and closes the session on '+mode,async t=>{
     const root=mkdtempSync(path.join(tmpdir(),'wombat-local-'));
     t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -37,8 +37,10 @@ for (const mode of ['complete','multi','forged','close-error','cancel','seal-err
             assert.ok(!('criteria' in options) && !('variant' in options) && !('files' in options));
             return {
               async send(message) {
+                log.push('send');
                 assert.deepEqual(message,{text:spec.task.prompt});
                 writeFileSync(path.join(cwd,'result.txt'),'report');
+                if (mode==='send-error') throw new Error('send');
                 if (mode==='cancel') controller.abort();
                 return {status:'completed',traceComplete:true,usage:{status:'observed',total:2},commands:[],response:'done'};
               },
@@ -61,12 +63,6 @@ for (const mode of ['complete','multi','forged','close-error','cancel','seal-err
             write:(name,bytes)=>writeFileSync(path.join(cwd,name),bytes),
           };
         },
-      },async(prompt,session)=>{
-        assert.deepEqual(Object.keys(session),['send']);
-        assert.equal(prompt,spec.task.prompt);
-        if (mode==='multi') await session.send(prompt);
-        const observation=await session.send(prompt);
-        return mode==='forged'?{...observation,response:'fake'}:observation;
       });
       const context:ExecutionContext={
         signal:controller.signal,deadline:performance.now()+10000,location,
@@ -88,14 +84,16 @@ for (const mode of ['complete','multi','forged','close-error','cancel','seal-err
       if (mode==='seal-error') await assert.rejects(result,/cannot seal/);
       else {
         const execution=await result;
-        const success=mode==='complete'||mode==='multi';
-        if (mode==='multi') assert.equal(execution.usage?.total,4);
-        if (mode==='forged') assert.equal(execution.response,'done');
+        const success=mode==='complete';
+        if (success) {
+          assert.equal(execution.usage?.total,2);
+          assert.equal(execution.response,'done');
+        }
         assert.equal(execution.status,success?'completed':mode==='cancel'?'aborted':'failed');
         assert.equal(execution.artifacts[0].partial,!success);
         assert.equal(execution.trace.complete,success);
       }
-      assert.deepEqual(log,[...mode==='input-drift'?[]:['open','close'],'capture','seal','clear']);
+      assert.deepEqual(log,[...mode==='input-drift'?[]:['open','send','close'],'capture','seal','clear']);
       assert.equal(existsSync(parent),false);
     });
   });

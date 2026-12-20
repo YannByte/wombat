@@ -9,7 +9,6 @@ packages:
   - 'plugins/storage'
   - 'plugins/agents/*'
   - 'plugins/environments/*'
-  - 'plugins/solvers/*'
   - 'plugins/evaluators/*'
   - 'plugins/scorers/*'
   - 'plugins/improvers/*'

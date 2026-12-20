@@ -1,3 +1,5 @@
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { runnerConfig } from './shell.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -11,7 +13,7 @@ import { parseNdjsonLines, type DshStreamSummary } from './evidence.js';
 const MAX_PROBE_BYTES = 256 * 1024;
 const MAX_STDOUT_BYTES = 16 * 1024 * 1024;
 
-function runSimpleCommand(
+export function runSimpleCommand(
   command: string,
   args: readonly string[],
   cwd: string,
@@ -127,11 +129,14 @@ export async function headlessConfig(binary: string, env: NodeJS.ProcessEnv, cwd
   const provider = entry('llm-deepseek');
   if (model.name !== '@deepseek-ai/dsh-agent-default-model' || provider.name !== '@deepseek-ai/dsh-llm-deepseek-api-key' ||
       model.disabled || provider.disabled || !object(model.config) || typeof model.config.model !== 'string' ||
-      model.config.provider !== 'deepseek-official')
-    throw new CoreError('MODEL_PROFILE_UNSUPPORTED','DSH Headless requires the DeepSeek API-key provider.');
+      model.config.provider !== (route?.provider??'deepseek-official'))
+    throw new CoreError('MODEL_PROFILE_UNSUPPORTED','DSH Headless model provider mismatch.');
   if (route && (model.config.model !== route.model || model.config.provider !== route.provider ||
-      model.config.reasoningEffort !== effort || !object(provider.config) || provider.config.baseURL !== gateway?.href ||
-      provider.config.apiKeyEnv !== 'WOMBAT_LOCAL' ||
+      model.config.reasoningEffort !== effort || (gateway ? !object(provider.config) || provider.config.baseURL !== gateway.href ||
+        provider.config.apiKeyEnv !== 'WOMBAT_LOCAL' : route.provider!=='deepseek-account' ||
+        entry('llm-deepseek-account').disabled!==true || entry('wombat-account').disabled===true ||
+        entry('wombat-account').name!==pathToFileURL(path.join(env.DSH_HOME!,'wombat-account.mjs')).href ||
+        !isDeepStrictEqual(entry('wombat-account').config,{socket:socket+'-model',model:route.model})) ||
       !socket || entry('sandbox').name !== '@deepseek-ai/dsh-sandbox-local' || entry('sandbox').disabled ||
       !isDeepStrictEqual(entry('sandbox').config,runnerConfig(socket)) ||
       ['tool-bash','bash-sandbox','sandbox-policy'].some(id => entry(id).disabled === true || entry(id).name !== '@deepseek-ai/dsh-'+id) ||

@@ -53,7 +53,11 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
   const role=policy.sessions.some(sessionCost)?
     await bindImprover(transaction,readAgent,profile,signal):undefined;
   if (role?.fingerprint!==policy.sessionBinding) throw new CoreError('CHANGE_CONFLICT','Improver session binding changed.');
-  const context=role && {...role,...improverProfile(profile),timeoutMs:plan.trialTimeoutMs,signal,reserveSession};
+  // Advice may inspect several trials. Its own deadline is bounded by the
+  // exploration, whose cancellation signal also covers time already spent.
+  const timeoutMs=Math.min(300_000,report.budget.timeoutMs);
+  const context=role && {...role,...improverProfile(profile),timeoutMs,signal,
+    reserveSession:()=>reserveSession(timeoutMs)};
   const original = evaluation.verifyWorkspace(plan.evaluationId, scoped);
   const {recordOutcome,completed}=probeResults(execution);
   let current=round;

@@ -1,4 +1,4 @@
-export { launcherDigest, resolveExecutable } from './launcher.js';
+export { verifyNative, launcherDigest, resolveExecutable } from './launcher.js';
 export { stopProcess } from './process.js';
 export { isLocalAccessDenied, localAccessError, NativeDiagnostics } from './local-access.js';
 export { taskSource, sessionRoot, row, textContent, invalid, requireProject, turns, type Row } from './task-source.js';

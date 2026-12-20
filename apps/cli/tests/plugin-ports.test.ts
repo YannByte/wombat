@@ -5,16 +5,13 @@ import test from 'node:test';
 import {mount, runRequest} from '@wombat/runtime';
 import {workspacePlugin} from '@wombat/workspace';
 import {rulesReaderPlugin} from '@wombat/improver-rules';
-import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin, type Scorer} from '@wombat/evaluation';
+import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin,evaluationNeeds, type DeterministicScorer} from '@wombat/evaluation';
 import {type Improver,improvementEvidencePlugin,improvementPlugin, improvementServicePlugin} from '@wombat/improvement';
 import {providers, workspaceAgents} from '../src/composition/agents.js';
 import {localEnvironmentPlugin} from '@wombat/environment-local';
-import {nativePlugin} from '@wombat/solver-native';
 import {standardPlugin} from '@wombat/evaluator-standard';
 import {trialPlugin,skillProbePlugin} from '@wombat/evaluation';
-import {deterministicPlugin} from '@wombat/scorer-deterministic';
-import {contentPlugin} from '@wombat/scorer-content';
-import {blindPlugin} from '@wombat/scorer-blind';
+import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/scorer-standard';
 
 const denied=():never=>assert.fail('Unexpected access to storage, an approval or a native process');
 const memory=Object.assign(denied,{
@@ -29,7 +26,7 @@ type Context=Parameters<typeof mount>[0];
 const store=(owner:string)=>({name:'test.'+owner,revision:1,apply(ctx:Context){ctx.provide(owner+'Storage',memory);}});
 const handoff={name:'test.handoff',revision:1,apply(ctx:Context){ctx.provide('handoffFiles',{handoff:denied});}};
 const assets=[store('workspace'),workspacePlugin(denied,[])];
-const trials=[callPlugin,standardPlugin,localEnvironmentPlugin(true),nativePlugin,trialPlugin,contentPlugin,blindPlugin,store('evaluation'),evaluationPlugin(denied,()=>denied,{agent:true,method:true,task:true,skill:false,judge:true,grade:true,blind:true},{methodSha256:"m",solverSha256:"s",scoring:()=>"d"})];
+const trials=[callPlugin,standardPlugin,localEnvironmentPlugin(true),trialPlugin,contentPlugin,blindPlugin,store('evaluation'),evaluationPlugin(denied,()=>denied,evaluationNeeds({task:true,skill:false,content:true,blind:true}),{methodSha256:"m",scoring:()=>"d"})];
 const loop=[handoff,store('improvement'),improvementServicePlugin,improvementPlugin(denied,false,true,denied)];
 
 test('planning and Skill discovery never receive the writable trial service',async()=>{
@@ -37,17 +34,16 @@ test('planning and Skill discovery never receive the writable trial service',asy
     await mount(ctx,[...workspaceAgents(['codex']),sessionsFor('codex',{},{task:false,skill}),...skill?[skillProbePlugin]:[]]);
     assert.ok(ctx.sessionChecks.canProbeSkill('codex'));
     assert.equal(ctx.get('agentSessions'),undefined);
-    assert.equal(ctx.get('solver'),undefined);
     assert.equal(ctx.get('runTrial'),undefined);
     assert.equal(!!ctx.get('openSkill'),skill);
     assert.equal(!!ctx.get('skillSessions'),skill);
   });
 });
 
-test('trial dispatch fails closed without a Solver',async()=>{
+test('trial dispatch fails closed without Agent sessions',async()=>{
   await assert.rejects(runRequest(undefined,ctx=>mount(ctx,[
-    ...workspaceAgents(['codex']),sessionsFor('codex'),localEnvironmentPlugin(true),trialPlugin,
-  ])),/solver/);
+    ...workspaceAgents(['codex']),localEnvironmentPlugin(true),trialPlugin,
+  ])),/agentSessions/);
 });
 
 test('only trial execution receives environment preparation',async()=>{
@@ -57,7 +53,7 @@ test('only trial execution receives environment preparation',async()=>{
     assert.equal(ctx.get('environment'),undefined);
   });
   await assert.rejects(runRequest(undefined,async ctx=>{
-    await mount(ctx,[...workspaceAgents(['dsh']),sessionsFor('dsh'),nativePlugin,trialPlugin]);
+    await mount(ctx,[...workspaceAgents(['dsh']),sessionsFor('dsh'),trialPlugin]);
   }),/environment/);
 });
 
@@ -147,7 +143,7 @@ test('Antigravity mounts static, trace, execution and read-only review capabilit
 
 test('only the selected Scorer and Strategy change their consumers’ fingerprints',async()=>{
   let calls=0;
-  const replacement:Scorer={grade:denied,reviewPool:denied,blindReview:denied,judge(){calls++;return [];}};
+  const replacement:DeterministicScorer={judge(){calls++;return [];}};
   const fake={name:'test.judge',revision:1,apply(ctx:Context){ctx.provide('judge',replacement.judge);}};
   const parallelComposePlugin=harness2Plugin(true);
   const alternative=harness2Plugin(false);
@@ -214,7 +210,15 @@ test('committed evidence is readable without agents, rule groups, models or exec
     await mount(ctx,[...assets,store('evaluation'),evaluationLookupPlugin,evaluationEvidencePlugin,
       store('improvement'),improvementEvidencePlugin]);
     assert.equal(typeof ctx.improvementEvidence.state,'function');
-    for (const name of ['rules','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','runTrial','solver','evaluator','improver'])
+    for (const name of ['rules','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','runTrial','evaluator','improver'])
       assert.equal(ctx.get(name),undefined);
   });
+});
+
+test('a required content or blind component must exist before dispatch',async()=>{
+  for (const missing of [contentPlugin,blindPlugin]) {
+    await assert.rejects(runRequest(undefined,ctx=>mount(ctx,[...assets,...workspaceAgents(['dsh']),
+      sessionsFor('dsh'),readSessionsFor('dsh','review'),deterministicPlugin,...trials.filter(p=>p!==missing)])),
+      missing===contentPlugin?/grade/:/blindReview|reviewPool/);
+  }
 });

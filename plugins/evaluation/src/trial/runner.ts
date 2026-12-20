@@ -1,9 +1,7 @@
 import type {EnvironmentProvider,TrialEnvironment} from '@wombat/runtime';
 import type {ExecutionSpec,TrialRunner} from './types.js';
-import type {Solver} from '../ports/solver.js';
 import {safeFile,snapshotPath} from '@wombat/workspace';
-import {digest,type ExecutionScope,type SessionProvider,type SessionTurn} from '@wombat/runtime';
-import {sumUsage} from '../services/trial-usage.js';
+import {digest,fingerprint,type ExecutionScope,type SessionProvider,type SessionTurn} from '@wombat/runtime';
 import {CoreError} from '@wombat/protocol/shared';
 
 function assemble(spec:ExecutionSpec,environment:TrialEnvironment,signal:AbortSignal) {
@@ -34,51 +32,21 @@ type Sessions=(id:ExecutionSpec['agent'])=>Pick<SessionProvider,'open'|'delegate
 
 type Preparation=Pick<EnvironmentProvider,'prepare'>;
 
-function appendTurn(first:SessionTurn,next:SessionTurn):SessionTurn {
-  if (first.threadId!==next.threadId || JSON.stringify(first.actual)!==JSON.stringify(next.actual))
-    throw new CoreError('CHANGE_CONFLICT','The native session changed between turns.');
-  const events=(turn:SessionTurn)=>turn.events??turn.commands.map(c=>({...c,kind:'command' as const}));
-  return {...next,commands:[...first.commands,...next.commands],events:[...events(first),...events(next)],
-    traceComplete:first.traceComplete && next.traceComplete,usage:sumUsage([first.usage,next.usage]),
-    instructionSources:next.instructionSources??first.instructionSources,
-    details:{
-      commands:[...first.details?.commands??[],...next.details?.commands??[]],
-      documents:next.details?.documents??first.details?.documents,
-      timeline:[...first.details?.timeline??[],{turnId:first.turnId,response:first.response},...next.details?.timeline??[]],
-    }};
-}
+export const trialRevision=2;
+export const interactionSha256=fingerprint({procedure:'native',revision:trialRevision,settings:{submissions:1}});
 
 async function run(sessions:Pick<SessionProvider,'open'|'delegatesCommands'>,trial:TrialEnvironment,
-    spec:ExecutionSpec,signal:AbortSignal,solve:Solver):Promise<SessionTurn> {
+    spec:ExecutionSpec,signal:AbortSignal):Promise<SessionTurn> {
   const {exec,...paths}=trial.session;
   const environment=sessions.delegatesCommands?{...paths,exec}:paths;
   const session=await sessions.open({access:'workspace-write',environment,
     model:spec.model,binding:spec.binding,settings:spec.settings,signal});
-  let active=true, sending=false, turn:SessionTurn|undefined;
+  let turn:SessionTurn|undefined;
   try {
     signal.throwIfAborted();
-    const result=await solve(spec.task.prompt,{
-      async send(text) {
-        signal.throwIfAborted();
-        if (!active || sending || turn && turn.status!=='completed')
-          throw new CoreError('CHANGE_CONFLICT','The trial session is unavailable.');
-        sending=true;
-        try {
-          const next=await session.send({text});
-          turn=turn?appendTurn(turn,next):next;
-          const {status,response,reason}=turn;
-          return {status,response,reason};
-        } finally { sending=false; }
-      },
-    });
-    if (!turn || sending || result.status!==turn.status || result.response!==turn.response || result.reason!==turn.reason)
-      throw new CoreError('CHANGE_UNVERIFIED','Solver output does not match the session.');
+    turn=await session.send({text:spec.task.prompt});
     return turn;
-  } catch(error) {
-    if (!turn) throw error;
-    return {...turn,status:'failed',traceComplete:false,reason:'SOLVER_FAILED'};
   } finally {
-    active=false;
     try { await session.close(); }
     catch (error) {
       if (!turn) throw error;
@@ -89,7 +57,7 @@ async function run(sessions:Pick<SessionProvider,'open'|'delegatesCommands'>,tri
   }
 }
 
-export function createTrialRunner(sessions:Sessions,scope:ExecutionScope,provider:Preparation,solve:Solver):TrialRunner {
+export function createTrialRunner(sessions:Sessions,scope:ExecutionScope,provider:Preparation):TrialRunner {
   return async(spec,context)=>{
     let instance:TrialEnvironment|undefined;
     const started=performance.now();
@@ -106,7 +74,7 @@ export function createTrialRunner(sessions:Sessions,scope:ExecutionScope,provide
         environmentSha256=trial.fingerprint;
         assemble(spec,trial,signal);
         if (reviewInputs) inputViews=await trial.views(spec.task.inputs);
-        turn=await run(agent,trial,spec,signal,solve);
+        turn=await run(agent,trial,spec,signal);
       } catch(error) {
         turn={status:'failed',commands:[],traceComplete:false,
           reason:error instanceof CoreError?error.code:'EVALUATION_EXECUTION_FAILED'};

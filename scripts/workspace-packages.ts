@@ -1,4 +1,4 @@
-export const pluginCategories = ['agents', 'environments', 'solvers', 'evaluators', 'scorers', 'improvers'] as const;
+export const pluginCategories = ['agents', 'environments', 'evaluators', 'scorers', 'improvers'] as const;
 
 export const workspacePackages = [
   'protocol',
@@ -13,11 +13,8 @@ export const workspacePackages = [
   'plugins/agents/dsh',
   'plugins/agents/antigravity',
   'plugins/environments/local',
-  'plugins/solvers/native',
   'plugins/evaluators/standard',
-  'plugins/scorers/deterministic',
-  'plugins/scorers/content',
-  'plugins/scorers/blind',
+  'plugins/scorers/standard',
   'plugins/improvers/harness2',
   'plugins/improvers/rules',
   'apps/cli',
@@ -36,11 +33,8 @@ export const workspacePackageNames: Record<(typeof workspacePackages)[number], s
   'plugins/agents/dsh': '@wombat/agent-dsh',
   'plugins/agents/antigravity': '@wombat/agent-antigravity',
   'plugins/environments/local': '@wombat/environment-local',
-  'plugins/solvers/native': '@wombat/solver-native',
   'plugins/evaluators/standard': '@wombat/evaluator-standard',
-  'plugins/scorers/deterministic': '@wombat/scorer-deterministic',
-  'plugins/scorers/content': '@wombat/scorer-content',
-  'plugins/scorers/blind': '@wombat/scorer-blind',
+  'plugins/scorers/standard': '@wombat/scorer-standard',
   'plugins/improvers/harness2': '@wombat/improver-harness2',
   'plugins/improvers/rules': '@wombat/improver-rules',
   'apps/cli': '@wombat/cli',

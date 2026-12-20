@@ -15,8 +15,8 @@ export const standard:Evaluator={
       ?{models:[baselineModel!,candidateModel!],pairing:'model',reduction:'mean'}
       :{models:[model!],pairing:change?'harness':'single',reduction:'mean'};
   },
-  case({mode,repetitions=1,purpose=mode==='harness_pruning'?'preserve':'improve',threshold=0}) {
-    return {repetitions,purpose,threshold};
+  case({mode,caseType,repetitions=1,purpose=mode==='harness_pruning'?'preserve':'improve',threshold=0}) {
+    return {metric:caseType==='task'?'task_pass':'activation',repetitions,purpose,threshold};
   },
   summarize:summarizePairs,
 };

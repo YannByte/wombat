@@ -1,6 +1,6 @@
 export {outcomes,suiteDiff,suiteRows} from './outcomes.js';
 export {evaluationBudget,sessionBudget,requireBudget,trialCost} from './session-budget.js';
-export {caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin,humanReviewPlugin,trialNeeds,evaluationNeeds,evaluationPlugin,type EvaluationNeeds,type EvaluationLookup,type HumanReviewService} from './plugin.js';
+export {caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin,humanReviewPlugin,evaluationNeeds,evaluationPlugin,type EvaluationNeeds,type EvaluationLookup,type HumanReviewService} from './plugin.js';
 export {evaluationOperations,type EvaluationRequest} from './operations.js';
 export { type EvaluationOptions } from './services/task-plan.js';
 export { type HumanReview } from './services/human-review.js';
@@ -10,9 +10,8 @@ export { reviewer } from './services/model-settings.js';
 export type {SkillObservation,SkillProbeCase,TaskExecution} from './ports/execution.js';
 
 export type { EvaluationEvidence } from './service.js';
-export type {Scorer,ReviewSample,ContentVerdict,BlindVerdict,ReviewInput,BlindInput,BlindJudgment} from './ports/scorer.js';
+export type {DeterministicScorer,ContentScorer,BlindScorer,ReviewSample,ContentVerdict,BlindVerdict,ReviewInput,BlindInput,BlindJudgment} from './ports/scorer.js';
 export type {Evaluator,Sample,CasePurpose,CaseOutcome,TaskDesign,SuiteDesign,ReviewPolicy} from './ports/evaluator.js';
-export type {Solver} from './ports/solver.js';
 export {trialPlugin,skillProbePlugin,summaryPlugin} from './plugin.js';
 export {type Usage} from './services/trial-usage.js';
 export {type EvaluationClient, type EvaluateTask} from './client.js';

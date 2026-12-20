@@ -105,6 +105,7 @@ export interface Improver<Options=MethodOptions, State=MethodState> {
   readonly id:string;
   readonly revision:string;
   readonly reflection?:Reflector;
+  deliveryInstructions?(poolSize:number):string;
   instructions?(role:string,data:object):string;
   plan(request:ImprovementRequest,options:Options):ImprovementRequirements<Options>;
   improve(context:ImprovementContext<State,Options>):ImprovementOutcome|Promise<ImprovementOutcome>;

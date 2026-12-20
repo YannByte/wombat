@@ -3,7 +3,7 @@ import test from 'node:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { EnvironmentPreview, SessionEnvironment } from '@wombat/runtime';
+import type { SessionEnvironment } from '@wombat/runtime';
 import {
   antigravityLogin,
   antigravityModels,
@@ -50,19 +50,13 @@ function createFakeAgy(t: test.TestContext, scriptBody: string) {
   return { dir, home, cwd, bin };
 }
 
-function fakeEnvironment(home: string, cwd: string): SessionEnvironment & EnvironmentPreview {
+function fakeEnvironment(home: string, cwd: string): SessionEnvironment {
   return {
-    provider: 'local',
-    revision: 1,
-    platform: process.platform,
-    arch: process.arch,
-    isolation: 'local-test',
-    fingerprint: '0'.repeat(64),
     permissions: { network: 'none', write: 'trial-only' },
-    tools: [],
+    delegated: false,
     home,
     cwd,
-    async release() {},
+    tmp: path.join(home, 'tmp'),
   };
 }
 

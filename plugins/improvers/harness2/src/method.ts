@@ -1,5 +1,5 @@
 import type {Improver} from '@wombat/improvement';
-import {reflectionInstructions} from './reflection.js';
+import type {createPrompts} from './prompts/index.js';
 import {policy,settingsFor,type Direction} from './policy.js';
 import {proposals,compositions,type Schedule} from './attempts.js';
 import {CoreError} from '@wombat/protocol/contracts';
@@ -28,9 +28,9 @@ export interface Strategy {
 // Harness² owns the search policy. The caller checks every dispatch against
 // the frozen scope and remaining credit before starting any work.
 export const methodId='harness2';
-export function harnessSquared(strategy:Strategy):Improver {
+export function harnessSquared(strategy:Strategy,prompts:ReturnType<typeof createPrompts>):Improver {
   return {
-    id:methodId,revision:'11',...policy,reflection:reflectionInstructions,
+    id:methodId,...policy,...prompts,revision:'15.'+prompts.revision,
     async improve(context) {
       const {agents,evaluation,exploration}=context;
       if (!agents || !evaluation) throw new CoreError('CAPABILITY_UNAVAILABLE','Task trials are required.');
@@ -52,9 +52,11 @@ export function harnessSquared(strategy:Strategy):Improver {
           throw new CoreError('INVALID_RECORD','Invalid Harness² composition checkpoint.');
         const composing=Array.isArray(pool);
         const hasDelivery=()=>context.evidence.history().some(a=>a.role==='composition' && a.evidence);
+        const position={steps:full?steps:undefined,round:mode==='sequential' && steps>1?checkpoint.completedSteps+1:undefined};
         const vote=Number(full && (width>1 || hasDelivery()));
         const reserve=vote+(full && !composing?width*(1+cost('composer')):0);
-        await agents.invoke(composing?compositions(pool,width,reserve):proposals(directions,width,reserve,strategy.batch));
+        await agents.invoke(composing?compositions(pool,width,reserve,position):
+          proposals(directions,width,reserve,strategy.batch,position));
         // Findings inform the proposal. Only frozen trial prerequisites can block a probe.
         if (context.checks && !context.signal.aborted) {
           for (const attempt of context.evidence.history()) {

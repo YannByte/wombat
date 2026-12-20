@@ -1,3 +1,4 @@
+import {accountModels,dshLogin} from '../src/account.js';
 import { shellRequest } from '../src/shell.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -164,4 +165,28 @@ test('DSH runner accepts only a single native workspace-write grant and Bash arg
       [...policy.slice(0,-1),'/',...argv], ['/',...policy.slice(1),...argv], [...policy,...argv,'extra']]) {
     assert.throws(()=>shellRequest(root,request),{code:'ISOLATION_UNCONFIRMED'});
   }
+});
+
+test('DSH account execution binds only the model socket and a single model',()=>{
+  const patch=trustedHeadlessPatch(parseDshModelRoute('deepseek-account/deepseek-flash'),
+    undefined,'/private/turn','high','/isolated/client.mjs');
+  const rows=JSON.parse(patch);
+  assert.deepEqual(rows[1],{id:'llm-deepseek-account',disabled:true});
+  assert.deepEqual(rows[2].insert[0].config,{socket:'/private/turn-model',model:'deepseek-flash'});
+  assert.doesNotMatch(patch,/credentials|apiKey|baseURL/);
+});
+
+test('DSH reports signed out without a store and never falls back from an invalid gateway',async t=>{
+  const home=mkdtempSync(path.join(tmpdir(),'dsh-login-'));
+  const env=process.env;
+  process.env={...env,DSH_HOME:home};
+  delete process.env.WOMBAT_DSH_MODEL_GATEWAY;
+  t.after(()=>{process.env=env;rmSync(home,{recursive:true,force:true});});
+  const signal=new AbortController().signal;
+  assert.equal(await dshLogin(home,cwd,signal),'signed_out');
+  await assert.rejects(accountModels(home,signal),{code:'LOGIN_REQUIRED'});
+  process.env.WOMBAT_DSH_MODEL_GATEWAY='https://example.invalid';
+  await assert.rejects(dshLogin(home,cwd,signal),{code:'ISOLATION_UNCONFIRMED'});
+  process.env.WOMBAT_DSH_MODEL_GATEWAY='http://127.0.0.1:23456';
+  assert.equal(await dshLogin(home,cwd,signal),'gateway');
 });

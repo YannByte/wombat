@@ -14,22 +14,21 @@ Keep the dependencies and record ownership of the [three core plugins](2026-12-1
 
 ### When to split
 
-Separate a plugin when it owns a business decision and state, needs a replaceable implementation, can be enabled independently or has its own resource lifetime. Identify the consumer, the smallest interface it needs and the operations that must remain available without the plugin. Keep algorithm steps, data structures and helpers inside their owner when only these details vary.
+Require four conditions for a separate package. It owns a distinct responsibility. It has a concrete replacement need or a separate dependency boundary. It can evolve independently. Unrelated operations survive its removal. Identify the consumer, minimum interface, replacement procedure and surviving operations before the split.
 
-Directories group responsibilities. Each independently selectable implementation registers as a Cordis plugin. The [plugin package decision](2026-12-19-plugin-packages.en.md) supersedes the original provision that allowed multiple plugins to share a source package. The trusted entry selects implementations. Consumers declare dependencies. Use native Cordis registration, injection and disposal. Do not add another registry, dependency resolver or lifecycle manager.
+Interfaces limit access. Capabilities that need separate activation, injection or disposal can use distinct Cordis components in one [plugin package](2026-12-19-plugin-packages.en.md). Keep algorithm steps and helpers inside their owner. Consumers declare dependencies. The trusted entry selects implementations. Use native Cordis registration, injection and disposal. Do not add a registry, dependency resolver or lifecycle manager.
 
 ### Core and capability plugins
 
 | Category | Registration and responsibility |
 |---|---|
 | Workspace | Manages Harness assets, Tasks, Cases, Suites, Lessons and revisions. Provides read-only facts and enforces authorization for writes and undo. |
-| Evaluation | Freezes plans under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md). Manages runs and trials, dispatches solving and scoring, checks evidence and comparability, and commits assessments and comparisons. Can run independently. |
+| Evaluation | Freezes plans under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md). Manages runs and trials, dispatches execution and scoring, checks evidence and comparability, and commits assessments and comparisons. Can run independently. |
 | Improvement | Manage Exploration and Attempt under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal, check access and budget, dispatch work, stop, resume, seal and return results. |
 | Agents | Register one adapter per Agent product. Expose availability, model discovery, Harness interpretation, trace access and sessions under the [Runtime contract](2026-12-13-cordis-host-plugins.en.md). |
 | Environments | The [execution environment](2026-12-19-execution-environment.en.md) provider discovers and reuses approved local tools, isolates each trial according to its binding and supplies scoped file and command operations. |
 | Evaluator | Designs experiments, specifies scoring and review conditions, summarizes verified results and proposes conclusions. Cannot dispatch work. |
-| Solver | Directs task interactions through the session supplied by the trial runner and returns execution facts. |
-| Scorer | Reads authorized evidence and returns verdicts or preferences with reasons. Register deterministic checks, content grading and blind comparison separately. |
+| Scorer | Reads authorized evidence and returns verdicts or preferences with reasons. Under the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md), register deterministic checks, content grading and blind comparison separately in the standard scoring package. |
 | Improver | Each method provides one implementation. [Rules](2026-12-14-rule-based-improvement.en.md) uses internal rule groups to repair configuration. Harness² iterates on execution feedback. Both organize attempts through restricted operations and return results. Rules can also check, read by reference and recheck without starting an improvement. |
 | Storage | Local storage manages files, the database, transactions, locks, leases and evidence files. Each record owner gets a restricted port. |
 
@@ -55,7 +54,7 @@ Cordis injects Agent capabilities separately into Improvement and the trial runn
 
 Evaluation checks and freezes the repetitions, variants, pairs and assessment rules specified by the Evaluator. It creates one internal ExecutionSpec per execution with the task, frozen inputs and Harness, Agent and model bindings, EnvironmentBinding and output paths to collect. The execution context supplies the remaining time, cancellation signal and scoped storage access. Keep grading rules, candidate identity, prior answers and proposed improvements out of the execution session.
 
-Evaluation binds task execution and Skill probes separately. Only the trial runner can open a writable execution session. The Solver receives only the bound session. Skill probes use native discovery and separate read-only sessions. Improvement and review sessions do not require the runner. See [execution environments](2026-12-19-execution-environment.en.md) for instance and evidence handling.
+Evaluation binds task execution and Skill probes separately. Only the trial runner can open a writable execution session. The runner submits the frozen task through this session. Skill probes use native discovery and separate read-only sessions. Improvement and review sessions do not require the runner. See [execution environments](2026-12-19-execution-environment.en.md) for instance and evidence handling.
 
 ### Improvement methods and roles
 

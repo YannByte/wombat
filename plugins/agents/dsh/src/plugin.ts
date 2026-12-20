@@ -1,3 +1,4 @@
+import { dshLogin } from './account.js';
 import { defineComponent } from 'cordis';
 import type { AgentCapabilities } from '@wombat/agent-support';
 import { dshSource } from './source.js';
@@ -9,13 +10,14 @@ const dsh: AgentCapabilities = {
   static: dshStaticAdapter,
   source: dshSource,
   version: dshVersion,
+  login: dshLogin,
   models: dshModels,
   sessions: dshSessions,
 };
 
 export const dshPlugin = defineComponent({
   name: 'agent.dsh',
-  revision: 9,
+  revision: 10,
   product: dsh.id,
   layout: {
     instructionTarget: dsh.static.instructionTarget,

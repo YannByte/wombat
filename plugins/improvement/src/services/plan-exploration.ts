@@ -17,7 +17,7 @@ export type ImprovementPorts={
   assets:WorkspaceService['assets'];
   candidateForEvaluation:WorkspaceService['candidateForEvaluation'];
   archivedRevision:WorkspaceService['archivedRevision'];
-  instructionTarget:StaticWorkspaceAgent['instructionTarget'];
+  layout:Pick<StaticWorkspaceAgent,'instructionTarget'|'surface'|'directories'>;
   lessons:LessonResolver;
   assemblySha256?:string;
   authorize?:import('@wombat/runtime').Authorize;

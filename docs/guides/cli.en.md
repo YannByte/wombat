@@ -70,10 +70,12 @@ The minimum suite budget covers one complete repetition of the first runnable ca
 Try `wombat eval "Monthly report" --executor-agent codex --executor-model MODEL` with your execution model. Use `--case CASE_ID` to select a specific task or `--suite SUITE_ID` for a regression suite. If several tasks match, select one from the list. To improve a report, preview the goal, checks to preserve, target file and budget first.
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex --executor-model MODEL --strategy sequential --steps 1
+wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex --executor-model MODEL --domain office --category doc-ops --strategy sequential --steps 1
 wombat status ID
 wombat resume ID
 ```
+
+Harness² uses `general` by default. Choose a built-in domain with `--domain code|web|office` and optionally add a [category](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) such as `--category doc-ops`. Unknown domains cause an error. Unmatched categories use the domain base alone. Resuming keeps the original selection.
 
 Both planning commands stop at the preview. Choose separate proposal and review models with `--improver-model` and `--reviewer-model`. Use the plan ID to check progress or continue. Use `--json` for a structured summary and the next step.
 
@@ -81,7 +83,11 @@ Both planning commands stop at the preview. Choose separate proposal and review 
 
 Use `wombat agents` to check availability and capabilities. Use `wombat models --agent codex` to find model IDs, reasoning efforts and Fast support. An unknown value means the Agent did not confirm the option. These queries run no tasks. Replace the example IDs below with available models.
 
-To run DSH tasks on macOS, set `WOMBAT_DSH_BIN` to the absolute path of a trusted launcher or put `dsh` on PATH. Set `WOMBAT_DSH_MODEL_GATEWAY` to a trusted local gateway such as `http://127.0.0.1:8080`. It must serve `/models` with `api_capabilities.anthropic_messages` and forward `/v1/messages`. Keep credentials at the gateway. Check `wombat models --agent dsh`. DSH enables its native file tools and Bash. Web tools stay disabled. Select an Agent with read-only sessions for improvement and review.
+Check installation and sign-in with `wombat agents --json`. Agents that support this check return `login`. Native accounts report `signed_in` or `signed_out`. Explicit settings report `api_key` or `gateway`. An inconclusive check returns `unknown`. List models with `wombat models --agent dsh` or `wombat models --agent codex`. Only a successful call confirms that a model works.
+
+On macOS, sign in to the DeepSeek Harness desktop app and select `deepseek-account/deepseek-flash`. To use a trusted local gateway, set `WOMBAT_DSH_MODEL_GATEWAY` to its address, such as `http://127.0.0.1:8080`, and select `deepseek-official/deepseek-flash`. The gateway must serve `/models` with `api_capabilities.anthropic_messages` and forward `/v1/messages`. DSH enables native file tools and Bash. Web tools stay disabled. Select an Agent with read-only sessions for improvement and review.
+
+Codex uses `CODEX_API_KEY` or `OPENAI_API_KEY` first. Without a key, Wombat can use a file-based ChatGPT login through the signature-verified Codex executable in the macOS ChatGPT app. The native service gets a temporary read-only reference during startup. Wombat removes it before it sends the task. Do not link login files yourself.
 
 Antigravity runs through the local `agy` executable (or `WOMBAT_ANTIGRAVITY_BIN`) and supports `wombat check --agent antigravity`, `wombat models --agent antigravity`, isolated trials and read-only review sessions. Isolated sessions use `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` or `GEMINI_API_KEY` first, always pass `--sandbox` with session-scoped `--settings` and never pass `--dangerously-skip-permissions`.
 

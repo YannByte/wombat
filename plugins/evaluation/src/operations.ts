@@ -3,10 +3,10 @@ import type {WorkspaceService,StaticWorkspaceAgent,Agent} from '@wombat/workspac
 
 import type {EvaluationPorts} from './services/task-plan.js';
 import {createEvaluationService,type EvaluationEvidence} from './service.js';
-import type {Scorer} from './ports/scorer.js';
+import type {ScoringPorts} from './ports/scorer.js';
 import type {EvaluationStorage} from './storage.js';
 import { operation, type ScopeProvider, type RunContext } from '@wombat/runtime';
-import { type SkillEvaluation, type SuiteResult, type EvaluationResult, type Command } from '@wombat/protocol/contracts';
+import { CoreError, type SkillEvaluation, type SuiteResult, type EvaluationResult, type Command } from '@wombat/protocol/contracts';
 
 export const evaluationOperations = {
   skill_evaluate: operation('skill.evaluate', 'Verify discovery and activation', 'skill_evaluate', 'SkillEvaluation', 'read', 'model', 'execute'),
@@ -32,14 +32,14 @@ export const evaluationOperations = {
 export type EvaluationRequest = Extract<Command, {action: keyof typeof evaluationOperations}>;
 
 type WorkspaceReader=Pick<WorkspaceService,'assets'|'candidateForEvaluation'|'archivedRevision'|'lessonRequirements'|'prepareLessons'>;
-export type Execution={environment:EvaluationPorts['environment'];openSkill:import('./trial/skill-port.js').SkillProbeFactory;task:EvaluationPorts['agent'];role:EvaluationPorts['role'];execute:EvaluationPorts['execute'];skill(agent:Agent):boolean};
+export type Execution={environment?:EvaluationPorts['environment'];openSkill?:import('./trial/skill-port.js').SkillProbeFactory;task:EvaluationPorts['agent'];role?:EvaluationPorts['role'];execute?:EvaluationPorts['execute'];skill(agent:Agent):boolean};
 
 export type PrepareLessons=(workspace:WorkspaceReader,evaluation:Pick<EvaluationEvidence,'trialEvidence'|'lessonTrials'>)=>EvaluationPorts['lessons'];
 
 export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent:StaticWorkspaceAgent},
-  execution:Execution,method:EvaluationPorts['evaluator'],scorer:Scorer,storage:EvaluationStorage,scopeFor:ScopeProvider,
+  execution:Execution,method:EvaluationPorts['evaluator'],scorer:ScoringPorts,storage:EvaluationStorage,scopeFor:ScopeProvider,
   prepareLessons:PrepareLessons,signal:AbortSignal,fingerprint:string,
-  bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'|'methodSha256'|'solverSha256'>) {
+  bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'|'methodSha256'|'interactionSha256'>) {
   const service=createEvaluationService(storage);
   const {evaluateSkill,suiteAction,evaluationAction}=service;
   const evidence={trialEvidence:service.trialEvidence,lessonTrials:service.lessonTrials};
@@ -55,7 +55,9 @@ export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent
           request.action==='suite_resume'?[evaluationOperations.suite_run]:undefined,
       })};
       switch (request.action) {
-        case 'skill_evaluate': return evaluateSkill(request,
+        case 'skill_evaluate':
+          if (!execution.openSkill) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing Skill probe.');
+          return evaluateSkill(request,
           ports.candidate(request.changeId, request.revision, true), workspace.agent,
           execution.openSkill,execution.skill(request.agent), signal,false,undefined,authorized.authorize);
         case 'suite_plan': case 'suite_status': case 'suite_pause': case 'suite_cancel': case 'suite_stop': case 'suite_run': case 'suite_resume':

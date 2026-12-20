@@ -1,3 +1,4 @@
+import {codexBinary,loginMode} from './login.js';
 import {EventEmitter,on} from 'node:events';
 import {transcript} from './transcript.js';
 import { CoreError } from '@wombat/protocol/shared';
@@ -21,11 +22,11 @@ function configure(home:string,restricted:boolean,environment?:EnvironmentPrevie
 }
 
 function isolation(binary:string,hash:string) {
-  return digest(JSON.stringify([config,adviceConfig,process.platform,process.arch,binary,hash]));
+  return digest(JSON.stringify([config,adviceConfig,process.platform,process.arch,binary,hash,loginMode(binary)]));
 }
 
 function executable(): string {
-  const selected = process.env.WOMBAT_CODEX_BIN ?? 'codex';
+  const selected = codexBinary();
   const paths = path.isAbsolute(selected) ? [selected] : (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)
     .flatMap(directory => process.platform === 'win32' && !path.extname(selected)
       ? [path.resolve(directory, selected + '.exe'), path.resolve(directory, selected + '.cmd')]

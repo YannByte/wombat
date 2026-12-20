@@ -1,3 +1,5 @@
+import {accountModels,withAccount} from './account.js';
+import {accountClient} from './account-plugins.js';
 import { prepareRunner, withShell } from './shell.js';
 import { EventEmitter, on } from 'node:events';
 import { writeFileSync } from 'node:fs';
@@ -18,6 +20,7 @@ export async function dshVersion(home: string, _cwd: string, signal: AbortSignal
 
 export async function dshModels(home: string, _cwd: string, signal: AbortSignal): Promise<ModelList['models']> {
   const binary = resolveDshExecutable();
+  if (!process.env.WOMBAT_DSH_MODEL_GATEWAY) return accountModels(home,signal);
   const gateway = trustedGateway();
   const { efforts } = await headlessConfig(binary, prepareDshHome(home).env, home, signal);
   return gatewayModels(gateway, signal, efforts);
@@ -28,7 +31,7 @@ async function prepare(access: string, home: string, cwd: string, model: string,
   const route = parseDshModelRoute(model);
   const {reasoningEffort} = validateDshModelSettings(settings);
   const binary = resolveDshExecutable();
-  const gateway = trustedGateway();
+  const gateway = route.provider==='deepseek-account'?undefined:trustedGateway();
   const launcher = await inspectDshLauncher(binary,signal);
   requireSeatbelt();
   const prepared = prepareDshHome(home);
@@ -37,16 +40,18 @@ async function prepare(access: string, home: string, cwd: string, model: string,
     throw new CoreError('ISOLATION_UNCONFIRMED','DSH requires isolated command execution.');
   const shell = await prepareRunner(signal);
   const seatbeltProfile = writeSeatbeltProfile(home,cwd,prepared,gateway,launcher,shell.socket);
-  const patch = trustedHeadlessPatch(route,gateway,shell.socket,reasoningEffort);
+  const client=gateway?undefined:path.join(prepared.dshHome,'wombat-account.mjs');
+  if(client) writeFileSync(client,accountClient,{flag:'wx',mode:0o600});
+  const patch = trustedHeadlessPatch(route,gateway,shell.socket,reasoningEffort,client);
   writeFileSync(path.join(prepared.dshHome,'cordis.patch.yml'),patch,{flag:'wx',mode:0o600});
   // Never run an unsandboxed probe in the workspace.
   const version = await probeDshVersion(binary,prepared.env,home,signal,seatbeltProfile);
   const {rows,efforts} = await headlessConfig(binary,prepared.env,home,signal,route,gateway,reasoningEffort,shell.socket);
-  const available = (await gatewayModels(gateway,signal,efforts)).find(item=>item.model === route.canonical);
-  if (!available) throw new CoreError('MODEL_UNAVAILABLE','Requested model is unavailable at the trusted gateway.');
+  const available = (await (gateway?gatewayModels(gateway,signal,efforts):accountModels(home,signal))).find(item=>item.model === route.canonical);
+  if (!available) throw new CoreError('MODEL_UNAVAILABLE','Requested model is unavailable on the selected route.');
   if (reasoningEffort && !available.efforts.includes(reasoningEffort))
     throw new CoreError('MODEL_PROFILE_UNSUPPORTED','Requested reasoning effort is not supported by the native Messages adapter.');
-  const isolation = dshIsolationFingerprint(launcher,version,gateway,patch,rows,shell);
+  const isolation = dshIsolationFingerprint(launcher,version,gateway,patch,rows,shell,client);
   return { binding: {binary,version,isolation}, prepared, shell, seatbeltProfile, route, reasoningEffort };
 }
 
@@ -110,7 +115,7 @@ export const dshSessions: SessionProvider = {
         used = true;
         // Snapshot candidate instruction files before execution so in-trial edits cannot spoof load verification.
         const frozenInstructions = snapshotFrozenInstructions(cwd);
-        const run = withShell({...shell,root:cwd,exec}, signal, () => runDshHeadless({
+        const execute = () => runDshHeadless({
           binary: binding.binary,
           cwd,
           env: runEnv,
@@ -118,7 +123,9 @@ export const dshSessions: SessionProvider = {
           signal,
           seatbeltProfile,
           emit: event => stream.emit('item', event),
-        }));
+        });
+        const run=withShell({...shell,root:cwd,exec},signal,()=>route.provider==='deepseek-account'?
+          withAccount(binding.binary,home,route.model,shell.socket+'-model',signal,execute):execute());
         activeRun = run.then(() => undefined, () => undefined);
         const outcome = await run;
         const sessionId = outcome.stream.openingSessionId ?? outcome.stream.closingSessionId;

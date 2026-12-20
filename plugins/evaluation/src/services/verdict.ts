@@ -1,6 +1,7 @@
+import {requireScorer} from '../ports/scorer.js';
 import {CoreError,type RoleAttempt,type EvaluationTrial,type EvaluationCriterionResult as Row} from '@wombat/protocol/contracts';
 import {digest,type CallContext} from '@wombat/runtime';
-import type {ContentVerdict,Scorer,ReviewSample} from '../ports/scorer.js';
+import type {ContentVerdict,DeterministicScorer,ContentScorer,ReviewSample} from '../ports/scorer.js';
 import type {reviewMaterials} from './review-input.js';
 
 function invalid():never {
@@ -24,10 +25,10 @@ function checked(row:Row,id:string) {
       (row.evidence==='insufficient' && row.status!=='unconfirmed')) invalid();
 }
 
-export function judgeTrial(scorer:Pick<Scorer,'judge'>,...args:Parameters<Scorer['judge']>) {
+export function judgeTrial(scorer:Partial<DeterministicScorer>,...args:Parameters<DeterministicScorer['judge']>) {
   const [criteria,execution,artifacts]=args;
   const evidence=artifacts.map(({path,status,partial,sha256,bytes})=>({path,status,partial,sha256,bytes}));
-  const rows=structuredClone(scorer.judge(structuredClone(criteria),structuredClone(execution),evidence));
+  const rows=structuredClone(requireScorer(scorer,'judge')(structuredClone(criteria),structuredClone(execution),evidence));
   if (!Array.isArray(rows) || rows.length!==criteria.length) invalid();
   return criteria.map((criterion,index)=>{
     const row=rows[index];
@@ -58,7 +59,7 @@ export function judgeTrial(scorer:Pick<Scorer,'judge'>,...args:Parameters<Scorer
   });
 }
 
-export async function gradeTrial(scorer:Pick<Scorer,'grade'>,context:CallContext,
+export async function gradeTrial(scorer:Partial<ContentScorer>,context:CallContext,
     materials:ReturnType<typeof reviewMaterials>,trial:EvaluationTrial,base?:EvaluationTrial,
     checkpoint?:(patch:Required<Pick<EvaluationTrial,'criteria'|'attempts'>>)=>void) {
   const {plan}=materials;
@@ -86,7 +87,7 @@ export async function gradeTrial(scorer:Pick<Scorer,'grade'>,context:CallContext
         ? {criterionId:c.id,status:'unconfirmed' as const,evidence:'insufficient' as const,reason:'Check the cited location.'}
         : result(c)):source.criteria.filter(row=>selected.some(c=>c.id===row.criterionId)),
     });
-    const verdict=await scorer.grade(context,{
+    const verdict=await requireScorer(scorer,'grade')(context,{
       stage,criteria:structuredClone(selected),prompt:materials.request.prompt,
       locations:stage==='conflict'?selected.map(c=>({id:c.id,quote:result(c).reviews?.at(-1)?.quote})):[],
       reviewText(name) {

@@ -11,7 +11,7 @@ import {suiteState} from './suites.js';
 import {saveSuite} from './suite-record.js';
 
 // A derived comparison has its own identity and no execution budget or live child leases.
-export function recompute(storage:EvaluationStorage,method:Pick<EvaluationPorts['evaluator'],'summarize'>,
+export function recompute(storage:EvaluationStorage,method:Pick<NonNullable<EvaluationPorts['evaluator']>,'summarize'>,
     methodSha256:string,request:Extract<Command,{action:'suite_summarize'}>) {
   const source=suiteState(storage,{action:'suite_status',project:request.project,suiteRunId:request.suiteRunId});
   if (source.status!=='completed' && source.status!=='stopped' || !source.summary || source.sourceSuiteRunId)
@@ -44,7 +44,7 @@ export function recompute(storage:EvaluationStorage,method:Pick<EvaluationPorts[
       const trial=run?.trials.find(t=>t.trialId===ref.trialId);
       if (!run || !trial || seen.has(ref.trialId) || plan.parentRun?.id!==source.suiteRunId ||
           plan.project!==source.project || plan.agent!==source.agent || plan.revision!==source.revision ||
-          plan.fixture?.caseId!==row.caseId || plan.fixture.revision!==row.revision || plan.solverSha256!==source.solverSha256 ||
+          plan.fixture?.caseId!==row.caseId || plan.fixture.revision!==row.revision || plan.interactionSha256!==source.interactionSha256 ||
           plan.model!==source.models[source.models.length===2?index:0] ||
           children?.[source.models.length===2?index:0]?.evaluationId!==ref.evaluationId ||
           trial.specId!==(source.changeId && index?'candidate':'baseline'))

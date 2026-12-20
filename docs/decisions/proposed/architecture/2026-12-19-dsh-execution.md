@@ -14,15 +14,17 @@ Wombat 目前能检查 DeepSeek Harness（DSH）的工作区配置并读取指�
 
 按[插件包边界](2026-12-19-plugin-packages.md)，在 `plugins/agents/dsh/` 的 `@wombat/agent-dsh` 中扩展现有 `agent.dsh`。首期只增加任务执行所需的可用性探测、模型选择和隔离会话。保留[原生静态适配](2026-12-19-agent-static-checks.md)和 TaskSource，两者均可独立于试跑使用。暂不提供改进、评阅或 Skill 触发验证会话。
 
-沿用 [Runtime 的 SessionProvider](2026-12-13-cordis-host-plugins.md) 和 [Evaluation 的试跑组件](2026-12-19-evaluation-trial-lifecycle.md)。Evaluation 冻结计划并判断结果是否可比。试跑组件请求隔离副本，为 Native Solver 绑定 DSH 会话，收集交付物并确保环境释放。Solver 经会话提交任务。DSH 插件负责原生配置、会话进程和事件解析，通过 SessionTurn 返回执行事实。使用原生 Bash 的 `runnerCommand` 时，DSH 核对工作区授权和命令参数，再通过 SessionEnvironment 委托[执行环境](2026-12-19-execution-environment.md)隔离命令、提供工具并回收命令进程。Improvement 和评阅方可分别绑定其他 Agent 的只读会话。保持 Harness² 的提案、试跑、组合和回选策略不变。
+沿用 [Runtime 的 SessionProvider](2026-12-13-cordis-host-plugins.md) 和 [Evaluation 的试跑组件](2026-12-19-evaluation-trial-lifecycle.md)。Evaluation 冻结计划并判断结果是否可比。试跑组件请求隔离副本，通过绑定的 DSH 会话原样提交任务，收集交付物并确保环境释放。DSH 插件负责原生配置、会话进程和事件解析，通过 SessionTurn 返回执行事实。使用原生 Bash 的 `runnerCommand` 时，DSH 核对工作区授权和命令参数，再通过 SessionEnvironment 委托[执行环境](2026-12-19-execution-environment.md)隔离命令、提供工具并回收命令进程。Improvement 和评阅方可分别绑定其他 Agent 的只读会话。保持 Harness² 的提案、试跑、组合和回选策略不变。
 
 [WorkBuddy 回测](../process/2026-12-17-workbuddy-benchmark.md)优先用 DSH 执行。此选择仅适用于该实验。CLI 保留按角色选择 Agent 和模型的能力。产品内不引入基准依赖。
 
 ### 绑定与隔离
 
 1. 计划阶段分别核验可执行程序、模型服务和隔离能力。允许显式指定可信入口或从 PATH 发现。桌面版的启动脚本还须绑定实际运行程序及发行版本。记录行为相关的程序、Profile、工具和权限指纹，排除凭据与临时路径。打开会话前复核。
-2. 公开接口沿用现有 `model` 字段，DSH 统一采用 `provider/model` 格式（如 `deepseek-official/deepseek-flash`），由 `@wombat/agent-dsh` 解析并在独立的 Headless Profile 中通过受信补丁配置 `agent-default-model` 的 `provider`、`model` 和可选的 `reasoningEffort`。核实模型路由和参数支持。出厂配置只表明默认值，不能证明模型可用。不得将 Codex 的 Fast 或服务等级套用到 DSH。无法满足指定条件时停止，禁止静默替换。
+2. 公开接口沿用现有 `model` 字段，DSH 统一采用 `provider/model` 格式（如 `deepseek-account/deepseek-flash`），由 `@wombat/agent-dsh` 解析并在独立的 Headless Profile 中通过受信补丁配置 `agent-default-model` 的 `provider`、`model` 和可选的 `reasoningEffort`。核实模型路由和参数支持。出厂配置只表明默认值，不能证明模型可用。不得将 Codex 的 Fast 或服务等级套用到 DSH。无法满足指定条件时停止，禁止静默替换。
 3. 每个 Trial 使用干净副本、独立的 `HOME`、`DSH_HOME` 和临时目录。首期限定工作区范围。仅开放冻结的输入、Harness、工具和权限。隔离个人配置、上层指令、凭据文件、历史会话和其他试跑产物。阻止工作区的 `.env`、插件或补丁改写受信配置。模型服务单独授权，任务工具不得取得凭据或访问未授权网络。隔离须通过 DSH 原生隔离声明、macOS `sandbox-exec` 配合本地受信模型网关，或外部隔离容器配合受信模型网关之一加以核实；无法保证隔离时拒绝启动。
+
+   在 macOS 上，本机账号线路由独立的已验签 DSH 进程提供模型服务。该进程禁用任务执行，使用原生账号服务只读访问登录源。试跑进程通过私有 Unix 套接字查询绑定模型并接收模型事件。显式网关线路使用 `deepseek-official`。不得在两条线路之间自动回退。
 4. 试跑组件以副本为工作目录。插件用参数数组启动以下命令，从标准输入发送任务。禁止复用会话或增加额外写入目录。
 
 ```sh

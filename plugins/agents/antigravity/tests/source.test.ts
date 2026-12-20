@@ -58,7 +58,7 @@ test('Antigravity TaskSource reads selected turn, verifies project ownership and
   assert.equal(resolved.agent, 'antigravity');
   assert.equal(resolved.prompt, 'First task prompt');
   assert.deepEqual(resolved.gaps, ['NATIVE_COVERAGE_UNCONFIRMED']);
-  const traceText = resolved.trace.toString('utf8');
+  const traceText = new TextDecoder().decode(resolved.trace);
   assert.ok(traceText.includes('Visible answer 1'));
   assert.ok(!traceText.includes('secret internal reasoning'));
   assert.ok(!traceText.includes('also hidden thought'));

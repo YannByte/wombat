@@ -98,18 +98,9 @@ importers:
       '@wombat/runtime':
         specifier: workspace:*
         version: link:../../runtime
-      '@wombat/scorer-blind':
+      '@wombat/scorer-standard':
         specifier: workspace:*
-        version: link:../../plugins/scorers/blind
-      '@wombat/scorer-content':
-        specifier: workspace:*
-        version: link:../../plugins/scorers/content
-      '@wombat/scorer-deterministic':
-        specifier: workspace:*
-        version: link:../../plugins/scorers/deterministic
-      '@wombat/solver-native':
-        specifier: workspace:*
-        version: link:../../plugins/solvers/native
+        version: link:../../plugins/scorers/standard
       '@wombat/storage':
         specifier: workspace:*
         version: link:../../plugins/storage
@@ -359,7 +350,7 @@ importers:
         specifier: 4.23.15
         version: 4.23.15
 
-  plugins/scorers/blind:
+  plugins/scorers/standard:
     dependencies:
       '@wombat/evaluation':
         specifier: workspace:*
@@ -370,57 +361,6 @@ importers:
       '@wombat/runtime':
         specifier: workspace:*
         version: link:../../../runtime
-      cordis:
-        specifier: 4.0.0-rc.15
-        version: 4.0.0-rc.15
-    devDependencies:
-      tsx:
-        specifier: 4.23.15
-        version: 4.23.15
-
-  plugins/scorers/content:
-    dependencies:
-      '@wombat/evaluation':
-        specifier: workspace:*
-        version: link:../../evaluation
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
-      '@wombat/runtime':
-        specifier: workspace:*
-        version: link:../../../runtime
-      cordis:
-        specifier: 4.0.0-rc.15
-        version: 4.0.0-rc.15
-    devDependencies:
-      tsx:
-        specifier: 4.23.15
-        version: 4.23.15
-
-  plugins/scorers/deterministic:
-    dependencies:
-      '@wombat/evaluation':
-        specifier: workspace:*
-        version: link:../../evaluation
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
-      '@wombat/runtime':
-        specifier: workspace:*
-        version: link:../../../runtime
-      cordis:
-        specifier: 4.0.0-rc.15
-        version: 4.0.0-rc.15
-    devDependencies:
-      tsx:
-        specifier: 4.23.15
-        version: 4.23.15
-
-  plugins/solvers/native:
-    dependencies:
-      '@wombat/evaluation':
-        specifier: workspace:*
-        version: link:../../evaluation
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15

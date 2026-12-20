@@ -99,8 +99,8 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   };
   let protectedSessions=0;
   let pendingChild=false;
-  const reserveSession = () => {
-    control.admit(plan.trialTimeoutMs);
+  const reserveSession = (timeoutMs=plan.trialTimeoutMs) => {
+    control.admit(timeoutMs);
     if (signal.aborted || remaining()<=0) throw new CoreError('CANCELLED', 'Exploration stopped.');
     if (report.sessions + protectedSessions >= maxSessions) throw new CoreError('SESSION_LIMIT', 'Exploration session budget exhausted.');
     report.sessions++;
@@ -133,7 +133,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     }
     if (!signal.aborted && report.pendingSelection) {
       const {pool:refs,attempts}=report.pendingSelection;
-      const delivery=await evaluation.compareDeliveries(baseline,refs,attempts,{...scoped,reserveSession},signal,report.budget.deliveryChecks);
+      const delivery=await evaluation.compareDeliveries(baseline,refs,attempts,{...scoped,reserveSession},signal,report.budget.deliveryChecks,method.deliveryInstructions);
       if (!signal.aborted) {
         if (!delivery || 'gap' in delivery) {
           if (report.sessions>=maxSessions) stop('SESSION_LIMIT');
@@ -160,7 +160,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     else stop('RETAIN_BASELINE');
   } catch (error) {
     if (cancellation.aborted && error instanceof CoreError && error.code==='CANCELLED') return pause();
-    if (error instanceof CoreError && (error.code==='WORKSPACE_BUSY' || report.pendingSelection &&
+    if (error instanceof CoreError && (error.code==='ROLE_TIMEOUT' || error.code==='WORKSPACE_BUSY' || report.pendingSelection &&
         ['CAPABILITY_UNAVAILABLE','MODEL_PROFILE_UNCONFIRMED','MODEL_PROFILE_UNSUPPORTED','ISOLATION_UNCONFIRMED'].includes(error.code))) {
       report.status='paused';
       report.reason=error.code;

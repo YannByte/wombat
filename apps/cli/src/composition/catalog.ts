@@ -95,8 +95,8 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       if (get('revision')&&(!change||!scopedId.test(change))) inputError('revision');
       const caseId=get('case');
       if (caseId&&[...caseFields,'input','lesson','lesson-revision','task-key'].some(key=>get(key))) inputError('case');
-      const repetitions=Number(get('repetitions')??1);
-      if (repetitions!==1&&repetitions!==3&&repetitions!==5) return inputError('repetitions');
+      const repetitions=get('repetitions')===undefined?undefined:Number(get('repetitions'));
+      if (repetitions!==undefined&&repetitions!==1&&repetitions!==3&&repetitions!==5) return inputError('repetitions');
       if (command==='suite run'||caseId) {
         const review=change?await call({action:'change_review',project,changeId:change,revision:get('revision')}):undefined;
         if (review&&(review.kind!=='change'||review.project!==project||review.activeRevision!==review.revision)) return inputError('change');

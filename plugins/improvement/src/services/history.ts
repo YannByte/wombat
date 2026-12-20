@@ -1,4 +1,4 @@
-import {revisions,archivedContent,type Choice,type BatchContext} from './batch-context.js';
+import {revisions,archivedContent,type Entry,type Choice,type BatchContext} from './batch-context.js';
 import {CoreError,type EvaluationTrial,type ExplorationResult,type ExplorationBatch} from '@wombat/protocol/contracts';
 import {sameTrial} from './selection.js';
 import {fingerprint,materialIndex,type ReviewFiles} from '@wombat/runtime';
@@ -110,7 +110,7 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
         repetition:1,before:base,after,comparisons:[]});
     } else if (verification) add(verification,id,choice.evaluationId);
     const citations=choice.citations?.map(item=>view.localKey(item)??{gap:'CITATION_UNAVAILABLE'});
-    Object.assign(view.files,materialIndex(id+'proposal',{content,metadata,explanation,citations,
+    Object.assign(view.files,materialIndex(id+'proposal',{content,metadata,explanation,notes:choice.notes,citations,
       evidence:choice.evidence,parents:choice.parents.map(p=>byRevision.get(p.changeId+p.revision)??invalid()),samples}));
     branches.set(choice.attemptId,id);
     byRevision.set(choice.changeId+choice.revision,id);
@@ -124,13 +124,23 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
   }
   const batches=history.map((item,r)=>{
     if (!item.completed) return invalid();
-    const candidates=revisions(item).map((choice,c)=>branch(choice,'r'+(r+1)+'c'+(c+1)));
-    return {batch:r+1,candidates,gaps:item.gaps,attempts:item.attempts.map(({attemptId,role,action,explanation})=>({attemptId,role,action,explanation})),origin:item.origin && locate(item.origin)};
+    const candidates=item.attempts.flatMap((choice,c)=>{
+      const id='r'+(r+1)+'c'+(c+1);
+      if ('revision' in choice) return [branch(choice,id)];
+      if (choice.kind!=='original' || !choice.control?.trial) return [];
+      const after=view.lookup(choice.control.trial)??invalid();
+      const {role,action,reason,metadata,explanation,notes}=choice;
+      branches.set(choice.attemptId,id);
+      Object.assign(view.files,materialIndex(id+'proposal',{content:originalContent,metadata,explanation,notes,
+        samples:[{purpose:'improve',repetition:1,before:base,after,comparisons:[]}]}));
+      return [{id,role,action,metadata,reason,eligible:false,proposal:'evidence/'+id+'proposal-index.json'}];
+    });
+    return {batch:r+1,candidates,gaps:item.gaps,attempts:item.attempts.map(({attemptId,role,action,explanation,notes})=>({attemptId,role,action,explanation,notes})),origin:item.origin && locate(item.origin)};
   });
   const source=parent?.verification??round.origin??parent?.probe;
   const start=source?view.lookup(source)??invalid():base;
   Object.assign(view.files,materialIndex('original',{content:originalContent}),
     materialIndex('history',{baseline:{...base,harness:'evidence/original-index.json'},controls,start,batches}));
-  return {...view,base,start,branch:(choice:Choice)=>branches.get(choice.attemptId)??invalid(),
+  return {...view,base,start,branch:(choice:Entry)=>branches.get(choice.attemptId)??invalid(),
     history:{index:'evidence/history-index.json',completed:batches.length,stepLimit:report.budget.steps}};
 }

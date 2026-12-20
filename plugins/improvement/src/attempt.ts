@@ -1,8 +1,9 @@
+import type {CallContext} from '@wombat/runtime';
 import type {ExplorationResult} from '@wombat/protocol/contracts';
 
 type Session=NonNullable<ExplorationResult['handoff']>['role'];
 import type {Choice} from './services/batch-context.js';
-type RevisionLabel=Readonly<{attempt:string;id:string;metadata?:Readonly<Record<string,string>>}>;
+type RevisionLabel=Readonly<{attempt:string;id:string;original?:boolean;metadata?:Readonly<Record<string,string>>}>;
 type Observation=Readonly<{id:string;observation:string}>;
 
 // Local labels name only completed attempts from the authorized evidence view.
@@ -18,13 +19,14 @@ export type BatchView=Readonly<{
   task:Observation;
   uncertain:boolean;
   criteria:readonly string[];
-  content(label:string):string;
+  content(label:string):string|null;
   original:string|null;
   citations(keys:unknown):Choice['citations'];
 }>;
 export type AttemptDecision=Readonly<{
   action:string;
   reason:string;
+  notes?:string[];
   parents:readonly string[];
   metadata?:Readonly<Record<string,string>>;
 } & (
@@ -38,7 +40,8 @@ export type AttemptRequest=Readonly<{
 } & (
   | {gap:string}
   | {decision:AttemptDecision}
-  | {data:object;decode(value:unknown):AttemptDecision|undefined}
+  | {data:object;decode(value:unknown):AttemptDecision|undefined;
+     retryHint?:CallContext['retryHint'];fallback?():AttemptDecision}
 )>;
 export type AttemptBatch=Readonly<{
   role:string;

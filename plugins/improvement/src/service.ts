@@ -4,7 +4,7 @@ import {planImprovement} from './services/planning.js';
 import { explore, explorationState } from './services/exploration.js';
 import { CoreError } from '@wombat/protocol/contracts';
 import {reflectionReader} from './services/lesson-evidence.js';
-import { reflect, reviewReflection } from './services/reflection.js';
+import { reflect, reflectionBaseline, reviewReflection } from './services/reflection.js';
 import { openExploration } from './services/exploration-record.js';
 import type {ImprovementPorts} from './services/plan-exploration.js';
 import type {Command, EvaluationResult} from '@wombat/protocol/contracts';
@@ -19,6 +19,7 @@ export function improvementEvidence(transaction:ImprovementStorage,evaluation:Ev
   return {
     reflect:reflect.bind(null,transaction,evaluation),
     state:explorationState.bind(null,transaction,evaluation),
+    reflectionBaseline:reflectionBaseline.bind(null,evaluation),
     binding(id:string) {
       const {method,budget}=readImprovement(transaction,evaluation.readPlan(id));
       return {method,budget};

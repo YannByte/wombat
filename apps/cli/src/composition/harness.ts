@@ -1,12 +1,9 @@
 import {harness2Plugin,harness2Binding} from '@wombat/improver-harness2';
 import {callPlugin,selectAgent} from '@wombat/runtime';
 import {localEnvironmentPlugin} from '@wombat/environment-local';
-import {nativePlugin} from '@wombat/solver-native';
 import {standardPlugin} from '@wombat/evaluator-standard';
 import {trialPlugin,skillProbePlugin,summaryPlugin} from '@wombat/evaluation';
-import {deterministicPlugin} from '@wombat/scorer-deterministic';
-import {contentPlugin} from '@wombat/scorer-content';
-import {blindPlugin} from '@wombat/scorer-blind';
+import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/scorer-standard';
 import {rulesOperations,rulesPlugin,rulesMethodPlugin,rulesReaderPlugin} from '@wombat/improver-rules';
 import { localStorage, handoffPlugin, storagePlugin } from '@wombat/storage';
 import {
@@ -19,7 +16,7 @@ import {
   type WorkspaceRequest, workspaceOperations, workspacePlugin, workspaceFactsPlugin,
 } from '@wombat/workspace';
 import {
-  reviewer,caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,trialNeeds,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
+  reviewer,caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
 } from '@wombat/evaluation';
 import {scopeFor,checkPolicy} from './policy.js';
 import type { QueryOptions } from './query-options.js';
@@ -68,7 +65,7 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
   const plan=id?lookup.plan(id):undefined;
   const suite=request.action==='suite_resume'||request.action==='suite_run'?lookup.suitePlan(request.project,request.suiteRunId):undefined;
   const planning=request.action==='evaluation_plan'||request.action==='improvement_plan'||request.action==='suite_plan';
-  const execution=plan?{task:true,skill:false,...plan.reviews??{content:plan.content,blind:plan.blind}}:suite?.needs;
+  const execution=plan?.needs??suite?.needs;
   if (!execution && !planning && request.action!=='skill_evaluate')
     throw new CoreError('INVALID_ARGUMENT','Missing evaluation requirements.');
   const source=plan??suite??(planning||request.action==='skill_evaluate'?request:undefined);
@@ -86,31 +83,31 @@ function evaluationComponents(request:DispatchRequest,lookup:EvaluationLookup,
     models:[selectedReview?.model??models[0]],effort:selectedReview?.effort,speed:selectedReview?.speed,
   });
 
-  function select(needs:EvaluationNeeds,freeze=false) {
-    const reviewing=needs.grade||needs.blind||freeze;
+  function select(needs:EvaluationNeeds) {
+    const {freeze,review:reviewing}=needs;
     const extra=reviewing && reviewId!==agent?[assessment.reviewer]:[];
     const parent=assemblyFingerprint([evaluationStore,...surfaces,...extra],workspaceId);
     const lessonBinding=reflections?assemblyFingerprint([improvementStore,evaluationEvidencePlugin,improvementEvidencePlugin],workspaceId):undefined;
     const selected=[
       ...needs.agent?[sessionsFor(primary,profile,needs)]:[],
-      ...needs.task||freeze?[localEnvironmentPlugin(needs.task)]:[],
+      ...needs.environment?[localEnvironmentPlugin(needs.task)]:[],
       ...reviewing?[assessment.reader]:[],
       ...needs.method?[standardPlugin]:[],
-      ...needs.task?[nativePlugin,trialPlugin]:[],
+      ...needs.task?[trialPlugin]:[],
       ...needs.skill?[skillProbePlugin]:[],
       ...needs.grade?assessment.grade:needs.blind?[callPlugin]:[],
       ...needs.judge?[deterministicPlugin]:[],...needs.blind?[blindPlugin]:[],
       evaluationPlugin(scopeFor,prepare,needs,{lessonBinding,
-        methodSha256:assemblyFingerprint([standardPlugin]),solverSha256:assemblyFingerprint([nativePlugin]),
+        methodSha256:assemblyFingerprint([standardPlugin]),
         scoring:assessment.scoring,plannedAssembly:freeze?plannedAssembly:undefined}),
     ];
     return {surfaces,extra,parent,selected};
   }
   function plannedAssembly(n:NonNullable<typeof execution>):string {
-    const {selected,parent}=select(trialNeeds(n));
+    const {selected,parent}=select(evaluationNeeds(n));
     return assemblyFingerprint(selected,parent);
   }
-  return select(evaluationNeeds(execution??(planning?'plan':'skill')),planning);
+  return select(evaluationNeeds(execution??(planning?'plan':'skill')));
 }
 type Request = OperationInput;
 type DispatchRequest=Exclude<Request,{action:'improvement_resume'}>|ResumeCommand;
@@ -270,8 +267,10 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         if (request.action==='reflection') {
           const id='agent' in request?request.agent:request.reflectorAgent??(await lookup()).plan(('baseline' in request?request.baseline:request.verification).evaluationId).agent;
           const parent=assemblyFingerprint([improvementStore,improvementEvidencePlugin],evidenceId);
+          const baseline='baseline' in request?request.baseline:request.suggestion || !('verification' in request)?undefined:
+            service.reflectionBaseline(assets.service.archivedRevision,request.verification)?.baseline;
           const fingerprint=request.suggestion?parent:await mount(ctx,[providers[id],readSessionsFor(id,'reflection'),callPlugin,
-            'baseline' in request?harness2Binding(service.binding(request.baseline.evaluationId)).method:harness2Plugin(false)],parent);
+            baseline?harness2Binding(service.binding(baseline.evaluationId)).method:harness2Plugin(false)],parent);
           return service.reflect(request,{assets:assets.service.assets,archivedRevision:assets.service.archivedRevision,readAgent:request.suggestion?undefined:ctx.readAgent,
             authorize:scopeFor(operations.reflection,fingerprint),call:request.suggestion?undefined:ctx.structuredCall},bridge.attribution,
             request.suggestion?undefined:ctx.improver,ctx.requestSignal);

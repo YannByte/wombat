@@ -1,20 +1,23 @@
 import {settingsFor} from './policy.js';
 import {sessionNeeds,type ImprovementCommand,type ImprovementPlan} from '@wombat/improvement';
 import {CoreError} from '@wombat/protocol/contracts';
-import {instructions} from './instructions.js';
-import {fingerprint} from '@wombat/runtime';
+import {createPrompts} from './prompts/index.js';
+import {resolveDomain} from './prompts/domains/index.js';
 import {defineComponent} from 'cordis';
 import {parallelCompose} from './parallel-compose.js';
 import {sequential} from './sequential.js';
 import {harnessSquared,methodId} from './method.js';
 
 export function harness2Plugin(parallel:boolean) {
+  return builtinPlugin(parallel,resolveDomain());
+}
+
+function builtinPlugin(parallel:boolean,domain:ReturnType<typeof resolveDomain>) {
+  const prompts=createPrompts(domain.prompts);
   return defineComponent({
-    name:methodId,revision:10,configuration:{parallel,
-      prompts:fingerprint([instructions('proposer',{direction:'invariant'}),
-        instructions('proposer',{direction:'domain-specific'}),instructions('composer',{})])},
+    name:methodId,revision:12,configuration:{parallel,...domain.options,prompts:prompts.revision},
     apply(ctx) {
-      ctx.provide('improver',harnessSquared(parallel?parallelCompose:sequential));
+      ctx.provide('improver',harnessSquared(parallel?parallelCompose:sequential,prompts));
     },
   });
 }
@@ -24,6 +27,8 @@ export function harness2Binding(input:Extract<ImprovementCommand,{action:'improv
     throw new CoreError('CAPABILITY_UNAVAILABLE','The frozen task method is not available.');
   const request='budget' in input?input.budget:input;
   const plan='exploration' in request?request.exploration:request;
-  const {sessions,strategy}=settingsFor(plan);
-  return {...sessionNeeds(sessions,request),method:harness2Plugin(strategy==='parallel')};
+  const {sessions,strategy,domain}=settingsFor(plan);
+  if ('method' in input && (plan.options?.domain!==domain.options.domain || plan.options?.category!==domain.options.category))
+    throw new CoreError('CAPABILITY_UNAVAILABLE','The frozen Harness² domain is not available.');
+  return {...sessionNeeds(sessions,request),method:builtinPlugin(strategy==='parallel',domain)};
 }

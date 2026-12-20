@@ -26,6 +26,11 @@
       "record": "docs/decisions/proposed/architecture/2026-12-19-execution-environment.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-19-evaluation-boundaries.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-19-evaluation-boundaries.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-19-evaluation-methods.md",
       "en": "docs/decisions/proposed/architecture/2026-12-19-evaluation-methods.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-19-evaluation-methods.i18n.json"

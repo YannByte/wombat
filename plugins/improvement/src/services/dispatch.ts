@@ -50,7 +50,10 @@ export function prepareDispatch(input:DispatchContext) {
   const constraints=base.criteria.filter(row=>plan.criteria.some(rule=>rule.id===row.criterionId &&
     rule.mandatory!==false && rule.purpose==='preserve') && row.status!=='unconfirmed').map(({criterionId,status,reason,quote,artifactPath,itemIds,gap})=>
     ({criterionId,status,reason,quote,path:artifactPath,items:itemIds,gap}));
-  const common = (view:ReturnType<typeof prepare>)=>({ goal, preserve, targetAgent:plan.agent, target: plan.target, current: start, task:task.prompt,
+  const common = (view:ReturnType<typeof prepare>)=>({ goal, preserve, targetAgent:plan.agent,
+    surface:{version:ports.layout.surface(plan.agent),instruction:ports.layout.instructionTarget(plan.agent),
+      skillRoots:ports.layout.directories(plan.agent),editable:[plan.target]},
+    target: plan.target, current: start, task:task.prompt,
     trace:view.start.trace,history:view.history,
     startFrom:parent?.verification??report.batches.at(-1)?.origin??baseline,
     ...(inherited ? {baseline:{reference:baseline,trace:view.base.trace},
@@ -104,7 +107,7 @@ export function prepareDispatch(input:DispatchContext) {
 
   // Sessions in a batch see the same frozen view. Reserve one call for each
   // sibling before allowing retries. Publish results in slot order only.
-  async function adviseBatch<T>(pending:readonly AttemptRequest[],reserved:number,startSlot:number,
+  async function adviseBatch<T>(round:ExplorationBatch,pending:readonly AttemptRequest[],reserved:number,startSlot:number,
       dispatch:(slot:number,session:CallContext|undefined)=>Promise<T>,
       publish:(slot:number,result:T)=>void) {
     const count=pending.length;
@@ -127,10 +130,21 @@ export function prepareDispatch(input:DispatchContext) {
           }});
         }));
         if (signal.aborted) return;
-        for (const [i,reply] of replies.entries()) {
+        // Keep accepted siblings in the advice journal. Publish no skipped
+        // attempt for a timeout if the pending batch can still be funded.
+        const values=replies.map(reply=>{
           if (reply.status==='rejected') throw reply.reason;
+          return reply.value;
+        });
+        const interrupted=slots.filter((slot,i)=>costs[slot] && !registration.advice[slotKey(slot)] && values[i]===undefined);
+        const timedOut=interrupted.filter(slot=>round.calls.findLast(c=>
+          c.ownerAttemptId===fingerprint([report.explorationId,slotKey(slot)]))?.reason==='ROLE_TIMEOUT');
+        if (timedOut.length && report.sessions+reserved+unstarted+interrupted.length<=maxSessions &&
+            round.calls.length+interrupted.length+unstarted<=100)
+          throw new CoreError('ROLE_TIMEOUT','Advice timed out. Resume the pending batch.');
+        for (const [i,value] of values.entries()) {
           delete registration.advice[slotKey(slots[i])];
-          publish(slots[i],reply.value);
+          publish(slots[i],value);
         }
       }
     } finally {protect(0);}
@@ -144,14 +158,15 @@ export function prepareDispatch(input:DispatchContext) {
       if (!round.gaps.includes(gap)) round.gaps.push(gap);
     }
     const view=prepare(round);
-    const prior=report.batches.slice(0,-1).flatMap(revisions).filter(assessed);
+    const prior=report.batches.slice(0,-1).flatMap(b=>b.attempts.filter(a=>
+      'revision' in a?assessed(a):a.kind==='original' && a.control?.trial));
     const labels=new Map(prior.map(c=>[view.branch(c),c]));
     function lookup(label:string) {
       const choice=labels.get(label);
       if (!choice) throw new CoreError('CHANGE_CONFLICT','Unknown historical attempt.');
       return choice;
     }
-    const available=prior.map(c=>({attempt:view.branch(c),id:c.attemptId,metadata:c.metadata}));
+    const available=prior.map(c=>({attempt:view.branch(c),id:c.attemptId,metadata:c.metadata,...(c.kind==='original'?{original:true}:{})}));
     const facts=observations.map(item=>({id:item.criterionId,observation:item.reason,path:item.artifactPath,
       quote:item.quote,items:item.itemIds,gap:item.gap}));
     const permitted=new Set([...input.findings,...facts,...plan.criteria,{id:'task'}].map(x=>x.id));
@@ -167,7 +182,10 @@ export function prepareDispatch(input:DispatchContext) {
         findings:input.findings,failures:facts,task:{id:'task',observation:task.prompt},
         uncertain:!!unknown.length,criteria:plan.criteria.map(c=>c.id)}),
       correction,
-      content:label=>archivedContent(ports.archivedRevision,plan,lookup(label)),
+      content:label=>{
+        const choice=lookup(label);
+        return 'revision' in choice?archivedContent(ports.archivedRevision,plan,choice):original;
+      },
       citations:keys=>structuredClone(view.resolve(keys)),
     });
     const offset=round.attempts.length;
@@ -181,27 +199,35 @@ export function prepareDispatch(input:DispatchContext) {
     const pending=requests.slice(offset);
     const reserved=(revisions(round).filter(c=>!c.allocation).length+
       originals(round).filter(d=>!d.control).length+pending.filter(request=>!('gap' in request)).length)*branchCost+batch.reserve;
-    await adviseBatch<AttemptDecision|undefined>(pending,reserved,offset,async (slot,session)=>{
+    await adviseBatch<AttemptDecision|undefined>(round,pending,reserved,offset,async (slot,session)=>{
       const request=pending[slot];
       if ('gap' in request) return {kind:'skip',action:'unavailable',reason:request.gap,parents:[]};
       if ('decision' in request && !batch.session) return structuredClone(request.decision);
       if ('decision' in request || !batch.session)
         throw new CoreError('INVALID_ARGUMENT','The attempt does not match the authorized session.');
-      return requestAdvice({...session,ownerAttemptId:owner(slot),materials:view.files},round.calls,batch.session,
+      const response=await requestAdvice({...session,ownerAttemptId:owner(slot),materials:view.files,
+        retryHint:request.retryHint},round.calls,batch.session,
         {...request.data,slot:offset+slot+1},report.batches.length,request.decode);
+      if (response || !request.fallback || signal.aborted) return response;
+      const rejected=round.calls.filter(c=>c.ownerAttemptId===owner(slot) && c.reason!=='CANCELLED' && c.reason!=='ROLE_TIMEOUT');
+      if (rejected.length===2 && rejected.every(c=>c.status==='rejected' && c.reason==='ROLE_INVALID_OUTPUT'))
+        return request.fallback();
     },(slot,response)=>{
       const attemptId=owner(slot);
       const decision:AttemptDecision=response??{kind:'skip',action:'unavailable',
         reason:round.calls.findLast(c=>c.ownerAttemptId===attemptId)?.reason??'REVIEW_UNAVAILABLE',parents:[]};
-      const {action,reason}=decision;
+      const {action,reason,notes}=decision;
       const parents=[...decision.parents];
       const metadata={...pending[slot].metadata,...decision.metadata};
-      if (![action,reason,batch.role].every(note) || new Set(parents).size!==parents.length ||
+      if (![action,reason,batch.role].every(note) || notes && (!notes.length || notes.length>64 || !notes.every(note)) || new Set(parents).size!==parents.length ||
           Object.keys(metadata).length>24 || Object.entries(metadata).some(([key,value])=>
             !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) || !note(value)))
         throw new CoreError('INVALID_ARGUMENT','Invalid attempt metadata.');
       const record={attemptId,role:batch.role,source,action,explanation:reason,reason,metadata,
-        inputSha256:inputs[offset+slot],parents:parents.map(id=>parentOf(lookup(id)))};
+        ...(notes?{notes}:{}),inputSha256:inputs[offset+slot],parents:parents.flatMap(id=>{
+          const parent=lookup(id);
+          return 'revision' in parent?[parentOf(parent)]:[];
+        })};
       switch (decision.kind) {
         case 'edit': {
           const edit=decision.edit;
@@ -218,6 +244,11 @@ export function prepareDispatch(input:DispatchContext) {
         }
         case 'reuse': {
           const prior=lookup(decision.attempt);
+          if (prior.kind==='original') {
+            round.attempts.push({...record,kind:'original'});
+            break;
+          }
+          if (!('revision' in prior)) throw new CoreError('INVALID_RECORD','Missing revision.');
           archivedContent(ports.archivedRevision,plan,prior);
           const {evidence,citations,references}=prior;
           round.attempts.push({...record,kind:'reuse',...parentOf(prior),

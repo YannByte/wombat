@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution": {
+      "zh": "14676496a9415ca7d4f651c1966bc1285bef98a5182ad620287db033745f9057",
+      "en": "3cefbf987c5bb069f7c2c14b3708ec1772c4e2a2069d8f3da7e87ea069453ec5"
+    },
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution/problem": {
+      "zh": "a761bc23320b708c475589c865874e8002bf1026600ea9916579a550554dcc54",
+      "en": "345afc3a380d879491fafc48d84efa331295a210e71c19151578fd237f8470ca"
+    },
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution/proposal": {
+      "zh": "86b059dc12e83a2b3729123eb607ff2d675ccf202404176284ff6794cf36f7d4",
+      "en": "d41d4af4f752c106642aed14ee77085af0d3dd54dc3ab94b4977ef9a4d3f6a96"
+    },
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution/proposal/how-the-three-packages-work-together": {
+      "zh": "dd6eb5407f9e0fb723ae5f0a91c9ad76a038760758a562e7fce4c231766e9361",
+      "en": "88e79e928e1730541893c9782f575e4e883bdd7137bfb2d6de57f610194c9d19"
+    },
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution/proposal/planning-execution-and-reuse": {
+      "zh": "bd6ad7e4170356accf8d43e0cef666b705e4e04e537cddfa8e919b75533bcc5c",
+      "en": "2a835cdbe5d434fc7128b5d6b007f9dc96463c97c1a58f59dbc6668377907900"
+    },
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution/proposal/result-verification": {
+      "zh": "aa6ee8441deb6b2c38ea10aa4bd0969ea07d8e5f47122e35958f8f9e334fc755",
+      "en": "00d8ee9bc7131824fb4915ab047d3e7ad3b6f649488f7c381c7f10b6058515ff"
+    },
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution/alternatives-considered": {
+      "zh": "8e8fcf831dcb8ba44c74805c0c4ffd48f8d7bc66a41ecc8cbaf9eaf8e94443f2",
+      "en": "deec0d04822073cf4eb466a597ae6b2daa348b9645660ddf5ace439fe2b37b3c"
+    },
+    "/decision-note-simplify-evaluation-plugins-and-native-task-execution/acceptance-criteria": {
+      "zh": "435353c4ef997529c13a0b149432c1c8cdda930a45d7bee19bfe422ba50d1861",
+      "en": "ae4975634b76c096dd02026fd47cd96c477e59309dfed3e6bfccba4a0b98a429"
+    }
+  }
+}

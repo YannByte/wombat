@@ -47,7 +47,7 @@ Pass references across modules by default. Workspace owns selected real task mat
 
 ### Core services and the optional Rules operations
 
-Improvement uses EvaluationClient to request a trial, verification or comparison. EvaluationOptions lists the conditions that the caller can supply. Evaluation binds the [Evaluator, Solver and Scorers](2026-12-19-evaluation-methods.en.md) as needed and manages trials and storage internally. A new evaluation capability therefore grants no additional access to Improvement.
+Improvement uses EvaluationClient to request a trial, verification or comparison. EvaluationOptions lists the conditions that the caller can supply. Evaluation binds the [Evaluator and scoring components](2026-12-19-evaluation-methods.en.md) as needed and manages trials and storage internally. A new evaluation capability therefore grants no additional access to Improvement.
 
 Each core plugin exposes one public service grouped by responsibility. Consumers receive only the ports they need. The operation names below describe internal collaboration. Protocol contracts define public commands and fields.
 

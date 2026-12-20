@@ -185,6 +185,8 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
   const plan = original.plan;
   if (plan.parentRun && (!ports.sessionAllowance || plan.parentRun.id!==ports.parentRun?.id ||
       plan.parentRun.kind!==ports.parentRun.kind)) throw conflict('Resume the parent run to continue a child evaluation.');
+  const execute=ports.execute;
+  if (!execute) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing task runner.');
   const {binding}=await verifyAgent(plan, ports, outer);
   const review=!plan.probeOnly && (plan.criteria.some(item=>item.kind==='content') || plan.mode==='compare' && plan.blind)
     ? await verifyReviewer(plan,ports,outer):undefined;
@@ -290,7 +292,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const paths=Object.freeze(outputs(plan));
         const captured=new Map<string,string>();
         let receipt:string|undefined;
-        const execution=await ports.execute({
+        const execution=await execute({
           agent:plan.agent,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
           task:{prompt:original.request.prompt,inputs:variantInputs(inputs,candidate,baseline).map(input=>({...input,bytes:Buffer.from(input.bytes)})),outputs:paths},
           harness:{target:plan.target,text:baseline?candidate.baseline:candidate.candidate},
@@ -479,7 +481,7 @@ export function requireVerifiedChange(transaction: EvaluationStorage, reference:
     if (plan.mode!=='compare' || !source.probeOnly || plan.parentRun?.kind==='exploration' ||
         source.snapshotSha256!==plan.snapshotSha256 || source.promptSha256!==plan.promptSha256 ||
         source.target!==plan.target || source.project!==plan.project || source.agent!==plan.agent ||
-        source.solverSha256!==plan.solverSha256 || source.model!==plan.model || source.effort!==plan.effort || source.speed!==plan.speed ||
+        source.interactionSha256!==plan.interactionSha256 || source.model!==plan.model || source.effort!==plan.effort || source.speed!==plan.speed ||
         source.agentVersion!==plan.agentVersion || source.isolation!==plan.isolation ||
         !plan.environment || source.environment?.fingerprint!==plan.environment.fingerprint ||
         source.effectiveScope!==plan.effectiveScope || source.trialTimeoutMs!==plan.trialTimeoutMs ||

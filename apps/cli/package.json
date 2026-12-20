@@ -38,11 +38,8 @@
     "@wombat/agent-dsh": "workspace:*",
     "@wombat/agent-antigravity": "workspace:*",
     "@wombat/environment-local": "workspace:*",
-    "@wombat/solver-native": "workspace:*",
     "@wombat/evaluator-standard": "workspace:*",
-    "@wombat/scorer-deterministic": "workspace:*",
-    "@wombat/scorer-content": "workspace:*",
-    "@wombat/scorer-blind": "workspace:*",
+    "@wombat/scorer-standard": "workspace:*",
     "@wombat/improver-harness2": "workspace:*",
     "@wombat/improver-rules": "workspace:*"
   },

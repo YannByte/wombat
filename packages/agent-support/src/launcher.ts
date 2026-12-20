@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -26,4 +28,16 @@ export function resolveExecutable(selected: string, envPath = process.env.PATH ?
       );
   const found = candidates.find(file => existsSync(file));
   return found ? realpathSync(found) : undefined;
+}
+
+// Login is a separate privilege from being a configurable executable.
+export async function verifyNative(file:string,team:string,id:string,signal?:AbortSignal) {
+  if (process.platform!=='darwin' || !path.isAbsolute(file) || realpathSync(file)!==file)
+    throw new CoreError('ISOLATION_UNCONFIRMED','Untrusted native login client.');
+  try {
+    await promisify(execFile)('/usr/bin/codesign',['--verify','-R=anchor apple generic and certificate leaf[subject.OU] = "'+team+'" and identifier "'+id+'"',file],
+      {signal,timeout:12000,maxBuffer:8192});
+  } catch {
+    throw new CoreError(signal?.aborted?'CANCELLED':'ISOLATION_UNCONFIRMED','Native login client verification failed.');
+  }
 }

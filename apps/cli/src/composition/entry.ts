@@ -16,7 +16,7 @@ export type Options={
   project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; target?:string;
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
   effort?:string;reviewerEffort?:string;improverEffort?:string;speed?:string;
-  improverSource?:string; improverModel?:string; reviewerModel?:string; steps?:number; strategy?:'sequential'|'parallel'; sessions?:number; repetitions?:number;
+  improverSource?:string; improverModel?:string; reviewerModel?:string; steps?:number; domain?:string; category?:string; strategy?:'sequential'|'parallel'; sessions?:number; repetitions?:number;
   stepBudgetMs?:number; continueToken?:string; runId?:string; evaluationId?:string; assessmentId?:string; revision?:string; activationVersion?:number;
 };
 
@@ -46,7 +46,8 @@ function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   if (!limits) return [plan.target,display(plan),plan.changeId,plan.revision,
     plan.reviews?.content? t('cli.task.reviewer',{model:display(reviewer(plan))}):undefined,
     ...plan.criteria.filter(rule=>rule.kind==='content').map(rule=>rule.path)].filter(Boolean).join(' · ');
-  const overview=t('cli.task.plan',{goal:limits.goal,preserve:limits.preserve,target:plan.target,agent:plan.agent,
+  const domain=[limits.options?.domain,limits.options?.category].filter(Boolean).join(' / ');
+  const overview=t('cli.task.plan',{domain,goal:limits.goal,preserve:limits.preserve,target:plan.target,agent:plan.agent,
     model:display({model:plan.model,effort:plan.effort,speed:plan.speed}),proposer:limits.improverSource==='current'?t('cli.task.current'):display(improverProfile({...plan,exploration:limits})),reviewer:plan.reviews?.content||plan.reviews?.blind?display(reviewer(plan)):t('cli.task.deterministic'),
     strategy:String(limits.options?.strategy??'control'),steps:String(limits.steps??0),sessions:String(limits.maxSessions),seconds:String(limits.timeoutMs/1000)});
   if (value.improvement?.improverGap) return overview+'\n'+t('cli.task.improverGap',{agent:limits.improverAgent??plan.agent});
@@ -160,7 +161,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     const data=await call({action:'agent_list'});
     if (data.kind!=='agents') throw invalid();
     const summary=data.agents.map(item=>[
-      item.agent,item.availability,item.version,
+      item.agent,item.availability,item.version,item.login,
       Object.entries(item.capabilities).filter(([,enabled])=>enabled).map(([name])=>name).join(', '),item.gap,
     ].filter(Boolean).join(' · ')).join('\n');
     return {status:'completed',summary,data};
@@ -233,7 +234,11 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
       return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
         caseId:selected.caseId,revision:selected.revision,findings:options.finding?[options.finding]:undefined,target:options.target,reviewerModel,speed,effort,reviewerEffort,improverEffort,
-        improverModel:options.improverModel,options:options.strategy?{strategy:options.strategy}:undefined,steps:options.steps,maxSessions:options.sessions}));
+        improverModel:options.improverModel,options:{
+          ...(options.strategy && {strategy:options.strategy}),
+          ...(options.domain!==undefined && {domain:options.domain}),
+          ...(options.category!==undefined && {category:options.category}),
+        },steps:options.steps,maxSessions:options.sessions}));
     }
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,
       caseIds:selected?[selected.caseId]:undefined,repetitions,maxSessions:options.sessions}));

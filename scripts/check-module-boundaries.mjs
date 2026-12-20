@@ -19,11 +19,8 @@ const publicDependencies = {
   'plugins/agents/dsh': agentDependencies,
   'plugins/agents/antigravity': agentDependencies,
   'plugins/environments/local': ['@wombat/protocol', '@wombat/runtime', '@wombat/agent-support'],
-  'plugins/solvers/native': ['@wombat/evaluation'],
   'plugins/evaluators/standard': ['@wombat/protocol', '@wombat/evaluation'],
-  'plugins/scorers/deterministic': scorerDependencies,
-  'plugins/scorers/content': scorerDependencies,
-  'plugins/scorers/blind': scorerDependencies,
+  'plugins/scorers/standard': scorerDependencies,
   'plugins/improvers/harness2': ['@wombat/protocol', '@wombat/runtime', '@wombat/improvement'],
   'plugins/improvers/rules': ['@wombat/improvement', '@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
   'apps/cli': [
@@ -48,7 +45,7 @@ function sourceFiles(dir) {
 
 const ownsRecords = owner => ['plugins/workspace', 'plugins/improvers/rules', 'plugins/evaluation', 'plugins/improvement'].includes(owner);
 const isAgentPackage = owner => owner.startsWith('plugins/agents/');
-const isMethod = owner => owner.startsWith('plugins/evaluators/') || owner.startsWith('plugins/solvers/');
+const isMethod = owner => owner.startsWith('plugins/evaluators/');
 const isScorerPackage = owner => owner.startsWith('plugins/scorers/');
 
 function checkImport(owner, file, specifier) {
@@ -62,6 +59,8 @@ function checkImport(owner, file, specifier) {
   if (specifier.startsWith('.')) {
     const target = path.relative(path.join(root, owner), path.resolve(root, path.dirname(file), specifier))
       .split(path.sep).join('/');
+    if (owner === 'plugins/scorers/standard' && /\/(blind|content|deterministic)\.ts$/.test(file) &&
+        /^src\/(blind|content|deterministic|index|plugin)\./.test(target)) report('independent scorer components');
     if (target.startsWith('../') || path.isAbsolute(target)) report('cross-package relative import');
     else if (owner === 'protocol' && !target.startsWith('src/')) report('protocol source import outside src');
     else if (owner === 'apps/cli' && !file.includes('/composition/') &&
@@ -117,7 +116,9 @@ function inspect(owner, file) {
     }
     if ((isMethod(owner) || isScorerPackage(owner)) && ts.isPropertyAssignment(node) &&
         (ts.isIdentifier(node.name) || ts.isStringLiteralLike(node.name)) && node.name.text === 'inject') {
-      const modelReview = isScorerPackage(owner) && owner !== 'plugins/scorers/deterministic';
+      const modelReview = isScorerPackage(owner) && ts.isObjectLiteralExpression(node.parent) &&
+        node.parent.properties.some(p => ts.isPropertyAssignment(p) && p.name.getText() === 'name' &&
+          ts.isStringLiteralLike(p.initializer) && ['scorer.content', 'scorer.blind'].includes(p.initializer.text));
       if (!ts.isArrayLiteralExpression(node.initializer) ||
           node.initializer.elements.some(item => !modelReview || !ts.isStringLiteralLike(item) || item.text !== 'structuredCall'))
         issues.push(file + ': unexpected evaluation capability injection');

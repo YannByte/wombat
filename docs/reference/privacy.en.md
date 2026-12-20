@@ -4,6 +4,8 @@
 
 Workspace checks read the selected files locally. Check records, proposed diffs, and original content for undo stay under the local Wombat data directory. `WOMBAT_DATA_HOME` overrides the platform default. Software installation and updates use separate software downloads.
 
+On macOS, the sign-in check returns only a status. A separate native DSH process accesses the local account. The task calls the bound model through a private socket. For file-based ChatGPT sign-in, Wombat temporarily references the login file during startup of the signature-verified Codex process. It removes the reference before sending the task. An outer sandbox prevents the main process from writing to the login store. Only the system launcher `/usr/bin/sandbox-exec` can start without this outer restriction to apply the Codex task sandbox. Wombat does not read or copy login tokens.
+
 Skill discovery checks run locally. Before submitting activation cases, confirm that the task prompts, candidate, and selected workspace files are suitable for the selected Agent's model service. The isolated session can read those copies. The saved local report contains file digests, outcomes, and event IDs. It excludes case prompts and raw tool output.
 
 Frozen plans store the request and selected file fingerprints locally for recovery. Executors receive only the task prompt and the approved workspace copy. Reports can include selected artifacts, evidence excerpts, fingerprints, event IDs, and review results.

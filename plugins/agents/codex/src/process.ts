@@ -1,3 +1,4 @@
+import {codexBinary,desktopCodex} from './login.js';
 import { CoreError } from '@wombat/protocol/shared';
 import {spawn, type ChildProcessWithoutNullStreams} from 'node:child_process';
 type QueryOptions={signal?:AbortSignal};
@@ -5,11 +6,11 @@ import { stopProcess, NativeDiagnostics } from '@wombat/agent-support';
 
 export interface CodexOptions { codexBinaryPath?: string; codexTimeoutMs?: number; codexHome?: string; cwd?: string; env?: NodeJS.ProcessEnv }
 
-export function spawnCodex(args: string[], options: CodexOptions): ChildProcessWithoutNullStreams {
-  const binary=options.codexBinaryPath ?? process.env.WOMBAT_CODEX_BIN ?? 'codex';
+export function spawnCodex(args: string[], options: CodexOptions, policy?:string): ChildProcessWithoutNullStreams {
+  const binary=policy ? desktopCodex : options.codexBinaryPath ?? codexBinary();
   const script=/\.[cm]?[jt]s$/.test(binary);
   const env = options.env ?? process.env;
-  return spawn(script?process.execPath:binary, script?[binary,...args]:args, {
+  return spawn(policy?'/usr/bin/sandbox-exec':script?process.execPath:binary, policy?['-p',policy,binary,...args]:script?[binary,...args]:args, {
     cwd: options.cwd,
     env:options.codexHome?{...env,CODEX_HOME:options.codexHome}:env,
     stdio:['pipe','pipe','pipe'], windowsHide:true, detached:process.platform!=='win32',

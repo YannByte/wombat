@@ -41,5 +41,5 @@ export interface ExecutionContext extends BatchContext {
   remaining():number;
   check():void;
   pendingReview():void;
-  reserveSession():void;
+  reserveSession(timeoutMs?:number):void;
 }

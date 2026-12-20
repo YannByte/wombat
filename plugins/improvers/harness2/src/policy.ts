@@ -1,6 +1,6 @@
 import {CoreError} from '@wombat/protocol/contracts';
 import type {Improver,MethodOptions} from '@wombat/improvement';
-import {instructions} from './instructions.js';
+import {resolveDomain} from './prompts/domains/index.js';
 
 type Settings={steps?:number;options?:MethodOptions};
 export type Direction='invariant'|'domain-specific';
@@ -9,7 +9,7 @@ export function settingsFor(input:Settings) {
   const options=input.options??{};
   const directions=options.directions??['invariant','domain-specific'];
   const strategy=options.strategy;
-  if (Object.keys(options).some(key=>key!=='strategy' && key!=='directions') ||
+  if (Object.keys(options).some(key=>!['strategy','directions','domain','category'].includes(key)) ||
       strategy!==undefined && strategy!=='sequential' && strategy!=='parallel' ||
       !Array.isArray(directions) || !directions.length || directions.length>2 ||
       new Set(directions).size!==directions.length ||
@@ -19,15 +19,14 @@ export function settingsFor(input:Settings) {
   if (!full && (input.steps || strategy))
     throw new CoreError('INVALID_ARGUMENT','A single proposal control has no strategy or step count.');
   const sessions=full?['proposer','composer']:['proposer'];
-  return {full,directions,sessions,strategy:full?strategy??'sequential':undefined};
+  return {full,directions,sessions,domain:resolveDomain(options),strategy:full?strategy??'sequential':undefined};
 }
 
-export const policy:Pick<Improver,'plan'|'instructions'>={
-  instructions,
+export const policy:Pick<Improver,'plan'>={
   plan(request,config) {
     const input={steps:request.budget.steps,options:config};
-    const {directions,full,sessions,strategy}=settingsFor(input);
-    const options:NonNullable<Settings['options']>={directions};
+    const {directions,full,sessions,strategy,domain}=settingsFor(input);
+    const options:NonNullable<Settings['options']>={directions,...domain.options};
     if (strategy) options.strategy=strategy;
     const capabilities:ReturnType<Improver['plan']>['capabilities']=[
       'evidence.read','revision.register','agent.invoke','evaluation.execute',

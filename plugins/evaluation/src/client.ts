@@ -16,8 +16,8 @@ export function evaluationClient(service: EvaluationService, providers: Evaluati
     assemblySha256:providers.assemblySha256,
     probeEvidence:service.probeEvidence,readDeliveryComparison:service.readDeliveryComparison,reviewEvidence, readPlan, taskInputs, baselineUsage, childSessions, trialEvidence, referencedBaseline, requireVerifiedChange,
     compareDeliveries(baseline:ExplorationResult['baseline'],pool:Parameters<EvaluationService['compareDeliveries']>[1],
-        attempts:Parameters<EvaluationService['compareDeliveries']>[2],context:EvaluationOptions,signal:AbortSignal,checks?:string) {
-      return service.compareDeliveries(baseline,pool,attempts,bind(context),signal,checks);
+        attempts:Parameters<EvaluationService['compareDeliveries']>[2],context:EvaluationOptions,signal:AbortSignal,checks?:string,instructions?:(poolSize:number)=>string) {
+      return service.compareDeliveries(baseline,pool,attempts,bind(context),signal,checks,instructions);
     },
     verifyWorkspace(id:string, context: EvaluationOptions) {
       return service.verifyWorkspace(id,bind(context));

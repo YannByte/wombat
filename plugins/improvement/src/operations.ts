@@ -32,7 +32,7 @@ export type TaskRequest=Exclude<ImprovementCommand,{checkId:string}|{action:'imp
   | Extract<ResumeCommand,{baseline:object}>;
 
 export function improvementOperationsFor(workspace:Pick<WorkspaceService,'proposeExploration'|'assets'|'candidateForEvaluation'|'archivedRevision'>,
-  instructionTarget:StaticWorkspaceAgent['instructionTarget'],lessons:LessonResolver,
+  layout:Pick<StaticWorkspaceAgent,'instructionTarget'|'surface'|'directories'>,lessons:LessonResolver,
   evaluation:EvaluationClient,method:Improver,{explore,plan}:Pick<ImprovementService,'plan'|'explore'>,
   scopeFor:ScopeProvider,signal:AbortSignal,fingerprint:string,readAgent:ReadAgent|undefined,advice:import('./services/advice.js').AdvicePorts) {
   const {evaluationAction:evaluateTask}=evaluation;
@@ -40,7 +40,7 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
     async invoke(request: Exclude<TaskRequest,{action:'reflection'|'reflection_review'}>, query: Pick<RunContext,'progress'|'step'>,
       evidence:Pick<import('@wombat/evaluation').EvaluationOptions,'checkProof'> & Pick<import('./services/plan-exploration.js').ImprovementPorts,'inspectCandidate'|'findingForProposal'|'recheckFinding'>={}): Promise<EvaluationResult|ExplorationResult|ImprovementResult> {
       const {checkProof,...staticCheck}=evidence;
-      const ports={assets:workspace.assets,candidateForEvaluation:workspace.candidateForEvaluation,archivedRevision:workspace.archivedRevision,instructionTarget,lessons,
+      const ports={assets:workspace.assets,candidateForEvaluation:workspace.candidateForEvaluation,archivedRevision:workspace.archivedRevision,layout,lessons,
         assemblySha256:evaluation.assemblySha256,...staticCheck,readAgent,trial:{checkProof,step:query.step},
         method,advice,improvementSha256:fingerprint,authorize:scopeFor(improvementOperations[request.action],fingerprint,{
           continues:request.action==='improvement_resume'||request.action==='exploration_submit'

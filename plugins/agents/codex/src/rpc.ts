@@ -1,3 +1,5 @@
+import {object} from '@wombat/runtime';
+import {bootstrap} from './login.js';
 import { StringDecoder } from 'node:string_decoder';
 import packageMetadata from '../package.json' with { type: 'json' };
 import { CoreError } from '@wombat/protocol/shared';
@@ -5,7 +7,7 @@ type QueryOptions={signal?:AbortSignal};
 import { spawnCodex, type CodexOptions } from './process.js';
 import { stopProcess, NativeDiagnostics } from '@wombat/agent-support';
 
-type Method = 'model/list' | 'skills/list' | 'thread/start' | 'turn/start';
+type Method = 'account/read' | 'model/list' | 'skills/list' | 'thread/start' | 'turn/start';
 type Pending = {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
@@ -16,7 +18,10 @@ const MAX_BYTES = 8 * 1024 * 1024;
 /** Native JSON-RPC only. No generic RPC method crosses the product boundary. */
 export async function connectCodex(query: QueryOptions, options: CodexOptions, observe?: (method: string, params: unknown) => void) {
   if (query.signal?.aborted) throw new CoreError('CANCELLED', 'Cancelled');
-  const child = spawnCodex(['app-server'], options);
+  const login=await bootstrap(options,query.signal);
+  let child:ReturnType<typeof spawnCodex>;
+  try { child=spawnCodex(['app-server'], options,login?.policy); }
+  catch (error) { login?.cleanup(); throw error; }
   const exited = new Promise<void>(resolve => child.once('close', () => resolve()));
   let recordDisconnection!: (error: Error) => void;
   const disconnectedWith = new Promise<Error>(resolve => { recordDisconnection = resolve; });
@@ -140,9 +145,20 @@ export async function connectCodex(query: QueryOptions, options: CodexOptions, o
       capabilities: { experimentalApi: true },
     });
     send({ jsonrpc: '2.0', method: 'initialized' });
+    if (login) {
+      const reply=await request('account/read',{refreshToken:false});
+      if (!object(reply) || !object(reply.account) || reply.account.type!=='chatgpt')
+        throw new CoreError('LOGIN_REQUIRED','The native Codex login is unavailable.');
+    }
     return { request: (method: Method, params: unknown) => request(method, params), close, disconnectedWith };
   } catch (error) {
     await close();
     throw error;
+  } finally {
+    try { login?.cleanup(); }
+    catch {
+      await close();
+      throw new CoreError('ISOLATION_UNCONFIRMED','Cannot detach the Codex login reference.');
+    }
   }
 }

@@ -25,7 +25,7 @@ Start with task quality. Execution records facts, assessment interprets one tria
 
 A Trial can have no model verdict. Several Assessments or Comparisons can cite it. A deliberate new execution of identical content creates a new Trial. Recovery retrieves committed results and fills gaps. Reassessment and direct blind comparison need no repeat execution. For criterion comparisons pin both assessment versions.
 
-The Plan references specific versions of tasks or cases, inputs and Harness from Workspace. Execution conditions include the Solver and its settings, executing Agent, model, effort, speed, permissions and dependencies. Evaluation rules include the Evaluator’s pairing, assessment, review and aggregation rules, the Scorer, review bindings and evidence requirements. Check both groups separately to determine whether deliverables are reusable.
+The Plan references specific versions of tasks or cases, inputs and Harness from Workspace. Execution conditions include the interaction procedure, its revision and effective settings, executing Agent, model, effort, speed, permissions and dependencies. Evaluation rules include the Evaluator’s pairing, assessment, review and aggregation rules, the Scorer, review bindings and evidence requirements. Check both groups separately to determine whether deliverables are reusable.
 
 Run management handles progress, cancellation, retries and recovery. Batches maintain checkpoints by case. A plan can compare several versions. Run records do not determine domain object identity.
 
@@ -75,7 +75,7 @@ Specify the expectation, method, required evidence, improvement or preservation 
 
 Evaluation checks commands, status, traces and artifacts against the execution receipt. Scorers receive only the requested criteria, samples and evidence. Check counts, order, evidence type, citations and call identity before merging results. Duplicate call IDs, unauthorized verdicts or missing rows block updates. Apply the same checks on reassessment.
 
-- **Method and solving.** Under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md), the Evaluator designs the experiment and aggregates results. The [trial runner](2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages the copy and gives the Solver a scoped session. The runner checks installation and permissions and seals evidence. Keep authorized original materials locally. Callers use references to read them on demand.
+- **Method and execution.** Under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md), the Evaluator designs the experiment and aggregates results. The [trial runner](2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages the copy and submits the unchanged task through a scoped session. The runner checks installation and permissions and seals evidence. Keep authorized original materials locally. Callers use references to read them on demand.
 - **Scorer** receives criteria and permitted evidence. It can assess one result or compare several directly. Implementations can use rules, models including vision models, Agents, human review, or benchmark adapters. Evaluation checks evidence and verdicts and confirms conclusions under frozen rules. Evidence extraction, comparison, and statistics need no separate plugin types.
 
 ### Grading records for independent evaluation
@@ -88,7 +88,7 @@ After verifying the evidence, Evaluation records the final verdict, the review i
 
 ### How to compare
 
-1. **Check conditions.** Pair by case version (task version for a single task) and repetition number. For Harness or model comparisons, fix the Solver and its settings. Vary only the specified factor. Check inputs, actual execution conditions, and assessment rules. If conditions differ outside the planned variables, record the mismatch and withhold claims of improvement.
+1. **Check conditions.** Pair by case version (task version for a single task) and repetition number. For Harness or model comparisons, fix the interaction procedure, behavior revision and settings. Vary only the specified factor. Check inputs, actual execution conditions, and assessment rules. If conditions differ outside the planned variables, record the mismatch and withhold claims of improvement.
 2. **Align verdicts or compare directly.** Match the same requirement. For binary criteria, a fix requires a change from fail to pass on a target. A change from pass to fail on a preservation criterion is a regression. For open-ended quality, compare anonymous deliverables directly without prior absolute scores. Seal preferences, reasons, and evidence before revealing identities. A preference or total score cannot override a failed requirement, a preservation regression, or missing required evidence.
 3. **Count samples.** Each planned repetition contributes one sample. Only predefined infrastructure faults allow retries. A replacement execution retains the repetition number and creates a new Trial. Reassessment creates only a new Assessment. Count each side once per number and retain all attempts and costs. Include ordinary task failures and genuine zeros. Never retry until success or pick the best attempt. Apply the planned rule for task timeouts. Leave missing scores unscored.
 

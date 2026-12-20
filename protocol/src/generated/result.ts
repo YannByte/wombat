@@ -26,6 +26,7 @@ export interface AgentList {
   agents: {
     agent: AgentId;
     availability: "available" | "unavailable" | "unknown";
+    login?: "signed_in" | "signed_out" | "api_key" | "gateway" | "unknown";
     version?: string;
     gap?: string;
     capabilities: {
@@ -362,6 +363,7 @@ export interface EvaluationArtifact {
   storedPath?: string;
 }
 export interface RoleAttempt {
+  elapsedMs?: number;
   ownerAttemptId?: string;
   /**
    * @maxItems 128
@@ -698,14 +700,14 @@ export interface EvaluationResult {
 }
 export interface EvaluationPlan {
   methodSha256: string;
-  solverSha256: string;
+  interactionSha256: string;
   reviewPolicy: {
     discovery: boolean;
     followup: boolean;
     conflict: boolean;
   };
   lessonBinding?: string;
-  reviews?: {
+  reviews: {
     content: boolean;
     blind: boolean;
   };
@@ -1191,6 +1193,10 @@ export interface ExplorationBatch {
         explanation: string;
         reason: string;
         /**
+         * @maxItems 64
+         */
+        notes?: string[];
+        /**
          * @maxItems 100
          */
         parents: {
@@ -1263,6 +1269,10 @@ export interface ExplorationBatch {
         explanation: string;
         reason: string;
         /**
+         * @maxItems 64
+         */
+        notes?: string[];
+        /**
          * @maxItems 100
          */
         parents: {
@@ -1283,6 +1293,10 @@ export interface ExplorationBatch {
         action: string;
         explanation: string;
         reason: string;
+        /**
+         * @maxItems 64
+         */
+        notes?: string[];
         /**
          * @maxItems 100
          */
@@ -1784,7 +1798,7 @@ export interface SuiteResult {
   runState?: RunState;
   sourceSuiteRunId?: string;
   methodSha256: string;
-  solverSha256?: string;
+  interactionSha256?: string;
   reduction: "mean" | "all";
   effort?: string;
   speed?: "fast";
@@ -1792,7 +1806,7 @@ export interface SuiteResult {
   reviewerEffort?: string;
   reviewerSpeed?: "fast";
   reviewerModel?: string;
-  needs?: {
+  needs: {
     task: boolean;
     skill: boolean;
     content: boolean;
@@ -1932,6 +1946,7 @@ export interface SuiteRow {
   title: string;
   target: string;
   caseType: "task" | "skill_trigger";
+  metric: "task_pass" | "activation";
   purpose: "improve" | "preserve" | "observe";
   repetitions: 1 | 3 | 5;
   repetition: number;

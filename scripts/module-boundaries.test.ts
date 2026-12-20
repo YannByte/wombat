@@ -32,7 +32,7 @@ test('package exports, portable protocol and independent plugin packages enforce
     write('plugins/workspace/src/domain/check.ts', "import type {StoragePort} from '@wombat/runtime';");
     write('plugins/improvers/harness2/src/proposals/call.ts', "import type {StructuredCall} from '@wombat/runtime';");
     write('plugins/improvers/harness2/src/reflection/call.ts', "import type {CallContext} from '@wombat/runtime';");
-    write('plugins/scorers/content/src/grade.ts', "import type {ReviewSample,ContentVerdict} from '@wombat/evaluation';");
+    write('plugins/scorers/standard/src/grade.ts', "import type {ReviewSample,ContentVerdict} from '@wombat/evaluation';");
     write('plugins/improvers/rules/src/groups/hooks.ts', "const id='hook.activation';");
     write('plugins/improvement/src/client.ts', "import type {EvaluationClient} from '@wombat/evaluation';");
     write('plugins/improvers/harness2/src/strategy.ts', "const parallelCompose=['merge','adopt','keep'];");
@@ -48,14 +48,15 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/agents/dsh/src/environment.ts', "import '@wombat/environment-local';", /non-public package import/],
       ['plugins/environments/local/src/agent.ts', "import '@wombat/agent-codex';", /non-public package import/],
       ['plugins/evaluators/standard/src/leak.ts', 'ctx.structuredCall()', /only explicit inputs/],
-      ['plugins/evaluators/standard/src/dispatch.ts', "const plugin={inject:['solver']};", /unexpected evaluation capability/],
-      ['plugins/solvers/native/src/mount.ts', "import {trialPlugin} from '@wombat/evaluation';", /only Evaluation contract types/],
-      ['plugins/scorers/blind/src/dispatch.ts', "const plugin={inject:['runTrial']};", /unexpected evaluation capability/],
-      ['plugins/solvers/native/src/leak.ts', "import 'node:fs';", /injected capability/],
-      ['plugins/solvers/native/src/environment.ts', "import '@wombat/environment-local';", /non-public package import/],
+      ['plugins/evaluators/standard/src/dispatch.ts', "const plugin={inject:['grade']};", /unexpected evaluation capability/],
+      ['plugins/evaluators/standard/src/mount.ts', "import {trialPlugin} from '@wombat/evaluation';", /only Evaluation contract types/],
+      ['plugins/scorers/standard/src/dispatch.ts', "const plugin={inject:['runTrial']};", /unexpected evaluation capability/],
+      ['plugins/evaluators/standard/src/files.ts', "import 'node:fs';", /injected capability/],
+      ['plugins/evaluators/standard/src/environment.ts', "import '@wombat/environment-local';", /non-public package import/],
       ['plugins/agents/dsh/src/cross.ts', "import '@wombat/agent-codex';", /non-public package import/],
       ['plugins/agents/dsh/src/deep.ts', "import '@wombat/agent-codex/src/session';", /non-public package import/],
-      ['plugins/scorers/content/src/cross.ts', "import '@wombat/scorer-blind';", /non-public package import/],
+      ['plugins/scorers/standard/src/deterministic.ts', "import './blind.js';", /independent scorer components/],
+      ['plugins/scorers/standard/src/check.ts', "const plugin={name:'scorer.deterministic',inject:['structuredCall']};", /unexpected evaluation capability/],
       ['runtime/src/concrete.ts', "import '@wombat/agent-dsh';", /non-public package import/],
       ['packages/agent-support/src/leak.ts', "import '@wombat/agent-codex';", /non-public package import/],
       ['packages/agent-support/src/cordis.ts', "import 'cordis';", /Cordis outside composition/],
@@ -70,7 +71,7 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/workspace/src/rule.ts', "const name='permission.task';", /static rule/],
       ['plugins/workspace/src/lessons.ts', 'type EvidenceResolver=()=>void;', /verified lesson evidence/],
       ['plugins/evaluation/src/role.ts', 'interface RoleContext {}', /common call contracts/],
-      ['plugins/scorers/content/src/leak.ts', 'type Grade=(t:EvaluationTrial)=>void;', /return verdicts/],
+      ['plugins/scorers/standard/src/leak.ts', 'type Grade=(t:EvaluationTrial)=>void;', /return verdicts/],
       ['plugins/improvers/harness2/src/proposals/leak.ts', "import type {Advise} from '@wombat/evaluation';", /non-public package import/],
       ['plugins/improvers/harness2/src/reflection/leak.ts', "export * from '@wombat/evaluation';", /non-public package import/],
       ['plugins/improvers/rules/src/foreign-port.ts', "import type {WorkspaceStorage as Port} from '@wombat/runtime';", /foreign storage/],
@@ -99,8 +100,8 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/workspace/src/db.ts', "export * from '@wombat/runtime/database';", /non-public package import/],
       ['plugins/improvement/src/spawn.ts', "import process = require('node:child_process');", /use an injected capability/],
       ['plugins/agents/codex/src/session.ts', "import type {SessionProvider} from '@wombat/evaluation';", /non-public package import/],
-      ['plugins/agents/codex/src/link.ts', "export * from '@wombat/solver-native';", /non-public package import/],
-      ['plugins/solvers/native/src/write.ts', "import '@wombat/workspace';", /non-public package import/],
+      ['plugins/agents/codex/src/link.ts', "export * from '@wombat/evaluator-standard';", /non-public package import/],
+      ['plugins/evaluators/standard/src/write.ts', "import '@wombat/workspace';", /non-public package import/],
       ['plugins/improvers/rules/src/groups/domain.ts', "import 'cordis';", /Cordis outside composition/],
     ] as const;
     for (const [file, contents] of invalid) write(file, contents);
@@ -108,11 +109,11 @@ test('package exports, portable protocol and independent plugin packages enforce
     write('plugins/agents/package.json', '{}');
     write('plugins/scorers/src/index.ts', '');
     write('protocol/package.json', '{"name":"@wombat/protocol","dependencies":{"runtime-library":"1.0.0"}}');
-    rmSync(path.join(root, 'plugins/solvers/native/src/plugin.ts'));
-    write('plugins/solvers/native/package.json', '{"name":"@wombat/solver-native"}');
+    rmSync(path.join(root, 'plugins/evaluators/standard/src/plugin.ts'));
+    write('plugins/evaluators/standard/package.json', '{"name":"@wombat/evaluator-standard"}');
     const failed = run();
-    assert.match(failed.stderr, /plugins\/solvers\/native: missing Cordis entry/);
-    assert.match(failed.stderr, /plugins\/solvers\/native\/package\.json: missing direct Cordis dependency/);
+    assert.match(failed.stderr, /plugins\/evaluators\/standard: missing Cordis entry/);
+    assert.match(failed.stderr, /plugins\/evaluators\/standard\/package\.json: missing direct Cordis dependency/);
     assert.match(failed.stderr, /plugins\/agents\/package\.json: category directory must not own a package manifest/);
     assert.match(failed.stderr, /plugins\/scorers\/src: category directory must not contain aggregate exports or source/);
     assert.equal(failed.status, 1);

@@ -23,6 +23,14 @@ export async function listAgents(products:readonly AgentCapabilities[],probe:Pro
       item.gap=failure(error,signal);
       if (item.gap==='AGENT_UNAVAILABLE') item.availability='unavailable';
     }
+    if (product.login && item.availability==='available') {
+      try { item.login=await probe((home,cwd)=>product.login!(home,cwd,signal)); }
+      catch (error) {
+        if (signal.aborted) throw new CoreError('CANCELLED','Login probe cancelled.');
+        item.login='unknown';
+        item.gap=error instanceof CoreError?error.code:'LOGIN_UNCONFIRMED';
+      }
+    }
     return item;
   }));
   return {kind:'agents',agents};

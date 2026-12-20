@@ -1,8 +1,10 @@
+import {codexBinary,loginMode} from './login.js';
+import {connectCodex} from './rpc.js';
 import { readSessions } from '@wombat/runtime';
 import { CoreError } from '@wombat/protocol/shared';
 import type { AgentCapabilities } from '@wombat/agent-support';
 import { defineComponent } from 'cordis';
-import { availableModels, isolatedVersion } from './isolated-session.js';
+import { availableModels, isolatedVersion, prepareIsolation, isolationConfig, adviceProfile, isolationOptions } from './isolated-session.js';
 import { codexSource } from './source.js';
 import { codexStaticAdapter } from './static.js';
 import { codexSessions } from './session.js';
@@ -23,6 +25,19 @@ const codex: AgentCapabilities = {
   id: 'codex',
   static: codexStaticAdapter,
   version: codexVersion,
+  async login(home,cwd,signal) {
+    const mode=loginMode(codexBinary());
+    if (mode!=='native') return mode;
+    prepareIsolation(home,isolationConfig(adviceProfile,'read'));
+    try {
+      const rpc=await connectCodex({signal},isolationOptions(home,cwd));
+      await rpc.close();
+      return 'signed_in';
+    } catch (error) {
+      if (error instanceof CoreError && error.code==='LOGIN_REQUIRED') return 'signed_out';
+      throw error;
+    }
+  },
   models: availableModels,
   readOnly: readSessions(codexSessions),
   source: codexSource,
@@ -33,7 +48,7 @@ const codex: AgentCapabilities = {
 export const codexPlugin = defineComponent({
   name: 'agent.codex',
   isCurrent: () => !!process.env.CODEX_THREAD_ID,
-  revision: 13,
+  revision: 14,
   product: codex.id,
   layout: {
     instructionTarget: codex.static.instructionTarget,

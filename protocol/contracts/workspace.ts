@@ -115,7 +115,7 @@ const task = {
   runTimeoutMs: optional(runTimeout), maxSessions:optional(integer), maxAttempts: optional(attemptsLimit),
 };
 const parent = shape({ changeId: text, revision: digest });
-const roleAttempt = shape({ ownerAttemptId:optional(note),evidenceReads:optional(list(note,128)),agent:optional(agent),model:optional(note),...generation,source:optional(adviceSource),outputSha256:optional(digest),attemptId: text, usage:optional(usage),role,
+const roleAttempt = shape({ elapsedMs:optional(count),ownerAttemptId:optional(note),evidenceReads:optional(list(note,128)),agent:optional(agent),model:optional(note),...generation,source:optional(adviceSource),outputSha256:optional(digest),attemptId: text, usage:optional(usage),role,
   inputSha256: digest, status: enumOf('accepted','rejected'), reason: optional(text) });
 // Up to 64 requests can interrupt a review. Keep the history plus one invalid-output retry.
 const reviewAttempts = list(ref('RoleAttempt'), 65);
@@ -135,7 +135,8 @@ const purpose=enumOf('improve','preserve','observe');
 const ratio={type:'number',minimum:0,maximum:1};
 const delta={type:'number',minimum:-1,maximum:1};
 const blindOutcome=enumOf('win','tie','loss','unconfirmed');
-const paired={purpose,metric:enumOf('task_pass','activation'),planned:count,valid:count,delta:optional(delta)};
+const metric=enumOf('task_pass','activation');
+const paired={purpose,metric,planned:count,valid:count,delta:optional(delta)};
 const reduction=enumOf('mean','all');
 const pairedSummary=shape({
   reduction,
@@ -152,7 +153,7 @@ const caseSettings=optional(list(shape({caseId:note,repetitions:optional(repetit
 const allocation=shape({allocated:count,spent:count,closed:bool});
 const rechecks=optional(list(shape({checkId:note,findingId:digest,recheckId:note,passed:bool}),8));
 const attemptFields={
-  attemptId:note,role,source:attemptSource,inputSha256:digest,action:note,explanation:note,reason:note,
+  attemptId:note,role,source:attemptSource,inputSha256:digest,action:note,explanation:note,reason:note,notes:optional(list(note)),
   parents:list(parent,100),metadata:optional(annotations),
 };
 const attempt={oneOf:[
@@ -231,7 +232,7 @@ const projectResults = {
   CaseResult:shape({kind:property('case'),suite:optional(shape({id:note,revision:digest})),project:text,workspace:optional(text),cases:list(shape(summaryFields)),
     item:optional(ref('EvaluationCase')),draft:optional(shape(draftFields)),attempts:optional(list(ref('RoleAttempt'),2)),
     gap:optional(text),exportPath:optional(text),hint:optional(text)}),
-  SuiteRow:shape({caseId:note,revision:digest,title:note,target:note,caseType,purpose,repetitions,repetition:integer,threshold:ratio,
+  SuiteRow:shape({caseId:note,revision:digest,title:note,target:note,caseType,metric,purpose,repetitions,repetition:integer,threshold:ratio,
     pair:optional(shape({preference:optional(blindOutcome),before:optional(ratio),after:optional(ratio),failure:bool,regression:bool,
       incomparable:optional(bool),gap:optional(note)})),status:enumOf('pending','running','completed','failed','skipped'),
     reason:optional(text),stalePaths:optional(list(text,36)),scopeSha256:digest,sessions:count,minimumSessions:count,plannedChecks:count,
@@ -239,7 +240,7 @@ const projectResults = {
     trials:optional(list(evaluationRef,2)),skillEvaluationIds:optional(list(note,2)),stats:optional(stats),
     comparisons:optional(list(ref('EvaluationComparison'),8)),criteria:optional(list(shape({criterionId:note,mandatory:optional(bool),status:enumOf('pass','fail','unconfirmed')}),8)),
     usage:optional(totals)}),
-  SuiteResult:shape({runState,sourceSuiteRunId:optional(note),methodSha256:digest,solverSha256:optional(digest),reduction,...execution,needs:optional(shape({task:bool,skill:bool,content:bool,blind:bool})),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),executionScopeSha256:optional(digest),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
+  SuiteResult:shape({runState,sourceSuiteRunId:optional(note),methodSha256:digest,interactionSha256:optional(digest),reduction,...execution,needs:shape({task:bool,skill:bool,content:bool,blind:bool}),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),executionScopeSha256:optional(digest),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
     userFiles:mounted,status:enumOf('planned','running','interrupted','completed','stopped'),reason:optional(text),
     rows:list(ref('SuiteRow'),320),summary:optional(pairedSummary),estimatedSessions:count,maxSessions:count,sessions:count,timeoutMs:count,elapsedMs:count,
     usage:optional(totals),changeId:optional(note),revision:optional(digest)}),
@@ -314,7 +315,8 @@ export const workspaceActions = [
 
 export const workspaceResultDefinitions = {
   AgentList:shape({kind:property('agents'),agents:list(shape({
-    agent,availability:enumOf('available','unavailable','unknown'),version:optional(note),gap:optional(note),
+    agent,availability:enumOf('available','unavailable','unknown'),
+    login:optional(enumOf('signed_in','signed_out','api_key','gateway','unknown')),version:optional(note),gap:optional(note),
     capabilities:shape({harness:bool,trace:bool,models:bool,execution:bool,readOnly:bool,skill:bool}),
   }),8)}),
   ModelList:shape({kind:property('models'),agent,gap:optional(note),models:list(shape({
@@ -453,10 +455,10 @@ export const workspaceResultDefinitions = {
       estimate:shape({sessions:count}),verification:enumOf('behavioral','static'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest})),
   }),
   EvaluationPlan: shape({
-    methodSha256:digest,solverSha256:digest,
+    methodSha256:digest,interactionSha256:digest,
     reviewPolicy:shape({discovery:bool,followup:bool,conflict:bool}),
     lessonBinding:optional(digest),
-    reviews:optional(shape({content:bool,blind:bool})),
+    reviews:shape({content:bool,blind:bool}),
     staticCheck:optional(shape({materials:list(shape({path:text,sha256:digest})),reference:prerequisiteRef,factsSha256:digest,assemblySha256:digest,
       revisions:list(shape({rule:note,revision:note}),32)})),
     ...execution,probeOnly:optional(bool),reviewerBinding:optional(digest),scoringSha256:digest,assemblySha256:optional(digest),contextSha256:optional(digest),

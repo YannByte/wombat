@@ -25,7 +25,7 @@ The model draws on the Harness² attempt ledger, OpenEvolve's distinction betwee
 | Entry points and sessions | Callers submit goals and stop requests through the CLI. It displays progress and candidate diffs and follows the scope checks for [noninteractive execution](2026-12-18-noninteractive-execution.en.md). | All use the same application entry point. Subscribing to progress again cannot replay a trial. |
 | Improvement | Create the Exploration, provide context, authorize dispatch, settle usage and seal the selection | Control access. Request execution, verification and comparison from Evaluation |
 | Harness² Improver | Organize proposals, trials and composition. Suggest a selection and explain when to stop | Use restricted operations in the exploration context. No direct writes |
-| Agent, Solver, Scorer | Provide sessions, solving and scoring | Evaluation manages trials and comparisons. Access and budget limits apply to role sessions |
+| Agent, Scorer | Provide native sessions and scoring | Evaluation manages trials and comparisons. Access and budget limits apply to role sessions |
 | Evaluation and Workspace | Evaluation verifies evidence and determines comparability. Workspace manages revisions, lessons, and authorized writes. | Services exchange stable references under the [core plugin decision](2026-12-13-core-plugins.en.md). Evaluation runs independently of Improvement. |
 
 Following Pi’s `prepareRequest` and `finishTurn`, build a role view from verified records before each call. Commit the result reference, checkpoint progress and settle usage afterwards. Keep complete evidence locally under the approved permissions. Use the same path for initial runs and recovery. On cancellation or a run failure, save the facts and stop dispatch.
@@ -46,6 +46,38 @@ Freeze Improvement Harness references and bindings at startup. Report missing ca
 Harness² schedules batches and chooses origins. Improvement checks scope and budget before dispatch. Probe requests trials through restricted operations. The Selector requests a blind comparison from a Scorer through Evaluation. For multiple eligible outputs, the method returns a proposed label and comparison evidence. For a sole output, it references the trial directly. Improvement verifies the proposal and seals the Selection.
 
 Model calls use controlled ports. Built-in plugins are trusted code. An in-process contract cannot isolate arbitrary third-party code. Release resources on completion or interruption. Verify the original assembly fingerprint on resume and start a separate exploration if the assembly changes. Progress events serve only display and reporting.
+
+### Domain prompts and role assembly
+
+The Harness² Improver keeps role templates in `roles/` and domain prompts in `domains/` under `plugins/improvers/harness2/src/prompts/`. Both ship with the CLI. The method assembles them by role and stage. Improvement manages [frozen role assets](2026-12-13-harness-assets.en.md) and permissions. Other Improvers need no support for these fields. Users specify goals and constraints through `goal` and `preserve`. This requires no goal taxonomy or separate layer of improvement guidance.
+
+Domain prompts contain data only. Use `work` to describe the job. Use `domainWord` and `deliverableWord` to name the field and its output. Each role gets the work description and applicable `domainGuidance`. Use the names where the template needs them.
+
+| Role and stage | Additional domain content | Purpose |
+|---|---|---|
+| Proposer INV | `invLevers`, `yardstick` | Check the sequence, tool use and completion checks against good practice |
+| Proposer DOM | `domLevers`, `yardstick` | Check professional rules, sources and delivery requirements |
+| Composer | Aggregate uses `yardstick`. Compose Round in a multistep sequential run uses only the shared content | Explain decisions with committed trial traces |
+| Selector | `selectionLead`, `selectionChecks`, `selectionConformance` | Specify priorities, domain checks and how to examine formal compliance |
+| Reflector | Shared content only | Use evidence after selection to state when a lesson applies |
+
+For an office task, INV can suggest reopening the workbook. DOM can distinguish zero from a missing value. Each proposal still needs evidence from a trace. Exclude task answers, hidden criteria, grading weights and permission instructions from domain prompts. The upstream WorkBuddy `adapt` template allows verified mappings in the Harness. Wombat follows the transfer principle in `tts` and keeps mappings derived from this task in the evidence. The method fixes the prompt family. Callers cannot switch `promptPack`.
+
+#### Initial built-in domains
+
+Use [Harness² BenchPrompts and the WorkBuddy adapter](../../REFERENCES.md) at `6868817` as the reference. Upstream provides **three domain bases and 15 short passages of category guidance**. Each task uses one base and at most one additional passage. Wombat adds `general` as the default.
+
+| Built-in domain | Focus of the base prompts | Optional categories (one passage each) |
+|---|---|---|
+| `code` | Reproduce the behavior, locate the implementation, preserve interfaces and error contracts, run relevant tests and inspect the diff | `developer`, `algo`, `pm`, `ops`, `qa` |
+| `web` | Check build, loading, actual rendering, interactive states, assets and accessibility. During selection, `selectionLead` prioritizes working behavior. Inspect rendered evidence first when available | `data-visualization`, `page-interaction`, `analytical-report`, `page-implementation`, `visual-design`, `document-conversion`, `code-testing` |
+| `office` | Check authoritative sources, file and network restrictions, transformations, formulas and structure. Reopen files to verify them | `doc-ops`, `automation-workdir`, `data-file-ops` |
+
+Use `general` when no domain is specified. Reject an unknown explicit domain before any model call. Follow the upstream `workbuddy_prompts` rules within the selected domain. Check for an exact category match first, then normalize case and separators. Append the single matching entry to `domainGuidance`. If the category is absent or has no match, use only the domain base. For example, `doc-ops` in `office` asks for the source location of each extracted field.
+
+Outside the product, the WorkBuddy adapter selects a built-in domain and category from public task attributes. It passes only their identifiers. The plugin reads no benchmark data, grading materials or external prompt files. All built-in domains remain available to ordinary workspaces without the adapter.
+
+Apply the same role view rules to the current conversation and isolated sessions. The executing Agent gets only the frozen task and specified Execution Harness. For selection, the method converts only public guidance into checks. Evaluation verifies anonymity before it passes them to the Scorer. Exclude task source identifiers, proposals, traces, role identities and external grades. Guidance cannot change user requirements, frozen mandatory checks, eligibility or independent grading rules.
 
 ### Exploration and related records
 
@@ -77,6 +109,12 @@ Propose (DOM) → Probe ─┘
 | Compose | Once the batch has returned its trial records, the Composer checks diffs from the origin, traces, outputs and history. Explain the tradeoffs for each edit. | Return `merge`, `adopt` or `keep`. Call Probe again on the revision verified by Workspace. The step ends only after committing the composition trial and history. |
 
 A step follows `Propose → Probe → Compose → Probe`. The first Probe stage provides evidence for composition. The second shows what the composition actually produces. Sequential exploration continues or ends at the checkpoint. If the decision is committed but its trial is pending, resume that trial alone. Record why a composition cannot run. Never substitute a probe candidate.
+
+### What Proposers and Composers can put in the Harness
+
+Both roles can inspect the full authorized materials, traces and deliverables. Keep explicit user constraints, verified stable workspace conventions and repeatable procedures in the Harness. Keep values, mappings, causes and conclusions derived from the current inputs in the evidence, hypothesis or composition rationale. For example, a monthly report procedure can require recalculating totals and listing unmatched entries. The executor derives the amounts and unmatched entries from the current ledger.
+
+Would the instruction still hold if valid new inputs changed the answer while the workspace layout and user requirements stayed fixed? Each new proposal uses its counterexample to explain what should change or when the rule stops applying. A Composer checks inherited and new wording during a merge and inspects the entire candidate before adoption. Role prompts guide this judgment. Transfer still requires an independent holdout task.
 
 ### One exploration context with access by role
 
@@ -144,7 +182,11 @@ Use `strategy` and `steps` to specify the method and a positive step count K. Co
 | Sequential `sequential` | Run K successive steps with one INV and one DOM each. After committing the composition trial, pass its revision, fresh Trial and history to the next step. A `keep` decision also advances one step. Progress requires no gain verdict. A later step can repair a regression. An earlier composition can win. |
 | Parallel `parallel` | Propose K INV and K DOM candidates independently from the original. After all trials finish, K composers independently read the same 2K results without seeing peer drafts. Run each composition separately. |
 
-At K = 1 both strategies require both proposals, two candidate trials, one composition and a fresh composition trial. Record incomplete stages and reasons if approval, required evidence or budget is insufficient. No viable proposal, a failed call or an invalid response cannot imply a decision to keep the origin.
+At K = 1 both strategies require both proposals, two candidate trials, one composition and a fresh composition trial. Both use the single-step composition prompt (`aggregate`). Parallel composers also use this prompt at higher K. Each line in `notes` gives a decision (`kept`, `revised` or `dropped`), the edit and the decisive trajectory event or baseline counts. Sequential runs at K greater than one use `compose_round` and identify the rounds whose edits survived, were dropped or returned.
+
+In a full exploration, an explicit `keep` from a proposer or composer triggers a fresh trial of the step’s origin. Run a new control for the original or reuse the exact revision for an existing checkpoint. The composer can inspect the independent evidence for each unchanged candidate. Only composition outputs enter selection.
+
+For an invalid isolated reply, give the branch the specific validation error and any usable draft as read-only data. Allow one repair within budget. After two invalid replies, record `fallback` and its cause. Run the step’s origin again. Invalid current-session submissions still await correction. Missing authorization, isolation, evidence or budget, cancellation and interruption do not trigger this fallback.
 
 ### Composition decisions and revision origins
 
@@ -176,7 +218,7 @@ In a settlement example, 20 slots less two spent on baselines, five reserved for
 
 ### Reflection and lessons
 
-Freeze improvement, execution and review settings independently under [role selection](2026-12-13-plugin-responsibilities.en.md). Proposals, composition and reflection each use a read-only view. For `source: current`, supply authorized materials and validate the reply against its contract. Open no extra session and infer no Agent, model or usage for the conversation. Reflection on sealed results requires no trial runner, Solver, Scorer or Evaluator.
+Freeze improvement, execution and review settings independently under [role selection](2026-12-13-plugin-responsibilities.en.md). Proposals, composition and reflection each use a read-only view. For `source: current`, supply authorized materials and validate the reply against its contract. Open no extra session and infer no Agent, model or usage for the conversation. Reflection on sealed results requires no trial runner, Scorer or Evaluator.
 
 Model reflection requires a plan that specifies materials, model service and budget. If the plan excludes reflection, seal the selection first. The caller can request reflection separately. Preserve the selection even if reflection never runs.
 
@@ -189,6 +231,8 @@ Workspace stores cross-task knowledge in Lesson records. At startup, retrieve le
 Keep internal feedback separate from external scoring. Seal the selection before scoring the baseline and final deliverables. Withhold official scores and hidden answers from the Proposer. Measure the change in quality on paired tasks. Assess the cost of gains using improvement and regression rates, first-attempt success, additional gains from later steps, and separate token and time totals for execution and improvement.
 
 ## Alternatives considered
+
+Caller-supplied prompts and workspace settings allow independent updates but require management of sources, precedence and historical versions. A Cordis plugin per domain adds installation costs. Built-in prompts give ordinary tasks and benchmark runs the same version. Updating domain content requires a CLI release.
 
 A shared conversation exposes grades to the executor and repeatedly sends irrelevant content. A summary of the latest attempt loses earlier failures and initial grading leads. A separate issue tracker in Improvement would need updates after reassessment, independent review and evidence invalidation. Building role views by reference requires access checks for each call. Agents must actively inspect relevant materials.
 
@@ -214,3 +258,5 @@ Generating two new proposals for every verification of an existing change wastes
 14. Use only the index to locate an early lead and a later regression. Check sample identity across repetitions of two cases. Read the end of a long trace and a complete deliverable. Check digests. Verify that the initial request omits raw history and proposals cite exact locations.
 15. With the same materials, check what each role can list and open. Try to read peer branches, restricted paths, unauthorized files and the blind label mapping. Check indexes, filenames, error messages and direct access for leaks.
 16. Interrupt after a candidate trial commits, after a composition decision commits and after the composition trial commits but before the parent checkpoint advances. Resume by the original operation ID and complete only unfinished work. Test revoked approval, damaged required materials, missing optional materials and unavailable read access. Verify which operations stop, reported gaps and temporary view cleanup.
+17. Keep the method and task fixed. Switch between general and Office settings. Check the inputs to INV, DOM, Aggregate, Compose Round, Selector and Reflector. For roles that allow the current conversation, check that both session types use the same assembly rules. For the same revision, verify unchanged execution inputs and mandatory checks. Check that selection hides origins and skips the Selector for a single valid delivery.
+18. Compare each assembled field with the three bases in `WORKBUDDY_BASES` and the 15 passages in `WORKBUDDY_DOMAINS`. Include the Web selection priority. Test the default domain, unknown domains, category normalization and unmatched categories. Verify that workspace files and external parameters cannot override prompts. Remove the adapter and check that every built-in domain still works. Check transfer when inputs in the same domain produce different answers.

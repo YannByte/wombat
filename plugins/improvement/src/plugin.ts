@@ -44,11 +44,11 @@ export const improvementPlanPlugin=defineComponent({
 
 export function improvementPlugin(scopeFor:ScopeProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:32,
+    name:'core.improvement', revision:35,
     inject:['workspace','workspaceAgent','evaluation','improvements','improver','requestSignal',...isolated?['readAgent','structuredCall']:[],...handoff?['handoffFiles']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {improver}=ctx;
-      ctx.provide('improvement',improvementOperationsFor(ctx.workspace.service,ctx.workspaceAgent.static.instructionTarget,lessons,ctx.evaluation.client,
+      ctx.provide('improvement',improvementOperationsFor(ctx.workspace.service,ctx.workspaceAgent.static,lessons,ctx.evaluation.client,
         improver,ctx.improvements,scopeFor,ctx.requestSignal,fingerprint,isolated?ctx.readAgent:undefined,
         {call:isolated?ctx.structuredCall:undefined,handoff:handoff?ctx.handoffFiles:undefined}));
     },

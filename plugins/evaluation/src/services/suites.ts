@@ -1,3 +1,5 @@
+import {caseDesign,suiteDesign} from './design.js';
+import {requireEvaluator} from '../ports/evaluator.js';
 import type {EvaluationFiles} from '../storage.js';
 import {reviewUsage,sumUsage} from './trial-usage.js';
 import type {EvaluationStorage} from '../storage.js';
@@ -26,7 +28,7 @@ import { readEvaluation } from './records.js';
 import { skillRecord } from './case-source.js';
 
 type SuitePorts=EvaluationPorts & {
-  openSkill:import('../trial/skill-port.js').SkillProbeFactory;
+  openSkill?:import('../trial/skill-port.js').SkillProbeFactory;
   staticAgent:StaticWorkspaceAgent;
   skill(agent:SuiteResult['agent']):boolean;
 };
@@ -39,14 +41,11 @@ function binding(io:EvaluationFiles, s:SuiteResult,target:string,ports:Pick<Eval
 }
 function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_plan'}>,project:string,ports:SuitePorts) {
   const {agent,mode,model,changeId,revision}=r;
-  const {models,pairing,reduction}=structuredClone(ports.evaluator.suite({mode,change:!!changeId,model,
-    baselineModel:r.baselineModel,candidateModel:r.candidateModel}));
-  if (!Array.isArray(models) || models.some(m=>typeof m!=='string') ||
-      JSON.stringify(models)!==JSON.stringify(mode==='model_upgrade'?[r.baselineModel,r.candidateModel]:[model]) ||
-      pairing!==(mode==='model_upgrade'?'model':changeId?'harness':'single') || !['mean','all'].includes(reduction))
-    throw invalid('The method changed the requested experiment.');
+  const method=requireEvaluator(ports.evaluator);
+  const {models,pairing,reduction}=suiteDesign(method,{mode,change:!!changeId,model,
+    baselineModel:r.baselineModel,candidateModel:r.candidateModel});
   if (r.reviewerModel!==undefined && (!r.reviewerModel.trim()||/[\x00-\x1f\x7f]/.test(r.reviewerModel))) throw invalid('Choose a fixed reviewer model.');
-  if (models.some(m=>!m.trim()) || models[0]===models[1] || !!changeId!==!!revision ||
+  if (!!changeId!==!!revision ||
       (mode==='model_upgrade' && changeId) || (mode==='harness_pruning' && !changeId)) throw invalid('Choose matching suite models and revisions.');
   const candidate=changeId && revision?ports.candidate(changeId,revision):undefined;
   if (candidate?.project && candidate.project!==project) throw invalid('Select a change in this project.');
@@ -65,7 +64,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   const supported=!r.userFiles?.length || ports.staticAgent.supportsOverlay(agent);
   const userFiles=supported?fingerprints(overlay(transaction.files, ports.staticAgent,agent,effectiveScope,r.userFiles)):[];
   const review=reviewer({...r,model:models[0]});
-  const s:SuiteResult={kind:'suite',methodSha256:ports.methodSha256,reduction,...settings(r),reviewerAgent:review.agent,reviewerEffort:review.effort,reviewerSpeed:review.speed,reviewerModel:review.model,assemblySha256:ports.assemblySha256,project,suiteRunId:randomUUID(),agent,mode,models,changeId,revision,effectiveScope,userFiles,
+  const s:SuiteResult={kind:'suite',needs:{task:false,skill:false,content:false,blind:false},methodSha256:ports.methodSha256,reduction,...settings(r),reviewerAgent:review.agent,reviewerEffort:review.effort,reviewerSpeed:review.speed,reviewerModel:review.model,assemblySha256:ports.assemblySha256,project,suiteRunId:randomUUID(),agent,mode,models,changeId,revision,effectiveScope,userFiles,
     suite:definition?{id:definition.id,revision:definition.revision}:undefined,
     status:'planned',rows:[],estimatedSessions:0,maxSessions:r.maxSessions??100,sessions:0,timeoutMs:r.timeoutMs??300000,elapsedMs:0};
   for (const item of items) {
@@ -87,14 +86,11 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
       trialCost(sides,!!item.criteria?.some(c=>c.kind==='content'),!!(item.blind&&changeId));
     const setting=overrides.get(caseId);
     const requested=setting?.repetitions??r.repetitions;
-    const {repetitions,purpose,threshold}=ports.evaluator.case({mode,repetitions:requested,purpose:setting?.purpose,threshold:setting?.threshold});
-    if (![1,3,5].includes(repetitions) || requested!==undefined && requested!==repetitions ||
-        !['preserve','improve','observe'].includes(purpose) || setting?.purpose && setting.purpose!==purpose ||
-        !Number.isFinite(threshold) || threshold<0 || threshold>1 || setting?.threshold!==undefined && setting.threshold!==threshold)
-      throw invalid('The method changed a required Case setting.');
+    const {metric,repetitions,purpose,threshold}=caseDesign(method,{mode,caseType,repetitions:requested,
+      purpose:setting?.purpose,threshold:setting?.threshold});
     for (let repetition=1;repetition<=repetitions;repetition++)
       s.rows.push({caseId,title,target,revision:item.revision,caseType,scopeSha256,sessions,minimumSessions,plannedChecks,status:reason?'skipped':'pending',
-        purpose,repetition,repetitions,threshold,reason,stalePaths:stalePaths.length?stalePaths:undefined});
+        metric,purpose,repetition,repetitions,threshold,reason,stalePaths:stalePaths.length?stalePaths:undefined});
     if (!reason) s.estimatedSessions+=sessions*repetitions;
   }
   if (!ports.agent(agent) && !ports.skill(agent)) {
@@ -105,9 +101,9 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   const included=items.filter(item=>s.rows.some(row=>row.caseId===item.caseId&&row.status==='pending'));
   s.needs={task:included.some(i=>i.caseType!=='skill_trigger'),skill:included.some(i=>i.caseType==='skill_trigger'),
     content:included.some(i=>i.criteria?.some(c=>c.kind==='content')),blind:!!changeId && included.some(i=>!!i.blind)};
-  if (s.needs.task) s.solverSha256=ports.solverSha256;
+  if (s.needs.task) s.interactionSha256=ports.interactionSha256;
   if (s.needs.content||s.needs.blind) {
-    if (!ports.role(r.reviewerAgent??agent)) throw invalid('Unavailable review agent.');
+    if (!ports.role?.(r.reviewerAgent??agent)) throw invalid('Unavailable review agent.');
   }
   s.assemblySha256=ports.plannedAssembly?.(s.needs)??ports.assemblySha256;
   ports.assets.freezeCases(project,s.rows,s.suite);
@@ -131,7 +127,7 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
   const files=item.inputs.map(i=>i.path);
   if (item.caseType==='skill_trigger') {
     const native=ports.skill(agent);
-    if (!native) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','No isolated Skill agent.');
+    if (!native || !ports.openSkill) throw new CoreError('ISOLATED_EXECUTION_UNAVAILABLE','No isolated Skill agent.');
     const results:SkillEvaluation[]=[];
     for (const [index,model] of s.models.entries()) {
       const operationId=digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index]));
@@ -198,7 +194,8 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     }
     if (!run || run.status!=='completed') throw new CoreError(run?.reason??'TRIAL_FAILED','Incomplete trial.');
     if (plan.mode==='compare' && plan.blind) preference=blindOutcome(run.blind);
-    const completed=plan.specs.map(spec=>run.trials.filter(t=>t.specId===spec.specId).at(-1));
+    // Pair evidence by side, independent of the order chosen by the method.
+    const completed=[...plan.specs].sort((a,b)=>Number(a.variant==='candidate')-Number(b.variant==='candidate')).map(spec=>run.trials.filter(t=>t.specId===spec.specId).at(-1));
     for (const trial of completed) {
       if (!trial || trial.status!=='completed' || !artifactsIntact(transaction.files, trial))
         throw new CoreError('INVALID_RECORD','A child result is incomplete.');
@@ -241,12 +238,12 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
     if (!ports.agent(plan.agent) && !ports.skill(plan.agent))
       throw new CoreError('EVALUATION_UNAVAILABLE','This agent only supports static checks.');
     if (plan.assemblySha256!==ports.assemblySha256 || plan.methodSha256!==ports.methodSha256 ||
-        plan.needs?.task && plan.solverSha256!==ports.solverSha256) throw new CoreError('CHANGE_CONFLICT','The suite bindings changed. Create a new plan.');
+        plan.needs.task && plan.interactionSha256!==ports.interactionSha256) throw new CoreError('CHANGE_CONFLICT','The suite bindings changed. Create a new plan.');
     const prior=requests?.find(row=>row.id===r.requestId);
     if (!prior && plan.status===(r.action==='suite_run'?'planned':'interrupted')) {
       const {suiteRunId,suite,mode,agent,models,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs}=plan;
-      const cases=plan.rows.map(({caseId,title,revision,target,scopeSha256,caseType,sessions,minimumSessions,plannedChecks,repetition,repetitions,purpose,threshold})=>
-        ({caseId,title,revision,target,scopeSha256,caseType,sessions,minimumSessions,plannedChecks,repetition,repetitions,purpose,threshold}));
+      const cases=plan.rows.map(({caseId,title,revision,target,scopeSha256,caseType,metric,sessions,minimumSessions,plannedChecks,repetition,repetitions,purpose,threshold})=>
+        ({caseId,title,revision,target,scopeSha256,caseType,metric,sessions,minimumSessions,plannedChecks,repetition,repetitions,purpose,threshold}));
       if (r.action==='suite_resume' && !plan.executionScopeSha256) throw invalid('Missing original suite scope.');
       executionScopeSha256=ports.authorize({effects:['model','execute'],project,operation:'suite.run',
     bindings:{models:[...models,plan.reviewerModel],sessions:maxSessions},details:{
@@ -309,7 +306,7 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
     control.close();
     beat.close();
     try {
-      if (s.changeId || s.models.length===2) s.summary=summarizeSuite(ports.evaluator,s);
+      if (s.changeId || s.models.length===2) s.summary=summarizeSuite(requireEvaluator(ports.evaluator),s);
       const rows=s.rows.filter(row=>row.status!=='skipped');
       const sum=(key:keyof NonNullable<SuiteRow['usage']>)=>sumUsage(rows.map(row=>row.usage?.[key]));
       s.usage={execution:sum('execution'),overhead:sum('overhead'),baseline:sum('baseline'),candidate:sum('candidate')};

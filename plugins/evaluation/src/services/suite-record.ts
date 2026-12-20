@@ -1,4 +1,5 @@
 import { isSuiteResult } from '@wombat/protocol/records';
+import {verifySummary} from './summary.js';
 import {stampSuite} from './run-state.js';
 import type {EvaluationStorage} from '../storage.js';
 import { digest, elapsed, interruptedElapsed, renew, settle, stopRequested, storageError, type Lease, type RecordStore, validLease } from '@wombat/runtime';
@@ -15,6 +16,9 @@ function read(store:RecordStore,project:string,id:string) {
       raw.result.project!==project || raw.result.suiteRunId!==id || !Array.isArray(raw.requests) || raw.requests.length>256 ||
       raw.requests.some(r=>!object(r)||typeof r.id!=='string'||typeof r.action!=='string') ||
       (raw.result.status==='running')!==(raw.lease!==undefined) || raw.lease!==undefined && !validLease(raw.lease)) throw storageError();
+  if (raw.result.needs.task!==!!raw.result.interactionSha256 ||
+      raw.result.rows.some(row=>(row.metric==='activation')!==(row.caseType==='skill_trigger'))) throw storageError();
+  if (raw.result.summary) verifySummary(raw.result,raw.result.summary);
   return {state:raw as Journal,version:row.version};
 }
 export function saveSuite(transaction: EvaluationStorage, result:SuiteResult) {

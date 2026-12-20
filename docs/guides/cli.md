@@ -70,10 +70,12 @@ preserve: Keep totals
 先试 `wombat eval 月报 --executor-agent codex --executor-model MODEL`，把 `MODEL` 换成执行模型。也可用 `--case CASE_ID` 精确选择任务，或用 `--suite SUITE_ID` 选择回归集。若任务名匹配多项，按提示选择。要改进月报，先预览目标、保留项、文件和预算。
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex --executor-model MODEL --strategy sequential --steps 1
+wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex --executor-model MODEL --domain office --category doc-ops --strategy sequential --steps 1
 wombat status ID
 wombat resume ID
 ```
+
+Harness² 默认使用通用提示词（`general`）。用 `--domain code|web|office` 选择内置领域，可加 `--category doc-ops` 等[类别](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md)。未知领域会报错。类别未匹配时只用该领域的基础提示词。继续运行时沿用原计划。
 
 前两种计划命令只创建计划。可用 `--improver-model` 和 `--reviewer-model` 分别指定提案和评阅模型。用计划返回的 ID 查询或继续。加 `--json` 可查看结构化摘要和下一步。
 
@@ -81,7 +83,11 @@ wombat resume ID
 
 先用 `wombat agents` 查看各产品的可用状态与能力，再用 `wombat models --agent codex` 查询模型 ID、推理强度和 Fast 支持情况。`unknown` 表示尚未确认。查询不会试跑任务。请将示例中的模型 ID 换成本机可用的型号。
 
-在 macOS 上用 DSH 执行任务时，将 `WOMBAT_DSH_BIN` 设为可信的 DSH 启动程序绝对路径，或将 `dsh` 加入 PATH。将 `WOMBAT_DSH_MODEL_GATEWAY` 设为受信本机网关的地址，例如 `http://127.0.0.1:8080`。网关需提供 `/models`，声明 `api_capabilities.anthropic_messages`，并代理 `/v1/messages`。凭据留在网关。用 `wombat models --agent dsh` 核对模型。DSH 保留原生文件工具和 Bash，禁用网页工具。改进和评阅请另选支持只读会话的 Agent。
+先用 `wombat agents --json` 查看安装和登录状态。支持登录探测的 Agent 会返回 `login`。原生账号为 `signed_in` 或 `signed_out`，显式配置为 `api_key` 或 `gateway`，无法确认时为 `unknown`。再用 `wombat models --agent dsh` 或 `wombat models --agent codex` 查询模型。只有实际调用成功才能确认该模型可用。
+
+在 macOS 上登录 DeepSeek Harness 桌面应用后，可选 `deepseek-account/deepseek-flash`。如需使用受信本机网关，将 `WOMBAT_DSH_MODEL_GATEWAY` 设为网关地址，例如 `http://127.0.0.1:8080`，再选 `deepseek-official/deepseek-flash`。网关需提供 `/models`，声明 `api_capabilities.anthropic_messages`，并代理 `/v1/messages`。DSH 保留原生文件工具和 Bash，禁用网页工具。改进和评阅请另选支持只读会话的 Agent。
+
+Codex 优先使用 `CODEX_API_KEY` 或 `OPENAI_API_KEY`。未配置密钥时，Wombat 可通过 macOS 上签名验证通过的 ChatGPT 桌面版 Codex 使用文件保存的 ChatGPT 登录。临时只读引用仅用于原生服务初始化，在发送任务前解除。不要手动链接登录文件。
 
 Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 `wombat check --agent antigravity`、`wombat models --agent antigravity`、隔离试跑和只读评审会话。隔离会话优先使用 `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` 或 `GEMINI_API_KEY`，始终启用 `--sandbox` 与独立 `--settings`，不使用 `--dangerously-skip-permissions`。
 

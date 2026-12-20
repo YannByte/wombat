@@ -12,9 +12,12 @@ export interface DshLauncherBinding {
   readonly targetSha256?: string;
 }
 
+export const desktopDsh = '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh';
+
 export function resolveDshExecutable(explicit = process.env.WOMBAT_DSH_BIN): string {
-  const selected = explicit?.trim() || 'dsh';
-  const found = resolveExecutable(selected);
+  const useDesktop=process.platform==='darwin' && !process.env.WOMBAT_DSH_MODEL_GATEWAY && existsSync(desktopDsh);
+  const selected = explicit?.trim() || (useDesktop?desktopDsh:'dsh');
+  const found = resolveExecutable(selected) ?? (!explicit && process.platform==='darwin' ? resolveExecutable(desktopDsh) : undefined);
   if (!found) {
     throw new CoreError('AGENT_UNAVAILABLE', 'DSH executable was not found.');
   }

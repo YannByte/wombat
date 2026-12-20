@@ -17,7 +17,7 @@ export async function planImprovement(storage:ImprovementStorage, request:Extrac
   const preserve=item.criteria.filter(rule=>rule.mandatory!==false && rule.purpose==='preserve').map(rule=>rule.id);
   if (!preserve.length || !item.criteria.some(rule=>rule.mandatory!==false && rule.purpose==='improve'))
     throw invalid('Specify both a target and preserved behavior in the Case.');
-  const target=request.target??(item.target==='*'?ports.instructionTarget(request.agent):item.target);
+  const target=request.target??(item.target==='*'?ports.layout.instructionTarget(request.agent):item.target);
   if (item.target!=='*'&&item.target!==target) throw invalid('The target must match the selected Case.');
   ports.assets.freezeCases(project,[item]);
   const {agent,model,reviewerModel,improverModel,improverSource,goal,maxSessions=24,timeoutMs=300000}=request;

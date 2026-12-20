@@ -14,7 +14,8 @@ test('a Probe requests execution without grading, a comparison pairs both sides'
 test('freeze one axis of variation and respect Case overrides',()=>{
   assert.deepEqual(standard.suite({mode:'model_upgrade',baselineModel:'A',candidateModel:'B',change:false}),
     {models:['A','B'],pairing:'model',reduction:'mean'});
+  assert.equal(standard.case({mode:'regression',caseType:'skill_trigger'}).metric,'activation');
   assert.equal(standard.suite({mode:'regression',change:true,model:'A'}).pairing,'harness');
-  assert.deepEqual(standard.case({mode:'harness_pruning',repetitions:3,threshold:0.3}),
-    {purpose:'preserve',repetitions:3,threshold:0.3});
+  assert.deepEqual(standard.case({caseType:'task',mode:'harness_pruning',repetitions:3,threshold:0.3}),
+    {metric:'task_pass',purpose:'preserve',repetitions:3,threshold:0.3});
 });

@@ -158,6 +158,6 @@ const planning=['--case','--executor-agent','--executor-model','--sessions','--e
 export const taskValues={
   agents:[],models:['--agent'],
   eval:[...planning,'--suite','--repetitions'],
-  improve:[...planning,'--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy'],
+  improve:[...planning,'--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy','--domain','--category'],
   status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--activation-version','--evaluation','--run','--assessment'],undo:[],
 };

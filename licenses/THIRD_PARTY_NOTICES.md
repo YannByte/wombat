@@ -3,6 +3,7 @@
 Wombat's original code is licensed under [MIT](../LICENSE). Third-party components retain their original licenses; the root license does not relicense them.
 
 - Node dependency notices: [license texts](node-dependencies.txt).
+- [Harness² role prompts](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/prompts.py), [context](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/context.py), [prompt fields](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/spec.py) and [domain guidance](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/benchmarks/workbuddy.py), Copyright 2026 Google LLC, adapted for Wombat under Apache License 2.0. The TypeScript entry in the linked license texts includes the Apache License 2.0 terms.
 - Versions, declared licenses, and notice hashes: [inventory](../docs/dependency-licenses.json).
 - GitHub Release archives also include the exact Node.js 26.4.0 distribution license as `lib/licenses/node-runtime.txt`; each platform export hashes that file together with the bundled runtime binary.
 

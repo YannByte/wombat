@@ -1,3 +1,5 @@
+import {pathToFileURL} from 'node:url';
+import {accountHost,accountClient} from './account-plugins.js';
 import { runnerConfig } from './shell.js';
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,12 +18,15 @@ export function trustedGateway(value = process.env.WOMBAT_DSH_MODEL_GATEWAY): UR
   throw new CoreError('ISOLATION_UNCONFIRMED', 'DSH requires a trusted local Messages gateway in WOMBAT_DSH_MODEL_GATEWAY.');
 }
 
-export function trustedHeadlessPatch(route: DshModelRoute, gateway: URL, socket: string, reasoningEffort?: string): string {
+export function trustedHeadlessPatch(route: DshModelRoute, gateway: URL|undefined, socket: string, reasoningEffort?: string,client?:string): string {
   // Cordis patches select an existing entry by id. Disable the independent
   // title request and network tools. Keep the native Bash policy and tool.
   const rows = [
     { id: 'agent-default-model', config: { provider: route.provider, model: route.model, reasoningEffort } },
-    { id: 'llm-deepseek', config: { baseURL: gateway.href, apiKeyEnv: 'WOMBAT_LOCAL' } },
+    ...gateway?[{ id: 'llm-deepseek', config: { baseURL: gateway.href, apiKeyEnv: 'WOMBAT_LOCAL' } }]:[
+      {id:'llm-deepseek-account',disabled:true},
+      {insert:[{id:'wombat-account',name:client,config:{socket:socket+'-model',model:route.model}}]},
+    ],
     { id: 'sandbox', config: runnerConfig(socket) },
     ...['session-title-llm', 'tool-web'].map(id => ({ id, disabled: true })),
   ];
@@ -56,7 +61,7 @@ export function requireSeatbelt() {
 }
 
 export function writeSeatbeltProfile(home: string, cwd: string, prepared: ReturnType<typeof prepareDshHome>,
-    gateway: URL, launcher: DshLauncherBinding, socket: string) {
+    gateway: URL|undefined, launcher: DshLauncherBinding, socket: string) {
   const file = path.join(home, 'dsh.sb');
   const dsh = realpathSync(prepared.dshHome);
   const tmp = realpathSync(prepared.tmpDir);
@@ -77,14 +82,17 @@ export function writeSeatbeltProfile(home: string, cwd: string, prepared: Return
       '(allow file-read* file-write* (subpath ' + quote(p) + '))'),
     '(allow file-write* (literal "/dev/null") (literal ' + quote(path.join(dsh, 'profiles/headless/cordis.yml')) + '))',
     '(allow network-outbound (remote unix-socket (literal '+quote(socket)+')))',
-    '(allow network-outbound (remote ip "localhost:' + gateway.port + '"))',
+    gateway?'(allow network-outbound (remote ip "localhost:' + gateway.port + '"))':
+      '(allow network-outbound (remote unix-socket (literal '+quote(socket+'-model')+')))',
   ];
   writeFileSync(file, rules.join('\n'), { flag: 'wx', mode: 0o600 });
   return file;
 }
 
-export function dshIsolationFingerprint(launcher: DshLauncherBinding, version: string, gateway: URL,
-    patch: string, configuration: unknown, shell: {socket:string;identity:unknown}) {
-  return digest(JSON.stringify({ launcher, version, gateway: gateway.href, patch, configuration,
-    runner: shell.identity, policy: 'macos-sandbox-exec@4', access: 'workspace-write', approval: 'never' }).replaceAll(shell.socket,'<session-socket>'));
+export function dshIsolationFingerprint(launcher: DshLauncherBinding, version: string, gateway: URL|undefined,
+    patch: string, configuration: unknown, shell: {socket:string;identity:unknown},client?:string) {
+  const value=JSON.stringify({ launcher, version, gateway: gateway?.href, patch, configuration,
+    account:gateway?undefined:digest(accountHost+accountClient),
+    runner: shell.identity, policy: 'macos-sandbox-exec@4', access: 'workspace-write', approval: 'never' }).replaceAll(shell.socket,'<session-socket>');
+  return digest(client?value.replaceAll(pathToFileURL(client).href,'<account-adapter>').replaceAll(client,'<account-adapter>'):value);
 }

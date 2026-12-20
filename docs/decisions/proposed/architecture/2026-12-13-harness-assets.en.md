@@ -50,15 +50,21 @@ The Execution Harness determines how an Agent performs a task. The Improvement H
 | Purpose | What the snapshot fixes | Source |
 |---|---|---|
 | Method | Improver plugin ID, behavior revision and effective settings, such as the Harness² strategy and step count | Runtime Binding and configuration fingerprint |
-| Role | Required roles, prompts, visibility, Agent and model selections or the current conversation as source | Agent definitions, instructions, configuration and session bindings |
+| Role | Required roles, role templates, domain prompts, visibility, Agent and model selections or the current conversation as source | Built-in Improver assets, Agent definitions and session bindings |
 | Capability | Available Skills, tools and dependencies, such as a workbook verification script or read-only trace access | Asset references resolved by Workspace and authorized capability bindings |
 | Experience | Confirmed practices, conditions and counterexamples, with reusable historical revisions or components | Lesson versions, revision references, component locations and fingerprints |
 
-Workspace holds assets and lessons. Runtime resolves bindings. Improvement stores references and fingerprints in Exploration. Source plugins retain original traces and deliverables. A reference grants no permissions. Verify original versions and dependencies on resume. Never substitute the latest version. Check current task facts and paths before reusing a component. Register a new revision to include it in the target.
+Workspace holds workspace assets and lessons. Runtime resolves bindings. Improvement stores references and fingerprints in Exploration. Source plugins retain original traces and deliverables. A reference grants no permissions. Verify original versions and dependencies on resume. Never substitute the latest version. Check current task facts and paths before reusing a component. Register a new revision to include it in the target.
+
+**The [Harness² plugin](2026-12-13-harness-improvement-loop.en.md) includes the role templates and domain prompts.** Both ship with the CLI. Workspace does not manage these prompts. Callers can only select a built-in domain and an applicable category. Workspace files, external parameters and benchmark adapters cannot supply or override prompt text. Tasks, user goals and lessons retain their own access limits.
+
+**Freeze the selection.** Harness² resolves built-in identifiers and computes a fingerprint from the role templates, domain base and category guidance in use. Improvement records the method version, effective identifiers and fingerprint in the existing snapshot. It need not interpret domain fields or keep an editable copy of the prompts. Changes to unused domains leave this prompt fingerprint unchanged.
+
+Use the same snapshot for every step, retry, resume and authorized reflection in an exploration. On resume, verify permissions and bindings. Assemble the prompts from the original identifiers and check the fingerprint. If the original version is unavailable, a fingerprint differs or access expires, stop the affected operation. Preserve history and report the gap. Never substitute defaults or a newer version. Start a new exploration to change versions.
 
 **Keep snapshots and checkpoints separate.** The snapshot identifies the method and materials for the run. Candidate sets, step numbers, branch progress and pending predictions are run state. Improvement saves the method state needed for recovery in the Exploration checkpoint and references history by attempt ID. A new exploration selects authorized reusable assets and starts with fresh progress.
 
-Initially, only confirmed lessons and linked components update the materials available to later explorations. New lessons cannot enter the current exploration. Future changes to role prompts, Skills or method settings require separate proposals and verification. Methods cannot rewrite plugin code, authorization boundaries or evaluation rules.
+Only confirmed lessons and linked components can transfer automatically across tasks. New lessons cannot enter the current exploration. A method must propose and verify changes to role prompts, Skills or method settings separately. Methods cannot rewrite plugin code, authorization boundaries or evaluation rules.
 
 ### Applicability and activation
 
@@ -116,3 +122,4 @@ This decision details the multi-file design reserved by the [revision framework]
 5. Use a monthly report to distinguish a reference without loading, loading without activation, and successful script execution with an incorrect total. An improvement for the set alone cannot establish the effect of one edit.
 6. Simulate dependency drift, an occupied new path, interrupted writes, and user edits after application. Verify that a conflict detected during preflight prevents all writes. Partial progress is verifiable. Recovery avoids duplicate writes. Undo preserves subsequent edits.
 7. Change instructions in the first round. Inherit that version and edit a Skill in the next round. Leave parents unapplied. Test both successive revisions and a merge with multiple parents. Verify that review and application match the complete evaluated content and that undo covers both actual writes.
+8. With no prompt files, start explorations with the default domain, an explicit domain and a domain with a category. Verify the same selection on retry and resume. Check fingerprint stability after changes to an unused domain. Change selected content, remove the original version or revoke access. Verify that affected operations stop and history remains available.

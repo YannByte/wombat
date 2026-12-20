@@ -1,3 +1,4 @@
+import {requireScorer} from '../ports/scorer.js';
 import {CoreError,type RoleAttempt} from '@wombat/protocol/contracts';
 import {digest,fingerprint,materialIndex,type ReviewFiles,type SessionDocument} from '@wombat/runtime';
 import type {EvaluationStorage} from '../storage.js';
@@ -62,12 +63,12 @@ function identifying(text:string,markers:string[]) {
 // The mapping stays local. Never send the trail, revision, grade or sequence
 // to the reviewer. Frozen identities give a stable order after interruption.
 export async function compareDeliveries(storage:EvaluationStorage,baseline:TrialReference,
-    refs:Trial[],attempts:RoleAttempt[],ports:EvaluationPorts,signal:AbortSignal,checks?:string) {
+    refs:Trial[],attempts:RoleAttempt[],ports:EvaluationPorts,signal:AbortSignal,checks?:string,instructions?:(poolSize:number)=>string) {
   const {plan,request}=readEvaluation(storage,baseline.evaluationId);
   const record=comparisonRecord(storage,plan.project,baseline,refs);
   const sealed=record.read();
   if (sealed) return sealed;
-  const bundle=ports.role(plan.reviewerAgent??plan.agent)?.bundleReview;
+  const bundle=ports.role?.(plan.reviewerAgent??plan.agent)?.bundleReview;
   const files:ReviewFiles={};
   const labels=new Map<string,Trial>();
   const outputs=new Map<string,string[]>();
@@ -144,8 +145,8 @@ export async function compareDeliveries(storage:EvaluationStorage,baseline:Trial
   // the full audit history and spends only the remaining session budget.
   const batch:RoleAttempt[]=[];
   try {
-    const verdict=await ports.scorer.reviewPool({...binding,...reviewer(plan),signal,
-      timeoutMs:plan.trialTimeoutMs,reserveSession:ports.reserveSession,materials:files},request.prompt,[...labels.keys()],batch,checks);
+    const verdict=await requireScorer(ports.scorer,'reviewPool')({...binding,...reviewer(plan),signal,
+      timeoutMs:plan.trialTimeoutMs,reserveSession:ports.reserveSession,materials:files},request.prompt,[...labels.keys()],batch,checks,instructions?.(pool.length));
     const checked=appendAttempts(attempts,batch,'comparator');
     const accepted=batch.filter(call=>call.status==='accepted');
     const call=accepted[0];
