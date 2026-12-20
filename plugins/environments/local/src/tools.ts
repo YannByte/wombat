@@ -1,3 +1,5 @@
+import {homedir} from 'node:os';
+import {readdirSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import {isUtf8} from 'node:buffer';
 import {CoreError} from '@wombat/protocol/shared';
@@ -21,6 +23,19 @@ function installed(name:string) {
     const file=path.join(dir,name);
     if (existsSync(file)) return file;
   }
+  if (name!=='python3' && name!=='python') return;
+  const root=path.join(homedir(),'.local/share/uv/python');
+  const suffix='-macos-'+(process.arch==='arm64'?'aarch64':'x86_64')+'-none';
+  try {
+    if (realpathSync(root)!==root) return;
+    const builds=readdirSync(root,{withFileTypes:true}).filter(item=>item.isDirectory() &&
+      /^cpython-3\.\d+\.\d+-/.test(item.name) && item.name.endsWith(suffix));
+    for (const build of builds.sort((a,b)=>b.name.localeCompare(a.name,'en',{numeric:true}))) {
+      const dir=path.join(root,build.name,'bin');
+      const file=path.join(dir,name);
+      if (existsSync(file) && path.dirname(realpathSync(file))===dir) return file;
+    }
+  } catch { /* Optional managed Python installation. */ }
 }
 
 export async function discover(project:string,signal:AbortSignal,raw=process.env.WOMBAT_TOOLS) {

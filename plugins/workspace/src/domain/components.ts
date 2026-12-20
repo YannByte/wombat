@@ -6,7 +6,7 @@ export type Component='system-prompt'|'guardrails'|'memory'|'tool-guidance'|'sub
 export type ComponentFile={
   components:readonly Component[];
   // 'resource' only makes a file available in an isolated tree. It is not load evidence.
-  trial:'native'|'resource'|'unsupported';
+  trial:'native'|'resource'|'session'|'unsupported';
   validate?:(text:string)=>boolean;
 };
 

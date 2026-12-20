@@ -118,7 +118,7 @@ Codex uses `CODEX_API_KEY` or `OPENAI_API_KEY` first. Without a key, Wombat can 
 
 Antigravity runs through the local `agy` executable (or `WOMBAT_ANTIGRAVITY_BIN`) and supports `wombat check --agent antigravity`, `wombat models --agent antigravity`, isolated trials and read-only review sessions. Isolated sessions use `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` or `GEMINI_API_KEY` first, always pass `--sandbox` with session-scoped `--settings` and never pass `--dangerously-skip-permissions`.
 
-Codex and DSH trials share local tools. On macOS, Local looks for `python`, `python3`, `pdftotext` and `pdfinfo` in `/opt/homebrew/bin` and `/usr/local/bin`. To select one executable, set `WOMBAT_TOOLS` in the process that starts Wombat, for example `{"python3":"/opt/homebrew/bin/python3.12"}`. Discovery continues for other tools. Task commands run offline by default and can write only to the trial copy and its private temporary directory.
+Codex and DSH trials share local tools. On macOS, Local looks for `python`, `python3`, `pdftotext` and `pdfinfo` in `/opt/homebrew/bin` and `/usr/local/bin`. For missing Python commands it also checks managed CPython builds in `~/.local/share/uv/python`. To select one executable, set `WOMBAT_TOOLS` in the process that starts Wombat, for example `{"python3":"/opt/homebrew/bin/python3.12"}`. Discovery continues for other tools. Task commands run offline by default and can write only to the trial copy and its private temporary directory.
 
 Use `requires: [python3, pdftotext]` in a task or Case definition to declare required tools. A PDF input alone does not require Poppler. If a tool is missing or an override is invalid, follow the plan’s guidance to check paths and execute permissions. Create a new plan and rerun the baseline after tool or permission changes.
 
@@ -178,6 +178,8 @@ wombat undo RECEIPT_ID
 ```
 
 Explicit apply and undo commands write to the project. A runnable exploration revision also requires `--evaluation ID --run RUN_ID --assessment ID`. Before you apply, use `change review` to check the revision and activation version. Review changes and dependencies again after `CHANGE_CONFLICT`.
+
+In Full mode, add `.codex/hooks.json` for synchronous command Hooks on macOS. Add `sub_agents/checker/AGENT.md` or `.codex/agents/checker.toml` for a named role. In the standing instructions, specify when to delegate to `checker` and wait for its result. Check `trace.harness.companions` in the trial. If a changed component has no completion evidence, the trial fails with `COMPONENT_UNCONFIRMED`. Check the event matcher and role name before you retry.
 
 If `change review` lists `unverifiedPaths`, the revision could not run. Review the entire diff, including commands that Hooks can run in later sessions. Only for this case, use `--reviewed-tree-sha256 HASH` with `change apply` to accept the set. Copy `treeSha256` from the review. Keep the receipt for `wombat undo RECEIPT_ID`.
 

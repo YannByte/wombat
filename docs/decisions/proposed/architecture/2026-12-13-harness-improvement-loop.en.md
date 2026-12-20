@@ -134,6 +134,8 @@ A joint Full proposal covers the authorized file tree. The system prompt, guardr
 
 Proposals and compositions inherit omitted files from the current version. Use `content` for the primary entry. Use `files` for the paths and full text of companion files. Workspace checks authorization, formats and dependencies. Harness² adds missing Skill triggers to authorized standing instructions. The 8,000 character limit includes the triggers. The Composer reads cumulative changes and trial evidence for each parent. Evaluation freezes the same paths for baseline and candidate, including expected absences.
 
+A changed session component needs evidence from this trial. For Codex, verify each Hook command against its isolated configuration and require a successful Hook event. Bind the completed child thread to its parent and named role. If evidence is missing, fail the trial with `COMPONENT_UNCONFIRMED` and exclude it from selection.
+
 If a revision changes a component that the isolated session cannot activate, mark the set `COMPONENT_UNAVAILABLE`. Exclude it from trials and delivery selection. A write requires separate review and explicit authorization of the tree fingerprint. The receipt retains unverified paths. This authorization cannot replace independent verification of a runnable revision or prove behavioral improvement.
 
 ### One exploration context with access by role

@@ -118,7 +118,7 @@ Codex 优先使用 `CODEX_API_KEY` 或 `OPENAI_API_KEY`。未配置密钥时，W
 
 Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 `wombat check --agent antigravity`、`wombat models --agent antigravity`、隔离试跑和只读评审会话。隔离会话优先使用 `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` 或 `GEMINI_API_KEY`，始终启用 `--sandbox` 与独立 `--settings`，不使用 `--dangerously-skip-permissions`。
 
-Codex 和 DSH 试跑共用本机工具。Local 在 macOS 的 `/opt/homebrew/bin` 和 `/usr/local/bin` 查找 `python`、`python3`、`pdftotext` 和 `pdfinfo`。如需指定某个工具，在启动 Wombat 的进程中设置 `WOMBAT_TOOLS`，例如 `{"python3":"/opt/homebrew/bin/python3.12"}`。其他工具继续自动发现。任务命令默认断网，写入范围限于试跑副本和专用临时目录。
+Codex 和 DSH 试跑共用本机工具。Local 在 macOS 的 `/opt/homebrew/bin` 和 `/usr/local/bin` 查找 `python`、`python3`、`pdftotext` 和 `pdfinfo`。缺少 Python 命令时，还会查找 `~/.local/share/uv/python` 下由 uv 管理的 CPython。如需指定某个工具，在启动 Wombat 的进程中设置 `WOMBAT_TOOLS`，例如 `{"python3":"/opt/homebrew/bin/python3.12"}`。其他工具继续自动发现。任务命令默认断网，写入范围限于试跑副本和专用临时目录。
 
 任务或 Case 的定义文件可用 `requires: [python3, pdftotext]` 声明必需工具。仅添加 PDF 输入不会要求安装 Poppler。缺少必需工具或覆盖无效时，请按计划中的提示检查路径和执行权限。工具或权限变化后，重新建计划并跑基线。
 
@@ -178,6 +178,8 @@ wombat undo RECEIPT_ID
 ```
 
 只有明确执行应用或撤销命令才会写回项目。可试跑的探索修订还需指定 `--evaluation ID --run RUN_ID --assessment ID`。应用前用 `change review` 核对修订和激活版本。遇到 `CHANGE_CONFLICT` 时重新审阅差异与依赖。
+
+Full 模式下，macOS 可添加 `.codex/hooks.json` 试跑同步命令 Hook。子 Agent 可用 `sub_agents/checker/AGENT.md` 或 `.codex/agents/checker.toml` 定义。在常驻指令中说明何时委派给 `checker` 并等待结果。查看试跑的 `trace.harness.companions`。改动的会话组件缺少完成证据时，试跑以 `COMPONENT_UNCONFIRMED` 失败。检查事件匹配条件和角色名后重试。
 
 若 `change review` 列出 `unverifiedPaths`，说明整组无法试跑。审阅完整差异，特别是 Hook 可能在后续会话执行的命令。只有这种情况可在 `change apply` 时用 `--reviewed-tree-sha256 HASH` 接受整组改动，`HASH` 取自审阅结果的 `treeSha256`。保存回执，用 `wombat undo RECEIPT_ID` 撤销。
 

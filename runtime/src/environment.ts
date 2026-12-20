@@ -24,6 +24,7 @@ export type SessionEnvironment = EnvironmentPreview & {
   cwd:string;
   tmp:string;
   exec?:CommandExecution;
+  isolateCommand?:(command:string)=>string;
 };
 
 export type EnvironmentLocation = {parent:string;home:string;workspace:string};

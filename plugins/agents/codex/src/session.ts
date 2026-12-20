@@ -1,3 +1,4 @@
+import {installComponents,type Installation} from './session-components.js';
 import {codexBinary,loginMode} from './login.js';
 import {EventEmitter,on} from 'node:events';
 import {transcript} from './transcript.js';
@@ -14,11 +15,11 @@ import { nativeVersion } from './process.js';
 const adviceConfig = isolationConfig(adviceProfile, 'read');
 const config = isolationConfig(trialProfile, 'write');
 
-function configure(home:string,restricted:boolean,environment?:EnvironmentPreview) {
+function configure(home:string,restricted:boolean,environment?:EnvironmentPreview,installed?:Installation) {
   if (!restricted && (environment?.permissions.network!=='none' || environment.permissions.write!=='trial-only'))
     throw new CoreError('ISOLATION_UNCONFIRMED','Codex requires an isolated trial environment.');
   prepareIsolation(home,isolationConfig(restricted?adviceProfile:trialProfile,restricted?'read':'write',
-    restricted?undefined:environment?.tools));
+    restricted?undefined:environment?.tools,installed));
 }
 
 function isolation(binary:string,hash:string) {
@@ -61,18 +62,20 @@ export const codexSessions:SessionProvider={
       }
     }
     const profile=restricted?adviceProfile:access==='workspace-write'?trialProfile:skillProbeProfile;
+    const installed=options.access==='workspace-write' && options.components?.length?
+      installComponents(options.environment,options.components):undefined;
     if (options.access!=='workspace-read') {
       const {binary,isolation:expected}=options.binding;
       if (isolation(binary,await launcherDigest(binary,options.signal))!==expected)
         throw new CoreError('CHANGE_CONFLICT','Agent changed after planning.');
-      configure(home,restricted,options.access==='workspace-write'?options.environment:undefined);
+      configure(home,restricted,options.access==='workspace-write'?options.environment:undefined,installed);
     }
     const binary=access==='workspace-read'?undefined:options.binding.binary;
     const approved=access==='workspace-write'?options.binding.userFiles?.map(file=>path.join(home,file.path.slice('.codex/'.length)))??[]:[];
     const controller=new AbortController();
     const signal=AbortSignal.any([options.signal,controller.signal]);
     const stream=new EventEmitter();
-    const thread=await openThread(home,cwd,model,profile,signal,binary,approved,settings,event=>stream.emit('item',event));
+    const thread=await openThread(home,cwd,model,profile,signal,binary,approved,settings,event=>stream.emit('item',event),installed);
     let active=false;
     let closing:Promise<void>|undefined;
     const close=()=>{

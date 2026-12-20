@@ -79,7 +79,10 @@ export function revisionDependencies(io:Inventory & {layout:import('../workspace
     }
   }
   for (const {file,commands} of documentsFrom(inventory,project,roots,(file,dep)=>
-      dep.required?requireFile(file.source,dep.target):undefined)) {
+      // A session role receives task inputs and generated outputs through delegation.
+    // Inline filenames in its instructions are not files beside the role definition.
+    dep.required && !(io.layout.sessionRole(relative(file.source)) && file.text?.[dep.link.offset]==='`')
+      ?requireFile(file.source,dep.target):undefined)) {
     for (const ref of commands) {
       if (!ref.knownCwd || /[\x00-\x1f`$;&|<>*?{}\\]/.test(ref.command)) continue;
       const {script,pkg}=literalCommand(ref.command);

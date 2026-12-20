@@ -32,14 +32,14 @@ type Sessions=(id:ExecutionSpec['agent'])=>Pick<SessionProvider,'open'|'delegate
 
 type Preparation=Pick<EnvironmentProvider,'prepare'>;
 
-export const trialRevision=2;
+export const trialRevision=3;
 export const interactionSha256=fingerprint({procedure:'native',revision:trialRevision,settings:{submissions:1}});
 
 async function run(sessions:Pick<SessionProvider,'open'|'delegatesCommands'>,trial:TrialEnvironment,
     spec:ExecutionSpec,signal:AbortSignal):Promise<SessionTurn> {
   const {exec,...paths}=trial.session;
   const environment=sessions.delegatesCommands?{...paths,exec}:paths;
-  const session=await sessions.open({access:'workspace-write',environment,
+  const session=await sessions.open({access:'workspace-write',environment,components:spec.harness.components,
     model:spec.model,binding:spec.binding,settings:spec.settings,signal});
   let turn:SessionTurn|undefined;
   try {

@@ -51,8 +51,8 @@ export function agentRole(file:string,text:string) {
 }
 
 export function codexComponent(name:string):ComponentFile|undefined {
-  if (name==='.codex/hooks.json') return {components:['hook'],trial:'unsupported',
+  if (name==='.codex/hooks.json') return {components:['hook'],trial:process.platform==='darwin'?'session':'unsupported',
     validate:text=>!!commandHooks(text)};
   if (/^(?:\.codex\/agents\/[\w-]+\.toml|sub_agents\/[\w-]+\/AGENT\.md)$/.test(name))
-    return {components:['subagent'],trial:'unsupported',validate:text=>!!agentRole(name,text)};
+    return {components:['subagent'],trial:'session',validate:text=>!!agentRole(name,text)};
 }

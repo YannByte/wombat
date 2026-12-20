@@ -16,7 +16,7 @@ Improvement → Workspace
 | 核心插件 | 负责的决定 | 保存的记录 |
 |---|---|---|
 | Workspace | 生效资产、任务来源与写入授权 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
-| Evaluation | 管理评测运行与试跑，核验证据及可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
+| Evaluation | 运行试跑，核验证据与可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
 | Improvement | 组织尝试，核验授权、预算与结果，封存交付 | Exploration、Attempt、可选 Selection |
 
 入口传引用，来源方核验。重评保留原判定。
@@ -41,7 +41,7 @@ Improvement → Workspace
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md) 用 Cordis 装配服务。Binding 固定插件、行为修订号和有效配置。
 
-[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按独立职责和替换或依赖需求划分。包内组件按需启停。
+[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换需求和依赖划分。组件按需启停。
 
 每次请求用 `ctx.use` 注册，按依赖启停，Fiber 就绪后派发。子作用域复用服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
 
@@ -59,17 +59,17 @@ Agent 插件解析原生配置，Workspace 据此组织[资产及依赖](../deci
 
 ## 独立评测
 
-[Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md) 设计实验，规定采样、配对、评分和复核。Evaluation 核验约束、能力和预算，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 自动发现获准工具，仅 `WOMBAT_TOOLS` 可覆盖路径。Codex 核验原生隔离，DSH 可委托环境执行命令。
+[Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md) 规定采样、配对、评分和复核。Evaluation 核验约束、能力和预算，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 自动发现获准工具，仅 `WOMBAT_TOOLS` 可覆盖路径。Codex 核验原生隔离，DSH 可委托环境执行命令。
 
-Evaluation 的[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)装配隔离副本，独占可写会话，原样提交一次任务。Agent 管理工具循环。组件关闭会话、封存证据，环境提供者释放副本。Skill 探测用原生发现和只读会话。
+[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)独占可写会话，原样提交一次任务，分开传递冻结组件和任务文件。Agent 管理工具循环。Codex 在私有目录装配角色和 Hook，使用 Local 沙箱，按组件哈希回传完成证据。会话关闭后封存证据，环境释放副本。Skill 探测用原生发现和只读会话。
 
-标准 Scorer 包按需装配确定性检查、内容评分和盲比，各自绑定版本。标准 Evaluator 先归约用例内重复，再等权汇总可比用例。Evaluation 据样本核验覆盖、差值和结论，保存 Assessment 或 Comparison。重评复用证据。缺口单列，质量、行为、效率分计。单次与批量共用进度、取消和检查点。
+标准 Scorer 按需绑定确定性检查、内容评分和盲比版本。标准 Evaluator 归约用例内重复，等权汇总可比用例。Evaluation 按样本核验覆盖、差值和结论，保存 Assessment 或 Comparison。重评复用证据。缺口单列，质量、行为、效率分计。单次与批量共用进度、取消和检查点。
 
 ## 改进过程与方法
 
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 按探索冻结目标、范围、保留项、反馈、验证要求、预算和改进 Harness。Attempt 关联改法、修订与证据。检查点保存进度。
 
-每次探索绑定一个 Improver，按配置、检查点与注解组织获准尝试。Improvement 分别记录尝试与角色调用，核验归属、预算和验证条件后封存。查询无需方法插件。
+每次探索由一个 Improver 按配置、检查点与注解组织尝试。Improvement 分别记录尝试和角色调用，核验归属、预算和验证条件后封存。查询无需方法插件。
 
 [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按模式决定停止位置。内置模板与领域提示词随 CLI 发布，Improvement 冻结标识与指纹。执行方不可见。
 
@@ -77,7 +77,7 @@ Evaluation 的[试跑组件](../decisions/proposed/architecture/2026-12-19-evalu
 - **Quick** 由 Evaluation 隔离试跑（Probe）单个候选，对照基线，默认只做确定性检查。
 - **Full** 基于 K 份独立基线并行提出通用和领域改法。候选试跑后，组合方（Compose）据差异、轨迹和产物合并、采用或保留，再独立试跑。顺序探索继承上步组合与历史，并行时 K 位组合方共享 2K 份候选结果。
 
-Improvement 按角色生成材料索引，视图内原件去重。Runtime 支持按需读取。真实轨迹可支持提案。升级模式另建关联探索，复核提案输入。Evaluation 核验试跑可比性，只补缺口。
+Improvement 按角色索引材料，视图内去重，Runtime 按需读取。提案可用真实轨迹。升级模式另建关联探索，复核提案输入。Evaluation 核验试跑可比性，只补缺口。
 
 仅 Full 回选组合产物。多份时 Evaluation 按公开检查项请求 Scorer 盲比。Improvement 核验并封存 Selection，交付原件引用与来源。外部评分用原件。独立评测与获准反思不改变回选。写回须另行审阅授权。
 

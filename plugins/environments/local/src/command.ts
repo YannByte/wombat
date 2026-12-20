@@ -79,5 +79,13 @@ export async function sandbox(root:string,tmp:string,mounted:{dir:string;read:st
         Buffer.byteLength(command)>256*1024) throw unavailable();
     return execute(box,directory,command,AbortSignal.any([signal,cancel]),output);
   };
-  return {exec,isolation:'macos-seatbelt:'+await launcherDigest(bash,signal)};
+  // Native command callbacks receive stdin from the Agent. Only fixed arguments and
+  // shell-quoted literals reach the launcher. Parse the command inside Seatbelt.
+  const quote=(arg:string)=>"'"+arg.replaceAll("'","'\\''")+"'";
+  const isolateCommand=(command:string)=>{
+    if (command.includes('\0') || Buffer.byteLength(command)>32768) throw unavailable();
+    return ['/usr/bin/env','-i',...Object.entries(box.env).map(([key,value])=>key+'='+value),
+      '/usr/bin/sandbox-exec','-p',profile,bash,'--noprofile','--norc','-c',command].map(quote).join(' ');
+  };
+  return {exec,isolateCommand,isolation:'macos-seatbelt:'+await launcherDigest(bash,signal)};
 }

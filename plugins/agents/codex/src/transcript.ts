@@ -46,6 +46,10 @@ export function transcript(turn:NativeTurn,cwd:string,restricted:boolean,allowCo
     }
     const phase = method === 'item/started' ? 'started' : 'finished';
     if (item.type === 'fileChange') events.push({itemId,phase,kind:'fileChange'});
+    if (item.type==='collabAgentToolCall' || item.type==='subAgentActivity') {
+      timeline.push({method,item});
+      continue;
+    }
     if (item.type !== 'commandExecution') {
       if (!['userMessage', 'agentMessage', 'reasoning', 'plan', 'fileChange'].some(kind => kind === item.type)) traceComplete = false;
       continue;
@@ -65,6 +69,6 @@ export function transcript(turn:NativeTurn,cwd:string,restricted:boolean,allowCo
       Number(item.durationMs)>=0 ? Number(item.durationMs) : undefined});
   }
   if (restricted && !allowCommands && messages.length>1) throw new CoreError('ROLE_INVALID_OUTPUT','Expected a single answer.');
-  return {response:messages.at(-1),reads,observationComplete:observationComplete&&!!messages.length,usage:turn.usage, status: turn.status, threadId: turn.threadId, turnId: turn.turnId, reason: turn.reason,
+  return {componentRuns:turn.componentRuns,response:messages.at(-1),reads,observationComplete:observationComplete&&!!messages.length,usage:turn.usage, status: turn.status, threadId: turn.threadId, turnId: turn.turnId, reason: turn.reason,
     traceComplete: traceComplete && !!messages.length, commands, events, details };
 }

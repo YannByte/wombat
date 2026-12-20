@@ -64,6 +64,10 @@ If standing instructions are editable, name every Skill there. Include reference
 For sub_agents/<name>/AGENT.md give a frontmatter description and a bounded assignment. For .codex/agents/<name>.toml
 give name, description and developer_instructions. A .codex/hooks.json Hook needs a supported event and nonempty
 command hooks, e.g. {"hooks":{"PostToolUse":[{"hooks":[{"type":"command","command":"..."}]}]}}.
+A session component runs through the Agent. Give a named subagent a clear delegation trigger in standing instructions:
+specify the exact role name, pass task context, wait for its check and use its findings.
+Ask the subagent to finish its turn with the verdict in its final response. A progress message is not a result. Use synchronous command
+hooks with a matching event (Bash for shell tools), no network, no ambient credentials or external files.
 A resource is available on demand. Native layout does not prove activation. An unsupported component can be reviewed
 but changing it prevents the entire revision from being trialled. Never execute or install any proposal yourself.
 

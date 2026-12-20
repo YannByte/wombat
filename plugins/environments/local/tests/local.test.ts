@@ -1,3 +1,4 @@
+import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {test,type TestContext} from 'node:test';
 import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
@@ -65,6 +66,14 @@ test('only portable facts survive a probe, each copy and command remains confine
   const {exec,cwd}=left.session;
   if (process.platform==='darwin') {
     assert.ok(exec);
+    assert.ok(left.session.isolateCommand);
+    const secret=path.join(project,'canary');
+    writeFileSync(secret,'outside');
+    const wrapped=left.session.isolateCommand('cat; printf "%s" "a\'b"; test -z "$SECRET" && ! cat "'+secret+'"');
+    const result=spawnSync('/bin/sh',['-c',wrapped],{cwd,timeout:5000,input:'stdin:',encoding:'utf8',env:{SECRET:'not forwarded'}});
+    assert.equal(result.status,0,result.stderr);
+    assert.equal(result.stdout,"stdin:a'b");
+    assert.throws(()=>left.session.isolateCommand!('bad\0command'));
     assert.throws(()=>exec(right.session.cwd,'true',signal,()=>{}));
     const seen={stdout:'',stderr:''};
     const code=await exec(cwd,'printf ok; printf error >&2; exit 17',signal,(key,data)=>seen[key]+=Buffer.from(data).toString());

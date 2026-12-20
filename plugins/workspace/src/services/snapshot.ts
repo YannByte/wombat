@@ -8,7 +8,7 @@ const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 const replan=()=>new CoreError('CHANGE_CONFLICT','Workspace inputs changed. Create a new plan.');
 export type CandidateSnapshot = {
   companions?:string[];
-  additionalFiles?:{path:string;before:string|null;after:string|null;unsupported?:boolean}[];
+  additionalFiles?:{path:string;before:string|null;after:string|null;unsupported?:boolean;session?:boolean}[];
   project: string; target: string; activationVersion: number; baseline: string | null; candidate: string;
   dependencies: { path: string; sha256: string | null }[];
 };

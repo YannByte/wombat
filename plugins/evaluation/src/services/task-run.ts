@@ -295,7 +295,11 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const execution=await execute({
           agent:plan.agent,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
           task:{prompt:original.request.prompt,inputs:variantInputs(inputs,candidate,baseline).map(input=>({...input,bytes:Buffer.from(input.bytes)})),outputs:paths},
-          harness:{target:plan.target,text:baseline?candidate.baseline:candidate.candidate},
+          harness:{target:plan.target,text:baseline?candidate.baseline:candidate.candidate,
+            components:candidate.additionalFiles?.flatMap(file=>{
+              const text=baseline?file.before:file.after;
+              return file.session && text!==null?[{path:file.path,text,sha256:digest(text)}]:[];
+            })},
           environment:{binding:structuredClone(plan.environment!),project:plan.project,
             reviewInputs:!!(plan.reviews?.content||plan.reviews?.blind||plan.probeOnly),overlay:structuredClone(mounted),timeoutMs:plan.trialTimeoutMs},
         },{
@@ -324,9 +328,12 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const drift=execution.status==='completed' && (!actual || actual.agent!==plan.agent || actual.model!==plan.model ||
           !!plan.effort && actual.effort!==plan.effort || plan.speed==='fast' && actual.serviceTier!=='priority' ||
           !!reference && !comparableProfiles(reference.actual,actual));
+        const unconfirmed=!baseline && execution.status==='completed' && candidate.additionalFiles?.some(file=>
+          file.session && file.before!==file.after && !execution.trace.harness?.companions?.some(item=>
+            item.path===file.path && item.status==='observed' && file.after!==null && item.sha256===digest(file.after)));
         const status:EvaluationTrial['status']=cancellation.aborted?'cancelled':
           budget.aborted||execution.reason==='EVALUATION_TIMEOUT'?'timed_out':
-          execution.status==='aborted'?'interrupted':drift?'failed':execution.status;
+          execution.status==='aborted'?'interrupted':drift || unconfirmed?'failed':execution.status;
         const artifacts=status==='completed'?execution.artifacts:execution.artifacts.map(item=>({...item,partial:true}));
         const archived = commit(current => {
           const trial = current.trials.find(item => item.trialId === trialId)!;
@@ -334,7 +341,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
           trial.usage = execution.usage ?? missing;
           trial.status = status;
           trial.finishedAt = now();
-          trial.reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : drift?'MODEL_PROFILE_UNCONFIRMED':execution.reason;
+          trial.reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : drift?'MODEL_PROFILE_UNCONFIRMED':unconfirmed?'COMPONENT_UNCONFIRMED':execution.reason;
           trial.threadId = execution.threadId;
           trial.turnId = execution.turnId;
           trial.trace = execution.trace;
@@ -348,7 +355,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         if (status === 'completed') await reviewTrial(archived);
         if (status !== 'completed') {
           state = status === 'timed_out' ? 'failed' : status;
-          reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : drift?'MODEL_PROFILE_UNCONFIRMED':execution.reason;
+          reason = status === 'timed_out' ? 'EVALUATION_TIMEOUT' : status === 'cancelled' ? 'CANCELLED' : drift?'MODEL_PROFILE_UNCONFIRMED':unconfirmed?'COMPONENT_UNCONFIRMED':execution.reason;
           recoverable = !['ENVIRONMENT_UNAVAILABLE','CHANGE_CONFLICT','ISOLATION_UNCONFIRMED','EVALUATION_EXECUTION_FAILED','MODEL_PROFILE_UNSUPPORTED','MODEL_PROFILE_UNCONFIRMED'].includes(reason??'');
           break;
         }

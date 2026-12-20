@@ -35,6 +35,14 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     const page=params.cursor?['advisor','reviewer']:['fixture'];
     return reply({data:page.map(model=>({model,supportedReasoningEfforts,serviceTiers:[{id:'priority'}]})),nextCursor:params.cursor?null:'second'});
   }
+  if (method==='hooks/list') {
+    const sourcePath=path.join(process.env.CODEX_HOME,'hooks.json');
+    const command=JSON.parse(fs.readFileSync(sourcePath,'utf8')).hooks.PreToolUse[0].hooks[0].command;
+    if (!command.includes('/usr/bin/sandbox-exec') || !command.includes('echo check')) process.exit(62);
+    const trusted=fs.readFileSync(path.join(process.env.CODEX_HOME,'config.toml'),'utf8').includes('trusted_hash =');
+    return reply({data:[{errors:[],hooks:[{sourcePath,command,source:'user',handlerType:'command',enabled:true,
+      async:false,key:sourcePath+':pre_tool_use:0:0',currentHash:'sha256:'+'f'.repeat(64),trustStatus:trusted?'trusted':'untrusted'}]}]});
+  }
   if (method === 'thread/start') {
     configured={model:params.model,effort:params.config?.model_reasoning_effort,serviceTier:params.serviceTier};
     return reply({
@@ -53,6 +61,16 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
   if (!read) {
     const current = fs.readFileSync(mode === 'monthly' ? '.agents/skills/monthly/SKILL.md' : 'AGENTS.md','utf8');
     const personal=path.join(process.env.CODEX_HOME,'AGENTS.md');
+    if (mode==='tree-native' && current!=='original') {
+      const sourcePath=path.join(process.env.CODEX_HOME,'hooks.json');
+      if (fs.existsSync('.codex/hooks.json') || fs.existsSync('sub_agents/checker/AGENT.md') ||
+          !fs.readFileSync(path.join(process.env.CODEX_HOME,'roles/checker.toml'),'utf8').includes('Check the sources.')) process.exit(63);
+      event('hook/completed',{...scope,run:{sourcePath,source:'user',id:'hook',status:'completed',eventName:'preToolUse'}});
+      event('thread/started',{thread:{id:'child',parentThreadId:'t',agentRole:'checker'}});
+      event('item/completed',{...scope,item:{
+        type:'subAgentActivity',id:'start',kind:'started',agentThreadId:'child',agentPath:'/root/worker'}});
+      setTimeout(()=>event('turn/completed',{threadId:'child',turn:{id:'child-turn',status:'completed'}}),40);
+    }
     const helper='.agents/skills/monthly/scripts/check.py';
     log({role:'executor',text,current,script:fs.existsSync(helper)?fs.readFileSync(helper,'utf8'):undefined,files:fs.readdirSync(cwd),personal:fs.existsSync(personal)?fs.readFileSync(personal,'utf8'):undefined});
     if (mode==='pause-parallel') {
@@ -158,6 +176,9 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
         if (data.direction==='invariant') edit.files[1].content='if : pass';
         else edit.files[1].path='../other.py';
       }
+      if (mode==='tree-native') edit.files.push(
+        {path:data.surface.editable[3],content:'---\ndescription: Check monthly reports\n---\nCheck the sources. Read '+String.fromCharCode(96)+'ledger.txt'+String.fromCharCode(96)+' from the workspace.'},
+        {path:data.surface.editable[4],content:JSON.stringify({hooks:{PreToolUse:[{hooks:[{type:'command',command:'echo check'}]}]}})});
     }
     if (role === 'reflector') result = {cue:'Monthly report',practice:'Check source coverage',observation:'Sources requested',evidence:data.evidence[0].id,hypothesis:'Possible omission',nextTest:'Next month',limitation:'One report'};
     if (role==='reflector' && ((data.edits && readIndex('evidence/observations-index.json').attribution?.isolated===false) || data.exploration?.attempts[0].components.length>1)) {
@@ -2671,7 +2692,7 @@ test('Full tree: paired proposals, fresh composition, independent verification a
   const verification=send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'pair'}).run.candidate;
   const {run}=send({action:'evaluation_status',evaluationId:plan.evaluationId,runId:verification.runId});
   assert.deepEqual(run.trials.at(-1).trace.harness.companions.map((f:{status:string})=>f.status),
-    ['unconfirmed','unconfirmed','unsupported','unsupported']);
+    ['unconfirmed','unconfirmed','absent',process.platform==='darwin'?'absent':'unsupported']);
   const {receiptId}=send({...apply,verification});
   assert.match(readFileSync(target,'utf8'),/monthly/);
   const script=path.join(project,jointPaths[1]);
@@ -2728,6 +2749,42 @@ test('Full tree: reject unscoped, aliased and drifting components before executi
   writeFileSync(path.join(project,'.codex/hooks.json'),'{}');
   send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'drift'},'CHANGE_CONFLICT');
   assert.deepEqual(events(),[]);
+});
+
+test('Full tree: Codex confirms private Hook and checker runs before verification and grouped undo',
+    {skip:process.platform!=='darwin'},t=>{
+  const {mode,send,spec,observe}=setup(t);
+  mode('tree-native');
+  spec.exploration.options={mode:'full'};
+  spec.companions=jointPaths;
+  const baseline=observe().baseline!;
+  const result=send({action:'improvement_start',baseline,requestId:'native'});
+  assert.equal(result.reason,'DELIVERY_SELECTED',JSON.stringify(result));
+  const {revision}=result.selection;
+  const review=send({action:'change_review',...revision});
+  assert.equal(review.files.length,5);
+  assert.equal(review.unverifiedPaths,undefined);
+  const apply={action:'change_apply' as const,...revision,activationVersion:1};
+  send({...apply,reviewedTreeSha256:review.treeSha256},'INVALID_ARGUMENT');
+  const compare={action:'evaluation_plan' as const,...revision,agent:spec.agent,model:spec.model,
+    source:spec.source,blind:spec.blind,criteria:spec.criteria,prompt:spec.prompt,files:spec.files,trialTimeoutMs:spec.trialTimeoutMs};
+  const {plan}=send(compare);
+  const run=send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'pair'}).run;
+  const statuses=(trial:{trace:{harness:{companions:{status:string}[]}}})=>
+    trial.trace.harness.companions.slice(2).map(file=>file.status);
+  assert.deepEqual(statuses(run.trials[0]),['absent','absent']);
+  assert.deepEqual(statuses(run.trials.at(-1)),['observed','observed']);
+  mode('tree-silent');
+  const silent=send({...compare,operationId:'silent'});
+  const missing=send({action:'evaluation_run',evaluationId:silent.plan.evaluationId,requestId:'missing'}).run;
+  assert.equal(missing.trials.at(-1).reason,'COMPONENT_UNCONFIRMED');
+  assert.deepEqual(statuses(missing.trials.at(-1)),['unconfirmed','unconfirmed']);
+  assert.equal(missing.candidate,undefined);
+  mode('tree-native');
+  const receipt=send({...apply,verification:run.candidate});
+  for (const name of jointPaths) assert.ok(existsSync(path.join(spec.project,name)));
+  send({action:'change_undo',receiptId:receipt.receiptId});
+  for (const name of jointPaths) assert.ok(!existsSync(path.join(spec.project,name)));
 });
 
 test('Harness² modes: Suggest authorizes only a proposal and rechecks current-session inputs',t=>{

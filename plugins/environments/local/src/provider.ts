@@ -22,13 +22,13 @@ async function inspect({home,cwd,project,signal,requirements}:Parameters<Environ
   const mounted=mountTools(privateHome,tools);
   const tmp=path.join(privateHome,'task-tmp');
   mkdirSync(tmp,{mode:0o700});
-  const {exec,isolation}=await sandbox(root,tmp,mounted,tools,signal);
+  const {exec,isolateCommand,isolation}=await sandbox(root,tmp,mounted,tools,signal);
   const permissions={network:'none',write:'trial-only'} as const;
   const facts={provider:'local',revision,platform:process.platform,arch:process.arch,isolation,permissions,
     tools:tools.map(({name,sha256,version})=>({name,sha256,version}))};
   const binding={...facts,fingerprint:fingerprint(facts)};
   const preview={tools:mounted,permissions,delegated:!!exec};
-  return {binding,preview,session:{...preview,home:privateHome,cwd:root,tmp,exec},tools};
+  return {binding,preview,session:{...preview,home:privateHome,cwd:root,tmp,exec,isolateCommand},tools};
 }
 
 function relative(root:string,name:string) {

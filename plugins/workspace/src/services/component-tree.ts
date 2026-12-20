@@ -35,6 +35,11 @@ export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot)
     const unsupported=file.trial==='unsupported';
     if (unsupported && edited) throw invalid('The Agent cannot trial a changed component.');
     const after=edited?.after??file.before;
+    if (file.trial==='session') {
+      for (const text of [file.before,after]) if (text!==null && !file.validate?.(text))
+        throw invalid('Invalid Agent session component: '+file.path);
+      return {path:file.path,before:file.before,after,session:true};
+    }
     return {path:file.path,before:file.before,after,unsupported};
   });
   const harness=[{path:target,after:prior?.candidate??entry.before},...additionalFiles.filter(f=>!f.unsupported)];

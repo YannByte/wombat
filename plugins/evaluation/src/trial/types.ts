@@ -1,7 +1,7 @@
 import type {SnapshotInput,Agent} from '@wombat/workspace';
 import type {EvaluationArtifact,EvaluationTrial} from '@wombat/protocol/contracts';
 import type {TaskExecution} from '../ports/execution.js';
-import type {RunContext,ModelSettings,SessionBinding,SessionTurn} from '@wombat/runtime';
+import type {RunContext,ModelSettings,SessionBinding,SessionTurn,SessionComponent} from '@wombat/runtime';
 
 export type ExecutionSpec=Readonly<{
   agent:Agent;
@@ -9,7 +9,7 @@ export type ExecutionSpec=Readonly<{
   settings:ModelSettings;
   binding:SessionBinding;
   task:{prompt:string;inputs:readonly SnapshotInput[];outputs:readonly string[]};
-  harness:{target:string;text:string|null};
+  harness:{target:string;text:string|null;components?:readonly SessionComponent[]};
   environment:{binding:import('@wombat/runtime').EnvironmentBinding;project:string;reviewInputs:boolean;overlay:readonly {path:string;target:string;text:string;sha256:string}[];timeoutMs:number};
 }>;
 

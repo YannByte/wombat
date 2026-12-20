@@ -37,8 +37,12 @@ export function workspaceLayout(layouts:readonly Layout[]) {
     const layout=layouts.find(item=>item.product===agent);
     return layout && componentFile(layout,name);
   }
+  const sessionRole=(name:string)=>layouts.some(layout=>{
+    const file=layout.component?.(name);
+    return file?.trial==='session' && file.components.includes('subagent');
+  });
   const revisionEntry=(name:string)=>!!editEntry(name)||layouts.some(layout=>!!componentFile(layout,name));
-  return Object.freeze({directories,isSkill,imports,editEntry,component,revisionEntry,accepts:(name:string)=>entries.has(name)||isSkill(name)});
+  return Object.freeze({directories,isSkill,imports,editEntry,component,sessionRole,revisionEntry,accepts:(name:string)=>entries.has(name)||isSkill(name)});
 }
 export type WorkspaceLayout=ReturnType<typeof workspaceLayout>;
 export type AssetFiles=AssetStoreFiles & {readonly layout:WorkspaceLayout};

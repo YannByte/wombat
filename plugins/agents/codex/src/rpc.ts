@@ -7,7 +7,7 @@ type QueryOptions={signal?:AbortSignal};
 import { spawnCodex, type CodexOptions } from './process.js';
 import { stopProcess, NativeDiagnostics } from '@wombat/agent-support';
 
-type Method = 'account/read' | 'model/list' | 'skills/list' | 'thread/start' | 'turn/start';
+type Method = 'hooks/list' | 'thread/read' | 'account/read' | 'model/list' | 'skills/list' | 'thread/start' | 'turn/start';
 type Pending = {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;

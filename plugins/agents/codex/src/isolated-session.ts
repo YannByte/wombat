@@ -1,3 +1,4 @@
+import {componentRuns,nativeActivity,verifyHooks,type Installation} from './session-components.js';
 import {codexBinary,loginMode} from './login.js';
 import {listModels} from './models.js';
 import {nativeUsage} from './usage.js';
@@ -18,7 +19,8 @@ const windowsRoot = process.env.SystemRoot ?? 'C:\\Windows';
 const shellPath = process.platform === 'win32' ? path.join(windowsRoot, 'System32') + path.delimiter + windowsRoot :
   '/usr/bin:/bin:/usr/sbin:/sbin';
 
-export function isolationConfig(profile: string, access: 'read' | 'write', tools?:{dir:string;read:string[]}): string {
+export function isolationConfig(profile: string, access: 'read' | 'write', tools?:{dir:string;read:string[]},installed?:Installation): string {
+  if (installed && access!=='write') throw new CoreError('ISOLATION_UNCONFIRMED','No components in read-only sessions.');
   return [
     'default_permissions = "' + profile + '"',
     'approval_policy = "never"',
@@ -27,12 +29,19 @@ export function isolationConfig(profile: string, access: 'read' | 'write', tools
     'allow_login_shell = false',
     'shell_environment_policy.inherit = "none"',
     'shell_environment_policy.set = { PATH = ' + JSON.stringify(tools?tools.dir+path.delimiter+shellPath:shellPath) + ' }',
+    // Ephemeral threads have no persisted history to fork. This only specifies
+    // how to delegate when the task or Harness calls for it.
+    ...installed?.roles.size?['developer_instructions = '+JSON.stringify(
+      'This is an ephemeral session. When delegating, use spawn_agent with fork_turns="none" and the exact named agent_type. '+
+      'Send a self-contained assignment with the relevant workspace paths. Do not fork history. '+
+      'Wait for the child to finish with its verdict in its final response. A progress message is not a completed turn.')]:[],
     '[features]',
-    'hooks = false',
-    'multi_agent = false',
+    'hooks = '+!!installed?.hook,
+    'multi_agent = '+!!installed?.roles.size,
     'apps = false',
     'plugins = false',
     'shell_snapshot = false',
+    ...installed?.config??[],
     '[permissions.' + profile + '.filesystem]',
     '":minimal" = "read"',
     ...tools?[tools.dir,...tools.read].map(file=>JSON.stringify(file)+' = "read"'):[],
@@ -64,6 +73,7 @@ type NativeNotification = { method: string; params: unknown };
 export type NativeTurn = {
   status: 'completed' | 'failed' | 'interrupted' | 'aborted';
   events: NativeNotification[];
+  componentRuns?:import('@wombat/runtime').SessionTurn['componentRuns'];
   usage: Usage;
   threadId?: string;
   turnId?: string;
@@ -145,7 +155,7 @@ export async function attestIsolation(home: string, cwd: string, model: string, 
 
 export async function openThread(home:string,cwd:string,model:string,profile:IsolatedProfile,signal:AbortSignal,
   expectedBinary:string|undefined,approved:string[],settings:ModelSettings,
-  emit:(event:import('@wombat/runtime').SessionEvent)=>void) {
+  emit:(event:import('@wombat/runtime').SessionEvent)=>void,installed?:Installation) {
   const events:NativeNotification[]=[];
   let onEvent:((method:string,params:unknown)=>void)|undefined;
   let turnId:string|undefined;
@@ -158,7 +168,7 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
   };
   requireLogin(expectedBinary);
   const rpc=await connectCodex({signal},isolationOptions(home,cwd,expectedBinary),(method,params)=>{
-    if (!['thread/tokenUsage/updated','item/completed','item/started','turn/completed'].includes(method)) return;
+    if (!['thread/started','hook/completed','thread/tokenUsage/updated','item/completed','item/started','turn/completed'].includes(method)) return;
     if (events.length>=512) throw new CoreError('OUTPUT_LIMIT','Too many native events.');
     events.push({method,params});
     publish({method,params});
@@ -166,8 +176,10 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
   });
   let opened:Awaited<ReturnType<typeof startIsolatedThread>>;
   try {
+    if (installed?.hook) await verifyHooks(rpc,installed.hook,cwd);
     opened=await startIsolatedThread(rpc,cwd,model,profile,approved,settings);
     threadId=opened.id;
+    if (installed?.hook) await verifyHooks(rpc,installed.hook,cwd,threadId);
   }
   catch(error) { await rpc.close(); throw error; }
 
@@ -179,7 +191,7 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
       params.threadId === threadId && params.turnId === turnId),
   });
   async function send(input:object[]):Promise<NativeTurn> {
-    events.length=0;
+    if (turnId) events.length=0;
     turnId=undefined;
     try {
       const started = await rpc.request('turn/start', { threadId, input,effort:settings.effort,serviceTier:settings.speed==='fast'?'priority':undefined });
@@ -193,7 +205,24 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
       const completed = events.find(event => matches(event.method, event.params))?.params ??
         await waitForCompletion(rpc.disconnectedWith, signal, notify => { onEvent = notify; }, matches);
       if (!object(completed) || !object(completed.turn)) return result('failed', 'NATIVE_PROTOCOL_ERROR');
-      if (completed.turn.status === 'completed') return result('completed');
+      if (completed.turn.status === 'completed') {
+        // A wait can return on a message while the child is still working.
+        // Keep the original trial deadline and never infer success from wait.
+        const parentTurn=turnId;
+        const settled=()=>!nativeActivity(events,threadId,parentTurn).pending;
+        if (installed?.roles.size && !settled()) {
+          const deadline=AbortSignal.timeout(15000);
+          try {
+            await waitForCompletion(rpc.disconnectedWith,AbortSignal.any([signal,deadline]),
+              notify=>{onEvent=notify;},settled);
+          } catch (error) {
+            if (!deadline.aborted || signal.aborted) throw error;
+          }
+        }
+        const reply=result('completed');
+        if (installed) reply.componentRuns=await componentRuns(rpc,installed,events,threadId,turnId);
+        return reply;
+      }
       if (completed.turn.status === 'interrupted') return result('interrupted', 'NATIVE_INTERRUPTED');
       return result('failed', 'NATIVE_TURN_FAILED');
     } catch (error) {

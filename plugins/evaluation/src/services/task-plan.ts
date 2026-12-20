@@ -40,7 +40,7 @@ function verifyMaterials(check:CheckBinding|undefined,candidate:CandidateSnapsho
   const text=baseline?candidate.baseline:candidate.candidate;
   if (text!==null) mounted.set(safeCandidate(candidate),digest(text));
   for (const file of candidate.additionalFiles??[]) {
-    if (file.unsupported) continue;
+    if (file.unsupported || file.session) continue;
     const content=baseline?file.before:file.after;
     if (content!==null) mounted.set(file.path,digest(content));
   }
@@ -171,7 +171,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const artifacts = new Set<string>();
   for (const item of criteria) {
     validateCriterion(item, target);
-    for (const file of candidate.additionalFiles??[]) if (!file.unsupported) validateCriterion(item,file.path);
+    for (const file of candidate.additionalFiles??[]) if (!file.unsupported && !file.session) validateCriterion(item,file.path);
     if (seen.has(item.id)) throw invalid('Criterion identifiers must be unique.');
     seen.add(item.id);
     if (item.kind !== 'command') artifacts.add(item.path);
@@ -232,7 +232,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   else if (reviews.content && !ports.role?.(review.agent)?.reviewFiles) capabilityGap='REVIEW_SESSION_UNAVAILABLE';
   else if (!supported) capabilityGap = 'OVERLAY_UNAVAILABLE';
   else if (!agent) capabilityGap = 'ISOLATED_EXECUTION_UNAVAILABLE';
-  else if (!ports.staticAgent.matchesLayout(request.agent,target) || candidate.additionalFiles?.some(f=>!f.unsupported &&
+  else if (!ports.staticAgent.matchesLayout(request.agent,target) || candidate.additionalFiles?.some(f=>!f.unsupported && !f.session &&
       !(request.companions && ports.assets.layout.component(request.agent,f.path)?.trial==='resource') &&
       !ports.staticAgent.matchesLayout(request.agent,f.path))) {
     capabilityGap = 'AGENT_LAYOUT_MISMATCH';

@@ -39,7 +39,9 @@ export type SessionTraceEvent={
   durationMs?:number;
 };
 
+export type SessionComponent={path:string;text:string;sha256:string};
 export interface SessionTurn {
+  componentRuns?:{path:string;sha256:string;event:string;id:string}[];
   instructionSources?:{path:string;sha256:string}[];
   actual?:{agent:AgentId;model:string;effort?:string;serviceTier?:string};
   status: 'completed' | 'failed' | 'aborted' | 'interrupted';
@@ -65,7 +67,7 @@ export type SessionOptions = {
   settings:ModelSettings;
   signal:AbortSignal;
 } & (
-  | {access:'workspace-write';binding:SessionBinding;environment:SessionEnvironment}
+  | {access:'workspace-write';binding:SessionBinding;environment:SessionEnvironment;components?:readonly SessionComponent[]}
   | {access:'read-only';home:string;cwd:string;binding:SessionBinding;files?:ReviewFiles}
   | {access:'workspace-read';home:string;cwd:string}
 );

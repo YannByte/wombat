@@ -11,7 +11,7 @@ import { invalid, replan, type CandidateSnapshot } from './records.js';
 
 export function variantInputs(files:Input[],candidate:CandidateSnapshot,baseline:boolean):Input[] {
   return [...files,...(candidate.additionalFiles??[]).flatMap(file=>{
-    if (file.unsupported) return [];
+    if (file.unsupported || file.session) return [];
     const text=baseline?file.before:file.after;
     return text===null?[]:[{path:snapshotPath(file.path),bytes:Buffer.from(text),executable:false,sha256:digest(text)}];
   })];
@@ -111,7 +111,8 @@ export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTur
   const companions=additional?.map(file=>{
     const text=baseline?file.before:file.after;
     const sha256=text===null || file.unsupported?null:digest(text);
-    const observed=sources.filter(source=>source.path===file.path);
+    const observed=file.session?(execution.componentRuns??[]).filter(run=>run.path===file.path):
+      sources.filter(source=>source.path===file.path);
     return {path:file.path,sha256,status:file.unsupported?'unsupported' as const:
       !sha256 && !observed.length?'absent' as const:
       sha256 && observed.length && observed.every(event=>event.sha256===sha256)?'observed' as const:'unconfirmed' as const};
@@ -122,7 +123,7 @@ export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTur
       name:input.path,kind:'input' as const,base64:input.bytes.toString('base64'),view:inputViews?.get(input.path),
     }));
     const text=JSON.stringify({events,response:execution.response,commands:execution.details?.commands ?? [],
-      timeline:execution.details?.timeline,documents});
+      timeline:execution.details?.timeline,componentRuns:execution.componentRuns,documents});
     if (Buffer.byteLength(text)>detailLimit) {
       // Exceeding storage limits is an explicit evidence gap; never seal a truncated copy as complete.
       trace.complete=false;
