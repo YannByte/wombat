@@ -5,7 +5,7 @@ import path from 'node:path';
 import {CoreError, type ExplorationBatch} from '@wombat/protocol/contracts';
 import {sameAssessment} from '@wombat/evaluation';
 import {materialIndex,note,fingerprint,type CallContext} from '@wombat/runtime';
-import type {WorkspaceService} from '@wombat/workspace';
+import {normalizeTree,treeEdit,type WorkspaceService} from '@wombat/workspace';
 import type {AttemptBatch,AttemptDecision,AttemptRequest} from '../attempt.js';
 import {sessionSource,type AdviceCall} from './advice.js';
 import type {RevisionIntent,AdviceJournal} from './exploration-record.js';
@@ -42,7 +42,14 @@ export function prepareDispatch(input:DispatchContext) {
     throw new CoreError('CHANGE_CONFLICT','The starting revision and its assessment disagree.');
   const origin=report.batches.at(-1)?.origin;
   const base=inherited?.trial??(origin?evaluation.probeEvidence(origin,baseline).trial:originalTrial);
-  const start = parent ? ports.candidateForEvaluation(parent.changeId, parent.revision).candidate : original;
+  const prior=parent && ports.candidateForEvaluation(parent.changeId,parent.revision);
+  const start=prior?prior.candidate:original;
+  const tree=plan.companions && ports.assets.componentTree({...plan,companions:plan.companions});
+  const contents=(revision?:typeof prior)=>tree?.flatMap((file,index)=>{
+    const content=revision?(index?revision.additionalFiles?.find(f=>f.path===file.path)?.after??file.before:revision.candidate):file.before;
+    return content==null?[]:[{path:file.path,content}];
+  })??[];
+  const current=contents(prior);
   const observations = base.criteria.filter(item => item.status === 'fail' &&
     plan.criteria.some(rule => rule.id === item.criterionId && rule.mandatory!==false && rule.purpose === 'improve'));
   const unknown = base.criteria.filter(item => item.status === 'unconfirmed' &&
@@ -56,7 +63,8 @@ export function prepareDispatch(input:DispatchContext) {
     ({criterionId,status,reason,quote,path:artifactPath,items:itemIds,gap}));
   const common = (view:ReturnType<typeof prepare>)=>({ goal, preserve, targetAgent:plan.agent,
     surface:{version:ports.layout.surface(plan.agent),instruction:ports.layout.instructionTarget(plan.agent),
-      skillRoots:ports.layout.directories(plan.agent),editable:[plan.target]},
+      skillRoots:ports.layout.directories(plan.agent),editable:[plan.target,...plan.companions??[]],
+      ...(tree?{files:tree.map(({path,components,trial})=>({path,components,trial}))}:{})},
     target: plan.target,current:'evidence/current-index.json',task:'evidence/task-index.json',
     trace:view.start.trace,history:view.history,
     startFrom:parent?.verification??report.batches.at(-1)?.origin??baseline,
@@ -73,10 +81,12 @@ export function prepareDispatch(input:DispatchContext) {
     if (pending?.kind!=='pending' || pending.attemptId!==intent.attemptId)
       throw new CoreError('INVALID_RECORD','The pending revision no longer matches its attempt.');
     evaluation.verifyWorkspace(plan.evaluationId,ports.trial);
-    const {content,evidence,citations}=intent.suggestion;
+    const {content,evidence,citations,files}=intent.suggestion;
+    if (!!files!==!!tree) throw new CoreError('CHANGE_UNVERIFIED','Unexpected revision scope.');
     const {uses}=ports.lessons({...plan,criteria:task.criteria},true,{before:start,after:content});
     const {changeId,revision}=registerRevision(plan.project,path.join(plan.project,plan.target),original,content,goal,
-      {baseline,parents:pending.parents,...(uses.length?{lessonUses:uses}:{})},intent.attemptId);
+      {baseline,parents:pending.parents,...(plan.companions?{companions:plan.companions}:{}),...(uses.length?{lessonUses:uses}:{})},intent.attemptId,
+      tree && treeEdit(plan.project,tree,content,files));
     const refs=citations?.map(c=>c.reference);
     const references=refs?.filter((ref,i)=>refs.findIndex(other=>fingerprint(other)===fingerprint(ref))===i);
     batch.attempts[batch.attempts.length-1]={...pending,kind:'edit',changeId,revision,evidence,citations,references,
@@ -163,8 +173,11 @@ export function prepareDispatch(input:DispatchContext) {
       if (!round.gaps.includes(gap)) round.gaps.push(gap);
     }
     const view=prepare(round);
+    if (tree) Object.assign(view.files,materialIndex('original',{content:view.catalog.payload(original),
+      files:tree.slice(1).map(file=>({path:file.path,content:view.catalog.payload(file.before)}))}));
     Object.assign(view.files,constraints.length?materialIndex('constraints',{constraints}):{},materialIndex('task',{prompt:task.prompt}),
-      materialIndex('current',{content:view.catalog.payload(start)}),advice.length?materialIndex('lessons',{advice}):{});
+      materialIndex('current',{content:view.catalog.payload(start),...(tree?{files:tree.slice(1).map(file=>({
+        path:file.path,content:view.catalog.payload(current.find(f=>f.path===file.path)?.content??null)}))}:{})}),advice.length?materialIndex('lessons',{advice}):{});
     const prior=report.batches.slice(0,-1).flatMap(b=>b.attempts.filter(a=>
       'revision' in a?assessed(a):a.kind==='original' && a.control?.trial));
     const labels=new Map(prior.map(c=>[view.branch(c),c]));
@@ -188,6 +201,17 @@ export function prepareDispatch(input:DispatchContext) {
       ...structuredClone({current:start,original,parent:parent && view.branch(parent),materials:common(view),available,
         findings:input.findings,failures:facts,task:{id:'task',observation:'evidence/task-index.json'},
         uncertain:!!unknown.length,criteria:plan.criteria.map(c=>c.id)}),
+      tree:tree && {
+        instruction:tree.find(file=>file.components.includes('system-prompt'))?.path,
+        normalize:(content,files)=>normalizeTree(tree,current,content,files),
+        unchanged:(files,labels)=>{
+          const key=fingerprint(files);
+          return key===fingerprint(current) || key===fingerprint(contents()) || labels.some(label=>{
+            const choice=lookup(label);
+            return 'revision' in choice && key===fingerprint(contents(ports.candidateForEvaluation(choice.changeId,choice.revision)));
+          });
+        },
+      },
       correction,
       content:label=>{
         const choice=lookup(label);

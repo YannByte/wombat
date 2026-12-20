@@ -9,6 +9,11 @@ type Observation=Readonly<{id:string;observation:string}>;
 // Local labels name only completed attempts from the authorized evidence view.
 // The method never receives the storage reader, native session or a write capability.
 export type BatchView=Readonly<{
+  tree?:{
+    normalize(content:string,files:unknown):{skills:{path:string;name:string;description:string}[];files:{path:string;content:string}[]};
+    unchanged(files:{path:string;content:string}[],labels:readonly string[]):boolean;
+    instruction?:string;
+  };
   current:string|null;
   parent?:string;
   materials:Readonly<object>;
@@ -33,7 +38,7 @@ export type AttemptDecision=Readonly<{
   | {kind:'skip'}
   | {kind:'original'}
   | {kind:'reuse';attempt:string}
-  | {kind:'edit';edit:Pick<Choice,'evidence'|'citations'> & {content:string}}
+  | {kind:'edit';edit:Pick<Choice,'evidence'|'citations'> & {content:string;files?:{path:string;content:string}[]}}
 )>;
 export type AttemptRequest=Readonly<{
   metadata?:Readonly<Record<string,string>>;

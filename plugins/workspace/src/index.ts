@@ -1,3 +1,4 @@
+export {normalizeTree,treeEdit} from './services/component-tree.js';
 export type {Repair} from './services/repairs.js';
 export {workspacePlugin,workspaceFactsPlugin,workspaceAgentsPlugin} from './plugin.js';
 export {workspaceOperations,type WorkspaceRequest,type WorkspaceAgent} from './operations.js';
@@ -10,6 +11,7 @@ export { type CaseSource, matchingCases, validateDraft } from './services/cases.
 export { delta as revisionDelta } from './domain/lesson/attribution.js';
 export { type LessonEvidence, attribute } from './domain/lesson/index.js';
 export {snapshotPath} from './domain/material-path.js';
+export type {Component,ComponentFile} from './domain/components.js';
 export { skillTarget, type Layout } from './domain/workspace-target.js';
 export type { ImportFact, ImportResolver, TaskObservation, InstructionDiscovery, SkillDiscoveryResult, AgentTask, Hook, AgentConfiguration, SkillRoot, StaticAgentAdapter, WorkspaceAgentProvider, StaticWorkspaceAgent } from './ports/agent.js';
 export { scanDocument, type Reference } from './domain/markdown.js';

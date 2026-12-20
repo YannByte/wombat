@@ -82,7 +82,7 @@ function discoverLessons(request:Omit<BaselineRequest,'exploration'>,ports:Impro
   return lessons.length?lessons:undefined;
 }
 
-export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lessons'> & {source?:{path:string;line?:number}},
+export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lessons'|'companions'> & {source?:{path:string;line?:number}},
     settings:ImprovementPlan['budget'],baseline?:ExplorationResult['baseline'],
     fixture?:Pick<ReturnType<WorkspaceService['assets']['frozenCase']>,'caseId'|'revision'|'provenance'|'inputs'>):ImprovementRequest {
   const provenance=fixture?.provenance;
@@ -97,7 +97,7 @@ export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lesson
   if (plan.source) feedback.push({kind:'correction',ref:{path:plan.source.path,line:plan.source.line}});
   for (const ref of settings.findings??[]) feedback.push({kind:'finding',ref});
   return structuredClone({workspace:plan.project,target:plan.target,goal:{description:goal,preserve},
-    scope:{editable:[plan.target]},feedback,lessons:plan.lessons??[],verification:'behavioral',budget:{steps,maxSessions,timeoutMs}});
+    scope:{editable:[plan.target,...plan.companions??[]]},feedback,lessons:plan.lessons??[],verification:'behavioral',budget:{steps,maxSessions,timeoutMs}});
 }
 
 export async function planExploration(storage:ImprovementStorage,request:Omit<BaselineRequest,'exploration'> & {exploration:ImprovementPlan['budget']}, ports:ImprovementPorts, signal:AbortSignal,
@@ -113,6 +113,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   };
   const {options,steps,probeOnly,blind,deliveryRoles,roles:sessions,capabilities,estimate,verification,preview}=
     planMethod(ports.method,{...trialRequest({...request,lessons},settings,undefined,primary),costs},settings.options);
+  if (request.companions && preview?.mode!=='full') throw invalid('Joint edits require Full mode.');
   if (capabilities.includes('check.recheck') && (!settings.findings?.length || !ports.recheckFinding))
     throw new CoreError('CAPABILITY_UNAVAILABLE','Select findings and bind Rules for candidate rechecks.');
   if (capabilities.includes('evidence.correction')) {

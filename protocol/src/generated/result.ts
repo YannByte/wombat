@@ -571,6 +571,10 @@ export interface ChangeResult {
     written: boolean;
   }[];
   treeSha256: string;
+  /**
+   * @maxItems 7
+   */
+  unverifiedPaths?: string[];
 }
 export interface LessonUse {
   lessonId: string;
@@ -745,6 +749,11 @@ export interface EvaluationResult {
   };
 }
 export interface EvaluationPlan {
+  /**
+   * @minItems 1
+   * @maxItems 7
+   */
+  companions?: string[];
   methodSha256: string;
   interactionSha256: string;
   reviewPolicy: {
@@ -1060,6 +1069,14 @@ export interface EvaluationTrial {
       target: string;
       sha256: string | null;
       status: "observed" | "absent" | "unconfirmed";
+      /**
+       * @maxItems 7
+       */
+      companions?: {
+        path: string;
+        sha256: string | null;
+        status: "observed" | "absent" | "unconfirmed" | "unsupported";
+      }[];
       /**
        * @maxItems 64
        */

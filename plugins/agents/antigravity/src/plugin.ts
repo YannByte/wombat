@@ -1,11 +1,19 @@
 import { defineComponent } from 'cordis';
-import type { AgentCapabilities } from '@wombat/agent-support';
+import type { ComponentFile } from '@wombat/workspace';
+import { pythonSyntax, type AgentCapabilities } from '@wombat/agent-support';
 import { antigravitySource } from './source.js';
 import { antigravityRuleImports, antigravityStaticAdapter } from './static.js';
 import {
   antigravityModels, antigravityReadSessions,
   antigravitySessions, antigravityVersion,
 } from './session.js';
+
+function antigravityComponent(name: string): ComponentFile | undefined {
+  if (name === '.agents/hooks.json') {
+    return { components: ['hook'], trial: 'unsupported' };
+  }
+  return undefined;
+}
 
 const antigravity: AgentCapabilities = {
   id: 'antigravity',
@@ -20,9 +28,12 @@ const antigravity: AgentCapabilities = {
 export const antigravityPlugin = defineComponent({
   name: 'agent.antigravity',
   isCurrent: () => Boolean(process.env.ANTIGRAVITY_AGENT || process.env.ANTIGRAVITY_CONVERSATION_ID),
-  revision: 1,
+  revision: 2,
   product: antigravity.id,
   layout: {
+    product: antigravity.id,
+    pythonSyntax: (text: string) => pythonSyntax(text),
+    component: (name: string): ComponentFile | undefined => antigravityComponent(name),
     instructionTarget: antigravity.static.instructionTarget,
     instructionAliases: ['GEMINI.md'],
     skillDirectories: antigravity.static.skillDirectories,

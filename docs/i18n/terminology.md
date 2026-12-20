@@ -219,6 +219,7 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 改进模式 | improvement mode | Harness² 的停止位置和预期结果。三种模式共用同一方法。 | Where Harness² stops and what it returns. All three modes use one method. |
 | 建议 | Suggest | 单方向提案，返回有依据的候选修订，不运行任务。行为尚未验证。 | Propose in one direction and return a supported candidate revision without running the task. Behavior remains unverified. |
 | 快速验证 | Quick | 单方向提案后试跑候选，对照基线，默认只做确定性检查。无组合或回选。 | Probe one proposed revision against a baseline. Use deterministic checks by default. No composition or selection. |
+| 联合提案 | joint proposal | Full 在授权文件树内提出一组改动，共用一份修订、差异和应用回执。 | In Full, a set of edits within an authorized file tree shares one revision, diff and application receipt. |
 | 完整探索 | Full | 双方向提案、候选试跑、组合、独立试跑组合，最后只回选组合交付物。 | Propose in both directions, probe candidates, compose and run each composition independently. Select only from composition outputs. |
 | 证据复用 | evidence reuse | 核验权限、版本和适用条件后引用已有记录。真实轨迹可支持提案。复用试跑须由 Evaluation 核对可比性，不产生新样本。 | Reference existing records after checking access, version and applicability. Real traces can support proposals. Evaluation checks comparability before trial reuse. Reuse adds no sample. |
 | 模式升级 | mode upgrade | 新建关联探索，复用符合条件的工作并补齐缺口。恢复沿原模式和检查点继续。 | Start a linked exploration, reuse eligible work and fill gaps. Resume continues the original mode from its checkpoint. |

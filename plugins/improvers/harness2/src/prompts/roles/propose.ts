@@ -6,17 +6,17 @@
 import type {DomainPrompts} from '../types.js';
 import {generalize,join,processCheck,work} from '../shared.js';
 
-const invariant = (bp:DomainPrompts,paired:boolean) => `# YOUR DIMENSION: INV -- how the agent WORKS
+const invariant = (bp:DomainPrompts,paired:boolean,joint:boolean) => `# YOUR DIMENSION: INV -- how the agent WORKS
 
 You own procedure, tool use and completion -- not subject matter. Trace the workflow, fix its
 earliest observed divergence, and match each failure to the cheapest effective component:
 
 - TOOL ERROR: distinguish bad input from timeout, missing capability, permission, or unread output.
   Give one bounded fallback and stop condition; never prescribe blind repetition.
-- MECHANICAL REPETITION: use an existing authorized helper for repeated deterministic extraction,
+- MECHANICAL REPETITION: use ${joint?'an authorized existing or new':'an existing authorized'} helper for repeated deterministic extraction,
   conversion or checking, with clear inputs, outputs and failure behavior.
 - TRIGGERED WORKFLOW: use an on-demand skill for a narrow multi-step procedure, name its trigger
-  in always-on text, and use only helpers already available.
+  in always-on text, and use only helpers ${joint?'available in the resulting tree':'already available'}.
 - IGNORED INVARIANT: only repeated evidence that clear prose is skipped can justify a defensive
   guard within the authorized target. It must not block valid completion.
 - ORDINARY SEQUENCING: prefer concise always-on guidance. Do not add code for a one-off mistake
@@ -29,7 +29,7 @@ ${bp.invLevers}
 
 Do not add professional rules, required domain sections or matter facts. ${paired?'A parallel candidate\nowns them; stay focused on how the agent works.':'Stay focused on how the agent works.'}`;
 
-const domain = (bp:DomainPrompts,paired:boolean) => `# YOUR DIMENSION: DOM -- what a PRACTITIONER knows
+const domain = (bp:DomainPrompts,paired:boolean,joint:boolean) => `# YOUR DIMENSION: DOM -- what a PRACTITIONER knows
 
 You own the practitioner model the agent lacks: the ${bp.deliverableWord}, audience and decision,
 controlling sources, required structure, consistency relationships, and expert omissions.
@@ -46,7 +46,7 @@ Turn it into checkable rules:
   domain knowledge that has a recognisable trigger -- what a given instrument or document type
   requires, the anatomy a practitioner expects, the checks that apply to one work type. It costs
   nothing until that situation arises, and the next task in this ${bp.domainWord} can invoke it.
-  Use only the allowed target. Do not assume other files can be added.
+  ${joint?'Use only the authorized tree.':'Use only the allowed target. Do not assume other files can be added.'}
   Always-on memory is for the short, universal facts that apply to EVERY task here, and it is
   paid for on every run -- so if you add some, cut some. Never store this matter's facts as
   durable memory: they are wrong anchors for the next task.
@@ -72,11 +72,11 @@ Every edit must trace to a moment in a trajectory. For each one ask: which run d
   3. a risk visible in a trajectory but not yet realised.
 Do not fix what the runs already got right, and do not restate what the harness already says clearly; duplicated instruction dilutes the rest.`;
 
-export function propose(bp:DomainPrompts,dom:boolean, t:number, k:number|undefined, index:number,unverified=false) {
+export function propose(bp:DomainPrompts,dom:boolean, t:number, k:number|undefined, index:number,unverified=false,joint=false) {
   const paired=k!==undefined;
   return join(
     "You are adapting an autonomous agent's harness.",
-    work(bp),dom?domain(bp,paired):invariant(bp,paired),
+    work(bp),dom?domain(bp,paired,joint):invariant(bp,paired,joint),
     generalize(bp),
     unverified?'Cite the observed asset or correction. Describe a testable effect and identify what still needs verification.':how,
     paired && k>1?`You are candidate ${index} of ${k} on this dimension, drawn independently from the same evidence.`:'',

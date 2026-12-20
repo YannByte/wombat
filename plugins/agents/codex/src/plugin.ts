@@ -1,8 +1,10 @@
+import type {ComponentFile} from '@wombat/workspace';
+import {codexComponent} from './components.js';
 import {codexBinary,loginMode} from './login.js';
 import {connectCodex} from './rpc.js';
 import { readSessions } from '@wombat/runtime';
 import { CoreError } from '@wombat/protocol/shared';
-import type { AgentCapabilities } from '@wombat/agent-support';
+import { pythonSyntax, type AgentCapabilities } from '@wombat/agent-support';
 import { defineComponent } from 'cordis';
 import { availableModels, isolatedVersion, prepareIsolation, isolationConfig, adviceProfile, isolationOptions } from './isolated-session.js';
 import { codexSource } from './source.js';
@@ -48,9 +50,12 @@ const codex: AgentCapabilities = {
 export const codexPlugin = defineComponent({
   name: 'agent.codex',
   isCurrent: () => !!process.env.CODEX_THREAD_ID,
-  revision: 14,
+  revision: 15,
   product: codex.id,
   layout: {
+    pythonSyntax:(text:string)=>pythonSyntax(text),
+    product: codex.id,
+    component:(name:string):ComponentFile|undefined=>codexComponent(name),
     instructionTarget: codex.static.instructionTarget,
     skillDirectories: codex.static.skillDirectories,
   },

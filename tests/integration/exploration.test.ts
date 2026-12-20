@@ -53,7 +53,8 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
   if (!read) {
     const current = fs.readFileSync(mode === 'monthly' ? '.agents/skills/monthly/SKILL.md' : 'AGENTS.md','utf8');
     const personal=path.join(process.env.CODEX_HOME,'AGENTS.md');
-    log({role:'executor',text,current,files:fs.readdirSync(cwd),personal:fs.existsSync(personal)?fs.readFileSync(personal,'utf8'):undefined});
+    const helper='.agents/skills/monthly/scripts/check.py';
+    log({role:'executor',text,current,script:fs.existsSync(helper)?fs.readFileSync(helper,'utf8'):undefined,files:fs.readdirSync(cwd),personal:fs.existsSync(personal)?fs.readFileSync(personal,'utf8'):undefined});
     if (mode==='pause-parallel') {
       const token=new Int32Array(new SharedArrayBuffer(4));
       const limit=Date.now()+8000;
@@ -143,6 +144,21 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     if (role==='composer' && mode==='keep-both')
       result={action:'adopt',parents:[data.candidates[0].attempt],proposal:null,
         reason:'Adopt unchanged INV',notes:['dropped -> additional checks -> both trials delivered the original report']};
+    if (mode.startsWith('tree') && (role==='proposer'||role==='composer')) {
+      const edit=role==='composer'?result.proposal:result;
+      if (role==='composer' && !history.batches.at(-1).candidates.every(c=>readIndex(c.proposal).files?.length)) process.exit(53);
+      edit.files=[
+        {path:data.surface.editable[1],content:'---\nname: monthly\ndescription: preparing monthly reports\n---\nRun scripts/check.py'},
+        {path:data.surface.editable[2],content:'# '+edit.content}];
+      if (mode==='tree-inherit' && data.round===2) {
+        edit.files=[{path:data.surface.editable[2],content:'# round two '+edit.content}];
+        edit.content=harness;
+      }
+      if (mode==='tree-repair' && role==='proposer' && !draft) {
+        if (data.direction==='invariant') edit.files[1].content='if : pass';
+        else edit.files[1].path='../other.py';
+      }
+    }
     if (role === 'reflector') result = {cue:'Monthly report',practice:'Check source coverage',observation:'Sources requested',evidence:data.evidence[0].id,hypothesis:'Possible omission',nextTest:'Next month',limitation:'One report'};
     if (role==='reflector' && ((data.edits && readIndex('evidence/observations-index.json').attribution?.isolated===false) || data.exploration?.attempts[0].components.length>1)) {
       const entries=JSON.parse(fs.readFileSync(data.edits,'utf8'));
@@ -2614,6 +2630,104 @@ test('advice timeout resumes only the missing composition under the original bud
   assert.equal(events().filter(e=>e.role==='executor').length,4);
   assert.equal(events().filter(e=>e.role==='composer').length,3);
   assert.equal(resume().sessions,9);
+});
+
+const jointPaths=['.agents/skills/monthly/SKILL.md','.agents/skills/monthly/scripts/check.py',
+  'sub_agents/checker/AGENT.md','.codex/hooks.json'];
+
+test('Full tree: paired proposals, fresh composition, independent verification and guarded group undo',t=>{
+  const {mode,send,spec,project,events,target,observe}=setup(t);
+  mode('tree');
+  spec.companions=jointPaths;
+  spec.exploration.options={mode:'full'};
+  const baseline=observe().baseline!;
+  send({...spec,companions:jointPaths.slice(0,2),exploration:{...spec.exploration,reuseBaseline:baseline}},'CHANGE_CONFLICT');
+  const result=send({action:'improvement_start',baseline,requestId:'joint'});
+  assert.equal(result.reason,'DELIVERY_SELECTED',JSON.stringify(result));
+  const roles=events().filter(e=>e.role==='proposer'||e.role==='composer');
+  assert.equal(roles.length,3);
+  for (const event of roles) {
+    assert.deepEqual(event.data.surface.editable,[spec.target,...jointPaths]);
+    assert.equal(new Set(event.data.surface.files.flatMap((f:{components:string[]})=>f.components)).size,8);
+    assert.match(event.contract,/surface.files/);
+  }
+  const probes=events().filter(e=>e.role==='executor');
+  assert.equal(probes.length,4);
+  assert.equal(probes[0].script,undefined);
+  assert.deepEqual(probes.slice(1).map(e=>e.script).sort(),['# combined','# domain-specific','# invariant']);
+  assert.match(probes.at(-1).current,/read .agents\/skills\/monthly\/SKILL.md/);
+  assert.equal(readFileSync(target,'utf8'),'original');
+  const {revision}=result.selection;
+  const review=send({action:'change_review',...revision});
+  assert.equal(review.files.length,3);
+  assert.match(review.diff,/check.py/);
+  const apply={action:'change_apply' as const,...revision,activationVersion:1};
+  send(apply,'CHANGE_UNVERIFIED');
+  const compare={action:'evaluation_plan' as const,...revision,agent:spec.agent,model:spec.model,
+    source:spec.source,blind:spec.blind,criteria:spec.criteria,prompt:spec.prompt,files:spec.files,trialTimeoutMs:spec.trialTimeoutMs};
+  send({...compare,companions:jointPaths.slice(0,2)},'CHANGE_CONFLICT');
+  const {plan}=send(compare);
+  assert.deepEqual(plan.companions,jointPaths);
+  const verification=send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'pair'}).run.candidate;
+  const {run}=send({action:'evaluation_status',evaluationId:plan.evaluationId,runId:verification.runId});
+  assert.deepEqual(run.trials.at(-1).trace.harness.companions.map((f:{status:string})=>f.status),
+    ['unconfirmed','unconfirmed','unsupported','unsupported']);
+  const {receiptId}=send({...apply,verification});
+  assert.match(readFileSync(target,'utf8'),/monthly/);
+  const script=path.join(project,jointPaths[1]);
+  assert.equal(readFileSync(script,'utf8'),'# combined');
+  writeFileSync(script,'later');
+  send({action:'change_undo',receiptId},'CHANGE_CONFLICT');
+  assert.equal(readFileSync(script,'utf8'),'later');
+  writeFileSync(script,'# combined');
+  send({action:'change_undo',receiptId});
+  assert.equal(readFileSync(target,'utf8'),'original');
+  assert.ok(!existsSync(script));
+});
+
+test('Full tree: CLI freezes repeated targets, repairs only malformed siblings and never expands scope',t=>{
+  const {project,spec,command,models,call,follow,events,mode}=taskCliFixture(t);
+  mode('tree-repair');
+  const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
+  const args=['improve','Cite sources','--case',item.caseId,...models,
+    ...[spec.target,...jointPaths].flatMap(name=>['--target',name])];
+  command([...args,'--mode','quick'],1);
+  const preview=command([...args,'--mode','full']);
+  assert.deepEqual(preview.data.plan.companions,jointPaths);
+  const full=follow(preview.next).data;
+  assert.equal(full.reason,'DELIVERY_SELECTED',JSON.stringify(full));
+  assert.equal(events().filter(e=>e.role==='proposer'&&e.draft?.files).length,2);
+  assert.ok(!existsSync(path.join(project,'..','other.py')));
+});
+
+test('Full tree: a second round changes only a helper and retains the first round Skill and trigger',t=>{
+  const {mode,send,spec,observe,events}=setup(t);
+  mode('tree-inherit');
+  spec.companions=jointPaths;
+  spec.exploration.options={mode:'full',strategy:'sequential'};
+  spec.exploration.steps=2;
+  const baseline=observe().baseline!;
+  send({action:'improvement_start',baseline,requestId:'inherit'});
+  const report=send({action:'exploration_status',baseline});
+  const draft=report.batches.at(-1).attempts[0];
+  assert.ok(draft.probe,JSON.stringify(report));
+  const review=send({action:'change_review',changeId:draft.changeId,revision:draft.revision});
+  assert.equal(review.files.length,3);
+  assert.match(review.diff,/round two combined/);
+  assert.ok(events().some(e=>e.script==='# round two combined' && e.current.includes('monthly')));
+});
+
+test('Full tree: reject unscoped, aliased and drifting components before executing',t=>{
+  const {send,spec,project,events}=setup(t);
+  spec.exploration.options={mode:'full'};
+  for (const name of ['../scripts/bad.py','.codex/config.toml','AGENTS.md','scripts/../secret.py'])
+    send({...spec,companions:[name]},'INVALID_ARGUMENT');
+  send({...spec,companions:jointPaths,exploration:{...spec.exploration,options:{mode:'quick'}}},'INVALID_ARGUMENT');
+  const {plan}=send({...spec,companions:jointPaths});
+  mkdirSync(path.join(project,'.codex'));
+  writeFileSync(path.join(project,'.codex/hooks.json'),'{}');
+  send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'drift'},'CHANGE_CONFLICT');
+  assert.deepEqual(events(),[]);
 });
 
 test('Harness² modes: Suggest authorizes only a proposal and rechecks current-session inputs',t=>{

@@ -107,7 +107,9 @@ const mounted = list(shape({path:note,sha256:digest}),8);
 const usage = shape({status:enumOf('observed','unavailable'),input:optional(count),cached:optional(count),
   output:optional(count),reasoning:optional(count),total:optional(count)});
 const totals = shape({execution:usage, overhead:usage, baseline:optional(usage), candidate:optional(usage)});
+const companions=optional({...list(note,7),minItems:1,uniqueItems:true});
 const task = {
+  companions,
   staticCheck:optional(prerequisiteRef),
   operationId, ...selection,
   taskKey: optional(note), lessons: optional(lessonRefs), ...execution,
@@ -267,7 +269,7 @@ export const workspaceActions = [
   shape({ action: property('propose'), operationId, project: text, changeId: text, activationVersion, content }),
   shape({ action: property('change_review'), project: text, changeId: text, revision: optional(digest) }),
   shape({ action: property('change_reselect'), project: text, changeId: text, revision: digest, activationVersion, reason: note, requestId: note, verification: optional(evaluationRef) }),
-  shape({ action: property('change_apply'), project: text, changeId: text, revision: digest, activationVersion, verification: optional(evaluationRef) }),
+  shape({ action: property('change_apply'), project: text, changeId: text, revision: digest, activationVersion, reviewedTreeSha256:optional(digest), verification: optional(evaluationRef) }),
   shape({ action: property('change_undo'), project: text, receiptId: text }),
   shape({ action: property('change_recheck'), project: text, receiptId: text }),
   shape({ action: property('lesson_propose'), ...lessonDraft, source }),
@@ -287,7 +289,7 @@ export const workspaceActions = [
     ...task }),
   shape({ action: property('improvement_plan'), mode: property('baseline'), project: text, target: note,
     ...task, exploration }),
-  shape({action:property('improvement_plan'),...identity,findings:findingRefs,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,target:optional(note),
+  shape({action:property('improvement_plan'),...identity,companions,findings:findingRefs,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,target:optional(note),
     taskKey:optional(note),lessons:optional(lessonRefs),
     trialTimeoutMs:optional(trialTimeout),
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
@@ -464,6 +466,7 @@ export const workspaceResultDefinitions = {
       estimate:shape({sessions:count}),verification:enumOf('behavioral','static','proposal'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest})),
   }),
   EvaluationPlan: shape({
+    companions,
     methodSha256:digest,interactionSha256:digest,
     reviewPolicy:shape({discovery:bool,followup:bool,conflict:bool}),
     lessonBinding:optional(digest),
@@ -503,6 +506,7 @@ export const workspaceResultDefinitions = {
     usage:optional(usage),
     trace:optional(shape({ complete:bool, environmentSha256:optional(digest), detailSha256:optional(digest), detailPath:optional(text),
       harness:optional(shape({target:text,sha256:nullableDigest,status:enumOf('observed','absent','unconfirmed'),
+        companions:optional(list(shape({path:note,sha256:nullableDigest,status:enumOf('observed','absent','unconfirmed','unsupported')}),7)),
         sources:list(shape({path:text,sha256:digest}),64)})), events:list(shape({
       itemId:note, phase:enumOf('started','finished'), kind:enumOf('command','fileChange'),
       commandSha256:optional(digest), tool:optional(note), exitCode:optional({type:'integer'}),
@@ -563,6 +567,6 @@ export const workspaceResultDefinitions = {
     verification: optional(evaluationRef), beforeHash: nullableDigest, afterHash: digest, diff: text,
     checkEvidence: optional(shape({ checkId: text, findingId: text })),
     status: enumOf('proposed','applying','applied','undoing','undone'), receiptId: optional(text),
-    files:list(shape({path:note,beforeHash:nullableDigest,afterHash:digest,written:bool}),8),treeSha256:digest,
+    files:list(shape({path:note,beforeHash:nullableDigest,afterHash:digest,written:bool}),8),treeSha256:digest,unverifiedPaths:optional(list(note,7)),
   }),
 };

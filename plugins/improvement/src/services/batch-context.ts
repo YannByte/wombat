@@ -12,9 +12,9 @@ export const parentOf = ({changeId,revision}:Choice) => ({changeId,revision});
 
 // History is read by exact identity, independently of current write or execution eligibility.
 export function archivedEdit(read:ImprovementPorts['archivedRevision'],
-    scope:{project:string;target:string},choice:Pick<Choice,'changeId'|'revision'>) {
+    scope:{project:string;target:string;companions?:string[]},choice:Pick<Choice,'changeId'|'revision'>) {
   const edit=read(choice.changeId,choice.revision);
-  if (edit.project!==scope.project || edit.target!==scope.target || edit.multiple)
+  if (edit.project!==scope.project || edit.target!==scope.target || edit.multiple && (!edit.files?.length || edit.files.some(f=>!scope.companions?.includes(f.path))))
     throw new CoreError('CHANGE_CONFLICT','Historical proposal is outside the selected target.');
   return edit;
 }

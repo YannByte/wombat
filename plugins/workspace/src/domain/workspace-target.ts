@@ -1,10 +1,14 @@
 import type {StoragePort} from '@wombat/runtime';
 import type {AssetStoreFiles} from '../storage.js';
 
+import {componentFile,type ComponentFile} from './components.js';
 import {isSafeFile} from './material-path.js';
 import type {ImportResolver} from '../ports/agent.js';
 
 export type Layout=Readonly<{
+  product?:string;
+  pythonSyntax?:(text:string)=>boolean;
+  component?:(path:string)=>ComponentFile|undefined;
   instructionTarget:string;
   instructionAliases?:readonly string[];
   skillDirectories:readonly string[];
@@ -29,7 +33,12 @@ export function workspaceLayout(layouts:readonly Layout[]) {
     const entry=name.slice(name.lastIndexOf('/')+1);
     return editable.has(entry) ? entry : undefined;
   }
-  return Object.freeze({directories,isSkill,imports,editEntry,accepts:(name:string)=>entries.has(name)||isSkill(name)});
+  function component(agent:string,name:string) {
+    const layout=layouts.find(item=>item.product===agent);
+    return layout && componentFile(layout,name);
+  }
+  const revisionEntry=(name:string)=>!!editEntry(name)||layouts.some(layout=>!!componentFile(layout,name));
+  return Object.freeze({directories,isSkill,imports,editEntry,component,revisionEntry,accepts:(name:string)=>entries.has(name)||isSkill(name)});
 }
 export type WorkspaceLayout=ReturnType<typeof workspaceLayout>;
 export type AssetFiles=AssetStoreFiles & {readonly layout:WorkspaceLayout};

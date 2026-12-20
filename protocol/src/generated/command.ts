@@ -587,6 +587,7 @@ export type Command =
       changeId: string;
       revision: string;
       activationVersion: number;
+      reviewedTreeSha256?: string;
       verification?: {
         evaluationId: string;
         runId: string;
@@ -786,6 +787,11 @@ export type Command =
       action: "evaluation_plan";
       changeId: string;
       revision: string;
+      /**
+       * @minItems 1
+       * @maxItems 7
+       */
+      companions?: string[];
       staticCheck?: {
         checkId: string;
         /**
@@ -884,6 +890,11 @@ export type Command =
       mode: "baseline";
       project: string;
       target: string;
+      /**
+       * @minItems 1
+       * @maxItems 7
+       */
+      companions?: string[];
       staticCheck?: {
         checkId: string;
         /**
@@ -975,6 +986,11 @@ export type Command =
       mode: "baseline";
       project: string;
       target: string;
+      /**
+       * @minItems 1
+       * @maxItems 7
+       */
+      companions?: string[];
       staticCheck?: {
         checkId: string;
         /**
@@ -1102,6 +1118,11 @@ export type Command =
       project: string;
       caseId: string;
       revision: string;
+      /**
+       * @minItems 1
+       * @maxItems 7
+       */
+      companions?: string[];
       /**
        * @minItems 1
        * @maxItems 8

@@ -1,3 +1,4 @@
+export {pythonSyntax} from './script.js';
 export { verifyNative, launcherDigest, resolveExecutable } from './launcher.js';
 export { stopProcess } from './process.js';
 export { isLocalAccessDenied, localAccessError, NativeDiagnostics } from './local-access.js';

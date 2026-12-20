@@ -15,6 +15,7 @@ export const claudeCodePlugin = defineComponent({
   revision: 8,
   product: claude.id,
   layout: {
+    product: claude.id,
     instructionTarget: claude.static.instructionTarget,
     skillDirectories: claude.static.skillDirectories,
     imports: {

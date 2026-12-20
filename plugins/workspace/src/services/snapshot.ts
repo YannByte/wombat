@@ -7,7 +7,8 @@ import type { WorkspaceLayout } from '../domain/workspace-target.js';
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 const replan=()=>new CoreError('CHANGE_CONFLICT','Workspace inputs changed. Create a new plan.');
 export type CandidateSnapshot = {
-  additionalFiles?:{path:string;before:string|null;after:string}[];
+  companions?:string[];
+  additionalFiles?:{path:string;before:string|null;after:string|null;unsupported?:boolean}[];
   project: string; target: string; activationVersion: number; baseline: string | null; candidate: string;
   dependencies: { path: string; sha256: string | null }[];
 };
@@ -30,7 +31,7 @@ export function collectInputs(io:WorkspaceFiles, candidate: CandidateSnapshot, c
     .map(item => [path.relative(candidate.project, item.path).split(path.sep).join('/'), item.sha256]));
   const selected = [...new Set([...chosen, ...guards.keys()])].sort();
   if (selected.length > 128) throw new CoreError('RESOURCE_LIMIT', 'The task snapshot exceeds 128 files.');
-  const spellings = new Set<string>([...target?[target.normalize('NFC').toLowerCase()]:[],...candidate.additionalFiles?.map(f=>snapshotPath(f.path).toLowerCase())??[]]);
+  const spellings = new Set<string>([...target?[target.normalize('NFC').toLowerCase()]:[],...candidate.additionalFiles?.map(f=>f.path.normalize('NFC').toLowerCase())??[]]);
   let total = 0;
   return selected.map(name => {
     if (frozen) snapshotPath(name);
@@ -65,8 +66,8 @@ export function outsideProject(io:WorkspaceAccess, project: string): void {
   for (const area of ['workspaces', 'workspace-locks-v1']) io.assertDataOutside(project, area);
 }
 
-export function inspectTarget(io:WorkspaceFiles & {layout:WorkspaceLayout}, project: string, target: string) {
-  if (!path.isAbsolute(project) || !io.layout.editEntry(target)) {
+export function inspectTarget(io:WorkspaceFiles & {layout:WorkspaceLayout}, project: string, target: string, agent?:string) {
+  if (!path.isAbsolute(project) || !(agent?io.layout.component(agent,target):io.layout.editEntry(target))) {
     throw invalid('Choose an absolute workspace and an instruction file or workspace Skill.');
   }
   const root = io.canonical(project);

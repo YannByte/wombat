@@ -83,7 +83,10 @@ With a repeatable Case, use Quick for one baseline and one candidate trial. See 
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
 wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
+wombat improve "Cite sources" --mode full --case CASE_ID --executor-agent codex --executor-model MODEL --target AGENTS.md --target .agents/skills/monthly/SKILL.md --target .agents/skills/monthly/scripts/check.py
 ```
+
+In Full, repeat `--target` to authorize a set of files. Specify the Case entry first. Add up to seven files to change or create. The last example puts the standing instructions, the monthly Skill and its script in one revision. List only files the improver can read and change. Check all paths in the preview. A script in the trial directory does not prove that it ran.
 
 Each command shows a preview. Use `wombat resume ID` to continue the same exploration. To change modes, start a linked exploration with `data.explorationId` from the completed run. Alternatively, use `--baseline-file FILE` with a JSON file containing the complete baseline reference. Wombat checks the conditions and originals and counts only new sessions. Omit reuse options for fresh execution.
 
@@ -174,7 +177,9 @@ wombat change recheck --receipt-id RECEIPT_ID --json
 wombat undo RECEIPT_ID
 ```
 
-Explicit apply and undo commands write to the project. An exploration revision also requires `--evaluation ID --run RUN_ID --assessment ID`. Before you apply, use `change review` to check the revision and activation version. Review changes and dependencies again after `CHANGE_CONFLICT`.
+Explicit apply and undo commands write to the project. A runnable exploration revision also requires `--evaluation ID --run RUN_ID --assessment ID`. Before you apply, use `change review` to check the revision and activation version. Review changes and dependencies again after `CHANGE_CONFLICT`.
+
+If `change review` lists `unverifiedPaths`, the revision could not run. Review the entire diff, including commands that Hooks can run in later sessions. Only for this case, use `--reviewed-tree-sha256 HASH` with `change apply` to accept the set. Copy `treeSha256` from the review. Keep the receipt for `wombat undo RECEIPT_ID`.
 
 ## Read details and manage records
 

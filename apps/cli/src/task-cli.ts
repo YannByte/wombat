@@ -14,7 +14,7 @@ export function isCommand(value:string):value is Command {return Object.hasOwn(v
 export async function taskCli(command:Command,args:string[]) {
   const fast=command==='improve'?['--executor-fast','--improver-fast']:command==='eval'?['--executor-fast']:[];
   const {get,positionals,json,help,flags,values}=parseOptions(args,
-    command==='agents'||command==='models'?valued[command]:['--project','--fields',...valued[command]],[...fast,...command==='status'?['--brief']:[]]);
+    command==='agents'||command==='models'?valued[command]:['--project','--fields',...valued[command]],[...fast,...command==='status'?['--brief']:[]],command==='improve'?['--target']:[]);
   if (help) {
     const text=[t('cli.task.help'),t('cli.native.help'),...subcommands(command).map(k=>'wombat '+k+' --help')].join('\n');
     process.stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:subcommands(command),help:text,examples:[],next:[]}):text)+'\n');
@@ -32,6 +32,8 @@ export async function taskCli(command:Command,args:string[]) {
   const current=get('--improver-agent')==='current';
   if (current && (get('--improver-model') || get('--improver-effort') || flags.has('--improver-fast'))) invalidInput('--improver-agent current');
   const mode=get('--mode'),direction=get('--direction');
+  const companions=values.get('--target')?.slice(1);
+  if (companions?.length && mode && mode!=='full') invalidInput('--target');
   if (mode && !['suggest','quick','full'].includes(mode)) invalidInput('--mode');
   if (direction && (!['invariant','domain-specific'].includes(direction)||!mode||mode==='full')) invalidInput('--direction');
   if (mode==='suggest' && (['--case','--baseline-file','--executor-model','--executor-effort','--reuse','--steps','--strategy','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'].some(k=>values.has(k))||flags.has('--executor-fast'))) invalidInput('--mode suggest');
@@ -48,7 +50,7 @@ export async function taskCli(command:Command,args:string[]) {
     try {
       const options={project:resolve(get('--project')??process.cwd()),value:positionals[0],
         mode,direction,reuseBaseline:get('--baseline-file')?readValue(get('--baseline-file')!,'--baseline-file',false):undefined,reuse:get('--reuse'),taskId:get('--task'),correction:get('--correction'),preserve:get('--preserve'),method,finding:ref?.findingId?{checkId:ref.checkId,findingId:ref.findingId}:undefined,
-        agent:get(command==='models'?'--agent':'--executor-agent'),model:get('--executor-model'),suite:get('--suite'),caseId:get('--case'),target:get('--target'),
+        agent:get(command==='models'?'--agent':'--executor-agent'),model:get('--executor-model'),suite:get('--suite'),caseId:get('--case'),target:get('--target'),companions:companions?.length?companions:undefined,
         repetitions:number('--repetitions'),steps:number('--steps'),domain:get('--domain'),category:get('--category'),
         strategy:strategy==='parallel'?'parallel' as const:strategy==='sequential'?'sequential' as const:undefined,sessions:number('--sessions'),
         improverAgent:current?undefined:get('--improver-agent'),improverSpeed:flags.has('--improver-fast')?'fast':undefined,

@@ -1,5 +1,5 @@
 import {materialCatalog,changedLines} from './materials.js';
-import {revisions,archivedContent,type Entry,type Choice,type BatchContext} from './batch-context.js';
+import {revisions,archivedEdit,type Entry,type Choice,type BatchContext} from './batch-context.js';
 import {CoreError,type EvaluationTrial,type ExplorationResult,type ExplorationBatch} from '@wombat/protocol/contracts';
 import {sameTrial} from './selection.js';
 import {fingerprint,materialIndex,type ReviewFiles} from '@wombat/runtime';
@@ -84,7 +84,7 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
   };
   function branch(choice:Choice,id:string) {
     const {metadata,role,action,explanation,reason,eligible,verification}=choice;
-    const content=archivedContent(ports.archivedRevision,plan,choice);
+    const {after:content,files}=archivedEdit(ports.archivedRevision,plan,choice);
     const samples:SampleEntry[]=[];
     const seen=new Set<string>();
     const add=(ref:Ref,prefix:string,evaluationId?:string)=>{
@@ -113,7 +113,8 @@ export function explorationView(input:BatchContext,round:ExplorationBatch,
         repetition:1,before:base,after,comparisons:[]});
     } else if (verification) add(verification,id,choice.evaluationId);
     const citations=choice.citations?.map(item=>view.localKey(item)??{gap:'CITATION_UNAVAILABLE'});
-    Object.assign(view.files,materialIndex(id+'proposal',{content:view.catalog.payload(content),diff:changedLines(originalContent,content),metadata,explanation,notes:choice.notes,citations,
+    Object.assign(view.files,materialIndex(id+'proposal',{content:view.catalog.payload(content),
+      ...(files?{files:files.map(file=>({path:file.path,content:view.catalog.payload(file.after),diff:changedLines(file.before,file.after)}))}:{}),diff:changedLines(originalContent,content),metadata,explanation,notes:choice.notes,citations,
       evidence:choice.evidence,parents:choice.parents.map(p=>byRevision.get(p.changeId+p.revision)??invalid()),samples}));
     branches.set(choice.attemptId,id);
     byRevision.set(choice.changeId+choice.revision,id);

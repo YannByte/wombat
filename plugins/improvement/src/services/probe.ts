@@ -16,7 +16,7 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
     const {prompt,source}=task;
     // Removing a dependency from a proposal must not change the comparison inputs.
     const files=plan.inputs.map(input=>input.path);
-    const child = await evaluateTask({ action: 'evaluation_plan', operationId:choice.attemptId, staticCheck:plan.staticCheck?.reference, ...parentOf(choice), agent: plan.agent, model: plan.model,
+    const child = await evaluateTask({ action: 'evaluation_plan', operationId:choice.attemptId, companions:plan.companions, staticCheck:plan.staticCheck?.reference, ...parentOf(choice), agent: plan.agent, model: plan.model,
       ...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope:plan.effectiveScope,userFiles:task.userFiles,requires:plan.requires,criteria: task.criteria, lessons: plan.lessons, taskKey: plan.taskKey, prompt, files, source, baseline, blind: plan.blind, trialTimeoutMs: plan.trialTimeoutMs,
       runTimeoutMs: plan.runTimeoutMs, maxAttempts: plan.maxAttempts }, { ...scoped,...evidence,probeOnly:plan.probeOnly,edit:proposal }, signal);
     choice.evaluationId = child.plan.evaluationId;
@@ -47,6 +47,12 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
     if (!evidence) {checkpoint();continue;}
     const revision=executionCandidate(ports.candidateForEvaluation,choice);
     if (!revision) {checkpoint();continue;}
+    if (revision.additionalFiles?.some(f=>ports.assets.layout.component(plan.agent,f.path)?.trial==='unsupported')) {
+      choice.eligible=false;
+      choice.reason='COMPONENT_UNAVAILABLE';
+      checkpoint();
+      continue;
+    }
     frozen.push(await freeze(choice,evidence,revision.candidate));
   }
   const dispatch=async (branches:typeof frozen)=>{

@@ -3,7 +3,7 @@ import {aggregate,notes} from './roles/aggregate.js';
 import {composeRound} from './roles/compose-round.js';
 import {propose} from './roles/propose.js';
 import {answerFree,boundary,generalize,join} from './shared.js';
-import {surface} from './surface.js';
+import {surface,treeSurface} from './surface.js';
 import {evidence} from './context.js';
 
 const proposal = `A proposal has exactly content (full target text), hypothesis (observable effect), scope, counterexample and evidence (one supplied ID). Each field except content is a single line up to 512 characters. When using prior assessments add citations (1 to 16 distinct citation strings from indexed criteria or individual reviews).`;
@@ -17,14 +17,15 @@ export function instructions(bp:DomainPrompts,role:string,data:object) {
   const steps='steps' in data && typeof data.steps==='number'?data.steps:undefined;
   const round=steps!==1 && 'round' in data && typeof data.round==='number'?data.round:0;
   const index='index' in data && typeof data.index==='number'?data.index:1;
-  const common=[answerFree,boundary,surface,proposal];
+  const joint='surface' in data && !!data.surface && typeof data.surface==='object' && 'files' in data.surface;
+  const common=[answerFree,boundary,joint?treeSurface:surface,joint?proposal+' A joint proposal may also include the files array.':proposal];
   if (role==='proposer') {
     const dom='direction' in data && data.direction==='domain-specific';
     const untested='unverified' in data && data.unverified;
     if (untested) return join(propose(bp,dom,round,steps,index,true),answerFree,boundary,
       'Use targetAgent and surface for layout only. Return a revision for the single editable target. Do not write files.',proposal,
       'No trial has been performed. Read task and current from the supplied indexes. Use only the authorized asset, correction or findings. Cite specific locations in hypothesis and give a concrete recheck in counterexample. Never invent observed behavior. Use an evidence[].id or return {"keep":"reason"} when evidence is insufficient.');
-    return join(propose(bp,dom,round,steps,round||index),...common,
+    return join(propose(bp,dom,round,steps,round||index,false,joint),...common,
       'Use an evidence[].id. For KEEP_BASE return {"keep":"reason"}.',evidence);
   }
   if (role==='composer' && steps!==undefined) {

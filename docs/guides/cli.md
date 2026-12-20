@@ -83,7 +83,10 @@ wombat resume ID --json
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
 wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
+wombat improve "Cite sources" --mode full --case CASE_ID --executor-agent codex --executor-model MODEL --target AGENTS.md --target .agents/skills/monthly/SKILL.md --target .agents/skills/monthly/scripts/check.py
 ```
+
+Full 可以重复指定 `--target`。第一项是 Case 的主入口，后面最多七项是允许一起修改或新建的文件。上例把常驻指令、月报 Skill 和脚本放在同一份修订中。只列出愿意交给改进方读取和修改的文件。预览时核对全部路径。脚本出现在试跑目录中不能证明它执行过。
 
 每条命令先返回预览。用 `wombat resume ID` 继续原探索。升级模式时，用上一次完成后的 `data.explorationId` 新建关联探索。也可用 `--baseline-file FILE` 单独指定包含完整基线引用的 JSON 文件。Wombat 核验条件和原件，只计新增会话。省略复用参数会重新执行。
 
@@ -174,7 +177,9 @@ wombat change recheck --receipt-id RECEIPT_ID --json
 wombat undo RECEIPT_ID
 ```
 
-只有明确执行应用或撤销命令才会写回项目。探索得到的修订还需指定 `--evaluation ID --run RUN_ID --assessment ID`。应用前用 `change review` 核对修订和激活版本。遇到 `CHANGE_CONFLICT` 时重新审阅差异与依赖。
+只有明确执行应用或撤销命令才会写回项目。可试跑的探索修订还需指定 `--evaluation ID --run RUN_ID --assessment ID`。应用前用 `change review` 核对修订和激活版本。遇到 `CHANGE_CONFLICT` 时重新审阅差异与依赖。
+
+若 `change review` 列出 `unverifiedPaths`，说明整组无法试跑。审阅完整差异，特别是 Hook 可能在后续会话执行的命令。只有这种情况可在 `change apply` 时用 `--reviewed-tree-sha256 HASH` 接受整组改动，`HASH` 取自审阅结果的 `treeSha256`。保存回执，用 `wombat undo RECEIPT_ID` 撤销。
 
 ## 读取详情与管理记录
 

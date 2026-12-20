@@ -40,6 +40,7 @@ function verifyMaterials(check:CheckBinding|undefined,candidate:CandidateSnapsho
   const text=baseline?candidate.baseline:candidate.candidate;
   if (text!==null) mounted.set(safeCandidate(candidate),digest(text));
   for (const file of candidate.additionalFiles??[]) {
+    if (file.unsupported) continue;
     const content=baseline?file.before:file.after;
     if (content!==null) mounted.set(file.path,digest(content));
   }
@@ -93,7 +94,13 @@ export type EvaluationPorts = EvaluationOptions & {
 };
 
 function snapshot(request: PlanRequest, ports: EvaluationPorts) {
-  return request.mode === 'baseline' ? ports.assets.baselineSnapshot(request.project, request.target) : ports.candidate(request.changeId, request.revision);
+  const prior=request.mode==='baseline'?undefined:ports.candidate(request.changeId,request.revision);
+  const {project,target}=request.mode==='baseline'?request:prior!;
+  if (prior?.companions && request.companions && JSON.stringify(prior.companions)!==JSON.stringify(request.companions))
+    throw conflict('Compare the complete authorized Harness tree.');
+  const companions=prior?.companions??request.companions;
+  return companions?ports.assets.treeSnapshot({project,target,agent:request.agent,companions},prior)
+    :prior??ports.assets.baselineSnapshot(project,target);
 }
 
 export function baselineKey(plan: EvaluationPlan, includeLessons = true,scoring=plan.scoringSha256): string {
@@ -144,6 +151,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   if (request.reviewerModel!==undefined && (!note(request.reviewerModel)||ports.reviewerModel && ports.reviewerModel!==request.reviewerModel))
     throw invalid('Choose a fixed reviewer model.');
   const candidate = snapshot(request, ports);
+  if (candidate.companions) request={...request,companions:candidate.companions};
   outsideProject(transaction.files, candidate.project);
   const staticCheck=prerequisite(request,candidate.project,ports.checkProof);
   const op=operation(ports.parentRun?'child.plan':'evaluation.plan',request.operationId,{
@@ -163,7 +171,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const artifacts = new Set<string>();
   for (const item of criteria) {
     validateCriterion(item, target);
-    for (const file of candidate.additionalFiles??[]) validateCriterion(item,file.path);
+    for (const file of candidate.additionalFiles??[]) if (!file.unsupported) validateCriterion(item,file.path);
     if (seen.has(item.id)) throw invalid('Criterion identifiers must be unique.');
     seen.add(item.id);
     if (item.kind !== 'command') artifacts.add(item.path);
@@ -224,7 +232,9 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   else if (reviews.content && !ports.role?.(review.agent)?.reviewFiles) capabilityGap='REVIEW_SESSION_UNAVAILABLE';
   else if (!supported) capabilityGap = 'OVERLAY_UNAVAILABLE';
   else if (!agent) capabilityGap = 'ISOLATED_EXECUTION_UNAVAILABLE';
-  else if (!ports.staticAgent.matchesLayout(request.agent,target) || candidate.additionalFiles?.some(f=>!ports.staticAgent.matchesLayout(request.agent,f.path))) {
+  else if (!ports.staticAgent.matchesLayout(request.agent,target) || candidate.additionalFiles?.some(f=>!f.unsupported &&
+      !(request.companions && ports.assets.layout.component(request.agent,f.path)?.trial==='resource') &&
+      !ports.staticAgent.matchesLayout(request.agent,f.path))) {
     capabilityGap = 'AGENT_LAYOUT_MISMATCH';
   } else {
     try {
@@ -259,6 +269,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     createdAt: new Date().toISOString(), mode, ...(baseline ? { baseline } : {}),
     environment,environmentError,requires:request.requires,
     agent: request.agent, model: request.model, ...(binding ? { agentVersion: binding.version, isolation: binding.isolation } : {}),
+    ...(request.companions?{companions:request.companions}:{}),
     promptSha256: digest(request.prompt), snapshotSha256: snapshotDigest(candidate, inputs), ...(source ? { source } : {}), inputs,
     ...(lessons ? { lessons, lessonUses: uses } : {}), ...(taskKey ? { taskKey } : {}),
     criteria: criteria.map(item => item.kind === 'command' ? { ...item, command: item.command.trim() } : item),

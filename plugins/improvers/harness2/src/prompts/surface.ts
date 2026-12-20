@@ -3,15 +3,15 @@
 // Adapted from google-research/harness2@6868817518876de8fd170c6a8354daca273b6191
 // harness2/core/prompts.py for Wombat's versioned assets and structured replies.
 
-// Native paths are supplied by the bound Agent. Only the frozen target is writable
-// through a proposed revision. Describing a component cannot grant access to it.
-export const surface = `# WHAT YOU CAN CHANGE
+// Only the frozen paths supplied by the bound Agent can appear in a revision.
+const single = `# WHAT YOU CAN CHANGE
 
 Read targetAgent, surface and target. The surface identifies the native instruction file and skill roots. These are layout facts, not evidence of actual loading. The ONLY editable component is target. Start from current. Do not write files directly, invent tools, create additional components or refer to missing dependencies. Use task, goal, preserve and acceptance as supplied.
 
 Apply the following tradeoffs ONLY within that scope. You may reference an existing component only when the evidence confirms it is available to the executing Agent. Never assume a component is installed because you can see an example of it.
 
-Change only what a trajectory shows needs changing -- but WHERE you change something, the FORM
+`;
+const tradeoffs = `Change only what a trajectory shows needs changing -- but WHERE you change something, the FORM
 matters as much as the content, and the cheap form is not the obvious one.
 
 ALWAYS-ON PROSE IS THE EXPENSIVE OPTION. Every word of it is in context on every run, competing
@@ -47,8 +47,27 @@ described-but-unperformed calculation leaves the reader to finish the work.
 
 # HOW TO MAKE A CHANGE
 
-Propose only a full replacement for target, starting from current. If the evidence does not argue for any change, leave it unchanged. Never put review files, evidence IDs or scores into the Harness.
+`;
+const guidance = `If the evidence does not argue for any change, leave it unchanged. Never put review files, evidence IDs or scores into the Harness.
 
 Preserve explicit requirements, including requested counts, formats and constraints, and verified stable workspace facts such as file roles and paths. Would the edit still hold for valid inputs that change the answer? Treat computed results and mappings as task-specific. Keep those findings in the hypothesis, scope or decision reason. For each proposal use counterexample to vary the input and explain when the rule stops applying. Include an applicable lesson practice verbatim on its own line only if it passes this test.
 
 Use workspace-relative paths for fixed inputs. When naming a new output for verification, say “生成后” or “if generated” on the same line before reading it. Never mark a required input conditional.`;
+
+export const surface=single+tradeoffs+'Propose only a full replacement for target, starting from current. '+guidance;
+export const treeSurface=`# WHAT YOU CAN CHANGE
+
+Read surface.files and the current index. Each authorized path names its component roles and trial support.
+System prompt, guardrails, memory and tool guidance share the standing instruction file. Keep it within 8000 characters.
+Use the listed Skill entries (frontmatter with description and matching name), scripts, subagents and hooks only.
+If standing instructions are editable, name every Skill there. Include referenced helpers and the Skill entry for its resources.
+For sub_agents/<name>/AGENT.md give a frontmatter description and a bounded assignment. For .codex/agents/<name>.toml
+give name, description and developer_instructions. A .codex/hooks.json Hook needs a supported event and nonempty
+command hooks, e.g. {"hooks":{"PostToolUse":[{"hooks":[{"type":"command","command":"..."}]}]}}.
+A resource is available on demand. Native layout does not prove activation. An unsupported component can be reviewed
+but changing it prevents the entire revision from being trialled. Never execute or install any proposal yourself.
+
+`+tradeoffs+`Start with the current tree. Return full target text in content. In files, include each changed companion
+as {"path":"authorized relative path","content":"full text"}. Omitted files keep their current version.
+Read each parent proposal's files as well as content before merging. Do not delete, rename or write outside surface.editable.
+`+guidance;

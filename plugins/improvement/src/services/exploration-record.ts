@@ -20,7 +20,7 @@ export type FrozenScope = {sha256:string;version:number;current:TrialReference;s
 export type RevisionIntent={
   attemptId:string;
   seal:string;
-  suggestion:Pick<Choice,'evidence'|'citations'> & {content:string};
+  suggestion:Pick<Choice,'evidence'|'citations'> & {content:string;files?:{path:string;content:string}[]};
 };
 export type AdviceJournal=Record<string,{input:string;value:unknown;seal:string}>;
 type Journal = { seal?:string;advice?:AdviceJournal; report: ExplorationResult; lease?: Lease; executionScope?: FrozenScope; pending?:RevisionIntent };

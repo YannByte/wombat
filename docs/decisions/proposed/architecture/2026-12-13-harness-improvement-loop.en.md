@@ -130,6 +130,12 @@ Both roles can inspect the full authorized materials, traces and deliverables. K
 
 Would the instruction still hold if valid new inputs changed the answer while the workspace layout and user requirements stayed fixed? Each new proposal uses its counterexample to explain what should change or when the rule stops applying. A Composer checks inherited and new wording during a merge and inspects the entire candidate before adoption. Role prompts guide this judgment. Transfer still requires an independent holdout task.
 
+A joint Full proposal covers the authorized file tree. The system prompt, guardrails, memory and tool guidance can share one standing instruction file. The executor layout identifies subagents, Skills, scripts and Hooks. These eight components describe how the Harness works. One file can serve several roles. Workspace owns asset classification. Suggest and Quick keep a single target.
+
+Proposals and compositions inherit omitted files from the current version. Use `content` for the primary entry. Use `files` for the paths and full text of companion files. Workspace checks authorization, formats and dependencies. Harness² adds missing Skill triggers to authorized standing instructions. The 8,000 character limit includes the triggers. The Composer reads cumulative changes and trial evidence for each parent. Evaluation freezes the same paths for baseline and candidate, including expected absences.
+
+If a revision changes a component that the isolated session cannot activate, mark the set `COMPONENT_UNAVAILABLE`. Exclude it from trials and delivery selection. A write requires separate review and explicit authorization of the tree fingerprint. The receipt retains unverified paths. This authorization cannot replace independent verification of a runnable revision or prove behavioral improvement.
+
 ### One exploration context with access by role
 
 Improvement rebuilds role views from the Exploration checkpoint. Each call reads authorized parts of the same committed history. Each operation has its own input and result types. Runtime’s RunContext controls the run without storing domain history, a shared conversation or an issue tracker.

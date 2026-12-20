@@ -17,7 +17,7 @@ type Guard = { path: string; alternative?:string; sha256: string | null; require
 type Evidence = NonNullable<ChangeResult['checkEvidence']>;
 type ApplyRequest = Extract<ChangeAction, { action: 'change_apply' }>;
 type TrialReference = NonNullable<ApplyRequest['verification']>;
-type Lineage = { lessonUses?: ChangeResult['lessonUses']; baseline: TrialReference; parents: NonNullable<ChangeResult['parents']> };
+type Lineage = { companions?:string[]; unverifiedPaths?:string[]; lessonUses?: ChangeResult['lessonUses']; baseline: TrialReference; parents: NonNullable<ChangeResult['parents']> };
 type WriteRequest=Extract<ChangeAction,{action:'change_apply'|'change_reselect'}>;
 export type ChangeEvidence = ChangeRequirement & {
   verified: Pick<import('@wombat/protocol/contracts').EvaluationPlan,'project'|'changeId'|'revision'|'evaluationId'|'activationVersion'>;
@@ -123,9 +123,9 @@ function isCandidate(layout:WorkspaceLayout, project: string, target: string, va
   if (value.parentRevision!==undefined && !validDigest(value.parentRevision)) return false;
   if (value.additionalFiles!==undefined) {
     const seen=new Set([target.toLowerCase()]);
-    if (origin!=='workspace' || !Array.isArray(value.additionalFiles) || value.additionalFiles.length>7) return false;
+    if (origin!=='workspace' && origin!=='exploration' || !Array.isArray(value.additionalFiles) || value.additionalFiles.length>7) return false;
     for (const file of value.additionalFiles) {
-      if (!object(file) || !targetIn(project,file.path) || !layout.editEntry(path.relative(project,file.path).split(path.sep).join('/')) ||
+      if (!object(file) || !targetIn(project,file.path) || !(origin==='exploration'?layout.revisionEntry:layout.editEntry)(path.relative(project,file.path).split(path.sep).join('/')) ||
           seen.has(file.path.toLowerCase()) || file.before===file.after ||
           typeof file.after!=='string' || Buffer.from(file.after).toString()!==file.after || Buffer.byteLength(file.after)>maxFile ||
           file.before!==null && (typeof file.before!=='string' || Buffer.byteLength(file.before)>maxFile)) return false;
@@ -135,8 +135,20 @@ function isCandidate(layout:WorkspaceLayout, project: string, target: string, va
   const lineage = value.lineage;
   if (lineage !== undefined && !validLineage(lineage)) return false;
   if ((origin === 'exploration') !== (lineage !== undefined)) return false;
+  if (lineage?.companions!==undefined) {
+    const names=lineage.companions;
+    if (!Array.isArray(names) || !names.length || names.length>7 || new Set(names).size!==names.length ||
+        names.some(name=>typeof name!=='string' || !layout.revisionEntry(name)) ||
+        !Array.isArray(value.additionalFiles) || value.additionalFiles.some(f=>!names.includes(path.relative(project,f.path)))) return false;
+  }
+  if (lineage?.unverifiedPaths!==undefined) {
+    const paths=lineage.unverifiedPaths;
+    if (!lineage.companions || !Array.isArray(paths) || !paths.length || !paths.every(name=>typeof name==='string' &&
+        Array.isArray(value.additionalFiles) && value.additionalFiles.some(f=>path.relative(project,f.path)===name)))
+      return false;
+  }
   return (checkEvidence === undefined || origin === 'check') && Buffer.from(after).toString('utf8') === after &&
-    before !== after && Buffer.byteLength(after) <= maxFile && (before === null || Buffer.byteLength(before) <= maxFile) &&
+    (before !== after || origin==='exploration' && !!value.additionalFiles?.length) && Buffer.byteLength(after) <= maxFile && (before === null || Buffer.byteLength(before) <= maxFile) &&
     revisionOf(project, target, { before, after, origin, goal, guards, checkEvidence, lineage,
       additionalFiles:value.additionalFiles as ChangedFile[]|undefined,parentRevision:value.parentRevision as string|undefined }) === value.revision;
 }
@@ -187,7 +199,7 @@ function readChange(transaction: WorkspaceStorage, file:ChangeStore,id:string):C
   for (const application of applications) {
     const candidate=revisions.find(item=>item.revision===application.revision);
     if (!candidate) throw conflict();
-    const paths=[target,...(candidate.additionalFiles??[]).map(item=>item.path)];
+    const paths=[...candidate.before!==candidate.after?[target]:[],...(candidate.additionalFiles??[]).map(item=>item.path)];
     if (application.written>paths.length ||
         application.directories.some(dir=>!paths.some(item=>isDirectory(project,item,dir)))) throw conflict();
   }
@@ -243,7 +255,7 @@ function readTarget(io:AssetFiles, change: Pick<Change, 'project' | 'path'>): { 
 }
 
 function targets(change:Change,candidate:Candidate):ChangedFile[] {
-  return [{path:change.path,before:candidate.before,after:candidate.after},...candidate.additionalFiles??[]];
+  return [{path:change.path,before:candidate.before,after:candidate.after},...candidate.additionalFiles??[]].filter(file=>file.before!==file.after);
 }
 
 function observedProgress(io:AssetFiles, change:Change,candidate:Candidate):number {
@@ -312,7 +324,7 @@ function result(change: Change, candidate = candidateOf(change), supplied?: Appl
     treeSha256:treeFingerprint(files.map(item=>({root:'workspace',path:item.path,sha256:item.afterHash,executable:false}))),
     ...(candidate.parentRevision?{parents:[{changeId:change.id,revision:candidate.parentRevision}]}:{}),
     ...(checkEvidence ? { checkEvidence } : {}),
-    ...(candidate.lineage ? { baseline:candidate.lineage.baseline, parents: candidate.lineage.parents, lessonUses: candidate.lineage.lessonUses } : {}),
+    ...(candidate.lineage ? { unverifiedPaths:candidate.lineage.unverifiedPaths, baseline:candidate.lineage.baseline, parents: candidate.lineage.parents, lessonUses: candidate.lineage.lessonUses } : {}),
     ...(application ? { receiptId: application.receiptId, executionScopeSha256:application.executionScopeSha256, undoScopeSha256:application.undoScopeSha256, verification: application.verification } : {}),
   };
 }
@@ -366,8 +378,8 @@ function update(transaction: WorkspaceStorage, selected: string, id: string, wor
 
 export function proposeChange(transaction: WorkspaceStorage, edit: Omit<Edit, 'guards'> & { guards?: Guard[] },op?:Operation): ChangeResult {
   const { project, path: target, before, after, origin, goal, guards:explicit, checkEvidence, lineage,additionalFiles } = edit;
-  const {guards}=revisionDependencies(transaction.files,project,[{path:target,after},...additionalFiles??[]],explicit);
-  if (before === after || [before ?? '', after].some(content => Buffer.byteLength(content) > maxFile)) throw conflict();
+  const {guards}=revisionDependencies(transaction.files,project,[...before===after?[]:[{path:target,after}],...additionalFiles??[]],explicit);
+  if (before === after && !additionalFiles?.length || [before ?? '', after].some(content => Buffer.byteLength(content) > maxFile)) throw conflict();
   const candidate = { before, after, origin, goal, guards, checkEvidence, lineage,additionalFiles,
     revision: revisionOf(project, target, { before, after, origin, goal, guards, checkEvidence, lineage,additionalFiles }) };
   if (!isCandidate(transaction.files.layout,project, target, candidate)) throw invalid('Invalid candidate details.');
@@ -386,10 +398,12 @@ export function proposeChange(transaction: WorkspaceStorage, edit: Omit<Edit, 'g
 }
 
 export function proposeExploration(transaction: WorkspaceStorage, project: string, target: string, before: string | null, after: string,
-  goal: string, lineage: Lineage, operationId:string): ChangeResult {
+  goal: string, lineage: Lineage, operationId:string, tree?:{additionalFiles:ChangedFile[];guards:Guard[];unverifiedPaths?:string[]}): ChangeResult {
   if (!validLineage(lineage) || !targetIn(project, target)) throw invalid('Invalid exploration target or provenance.');
-  return proposeChange(transaction, { project, path: target, before, after, origin: 'exploration', goal, lineage },
-    operation('exploration.revision',operationId,{project,target,before,after,goal,lineage}));
+  return proposeChange(transaction, { project, path: target, before, after, origin: 'exploration', goal,
+    lineage:tree?.unverifiedPaths?{...lineage,unverifiedPaths:tree.unverifiedPaths}:lineage,
+    additionalFiles:tree?.additionalFiles,guards:tree?.guards },
+    operation('exploration.revision',operationId,{project,target,before,after,goal,lineage,tree}));
 }
 
 export function proposeWorkspaceEdit(transaction: WorkspaceStorage, request: Propose): ChangeResult {
@@ -405,6 +419,7 @@ export function proposeWorkspaceEdit(transaction: WorkspaceStorage, request: Pro
         if (op) transaction(file.workspace,db=>remember(db,op,{id:change.id,revision:current.revision}));
         return result(change,current);
       }
+      if (current.lineage && current.additionalFiles) throw invalid('Revise all authorized components together.');
       if (request.content === current.before) throw invalid('The proposal must change the workspace file.');
       if (Buffer.byteLength(request.content) > maxFile) throw new CoreError('RESOURCE_LIMIT', 'The candidate file is too large.');
       if (Buffer.from(request.content).toString('utf8') !== request.content) throw invalid('The candidate must be valid UTF-8 text.');
@@ -548,6 +563,12 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
   const { revision, activationVersion, verification } = request;
   if (change.activeRevision !== revision || change.activationVersion !== activationVersion) throw conflict();
   const candidate = candidateOf(change);
+  // A manual review cannot substitute for a failed or missing trial on a runnable revision.
+  const manual=candidate.lineage?.unverifiedPaths;
+  if (manual) {
+    if (verification || request.reviewedTreeSha256!==result(change,candidate).treeSha256)
+      throw new CoreError('CHANGE_UNVERIFIED','Review the untested components and pin the entire tree.');
+  } else if (request.reviewedTreeSha256) throw invalid('This revision requires its normal evidence.');
   const currentApplication = change.applications.find(item => item.phase === 'applied');
   if (currentApplication) {
     if (currentApplication.activationVersion !== activationVersion || !sameReference(currentApplication.verification,verification) ||
@@ -555,7 +576,7 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
     return result(change, candidate, currentApplication);
   }
   if (candidate.origin === 'check') verifyCheckEvidence(change, candidate, repair);
-  if (candidate.lineage && !verification) throw new CoreError('CHANGE_UNVERIFIED', 'An exploration requires verified improvement.');
+  if (candidate.lineage && !verification && !manual) throw new CoreError('CHANGE_UNVERIFIED', 'An exploration requires verified improvement.');
   if (verification) requireEvidence(file,change,candidate,request,proof);
   const pending=change.applications.find(a=>a.phase==='applying'||a.phase==='undoing');
   if (pending && (pending.phase!=='applying'||!sameReference(verification,pending.verification))) throw conflict();
@@ -563,7 +584,7 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
   const review=result(change,candidate);
   const executionScopeSha256=authorize({effects:['write'],operation:'change.apply',project:change.project,details:{
     changeId:change.id,revision,activationVersion,goal:candidate.goal,treeSha256:review.treeSha256,
-    files:review.files,diff:review.diff,checkEvidence:candidate.checkEvidence,verification,
+    files:review.files,diff:review.diff,unverifiedPaths:manual,checkEvidence:candidate.checkEvidence,verification,
   }},pending?.executionScopeSha256);
   const application:Application=pending??{receiptId:change.id+'.'+randomUUID(),revision,activationVersion,
     phase:'applying',written:0,directories:[],verification,executionScopeSha256};
@@ -688,7 +709,7 @@ export function candidateForEvaluation(transaction: WorkspaceStorage, changeId:s
 }
 
 function readCandidate(transaction: WorkspaceStorage,changeId:string,revision:string,mode:'skill'|'task'):
-  { project: string; target: string; activationVersion: number; baseline: string | null; candidate: string; dependencies: Guard[]; additionalFiles?:ChangedFile[] } {
+  { project: string; target: string; activationVersion: number; baseline: string | null; candidate: string; dependencies: Guard[]; companions?:string[]; additionalFiles?:ChangedFile[] } {
   const file = changeStore(transaction.files, changeId);
   const initial = readChange(transaction, file, changeId);
   verifyLocation(transaction.files, initial.project);
@@ -702,7 +723,7 @@ function readCandidate(transaction: WorkspaceStorage,changeId:string,revision:st
     }
     verifyBefore(transaction.files, change, candidate);
     return { project: change.project, target: path.relative(change.project, change.path), activationVersion: change.activationVersion,
-      baseline: candidate.before, candidate: candidate.after, dependencies: candidate.guards,
+      baseline: candidate.before, candidate: candidate.after, dependencies: candidate.guards,companions:candidate.lineage?.companions,
       additionalFiles:candidate.additionalFiles?.map(item=>({...item,path:path.relative(change.project,item.path).split(path.sep).join('/')})) };
   });
 }
@@ -715,5 +736,6 @@ export function archivedRevision(transaction: WorkspaceStorage, changeId: string
   const receipt = change.applications.filter(item => item.revision === revision).at(-1);
   const target = path.relative(change.project, change.path).split(path.sep).join('/');
   return { project: change.project, target, before: candidate.before, after: candidate.after,
+    files:candidate.additionalFiles?.map(f=>({...f,path:path.relative(change.project,f.path).split(path.sep).join('/')})),
     multiple:!!candidate.additionalFiles?.length,baseline:candidate.lineage?.baseline,parents: candidate.lineage?.parents ?? [], phase: receipt?.phase, guards: candidate.guards };
 }

@@ -23,7 +23,7 @@ const CODEX_FIELDS: Readonly<Record<string, 'string' | 'number' | 'object' | 'ar
   mcp_servers: 'object',
   model: 'string',
 };
-const CODEX_HOOK_EVENTS = new Set(
+export const CODEX_HOOK_EVENTS = new Set(
   'SessionStart SessionEnd UserPromptSubmit PreToolUse PostToolUse PermissionRequest PreCompact PostCompact SubagentStart SubagentStop Stop Interrupt'.split(' '),
 );
 

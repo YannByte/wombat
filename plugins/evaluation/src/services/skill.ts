@@ -14,7 +14,7 @@ import type {NativeSkill} from '@wombat/runtime';
 import type { SkillObservation } from '../ports/execution.js';
 
 type EvaluationRequest = Extract<Command, { action: 'skill_evaluate' }>;
-type Candidate = { additionalFiles?:{path:string;before:string|null;after:string}[];project: string; target: string; baseline: string | null; candidate: string;
+type Candidate = { additionalFiles?:{path:string;before:string|null;after:string|null}[];project: string; target: string; baseline: string | null; candidate: string;
   dependencies: { path: string; sha256: string | null }[] };
 import type {SkillProbeFactory,SkillSide} from '../trial/skill-port.js';
 type Side = SkillSide & { discovery: SkillDiscoveryResult; skill?: NativeSkill };

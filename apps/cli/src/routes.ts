@@ -13,7 +13,7 @@ export const routes = {
   'case refresh': route('case_refresh', 'caseId revision', 'project inputMode'),
   'case search': route('case_list', '', 'project target tags caseType status'),
   'case update': route('case_update', 'caseId revision', 'project prompt files requires criteria blind probes inputMode title tags target'),
-  'change apply': route('change_apply', 'changeId revision activationVersion', 'project verification'),
+  'change apply': route('change_apply', 'changeId revision activationVersion', 'project verification reviewedTreeSha256'),
   'change propose': route('propose', 'content', 'operationId project path expectedSha256 goal additionalFiles changeId activationVersion'),
   'change recheck': route('change_recheck', 'receiptId', 'project'),
   'change reselect': route('change_reselect', 'changeId revision activationVersion reason', 'project requestId verification'),
@@ -25,7 +25,7 @@ export const routes = {
   'eval assessment': route('evaluation_assessment', 'reference'),
   'eval cancel': route('evaluation_cancel', 'evaluationId runId segmentId'),
   'eval pause': route('evaluation_pause', 'evaluationId runId segmentId'),
-  'eval plan': route('evaluation_plan', 'agent model prompt criteria', 'changeId revision staticCheck operationId effectiveScope userFiles taskKey lessons effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel files requires source blind trialTimeoutMs runTimeoutMs maxSessions maxAttempts mode baseline project target'),
+  'eval plan': route('evaluation_plan', 'agent model prompt criteria', 'changeId revision staticCheck operationId effectiveScope userFiles taskKey lessons effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel files requires source blind trialTimeoutMs runTimeoutMs maxSessions maxAttempts mode baseline project target companions'),
   'eval rerun': route('evaluation_rerun', 'evaluationId', 'stepBudgetMs requestId'),
   'eval rescore': route('evaluation_rescore', 'reference', 'requestId'),
   'eval resume': route('evaluation_resume', 'evaluationId runId', 'stepBudgetMs continueToken requestId'),
@@ -37,7 +37,7 @@ export const routes = {
   'explore status': route('exploration_status', 'baseline','planId'),
   'explore stop': route('exploration_stop', 'baseline segmentId','planId'),
   'explore submit': route('exploration_submit', 'baseline handoffId role result', 'project stepBudgetMs planId'),
-  'improve plan': route('improvement_plan', 'agent model', 'mode project target staticCheck operationId effectiveScope userFiles taskKey lessons effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel prompt files requires criteria source blind trialTimeoutMs runTimeoutMs maxSessions maxAttempts exploration caseId revision findings goal improverAgent improverEffort improverSpeed improverSource improverModel options currentRoles steps timeoutMs reuse reuseBaseline'),
+  'improve plan': route('improvement_plan', 'agent model', 'mode project target companions staticCheck operationId effectiveScope userFiles taskKey lessons effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel prompt files requires criteria source blind trialTimeoutMs runTimeoutMs maxSessions maxAttempts exploration caseId revision findings goal improverAgent improverEffort improverSpeed improverSource improverModel options currentRoles steps timeoutMs reuse reuseBaseline'),
   'improve resume': route('improvement_resume', 'explorationId segmentId', 'project stepBudgetMs continueToken handoffId result'),
   'improve start': route('improvement_start', '', 'stepBudgetMs timeoutMs project checkId findingId baseline requestId proposal planId'),
   'improve status': route('improvement_status', 'explorationId', 'project'),
@@ -64,7 +64,7 @@ export const routes = {
 export const fieldKinds:Readonly<Record<string,string>> = {
   materials: 'file',
   tags: 'many',
-  files: 'many',
+  files: 'many', companions: 'many',
   requires: 'many',
   criteria: 'file',
   blind: 'file',
@@ -128,7 +128,7 @@ export function routeName(key:string):key is keyof typeof routes {
 }
 
 const singular:Record<string,string> = {
-  files:'input', rules:'rule', tags:'tag', configurationAgents:'agent', sourceSkillRoots:'skill-root',
+  companions:'companion', files:'input', rules:'rule', tags:'tag', configurationAgents:'agent', sourceSkillRoots:'skill-root',
   requiredInstructions:'instruction', generatedTargets:'generated-target', caseIds:'case', userFiles:'user-file',
   neighbors:'neighbor', dependencies:'dependency', currentRoles:'current-role', attemptIds:'attempt',
 };

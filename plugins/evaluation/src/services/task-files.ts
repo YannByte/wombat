@@ -11,6 +11,7 @@ import { invalid, replan, type CandidateSnapshot } from './records.js';
 
 export function variantInputs(files:Input[],candidate:CandidateSnapshot,baseline:boolean):Input[] {
   return [...files,...(candidate.additionalFiles??[]).flatMap(file=>{
+    if (file.unsupported) return [];
     const text=baseline?file.before:file.after;
     return text===null?[]:[{path:snapshotPath(file.path),bytes:Buffer.from(text),executable:false,sha256:digest(text)}];
   })];
@@ -93,7 +94,7 @@ function detailPath(io:EvaluationFiles, id:string) {
 const detailLimit=96*1024*1024;
 
 export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTurn, inputs:Input[], target:string, content:string|null,
-    environmentSha256?:string,inputViews?:ReadonlyMap<string,string>):NonNullable<EvaluationTrial['trace']> {
+    environmentSha256?:string,inputViews?:ReadonlyMap<string,string>,additional?:CandidateSnapshot['additionalFiles'],baseline=false):NonNullable<EvaluationTrial['trace']> {
   const events=execution.events ?? execution.commands.map(event=>({...event,kind:'command' as const}));
   const active=new Set<string>();
   let complete=execution.traceComplete;
@@ -107,7 +108,15 @@ export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTur
   const observed=sources.filter(source=>source.path===target);
   const status=sha256===null && execution.instructionSources && !observed.length?'absent':
     observed.length===1 && observed[0].sha256===sha256?'observed':'unconfirmed';
-  const trace:NonNullable<EvaluationTrial['trace']>={environmentSha256,harness:{target,sha256,status,sources},complete:complete && !active.size,events:events.slice(0,64)};
+  const companions=additional?.map(file=>{
+    const text=baseline?file.before:file.after;
+    const sha256=text===null || file.unsupported?null:digest(text);
+    const observed=sources.filter(source=>source.path===file.path);
+    return {path:file.path,sha256,status:file.unsupported?'unsupported' as const:
+      !sha256 && !observed.length?'absent' as const:
+      sha256 && observed.length && observed.every(event=>event.sha256===sha256)?'observed' as const:'unconfirmed' as const};
+  });
+  const trace:NonNullable<EvaluationTrial['trace']>={environmentSha256,harness:{target,sha256,status,sources,...(companions?{companions}:{})},complete:complete && !active.size,events:events.slice(0,64)};
   if (execution.details || events.length || execution.response!==undefined) {
     const documents=execution.details?.documents ?? inputs.map(input=>({
       name:input.path,kind:'input' as const,base64:input.bytes.toString('base64'),view:inputViews?.get(input.path),

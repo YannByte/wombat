@@ -7,7 +7,7 @@ import {archivedContent} from '../src/services/batch-context.js';
 test('proposal history uses the exact archived revision, even with a missing required file',()=>{
   const scope={project:'/project',target:'ENTRY.md'};
   const ref={changeId:'change',revision:'rejected'};
-  const archived={...scope,after:'Read [guide](guide.md)',before:null,multiple:false,baseline:undefined,parents:[],phase:undefined,
+  const archived={...scope,after:'Read [guide](guide.md)',before:null,multiple:false,files:undefined,baseline:undefined,parents:[],phase:undefined,
     guards:[{path:'/project/guide.md',sha256:null,required:true}]};
   const read=(changeId:string,revision:string)=>{
     assert.deepEqual({changeId,revision},ref);

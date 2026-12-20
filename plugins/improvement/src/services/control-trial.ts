@@ -13,7 +13,7 @@ export async function controlTrial(input:ExecutionContext,slot:string,prior:Cont
   const scope={...ports.trial,probeOnly:true};
   let control=prior;
   if (!control) {
-    const {plan:child}=await evaluateTask({action:'evaluation_plan',mode:'baseline',project:plan.project,target:plan.target,
+    const {plan:child}=await evaluateTask({action:'evaluation_plan',mode:'baseline',project:plan.project,target:plan.target,companions:plan.companions,
       operationId,agent:plan.agent,model:plan.model,...settings(plan),staticCheck:plan.staticCheck?.reference,
       requires:plan.requires,prompt:task.prompt,source:task.source,criteria:task.criteria,files:plan.inputs.map(f=>f.path),lessons:plan.lessons,
       taskKey:plan.taskKey,effectiveScope:plan.effectiveScope,userFiles:task.userFiles,blind:plan.blind,
