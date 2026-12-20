@@ -24,6 +24,7 @@ export const antigravityPlugin = defineComponent({
   product: antigravity.id,
   layout: {
     instructionTarget: antigravity.static.instructionTarget,
+    instructionAliases: ['GEMINI.md'],
     skillDirectories: antigravity.static.skillDirectories,
     imports: {
       entries: ['AGENTS.md', 'GEMINI.md'],

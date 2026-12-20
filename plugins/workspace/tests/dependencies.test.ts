@@ -55,6 +55,19 @@ test('a manifest-only inspection never reads task, configuration or workflow inp
   assert.deepEqual(files.readFiles(),[skill]);
 });
 
+test('editing a nested instruction preserves the root trial layout and excludes private files',()=>{
+  const layout=workspaceLayout([{instructionTarget:'ENTRY.md',skillDirectories:['.agent/skills']}]);
+  assert.equal(layout.editEntry('one/two/ENTRY.md'),'ENTRY.md');
+  assert.equal(layout.editEntry('.agent/ENTRY.md'),'ENTRY.md');
+  assert.equal(layout.editEntry('.agent/skills/report/SKILL.md'),'.agent/skills/report/SKILL.md');
+  assert.equal(layout.accepts('one/two/ENTRY.md'),false);
+  assert.equal(layout.accepts('ENTRY.md'),true);
+  for (const file of ['.git/ENTRY.md','.agent/config.toml','.agent/private/ENTRY.md','/ENTRY.md',
+    'dir/../ENTRY.md','dir//ENTRY.md','dir\\ENTRY.md','node_modules/ENTRY.md','dir/SKILL.md','dir/OTHER.md']) {
+    assert.equal(layout.editEntry(file),undefined,file);
+  }
+});
+
 test('native imports pin nested materials, their absence and the candidate overlay',t=>{
   const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-import-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -79,6 +92,7 @@ test('native imports pin nested materials, their absence and the candidate overl
   assert.deepEqual(gaps,[]);
   assert.deepEqual(guards.map(item=>item.path),[guide,input]);
   assert.deepEqual(revisionDependencies(storage,root,[...edits,{path:guide,after:'no nested material'}]).guards,[]);
+  assert.deepEqual(revisionDependencies(storage,root,[{...edits[0],path:path.join(root,'section','ENTRY.md')}]).guards,guards);
   writeFileSync(input,'after');
   assert.throws(()=>revisionView(storage,root,edits,guards),{code:'CHANGE_CONFLICT'});
   assert.deepEqual(revisionDependencies(storage,root,[{path:path.join(root,'OTHER.md'),after:'include guide'}]).guards,[]);

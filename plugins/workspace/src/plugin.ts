@@ -63,8 +63,9 @@ export const workspaceFactsPlugin=defineComponent({
 export function workspacePlugin(scopeFor:ScopeProvider,layouts:readonly Layout[]) {
   const layout=workspaceLayout(layouts);
   return defineComponent({
-    name:'core.workspace', revision:20,configuration:{
+    name:'core.workspace', revision:21,configuration:{
       imports:JSON.stringify(layout.imports.map(({entries,revision})=>[entries,revision])),
+      instructionAliases:JSON.stringify([...new Set(layouts.flatMap(item=>item.instructionAliases??[]))].sort()),
       instructions:JSON.stringify([...new Set(layouts.map(item=>item.instructionTarget))].sort()),
       directories:JSON.stringify([...layout.directories].sort()),
     },

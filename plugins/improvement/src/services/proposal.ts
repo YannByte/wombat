@@ -57,7 +57,8 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   if (request.action==='improvement_resume' && (!old || request.explorationId!==id || request.segmentId!==old.report.segmentId)) throw conflict();
   if (old && (request.action==='improvement_start'||old.report.status==='stopped')) return old.report;
   const current=proposal.improverSource==='current';
-  if (!layout.matchesLayout(agent,target) || !goal.trim() || !preserve.trim() || maxSessions>100 ||
+  const entry=workspace.assets.layout.editEntry(target);
+  if (!entry || !layout.matchesLayout(agent,entry) || !goal.trim() || !preserve.trim() || maxSessions>100 ||
       current && (proposal.improverModel||proposal.improverAgent||proposal.improverSpeed||proposal.improverEffort) ||
       !current && !proposal.improverModel?.trim()) throw new CoreError('INVALID_ARGUMENT','Check the proposal target and model.');
   const asset=workspace.assets.baselineSnapshot(project,target);
@@ -135,7 +136,8 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
         const [item,extra]=batch.prepare({current:asset.baseline,original:asset.baseline,findings,available:[],criteria:[],failures:[],
           uncertain:true,correction:()=>observations,task:{id:'task',observation:'evidence/task-index.json'},content:deny,citations:()=>undefined,
           materials:{unverified:true,goal,preserve,target,targetAgent:agent,current:'evidence/current-index.json',task:'evidence/task-index.json',
-            surface:{version:layout.surface(agent),instruction:layout.instructionTarget(agent),skillRoots:layout.directories(agent),editable:[target]}}});
+            surface:{version:layout.surface(agent),instruction:workspace.assets.layout.isSkill(target)?layout.instructionTarget(agent):target,
+              skillRoots:layout.directories(agent),editable:[target]}}});
         if (!item||extra||!('data' in item)) throw conflict();
         if (!available) return;
         const visible=indexedObservations(item.data,files);

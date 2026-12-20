@@ -1,19 +1,35 @@
 import type {StoragePort} from '@wombat/runtime';
 import type {AssetStoreFiles} from '../storage.js';
 
+import {isSafeFile} from './material-path.js';
 import type {ImportResolver} from '../ports/agent.js';
 
 export type Layout=Readonly<{
   instructionTarget:string;
+  instructionAliases?:readonly string[];
   skillDirectories:readonly string[];
   imports?:{entries:readonly string[];revision:number;resolve:ImportResolver};
 }>;
 export function workspaceLayout(layouts:readonly Layout[]) {
   const entries=new Set(layouts.map(item=>item.instructionTarget));
+  const instructions=(item:Layout)=>[item.instructionTarget,...(item.instructionAliases??[])];
+  const editable=new Set(layouts.flatMap(instructions));
+  // A Skill can reference its enclosing instruction file. Do not open the
+  // rest of a hidden Agent directory to edits or dependency collection.
+  const parents=new Set(layouts.flatMap(item=>item.skillDirectories.flatMap(dir=>
+    instructions(item).map(name=>dir.split('/')[0]+'/'+name))));
   const directories=Object.freeze([...new Set(layouts.flatMap(item=>item.skillDirectories))]);
   const isSkill=(name:string)=>skillTarget.test(name)&&directories.some(root=>name.startsWith(root+'/'));
   const imports=layouts.flatMap(layout=>layout.imports?[layout.imports]:[]);
-  return Object.freeze({directories,isSkill,imports,accepts:(name:string)=>entries.has(name)||isSkill(name)});
+  // Match the native entry name only for editing. A trial started at the
+  // workspace root cannot assume a descendant's instructions are loaded.
+  function editEntry(name:string) {
+    if (!isSafeFile(name,directories,parents)) return undefined;
+    if (isSkill(name)) return name;
+    const entry=name.slice(name.lastIndexOf('/')+1);
+    return editable.has(entry) ? entry : undefined;
+  }
+  return Object.freeze({directories,isSkill,imports,editEntry,accepts:(name:string)=>entries.has(name)||isSkill(name)});
 }
 export type WorkspaceLayout=ReturnType<typeof workspaceLayout>;
 export type AssetFiles=AssetStoreFiles & {readonly layout:WorkspaceLayout};

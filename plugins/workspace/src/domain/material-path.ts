@@ -1,11 +1,15 @@
 import { CoreError } from '@wombat/protocol/contracts';
 const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
-export function safeFile(name: string, directories:readonly string[]=[]): string {
+export function isSafeFile(name: string, directories:readonly string[]=[], entries?:ReadonlySet<string>): boolean {
   const parts = name.split('/');
-  if (name.length > 256 || parts.some((piece, i) => !piece || piece === '.' || piece === '..' ||
+  return name.length <= 256 && !parts.some((piece, i) => !piece || piece === '.' || piece === '..' ||
       /[\x00-\x1f\x7f\\:*?"<>|]/.test(piece) || /[ .]$/.test(piece) || reserved.test(piece) || piece === 'node_modules' ||
-      (piece.startsWith('.') && !(i===0 && directories.includes(piece+'/'+parts[i+1]))))) {
+      (piece.startsWith('.') && !(i===0 && (entries?.has(name) || directories.includes(piece+'/'+parts[i+1])))));
+}
+
+export function safeFile(name: string, directories:readonly string[]=[]): string {
+  if (!isSafeFile(name,directories)) {
     throw new CoreError('INVALID_ARGUMENT','Use bounded workspace-relative paths without agent settings, hidden files or traversal.');
   }
   return name;

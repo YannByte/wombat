@@ -4,7 +4,7 @@ import { type Inventory } from '@wombat/runtime';
 import {literalCommand} from '../command.js';
 import {documentsFrom,resolveImports} from '../documents.js';
 import { collectFiles, scopedPath } from '../workspace-inventory.js';
-import { safeFile } from '../material-path.js';
+import { isSafeFile } from '../material-path.js';
 
 type Dependency={path:string;sha256:string|null;required?:boolean;executable?:boolean};
 type RevisionFile={path:string;after:string};
@@ -37,7 +37,8 @@ export function revisionDependencies(io:Inventory & {layout:import('../workspace
     const from=relative(file);
     let name:string|undefined;
     if (target) {
-      try { name=safeFile(relative(target),io.layout.directories); } catch { /* Out of scope. */ }
+      const candidate=relative(target);
+      if (isSafeFile(candidate,io.layout.directories) || io.layout.editEntry(candidate)) name=candidate;
     }
     if (!target || !name) {
       blocked.push({from});
@@ -62,7 +63,10 @@ export function revisionDependencies(io:Inventory & {layout:import('../workspace
   }
   const roots=edits.map(edit=>inventory.file(edit.path));
   for (const {entries,resolve} of io.layout.imports) {
-    const instructions=roots.filter(file=>entries.includes(relative(file.source)));
+    const instructions=roots.filter(file=>{
+      const name=relative(file.source);
+      return entries.includes(io.layout.editEntry(name)??name);
+    });
     if (!instructions.length) continue;
     const imports=resolveImports(inventory,project,instructions,resolve);
     for (const {from,observed} of imports.links) {

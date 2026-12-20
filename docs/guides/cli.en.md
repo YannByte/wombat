@@ -74,6 +74,8 @@ wombat improve "Simplify repeated instructions" --mode suggest --executor-agent 
 wombat resume ID --json
 ```
 
+For a nested instruction file, run from the project root with `--target docs/AGENTS.md`. Relative links start in the directory of the referring file and can reach other directories in the project. If a required file changes before submission, start a new proposal.
+
 Open `data.handoff.inputPath` for the role instructions. Read the task and current Harness indexes first, then follow the evidence references as needed. Resolve `file` relative to `evidence/`. After submission, see `data.attempts` for the rationale and suggested check. Behavior remains unverified. The workspace stays unchanged.
 
 With a repeatable Case, use Quick for one baseline and one candidate trial. See `data.observations` for changes in deterministic checks. Unreviewed quality criteria remain unconfirmed. Full, the default, probes both directions, composes a candidate, tests it independently and selects a delivery. No mode applies the revision automatically.

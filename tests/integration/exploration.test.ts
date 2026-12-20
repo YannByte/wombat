@@ -2646,6 +2646,63 @@ test('Harness² modes: Suggest authorizes only a proposal and rechecks current-s
   assert.deepEqual(events(),[]);
 });
 
+test('Harness² modes: Suggest pins cross-directory dependencies and reviews the exact nested target',t=>{
+  const {project,target,send,cli,env,events}=setup(t);
+  const name='plugins/AGENTS.md',file=path.join(project,name),guide=path.join(project,'docs/guide.md');
+  const instructions=path.join(project,'.agents/AGENTS.md');
+  for (const dir of ['plugins','docs','.agents/skills/example']) mkdirSync(path.join(project,dir),{recursive:true});
+  const original='Read [guide](../docs/guide.md#usage)';
+  writeFileSync(file,original);
+  writeFileSync(guide,'Use [Skill](../.agents/skills/example/SKILL.md)');
+  writeFileSync(path.join(project,'.agents/skills/example/SKILL.md'),'Follow [instructions](../../AGENTS.md)');
+  writeFileSync(instructions,'Read [plugins](../plugins/AGENTS.md)');
+  const preview=spawnSync(process.execPath,[...cli,'improve','Simplify instructions','--mode','suggest',
+    '--executor-agent','codex','--target',name,'--improver-agent','current','--json'],{cwd:project,env,encoding:'utf8'});
+  assert.equal(preview.status,0,preview.stdout+preview.stderr);
+  const {explorationId,segmentId}=JSON.parse(preview.stdout).data;
+  const resume={action:'improvement_resume' as const,project,explorationId,segmentId};
+  const {handoff:{handoffId,inputPath}}=send(resume);
+  const {data}=JSON.parse(readFileSync(inputPath,'utf8'));
+  assert.equal(data.target,name);
+  assert.equal(data.surface.instruction,name);
+  assert.deepEqual(data.surface.editable,[name]);
+  assert.equal(JSON.parse(readFileSync(path.join(path.dirname(inputPath),data.current),'utf8')).content,original);
+  const result={content:'Follow [guide](../docs/guide.md#usage)',hypothesis:'Clarify scope',scope:'Plugins',
+    counterexample:'Keep the guide',evidence:'task'};
+  for (const dependency of [guide,instructions]) {
+    const before=readFileSync(dependency);
+    writeFileSync(dependency,'changed');
+    send({...resume,handoffId,result},'CHANGE_CONFLICT');
+    writeFileSync(dependency,before);
+  }
+  const done=send({...resume,handoffId,result});
+  assert.equal(done.decision,'review');
+  const {changeId,revision}=done.candidates[0];
+  const review=send({action:'change_review',project,changeId,revision});
+  assert.equal(review.path,file);
+  assert.match(review.diff,/Follow \[guide\]/);
+  assert.equal(readFileSync(file,'utf8'),original);
+  assert.equal(readFileSync(target,'utf8'),'original');
+  assert.deepEqual(events(),[]);
+});
+
+test('Harness² modes: Suggest rejects mismatched entries, escaping links and private settings',t=>{
+  const {project,send,events}=setup(t);
+  mkdirSync(path.join(project,'docs'));
+  mkdirSync(path.join(project,'.agents'));
+  writeFileSync(path.join(project,'.agents/settings.json'),'{}');
+  symlinkSync(path.join(project,'AGENTS.md'),path.join(project,'alias.md'));
+  const start=(target:string,requestId:string)=>({action:'improvement_start' as const,project,
+    proposal:{goal:'Simplify instructions',preserve:'Keep requirements',target,agent:'codex' as const,
+      improverSource:'current' as const,requestId,options:{mode:'suggest'},maxSessions:0,timeoutMs:30000}});
+  send(start('docs/CLAUDE.md','wrong-agent'),'INVALID_ARGUMENT');
+  for (const [index,link] of ['../../outside.md','../.agents/settings.json','../alias.md'].entries()) {
+    writeFileSync(path.join(project,'docs/AGENTS.md'),'Read [guide]('+link+')');
+    send(start('docs/AGENTS.md','unsafe-'+index),'CHANGE_CONFLICT');
+  }
+  assert.deepEqual(events(),[]);
+});
+
 test('Harness² modes: isolated Suggest runs once without an executor or Case',t=>{
   const {project,send,events}=setup(t);
   const ready=send({action:'improvement_start',project,proposal:{goal:'Simplify instructions',preserve:'Keep requirements',

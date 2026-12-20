@@ -74,6 +74,8 @@ wombat improve "Simplify repeated instructions" --mode suggest --executor-agent 
 wombat resume ID --json
 ```
 
+修改子目录指令时，从项目根目录运行，指定 `--target docs/AGENTS.md`。相对链接以引用它的文件所在目录为准，可以指向项目内的其他目录。提交前若必需的引用文件有变化，请重新提案。
+
 用 `data.handoff.inputPath` 找到角色要求。先打开任务和当前 Harness 的索引，再按需读取证据。索引中的 `file` 相对于 `evidence/`。提交后查看 `data.attempts` 中的依据和复查方法。修订未经行为验证，工作区保持原样。
 
 有可重复执行的 Case 时，用 Quick 对照一次原版和候选。用 `data.observations` 查看确定性检查的变化。未评阅的质量项保持未确认。默认的 Full 会试跑两个方向，再组合、独立试跑并回选交付物。三种模式都不会自动应用修订。

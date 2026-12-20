@@ -119,13 +119,13 @@ function isCandidate(layout:WorkspaceLayout, project: string, target: string, va
       (value.checkEvidence !== undefined && !isEvidence(value.checkEvidence))) return false;
   const { before, after, origin, goal, guards, checkEvidence } = value;
   if (origin !== 'check' && origin !== 'skill' && origin !== 'workspace' && origin !== 'exploration') return false;
-  if (origin!=='check' && !layout.accepts(path.relative(project,target).split(path.sep).join('/'))) return false;
+  if (origin!=='check' && !layout.editEntry(path.relative(project,target).split(path.sep).join('/'))) return false;
   if (value.parentRevision!==undefined && !validDigest(value.parentRevision)) return false;
   if (value.additionalFiles!==undefined) {
     const seen=new Set([target.toLowerCase()]);
     if (origin!=='workspace' || !Array.isArray(value.additionalFiles) || value.additionalFiles.length>7) return false;
     for (const file of value.additionalFiles) {
-      if (!object(file) || !targetIn(project,file.path) || !layout.accepts(path.relative(project,file.path).split(path.sep).join('/')) ||
+      if (!object(file) || !targetIn(project,file.path) || !layout.editEntry(path.relative(project,file.path).split(path.sep).join('/')) ||
           seen.has(file.path.toLowerCase()) || file.before===file.after ||
           typeof file.after!=='string' || Buffer.from(file.after).toString()!==file.after || Buffer.byteLength(file.after)>maxFile ||
           file.before!==null && (typeof file.before!=='string' || Buffer.byteLength(file.before)>maxFile)) return false;
@@ -426,13 +426,13 @@ export function proposeWorkspaceEdit(transaction: WorkspaceStorage, request: Pro
   let project: string;
   try { project = transaction.files.canonical(request.project); }
   catch { throw invalid('The selected workspace is inaccessible.'); }
-  if (!transaction.files.layout.accepts(request.path)) throw invalid('Choose a workspace instruction or Skill.');
+  if (!transaction.files.layout.editEntry(request.path)) throw invalid('Choose a workspace instruction or Skill.');
   if (op) {
     const prior=replay(transaction, {workspace:transaction.files.open(project),version:0},op);
     if (prior) return prior;
   }
   const additionalFiles=request.additionalFiles?.map(item=>{
-    if (!transaction.files.layout.accepts(item.path)) throw invalid('Choose workspace instructions or Skills.');
+    if (!transaction.files.layout.editEntry(item.path)) throw invalid('Choose workspace instructions or Skills.');
     const target=path.resolve(project,item.path);
     const before=readTarget(transaction.files, {project,path:target})?.text??null;
     if (digestOrAbsent(before)!==item.expectedSha256) throw conflict();

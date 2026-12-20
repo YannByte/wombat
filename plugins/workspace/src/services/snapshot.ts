@@ -66,12 +66,12 @@ export function outsideProject(io:WorkspaceAccess, project: string): void {
 }
 
 export function inspectTarget(io:WorkspaceFiles & {layout:WorkspaceLayout}, project: string, target: string) {
-  if (!path.isAbsolute(project) || !io.layout.accepts(target)) {
+  if (!path.isAbsolute(project) || !io.layout.editEntry(target)) {
     throw invalid('Choose an absolute workspace and an instruction file or workspace Skill.');
   }
   const root = io.canonical(project);
   if (!io.stat(root).isDirectory()) throw invalid('Choose a workspace directory.');
-  const file = path.join(root, safeFile(target,io.layout.directories));
+  const file = path.join(root, target);
   for (let dir = path.dirname(file); dir !== root; dir = path.dirname(dir)) {
     const info = io.stat(dir, { throwIfNoEntry: false });
     if (info && (!info.isDirectory() || io.canonical(dir) !== dir)) throw replan();
