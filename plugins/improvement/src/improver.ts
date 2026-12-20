@@ -106,6 +106,8 @@ export interface ImprovementOutcome {
 export interface Improver<Options=MethodOptions, State=MethodState> {
   readonly id:string;
   readonly revision:string;
+  selectFiles?(input:{goal:string;entry:string;subjects:readonly string[];
+    assets:readonly {path:string;components:readonly string[]}[]}):{path:string;reason:string}[];
   readonly reflection?:Reflector;
   deliveryInstructions?(poolSize:number):string;
   instructions?(role:string,data:object):string;

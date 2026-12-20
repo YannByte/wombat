@@ -68,7 +68,9 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 | 文件树 | Tree | 按来源根和相对路径组织文件的技术结构，供快照、差异比较和装配使用。 | Files organized by source root and relative path for snapshots, diffs, and installation. |
 | 发现范围 | discovery scope | 获准查找资产的位置和提供者。发现不完整时不能确认某项资产缺失。 | Permitted locations and providers. Incomplete discovery cannot establish absence. |
 | 生效范围 | effective scope | `workspace` 仅选工作区，`workspace+user` 还选入指定用户材料。目标 Agent 的规则、目录、子 Agent 和信任条件决定预期适用性，实际加载另行取证。 | `workspace` selects the workspace alone. `workspace+user` adds selected user material. The target Agent’s rules, directory, subagent, and trust determine expected applicability. Loading needs separate evidence. |
-| 编辑范围 | edit scope | 本轮获准提议修改或新增的目标。写回真实文件须显式调用并核验权限。 | Targets authorized for proposed edits or additions in this round. Real writes need an explicit request and permission checks. |
+| 编辑范围 | edit scope | 本轮获准提议修改或新增的确切文件集合。只读依赖不在其中。写回需单独授权。 | The exact set of files eligible for proposed edits or additions in this round. It excludes read-only dependencies. Writing requires separate authorization. |
+| 指定范围 | explicit scope | 调用方在改进目标后直接列出项目相对文件路径。路径顺序不影响编辑范围。 | The caller lists project-relative file paths after the improvement goal. Order does not affect edit scope. |
+| 自主发现 | automatic discovery | 未列路径时，Workspace 在发现范围内只读查找资产和依赖，Harness² 建议改动清单。调用方选定后才冻结编辑范围。 | When paths are omitted, Workspace reads assets and dependencies within the discovery scope. Harness² suggests files to change. Freeze the edit scope only after the caller selects the list. |
 | 评测范围 | evaluation scope | 评测计划为各版本固定的装配材料、依赖、输入和执行条件。 | Material, dependencies, inputs, and execution conditions the plan fixes for each version. |
 
 ### 八类 Harness 资产 / Eight Harness asset types
@@ -88,6 +90,8 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
+| Harness 组件 | Harness component | Harness² 描述改动作用的八种角色，包括系统提示、行为约束、记忆、工具指导、子 Agent、Skill、脚本和 Hook。一份资产可承担多种角色，资产类型由 Workspace 管理。 | Harness² describes changes through eight roles. These are system prompt, guardrails, memory, tool guidance, subagent, Skill, script and Hook. One asset can serve several roles. Workspace manages asset types. |
+| 系统提示 | system prompt | 给执行方的常驻任务说明，可与行为约束和工具指导共用一份指令文件。 | Standing task instructions for the executing Agent. They can share an instruction file with guardrails and tool guidance. |
 | 行为约束 | guardrail | 告知 Agent 应遵守的边界，如交付前必须校验总额。 | A limit or obligation for the Agent, such as checking totals before delivery. |
 | 工具指导 | tool guidance | 说明何时选用工具、如何调用和核对结果。 | Instructions for selecting a tool, invoking it, and checking results. |
 | 脚本 | script | 随资产维护的可执行文件。独立暴露为可调用能力时按工具识别。 | An executable file maintained with an asset. Classify it as a tool when exposed for independent invocation. |
@@ -216,10 +220,10 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 改进结果 | ImprovementResult | 经核验的探索与候选引用，可附封存的回选、交付物和经验引用。 | Verified exploration and candidate references with optional sealed selection, file references and lessons. |
 | 角色视图 | role view | 一次调用获准接收的任务说明、材料索引和受限读取入口。各角色独立获取。 | Instructions, a material index and restricted read access approved for one call. Each role receives its own view. |
 | 材料索引 | material index | 按角色列出事件、差异、交付物和原件位置，供按需读取。同一视图内相同内容可共用一份，来源和样本身份分别保留。 | Lists events, diffs, deliverables and original locations for on-demand reading by a role. A view can share identical content while preserving each source and sample identity. |
-| 改进模式 | improvement mode | Harness² 的停止位置和预期结果。三种模式共用同一方法。 | Where Harness² stops and what it returns. All three modes use one method. |
-| 建议 | Suggest | 单方向提案，返回有依据的候选修订，不运行任务。行为尚未验证。 | Propose in one direction and return a supported candidate revision without running the task. Behavior remains unverified. |
-| 快速验证 | Quick | 单方向提案后试跑候选，对照基线，默认只做确定性检查。无组合或回选。 | Probe one proposed revision against a baseline. Use deterministic checks by default. No composition or selection. |
-| 联合提案 | joint proposal | Full 在授权文件树内提出一组改动，共用一份修订、差异和应用回执。 | In Full, a set of edits within an authorized file tree shares one revision, diff and application receipt. |
+| 改进模式 | improvement mode | Harness² 的停止位置和交付内容。三种模式均支持八种组件，编辑范围单独确定。 | Where Harness² stops and what it returns. All modes support eight components. Edit scope is set separately. |
+| 建议 | Suggest | 单方向提案并登记候选修订，无需基线或试跑。行为尚未验证。 | Propose in one direction and register a revision without requiring a baseline or a trial. Behavior remains unverified. |
+| 快速验证 | Quick | 对照基线隔离试跑一份新建或复用的候选修订，默认只做确定性检查。无组合或回选。 | Probe one new or reused candidate revision against a baseline in isolation. Use deterministic checks by default. No composition or selection. |
+| 联合提案 | joint proposal | 任一模式在编辑范围内一起提出的多文件改动，共用一份修订和累计差异。显式应用后产生一份回执。 | A proposal in any mode that changes multiple files within the edit scope. The changes share one revision and cumulative diff. Explicit application produces one receipt. |
 | 完整探索 | Full | 双方向提案、候选试跑、组合、独立试跑组合，最后只回选组合交付物。 | Propose in both directions, probe candidates, compose and run each composition independently. Select only from composition outputs. |
 | 证据复用 | evidence reuse | 核验权限、版本和适用条件后引用已有记录。真实轨迹可支持提案。复用试跑须由 Evaluation 核对可比性，不产生新样本。 | Reference existing records after checking access, version and applicability. Real traces can support proposals. Evaluation checks comparability before trial reuse. Reuse adds no sample. |
 | 模式升级 | mode upgrade | 新建关联探索，复用符合条件的工作并补齐缺口。恢复沿原模式和检查点继续。 | Start a linked exploration, reuse eligible work and fill gaps. Resume continues the original mode from its checkpoint. |

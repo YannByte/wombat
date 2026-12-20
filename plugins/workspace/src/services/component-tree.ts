@@ -25,7 +25,7 @@ export function componentTree(io:AssetFiles,scope:Scope) {
   });
 }
 
-export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot):CandidateSnapshot {
+export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot,draft=false):CandidateSnapshot {
   const [entry,...files]=componentTree(io,scope);
   const target=scope.target,project=io.canonical(scope.project);
   if (prior && (prior.baseline!==entry.before || prior.additionalFiles?.some(f=>
@@ -36,13 +36,13 @@ export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot)
     if (unsupported && edited) throw invalid('The Agent cannot trial a changed component.');
     const after=edited?.after??file.before;
     if (file.trial==='session') {
-      for (const text of [file.before,after]) if (text!==null && !file.validate?.(text))
+      for (const text of [file.before,after]) if (!draft && text!==null && !file.validate?.(text))
         throw invalid('Invalid Agent session component: '+file.path);
       return {path:file.path,before:file.before,after,session:true};
     }
     return {path:file.path,before:file.before,after,unsupported};
   });
-  const harness=[{path:target,after:prior?.candidate??entry.before},...additionalFiles.filter(f=>!f.unsupported)];
+  const harness=[{path:target,after:prior?.candidate || entry.before},...additionalFiles.filter(f=>!f.unsupported)];
   const {guards,gaps}=revisionDependencies(io,project,harness.flatMap(file=>file.after===null?[]:
     [{path:path.join(project,file.path),after:file.after}]));
   if (gaps.length) throw new CoreError('CHANGE_UNVERIFIED','The Harness tree has missing dependencies.');
@@ -63,7 +63,7 @@ function frontmatter(content:string) {
 }
 
 // Resolve omissions against the current branch. Only explicit, authorized text replacements are accepted.
-export function normalizeTree(tree:Tree,current:FileText[],content:string,raw:unknown) {
+export function normalizeTree(tree:Tree,current:FileText[],content:string,raw:unknown,dependencies:readonly string[]=[]) {
   if (!Array.isArray(raw) || raw.length>=tree.length) throw invalid('Use one replacement per companion.');
   const values=new Map(current.map(file=>[file.path,file.content]));
   const seen=new Set<string>();
@@ -73,7 +73,8 @@ export function normalizeTree(tree:Tree,current:FileText[],content:string,raw:un
     values.set(item.path,item.content);
     seen.add(item.path);
   }
-  values.set(tree[0].path,content);
+  if (content || tree[0].before!==null) values.set(tree[0].path,content);
+  else values.delete(tree[0].path);
   const skills=[];
   for (const file of tree) {
     const text=values.get(file.path);
@@ -94,17 +95,17 @@ export function normalizeTree(tree:Tree,current:FileText[],content:string,raw:un
     if (!file.endsWith('.md') && !file.endsWith('hooks.json')) continue;
     for (const [,ref] of text.matchAll(/\bpython3?\s+(?:\.\/)?((?:[\w.-]+\/skills\/[\w-]+\/)?scripts\/[\w.-]+\.py)\b/g)) {
       const local=path.posix.join(path.posix.dirname(file),ref);
-      if (!values.has(ref) && !(file.endsWith('/SKILL.md') && values.has(local)))
+      if (!values.has(ref) && !dependencies.includes(ref) && !(file.endsWith('/SKILL.md') && (values.has(local)||dependencies.includes(local))))
         throw invalid('Include the referenced helper in the authorized tree: '+ref);
     }
   }
   return {skills,files:tree.flatMap(file=>values.has(file.path)?[{path:file.path,content:values.get(file.path)!}]:[])};
 }
 
-export function treeEdit(project:string,tree:Tree,content:string,raw:unknown) {
-  const {files}=normalizeTree(tree,[],content,raw);
+export function treeEdit(project:string,tree:Tree,content:string,raw:unknown,dependencies:CandidateSnapshot['dependencies']=[]) {
+  const {files}=normalizeTree(tree,[],content,raw,dependencies.map(d=>path.relative(project,d.path)));
   const additionalFiles:{path:string;before:string|null;after:string}[]=[];
-  const guards=[];
+  const guards=dependencies.map(({path,sha256})=>({path,sha256}));
   for (const file of tree) {
     const name=path.join(project,file.path);
     const after=files.find(item=>item.path===file.path)?.content??null;

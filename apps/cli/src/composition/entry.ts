@@ -14,7 +14,7 @@ import { withHarness } from './harness.js';
 export type Command=keyof typeof import('../routes.js').taskValues;
 export type Options={
   reuseBaseline?:Extract<HarnessResult,{kind:'exploration'}>['baseline'];mode?:string;direction?:string;reuse?:string;taskId?:string;correction?:string;preserve?:string;method?:string; finding?:{checkId:string;findingId:string};
-  project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; target?:string; companions?:string[];
+  project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; paths?:string[];
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
   effort?:string;reviewerEffort?:string;improverEffort?:string;speed?:string;
   improverSource?:string; improverModel?:string; reviewerModel?:string; steps?:number; domain?:string; category?:string; strategy?:'sequential'|'parallel'; sessions?:number; repetitions?:number;
@@ -36,8 +36,18 @@ const display=({agent,model,effort,speed}:{agent?:AgentId;model:string;effort?:s
   [agent,model,effort,speed].filter(Boolean).join(' · ');
 function modeSummary(preview:Extract<HarnessResult,{kind:'improvement'}>['preview']) {
   if (!preview) return '';
-  return t('cli.task.mode',{mode:preview.mode,stop:preview.stop,direction:preview.direction??'INV + DOM',
+  const scope=preview.editScope;
+  const mode=t('cli.task.mode',{mode:preview.mode,stop:preview.stop,direction:preview.direction??'INV + DOM',
     deliverable:preview.deliverable,sessions:String(preview.sessions)});
+  if (!scope) return mode;
+  const reasons:Record<string,string>={
+    entry:t('cli.scope.entry'),dependency:t('cli.scope.dependency'),explicit:t('cli.scope.explicit'),
+    finding:t('cli.scope.finding'),goal:t('cli.scope.goal'),component:t('cli.scope.component'),
+  };
+  return [mode,t('cli.task.scope',{source:scope.source}),
+    ...scope.files.map(f=>'  '+f.action+' '+f.path+' · '+f.components.join(', ')+' · '+(reasons[f.reason]??f.reason)+' · '+f.trial),
+    ...scope.dependencies.length?[t('cli.task.dependencies',{paths:scope.dependencies.join(', ')})]:[],
+    ...scope.gaps].join('\n');
 }
 function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   if (value.kind==='suite') {
@@ -53,7 +63,7 @@ function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
     plan.reviews?.content? t('cli.task.reviewer',{model:display(reviewer(plan))}):undefined,
     ...plan.criteria.filter(rule=>rule.kind==='content').map(rule=>rule.path)].filter(Boolean).join(' · ');
   const domain=[limits.options?.domain,limits.options?.category].filter(Boolean).join(' / ');
-  const overview=t('cli.task.plan',{domain,goal:limits.goal,preserve:limits.preserve,target:[plan.target,...plan.companions??[]].join(", "),agent:plan.agent,
+  const overview=t('cli.task.plan',{domain,goal:limits.goal,preserve:limits.preserve,target:(value.improvement?.preview?.editScope?.files.filter(f=>f.action!=='read').map(f=>f.path)??[plan.target,...plan.companions??[]]).join(", "),agent:plan.agent,
     model:display({model:plan.model,effort:plan.effort,speed:plan.speed}),proposer:limits.improverSource==='current'?t('cli.task.current'):display(improverProfile({...plan,exploration:limits})),reviewer:plan.reviews?.content||plan.reviews?.blind?display(reviewer(plan)):t('cli.task.deterministic'),
     strategy:String(limits.options?.strategy??'control'),steps:String(limits.steps??0),sessions:String(limits.maxSessions),seconds:String(limits.timeoutMs/1000)});
   if (value.improvement?.improverGap) return overview+'\n'+t('cli.task.improverGap',{agent:limits.improverAgent??plan.agent});
@@ -137,6 +147,7 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
       summary:value.handoff?t('cli.task.advice',{file:value.handoff.inputPath}):
         [modeSummary(value.preview),status(value.explorationId,[value.reason??value.status,value.verification?.status,value.verification?.reason].filter(Boolean).join(' · ')),
           ...value.decision==='review'&&value.preview?value.attempts.flatMap(a=>[a.reason,a.metadata?.counterexample]):[],
+          ...value.gaps,
           ...value.observations?.map(row=>row.criterionId+' · '+row.before+' → '+row.after+' · '+row.outcome)??[],
           ...value.candidates.map(c=>'wombat change review --change-id '+c.changeId+' --revision '+c.revision),
           ...value.selection?.artifacts.map(a=>a.path+' → '+(a.storedPath??a.sha256))??[]].join('\n'),data:value,
@@ -232,7 +243,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       const isolated=!!(improverAgent||options.improverModel||options.improverEffort||improverSpeed);
       if (isolated&&!options.improverModel) return wait(t('cli.task.roleModel'),command);
       return action(await call({action:'improvement_start',project,proposal:{requestId:randomUUID(),agent,
-        target:options.target??providers[agent].layout.instructionTarget,goal:value,preserve:options.preserve??t('cli.task.preserve'),
+        target:providers[agent].layout.instructionTarget,paths:options.paths,goal:value,preserve:options.preserve??t('cli.task.preserve'),
         taskId:options.taskId,source:options.correction?{path:options.correction}:undefined,findings:options.finding?[options.finding]:undefined,
         options:methodOptions,improverSource:isolated?'isolated':'current',improverAgent,improverModel:options.improverModel,
         improverEffort:options.improverEffort,improverSpeed,timeoutMs:300000,maxSessions:options.sessions??(isolated?1:0)}}));
@@ -259,7 +270,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       const improverSource=options.improverSource;
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
       return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
-        caseId:selected.caseId,revision:selected.revision,findings:options.finding?[options.finding]:undefined,target:options.target,companions:options.companions,reviewerModel,speed,effort,reviewerEffort,improverEffort,
+        caseId:selected.caseId,revision:selected.revision,findings:options.finding?[options.finding]:undefined,paths:options.paths,reviewerModel,speed,effort,reviewerEffort,improverEffort,
         improverModel:options.improverModel,reuse:options.reuse,reuseBaseline:options.reuseBaseline,options:methodOptions,steps:options.steps,maxSessions:options.sessions}));
     }
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,

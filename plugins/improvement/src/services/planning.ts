@@ -17,13 +17,12 @@ export async function planImprovement(storage:ImprovementStorage, request:Extrac
   const preserve=item.criteria.filter(rule=>rule.mandatory!==false && rule.purpose==='preserve').map(rule=>rule.id);
   if (!preserve.length || !item.criteria.some(rule=>rule.mandatory!==false && rule.purpose==='improve'))
     throw invalid('Specify both a target and preserved behavior in the Case.');
-  const target=request.target??(item.target==='*'?ports.layout.instructionTarget(request.agent):item.target);
-  if (item.target!=='*'&&item.target!==target) throw invalid('The target must match the selected Case.');
+  const target=item.target==='*'?ports.layout.instructionTarget(request.agent):item.target;
   ports.assets.freezeCases(project,[item]);
   const {agent,model,reviewerModel,improverModel,improverSource,goal,maxSessions=24,timeoutMs=300000}=request;
-  return planExploration(storage,{action:'improvement_plan',mode:'baseline',project,target,companions:request.companions,agent,model,reviewerModel,reviewerAgent:request.reviewerAgent,...settings(request),reviewerEffort:request.reviewerEffort,reviewerSpeed:request.reviewerSpeed,
+  return planExploration(storage,{action:'improvement_plan',mode:'baseline',project,target,agent,model,reviewerModel,reviewerAgent:request.reviewerAgent,...settings(request),reviewerEffort:request.reviewerEffort,reviewerSpeed:request.reviewerSpeed,
     trialTimeoutMs:request.trialTimeoutMs,staticCheck:request.staticCheck,taskKey:request.taskKey??item.caseId,lessons:request.lessons,
     requires:item.requires,prompt:item.prompt,source:item.provenance?.source,files:item.inputs.map(input=>input.path),criteria:item.criteria,blind:item.blind,
     exploration:{reuse:request.reuse,reuseBaseline:request.reuseBaseline,improverAgent:request.improverAgent,findings:request.findings,goal,preserve:preserve.join(', '),options:request.options,currentRoles:request.currentRoles,steps:request.steps,maxSessions,timeoutMs,improverModel,improverEffort:request.improverEffort,improverSpeed:request.improverSpeed,improverSource}},
-    {...ports,trial:{...ports.trial,fixture:item}},signal,evaluate);
+    {...ports,trial:{...ports.trial,fixture:item}},signal,evaluate,request.paths);
 }

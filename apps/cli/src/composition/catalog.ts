@@ -103,14 +103,18 @@ export async function catalog(command:string,args:string[],values:Map<string,str
         return action(await call({action:'suite_plan',project,mode:'regression',...settings,repetitions,
           caseIds:caseId?[caseId]:undefined,suiteId:id,changeId:change,revision:review?.revision}));
       }
-      const prompt=requireField('task'),target=requireField('target'),rules=criteria();
+      const prompt=requireField('task'),rules=criteria();
+      const target=get('target')??layouts.find(l=>l.product===settings.agent)?.instructionTarget??inputError('change');
       if (get('revision')||get('repetitions')) inputError('revision');
       for (const name of files) material(name);
       const lessonId=get('lesson');
       if (lessonId&&!get('lesson-revision')||!lessonId&&get('lesson-revision')) inputError('lesson-revision');
       const lessons=lessonId?[{lessonId,revision:requireField('lesson-revision')}]:undefined;
-      const original=material(target,true);
-      const edit=await call({action:'propose',project,path:target,expectedSha256:original===null?null:digest(original),
+      const registered=scopedId.test(change!);
+      if (registered && get('target')) inputError('target');
+      const original=registered?null:material(target,true);
+      const edit=registered?await call({action:'change_review',project,changeId:change!}):
+        await call({action:'propose',project,path:target,expectedSha256:original===null?null:digest(original),
         content:material(change!)!,goal:get('name')??prompt.slice(0,200)});
       if (edit.kind!=='change') break;
       return action(await call({action:'evaluation_plan',mode:'compare',changeId:edit.changeId,revision:edit.revision,

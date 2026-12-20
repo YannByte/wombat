@@ -166,8 +166,12 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       const edit=role==='composer'?result.proposal:result;
       if (role==='composer' && !history.batches.at(-1).candidates.every(c=>readIndex(c.proposal).files?.length)) process.exit(53);
       edit.files=[
-        {path:data.surface.editable[1],content:'---\nname: monthly\ndescription: preparing monthly reports\n---\nRun scripts/check.py'},
-        {path:data.surface.editable[2],content:'# '+edit.content}];
+        {path:data.surface.editable.find(name=>name.endsWith('/SKILL.md')),content:'---\nname: monthly\ndescription: preparing monthly reports\n---\nRun scripts/check.py'},
+        {path:data.surface.editable.find(name=>name.endsWith('/check.py')),content:'# '+edit.content}];
+      if (mode==='tree-helper') {
+        edit.files=[{path:data.surface.editable[0],content:'# '+edit.content}];
+        delete edit.content;
+      }
       if (mode==='tree-inherit' && data.round===2) {
         edit.files=[{path:data.surface.editable[2],content:'# round two '+edit.content}];
         edit.content=harness;
@@ -2521,7 +2525,7 @@ test('preview warns at seven versus six, blocks an impossible pair and never gra
   assert.match(preview.summary,/INSUFFICIENT_BUDGET/);
   assert.equal(run(['report',preview.data.plan.evaluationId]).data.passRate,null);
   writeFileSync(path.join(project,'candidate.md'),'Add sources.');
-  const compare=['compare','--task','Write report.txt','--input','ledger.txt','--target','AGENTS.md',
+  const compare=['compare','--task','Write report.txt','--input','ledger.txt',
     '--change','candidate.md','--expect','Cite the ledger','--preserve','Keep totals',...model];
   const pair=run(compare);
   assert.equal(pair.data.plan.criteria.length,2);
@@ -2574,7 +2578,7 @@ test('mandatory checks drive task and suite rates, filters, diffs and summaries'
 test('reruns require one explicit source across status, report, case and lesson commands',t=>{
   const {call,command,models,follow,project,invoke,events}=taskCliFixture(t);
   writeFileSync(path.join(project,'next.md'),'Include sources');
-  const preview=command(['compare','--task','Write report.txt','--target','AGENTS.md','--input','ledger.txt',
+  const preview=command(['compare','--task','Write report.txt','--input','ledger.txt',
     '--change','next.md','--artifact','report.txt',...models]);
   const {evaluationId}=preview.data.plan;
   const first=follow(preview.next).data.run.runId;
@@ -2706,15 +2710,17 @@ test('Full tree: paired proposals, fresh composition, independent verification a
   assert.ok(!existsSync(script));
 });
 
-test('Full tree: CLI freezes repeated targets, repairs only malformed siblings and never expands scope',t=>{
+test('Full tree: CLI freezes positional paths, repairs only malformed siblings and never expands scope',t=>{
   const {project,spec,command,models,call,follow,events,mode}=taskCliFixture(t);
   mode('tree-repair');
   const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
   const args=['improve','Cite sources','--case',item.caseId,...models,
-    ...[spec.target,...jointPaths].flatMap(name=>['--target',name])];
-  command([...args,'--mode','quick'],1);
+    ...jointPaths,spec.target];
+  command([...args,'--target',spec.target],1);
+  const quick=command([...args,'--mode','quick']);
+  assert.deepEqual(quick.data.plan.companions,[...jointPaths].sort());
   const preview=command([...args,'--mode','full']);
-  assert.deepEqual(preview.data.plan.companions,jointPaths);
+  assert.deepEqual(preview.data.plan.companions,[...jointPaths].sort());
   const full=follow(preview.next).data;
   assert.equal(full.reason,'DELIVERY_SELECTED',JSON.stringify(full));
   assert.equal(events().filter(e=>e.role==='proposer'&&e.draft?.files).length,2);
@@ -2743,7 +2749,7 @@ test('Full tree: reject unscoped, aliased and drifting components before executi
   spec.exploration.options={mode:'full'};
   for (const name of ['../scripts/bad.py','.codex/config.toml','AGENTS.md','scripts/../secret.py'])
     send({...spec,companions:[name]},'INVALID_ARGUMENT');
-  send({...spec,companions:jointPaths,exploration:{...spec.exploration,options:{mode:'quick'}}},'INVALID_ARGUMENT');
+  assert.deepEqual(send({...spec,companions:jointPaths,exploration:{...spec.exploration,options:{mode:'quick'}}}).plan.companions,jointPaths);
   const {plan}=send({...spec,companions:jointPaths});
   mkdirSync(path.join(project,'.codex'));
   writeFileSync(path.join(project,'.codex/hooks.json'),'{}');
@@ -2787,6 +2793,180 @@ test('Full tree: Codex confirms private Hook and checker runs before verificatio
   for (const name of jointPaths) assert.ok(!existsSync(path.join(spec.project,name)));
 });
 
+test('Harness² modes: a single Suggest revision covers all eight components and compare resolves it by ID',t=>{
+  const {spec,command,models,send,project,target,events}=taskCliFixture(t);
+  const args=['improve','Review monthly reports',...jointPaths.slice().reverse(),spec.target,'--mode','suggest','--executor-agent','codex'];
+  const ready=command(args).data;
+  const components=ready.preview.editScope.files.flatMap((f:{components:string[]})=>f.components);
+  assert.deepEqual(new Set(components),new Set(['system-prompt','guardrails','memory','tool-guidance','skill','script','hook','subagent']));
+  const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+  const {handoff:{handoffId,inputPath}}=send(resume);
+  const {data}=JSON.parse(readFileSync(inputPath,'utf8'));
+  const files=[
+    {path:jointPaths[0],content:'---\nname: monthly\ndescription: preparing reports\n---\nUse scripts/check.py'},
+    {path:jointPaths[1],content:'# check'},
+    {path:jointPaths[2],content:'---\ndescription: Report check\n---\nCheck totals.'},
+    {path:jointPaths[3],content:JSON.stringify({hooks:{PreToolUse:[{hooks:[{type:'command',command:'echo check'}]}]}})},
+  ];
+  const result={content:'Use the checker.',files,hypothesis:'Check reports',scope:'Reports',counterexample:'Check totals',evidence:data.evidence[0].id};
+  send({...resume,handoffId,result:{...result,content:'x'.repeat(8000)}},'INVALID_ARGUMENT');
+  send({...resume,handoffId,result:{...result,files:[...files.slice(0,3),{path:jointPaths[3],content:'invalid'}]}},'INVALID_ARGUMENT');
+  const done=send({...resume,handoffId,result});
+  assert.equal(done.candidates.length,1);
+  const ref=done.candidates[0];
+  const review=send({action:'change_review',...ref});
+  assert.equal(review.files.length,5);
+  assert.match(review.diff,/read .agents\/skills\/monthly\/SKILL.md/);
+  assert.equal(readFileSync(target,'utf8'),'original');
+  if (process.platform==='darwin') {
+    const compare=command(['compare','--task',spec.prompt,'--input','ledger.txt','--change',ref.changeId,
+      '--expect','Cite sources','--preserve','Keep figures',...models]);
+    assert.deepEqual(compare.data.plan.companions,[...jointPaths].sort());
+  }
+  assert.deepEqual(events(),[]);
+});
+
+test('Harness² modes: Quick and Full use only the approved helper, freeze live dependencies and share a probe',t=>{
+  const {project,spec,command,models,call,follow,events,mode}=taskCliFixture(t);
+  mode('tree-helper');
+  const [skill,helper]=jointPaths;
+  const folder=path.dirname(path.join(project,skill));
+  mkdirSync(path.join(folder,'scripts'),{recursive:true});
+  writeFileSync(path.join(project,skill),'---\nname: monthly\ndescription: Monthly report\n---\nRead [guide](guide.md)');
+  const guide=path.join(folder,'guide.md');
+  writeFileSync(guide,'Source checks');
+  writeFileSync(path.join(project,helper),'# original');
+  const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
+  const args=['improve','Update helper','--case',item.caseId,...models];
+  const preview=command([...args,helper,'--mode','quick']);
+  const scope=preview.data.improvement.preview.editScope;
+  assert.ok(scope.dependencies.includes('.agents/skills/monthly/guide.md'));
+  assert.deepEqual(scope.files.filter((f:{action:string})=>f.action!=='read').map((f:{path:string})=>f.path),[helper]);
+  const quick=follow(preview.next).data;
+  assert.equal(quick.decision,'verify',JSON.stringify(quick));
+  const upgrade=[...args,'--mode','full','--reuse',quick.explorationId];
+  command([...upgrade,helper,spec.target],1);
+  writeFileSync(guide,'drift');
+  command(upgrade,1);
+  writeFileSync(guide,'Source checks');
+  const full=follow(command(upgrade).next).data;
+  assert.ok(full.selection?.selected,JSON.stringify(full));
+  const roles=events().filter(e=>e.role==='proposer'||e.role==='composer');
+  assert.equal(roles.length,3);
+  for (const role of roles) assert.deepEqual(role.data.surface.editable,[helper]);
+  const trials=events().filter(e=>e.role==='executor');
+  assert.equal(trials.length,4);
+  assert.ok(trials.every(e=>e.current==='original'));
+  assert.equal(trials.at(-1).script,'# combined');
+});
+
+test('Harness² modes: an unsupported Hook requires explicit review of the whole Suggest revision',t=>{
+  const {project,send,events}=setup(t);
+  const hook='.agents/hooks.json';
+  const ready=send({action:'improvement_start',project,proposal:{goal:'Check tools',preserve:'Keep reports',
+    agent:'antigravity',target:'AGENTS.md',paths:[hook,'AGENTS.md'],improverSource:'current',requestId:'unsupported',
+    options:{mode:'suggest'},maxSessions:0,timeoutMs:30000}});
+  assert.deepEqual(ready.preview.editScope.gaps,['COMPONENT_UNAVAILABLE '+hook]);
+  const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+  const {handoff:{handoffId,inputPath}}=send(resume);
+  const {data}=JSON.parse(readFileSync(inputPath,'utf8'));
+  const result={files:[{path:hook,content:'{"hooks":{}}'}],content:'Check tools',hypothesis:'Limit tools',scope:'Tools',
+    counterexample:'Recheck reports',evidence:data.evidence[0].id};
+  const done=send({...resume,handoffId,result});
+  const ref=done.candidates[0];
+  const review=send({action:'change_review',...ref});
+  assert.deepEqual(review.unverifiedPaths,[hook]);
+  assert.equal(review.files.length,2);
+  const apply={action:'change_apply' as const,...ref,activationVersion:1};
+  send(apply,'CHANGE_UNVERIFIED');
+  const applied=send({...apply,reviewedTreeSha256:review.treeSha256});
+  assert.deepEqual(applied.unverifiedPaths,[hook]);
+  send({action:'change_undo',receiptId:applied.receiptId});
+  assert.equal(existsSync(path.join(project,hook)),false);
+  assert.deepEqual(events(),[]);
+});
+
+test('Harness² modes: discovered companion stays bounded through Suggest, Quick, apply and undo',t=>{
+  const {project,spec,send,target,events,command}=taskCliFixture(t);
+  const script='scripts/audit.py',file=path.join(project,script);
+  mkdirSync(path.dirname(file));
+  writeFileSync(file,'# original');
+  const goal='Simplify the audit script',preserve=spec.exploration.preserve;
+  const proposal={goal,preserve,source:spec.source,agent:spec.agent,target:spec.target,requestId:'auto',
+    improverSource:'current' as const,options:{mode:'suggest'},maxSessions:0,timeoutMs:30000};
+  const start={action:'improvement_start' as const,project,proposal};
+  const ready=send(start);
+  const scope=ready.preview.editScope;
+  assert.equal(scope.source,'discovery');
+  assert.deepEqual(scope.files.map((f:{action:string})=>f.action),['read','edit']);
+  assert.deepEqual(scope.dependencies,['AGENTS.md']);
+  writeFileSync(path.join(project,'scripts/extra.py'),'# unrelated');
+  const ambiguous=command(['improve','Simplify scripts','--mode','suggest','--executor-agent','codex'],1);
+  assert.deepEqual(ambiguous.data.alternatives,[script,'scripts/extra.py']);
+  const hook=command(['improve','Add a hook','--mode','suggest','--executor-agent','codex']).data.preview.editScope;
+  assert.equal(hook.files.find((f:{path:string})=>f.path==='.codex/hooks.json').action,'create');
+  const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+  const {handoff:{handoffId,inputPath}}=send(resume);
+  const {data}=JSON.parse(readFileSync(inputPath,'utf8'));
+  assert.deepEqual(data.surface.editable,[script]);
+  const result={files:[{path:script,content:'# simpler'}],hypothesis:'Simplify',scope:'Script',
+    counterexample:'Recheck audit',evidence:data.evidence[0].id};
+  send({...resume,handoffId,result:{...result,content:'edit outside scope'}},'INVALID_ARGUMENT');
+  writeFileSync(file,'drift');
+  send({...resume,handoffId,result},'CHANGE_CONFLICT');
+  writeFileSync(file,'# original');
+  const suggestion=send({...resume,handoffId,result});
+  const ref=suggestion.candidates[0];
+  const review=send({action:'change_review',...ref});
+  assert.deepEqual(review.files.map((f:{path:string})=>f.path),[script]);
+  assert.deepEqual(events(),[]);
+  spec.exploration={...spec.exploration,goal,options:{mode:'quick'},improverSource:'current',reuse:suggestion.explorationId};
+  const {plan,improvement}=send(spec);
+  assert.deepEqual(plan.companions,[script]);
+  assert.equal(improvement.preview.editScope.sha256,scope.sha256);
+  assert.ok(improvement.reuseProposal);
+  const {run}=send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'base'});
+  const quick=send({action:'improvement_start',baseline:run.baseline,requestId:'verify'});
+  assert.equal(quick.decision,'verify',JSON.stringify(quick));
+  assert.deepEqual(quick.candidates,[ref]);
+  assert.deepEqual(events().map(e=>e.role),['executor','executor']);
+  const {receiptId}=send({action:'change_apply',...ref,activationVersion:1});
+  assert.equal(readFileSync(file,'utf8'),'# simpler');
+  assert.equal(readFileSync(target,'utf8'),'original');
+  send({action:'change_undo',receiptId});
+  assert.equal(readFileSync(file,'utf8'),'# original');
+});
+
+test('Harness² modes: read-only Skill and missing entry stay unchanged when creating a helper',t=>{
+  const {project,send,target,spec}=setup(t);
+  rmSync(target);
+  const [skill,helper]=jointPaths;
+  const entry=path.join(project,skill);
+  mkdirSync(path.dirname(entry),{recursive:true});
+  const original='---\nname: monthly\ndescription: Monthly reports\n---\nWrite reports';
+  writeFileSync(entry,original);
+  const proposal={goal:'Update helper',preserve:'Reports',target:spec.target,agent:spec.agent,requestId:'helper',
+    paths:[helper],improverSource:'current' as const,options:{mode:'suggest'},maxSessions:0,timeoutMs:30000};
+  const ready=send({action:'improvement_start',project,proposal});
+  assert.deepEqual(ready.preview.editScope.dependencies,[skill,'AGENTS.md']);
+  const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+  const {handoff:{handoffId,inputPath}}=send(resume);
+  const {data}=JSON.parse(readFileSync(inputPath,'utf8'));
+  const result={files:[{path:helper,content:'# new'}],hypothesis:'Simplify',scope:'Helper',
+    counterexample:'Keep totals',evidence:data.evidence[0].id};
+  writeFileSync(entry,original+' changed');
+  send({...resume,handoffId,result},'CHANGE_CONFLICT');
+  writeFileSync(entry,original);
+  const ref=send({...resume,handoffId,result}).candidates[0];
+  const {receiptId}=send({action:'change_apply',...ref,activationVersion:1});
+  assert.equal(readFileSync(entry,'utf8'),original);
+  assert.equal(readFileSync(path.join(project,helper),'utf8'),'# new');
+  assert.equal(existsSync(target),false);
+  send({action:'change_undo',receiptId});
+  assert.equal(existsSync(path.join(project,helper)),false);
+  assert.equal(existsSync(target),false);
+});
+
 test('Harness² modes: Suggest authorizes only a proposal and rechecks current-session inputs',t=>{
   const {project,events,target,send,cli,env}=setup(t);
   const preview=spawnSync(process.execPath,[...cli,'improve','Simplify instructions','--mode','suggest',
@@ -2828,7 +3008,7 @@ test('Harness² modes: Suggest pins cross-directory dependencies and reviews the
   writeFileSync(path.join(project,'.agents/skills/example/SKILL.md'),'Follow [instructions](../../AGENTS.md)');
   writeFileSync(instructions,'Read [plugins](../plugins/AGENTS.md)');
   const preview=spawnSync(process.execPath,[...cli,'improve','Simplify instructions','--mode','suggest',
-    '--executor-agent','codex','--target',name,'--improver-agent','current','--json'],{cwd:project,env,encoding:'utf8'});
+    '--executor-agent','codex',name,'--improver-agent','current','--json'],{cwd:project,env,encoding:'utf8'});
   assert.equal(preview.status,0,preview.stdout+preview.stderr);
   const {explorationId,segmentId}=JSON.parse(preview.stdout).data;
   const resume={action:'improvement_resume' as const,project,explorationId,segmentId};

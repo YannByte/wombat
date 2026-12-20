@@ -1,3 +1,4 @@
+import {selectFiles} from './scope.js';
 import type {Improver} from '@wombat/improvement';
 import type {createPrompts} from './prompts/index.js';
 import {policy,settingsFor,type Direction} from './policy.js';
@@ -30,7 +31,7 @@ export interface Strategy {
 export const methodId='harness2';
 export function harnessSquared(strategy:Strategy,prompts:ReturnType<typeof createPrompts>):Improver {
   return {
-    id:methodId,...policy,...prompts,revision:'16.'+prompts.revision,
+    id:methodId,selectFiles,...policy,...prompts,revision:'17.'+prompts.revision,
     async improve(context) {
       const {agents,evaluation,exploration}=context;
       if (!agents || !evaluation && exploration.verification!=='proposal') throw new CoreError('CAPABILITY_UNAVAILABLE','Task trials are required.');

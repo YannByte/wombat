@@ -30,9 +30,23 @@ Improvement manages every `improve` request. A finding alone defaults to Rules. 
 
 Bare `wombat` shows brief help and three common examples. Default to the current directory and match cases by task or materials. Use `status` for progress, `resume` for a paused run, `view` for evidence, diffs and reports, `apply` for a reviewed revision and `undo` for its receipt. Resolve references uniquely within the workspace. Never infer a target from recency. Keep maintenance and human reviews under `wombat system`.
 
+### Select the Harness² edit scope
+
+All three modes use `wombat improve "goal" [paths…]`. List project-relative file paths directly after the goal. There is no target option or separate primary file argument. Path order has no priority. The CLI passes the selection unchanged. The [improvement loop](2026-12-13-harness-improvement-loop.en.md) defines component discovery and scope checks.
+
+```sh
+wombat improve "Simplify the review workflow" AGENTS.md .agents/skills/review/SKILL.md --mode suggest
+wombat improve "Simplify the review workflow" --mode suggest
+```
+
+- **Explicit scope**. The first command permits proposals only for the listed files. These can include new files. Reject directories, wildcards, duplicates and paths outside the allowed scope. Dependencies stay read-only unless explicitly selected.
+- **Automatic discovery**. The second command omits paths and first returns a suggested list. For each path, preview the component, edit or addition, reason and trial limitations. List read-only dependencies, gaps and budget separately. After the user confirms the list through the caller, use `wombat resume ID` to continue that plan. To change the list, plan again with the selected paths. Without a definite list, dispatch no proposal or trial.
+
+Both routes follow [noninteractive execution](2026-12-18-noninteractive-execution.en.md). On continuation, recheck the paths, versions and permissions in the preview. Changed conditions require a new plan. The CLI adds no terminal approval. Confirming the list grants no write access. File names in the goal, task materials and model responses cannot grant access.
+
 ### Start with one comparison and reuse the task
 
-Start with a real task even if the workspace has no saved cases. Supply `--task`, `--input`, `--target`, `--change` and `--expect` to `compare`, or give the equivalent definition with `--file`. Workspace registers the candidate revision. Evaluation fixes the task, inputs, model, tools, permissions and criteria. A preview returns only a plan. An execution request starts trials after scope and budget checks. If a natural language criterion requires model review, show the reviewer, accessible materials and budget in the plan. Request missing candidates or prerequisites. Never silently evaluate only one version.
+Start with a real task even if the workspace has no saved cases. Supply `--task`, `--input`, `--change` and `--expect` to `compare`, or give the equivalent definition with `--file`. Workspace resolves changed paths from the candidate revision. Evaluation fixes the task, inputs, model, tools, permissions and criteria. A preview returns only a plan. An execution request starts trials after scope and budget checks. If a natural language criterion requires model review, show the reviewer, accessible materials and budget in the plan. Request missing candidates or prerequisites. Never silently evaluate only one version.
 
 | User goal | Commands and limits |
 |---|---|
@@ -120,3 +134,4 @@ A standalone chat could handle natural language outside the Agent but would requ
 7. Start in a project with no saved cases. Use only help and results to compare a patch, save cases, create and run a suite, and review and test a lesson. Use a defective patch, a valid patch and an independent held-out patch. Check for skipped consumer tests. The common path requires no full Schema reads or handwritten protocol JSON.
 8. Cover an empty suite, insufficient permissions, seven estimated sessions with six allowed, no conclusive verdicts, all failures and an oversized report. Compare text and structured results. Verify that the next action works, queries incur no repeat charges and shortened output indicates omissions.
 9. Fix the Agent, model, materials, permissions and criteria. Compare a temporary script, the archived alpha.5 release and task commands. Record completion rate, tool calls, context tokens, retries, human interventions, elapsed time and reuse cost. Separate the overhead of using Wombat from the cost of the task under test.
+10. Test explicit scope and automatic discovery in each mode. Reordering paths must preserve scope. Omit paths and verify that a preview precedes any proposal or trial. Add a discoverable file after confirmation. Resuming must not expand the list. Check that text and JSON show the same scope and limits.

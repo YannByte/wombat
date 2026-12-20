@@ -1,3 +1,4 @@
+import {resolveScope,editable,type EditScope} from './edit-scope.js';
 import {trialCost,requireBudget,sessionBudget} from '@wombat/evaluation';
 import type {WorkspaceService,StaticWorkspaceAgent,LessonResolver} from '@wombat/workspace';
 import type {ImprovementRequest,FeedbackRef} from '../improver.js';
@@ -84,7 +85,7 @@ function discoverLessons(request:Omit<BaselineRequest,'exploration'>,ports:Impro
 
 export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lessons'|'companions'> & {source?:{path:string;line?:number}},
     settings:ImprovementPlan['budget'],baseline?:ExplorationResult['baseline'],
-    fixture?:Pick<ReturnType<WorkspaceService['assets']['frozenCase']>,'caseId'|'revision'|'provenance'|'inputs'>):ImprovementRequest {
+    fixture?:Pick<ReturnType<WorkspaceService['assets']['frozenCase']>,'caseId'|'revision'|'provenance'|'inputs'>,scope?:EditScope):ImprovementRequest {
   const provenance=fixture?.provenance;
   const {goal,preserve,steps,maxSessions,timeoutMs}=settings;
   const feedback:FeedbackRef[]=[];
@@ -97,23 +98,33 @@ export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lesson
   if (plan.source) feedback.push({kind:'correction',ref:{path:plan.source.path,line:plan.source.line}});
   for (const ref of settings.findings??[]) feedback.push({kind:'finding',ref});
   return structuredClone({workspace:plan.project,target:plan.target,goal:{description:goal,preserve},
-    scope:{editable:[plan.target,...plan.companions??[]]},feedback,lessons:plan.lessons??[],verification:'behavioral',budget:{steps,maxSessions,timeoutMs}});
+    scope:{editable:scope?editable(scope):[plan.target,...plan.companions??[]]},feedback,lessons:plan.lessons??[],verification:'behavioral',budget:{steps,maxSessions,timeoutMs}});
 }
 
 export async function planExploration(storage:ImprovementStorage,request:Omit<BaselineRequest,'exploration'> & {exploration:ImprovementPlan['budget']}, ports:ImprovementPorts, signal:AbortSignal,
-  evaluate:EvaluateTask) {
+  evaluate:EvaluateTask,paths?:string[]) {
   const {exploration:settings,...trial}=request;
   if (!settings) throw invalid('Choose a task method and supply an exploration budget.');
   const lessons=discoverLessons(request,ports);
   const primary=ports.trial.fixture && ports.assets.frozenCase(request.project,ports.trial.fixture);
+  const findings=proposalFindings(ports,request.project,request.agent,settings);
+  const prior=settings.reuse?explorationById(storage,request.project,settings.reuse):undefined;
+  if ((paths || prior?.preview?.editScope) && request.companions) throw invalid('Choose one edit scope.');
+  if (paths && !ports.method.selectFiles) throw invalid('The method cannot select files.');
+  const frozen=prior?.preview?.editScope;
+  const resolved=ports.method.selectFiles && (primary || paths || frozen) && !request.companions?
+    resolveScope(ports.assets,ports.method,{...trial,goal:settings.goal,paths},
+      [...findings.map(f=>f.subject),...primary?.inputs.map(f=>f.path)??[]],frozen):undefined;
+  if (resolved) trial.companions=resolved.companions;
+  const editScope=resolved?.editScope;
   const pair=(item:Pick<typeof request,'criteria'|'blind'>)=>
     2*(1+Number(item.criteria.some(c=>c.kind==='content')))+Number(!!item.blind);
   const costs={
     pair:pair(request),currentRoles:settings.currentRoles??[],currentByDefault:settings.improverSource==='current',
   };
   const {options,steps,probeOnly,blind,deliveryRoles,roles:sessions,capabilities,estimate,verification,preview}=
-    planMethod(ports.method,{...trialRequest({...request,lessons},settings,undefined,primary),costs},settings.options);
-  if (request.companions && preview?.mode!=='full') throw invalid('Joint edits require Full mode.');
+    planMethod(ports.method,{...trialRequest({...trial,lessons},settings,undefined,primary,editScope),costs},settings.options);
+  if (preview && editScope) preview.editScope=editScope;
   if (capabilities.includes('check.recheck') && (!settings.findings?.length || !ports.recheckFinding))
     throw new CoreError('CAPABILITY_UNAVAILABLE','Select findings and bind Rules for candidate rechecks.');
   if (capabilities.includes('evidence.correction')) {
@@ -140,7 +151,6 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     throw invalid('Reserve time and sessions for the baseline and its reviews within the session budget.');
   if (request.taskKey!==undefined && (!note(request.taskKey) || request.taskKey.trim()!==request.taskKey))
     throw invalid('Choose an exact task key.');
-  const findings=proposalFindings(ports,request.project,request.agent,exploration);
   const profile={...request,exploration};
   const selected=isolated?improverProfile(profile):undefined;
   const budget=selected?{...exploration,improverAgent:selected.agent,improverModel:selected.model,
@@ -153,10 +163,9 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     improverGap=bindingGap(error,signal);
   }
   const reviews={content:false,blind};
-  const prior=budget.reuse?explorationById(storage,request.project,budget.reuse):undefined;
   if (budget.reuse && (!prior||prior.status!=='stopped'||prior.kind==='improvement' && !('proposalId' in prior.source)))
     throw invalid('Select a completed exploration in this workspace.');
-  if (prior && budget.reuseBaseline) throw invalid('Select one source for reuse.');
+  if (prior?.kind==='exploration' && budget.reuseBaseline) throw invalid('Select one source for reuse.');
   const reuseBaseline=prior?.kind==='exploration'?prior.baseline:budget.reuseBaseline;
   if (reuseBaseline) estimate.sessions--;
   // When the caller explicitly pins an existing edit for a single probe,
@@ -167,16 +176,18 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     const {project,target,agent}=request;
     const saved=readProposal(storage,project,prior.explorationId);
     const correction=ports.assets.sourceIdentity(request,project);
-    const asset=ports.assets.baselineSnapshot(project,target);
+    const asset=resolved?.asset??ports.assets.baselineSnapshot(project,target);
     const source=sessionSource(budget,sessions[0]);
-    const evidenceSha256=fingerprint({asset,correction,findings,binding:sessionBinding,
+    const evidenceSha256=fingerprint({asset,editScope:editScope?.sha256,correction,findings,binding:sessionBinding,
       agent,goal:budget.goal,preserve:budget.preserve,source,direction:preview.direction,
       profile:selected,version:ports.layout.surface(agent),method:ports.method.id,revision:ports.method.revision});
     if (saved.evidenceSha256===evidenceSha256 && prior.candidates.length===1) {
       const ref=prior.candidates[0];
       const candidate=ports.candidateForEvaluation(ref.changeId,ref.revision);
       if (candidate.project!==asset.project || candidate.target!==asset.target || candidate.baseline!==asset.baseline ||
-          candidate.activationVersion!==1 || candidate.additionalFiles?.length) throw invalid('The pinned candidate changed.');
+          candidate.activationVersion!==1 || candidate.additionalFiles?.some(f=>!editScope || !editable(editScope).includes(f.path) ||
+            !asset.additionalFiles?.some(item=>item.path===f.path && item.before===f.before)) ||
+          editScope && !editable(editScope).includes(target) && candidate.candidate!==(asset.baseline??'')) throw invalid('The pinned candidate changed.');
       reuseProposal=fingerprint([saved.evidenceSha256,prior]);
       estimate.sessions-=Number(source==='isolated');
     }

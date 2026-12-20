@@ -141,7 +141,7 @@ export type EvaluationNeeds=ReturnType<typeof evaluationNeeds>;
 export function evaluationPlugin(scopeFor:ScopeProvider,prepareLessons:PrepareLessons,needs:EvaluationNeeds,bindings:Pick<EvaluationPorts,'scoring'|'plannedAssembly'|'lessonBinding'|'methodSha256'>) {
   const {review}=needs;
   return defineComponent({
-    name:'core.evaluation', revision:26,
+    name:'core.evaluation', revision:27,
     inject:['workspace','workspaceAgent','evaluationStorage','requestSignal',
       ...needs.agent?['sessionChecks']:[],...review?['reviewAgent']:[],
       ...needs.environment?['environmentCheck']:[],

@@ -45,7 +45,7 @@ export const improvementPlanPlugin=defineComponent({
 
 export function improvementPlugin(scopeFor:ScopeProvider,isolated:boolean,handoff:boolean,lessons:import('@wombat/workspace').LessonResolver) {
   return defineComponent({
-    name:'core.improvement', revision:36,
+    name:'core.improvement', revision:37,
     inject:['workspace','workspaceAgent','evaluation','improvements','improver','requestSignal',...isolated?['readAgent','structuredCall']:[],...handoff?['handoffFiles']:[]],
     apply(ctx,{fingerprint}:{fingerprint:string}) {
       const {improver}=ctx;

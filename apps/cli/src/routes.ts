@@ -149,7 +149,7 @@ const run=['executor-agent','executor-model','reviewer-model','sessions','change
 export const nativeCommands:Record<string,[number,string[],string[]?]>={
   'task list':[0,[]],'task import':[0,task],'task show':[1,[]],
   'case list':[0,['target']],'case show':[1,[]],'case save':[0,[...criteria,'from','run','from-task']],
-  compare:[0,[...criteria,...run,'case','lesson','lesson-revision','task-key']],
+  compare:[0,[...criteria.filter(k=>k!=='target'),...run,'case','lesson','lesson-revision','task-key']],
   'suite create':[1,['cases']],'suite run':[1,run],'suite results':[1,[],['failed']],'suite diff':[2,[]],
   'lesson list':[0,[]],'lesson review':[1,['revision']],'lesson confirm':[1,['revision']],
   'lesson suggest':[0,['from','run','criterion','agent','source','task-key','topic','target','practice','invalid-when','counterexample']],
@@ -160,6 +160,6 @@ const planning=['--case','--executor-agent','--executor-model','--sessions','--e
 export const taskValues={
   agents:[],models:['--agent'],
   eval:[...planning,'--suite','--repetitions'],
-  improve:[...planning,'--baseline-file','--mode','--direction','--reuse','--correction','--task','--preserve','--method','--from','--improver-agent','--improver-effort','--improver-model','--target','--steps','--strategy','--domain','--category'],
+  improve:[...planning,'--baseline-file','--mode','--direction','--reuse','--correction','--task','--preserve','--method','--from','--improver-agent','--improver-effort','--improver-model','--steps','--strategy','--domain','--category'],
   status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--activation-version','--evaluation','--run','--assessment'],undo:[],
 };

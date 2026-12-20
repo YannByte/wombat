@@ -27,10 +27,10 @@
 
 ## 从一次对照开始
 
-在项目根目录准备台账 `ledger.txt` 和候选指令全文 `next.md`。把 `MODEL` 换成可用的模型。`compare` 和 `suite run` 返回预览，`resume` 才开始试跑。后续命令使用上一步的实际标识。回归示例需要第二个已保存用例。
+在项目根目录准备台账 `ledger.txt` 和候选指令全文 `next.md`。`--change` 接受文件时，用它在试跑中替换 Agent 入口。已有修订时，改用 `--change CHANGE_ID` 对照整份修订。把 `MODEL` 换成可用的模型。`compare` 和 `suite run` 返回预览，`resume` 才开始试跑。后续命令使用上一步的实际标识。回归示例需要第二个已保存用例。
 
 ```sh
-wombat compare --task "Write report.txt" --input ledger.txt --target AGENTS.md --change next.md --expect "Cite the ledger" --preserve "Keep totals" --executor-model MODEL
+wombat compare --task "Write report.txt" --input ledger.txt --change next.md --expect "Cite the ledger" --preserve "Keep totals" --executor-model MODEL
 wombat resume EVALUATION_ID
 wombat report EVALUATION_ID --usage
 wombat case save --from EVALUATION_ID --name monthly
@@ -70,11 +70,11 @@ preserve: Keep totals
 只想精简指令时，用 Suggest。它默认把提案交给当前对话，无需 Case 或执行模型。下面的 Codex 选项只指定工作区的指令布局。用 `--correction FILE` 或 `--task TASK_ID` 指定允许读取的纠正材料或任务。要用独立会话，指定 `--improver-model MODEL`。
 
 ```sh
-wombat improve "Simplify repeated instructions" --mode suggest --executor-agent codex --target AGENTS.md
+wombat improve "Simplify repeated instructions" AGENTS.md --mode suggest --executor-agent codex
 wombat resume ID --json
 ```
 
-修改子目录指令时，从项目根目录运行，指定 `--target docs/AGENTS.md`。相对链接以引用它的文件所在目录为准，可以指向项目内的其他目录。提交前若必需的引用文件有变化，请重新提案。
+修改子目录指令时，从项目根目录运行，指定 `docs/AGENTS.md`。相对链接以引用它的文件所在目录为准，可以指向项目内的其他目录。提交前若必需的引用文件有变化，请重新提案。
 
 用 `data.handoff.inputPath` 找到角色要求。先打开任务和当前 Harness 的索引，再按需读取证据。索引中的 `file` 相对于 `evidence/`。提交后查看 `data.attempts` 中的依据和复查方法。修订未经行为验证，工作区保持原样。
 
@@ -83,10 +83,12 @@ wombat resume ID --json
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
 wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
-wombat improve "Cite sources" --mode full --case CASE_ID --executor-agent codex --executor-model MODEL --target AGENTS.md --target .agents/skills/monthly/SKILL.md --target .agents/skills/monthly/scripts/check.py
+wombat improve "Cite sources" AGENTS.md .agents/skills/monthly/SKILL.md .agents/skills/monthly/scripts/check.py --mode full --case CASE_ID --executor-agent codex --executor-model MODEL
 ```
 
-Full 可以重复指定 `--target`。第一项是 Case 的主入口，后面最多七项是允许一起修改或新建的文件。上例把常驻指令、月报 Skill 和脚本放在同一份修订中。只列出愿意交给改进方读取和修改的文件。预览时核对全部路径。脚本出现在试跑目录中不能证明它执行过。
+Suggest、Quick 和 Full 接受相同的文件，顺序不限。在目标后列出允许修改或新建的项目相对路径。只改脚本时，只列脚本的路径。未列出的 Case 入口和依赖保持只读。包含入口在内，一组最多八个文件。脚本出现在试跑目录中不能证明它执行过。
+
+省略路径时，Wombat 按 Agent 布局自主发现并建议文件。继续前，核对每个文件的操作、理由、组件、试跑限制，以及只读依赖和预算。若有歧义或想调整清单，列出明确路径重新规划。恢复和升级模式沿用原范围。
 
 每条命令先返回预览。用 `wombat resume ID` 继续原探索。升级模式时，用上一次完成后的 `data.explorationId` 新建关联探索。也可用 `--baseline-file FILE` 单独指定包含完整基线引用的 JSON 文件。Wombat 核验条件和原件，只计新增会话。省略复用参数会重新执行。
 
@@ -179,7 +181,7 @@ wombat undo RECEIPT_ID
 
 只有明确执行应用或撤销命令才会写回项目。可试跑的探索修订还需指定 `--evaluation ID --run RUN_ID --assessment ID`。应用前用 `change review` 核对修订和激活版本。遇到 `CHANGE_CONFLICT` 时重新审阅差异与依赖。
 
-在 macOS 上用 Full 模式试跑时，用 `--companion` 逐一授权组件。用 `sub_agents/checker/AGENT.md` 定义子 Agent，在常驻指令中说明何时委派并等待结果。
+在 macOS 上用 Quick 或 Full 试跑时，在目标后列出允许修改的组件路径。用 `sub_agents/checker/AGENT.md` 定义子 Agent，在常驻指令中说明何时委派并等待结果。
 
 - Codex 支持 `.codex/hooks.json` 同步命令 Hook，也可用 `.codex/agents/checker.toml` 定义角色。
 - DSH 试跑使用 Wombat 声明文件 `.dsh/hooks.json`。仅支持同步 `PostToolUse` 命令，`matcher` 可写工具名（如 `Bash`）或 `*`。命令从标准输入读取事件 JSON，通过标准输出提供反馈。角色文件的 YAML 前言须有 `description`，可带同名 `name`。指定调用 `delegate_checker` 并在 `prompt` 中给出完整任务。该工具等子 Agent 完成后返回。单独启动 DSH 不会自动装配这两个文件。

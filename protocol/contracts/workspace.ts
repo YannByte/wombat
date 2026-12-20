@@ -60,7 +60,13 @@ const handoff=optional(shape({handoffId:digest,role,inputPath:text,baselinePath:
 const properties={type:'object',maxProperties:24,propertyNames:{type:'string',pattern:'^[a-zA-Z][a-zA-Z0-9_-]{0,63}$'}};
 const methodData={...properties,additionalProperties:{oneOf:[note,list(note,100)]}};
 const annotations={...properties,additionalProperties:note};
-const methodPreview=optional(shape({mode:note,stop:note,deliverable:note,sessions:count,direction:optional(note)}));
+const editPaths=optional({...list(note,8),minItems:1,uniqueItems:true});
+const editScope=optional(shape({
+  source:enumOf('explicit','discovery'),sha256:digest,
+  files:list(shape({path:note,components:list(note,8),trial:note,action:enumOf('create','edit','read'),reason:note}),8),
+  dependencies:list(note,40),gaps:list(note,40),
+}));
+const methodPreview=optional(shape({editScope,mode:note,stop:note,deliverable:note,sessions:count,direction:optional(note)}));
 const methodSettings={reuse:optional(digest),reuseBaseline:optional(evaluationRef),options:optional(methodData),currentRoles:optional({...list(role,16),uniqueItems:true})};
 const parentLabels={...list(note,100),uniqueItems:true};
 const steps=optional({type:'integer',minimum:1,maximum:50});
@@ -256,7 +262,7 @@ export const workspaceActions = [
   shape({action:property('improvement_status'),project:text,explorationId:digest}),
   shape({action:property('improvement_stop'),project:text,explorationId:digest,segmentId:digest}),
   shape({action:property('improvement_start'),project:text,proposal:shape({
-    agent,target:note,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,options:methodData,
+    agent,target:note,paths:editPaths,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,options:methodData,
     improverSource:adviceSource,improverAgent:optional(agent),improverModel:optional(note),improverEffort:effort,
     improverSpeed:generation.speed,timeoutMs:explorationTimeout,maxSessions:count,requestId:note})}),
   shape({action:property('improvement_start'),stepBudgetMs,timeoutMs:optional(explorationTimeout),project:text,checkId:note,findingId:digest}),
@@ -289,7 +295,7 @@ export const workspaceActions = [
     ...task }),
   shape({ action: property('improvement_plan'), mode: property('baseline'), project: text, target: note,
     ...task, exploration }),
-  shape({action:property('improvement_plan'),...identity,companions,findings:findingRefs,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,target:optional(note),
+  shape({action:property('improvement_plan'),...identity,paths:editPaths,findings:findingRefs,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,
     taskKey:optional(note),lessons:optional(lessonRefs),
     trialTimeoutMs:optional(trialTimeout),
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
@@ -482,7 +488,7 @@ export const workspaceResultDefinitions = {
     lessons: optional(lessonRefs), lessonUses: optional(list(ref('LessonUse'), 8)),
     agent, model: text, agentVersion: optional(text), isolation: optional(digest), requires, environment:optional(environment), environmentError:optional(text),
     promptSha256: digest, snapshotSha256: digest, source: optional(shape({ path: text, line: optional(integer), sha256: digest })),
-    inputs: list(shape({ path: text, sha256: digest, executable: bool }), 128), criteria,
+    inputs: list(shape({ path: text, sha256: digest, executable: bool, workspaceDependency:optional(bool) }), 128), criteria,
     trialTimeoutMs: trialTimeout, runTimeoutMs: runTimeout, maxSessions:integer, maxAttempts: attemptsLimit,
     specs: list(ref('TrialSpec'), 2),
   }),

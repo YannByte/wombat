@@ -29,12 +29,13 @@ const antigravity: AgentCapabilities = {
 export const antigravityPlugin = defineComponent({
   name: 'agent.antigravity',
   isCurrent: () => Boolean(process.env.ANTIGRAVITY_AGENT || process.env.ANTIGRAVITY_CONVERSATION_ID),
-  revision: 2,
+  revision: 3,
   product: antigravity.id,
   layout: {
     product: antigravity.id,
     pythonSyntax: (text: string) => pythonSyntax(text),
     component: (name: string): ComponentFile | undefined => antigravityComponent(name),
+    componentPaths:[".agents/hooks.json"],
     instructionTarget: antigravity.static.instructionTarget,
     instructionAliases: ['GEMINI.md'],
     skillDirectories: antigravity.static.skillDirectories,

@@ -9,7 +9,7 @@ import { digest, elapsed, heartbeat, interruptedElapsed, isMissing, renew, reque
 import { CoreError, type EvaluationPlan, type EvaluationTrial } from '@wombat/protocol/contracts';
 import { assessedTrial, sameAssessment, sealAssessment } from './assessment.js';
 import { snapshotPath } from '@wombat/workspace';
-import { collectInputs, variantInputs } from './task-files.js';
+import { collectInputs, entryText, variantInputs } from './task-files.js';
 import { verifyRecordedFiles } from './overlay.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -295,7 +295,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const execution=await execute({
           agent:plan.agent,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
           task:{prompt:original.request.prompt,inputs:variantInputs(inputs,candidate,baseline).map(input=>({...input,bytes:Buffer.from(input.bytes)})),outputs:paths},
-          harness:{target:plan.target,text:baseline?candidate.baseline:candidate.candidate,
+          harness:{target:plan.target,text:entryText(candidate,baseline),
             components:candidate.additionalFiles?.flatMap(file=>{
               const text=baseline?file.before:file.after;
               return file.session && text!==null?[{path:file.path,text,sha256:digest(text)}]:[];
@@ -313,7 +313,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
           seal:(turn,environmentSha256,inputViews)=>{
             if (receipt) throw replan();
             const trace=archiveTrace(transaction.files,trialId,turn,inputs,plan.target,
-              baseline?candidate.baseline:candidate.candidate,environmentSha256,inputViews,candidate.additionalFiles,baseline);
+              entryText(candidate,baseline),environmentSha256,inputViews,candidate.additionalFiles,baseline);
             receipt=fingerprint({trace,commands:turn.commands,status:turn.status,actual:turn.actual});
             return trace;
           },

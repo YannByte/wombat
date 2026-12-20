@@ -67,17 +67,17 @@ The standard Scorer package binds deterministic checks, content grading and blin
 
 ## Improvement runs and methods
 
-[Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) manages each run as an Exploration. It fixes the goal, scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness. Each Attempt records one approach and links any resulting revision and verification evidence. Checkpoints store method progress.
+[Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) freezes the goal, edit scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness per exploration. Each Attempt links an approach to its revision and evidence.
 
-Cordis binds one Improver per exploration. The method interprets its options, checkpoints and annotations and organizes attempts through restricted operations. Improvement records attempts and role calls separately. It checks ownership, budget and verification requirements before sealing results. Queries need no method plugin.
+One Improver organizes attempts using its configuration, checkpoints and annotations. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin.
 
-[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) uses role templates and domain prompts shipped with the CLI. Its mode determines where to stop. Improvement freezes identifiers and fingerprints. The executing Agent cannot see improvement prompts.
+All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) modes support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. Mode determines exploration depth. The CLI ships role templates and domain prompts. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
 
 - **Suggest** uses authorized materials for a proposal in one direction (Propose). Workspace registers the candidate revision. No baseline is required. Behavior remains unverified.
-- **Quick** uses a baseline and one proposal direction. Evaluation runs an isolated Probe and returns trial evidence and deterministic checks. Model grading is off by default.
+- **Quick** probes one revision in isolation against a baseline. Evaluation returns trial evidence and deterministic checks. Model grading is off by default.
 - **Full** uses K independent baselines. Invariant and domain proposals run in parallel, followed by probes. Compose uses diffs, traces and outputs to merge, adopt or keep. Run a fresh trial of the resolved revision. Sequential steps inherit the previous composition and history. In parallel, K composers share 2K candidate results.
 
-Improvement builds a material index for each authorized role. Runtime provides read-only access. Identical originals appear once per view. Real task traces can support proposals. Changing modes starts a linked exploration. Improvement checks proposal inputs and Evaluation checks trial comparability before filling gaps.
+Improvement indexes materials and removes duplicates per role. Runtime provides access on demand. Proposals can use real task traces. Changing modes starts a linked exploration. Improvement checks the entire revision and proposal inputs. Evaluation verifies trial comparability before filling gaps.
 
 Only Full selects composition outputs. For multiple outputs, Evaluation requests a blind comparison from a Scorer using public checks. Improvement verifies and seals the Selection and delivers references to the originals and their origin. External grading uses the originals. Independent evaluation and authorized reflection preserve the selection. Writes require separate review and authorization.
 

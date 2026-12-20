@@ -14,8 +14,8 @@
       "en": "fdc97683a4d4e0104939265f8fa24ae54a4450513c20fa77459614386fbf55a9"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/three-modes-and-where-they-stop": {
-      "zh": "d4cd6f6bd8278e49d4955fd06b9af66844ad2a66ec31019b1eb0a51c73e26fbe",
-      "en": "9b88a53cea8e4ac691fd942142c234c620ff27faae191aba7c32d141f9ced6e3"
+      "zh": "c54edc6af89ad648d24b9efaa898ff2a13f148106ed8dd81dd1b9e165c37bcbe",
+      "en": "10e9c5852a4967eb2e8b563737cb9653c0345fa5ddd9193f6816eb7ab3280e11"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/architecture-principles-and-layers": {
       "zh": "347c4d87a56fa8acf31bc73c7c1dc3481c48d5cf265bb5cae9cd75db2eeb83c0",
@@ -42,8 +42,12 @@
       "en": "878a27c75b374429349df4f6c8aa5dcca3c82a96d61e151f4748b78845b1009c"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/what-proposers-and-composers-can-put-in-the-harness": {
-      "zh": "e6c6e57de04116f4c274d32fb5629ba5dc67e0158e9aee5fac4f1b04c9f66e40",
-      "en": "2768b1fd21f0f4059db1fc766aa1914c048036c93b6e6a48684bd43a97ad59f7"
+      "zh": "973d8ecef646d8acfaacf14faa940d1bcc86be570a9db988c966d6543eab9623",
+      "en": "840e393f6f39afeb28d0db216f8acd107338bd3cf24bbcdafb69c503a4f838e4"
+    },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/shared-components-and-edit-scope": {
+      "zh": "7c25a54320a2db719baacbca4adec62320735a56991f471c77e77fe4e36600cc",
+      "en": "d3a60af558b6d2420b0f408831ead32dc30a4ac495ea4acd3abb6f5f604d8f14"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role": {
       "zh": "3d46e9fdb44cd2153bfe70e319ff223183ecea598a26e11a56ba32a3ff5f177b",
@@ -66,8 +70,8 @@
       "en": "3f2afbc689da3ce85061608f0d96619f7e1df3d59c3417becae6d355f1de3978"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/evidence-reuse-and-changes-of-mode": {
-      "zh": "7ed1cf08d3d017332ac222faed0c7c85bde702a2bd3214504fba282015ab58dc",
-      "en": "a032de1b5e7aa9c43b8c825553b364ffa66112b2f45c1a1f07f0cb66a99eb4c0"
+      "zh": "f6dd4e47cc12defac6bc35089e1a0298c3a69ee3d674f548baadbc4533bb254b",
+      "en": "3d9a4e374bddbbeb80ad0115e1828f14aad3be2c7b222009e06bea454de618b1"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/one-exploration-context-with-access-by-role/failure-handling-and-implementation-order": {
       "zh": "abc6016ab1fa9356902b3ee1d739c074c022082d2dbf66c60d59535ac1dec998",
@@ -102,8 +106,8 @@
       "en": "7a13b33168c586a6894ee7d20e552f92ca6b5623bc3a02b313ddcffab1d0d9a7"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/acceptance-criteria": {
-      "zh": "4efb125dd42ae9d22c1389960aee4427fef45927ecb2051c6447722abc13fafa",
-      "en": "3c3e30b8d941e9ca90d533bf917808663e12df0f48199c9768b7abd259c2be36"
+      "zh": "ec679427a87c1622983c6daa80c094e6e1914b385cebe19c9ec13404b421f047",
+      "en": "70c454943db5611b88d62742eac53277e724123ae745d49767d3f5abdd31daf9"
     }
   }
 }

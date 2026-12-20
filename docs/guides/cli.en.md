@@ -27,10 +27,10 @@ Use `wombat check` in the project directory for a local inspection. Add `--agent
 
 ## Start with one comparison
 
-Place the ledger `ledger.txt` and the full candidate instructions `next.md` at the project root. Replace `MODEL` with an available model. Both `compare` and `suite run` preview the plan. Use `resume` to execute it. Substitute the IDs returned at each step. The suite example needs a second saved case.
+Place the ledger `ledger.txt` and the full candidate instructions `next.md` at the project root. A file passed to `--change` replaces the Agent entry in the trial. For a registered revision, use `--change CHANGE_ID` to compare all its files. Replace `MODEL` with an available model. Both `compare` and `suite run` preview the plan. Use `resume` to execute it. Substitute the IDs returned at each step. The suite example needs a second saved case.
 
 ```sh
-wombat compare --task "Write report.txt" --input ledger.txt --target AGENTS.md --change next.md --expect "Cite the ledger" --preserve "Keep totals" --executor-model MODEL
+wombat compare --task "Write report.txt" --input ledger.txt --change next.md --expect "Cite the ledger" --preserve "Keep totals" --executor-model MODEL
 wombat resume EVALUATION_ID
 wombat report EVALUATION_ID --usage
 wombat case save --from EVALUATION_ID --name monthly
@@ -70,11 +70,11 @@ The minimum suite budget covers one complete repetition of the first runnable ca
 Use Suggest to simplify instructions. It asks the current session for a proposal by default. It needs no Case or execution model. The Codex option below only selects the instruction layout. Use `--correction FILE` or `--task TASK_ID` to authorize a correction or task. For an isolated session, specify `--improver-model MODEL`.
 
 ```sh
-wombat improve "Simplify repeated instructions" --mode suggest --executor-agent codex --target AGENTS.md
+wombat improve "Simplify repeated instructions" AGENTS.md --mode suggest --executor-agent codex
 wombat resume ID --json
 ```
 
-For a nested instruction file, run from the project root with `--target docs/AGENTS.md`. Relative links start in the directory of the referring file and can reach other directories in the project. If a required file changes before submission, start a new proposal.
+For a nested instruction file, run from the project root with `docs/AGENTS.md`. Relative links start in the directory of the referring file and can reach other directories in the project. If a required file changes before submission, start a new proposal.
 
 Open `data.handoff.inputPath` for the role instructions. Read the task and current Harness indexes first, then follow the evidence references as needed. Resolve `file` relative to `evidence/`. After submission, see `data.attempts` for the rationale and suggested check. Behavior remains unverified. The workspace stays unchanged.
 
@@ -83,10 +83,12 @@ With a repeatable Case, use Quick for one baseline and one candidate trial. See 
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
 wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
-wombat improve "Cite sources" --mode full --case CASE_ID --executor-agent codex --executor-model MODEL --target AGENTS.md --target .agents/skills/monthly/SKILL.md --target .agents/skills/monthly/scripts/check.py
+wombat improve "Cite sources" AGENTS.md .agents/skills/monthly/SKILL.md .agents/skills/monthly/scripts/check.py --mode full --case CASE_ID --executor-agent codex --executor-model MODEL
 ```
 
-In Full, repeat `--target` to authorize a set of files. Specify the Case entry first. Add up to seven files to change or create. The last example puts the standing instructions, the monthly Skill and its script in one revision. List only files the improver can read and change. Check all paths in the preview. A script in the trial directory does not prove that it ran.
+Suggest, Quick and Full accept the same files in any order. List only the project-relative paths to edit or create after the goal. To change just the script, list only its path. The Case entry and dependencies stay read-only unless listed. The tree can contain up to eight files including its entry. A script in the trial directory does not prove that it ran.
+
+Omit the paths to let Wombat suggest files from the Agent layout. Check each action, reason, component, trial limit, read-only dependency and the budget before you resume. If the choice is ambiguous or the list needs changes, plan again with explicit paths. Resuming or changing modes keeps the original scope.
 
 Each command shows a preview. Use `wombat resume ID` to continue the same exploration. To change modes, start a linked exploration with `data.explorationId` from the completed run. Alternatively, use `--baseline-file FILE` with a JSON file containing the complete baseline reference. Wombat checks the conditions and originals and counts only new sessions. Omit reuse options for fresh execution.
 
@@ -179,7 +181,7 @@ wombat undo RECEIPT_ID
 
 Explicit apply and undo commands write to the project. A runnable exploration revision also requires `--evaluation ID --run RUN_ID --assessment ID`. Before you apply, use `change review` to check the revision and activation version. Review changes and dependencies again after `CHANGE_CONFLICT`.
 
-For Full trials on macOS, authorize each component with `--companion`. Define a subagent in `sub_agents/checker/AGENT.md`. In the standing instructions, specify when to delegate and wait for its result.
+For Quick or Full trials on macOS, list each editable component path after the goal. Define a subagent in `sub_agents/checker/AGENT.md`. In the standing instructions, specify when to delegate and wait for its result.
 
 - Codex supports synchronous command Hooks in `.codex/hooks.json`. You can also define a role in `.codex/agents/checker.toml`.
 - For DSH trials, Wombat reads declarations from `.dsh/hooks.json`. Only synchronous `PostToolUse` commands are supported. Set `matcher` to a tool name such as `Bash` or to `*`. Commands read event JSON from standard input and send feedback to standard output. Include `description` in the YAML frontmatter of the role file. The optional `name` must match the role. Specify a call to `delegate_checker` with the complete assignment in `prompt`. The tool waits for the subagent to finish. DSH does not automatically load these two files outside Wombat.

@@ -9,7 +9,7 @@ import { digest, recordOperation as operation, type Authorize, type StepWindow }
 import { CoreError, type EvaluationPlan, type EvaluationTrial } from '@wombat/protocol/contracts';
 import { assessedTrial } from './assessment.js';
 import {bindingGap,bindReadSession,settings,type SessionBinder,type SessionBinding,type ReadProvider} from '@wombat/runtime';
-import { artifactsIntact, collectInputs, inputIdentities, outsideProject, safeCandidate, safeFile, snapshotDigest } from './task-files.js';
+import { artifactsIntact, collectInputs, entryText, inputIdentities, outsideProject, safeCandidate, safeFile, snapshotDigest } from './task-files.js';
 import { overlay, fingerprints, verifiedOverlay } from './overlay.js';
 import {note} from '@wombat/runtime';
 import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, storedPlan, type CandidateSnapshot, type EvaluationRecord, type PlanRequest } from './records.js';
@@ -37,7 +37,7 @@ function prerequisite(request:PlanRequest,project:string,proof?:CheckEvidence):C
 function verifyMaterials(check:CheckBinding|undefined,candidate:CandidateSnapshot,inputs:EvaluationPlan['inputs'],baseline:boolean) {
   if (!check) return;
   const mounted=new Map(inputs.map(file=>[file.path,file.sha256]));
-  const text=baseline?candidate.baseline:candidate.candidate;
+  const text=entryText(candidate,baseline);
   if (text!==null) mounted.set(safeCandidate(candidate),digest(text));
   for (const file of candidate.additionalFiles??[]) {
     if (file.unsupported || file.session) continue;
@@ -187,7 +187,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const files = collectInputs(transaction.files, candidate, request.files ?? [],ports.fixture,ports.staticAgent.directories(request.agent));
   const inputs = inputIdentities(files);
   verifyMaterials(staticCheck,candidate,inputs,request.mode==='baseline');
-  if (ports.parentRun && !ports.fixture) {
+  if (ports.parentRun) {
     const approved=new Set(request.files);
     if (request.mode!=='baseline' && request.baseline) for (const input of readEvaluation(transaction,request.baseline.evaluationId).plan.inputs) approved.add(input.path);
     if (inputs.some(input=>!approved.has(input.path))) throw invalid('A child trial requires additional materials.');

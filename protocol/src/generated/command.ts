@@ -472,6 +472,11 @@ export type Command =
       proposal: {
         agent: "codex" | "claude-code" | "dsh" | "antigravity";
         target: string;
+        /**
+         * @minItems 1
+         * @maxItems 8
+         */
+        paths?: string[];
         goal: string;
         preserve: string;
         taskId?: string;
@@ -1120,9 +1125,9 @@ export type Command =
       revision: string;
       /**
        * @minItems 1
-       * @maxItems 7
+       * @maxItems 8
        */
-      companions?: string[];
+      paths?: string[];
       /**
        * @minItems 1
        * @maxItems 8
@@ -1148,7 +1153,6 @@ export type Command =
       reviewerEffort?: string;
       reviewerSpeed?: "fast";
       reviewerModel?: string;
-      target?: string;
       taskKey?: string;
       /**
        * @minItems 1

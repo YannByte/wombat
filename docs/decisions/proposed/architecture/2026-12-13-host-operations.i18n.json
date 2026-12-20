@@ -17,9 +17,13 @@
       "zh": "1325723747d246f0ba97d94076a0a23685b5b411de5067ac4fb58c1f2144c426",
       "en": "e4a15b72b9459e121b97456f545863427ad43de28cb6ba7c3f662469a5b8d924"
     },
+    "/decision-note-task-oriented-cli-and-agent-operations/proposal/select-the-harness²-edit-scope": {
+      "zh": "86bfd4bdd32346d2b81537fd601e8940d5d52fd653eb58d761a78515d6688a00",
+      "en": "68387e1cff6885844aaac1dc04aab36625210a660af7cecb167a1bf5dcf7fb08"
+    },
     "/decision-note-task-oriented-cli-and-agent-operations/proposal/start-with-one-comparison-and-reuse-the-task": {
-      "zh": "16eeee4b3fe01f6b2d8beb4c56a2ace0cc661302b7fc211823b4ca2a0e6ee8a4",
-      "en": "386e5a3f70cfaee83492c35c370b6d59c7450849fbc2ad110acfd6ba81977994"
+      "zh": "44283e002d5c854d3c6b43a4bcf1418cca5ae60d59e20d3347018406404c803f",
+      "en": "7f61778644897c67129451f7241e4888f4c54d9c38896d26a1cb287cb5945c2c"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/proposal/configure-only-the-roles-the-task-needs": {
       "zh": "99d349955a2cc93ab4ee5a76415efe426bcb508b676bbca33cad774ec30096b0",
@@ -46,8 +50,8 @@
       "en": "fa7a953f672ab68bb785f5a880fd1c6d5ef58d7fc3f9dfea072db9a0d638057b"
     },
     "/decision-note-task-oriented-cli-and-agent-operations/acceptance-criteria": {
-      "zh": "9f37b6d367b3e7d988f076ed7abbf978c237a2af615634623e9ae81e1c674b37",
-      "en": "cd01334c4962e21bad0cb8501ec5c4afc2918b397df3f7268e39bf6c22cfe379"
+      "zh": "f56fd305251c3061f564cf96852b2d451eb08576f50648770eab251c33b0fe5b",
+      "en": "6bc2a5f3145736a38286b673a51bfd69147cf513335142e84bee15f2a80a1ce8"
     }
   }
 }

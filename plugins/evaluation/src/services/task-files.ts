@@ -9,6 +9,12 @@ import path from 'node:path';
 import type {SessionTurn} from '@wombat/runtime';
 import { invalid, replan, type CandidateSnapshot } from './records.js';
 
+export function entryText(candidate:CandidateSnapshot,baseline:boolean) {
+  if (baseline) return candidate.baseline;
+  // An omitted, absent entry is not an empty file.
+  return candidate.baseline===null && !candidate.candidate && candidate.additionalFiles?.length?null:candidate.candidate;
+}
+
 export function variantInputs(files:Input[],candidate:CandidateSnapshot,baseline:boolean):Input[] {
   return [...files,...(candidate.additionalFiles??[]).flatMap(file=>{
     if (file.unsupported || file.session) return [];

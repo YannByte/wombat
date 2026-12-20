@@ -74,7 +74,7 @@ hooks with a matching event (Bash for shell tools), no network, no ambient crede
 A resource is available on demand. Native layout does not prove activation. An unsupported component can be reviewed
 but changing it prevents the entire revision from being trialled. Never execute or install any proposal yourself.
 
-`+tradeoffs+`Start with the current tree. Return full target text in content. In files, include each changed companion
+`+tradeoffs+`Start with the current tree. Only supply content (full target text) when changing the editable entry. For companion-only edits omit content. In files, include each changed companion
 as {"path":"authorized relative path","content":"full text"}. Omitted files keep their current version.
 Read each parent proposal's files as well as content before merging. Do not delete, rename or write outside surface.editable.
 `+guidance;

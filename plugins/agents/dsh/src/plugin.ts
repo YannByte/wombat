@@ -19,12 +19,13 @@ const dsh: AgentCapabilities = {
 
 export const dshPlugin = defineComponent({
   name: 'agent.dsh',
-  revision: 12,
+  revision: 13,
   product: dsh.id,
   layout: {
     pythonSyntax:(text:string)=>pythonSyntax(text),
     product: dsh.id,
     component:(name:string):ComponentFile|undefined=>dshComponent(name),
+    componentPaths:[".dsh/hooks.json","sub_agents/*/AGENT.md"],
     instructionTarget: dsh.static.instructionTarget,
     skillDirectories: dsh.static.skillDirectories,
   },

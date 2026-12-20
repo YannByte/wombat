@@ -51,7 +51,7 @@ Agent 声明可用性、模型、Harness、轨迹和会话能力。默认目标�
 
 Runtime 定义 Session 和结构化调用，逐角色核验 AgentSelection，禁止静默替换。改进和评阅各用只读会话。
 
-Agent 插件解析原生配置，Workspace 据此组织[资产及依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。修订固定改动和依赖，Evaluation 分别记录装配、加载和结果。
+Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。修订固定改动与依赖，Evaluation 分记装配、加载和结果。
 
 ## 静态检查与规则修复
 
@@ -61,25 +61,25 @@ Agent 插件解析原生配置，Workspace 据此组织[资产及依赖](../deci
 
 [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md) 规定采样、配对、评分和复核。Evaluation 核验约束、能力和预算，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 自动发现获准工具，仅 `WOMBAT_TOOLS` 可覆盖路径。Codex 核验原生隔离，DSH 可委托环境执行命令。
 
-[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)独占可写会话，原样提交一次任务，分开传递冻结组件和任务文件。Agent 管理工具循环。Codex 和 DSH 隔离装配角色与 Hook，用 Local 沙箱，按组件哈希回传完成证据。关闭会话后封存证据、释放副本。Skill 探测用原生发现和只读会话。
+[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)独占可写会话，原样提交一次任务，分传冻结组件与任务文件。Agent 管理工具循环。Codex 和 DSH 隔离装配角色与 Hook，用 Local 沙箱，按组件哈希回传完成证据。关闭后封存证据、释放副本。Skill 探测用原生发现与只读会话。
 
 标准 Scorer 按需绑定确定性检查、内容评分和盲比版本。标准 Evaluator 归约用例内重复，等权汇总可比用例。Evaluation 按样本核验覆盖、差值和结论，保存 Assessment 或 Comparison。重评复用证据。缺口单列，质量、行为、效率分计。单次与批量共用进度、取消和检查点。
 
 ## 改进过程与方法
 
-[Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 按探索冻结目标、范围、保留项、反馈、验证要求、预算和改进 Harness。Attempt 关联改法、修订与证据。检查点保存进度。
+[Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 冻结目标、编辑范围、保留项、反馈、验证要求、预算和改进 Harness 标识与指纹。Attempt 关联改法、修订与证据。
 
-每次探索由一个 Improver 按配置、检查点与注解组织尝试。Improvement 分别记录尝试和角色调用，核验归属、预算和验证条件后封存。查询无需方法插件。
+每次探索由一个 Improver 按配置、检查点和注解组织尝试。Improvement 分别记录尝试与角色调用，核验归属、预算与验证条件。查询无需方法插件。
 
-[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按模式决定停止位置。内置模板与领域提示词随 CLI 发布，Improvement 冻结标识与指纹。执行方不可见。
+[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种模式均可联合改进八种组件。列出路径可指定范围，否则 Workspace 只读发现，Harness² 建议清单，调用方确认后冻结。内置角色模板与领域提示词随 CLI 发布，执行方不可见。
 
-- **Suggest** 依据获准材料沿一个方向提案（Propose），Workspace 登记修订。无需基线，行为未验证。
-- **Quick** 由 Evaluation 隔离试跑（Probe）单个候选，对照基线，默认只做确定性检查。
-- **Full** 基于 K 份独立基线并行提出通用和领域改法。候选试跑后，组合方（Compose）据差异、轨迹和产物合并、采用或保留，再独立试跑。顺序探索继承上步组合与历史，并行时 K 位组合方共享 2K 份候选结果。
+- **Suggest** 依据获准材料单方向提案（Propose），Workspace 登记修订。无需基线，行为未验证。
+- **Quick** 隔离试跑（Probe）一份修订，对照基线，默认只做确定性检查。
+- **Full** 从 K 份独立基线并行提出通用和领域改法。试跑后据差异、轨迹和产物合并、采用或保留（Compose），再独立试跑。顺序时继承上步组合与历史，并行时 K 位组合方共享 2K 份候选结果。
 
-Improvement 按角色索引材料，视图内去重，Runtime 按需读取。提案可用真实轨迹。升级模式另建关联探索，复核提案输入。Evaluation 核验试跑可比性，只补缺口。
+Improvement 按角色索引材料并去重，Runtime 按需读取。提案可用真实轨迹。升级时另建关联探索，复核提案输入与整份修订。Evaluation 核验可比性，只补缺口。
 
-仅 Full 回选组合产物。多份时 Evaluation 按公开检查项请求 Scorer 盲比。Improvement 核验并封存 Selection，交付原件引用与来源。外部评分用原件。独立评测与获准反思不改变回选。写回须另行审阅授权。
+仅 Full 回选组合产物。多份时 Evaluation 按公开检查项请求 Scorer 盲比。Improvement 核验并封存 Selection，交付原件引用与来源。外部评分用原件。独立评测与获准反思不改变回选。写回另行审阅授权。
 
 ## 运行、存储与恢复
 

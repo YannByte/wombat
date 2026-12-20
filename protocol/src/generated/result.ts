@@ -248,6 +248,31 @@ export interface ImprovementResult {
         proposalId: string;
       };
   preview?: {
+    editScope?: {
+      source: "explicit" | "discovery";
+      sha256: string;
+      /**
+       * @maxItems 8
+       */
+      files: {
+        path: string;
+        /**
+         * @maxItems 8
+         */
+        components: string[];
+        trial: string;
+        action: "create" | "edit" | "read";
+        reason: string;
+      }[];
+      /**
+       * @maxItems 40
+       */
+      dependencies: string[];
+      /**
+       * @maxItems 40
+       */
+      gaps: string[];
+    };
     mode: string;
     stop: string;
     deliverable: string;
@@ -689,6 +714,31 @@ export interface EvaluationResult {
     };
     reuseProposal?: string;
     preview?: {
+      editScope?: {
+        source: "explicit" | "discovery";
+        sha256: string;
+        /**
+         * @maxItems 8
+         */
+        files: {
+          path: string;
+          /**
+           * @maxItems 8
+           */
+          components: string[];
+          trial: string;
+          action: "create" | "edit" | "read";
+          reason: string;
+        }[];
+        /**
+         * @maxItems 40
+         */
+        dependencies: string[];
+        /**
+         * @maxItems 40
+         */
+        gaps: string[];
+      };
       mode: string;
       stop: string;
       deliverable: string;
@@ -899,6 +949,7 @@ export interface EvaluationPlan {
     path: string;
     sha256: string;
     executable: boolean;
+    workspaceDependency?: boolean;
   }[];
   /**
    * @minItems 1
@@ -1124,6 +1175,31 @@ export interface EvaluationTrial {
 export interface ExplorationResult {
   runState?: RunState;
   preview?: {
+    editScope?: {
+      source: "explicit" | "discovery";
+      sha256: string;
+      /**
+       * @maxItems 8
+       */
+      files: {
+        path: string;
+        /**
+         * @maxItems 8
+         */
+        components: string[];
+        trial: string;
+        action: "create" | "edit" | "read";
+        reason: string;
+      }[];
+      /**
+       * @maxItems 40
+       */
+      dependencies: string[];
+      /**
+       * @maxItems 40
+       */
+      gaps: string[];
+    };
     mode: string;
     stop: string;
     deliverable: string;

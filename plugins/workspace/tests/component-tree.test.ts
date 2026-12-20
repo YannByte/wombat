@@ -24,6 +24,16 @@ test('component paths are specific to the executor and do not open other setting
     assert.equal(layout.component('first',name),undefined);
 });
 
+test('a pinned helper is readable without granting a companion edit',()=>{
+  const files=tree.slice(0,2);
+  assert.throws(()=>normalizeTree(files,[],entry,[skill]),{code:'INVALID_ARGUMENT'});
+  const frozen=[{path:'/project/'+helper,sha256:'1'.repeat(64)}];
+  const edit=treeEdit('/project',files,entry,[skill],frozen);
+  assert.deepEqual(edit.additionalFiles.map(f=>f.path),['/project/'+manifest]);
+  assert.deepEqual(edit.guards[0],frozen[0]);
+  assert.throws(()=>normalizeTree(files,[],entry,[script],[helper]),{code:'INVALID_ARGUMENT'});
+});
+
 test('validate the complete tree including inherited dependencies and reject ambiguous edits',()=>{
   const checked=normalizeTree(tree,[skill,script],entry,[{...script,content:'print(2)'}]);
   assert.deepEqual(checked.skills,[{name:'monthly',description:'Check a report',path:manifest}]);

@@ -15,7 +15,7 @@ export type CandidateSnapshot = {
 
 const limit = 1024 * 1024;
 const maxSnapshot = 4 * limit;
-export type SnapshotInput = { path: string; sha256: string; executable: boolean; bytes: Buffer };
+export type SnapshotInput = { workspaceDependency?:boolean; path: string; sha256: string; executable: boolean; bytes: Buffer };
 import { safeFile,snapshotPath } from '../domain/material-path.js';
 export { safeFile };
 
@@ -40,26 +40,29 @@ export function collectInputs(io:WorkspaceFiles, candidate: CandidateSnapshot, c
     if (spellings.has(spelling)) throw invalid('Snapshot paths conflict with each other or the selected candidate.');
     spellings.add(spelling);
     const old=frozen?.inputs.find(i=>i.path===name);
-    if (frozen && (!old || !/^[a-f0-9-]{36}$/.test(frozen.caseId))) throw replan();
+    if (frozen && (!old && !guards.has(name) || !/^[a-f0-9-]{36}$/.test(frozen.caseId))) throw replan();
     let file=path.join(candidate.project,name);
-    if (old && frozen) {
+    // A dependency added by the Harness is pinned to the workspace. It is
+    // not part of the Case archive and must be re-read on every execution.
+    const live=!!frozen && (!old || old.workspaceDependency);
+    if (old && frozen && !live) {
       const {root}=io.open(candidate.project);
       if (frozen.revision!==undefined && !/^[a-f0-9]{64}$/.test(frozen.revision)) throw replan();
       file=frozen.revision ? path.join(root,'artifacts','snapshots',frozen.revision,old.sha256)
         : path.join(root,'fixtures',frozen.caseId,old.sha256);
     }
     const { bytes, mode } = io.readRegularBytes(file, limit);
-    if (old && digest(bytes)!==old.sha256) throw replan();
+    if (old && (digest(bytes)!==old.sha256 || live && old.executable!==!!(mode&0o111))) throw replan();
     total += bytes.length;
     if (total > maxSnapshot) throw new CoreError('RESOURCE_LIMIT', 'The task snapshot exceeds its byte limit.');
     const sha256 = digest(bytes);
     if (guards.has(name) && guards.get(name) !== sha256) throw replan();
-    return { path: name, bytes, sha256, executable: old?.executable ?? ((mode & 0o111) !== 0) };
+    return { path: name, bytes, sha256,...live?{workspaceDependency:true}:{}, executable: old?.executable ?? ((mode & 0o111) !== 0) };
   });
 }
 
 export function inputIdentities(inputs: SnapshotInput[]): EvaluationPlan['inputs'] {
-  return inputs.map(({ path, sha256, executable }) => ({ path, sha256, executable }));
+  return inputs.map(({ path, sha256, executable,workspaceDependency }) => ({ path, sha256, executable,...workspaceDependency?{workspaceDependency}:{} }));
 }
 
 export function outsideProject(io:WorkspaceAccess, project: string): void {

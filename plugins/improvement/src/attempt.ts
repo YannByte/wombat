@@ -12,8 +12,10 @@ export type BatchView=Readonly<{
   tree?:{
     normalize(content:string,files:unknown):{skills:{path:string;name:string;description:string}[];files:{path:string;content:string}[]};
     unchanged(files:{path:string;content:string}[],labels:readonly string[]):boolean;
+    target:string;
     instruction?:string;
   };
+  standing?:boolean;
   current:string|null;
   parent?:string;
   materials:Readonly<object>;

@@ -1,8 +1,9 @@
 import type {WorkspaceStorage} from './domain/workspace-target.js';
 import { caseHealth, caseSnapshot, freezeCases, frozenCase, readSuiteDefinition, caseAction } from './services/cases.js';
+import {discoverComponents} from './services/discovery.js';
 import { componentTree, treeSnapshot } from './services/component-tree.js';
 import { baselineSnapshot, sourceIdentity, correctionText } from './services/snapshot.js';
-import { archivedRevision, candidateForEvaluation, changeAction, repairForWrite, evidenceForWrite, proposeChange, proposeExploration, proposeWorkspaceEdit } from './domain/change/index.js';
+import { archivedRevision, candidateForEvaluation, changeAction, repairForWrite, evidenceForWrite, proposeChange, proposeSuggestion, proposeExploration, proposeWorkspaceEdit } from './domain/change/index.js';
 import { caseInputs, taskAction } from './domain/task/index.js';
 import { confirmedLessons, lessonRequirements, lessonAction, prepareLessons } from './domain/lesson/index.js';
 import type {StaticWorkspaceAgent} from './ports/agent.js';
@@ -21,6 +22,7 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
     freezeCases: freezeCases.bind(null, transaction.files),
     frozenCase: frozenCase.bind(null, transaction.files),
     readSuiteDefinition: readSuiteDefinition.bind(null, transaction.files),
+    discoverComponents:discoverComponents.bind(null,transaction.files),
     componentTree:componentTree.bind(null,transaction.files),
     treeSnapshot:treeSnapshot.bind(null,transaction.files),
     baselineSnapshot: baselineSnapshot.bind(null, transaction.files),
@@ -46,6 +48,7 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
     repairForWrite:repairForWrite.bind(null,transaction),
     evidenceForWrite: evidenceForWrite.bind(null, transaction),
     registerRepair:registerRepair.bind(null,proposeChange.bind(null,transaction)),
+    proposeSuggestion:proposeSuggestion.bind(null,transaction),
     proposeExploration: proposeExploration.bind(null, transaction),
     proposeWorkspaceEdit: proposeWorkspaceEdit.bind(null, transaction),
     caseInputs: caseInputs.bind(null, transaction),

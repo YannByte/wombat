@@ -9,6 +9,7 @@ import type {AttemptBatch} from '../attempt.js';
 import {originals,revisions,assessed,type ExecutionContext} from './batch-context.js';
 import {sameTrial,trialRef} from './selection.js';
 import {controlTrial} from './control-trial.js';
+import {resolveScope} from './edit-scope.js';
 import {trialRequest,improverProfile,bindImprover,type proposalFindings} from './plan-exploration.js';
 import {prepareDispatch} from './dispatch.js';
 import {probe} from './probe.js';
@@ -67,6 +68,8 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
   const pinned=policy.reuseProposal && prior?.kind==='improvement'?readProposal(transaction,plan.project,prior.explorationId):undefined;
   if (policy.reuseProposal && (!pinned || fingerprint([pinned.evidenceSha256,pinned.report])!==policy.reuseProposal))
     throw new CoreError('CHANGE_CONFLICT','The pinned proposal changed.');
+  if (policy.preview?.editScope) resolveScope(ports.assets,ports.method,{project:plan.project,agent:plan.agent,
+    target:plan.target,goal:policy.budget.goal},[],policy.preview.editScope);
   const original = evaluation.verifyWorkspace(plan.evaluationId, scoped);
   const {recordOutcome,completed}=probeResults(execution);
   let current=round;
@@ -151,7 +154,7 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
     },
   };
   const fixture=plan.fixture && ports.assets.frozenCase(plan.project,plan.fixture);
-  const request=trialRequest(plan,policy.budget,baseline,fixture);
+  const request=trialRequest(plan,policy.budget,baseline,fixture,policy.preview?.editScope);
   const matches=(ref:import('../improver.js').FindingRef)=>policy.budget.findings?.some(item=>
     item.checkId===ref.checkId && item.findingId===ref.findingId)??false;
   const checks:ImprovementContext['checks']=policy.capabilities.includes('check.recheck') && ports.recheckFinding?{

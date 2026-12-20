@@ -139,6 +139,7 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
       sessions, elapsedMs,
     };
     if (journal && (journal.report.planId!==planId || journal.report.explorationId!==id || journal.report.method!==method || journal.report.methodRevision!==methodRevision ||
+        fingerprint([journal.report.preview])!==fingerprint([preview]) ||
         fingerprint(journal.report.lessons)!==fingerprint(plan.lessons??[]) || journal.report.assemblySha256!==assemblySha256 ||
         fingerprint(journal.report.budget)!==fingerprint(budget))) throw bad();
     const owner = journal?.lease;

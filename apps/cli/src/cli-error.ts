@@ -38,7 +38,11 @@ export function cliErrorOutput(
   const runs=code==='INVALID_ARGUMENT' && info.field==='run' && Array.isArray(info.runs)
     ?info.runs.map(safe):undefined;
   if (runs) message=t('cli.native.field',{field:'--run / --run-id'})+' '+runs.join(', ');
-  const failure={code,message,recovery,...runs?{runs}:{},...code==='INSUFFICIENT_BUDGET'?
+  const alternatives=code==='INVALID_ARGUMENT' && info.field==='paths' && Array.isArray(info.alternatives)?
+    info.alternatives.filter((name):name is string=>typeof name==='string' && /^[\w.\/-]{1,256}$/.test(name) &&
+      !name.startsWith('/') && !name.split('/').includes('..')).slice(0,8):undefined;
+  if (alternatives) message=t('cli.task.choosePaths',{component:safe(info.component)})+' '+alternatives.join(', ');
+  const failure={code,message,recovery,...alternatives?{alternatives}:{},...runs?{runs}:{},...code==='INSUFFICIENT_BUDGET'?
     {minimum:info.minimum,estimated:info.estimated,allowed:info.allowed}:{}};
   return {outputVersion:1,status:'failed',summary:message,error:failure};
 }

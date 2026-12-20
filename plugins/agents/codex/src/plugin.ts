@@ -50,12 +50,13 @@ const codex: AgentCapabilities = {
 export const codexPlugin = defineComponent({
   name: 'agent.codex',
   isCurrent: () => !!process.env.CODEX_THREAD_ID,
-  revision: 15,
+  revision: 16,
   product: codex.id,
   layout: {
     pythonSyntax:(text:string)=>pythonSyntax(text),
     product: codex.id,
     component:(name:string):ComponentFile|undefined=>codexComponent(name),
+    componentPaths:[".codex/hooks.json",".codex/agents/*.toml","sub_agents/*/AGENT.md"],
     instructionTarget: codex.static.instructionTarget,
     skillDirectories: codex.static.skillDirectories,
   },
