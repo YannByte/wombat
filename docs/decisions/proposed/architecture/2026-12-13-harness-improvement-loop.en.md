@@ -30,9 +30,9 @@ The plan shows the mode, stopping point, expected result and estimated new sessi
 
 ### Architecture principles and layers
 
-Pi separates model access, the Agent runtime, and the interactive interface. DeepSeek Harness registers implementations through service contracts and assembles plugins through configuration. Wombat uses a small core and plugins. Harness² provides the theoretical basis for improvement, guiding how to form hypotheses, test them in trials, compose effective changes, select deliverables and learn from evidence. See the [decision references](../../REFERENCES.md). The [Wombat architecture](../../../development/architecture.en.md) defines the code, objects, interfaces and dependency direction.
+Pi separates model access, the Agent runtime, and the interactive interface. Wombat follows this separation, keeps its core small and uses Cordis to assemble plugins. Harness² provides the theoretical basis for improvement, guiding how to form hypotheses, test them in trials, compose effective changes, select deliverables and learn from evidence. See the [decision references](../../REFERENCES.md). The [Wombat architecture](../../../development/architecture.en.md) defines the code, objects, interfaces and dependency direction.
 
-The model draws on the Harness² attempt ledger, OpenEvolve's distinction between parents and inspirations, GEPA's merges, DSPy's targeted and full evaluations, and Optuna's separation of suggestions from reported results. Workspace selection also protects verified behavior and allows keeping the original when evidence falls short.
+Wombat follows the Harness² attempt ledger. It distinguishes parent revisions from material used only for guidance. A composition can have several parents. Wombat records proposals and results separately and distinguishes targeted verification from full verification. Workspace selection also protects verified behavior and allows keeping the original when evidence falls short.
 
 | Layer | Responsibilities | Boundary |
 |---|---|---|

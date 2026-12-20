@@ -14,7 +14,7 @@ Status: proposed
 
 ### 评测与产品的边界
 
-在 Wombat 仓库的 `benchmarks/workbuddy/` 下维护评测脚本、实验配置和使用说明。评测工具按需运行，分别调用已发布的 Wombat CLI 和 WorkBuddy-Bench。产品构建、安装和运行均不依赖评测工具，发布包不包含评测工具及其专用依赖。任务集、验证器与计分依据见 [WorkBuddy-Bench 参考资料](../../REFERENCES.md)。
+在 Wombat 仓库的 `benchmarks/workbuddy/` 下维护评测脚本、实验配置和使用说明。评测工具按需运行，分别调用已发布的 Wombat CLI 和 WorkBuddy-Bench。产品构建、安装和运行均不依赖评测工具，发布包不包含评测工具及其专用依赖。
 
 | 负责方 | 职责 | 边界 |
 |---|---|---|

@@ -89,7 +89,7 @@ A separate plugin could run checks independently but would require coordination 
 
 Putting checks in Workspace ties asset access to rule selection and rechecks. Putting them in Evaluation ties checks to trial lifecycles. Keeping them separate makes the caller responsible for verifying and passing prerequisites.
 
-Registering a plugin per rule adds lifecycle work. Collecting facts per rule repeats reads and makes findings harder to reproduce. Drawing on ESLint diagnostics and Specification applicability, ship built-in rules grouped by subject and collect facts once.
+Registering a plugin per rule adds lifecycle work. Collecting facts per rule repeats reads and makes findings harder to reproduce. Ship built-in rules grouped by subject and collect facts once.
 
 Large reports can exhaust Agent context even with a higher transport limit. Paths alone or paging make specific evidence difficult to locate. Return a bounded summary and support queries by reference.
 

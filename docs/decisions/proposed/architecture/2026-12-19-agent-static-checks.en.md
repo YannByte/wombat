@@ -34,7 +34,7 @@ Static checks read data only. Never run commands, Hooks, patch expressions or wo
 | `@wombat/agent-claude-code` | Instruction imports and cycles, precedence of project and local settings, Hook and permission declarations. |
 | `@wombat/agent-dsh` | Project roots, instruction chains, configuration and Bundle patches, Skill discovery and invocation limits. Distinguish profile declarations from runtime state. |
 
-Follow the [native DSH implementation](../../REFERENCES.md#dsh-static). Validate Skill manifests before resolving duplicate names among valid candidates. Distinguish model invocation from user invocation. A top-level Markdown file can be a flat Skill or directory guidance. Explain why DSH ignores a file. This alone does not justify rewriting guidance as a Skill. The [same plugin’s session capability](2026-12-19-dsh-execution.en.md) supplies actual execution evidence.
+Validate Skill manifests before resolving duplicate names among valid candidates. Distinguish model invocation from user invocation. A top-level Markdown file can be a flat Skill or directory guidance. Explain why DSH ignores a file. This alone does not justify rewriting guidance as a Skill. The [same plugin’s session capability](2026-12-19-dsh-execution.en.md) supplies actual execution evidence.
 
 ## Alternatives considered
 

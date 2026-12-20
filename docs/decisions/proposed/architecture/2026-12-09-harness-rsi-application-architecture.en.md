@@ -36,7 +36,7 @@ The [improvement loop](2026-12-13-harness-improvement-loop.en.md) calls the role
 
 | Role | Inputs and outputs |
 |---|---|
-| Proposer | Reads the user's goal, current Harness, relevant rule results, selected task evidence, and applicable lessons; returns candidate diffs with provenance, expected behavior, and behavior to preserve, or recommends keeping the current Harness. WikiSkill is one method for turning lessons into a Skill candidate. |
+| Proposer | Reads the user's goal, current Harness, relevant rule results, selected task evidence, and applicable lessons; returns candidate diffs with provenance, expected behavior, and behavior to preserve, or recommends keeping the current Harness. The Proposer can turn lessons into a Skill candidate. |
 | Executor | Uses the fixed task, inputs, and Harness for the run; completes the task in an independent session and produces execution events and deliverables. The baseline and candidates use the same host, model, and permissions. |
 | Grader | Invoked only when a frozen criterion requires semantic or content judgment; reads task requirements, grading instructions, artifacts, and authorized trace excerpts for a single trial, returning itemized verdict suggestions with evidence locations. |
 | Blind comparison (Comparator / Selector) | Evaluation compares anonymous outputs according to the plan. When exploration yields multiple eligible composition deliverables, Selector chooses one in a single comparison and explains why. |

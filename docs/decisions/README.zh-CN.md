@@ -12,7 +12,7 @@
 
 目录表示决策状态。部分交付不代表提案已经完成。
 
-决策记录引用的文献、外部仓库和技术文档集中列在[参考资料](REFERENCES.md)。
+[设计参考与致谢](REFERENCES.md)介绍 Harness²、Pi 和 Cordis 对 Wombat 的贡献。
 
 ## 维护决策
 

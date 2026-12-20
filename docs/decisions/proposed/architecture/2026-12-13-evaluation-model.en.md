@@ -12,7 +12,7 @@ Single checks, regression tests, and automatic improvement share four questions.
 
 ## Proposal
 
-Start with task quality. Execution records facts, assessment interprets one trial and comparison measures change. Each can run independently of Improvement. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), a completed trial can supply evidence immediately. Invoke model grading only when the plan requires it. See the [references](../../REFERENCES.md) for Inspect AI, LangSmith, τ²-bench and Harness².
+Start with task quality. Execution records facts, assessment interprets one trial and comparison measures change. Each can run independently of Improvement. Under the [separation of exploration and independent evaluation](2026-12-14-exploration-and-final-verification.en.md), a completed trial can supply evidence immediately. Invoke model grading only when the plan requires it.
 
 ### Four core objects
 
@@ -94,7 +94,7 @@ After verifying the evidence, Evaluation records the final verdict, the review i
 
 ### Aggregate repetitions and cases
 
-Follow Inspect AI in combining repeated results for each sample before aggregating across samples. Use Anthropic’s distinction between occasional and consistent success. A Comparison retains criterion evidence, case conclusions, and the overall summary. The following rules govern aggregation by the Standard Evaluator. Evaluation checks pairing, coverage and conclusions.
+Combine repeated results for each case before aggregating across cases. Distinguish occasional success from consistent success. A Comparison retains criterion evidence, case conclusions, and the overall summary. The following rules govern aggregation by the Standard Evaluator. Evaluation checks pairing, coverage and conclusions.
 
 1. **Within a case.** By default, require all planned pairs for mandatory coverage. For each metric, calculate changes only from pairs with applicable criteria and valid evidence on both sides. List inapplicable criteria separately. Compute pass rates and numeric means separately for each side. Count blind wins, ties, and losses from the candidate’s perspective. Apply the planned preference rule. By default, more wins than losses indicate improvement and more losses indicate regression. Retain individual results, minimum scores, and error counts. Report any failure of a criterion that must pass every time.
 2. **Classify change.** Use the direction and thresholds of each case’s primary metric. Record a qualifying gain as `improved`, a qualifying loss as `regressed`, and other changes as `unchanged`. Equal values or equal win and loss counts mean unchanged. Use `incomparable` for mismatched conditions and `unconfirmed` for missing required pairs or evidence. Even with gaps, show known failures, regressions, and descriptive results for valid pairs. Partial samples cannot establish an overall gain.

@@ -27,7 +27,7 @@ The host Agent interprets requests. The CLI uses the [shared operation contract]
 
 ### Dual-direction proposals and context isolation
 
-Drawing on Harness² proposal directions and Anthropic Skill Creator review isolation, Wombat treats invariant and domain-specific improvements as two directions of the same Proposer role and enforces uniform multi-role isolation in the application service. See [references](../../REFERENCES.md).
+Following the proposal directions in Harness², Wombat treats invariant and domain-specific improvements as two directions of the same Proposer role and enforces uniform multi-role isolation in the application service. See [references](../../REFERENCES.md).
 
 | Candidate direction | When to propose and evidence required | Deliverable and verification |
 |---|---|---|

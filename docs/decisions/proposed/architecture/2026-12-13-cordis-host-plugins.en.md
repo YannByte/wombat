@@ -97,7 +97,7 @@ On resume, resolve the relevant bindings again, check the original fingerprint, 
 
 Option A defines Wombat interfaces for Plugin, Binding, and Scope and adapts them to Cordis. This hides framework differences but requires maintaining two sets of registration and cleanup rules. Option B limits framework dependencies to composition. Upgrades require focused checks for compatibility, packaging, and resource cleanup.
 
-Manual TypeScript composition fits fixed dependencies, but multiple entry points need consistent dependency management and cleanup order. DeepSeek Harness maintains a local copy of Cordis and its own patches. Wombat uses the upstream core to limit maintenance. Select the version, update the lockfile, and review licenses during implementation.
+Manual TypeScript composition fits fixed dependencies, but multiple entry points need consistent dependency management and cleanup order. Wombat uses the upstream core to avoid maintaining a separate copy of Cordis and local patches. Select the version, update the lockfile, and review licenses during implementation.
 
 Sharing one Agent and one set of options simplifies configuration. It also changes execution conditions when the user selects a stronger model for improvement. Separate bindings require separate checks and keep comparisons stable. Discovery uses the plugins registered with Cordis and native queries. This avoids a second registry or global model catalog.
 

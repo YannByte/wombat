@@ -106,7 +106,7 @@ An independent evaluation, suite, or exploration owns its root Budget. It limits
 2. **Use.** Usage distinguishes spent and reserved slots. Each independent model session actually started converts one reservation into a spent slot, including model retries. Tool turns within an Agent session add no slots. Deterministic checks, record reads, reused results, human input, and direct submissions from the current session start no new model sessions. Report observed token counts separately and leave missing counts unknown.
 3. **Settle.** For each allocation ID, the parent converts only the increase in cumulative child usage from reserved to spent. Release unused slots once further dispatch is ruled out. Count child usage only once. A started session counts even after cancellation. If dispatch is uncertain, hold the slot and check Agent evidence. Report unresolved gaps without automatically retrying or releasing the slot.
 
-The design draws on LangGraph’s preservation of parallel results, Temporal’s idempotent operations, and Pydantic AI’s parent and child usage accounting. See the [decision references](../../REFERENCES.md). Local runs use public services and persistent records.
+Local runs use public services and persistent records to preserve parallel results, keep operations idempotent and account for usage across parent and child tasks.
 
 ### Commit and retry
 

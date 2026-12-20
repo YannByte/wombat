@@ -86,12 +86,12 @@ classDiagram
 
 ### Execution records, evidence, and aggregate handoffs
 
-Task describes the work the user wants done. A read-only ExecutionRecord captures the source, task reference, verifiable workspace and Harness state at execution time, references to inputs, traces and deliverables, and known gaps. Record later observations separately. The design draws on MLflow’s use of real traces for cases and W3C PROV’s treatment of provenance. See the [decision references](../../REFERENCES.md).
+Task describes the work the user wants done. A read-only ExecutionRecord captures the source, task reference, verifiable workspace and Harness state at execution time, references to inputs, traces and deliverables, and known gaps. Record later observations separately.
 
 - **Workspace owns real tasks.** Users select the current session or an excerpt from a specific host session, or supply tasks, files, and corrections manually. Workspace retrieves authorized native records through an optional read-only Host port. Distinguish user submissions from independent host observations. Flag missing inputs, load records, tool results, or original deliverables. Current configuration cannot establish what loaded yesterday. No bulk history scan, synchronization, or session index is required.
 - **Evaluation owns controlled trials.** A Trial binds one execution to a frozen plan and references its own ExecutionRecord. Record the host termination reason and fingerprints of collected partial artifacts. Real task materials support analysis and case drafting. They cannot serve directly as controlled trials or replace the baseline.
 
-Source identity follows the [session event fact model](../../implemented/architecture/2026-10-04-event-foundation.en.md). Retention and reads follow the [workspace storage decision](2026-12-13-workspace-storage.en.md).
+Locate native events by Agent, source instance, session ID and position in the original record. Leave missing timestamps and turn IDs unknown. Retention and reads follow the [workspace storage decision](2026-12-13-workspace-storage.en.md).
 
 Material is readable source content. An ArtifactRef identifies an archived file for verification. Evidence supports a specific claim. An EvidenceRef locates support through a versioned source reference and an optional location within it, such as an execution event, message, spreadsheet cell, finding, or criterion in an Assessment. A reference alone cannot establish a claim.
 

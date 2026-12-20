@@ -18,7 +18,7 @@ Wombat 目前只接入了 Codex、Claude Code 和 DSH。使用 Google Antigravit
 
 ### 原生静态检查与任务来源
 
-依据 [Antigravity 定制与 CLI 文档](../../REFERENCES.md#antigravity-docs)，`@wombat/agent-antigravity` 在获准的只读文件视图内解释以下原生规则，不执行任何工作区脚本、Hook、MCP 或 CLI 命令：
+`@wombat/agent-antigravity` 在获准的只读文件视图内解释以下原生规则，不执行任何工作区脚本、Hook、MCP 或 CLI 命令：
 
 1. **项目根与定制目录**：从 `cwd` 向上查找最近的 `.git` 根；在授权范围内未见 `.git` 且未达文件系统根时，以 `cwd` 作为发现起点并将外层项目根边界标为未确认。识别工作区定制根 `.agents/` 及兼容目录 `.agent/`、`_agents/`、`_agent/`。
 2. **指令与规则（Rules）**：沿 `cwd` 到项目根发现 `GEMINI.md`、`AGENTS.md`、`.agents/rules/*.md`、`.agents/rules.json` 及工作区启用插件下的 `plugins/<name>/rules/*.md`。静态展开 `@` 规则引用并检测循环引用和越界路径，按规范路径去重，区分 `always_on` 与 `model_decision`。核算单文件 24,000 字节截断上限；对常驻规则 20,000 tokens 聚合预算按静态估算提示降级风险，临界区间标为未确认。

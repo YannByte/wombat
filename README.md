@@ -93,6 +93,14 @@ Rerun the installation command above to update the Wombat CLI. Keep any options 
 
 See the [installation guide](docs/guides/installation.en.md) for other update options.
 
+## Acknowledgments
+
+We thank the authors and contributors of three open-source projects.
+
+- [Harness²](https://github.com/google-research/harness2) gave Wombat its approach to proposing, testing and combining changes, then selecting a result. We also adapted its role prompts and domain guidance.
+- [Pi](https://github.com/earendil-works/pi) inspired Wombat’s small core and the way plugins extend it.
+- [Cordis](https://github.com/cordiverse/cordis) handles plugin registration, dependency injection and lifecycle management.
+
 ## Contribute
 
 We welcome reproducible tasks, new optimization strategies, and support for more agents. Before you share an example, reproduce the problem with sanitized inputs. Tell us what should improve and what must keep working.

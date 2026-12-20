@@ -146,16 +146,6 @@
       "record": "docs/decisions/proposed/architecture/2026-12-09-harness-rsi-application-architecture.i18n.json"
     },
     {
-      "zh": "docs/decisions/proposed/architecture/2026-09-30-live-usage.md",
-      "en": "docs/decisions/proposed/architecture/2026-09-30-live-usage.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-09-30-live-usage.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/product/2026-09-30-report-ranges.md",
-      "en": "docs/decisions/implemented/product/2026-09-30-report-ranges.en.md",
-      "record": "docs/decisions/implemented/product/2026-09-30-report-ranges.i18n.json"
-    },
-    {
       "zh": "docs/decisions/README.zh-CN.md",
       "en": "docs/decisions/README.md",
       "record": "docs/decisions/README.i18n.json"
@@ -231,69 +221,9 @@
       "record": "docs/reference/privacy.i18n.json"
     },
     {
-      "zh": "docs/decisions/implemented/architecture/2026-09-30-independent-accounting.md",
-      "en": "docs/decisions/implemented/architecture/2026-09-30-independent-accounting.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-09-30-independent-accounting.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-09-30-snapshot-storage.md",
-      "en": "docs/decisions/implemented/architecture/2026-09-30-snapshot-storage.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-09-30-snapshot-storage.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-09-30-automatic-prices.md",
-      "en": "docs/decisions/implemented/architecture/2026-09-30-automatic-prices.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-09-30-automatic-prices.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/product/2026-09-30-report-distribution.md",
-      "en": "docs/decisions/implemented/product/2026-09-30-report-distribution.en.md",
-      "record": "docs/decisions/implemented/product/2026-09-30-report-distribution.i18n.json"
-    },
-    {
       "zh": ".github/SECURITY.zh-CN.md",
       "en": ".github/SECURITY.md",
       "record": "docs/i18n/records/SECURITY.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-01-local-web.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-01-local-web.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-01-local-web.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-01-remove-tui.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-01-remove-tui.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-01-remove-tui.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-01-rust-live-query.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-01-rust-live-query.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-01-rust-live-query.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-01-config-inventory.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-01-config-inventory.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-01-config-inventory.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-02-config-reviews.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-02-config-reviews.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-02-config-reviews.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-02-compact-live-index.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-02-compact-live-index.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-02-compact-live-index.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-02-startup-static-rules.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-02-startup-static-rules.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-02-startup-static-rules.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-02-rule-review-integrity.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-02-rule-review-integrity.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-02-rule-review-integrity.i18n.json"
     },
     {
       "zh": "docs/guides/installation.md",
@@ -306,49 +236,9 @@
       "record": "docs/decisions/implemented/architecture/2026-10-04-github-release-distribution.i18n.json"
     },
     {
-      "zh": "docs/decisions/implemented/architecture/2026-10-03-current-format-only.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-03-current-format-only.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-03-current-format-only.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-03-native-codex-handoff.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-03-native-codex-handoff.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-03-native-codex-handoff.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-initial-task-preview.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-initial-task-preview.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-initial-task-preview.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-hook-registry-observation.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-hook-registry-observation.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-hook-registry-observation.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-mcp-runtime-evidence.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-mcp-runtime-evidence.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-mcp-runtime-evidence.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-observed-project-discovery.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-observed-project-discovery.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-observed-project-discovery.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-skill-observation.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-skill-observation.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-skill-observation.i18n.json"
-    },
-    {
       "zh": "docs/decisions/proposed/process/2026-12-17-workbuddy-benchmark.md",
       "en": "docs/decisions/proposed/process/2026-12-17-workbuddy-benchmark.en.md",
       "record": "docs/decisions/proposed/process/2026-12-17-workbuddy-benchmark.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/product/2026-10-03-optimization-lifecycle.md",
-      "en": "docs/decisions/proposed/product/2026-10-03-optimization-lifecycle.en.md",
-      "record": "docs/decisions/proposed/product/2026-10-03-optimization-lifecycle.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/product/2026-11-20-harness-improvement.md",
@@ -386,61 +276,6 @@
       "record": "docs/decisions/rejected/architecture/2026-12-12-local-review-report.i18n.json"
     },
     {
-      "zh": "docs/decisions/implemented/product/2026-11-01-extension-review.md",
-      "en": "docs/decisions/implemented/product/2026-11-01-extension-review.en.md",
-      "record": "docs/decisions/implemented/product/2026-11-01-extension-review.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/rejected/product/2026-10-02-progressive-initialization.md",
-      "en": "docs/decisions/rejected/product/2026-10-02-progressive-initialization.en.md",
-      "record": "docs/decisions/rejected/product/2026-10-02-progressive-initialization.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-codex-task-timing.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-codex-task-timing.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-codex-task-timing.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-event-foundation.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-event-foundation.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-event-foundation.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-event-metrics.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-event-metrics.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-event-metrics.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-event-rules.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-event-rules.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-event-rules.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-04-event-delivery.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-04-event-delivery.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-04-event-delivery.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-05-analysis-first-events.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-05-analysis-first-events.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-05-analysis-first-events.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/product/2026-10-04-codex-skill.md",
-      "en": "docs/decisions/proposed/product/2026-10-04-codex-skill.en.md",
-      "record": "docs/decisions/proposed/product/2026-10-04-codex-skill.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/product/2026-10-14-conversation-access.md",
-      "en": "docs/decisions/proposed/product/2026-10-14-conversation-access.en.md",
-      "record": "docs/decisions/proposed/product/2026-10-14-conversation-access.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/product/2026-10-09-task-statistics-monitoring.md",
-      "en": "docs/decisions/implemented/product/2026-10-09-task-statistics-monitoring.en.md",
-      "record": "docs/decisions/implemented/product/2026-10-09-task-statistics-monitoring.i18n.json"
-    },
-    {
       "zh": "docs/i18n/workflow.md",
       "en": "docs/i18n/workflow.en.md",
       "record": "docs/i18n/workflow.i18n.json"
@@ -449,41 +284,6 @@
       "zh": "docs/development/decision-maintenance.md",
       "en": "docs/development/decision-maintenance.en.md",
       "record": "docs/development/decision-maintenance.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-11-packed-live-index.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-11-packed-live-index.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-11-packed-live-index.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/rejected/architecture/2026-10-15-resident-indexing.md",
-      "en": "docs/decisions/rejected/architecture/2026-10-15-resident-indexing.en.md",
-      "record": "docs/decisions/rejected/architecture/2026-10-15-resident-indexing.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-31-demand-indexing.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-31-demand-indexing.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-31-demand-indexing.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-31-cli-task-skill.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-31-cli-task-skill.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-31-cli-task-skill.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-31-on-demand-checks.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-31-on-demand-checks.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-31-on-demand-checks.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-10-31-codex-cleanup-guards.md",
-      "en": "docs/decisions/implemented/architecture/2026-10-31-codex-cleanup-guards.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-10-31-codex-cleanup-guards.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/implemented/architecture/2026-11-02-foreground-queries.md",
-      "en": "docs/decisions/implemented/architecture/2026-11-02-foreground-queries.en.md",
-      "record": "docs/decisions/implemented/architecture/2026-11-02-foreground-queries.i18n.json"
     }
   ],
   "legacyUnpaired": [],

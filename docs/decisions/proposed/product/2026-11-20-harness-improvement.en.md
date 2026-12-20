@@ -47,7 +47,7 @@ Run read-only checks for the selected host in the current workspace. Show findin
 
 ### Skill creation and updates
 
-Follow the WikiSkill paper in keeping task evidence, reusable lessons, and runtime Skills separate. In the first release, the user selects task material. Successful deliverables show which steps worked. Failures and corrections show limits. Keep source material under the existing privacy rules. Ordinary tasks use approved Skills. Skill creation and updates read relevant lessons on demand.
+Keep task evidence, reusable lessons, and runtime Skills separate. In the first release, the user selects task material. Successful deliverables show which steps worked. Failures and corrections show limits. Keep source material under the existing privacy rules. Ordinary tasks use approved Skills. Skill creation and updates read relevant lessons on demand.
 
 Check whether an existing Skill can capture the procedure, then propose one addition or update. Specify the trigger, steps, success conditions, and required references. Link to task evidence, applicable conditions, and known counterexamples. Show the diff and verification method for review. Keep the candidate as a draft when a verification task is unavailable. Verify discovery, triggering, and the actual deliverable in a new session on the target host with an independent task of the same type. After it passes, the user can confirm application. A controlled trial is required to demonstrate a behavior improvement.
 
@@ -106,7 +106,7 @@ Reflect on the base run, rejected candidates, and the composed version. Keep onl
 
 Basic checks are inexpensive for issues with a deterministic rule, while task behavior still requires controlled comparison for behavior and regression evidence; each verification mode keeps its applicable original conditions. Porting the official benchmark runner would reuse the research flow, but would also bring in benchmark data, runner permissions, and experiment directory conventions. Reusing the stage and evidence boundaries with the installed Codex execution capabilities lets the product control authorized materials, execution settings, and application scope.
 
-On delivery, this proposal supersedes the general product scope of [on-demand checks and one plugin](../../implemented/architecture/2026-10-31-on-demand-checks.en.md). Retain evidence on request and authorized edits. Follow the [CLI-only decision](../architecture/2026-12-17-cli-only.en.md) for distribution. General observation, cleanup, and usage reconciliation in the [optimization lifecycle proposal](2026-10-03-optimization-lifecycle.en.md) no longer define product acceptance. This proposal owns evidence of later Harness adoption and effects.
+Wombat collects evidence on demand and requires authorization for edits. Distribution follows the [CLI-only decision](../architecture/2026-12-17-cli-only.en.md). Acceptance examines whether Agents adopt Harness changes and how those changes affect later tasks. General monitoring, cleanup and usage reconciliation are outside the product scope.
 
 ## Acceptance criteria
 

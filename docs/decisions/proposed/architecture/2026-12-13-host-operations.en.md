@@ -107,7 +107,7 @@ Distinguish request status, run progress and assessment outcomes. Show separate 
 
 A single command interface keeps discovery, validation and recovery consistent. Test each workflow through the installed CLI, including rejection of generic dispatch and forged authority.
 
-A standalone chat could handle natural language outside the Agent but would require separate context and recovery. Putting the loop in the Skill would duplicate scheduling across Agents. With shared operations, terminal users select a command. See the [design references](../../REFERENCES.md). No separate MCP server is required.
+A standalone chat could handle natural language outside the Agent but would require separate context and recovery. Putting the loop in the Skill would duplicate scheduling across Agents. With shared operations, terminal users select a command. No separate MCP server is required.
 
 ## Acceptance criteria
 

@@ -81,14 +81,14 @@ For example, a change makes the Agent reopen a monthly report and check formulas
 
 Hardcoding Harness² in the core would impose two proposal directions and composition on every method. A generic node engine would need a scheduling protocol. Attempt records changes and evidence consistently. Each method must interpret its history and save its recovery position. Reading history requires no original method plugin.
 
-The initial design includes two methods. [Rules](2026-12-14-rule-based-improvement.en.md) proposes deterministic repairs. [Harness²](2026-12-13-harness-improvement-loop.en.md) uses task feedback for recursive improvement. The other examples test the interface boundaries. See the [research references](../../REFERENCES.md).
+The initial design includes two methods. [Rules](2026-12-14-rule-based-improvement.en.md) proposes deterministic repairs. [Harness²](2026-12-13-harness-improvement-loop.en.md) uses task feedback for recursive improvement. The other examples test the interface boundaries.
 
 | Method | One attempt | Method decisions |
 |---|---|---|
 | Harness² | One candidate or composition decision | Proposal directions, batches and selection pool |
-| GEPA | Mutate a parent or merge versions | Candidates that excel on individual cases and parent selection |
-| Meta-Harness | Propose a version after searching history | Which historical implementations, scores and traces to inspect |
-| AHE | Edit a component and predict gains and risks | How to check predictions in the next round |
+| Version composition | Mutate a parent or merge versions | Candidates that excel on individual cases and parent selection |
+| History search | Propose a version after searching history | Which historical implementations, scores and traces to inspect |
+| Component editing | Edit a component and predict gains and risks | How to check predictions in the next round |
 | Component simplification | Temporarily remove a setting and run regression tests | Ablation order and tradeoffs between quality and usage |
 | Rules | Fix a broken reference and recheck it | Derive the repair from evidence without a model, trial or delivery selection |
 

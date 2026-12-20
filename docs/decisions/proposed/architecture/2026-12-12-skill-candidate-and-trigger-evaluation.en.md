@@ -12,7 +12,7 @@ The [detailed Harness RSI framework design](2026-12-11-harness-rsi-framework-des
 
 ### Skill candidate structure and baseline boundaries
 
-Following Codex `skill-creator` and Anthropic Skill Creator, start from representative requests and expected deliverables, checking whether an existing Skill already covers the workflow before deciding to update it, add a reusable workflow, or keep the current state. Proposals must state which decision each new instruction should affect and whether its source is a user convention or an observed run; one-off practices remain task evidence until later tasks confirm applicability. See the [references](../../REFERENCES.md) for the workflow and roles.
+Start from representative requests and expected deliverables, checking whether an existing Skill already covers the workflow before deciding to update it, add a reusable workflow, or keep the current state. Proposals must state which decision each new instruction should affect and whether its source is a user convention or an observed run; one-off practices remain task evidence until later tasks confirm applicability.
 
 | Skill part | Authoring and runtime boundary |
 |---|---|

@@ -12,7 +12,7 @@ The [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md)
 
 Remove the separate Executor plugin. Evaluation manages each trial from identity allocation to record commit. This decision supersedes only the separate registration, the [package entry](2026-12-19-plugin-packages.en.md) and ownership of the execution port. Keep the [evaluation model](2026-12-13-evaluation-model.en.md) rules for identity, authorization, isolation and evidence. Users still select the executing Agent. They can select an Agent and model separately for execution, improvement and review.
 
-The framework controls when a trial starts and ends, following [Inspect AI’s sample lifecycle and Agent adapter](../../REFERENCES.md). Under the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md), the runner submits the task and a Scorer assesses the evidence separately. Runtime supplies session and environment contracts, Cordis scopes, cancellation, deadlines and budget controls. Improvement requests trials or comparisons through public Evaluation services.
+Evaluation controls when a trial starts and ends. Under the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md), the runner submits the task and a Scorer assesses the evidence separately. Runtime supplies session and environment contracts, Cordis scopes, cancellation, deadlines and budget controls. Improvement requests trials or comparisons through public Evaluation services.
 
 ### One task trial
 

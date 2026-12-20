@@ -12,7 +12,7 @@ This directory records lasting rationale, considered alternatives, and consequen
 
 Directories show decision status. Partial delivery does not complete a proposal.
 
-The [reference list](REFERENCES.md) collects publications, external repositories, and technical documentation cited by decision notes.
+See [Design references and acknowledgments](REFERENCES.md) for how Harness², Pi and Cordis shaped Wombat.
 
 ## Maintain a decision
 

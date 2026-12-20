@@ -33,7 +33,7 @@ dsh headless --json --permission-mode workspace-write --approval-policy never -
 
 ### 证据与完成条件
 
-依据 [DSH 的 Headless、Session 和指令加载源码](../../REFERENCES.md#dsh-execution)，标准输出只提供部分事件，长字段可能截断。插件用 NDJSON 跟踪进度和会话身份，诊断信息单独处理。进程退出后，按本次会话标识和工作目录定位独立目录中的原生记录。不得按时间猜测最近一次会话。
+DSH 的标准输出只提供部分事件，长字段可能截断。插件用 NDJSON 跟踪进度和会话身份，诊断信息单独处理。进程退出后，按本次会话标识和工作目录定位独立目录中的原生记录。不得按时间猜测最近一次会话。
 
 | 事实 | 核验方式 |
 |---|---|

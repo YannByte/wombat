@@ -33,7 +33,7 @@ dsh headless --json --permission-mode workspace-write --approval-policy never -
 
 ### Evidence and completion
 
-The [DSH Headless, Session and instruction sources](../../REFERENCES.md#dsh-execution) show that standard output omits some events and can truncate long fields. The plugin uses NDJSON for progress and session identity. Keep diagnostics separate. After exit, locate the native record in the isolated directory by session ID and working directory. Never infer identity from the most recent timestamp.
+DSH standard output omits some events and can truncate long fields. The plugin uses NDJSON for progress and session identity. Keep diagnostics separate. After exit, locate the native record in the isolated directory by session ID and working directory. Never infer identity from the most recent timestamp.
 
 | Fact | Verification |
 |---|---|

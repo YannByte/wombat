@@ -12,7 +12,7 @@ Status: proposed
 
 取消独立 Executor 插件。Evaluation 管理每次试跑从分配身份到提交记录的全过程。此决定只取代原有的独立注册、[包目录](2026-12-19-plugin-packages.md)和执行端口归属。保留[评测模型](2026-12-13-evaluation-model.md)的身份、授权、隔离与证据规则。执行方仍是用户选定的 Agent，执行、改进和评阅可分别选择 Agent 和模型。
 
-参考 [Inspect AI 的样本运行和 Agent 适配](../../REFERENCES.md)，由评测框架控制一次运行的起止。按[评测插件边界](2026-12-19-evaluation-boundaries.md)，试跑组件提交任务，Scorer 另行判定。Runtime 提供会话与环境契约、Cordis 作用域、取消、时限和预算机制。Improvement 经 Evaluation 的公开服务请求试跑或对照。
+Evaluation 控制一次试跑的起止。按[评测插件边界](2026-12-19-evaluation-boundaries.md)，试跑组件提交任务，Scorer 另行判定。Runtime 提供会话与环境契约、Cordis 作用域、取消、时限和预算机制。Improvement 经 Evaluation 的公开服务请求试跑或对照。
 
 ### 一次任务试跑
 

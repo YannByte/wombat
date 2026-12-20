@@ -34,7 +34,7 @@ Workspace 把获准的文件视图交给目标 Agent 插件。插件通过 `Stat
 | `@wombat/agent-claude-code` | 指令导入与循环引用、项目及本地设置的优先级、Hook 和权限声明。 |
 | `@wombat/agent-dsh` | 项目根与指令链、配置与 Bundle 补丁、Skill 发现和调用限制。区分 Profile 声明与实际运行状态。 |
 
-按 [DSH 原生实现](../../REFERENCES.md#dsh-static)，先验证 Skill 清单，再在有效候选中解析同名优先级，分别说明模型和用户能否调用。顶层 Markdown 可能是扁平 Skill，也可能是目录说明。报告 DSH 忽略文件的原因，不据此把说明文件改写为 Skill。实际执行证据由[同一插件的会话能力](2026-12-19-dsh-execution.md)提供。
+DSH 插件先验证 Skill 清单，再在有效候选中解析同名优先级，分别说明模型和用户能否调用。顶层 Markdown 可能是扁平 Skill，也可能是目录说明。报告 DSH 忽略文件的原因，不据此把说明文件改写为 Skill。实际执行证据由[同一插件的会话能力](2026-12-19-dsh-execution.md)提供。
 
 ## 考虑过的方案
 

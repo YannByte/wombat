@@ -12,7 +12,7 @@ Status: proposed
 
 ## 方案
 
-沿用[三个核心插件](2026-12-13-core-plugins.md)的分工。借鉴 Harness² 的整体修订、Pi 的资源加载和 dsh 的提供者机制，分别处理资产定义、Agent 解析与运行证据。相关实现见[决策参考资料](../../REFERENCES.md)。
+沿用[三个核心插件](2026-12-13-core-plugins.md)的分工。借鉴 Harness² 的整体修订和 Pi 的资源加载机制，分别处理资产定义、Agent 解析与运行证据。相关实现见[决策参考资料](../../REFERENCES.md)。
 
 ### 三个领域对象
 

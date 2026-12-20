@@ -12,7 +12,7 @@ One instruction file can contain procedures, constraints, and tool guidance. An 
 
 ## Proposal
 
-Keep the responsibilities of the [three core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, Agent resolution, and runtime evidence. This design draws on complete revisions in Harness², resource loading in Pi, and providers in dsh. See the [decision references](../../REFERENCES.md) for the implementations.
+Keep the responsibilities of the [three core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, Agent resolution, and runtime evidence. This design draws on complete revisions in Harness² and resource loading in Pi. See the [decision references](../../REFERENCES.md) for the implementations.
 
 ### Three domain objects
 

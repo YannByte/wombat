@@ -97,6 +97,14 @@ Wombat 在本机保存执行记录、报告和回执。试跑和模型评阅可�
 
 其他更新方式见[安装指南](docs/guides/installation.md)。
 
+## 致谢
+
+感谢以下开源项目的作者和贡献者。
+
+- [Harness²](https://github.com/google-research/harness2) 提供了从提案、试跑到组合与回选的改进方法。Wombat 也改编了它的角色提示词和领域指导。
+- [Pi](https://github.com/earendil-works/pi) 启发了 Wombat 的小内核设计。具体能力由插件提供。
+- [Cordis](https://github.com/cordiverse/cordis) 负责插件注册、依赖注入和生命周期管理。
+
 ## 参与贡献
 
 欢迎分享可复现的任务、提出新的优化策略或为更多 Agent 增加支持。提交示例前，请用脱敏材料复现问题，并写明希望改善的结果和必须保留的行为。

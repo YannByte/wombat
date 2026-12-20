@@ -14,7 +14,7 @@ First measure the change in quality from the initial delivery to the selected de
 
 ### Responsibilities of the benchmark and the product
 
-Maintain benchmark scripts, experiment configurations and instructions in `benchmarks/workbuddy/` in the Wombat repository. Run the tool on demand. It calls the released Wombat CLI and WorkBuddy-Bench separately. Wombat can build, install and run without the tool. Exclude the tool and its dedicated dependencies from product releases. See the [WorkBuddy-Bench references](../../REFERENCES.md) for the tasks, verifiers and scoring rules.
+Maintain benchmark scripts, experiment configurations and instructions in `benchmarks/workbuddy/` in the Wombat repository. Run the tool on demand. It calls the released Wombat CLI and WorkBuddy-Bench separately. Wombat can build, install and run without the tool. Exclude the tool and its dedicated dependencies from product releases.
 
 | Owner | Responsibility | Limit |
 |---|---|---|

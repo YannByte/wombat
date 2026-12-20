@@ -18,7 +18,7 @@ Provide three independently usable capabilities in the same package: native stat
 
 ### Native static checks and TaskSource
 
-Based on the [Antigravity customization and CLI documentation](../../REFERENCES.md#antigravity-docs), `@wombat/agent-antigravity` interprets these native rules strictly over the authorized read-only file view without running workspace scripts, Hooks, MCP servers or CLI commands:
+`@wombat/agent-antigravity` interprets these native rules strictly over the authorized read-only file view without running workspace scripts, Hooks, MCP servers or CLI commands:
 
 1. **Project root and customization roots**: Walk upward from `cwd` to find the nearest `.git` marker. When no `.git` marker exists within the authorized scope and the scope does not reach the filesystem root, start local discovery at `cwd` and mark the outer project root boundary unconfirmed. Recognize `.agents/` and compatibility directories `.agent/`, `_agents/` and `_agent/`.
 2. **Instructions and Rules**: Discover `GEMINI.md`, `AGENTS.md`, `.agents/rules/*.md`, `.agents/rules.json` and `plugins/<name>/rules/*.md` from enabled workspace plugins along `cwd` to the project root. Resolve `@` rule includes statically, detect cycles and out-of-scope paths, deduplicate by canonical path and separate `always_on` from `model_decision`. Check the 24,000-byte per-file truncation limit. Estimate the 20,000-token aggregate budget for always-on rules to flag demotion risk, marking near-boundary cases unconfirmed.
