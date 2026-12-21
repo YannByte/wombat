@@ -10,9 +10,11 @@ Wombat can already compare project instructions with Codex, but still lacks basi
 
 ## Proposal
 
-Wombat enables recursive self-improvement (RSI) of the current workspace Harness. Users can start with checks, improvement, or evaluation. All three share relevant files, tasks, and verification evidence.
+Wombat enables recursive self-improvement (RSI) of the current workspace Harness. Users can start with diagnosis, improvement, or evaluation. All three share relevant files, tasks, and verification evidence.
 
 Remove standalone token and cost analysis, price updates, account allowance tracking, budget alerts, general history and work reports, project diagnosis, and local artifact cleanup. Use selected history excerpts and relevant configuration only as inputs to the improvement case. Keep usage and duration for the current trial. Keep installation, updates, startup troubleshooting, and structured interfaces for the improvement workflow.
+
+The later [Harness diagnosis proposal](2026-12-21-harness-diagnosis.en.md) includes static checks (Check) within diagnosis (Diagnose). It permits discovery of recurring opportunities in authorized history for the current workspace. General project diagnosis and billing reconciliation remain out of scope.
 
 See the [workspace Harness RSI application architecture](../architecture/2026-12-09-harness-rsi-application-architecture.en.md) for processes, module boundaries, and the shared change path.
 
@@ -24,13 +26,13 @@ Users can call the [CLI](../architecture/2026-12-17-cli-only.en.md) directly or 
 
 | User intent | Trigger and input | User-facing result |
 |---|---|---|
-| Check | “Check this project.” Use the current workspace, selected host, and relevant configuration. | Findings with locations, evidence, a minimal repair diff, and recheck results. |
+| Diagnose | “Check this project” can run Check alone. “Why do we keep missing verification?” can also use authorized project history. | Static findings with locations, evidence, a minimal repair diff, and recheck results. When historical evidence is available, include affected tasks and improvement priorities. |
 | Improve | “Turn that release process into a Skill” or “Releases keep missing installation checks.” Select the task, deliverables, and corrections. Identify edit scope and behaviors to improve and preserve. | A draft and supporting evidence. For trials, preview the plan and budget, then see deliverable comparisons, a recommendation, and an undo option. |
 | Independent evaluation | “Check for regressions in monthly report formatting.” Select an existing Case or Suite. | See quality changes, regressions, and gaps per case without generating a candidate. |
 
 Show what changed, which checks passed, and where to inspect the evidence. Write changes only after user confirmation. Show file writes, loading in a new session, and outcomes from later tasks separately. The [dedicated project workspace](../architecture/2026-12-12-wombat-workspace.en.md) stores cases, run progress, and local reports. See [host integration and shared operations](../architecture/2026-12-13-host-operations.en.md) for interface responsibilities and confirmation.
 
-### How checks, improvement, and evaluation work together
+### How diagnosis, improvement, and evaluation work together
 
 Repair and recheck issues that rules can establish. Check entries and references before creating a Skill. Verify activation and a representative task in a fresh session. To measure missed steps, rework, or time, compare the candidate with the original. Users can also evaluate existing versions directly. After improvement, record selection reasons with cases, effective versions, and results for use in later tasks.
 
@@ -111,7 +113,7 @@ Wombat collects evidence on demand and requires authorization for edits. Distrib
 ## Acceptance criteria
 
 - **Skill creation and updates.** Create a Skill from a selected release task. Also verify the flow for updating an existing Skill. Check evidence for the steps, references, duplication, and conflicts. Use an independent task of the same type in a new session on the target host to verify discovery, triggering, and the deliverable. Keep the candidate as a draft without a verification task. Obtain user confirmation before application.
-- **Three user intents.** Use one Codex conversation entry to repair and recheck a broken reference, turn a proven release procedure into a Skill, and compare changes for a release task that misses installation verification. Confirm that checks, improvement, and evaluation can each run independently. Show diffs and evidence for review. Distinguish writing, loading, and effects observed in later tasks.
+- **Three user intents.** Use one Codex conversation entry to repair and recheck a broken reference, turn a proven release procedure into a Skill, and compare changes for a release task that misses installation verification. Confirm that diagnosis, improvement, and evaluation can each run independently. Show diffs and evidence for review. Distinguish writing, loading, and effects observed in later tasks.
 - **Multiple hosts.** Cover isolation failures, missing load evidence, version drift, and missing artifacts on Codex. For Claude Code and DSH, verify static discovery and rechecks. Trial requests must retain the candidate and report the missing capability without launching a host or switching to Codex.
 - **Product retirement.** Remove retired commands, structured methods, Skill routes, dedicated storage and dependencies, checks, and release contents. Verify that a clean installation starts the new workflow. Preserve user data when removing retired capabilities.
 - **Runner gate.** On a clean installation of the target platform, start actual Codex sessions from the normal entry, reuse the existing sign-in, and write readable deliverables in both copies. Use synthetic files to verify isolation of data and temporary directories, restrictions on the original project and sibling workspaces, unauthorized tool access, timeouts, cancellation, and cleanup. Preflight reports an actionable error before execution.

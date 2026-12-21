@@ -10,16 +10,16 @@
       "en": "1a6c46a232faf2976aecf029e944965cb092c6169bf42340f3f4d6dd8a5ad8f7"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal": {
-      "zh": "861da62244dc8533e9ef52bd39e2714be5d0167987ee892b739fcabd4fad358d",
-      "en": "6e855bf9bd3acbd5ddc1c54bdc2483745dcb479181776ed0178fcb1f98b02717"
+      "zh": "db59fa845919da1ce3239402a747d8500df1cc36e1be52f109fa47d308dd57e9",
+      "en": "18830ed7ec48610ac738d40805513d17f27573cf23c969cb86ef3a9e58bdcb68"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/product-form-and-entry": {
-      "zh": "d855406524e43e7020232b6a8140c0b02df899304bdbffb8d37461817894b1b4",
-      "en": "d15055f3bbf16654292e21b5a78c88d5679c4a94da14bfcb6d2a1e0901278486"
+      "zh": "8c3b0b5242b81901b6a283e49dc3542dcff0799398ad5d4db65c0278fb2159ca",
+      "en": "f5dd57ae2d96590542b43450eb04cd157c45ef653b2a16a2ec8d8723d2af06c5"
     },
-    "/decision-note-harness-improvement-implementation-plan/proposal/how-checks-improvement-and-evaluation-work-together": {
-      "zh": "d1c9dd228590a60bcc43af94bcbadaf0ef1b0236a97a2dab488ddc7e17b9581a",
-      "en": "eaa2d5311e80b9e438753ff613e1529300772199dfdf8f7da0df84af099e1f8d"
+    "/decision-note-harness-improvement-implementation-plan/proposal/how-diagnosis-improvement-and-evaluation-work-together": {
+      "zh": "b9b0226c0510edb853438bf523dd2cc499d6846e5b2a72f358d824a45b42be99",
+      "en": "cf90dcd38fe7b604474685f8e534cec08c985e384aed84f66695f61e4eb26fc2"
     },
     "/decision-note-harness-improvement-implementation-plan/proposal/delivery-order": {
       "zh": "3d1c446018fd6e15278fc41687bfef15a1764ff064ca04ac06d1616cee31c744",
@@ -62,8 +62,8 @@
       "en": "f450b357767da5dd92e65d8702afad9f56c3a3e5ac1a6917b7a7a6cc041369ab"
     },
     "/decision-note-harness-improvement-implementation-plan/acceptance-criteria": {
-      "zh": "b180306c2f2fb363f98a43ad8fb90dab72b1d8c3a19c23f63abc0383b160285a",
-      "en": "04768cd9fd59949078b2f76bb8607b2c0b0fc2120852a97ee206f8e1eddbc09e"
+      "zh": "1fa4d96d4230452e6843cac8bce7260376a4c7c6e4932d2b64fdc43a67a3fcd1",
+      "en": "945e70245fd76c5153e4fbfba1ade3bf03c8b06f5de92d104338980088ce8122"
     }
   }
 }
