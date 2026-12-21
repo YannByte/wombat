@@ -5,83 +5,84 @@
   </picture>
 </p>
 
-# Wombat · Continuous Improvement for Agent Harnesses
+# Wombat · Make Your Agent Work Better
 
 English | [中文](README.zh-CN.md)
 
-**If you shorten `AGENTS.md`, will your agent still run the right tests?**
+**You changed a Skill or workflow. How do you know it helped?**
 
-Wombat is an open-source framework for optimizing your workspace’s Agent Harness. Improve the instructions, Skills, Hooks, scripts, and tool settings your agent uses. Compare both versions on the same real task before you decide which changes to keep.
+Wombat is an open-source CLI for improving your Agent Harness. It checks your workspace’s instructions, Skills, Hooks, scripts, and tool settings and suggests changes. Run both versions on the same real task. Compare the agent’s actions and results to decide what to keep.
 
-[Quick start](#quick-start) · [See it in action](#see-it-in-action) · [Optimization strategies](#how-it-works) · [Contribute](.github/CONTRIBUTING.md)
+[Quick start](#quick-start) · [Compare a change](#see-it-in-action) · [CLI guide](docs/guides/cli.en.md) · [Feedback](https://github.com/YannByte/wombat/issues)
 
 ## Quick start
 
 **Alpha: [`v1.0.0-alpha.6`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.6).**
 
-These commands install the Wombat CLI. Run it in a terminal or ask an agent with shell access to run it for you.
-
-macOS
+Packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.6
 ```
 
-In your project directory, check the workspace configuration. Static checks run locally without calling a model or executing project Hooks or scripts.
+Open a new terminal and run a local static check in your project directory. You do not need an agent. The check does not call a model or run project Hooks or scripts.
 
 ```sh
 wombat check
 ```
 
-For example, if you rename a verification script, Wombat points to the line in `AGENTS.md` that still uses the old name. For a finding with a suggested fix, run `wombat improve --from CHECK_ID:FINDING_ID` with the IDs from the check. You can also ask your agent to do this.
+If you move a test checklist to `references/checklist.md` but forget to update the link in `SKILL.md`, Wombat flags the line that still points to the old location.
 
-> Use the Wombat CLI to check the script references in AGENTS.md. Show me the proposed diff and the evidence before you edit any files.
+Copy the `wombat view` command from the output to inspect the evidence. If the output also includes a `wombat improve --from` command, run it to generate and recheck a proposed fix in an isolated copy.
 
-When a rule identifies a single fix, you can review a diff like this one.
+You can [compare both versions](#see-it-in-action) even if the check finds no issues. A static check can confirm that the linked file exists. To see whether your agent loaded the Skill and ran the tests on the checklist, inspect the execution trace.
 
-```diff
--Run `pnpm run verify:installation`.
-+Run `pnpm run verify:install`.
-```
+If your terminal cannot find `wombat`, check your PATH with the [installation guide](docs/guides/installation.en.md). Run `wombat system doctor --json` to check the installation.
 
-A static recheck can confirm that the script name exists. To see whether the agent actually ran the script, check the task’s execution trace.
+<a id="see-it-in-action"></a>
 
-To check the installation, run `wombat system doctor --json`. See the [installation guide](docs/guides/installation.en.md) and [CLI guide](docs/guides/cli.en.md).
+## Compare a change
 
-## See it in action
+Your agent often runs only the default tests and skips tests for the affected module. How can you improve your code verification Skill?
 
-Start with a task that often requires a correction. For example, take a patch that causes a test to fail. Include the code and scripts needed to run the test. You can build a larger evaluation suite later.
+Prepare a patch that causes a test in that module to fail. Include the code and scripts needed to run the tests. Ask an agent with shell access to plan the comparison.
 
-> Use the Wombat CLI to trim the repeated testing instructions in AGENTS.md. Have the agent verify this patch under each version of the instructions. Check that the agent still runs the affected module’s tests and reports failures accurately. Show me the trial plan and budget first.
+> Use the Wombat CLI to improve my code verification Skill so the agent selects tests based on the changes. Compare both versions on the same patch. Check whether the agent runs the affected module’s tests and reports the failure accurately. Show me the trial plan and budget. Wait for my approval before starting the trials. Leave the project files unchanged.
 
-When you run `wombat resume ID`, Wombat runs the original and candidate versions in separate sessions with the same model and inputs. Compare the commands the agent ran, the test output, and its final response.
+Review the inputs, model, and budget. Remove credentials and unrelated files. Replace `ID` with the ID from the comparison plan and run `wombat resume ID`. Wombat tests the original and candidate versions in separate sessions with the same model and inputs.
 
 ![Compare the original and candidate Harness on the same task. Keep the original unless the change passes verification and you apply the reviewed diff.](assets/harness-comparison-en.png)
 
-If the agent skips a required test, the shorter version fails your criteria. Wombat reports gaps in the evidence and writes to the project only when you run `wombat apply`. If a file or dependency changes after review, Wombat reports a conflict. Keep the receipt to undo an applied change.
+| Question | Evidence to inspect |
+|---|---|
+| Did the agent load the Skill? | Look for evidence of loading in the execution trace. Finding the file in the workspace alone cannot confirm this. |
+| Did the agent run the right tests? | Compare the commands and test output from both trials. |
+| Did the agent report the failure accurately? | Check each claim in the final response against the test output. |
 
-### Turn one correction into continuous improvement
+Keep the original if the candidate still skips tests or the evidence is incomplete. Review the diff. Wombat writes the revision to your project only when you explicitly run `wombat apply`. If a file or dependency changes after review, Wombat reports a conflict. Keep the receipt to revert the change with `wombat undo`.
 
-Save the task, inputs, and acceptance criteria as a **Case**. Run it again the next time you edit your instructions. Add a second patch that should pass the tests. Group the cases into a **Suite** to check whether the agent reports a failure when it should report success.
+### Reuse tasks and lessons
 
-When the evidence supports a practice, you can confirm it as a **Lesson**. Wombat can use that lesson to propose its next edit. Test it on a patch that played no part in the optimization. This is how Wombat explores recursive self-improvement (RSI).
+Save the task, inputs, and acceptance criteria as a **Case**. Run it again the next time you edit the Skill. Add a second patch that should pass the tests. Group the cases into a **Suite** to check for false reports of failure.
+
+When the evidence supports a practice, you can confirm it as a **Lesson**. Wombat can use that lesson when it proposes the next change. Test the lesson on a new patch to see whether it still applies.
 
 <a id="how-it-works"></a>
 
-## Optimization strategies
+## Choose how to improve your Harness
 
-Wombat connects strategies through a common `Improver` interface. Each strategy decides which edits to try. The framework controls the files it can edit, the execution budget, verification evidence, and permission to apply changes.
+If you already have a revision, use `wombat compare` to preview a comparison with the original. To get a proposal from Wombat, choose a built-in strategy.
 
-| Built-in strategy | When to use it | What you get |
+| Goal | Strategy and mode | What you get |
 |---|---|---|
-| **Rules** | A rule can identify a problem such as a renamed script or a broken reference | Applies a unique fix to an isolated copy and rechecks the original finding |
-| **Harness²** | You want to improve instructions, Skills, scripts, Hooks or subagents together | Suggest drafts a revision. Quick tests it against the original. Full tests alternatives and selects a delivery |
+| Fix a static finding | Rules | If the rule identifies a single fix, Wombat applies it to an isolated copy and rechecks it |
+| Review a proposal first | Harness² · Suggest | A revision for review, with no task trials yet |
+| Test a change on a saved case | Harness² · Quick | A comparison of one trial per version |
+| Try several alternatives | Harness² · Full | Wombat tests alternatives, combines changes, tests the combination independently, and selects a result |
 
-You can also evaluate a revision you wrote yourself. To develop a strategy, see the `Improver` interface and its built-in implementations. The CLI currently offers these two strategies only.
+Harness² can revise instructions, Skills, scripts, Hooks, and subagents together. No mode applies the revision automatically. See the [CLI guide](docs/guides/cli.en.md) for commands.
 
 ## Agent support and data
-
-Release packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 
 Codex, DeepSeek Harness (DSH) and Antigravity support isolated task trials. Claude Code supports static checks and access to traces you select. Run `wombat agents` to check local capabilities before choosing an Agent.
 

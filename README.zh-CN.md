@@ -5,15 +5,15 @@
   </picture>
 </p>
 
-# Wombat · 持续改进你的 Agent Harness
+# Wombat · 让你的 Agent 工作得更好
 
 中文 | [English](README.md)
 
-**精简了 `AGENTS.md`，Agent 还会跑完必要的测试吗？**
+**改了 Skill 或工作流，怎么知道它真的有用？**
 
-Wombat 是一个开源的 Agent Harness 优化框架。它帮助你改进工作区里的指令、Skills、Hooks、脚本和工具配置。用同一个真实任务对照修改前后的表现，再决定保留哪些改动。
+Wombat 是一款改进 Agent Harness 的开源 CLI。它检查工作区里的指令、Skills、Hooks、脚本和工具配置，并提出改进建议。让 Agent 用新旧版本分别完成同一项真实任务，对照执行记录和结果，再决定保留哪些改动。
 
-[快速开始](#quick-start) · [对照一次改动](#see-it-in-action) · [优化策略](#how-it-works) · [参与贡献](.github/CONTRIBUTING.zh-CN.md)
+[快速开始](#quick-start) · [对照一次改动](#see-it-in-action) · [CLI 指南](docs/guides/cli.md) · [反馈](https://github.com/YannByte/wombat/issues)
 
 <a id="quick-start"></a>
 
@@ -21,71 +21,70 @@ Wombat 是一个开源的 Agent Harness 优化框架。它帮助你改进工作�
 
 **Alpha 开发者预览版：[`v1.0.0-alpha.6`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.6)。**
 
-以下命令安装 Wombat CLI。你可以在终端直接运行，也可以请有命令执行权限的 Agent 代为运行。
-
-macOS
+目前仅提供 macOS arm64/x64 安装包（Apple 芯片和 Intel 芯片）。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.6
 ```
 
-进入项目目录，检查工作区配置。静态检查在本机运行，不调用模型，也不执行项目中的 Hooks 或脚本。
+打开新终端，进入项目目录，运行本机静态检查。无需安装 Agent。检查不会调用模型，也不会执行项目中的 Hook 或脚本。
 
 ```sh
 wombat check
 ```
 
-例如，项目把验证命令改名后，Wombat 会指出 `AGENTS.md` 中仍在引用旧命令的行。如果检查结果支持修复，用结果中的两个 ID 运行 `wombat improve --from CHECK_ID:FINDING_ID`，也可以请 Agent 代办。
+如果你把测试清单移到 `references/checklist.md`，却忘了更新 `SKILL.md` 里的链接，Wombat 会指出引用旧路径的那一行。
 
-> 用 Wombat CLI 检查 AGENTS.md 里的脚本引用。给我看修复差异和依据，先不要改文件。
+复制结果中的 `wombat view` 命令查看依据。如果结果还列出了 `wombat improve --from` 命令，运行它即可在隔离副本中生成修复建议并复查。
 
-如果规则能确定唯一的修复方案，你会看到类似的差异。
+即使没有发现问题，也可以直接[对照新旧版本](#see-it-in-action)。静态检查能确认链接目标是否存在。要知道 Agent 是否加载了 Skill、有没有按清单执行测试，还需要看执行记录。
 
-```diff
--Run `pnpm run verify:installation`.
-+Run `pnpm run verify:install`.
-```
-
-静态复查可以确认脚本名存在。要知道 Agent 是否真的执行了验证，还需要看任务的执行记录。
-
-用 `wombat system doctor --json` 检查安装状态。详见[安装指南](docs/guides/installation.md)和 [CLI 指南](docs/guides/cli.md)。
+找不到 `wombat` 命令时，按[安装指南](docs/guides/installation.md)检查 PATH。用 `wombat system doctor --json` 查看安装状态。
 
 <a id="see-it-in-action"></a>
 
 ## 对照一次改动
 
-你不需要先搭建一整套评测集。选一个经常需要纠正 Agent 的任务就能开始。比如，准备一份会让某个测试失败的补丁，以及运行该测试所需的代码和脚本。
+如果 Agent 经常只跑项目的默认测试，漏掉了受影响模块的测试，怎样改进代码验证 Skill？
 
-> 用 Wombat CLI 帮我精简 AGENTS.md 里重复的测试说明。让 Agent 分别按新旧指令验证这份补丁。检查它是否运行了受影响模块的测试，并如实报告失败。先给我看试跑计划和预算。
+准备一份会让该模块测试失败的补丁，以及运行测试所需的代码和脚本。请有终端执行权限的 Agent 帮你规划这次对照。
 
-执行 `wombat resume ID` 后，Wombat 用相同的模型和输入，在独立会话中分别运行原版和候选版。你可以对照实际执行的命令、测试输出和最终答复。
+> 用 Wombat CLI 改进代码验证 Skill，让 Agent 根据改动选择测试。用同一份补丁对照新旧版本。检查 Agent 是否运行了受影响模块的测试，并如实报告失败。先给我看试跑计划和预算，等我确认后再试跑。不要改写项目文件。
+
+核对计划中的材料、模型和预算，移除凭据和无关文件。将 `ID` 换成对照计划返回的标识，执行 `wombat resume ID`。Wombat 会用相同的模型和输入，在独立会话中分别试跑原版和候选版。
 
 ![在同一任务上对照原版和候选版。验证通过、审阅差异后再显式应用修改，否则保留原版。](assets/harness-comparison-zh.png)
 
-即使候选版更短，只要 Agent 跳过了必要的测试，改动就没有达到你的要求。证据不足时，Wombat 会指出缺口。只有执行 `wombat apply` 才会写入工作区。若审阅后文件或依赖发生变化，Wombat 会报告冲突。应用后可凭回执撤销。
+| 你想确认什么 | 查看哪些证据 |
+|---|---|
+| Agent 加载了这个 Skill 吗？ | 查看执行记录中的加载证据。仅在工作区找到文件还不能确认加载。 |
+| Agent 跑了正确的测试吗？ | 对照两次试跑实际执行的命令和测试输出。 |
+| Agent 如实报告了失败吗？ | 将最终答复与测试输出逐项核对。 |
 
-### 从一次纠正到持续改进
+如果候选版仍漏跑测试，或证据不足，先保留原版。审阅差异后，只有显式执行 `wombat apply` 才会把修订写回项目。若审阅后文件或依赖发生变化，Wombat 会报告冲突。保留应用回执，以便用 `wombat undo` 撤销。
 
-把任务、输入材料和验收条件保存为用例（**Case**），下次修改指令时就能复跑。再加入一份应该通过测试的补丁，组成回归集（**Suite**），检查 Agent 会不会误报失败。
+### 复用任务和经验
 
-你可以把有证据支持的做法确认为经验（**Lesson**）。Wombat 能在下一轮提出修改时参考这条经验。再用一份未参与优化的补丁检验它是否仍然适用。这就是 Wombat 探索递归自我改进（RSI）的方式。
+把任务、输入材料和验收条件保存为用例（**Case**），下次修改 Skill 时就能复跑。再加入一份应该通过测试的补丁，组成回归集（**Suite**），检查 Agent 会不会误报失败。
+
+你可以把有证据支持的做法确认为经验（**Lesson**）。Wombat 能在下一轮提出修改时参考这条经验。换一份没用过的补丁，检验这条经验是否仍然适用。
 
 <a id="how-it-works"></a>
 
-## 优化策略
+## 选择改进方式
 
-Wombat 通过统一的 `Improver` 接口接入不同策略。策略决定尝试哪些改法，框架管理可修改的文件、执行预算、验证证据和写入权限。
+已有修改方案时，用 `wombat compare` 预览对照计划。需要 Wombat 提出修改建议时，可选择以下内置策略。
 
-| 内置策略 | 何时使用 | 你会得到什么 |
+| 你想做什么 | 策略与模式 | 你会得到什么 |
 |---|---|---|
-| **Rules** | 脚本改名、引用失效等有明确规则的问题 | 有唯一修复方案时，在隔离副本中修复并复查原问题 |
-| **Harness²** | 想一起改进指令、Skill、脚本、Hook 或子 Agent | Suggest 起草修订，Quick 与原版做一次对照，Full 试跑多种方案并回选交付物 |
+| 修复静态检查发现的问题 | Rules | 有唯一修复方案时，在隔离副本中修复并复查 |
+| 先看修改建议 | Harness² · Suggest | 一份待审阅的修订，尚未验证任务效果 |
+| 用一个已保存的用例验证改动 | Harness² · Quick | 原版和候选版各试跑一次，便于对照结果 |
+| 尝试多种方案 | Harness² · Full | 试跑多个方案，组合改动并独立验证，再选出交付物 |
 
-已有自己的修改方案？可以直接对照原版评估。想开发新策略？可以从仓库中的 `Improver` 接口和内置实现入手。目前 CLI 仅支持表中的两种策略。
+Harness² 可以一起改进指令、Skill、脚本、Hook 和子 Agent。三种模式都不会自动应用修订。具体命令见 [CLI 指南](docs/guides/cli.md)。
 
-## 宿主与数据
-
-当前仅发布 macOS arm64/x64 安装包，分别适用于 Apple 芯片和 Intel 芯片的 Mac。
+## Agent 支持与数据
 
 Codex、DeepSeek Harness（DSH）和 Antigravity 支持隔离试跑任务。Claude Code 支持静态检查和读取你指定的执行轨迹。选择 Agent 前，运行 `wombat agents` 查看本机可用能力。
 
