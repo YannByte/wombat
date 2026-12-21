@@ -2,7 +2,7 @@
 
 [中文](installation.md) | English
 
-Wombat `v1.0.0-alpha.6` is available only for macOS arm64/x64. The installer selects the archive for your Mac. Installation includes everything needed to run Wombat. No development tools or API key are required.
+Wombat `v1.0.0-alpha.7` is available only for macOS arm64/x64. The installer selects the archive for your Mac. Installation includes everything needed to run Wombat. No development tools or API key are required.
 
 ## Install the CLI
 

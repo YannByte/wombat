@@ -45,14 +45,14 @@ Wombat 可以一起调整审查指令、Skill 和配套脚本。用一份会破�
 
 ## 快速开始
 
-**Alpha 开发者预览版：[`v1.0.0-alpha.6`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.6)。**
+**Alpha 开发者预览版：[`v1.0.0-alpha.7`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.7)。**
 
 ### 安装 Wombat
 
 目前仅提供 macOS arm64/x64 安装包，适用于 Apple 芯片和 Intel 芯片的 Mac。
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.6
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.7
 ```
 
 ### 检查你的工作区

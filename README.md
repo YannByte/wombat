@@ -43,14 +43,14 @@ Save the task and the requirement. After you revise the release workflow, try a 
 
 ## Quick start
 
-**Alpha: [`v1.0.0-alpha.6`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.6).**
+**Alpha: [`v1.0.0-alpha.7`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.7).**
 
 ### Install Wombat
 
 Packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.6
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.7
 ```
 
 ### Check your workspace

@@ -1,14 +1,14 @@
 {
-  "summary": "Choose how much evidence you need before changing your workspace. Suggest drafts a revision, Quick compares it with the original, and Full tests alternatives and selects a delivery. All three modes can edit the same eight Harness components together.",
+  "summary": "This alpha improves checks in projects that share instructions and Skills across agents. It also makes blocked evaluations easier to detect and shows where an improvement run spends tokens.",
   "highlights": [
-    "Try `wombat improve \"Simplify the review workflow\" --mode suggest --executor-agent codex`. Check the proposed files, read-only dependencies and budget before continuing with `wombat resume ID`.",
-    "List project paths after the goal to limit edits. You can change just a script, or combine instructions, Skills, scripts, Hooks and subagents in one revision. Review, apply and undo the revision as a unit.",
-    "Use `--reuse EXPLORATION_ID` to carry matching proposals and trial evidence into another mode. Wombat checks that the files and trial conditions still match.",
-    "Run isolated tasks with Codex, DeepSeek Harness or Antigravity. Use `wombat agents` to inspect local capabilities before choosing an Agent."
+    "Use `wombat check` to resolve scripts from a Skill's declared working directory or a literal `cd` in a shell block. Checks can follow shared instructions and Skills inside the project. Codex Hook findings flag reliance on `CLAUDE_PROJECT_DIR` and suggest a portable alternative.",
+    "Suggest can draft a Hook or Skill change when a missing dependency affects only the read-only instructions. If the edit needs that dependency, use `--json` to see the source, available line number and reason.",
+    "Declare required tools with `--requires` on `compare` and `case save`. An unrelated tool such as `pdfinfo` no longer blocks a Python task.",
+    "With a repeatable Case, `wombat improve` defaults to Quick. Use `--mode full` to explore alternatives. Wombat reuses matching role instructions and reports token usage by role with `wombat report EXPLORATION_ID --usage --json`."
   ],
   "knownLimitations": [
-    "Update scripts that use `wombat improve --target`. Put each editable path directly after the goal. For `wombat compare`, use `--change CHANGE_ID` for a registered revision.",
-    "Suggest does not verify behavior. Hook and subagent support depends on the Agent. An unsupported component prevents a trial of the entire revision.",
-    "Trials and model reviews may use your model allowance and send selected materials to your provider. Review the inputs and budget before you continue."
+    "Check automation that reads CLI results. Blocked, partial and failed executions return a nonzero exit code. Unknown names in `--fields` are rejected.",
+    "Static checks do not run Hooks or prove that an Agent loaded a Skill. Shared links are read-only. Dynamic working directories can remain unconfirmed.",
+    "Suggest does not verify behavior. Trials and model reviews can consume your model allowance and send selected materials to your provider. Cache metrics depend on provider counters."
   ]
 }
