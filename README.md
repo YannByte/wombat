@@ -5,11 +5,9 @@
   </picture>
 </p>
 
-# Wombat
+# Wombat · Make Your Agent Work Better
 
 English | [中文](README.zh-CN.md)
-
-**Make Your Agent Work Better**
 
 Wombat is an open-source CLI for improving your Agent Harness. It helps you find problems, revise workflows, and test changes on real tasks.
 

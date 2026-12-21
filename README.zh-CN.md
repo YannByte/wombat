@@ -5,11 +5,9 @@
   </picture>
 </p>
 
-# Wombat
+# Wombat · 让你的 Agent 工作得更好
 
 中文 | [English](README.md)
-
-**让你的 Agent 工作得更好**
 
 Wombat 是一款用于改进 Agent Harness 的开源命令行工具。它帮你发现问题、改进工作流，并用真实任务验证改动是否有效。
 
