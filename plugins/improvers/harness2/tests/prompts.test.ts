@@ -72,3 +72,15 @@ test('the selector preserves upstream lead, conformance and values order',()=>{
   assert.doesNotMatch(text,/2. CONFORMANCE/);
   assert.ok(text.indexOf('7. VALUES ARE VALUES')>text.indexOf('6. FINISH'));
 });
+
+test('Quick is the default, while explicit search controls keep the full workflow',()=>{
+  const plan=settingsFor({goal:'Simplify the workflow'});
+  assert.equal(plan.quick,true);
+  assert.deepEqual(plan.directions,['invariant']);
+  assert.equal(settingsFor({steps:1}).full,true);
+  assert.equal(settingsFor({options:{strategy:'parallel'}}).full,true);
+  assert.equal(settingsFor({options:{mode:'full'}}).full,true);
+  assert.equal(settingsFor({options:{directions:['invariant','domain-specific']}}).full,true);
+  assert.equal(settingsFor({options:{directions:['invariant']}}).quick,false);
+  assert.throws(()=>settingsFor({steps:1,options:{mode:'quick'}}),{code:'INVALID_ARGUMENT'});
+});

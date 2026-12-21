@@ -7,7 +7,10 @@ export type Direction='invariant'|'domain-specific';
 
 export function settingsFor(input:Settings) {
   const options=input.options??{};
-  const mode=options.mode??(Array.isArray(options.directions)&&options.directions.length===1?undefined:'full');
+  // Explicit search controls request Full. A single pinned direction without a
+  // mode retains the independently graded comparison used by detailed plans.
+  const search=input.steps!==undefined || options.strategy!==undefined || options.directions?.length===2;
+  const mode=options.mode??(options.directions?.length===1?undefined:search?'full':'quick');
   const suggest=mode==='suggest',quick=mode==='quick';
   const direction=/(?:流程|精简|重复|工具|步骤|效率|workflow|simplif|duplicate|tool|procedure)/i.test(input.goal??'')?'invariant':'domain-specific';
   const directions=options.directions??(suggest||quick?[direction]:['invariant','domain-specific']);

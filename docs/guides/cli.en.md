@@ -78,7 +78,7 @@ For a nested instruction file, run from the project root with `docs/AGENTS.md`. 
 
 Open `data.handoff.inputPath` for the role instructions. Read the task and current Harness indexes first, then follow the evidence references as needed. Resolve `file` relative to `evidence/`. After submission, see `data.attempts` for the rationale and suggested check. Behavior remains unverified. The workspace stays unchanged.
 
-With a repeatable Case, use Quick for one baseline and one candidate trial. See `data.observations` for changes in deterministic checks. Unreviewed quality criteria remain unconfirmed. Full, the default, probes both directions, composes a candidate, tests it independently and selects a delivery. No mode applies the revision automatically.
+With a repeatable Case, `wombat improve` defaults to Quick for one baseline and one candidate trial. See `data.observations` for changes in deterministic checks. Unreviewed quality criteria remain unconfirmed. Select `--mode full`, or supply `--steps` or `--strategy` without a mode, to probe both directions, compose a candidate, test it independently and select a delivery. No mode applies the revision automatically.
 
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
@@ -125,7 +125,7 @@ For `compare` and `case save`, repeat `--requires` for each required tool, for e
 On macOS, Local looks for the requested commands (`python`, `python3`, `pdftotext` or `pdfinfo`) in `/opt/homebrew/bin` and `/usr/local/bin`. For Python it also checks `~/.local/share/uv/python`. To override a path, set `WOMBAT_TOOLS` in the calling process, for example `{"python3":"/opt/homebrew/bin/python3.12"}`. This setting alone grants no access. An invalid override for a required tool blocks execution. Task commands run offline by default and can write only to the trial copy and its private temporary directory.
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex \
+wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID --executor-agent codex \
   --executor-model EXECUTOR --executor-effort medium --executor-fast \
   --improver-agent codex --improver-model IMPROVER --improver-effort high --improver-fast \
   --reviewer-agent codex --reviewer-model REVIEWER --reviewer-effort medium

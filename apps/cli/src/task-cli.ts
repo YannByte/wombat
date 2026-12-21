@@ -32,10 +32,10 @@ export async function taskCli(command:Command,args:string[]) {
       fast.some(k=>flags.has(k)))) invalidInput('--method rules');
   const current=get('--improver-agent')==='current';
   if (current && (get('--improver-model') || get('--improver-effort') || flags.has('--improver-fast'))) invalidInput('--improver-agent current');
-  const mode=get('--mode'),direction=get('--direction');
+  const direction=get('--direction'),mode=get('--mode')??(direction?'quick':undefined);
   const paths=positionals.length>1?positionals.slice(1):undefined;
   if (mode && !['suggest','quick','full'].includes(mode)) invalidInput('--mode');
-  if (direction && (!['invariant','domain-specific'].includes(direction)||!mode||mode==='full')) invalidInput('--direction');
+  if (direction && (!['invariant','domain-specific'].includes(direction)||mode==='full')) invalidInput('--direction');
   if (mode==='suggest' && (['--case','--baseline-file','--executor-model','--executor-effort','--reuse','--steps','--strategy','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'].some(k=>values.has(k))||flags.has('--executor-fast'))) invalidInput('--mode suggest');
   if (mode!=='suggest' && (get('--task')||get('--correction')||get('--preserve'))) invalidInput('--mode');
   const strategy=get('--strategy');

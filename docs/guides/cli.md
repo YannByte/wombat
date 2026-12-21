@@ -78,7 +78,7 @@ wombat resume ID --json
 
 用 `data.handoff.inputPath` 找到角色要求。先打开任务和当前 Harness 的索引，再按需读取证据。索引中的 `file` 相对于 `evidence/`。提交后查看 `data.attempts` 中的依据和复查方法。修订未经行为验证，工作区保持原样。
 
-有可重复执行的 Case 时，用 Quick 对照一次原版和候选。用 `data.observations` 查看确定性检查的变化。未评阅的质量项保持未确认。默认的 Full 会试跑两个方向，再组合、独立试跑并回选交付物。三种模式都不会自动应用修订。
+有可重复执行的 Case 时，`wombat improve` 默认使用 Quick，对照一次原版和候选。用 `data.observations` 查看确定性检查的变化。未评阅的质量项保持未确认。指定 `--mode full`，或省略模式并指定 `--steps` 或 `--strategy`，会进入 Full，试跑两个方向，再组合、独立试跑并回选交付物。三种模式都不会自动应用修订。
 
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
@@ -125,7 +125,7 @@ Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 
 在 macOS 上，Local 从 `/opt/homebrew/bin` 和 `/usr/local/bin` 查找已声明的 `python`、`python3`、`pdftotext` 或 `pdfinfo`。查找 Python 时还会检查 `~/.local/share/uv/python`。如需指定路径，在启动 Wombat 的进程中设置 `WOMBAT_TOOLS`，例如 `{"python3":"/opt/homebrew/bin/python3.12"}`。仅设置路径不会授予使用权限。必需工具的路径覆盖无效时，执行会阻塞。任务命令默认断网，写入范围限于试跑副本和专用临时目录。
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex \
+wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID --executor-agent codex \
   --executor-model EXECUTOR --executor-effort medium --executor-fast \
   --improver-agent codex --improver-model IMPROVER --improver-effort high --improver-fast \
   --reviewer-agent codex --reviewer-model REVIEWER --reviewer-effort medium

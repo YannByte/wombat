@@ -19,6 +19,7 @@ const mode = fs.readFileSync(path.join(root,'mode'),'utf8');
 if (process.argv[2] === '--version') {
   if(mode==='repeat') fs.appendFileSync(path.join(root,'versions'),'1');
   console.log('codex-cli 0.177.1'); process.exit(0); }
+if(mode==='repeat') fs.appendFileSync(path.join(root,'servers'),'1');
 const cwd = process.cwd();
 const read = fs.readFileSync(path.join(process.env.CODEX_HOME,'config.toml'),'utf8').includes('wombat_advice_read');
 const send = value => console.log(JSON.stringify(value));
@@ -843,16 +844,20 @@ test('short commands select one Case and execute without a terminal', t => {
   const regression=command('eval','--suite','checks','--repetitions','3',...models);
   assert.equal(regression.data.rows.length,6);
   const preview=command('improve','Include sources','--case',item.caseId,...models);
-  assert.equal(preview.data.improvement.budget.steps,1);
+  assert.equal(preview.data.improvement.preview.mode,'quick');
+  assert.equal(preview.budget.estimated,3);
   assert.equal(preview.data.improvement.budget.options.domain,'general');
-  assert.deepEqual(preview.data.improvement.budget.options.directions,['invariant','domain-specific']);
+  assert.deepEqual(preview.data.improvement.budget.options.directions,['domain-specific']);
   assert.ok(!('validation' in preview.data.improvement));
   assert.equal(suite.data.status,'planned');
-  const improvement=command('improve','Include sources','--case',item.caseId,...models,'--improver-agent','codex','--improver-model','advisor','--improver-fast','--reviewer-agent','codex',
+  const directed=command('improve','Include sources','--case',item.caseId,...models,'--direction','invariant');
+  assert.equal(directed.data.improvement.preview.mode,'quick');
+  assert.equal(directed.data.improvement.preview.direction,'invariant');
+  const improvement=command('improve','Include sources','--case',item.caseId,...models,'--mode','full','--improver-agent','codex','--improver-model','advisor','--improver-fast','--reviewer-agent','codex',
     '--domain','office','--category','Doc Ops','--executor-effort','medium','--improver-effort','high','--reviewer-effort','low','--executor-fast');
   assert.match(improvement.summary,/office \/ doc-ops/);
   const config=path.join(workspace,'options.json');
-  writeFileSync(config,JSON.stringify({domain:'office',category:'doc-ops'}));
+  writeFileSync(config,JSON.stringify({mode:'full',domain:'office',category:'doc-ops'}));
   const planned=command('improve','plan','--agent','codex','--model','fixture','--goal','Include sources',
     '--case-id',item.caseId,'--revision',item.revision,'--options-file',config);
   assert.equal(planned.improvement.methodRevision,improvement.data.improvement.methodRevision);
@@ -1597,7 +1602,7 @@ test('direct plans track exact practice and component use, including a holdout a
 test('probe-only reflection never establishes an isolated improvement', t => {
   const {call,spec,mode,project,observe,events} = setup(t);
   mode('two-changes');
-  Object.assign(spec.exploration!,{options:{domain:'office',category:'doc-ops'}});
+  Object.assign(spec.exploration!,{options:{mode:'full',domain:'office',category:'doc-ops'}});
   const baseline = observe().baseline!;
   const report = call({ action:'improvement_start', baseline, requestId:'combine' });
   const [first, second] = report.batches[0].attempts;
@@ -2524,7 +2529,7 @@ test('preview warns at seven versus six, blocks an impossible pair and never gra
   const item=run(['case','save','--task','Write report.txt','--input','ledger.txt','--target','AGENTS.md',
     '--expect','Cite the ledger','--preserve','Keep totals']).data;
   const model=['--executor-agent','codex','--executor-model','fixture'];
-  const preview=run(['improve','Add sources','--case',item.caseId,...model,'--sessions','6']);
+  const preview=run(['improve','Add sources','--case',item.caseId,...model,'--mode','full','--sessions','6']);
   assert.deepEqual(preview.budget,{minimum:1,estimated:7,allowed:6,warning:'INSUFFICIENT_BUDGET'});
   assert.match(preview.summary,/INSUFFICIENT_BUDGET/);
   assert.equal(run(['report',preview.data.plan.evaluationId]).data.passRate,null);
@@ -2667,7 +2672,7 @@ test('suite minimum admits one full graded row and current-session next accepts 
   assert.deepEqual(preview.budget,{minimum:2,estimated:3,allowed:2,warning:'INSUFFICIENT_BUDGET'});
   assert.equal(follow(preview.next).data.status,'completed');
   assert.equal(events().length,2);
-  const improvement=command(['improve','Add sources','--case',item.caseId,...models,'--improver-agent','current']);
+  const improvement=command(['improve','Add sources','--case',item.caseId,...models,'--mode','full','--improver-agent','current']);
   const waiting=follow(improvement.next);
   assert.equal(waiting.status,'waiting');
   const filtered=command(['status',waiting.data.explorationId,'--fields','status']);
@@ -3190,16 +3195,23 @@ test('Harness² modes: a pinned Suggest is probed unchanged, changed feedback ne
 });
 
 test('Harness² modes: CLI follows linked plans and refuses to downgrade a short Quick budget',t=>{
-  const {project,spec,command,models,call,follow,events}=taskCliFixture(t);
+  const {project,spec,command,models,call,follow,events,mode,cwd}=taskCliFixture(t);
   const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
   const args=['improve','Add sources','--case',item.caseId,...models];
   const light=[...args,'--mode','quick'];
   assert.equal(command([...light,'--sessions','2'],1).data.code,'INSUFFICIENT_BUDGET');
-  const preview=command(light);
+  mode('repeat');
+  const preview=command(args);
+  assert.equal(preview.data.improvement.preview.mode,'quick');
   assert.equal(preview.data.improvement.preview.stop,'Probe');
   assert.equal(events().length,0);
   const quick=follow(preview.next).data;
   assert.equal(quick.decision,'verify');
+  assert.equal(events().length,3);
+  assert.equal(new Set(events().filter(e=>e.role==='executor').map(e=>e.cwd)).size,2);
+  // Plan and resume are separate requests, each probing read and write once.
+  assert.equal(readFileSync(path.join(cwd,'versions'),'utf8').length,2);
+  assert.equal(readFileSync(path.join(cwd,'servers'),'utf8').length,7);
   const upgrade=command([...args,'--mode','full','--reuse',quick.explorationId,'--sessions','4']);
   assert.equal(upgrade.budget.estimated,4);
   const full=follow(upgrade.next).data;
