@@ -1,4 +1,4 @@
-import { lstatSync, realpathSync, readdirSync, opendirSync, mkdirSync, rmdirSync, unlinkSync } from 'node:fs';
+import { readlinkSync, lstatSync, realpathSync, readdirSync, opendirSync, mkdirSync, rmdirSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { storageError, type WorkspaceAccess } from '@wombat/runtime';
@@ -64,7 +64,7 @@ export function localStorage() {
     <T>(workspace:Workspace,work:(db:RecordStore)=>T)=>transaction(workspace,owner,work),
     {files:Object.freeze(files),leases}));
   return Object.freeze({
-    workspace:bind('workspace',{...reader,privateDirectory,atomicWrite,writeNewFile,publishImmutable,
+    workspace:bind('workspace',{...reader,readLink:readlinkSync,privateDirectory,atomicWrite,writeNewFile,publishImmutable,
       keepSnapshot,syncDirectory,names:(dir:string)=>readdirSync(dir),createDirectory:(dir:string)=>mkdirSync(dir),
       // File IDs can exceed Number.MAX_SAFE_INTEGER on Windows. Keep both
       // fields exact across the JSON round trip and never follow a link.

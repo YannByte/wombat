@@ -1,6 +1,7 @@
 import type {WorkspaceFiles,StoragePort} from '@wombat/runtime';
 
 export interface AssetStoreFiles extends WorkspaceFiles {
+  readLink?(file:string):string;
   names(directory:string):string[];
   createDirectory(directory:string):void;
   directoryIdentity(directory:string):string|undefined;

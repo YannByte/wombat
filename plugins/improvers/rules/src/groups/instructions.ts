@@ -7,7 +7,7 @@ import {group,rule} from './rule.js';
 export const instructions=group(
   rule('config.structure','configuration',{ causeSource:true, revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'parsed agent settings' },
     facts=>facts.map(item=>subjectFor('config.structure',item))),
-  rule('instruction.entry','instructions',{ revision: '5', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'precedence and workspace file inventory' },
+  rule('instruction.entry','instructions',{ revision: '6', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'precedence and workspace file inventory' },
     instructionEntries),
   rule('instruction.import','imports',{ revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'native imports and target locations' },
     facts=>facts.map(item=>subjectFor('instruction.import',item))),

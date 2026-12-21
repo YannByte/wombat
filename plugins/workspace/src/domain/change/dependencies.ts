@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { CoreError } from '@wombat/protocol/contracts';
 import { type Inventory } from '@wombat/runtime';
-import {literalCommand} from '../command.js';
+import {commandDirectory,literalCommand} from '../command.js';
 import {documentsFrom,resolveImports} from '../documents.js';
 import { collectFiles, lineAt, scopedPath } from '../workspace-inventory.js';
 import { isSafeFile } from '../material-path.js';
@@ -96,7 +96,8 @@ export function revisionDependencies(io:Inventory & {layout:import('../workspace
     for (const ref of commands) {
       if (!ref.knownCwd || /[\x00-\x1f`$;&|<>*?{}\\]/.test(ref.command)) continue;
       const {script,pkg}=literalCommand(ref.command);
-      if (script || pkg) requireFile(file.source,scopedPath(project,project,script?.[1]??'package.json'),
+      const cwd=commandDirectory(project,project,ref);
+      if (script || pkg) requireFile(file.source,cwd && scopedPath(project,cwd,script?.[1]??'package.json'),
         ()=>lineAt(file.text??'',ref.offset));
     }
   }

@@ -10,7 +10,7 @@ export const handoffPlugin=defineComponent({
 
 export function storagePlugin<K extends keyof Storage>(owner:K,storage:Storage) {
   return defineComponent({
-    name:'storage.local.'+owner, revision:3,
+    name:'storage.local.'+owner, revision:owner==='workspace'?4:3,
     apply(ctx) { ctx.provide(owner+'Storage',storage[owner]); },
   });
 }

@@ -25,6 +25,10 @@
 
 只检查本机配置时，在项目目录执行 `wombat check`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。用 `wombat view CHECK_ID:FINDING_ID` 查看证据。要生成修复候选，运行 `wombat improve --from CHECK_ID:FINDING_ID`。Rules 会在隔离副本复查，工作区保持原样。
 
+在 Skill 中用 `工作目录：app/` 指定相对项目根目录的位置。Shell 代码块中的 `cd app` 只影响当前块。目录含变量时，检查会标为未确认。静态检查可以读取指向项目内的共享指令和 Skill。链接越界、失效或循环时，请查看检查报告的排除项。链接不会授予写权限。
+
+若 `hook.target` 提示 Codex Hook 依赖 `CLAUDE_PROJECT_DIR`，请显式提供项目根目录，或在 Git 工作树内用 `git rev-parse --show-toplevel` 定位。检查不会运行 Hook，请在实际宿主中验证。
+
 ## 从一次对照开始
 
 在项目根目录准备台账 `ledger.txt` 和候选指令全文 `next.md`。`--change` 接受文件时，用它在试跑中替换 Agent 入口。已有修订时，改用 `--change CHANGE_ID` 对照整份修订。把 `MODEL` 换成可用的模型。`compare` 和 `suite run` 返回预览，`resume` 才开始试跑。后续命令使用上一步的实际标识。回归示例需要第二个已保存用例。

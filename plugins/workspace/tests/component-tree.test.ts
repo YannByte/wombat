@@ -34,6 +34,13 @@ test('a pinned helper is readable without granting a companion edit',()=>{
   assert.throws(()=>normalizeTree(files,[],entry,[script],[helper]),{code:'INVALID_ARGUMENT'});
 });
 
+test('Skill helpers use the declared project directory and cannot substitute a root file',()=>{
+  const files=tree.slice(0,2);
+  const updated={...skill,content:skill.content.split('Run python')[0]+'请在 `app/` 目录执行 `python scripts/check.py`。'};
+  normalizeTree(files,[],entry,[updated],['app/scripts/check.py']);
+  assert.throws(()=>normalizeTree(files,[],entry,[updated],['scripts/check.py']),{code:'INVALID_ARGUMENT'});
+});
+
 test('Python syntax checks apply only to Python helpers in the candidate tree',()=>{
   const checked:string[]=[];
   const agent=workspaceLayout([{product:'first',instructionTarget:'AGENTS.md',skillDirectories:['.agents/skills'],

@@ -12,7 +12,7 @@ const claude: AgentCapabilities = {
 export const claudeCodePlugin = defineComponent({
   name: 'agent.claude-code',
   isCurrent: () => !!process.env.CLAUDECODE,
-  revision: 8,
+  revision: 9,
   product: claude.id,
   layout: {
     product: claude.id,

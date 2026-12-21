@@ -80,9 +80,9 @@ export type WorkspaceFacts=ReturnType<typeof observeAgent>['inputs'];
 export function observeWorkspace(storage:WorkspaceStorage,agent:StaticWorkspaceAgent,query:Query,
     needs:ReadonlySet<FactSource>,signal?:AbortSignal) {
   const {project,cwd=project,configurationAgents,agentVersions={}}=query;
-  const files=checkFiles(storage,project,signal,query.candidate);
-  const agents=configurationAgents??[agent.defaultAgent(files,project,agentVersions)];
   const roots=[...new Set((query.sourceSkillRoots??[]).map(value=>path.resolve(project,value)))];
+  const files=checkFiles(storage,project,signal,query.candidate,roots);
+  const agents=configurationAgents??[agent.defaultAgent(files,project,agentVersions)];
   const conventional=path.join(project,'skills');
   if ((needs.has('manifests')||needs.has('references')||needs.has('workflows')) &&
       !roots.includes(conventional) && files.reference(conventional).state!=='missing') roots.unshift(conventional);

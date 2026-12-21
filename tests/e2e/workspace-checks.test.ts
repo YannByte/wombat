@@ -633,8 +633,95 @@ test('Make rules are read statically, and missing workflow paths in a nested cwd
   assert.match(dynamic.findings[1]?.message ?? '', /includes, patterns/);
 });
 
-test('skipped links are visible and deep documents are still checked', { skip: process.platform === 'win32' }, t => {
-  const { project, write, call } = setup(t);
+test('declared directories and block-local cd distinguish missing scripts from unknown locations',t=>{
+  const {project,write,call,report}=setup(t);
+  write('.agents/skills/monthly/SKILL.md',[
+    '---','name: monthly','description: Report','---','# 验证','',
+    '请在 `app/` 目录执行以下命令。','','```bash','python scripts/check.py','node scripts/report.js','```','',
+    '# Build','','```sh','cd app && npm run verify','cd scripts','python check.py','```','',
+    '```sh','cd "$TARGET"','python scripts/check.py','```','',
+    '```sh','cd ../outside && python unknown.py','```','',
+    'Run `node scripts/report.js`.','','Working directory: `app/`','','Run `make test`.',
+  ].join('\n'));
+  write('app/scripts/check.py','pass');
+  write('app/scripts/report.js','0');
+  write('app/package.json',{scripts:{verify:'exit 1'}});
+  write('app/Makefile','test:\n\texit 1\n');
+  const scan=()=>report(call({action:'check',project,configurationAgents:['codex'],rules:['workflow.entry']}) as CheckResult);
+  const findings=scan().findings;
+  assert.deepEqual(findings.map(f=>f.status),['passed','passed','passed','passed','unconfirmed','unconfirmed','issue','passed']);
+  assert.equal(findings[0].evidence[1]?.source,path.join(project,'app/scripts/check.py'));
+  assert.equal(findings[2].evidence[0]?.line,17);
+  rmSync(path.join(project,'app/scripts/check.py'));
+  write('scripts/check.py','pass');
+  assert.equal(scan().findings[0].status,'issue');
+});
+
+test('Codex hook targets flag required Claude project variables without executing shell syntax',t=>{
+  const {project,write,call,report}=setup(t);
+  const commands=['python "$CLAUDE_PROJECT_DIR/scripts/check.py"','sh ${CLAUDE_PROJECT_DIR}/check.sh',
+    "echo '$CLAUDE_PROJECT_DIR'",'echo \\$CLAUDE_PROJECT_DIR','sh ${CLAUDE_PROJECT_DIR:-.}/check.sh',
+    'echo $CLAUDE_PROJECT_DIR_SUFFIX','sh $CLAUDE_PLUGIN_ROOT/script.sh','sh $OTHER/script.sh',
+    'CLAUDE_PROJECT_DIR=. && sh $CLAUDE_PROJECT_DIR/check.sh','echo ok # $CLAUDE_PROJECT_DIR',
+    'sh "$(git rev-parse --show-toplevel)/check.sh"','sh scripts/check.sh'];
+  write('scripts/check.sh','touch unexpected');
+  write('.codex/hooks.json',{hooks:{PreToolUse:[{hooks:commands.map(command=>({type:'command',command}))}]}});
+  write('.claude/settings.json',{hooks:{PreToolUse:[{hooks:[{type:'command',command:'sh "$CLAUDE_PROJECT_DIR/scripts/check.sh"'}]}]}});
+  const result=report(call({action:'check',project,configurationAgents:['codex','claude-code'],rules:['hook.target']}) as CheckResult);
+  const hooks=result.findings.filter(f=>f.agent==='codex');
+  assert.deepEqual(hooks.map(f=>f.status),['issue','issue',...Array(9).fill('unconfirmed'),'passed']);
+  for (const fact of hooks.slice(0,2)) {
+    assert.match(fact.message,/Codex.*Claude Code.*CLAUDE_PROJECT_DIR.*git rev-parse/);
+    assert.ok(!fact.repairable);
+  }
+  const config=readFileSync(path.join(project,'.codex/hooks.json'),'utf8');
+  assert.equal(hooks[0].evidence[0].line,config.split('\n').findIndex(line=>line.includes('CLAUDE_PROJECT_DIR'))+1);
+  assert.equal(result.findings.find(f=>f.agent==='claude-code')?.status,'passed');
+  assert.equal(existsSync(path.join(project,'unexpected')),false);
+});
+
+test('shared instructions and Skill roots retain host evidence and never grant an edit',{skip:process.platform==='win32'},t=>{
+  const {project,write,call,report}=setup(t);
+  write('AGENTS.md','Run `npm run check-utils`.');
+  write('package.json',{scripts:{'check:utils':'exit 1'}});
+  write('.agents/skills/monthly/SKILL.md','---\nname: monthly\ndescription: Report\n---\nRead [notes](notes.md).');
+  write('.agents/skills/monthly/notes.md','Notes');
+  mkdirSync(path.join(project,'.claude'));
+  symlinkSync('AGENTS.md',path.join(project,'CLAUDE.md'));
+  symlinkSync('../.agents/skills',path.join(project,'.claude/skills'));
+  const result=report(call({action:'check',project,configurationAgents:['codex','claude-code']}) as CheckResult);
+  for (const agent of ['codex','claude-code']) {
+    const facts=result.findings.filter(f=>f.agent===agent);
+    for (const rule of ['instruction.entry','skill.manifest','skill.reference']) {
+      assert.equal(facts.find(f=>f.rule===rule)?.status,'passed',agent+' '+rule);
+    }
+    const workflow=facts.find(f=>f.rule==='workflow.entry');
+    assert.equal(workflow?.status,'issue');
+    if (agent==='claude-code') assert.ok(!workflow?.repairable);
+  }
+  assert.ok(result.coverage?.documents.includes(path.join(project,'.claude/skills/monthly/notes.md')));
+  assert.deepEqual(result.coverage?.excluded,[]);
+});
+
+test('Skill aliases deduplicate within an agent and reject cycles, dangling links and outside targets',{skip:process.platform==='win32'},t=>{
+  const {project,write,call,report}=setup(t);
+  write('skills/monthly/SKILL.md','Read [notes](notes.md).');
+  write('skills/monthly/notes.md','Notes');
+  write('../private/SKILL.md','Read [hidden](private.md).');
+  const root=path.join(project,'.claude/skills');
+  mkdirSync(root,{recursive:true});
+  for (const [name,target] of Object.entries({monthly:'../../skills/monthly',copy:'monthly',bad:'../../../private',
+    cycle:'loop',loop:'cycle',dangling:'missing',parent:'..'})) symlinkSync(target,path.join(root,name));
+  const result=report(call({action:'check',project,configurationAgents:['claude-code']}) as CheckResult);
+  assert.equal(result.findings.filter(f=>f.rule==='skill.manifest' && f.status==='passed').length,1);
+  assert.equal(result.findings.filter(f=>f.rule==='skill.reference').length,1);
+  assert.ok(result.coverage?.skillRoots.some(item=>item.path===root && item.status==='partial'));
+  assert.equal(result.coverage?.excluded.filter(item=>item.path.startsWith(root+'/')).length,5);
+  assert.doesNotMatch(JSON.stringify(result),/private\.md/);
+});
+
+test('unsafe links are visible and deep documents are still checked', { skip: process.platform === 'win32' }, t => {
+  const { project, write, call, report } = setup(t);
   write('AGENTS.md', 'Project instructions');
   symlinkSync('AGENTS.md', path.join(project, 'CLAUDE.md'));
   symlinkSync('../outside.md', path.join(project, '.claude-link'));
@@ -642,10 +729,10 @@ test('skipped links are visible and deep documents are still checked', { skip: p
   symlinkSync('../.claude-link', path.join(project, '.claude/CLAUDE.md'));
   write('.claude/skills/tech/SKILL.md', 'Read [notes](ref-0.md).');
   for (let i = 0; i < 11; i++) write(`.claude/skills/tech/ref-${i}.md`, `Read [next](ref-${i + 1}.md).`);
-  const result = call({ action: 'check', project, configurationAgents: ['claude-code'] }) as CheckResult;
-  assert.ok(result.findings.some(f => f.rule === 'instruction.entry' && f.status === 'unconfirmed' &&
+  const result = report(call({ action: 'check', project, configurationAgents: ['claude-code'] }) as CheckResult);
+  assert.ok(result.findings.some(f => f.rule === 'instruction.entry' && f.status === 'passed' &&
     f.evidence[0]?.source === path.join(project, 'CLAUDE.md')));
-  assert.equal(result.coverage?.excluded.filter(item => item.reason.includes('Symbolic links')).length, 2);
+  assert.equal(result.coverage?.excluded.filter(item => item.reason.includes('Symbolic links')).length, 1);
   assert.equal(result.truncated, false);
   assert.ok(result.findings.some(f => f.rule === 'skill.reference' && f.status === 'issue' && /ref-11.md/.test(f.message)));
 });

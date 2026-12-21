@@ -27,6 +27,27 @@ export const CODEX_HOOK_EVENTS = new Set(
   'SessionStart SessionEnd UserPromptSubmit PreToolUse PostToolUse PermissionRequest PreCompact PostCompact SubagentStart SubagentStop Stop Interrupt'.split(' '),
 );
 
+// Only report a required expansion, never arbitrary CLAUDE_* names. Plugin
+// hooks may have compatibility variables. No environment or shell is queried.
+function projectVariable(command:string) {
+  let quote='';
+  for (let i=0;i<command.length;i++) {
+    const ch=command[i];
+    if (ch==='\\' && quote!=="'") { i++; continue; }
+    if (quote && ch===quote) { quote=''; continue; }
+    if (quote==="'") continue;
+    if (!quote && (ch==="'" || ch==='"')) { quote=ch; continue; }
+    if (!quote && ch==='#' && (!i || /\s/.test(command[i-1]))) {
+      i=command.indexOf('\n',i);
+      if (i<0) break;
+      continue;
+    }
+    if (!quote && command.startsWith('CLAUDE_PROJECT_DIR=',i) && (!i || /[\s;&|]/.test(command[i-1]))) return;
+    if (ch==='$' && /^\$(?:(?:env:)?CLAUDE_PROJECT_DIR\b|\{CLAUDE_PROJECT_DIR(?:\}|:?\?))/.test(command.slice(i)))
+      return {name:'CLAUDE_PROJECT_DIR',provider:'Claude Code',host:'Codex'};
+  }
+}
+
 function parseCodexConfiguration(files: Files, scope: Scope): {
   records: AgentConfiguration[];
   facts: NativeFact[];
@@ -103,7 +124,10 @@ function parseCodexConfiguration(files: Files, scope: Scope): {
         }
         for (const [i, row] of group.hooks.slice(0, 32).entries()) {
           const command = object(row) && row.type === 'command' && typeof row.command === 'string' ? row.command : undefined;
-          if (command && file.text) offset = Math.max(offset, file.text.indexOf(command, offset));
+          if (command && file.text) {
+            const quoted=file.text.indexOf(JSON.stringify(command),offset);
+            offset=Math.max(offset,quoted>=0?quoted+1:file.text.indexOf(command,offset));
+          }
           const valid = object(row) && (
             row.type === 'command'
               ? Boolean(command?.trim())
@@ -116,6 +140,7 @@ function parseCodexConfiguration(files: Files, scope: Scope): {
             name: `${event}/${g + 1}/${i + 1}`,
             offset,
             command,
+            foreignProjectVariable: command ? projectVariable(command) : undefined,
             target: target(command ?? ''),
             valid,
             supported: CODEX_HOOK_EVENTS.has(event),
@@ -218,8 +243,8 @@ function discoverCodexSkills(files: Files, scope: Scope, sourceRoots: string[]):
     const bundles = (inventory?.directories ?? []).map(name => ({ name, entry: path.join(name, 'SKILL.md') }));
     for (const { name, entry } of bundles) {
       const file = files.file(path.join(directory, entry));
-      if (file.state === 'missing' || manifests.has(file.source)) continue;
-      manifests.add(file.source);
+      if (file.state === 'missing' || manifests.has(file.linkedTo??file.source)) continue;
+      manifests.add(file.linkedTo??file.source);
       const fm = file.text !== undefined ? extractYamlFrontmatter(file.text) : undefined;
       const metadata = fm && fm.present && fm.valid ? fm.data : undefined;
       const skillName = metadata?.name;
@@ -305,7 +330,7 @@ function observeCodexTask(
 export const codexStaticAdapter: StaticAgentAdapter = {
   instructionTarget: 'AGENTS.md',
   skillDirectories: CODEX_SKILL_DIRS,
-  surface: 'codex.workspace@2',
+  surface: 'codex.workspace@3',
   supportsOverlay: true,
   matchesLayout(target) {
     return target === 'AGENTS.md' || (skillTarget.test(target) && CODEX_SKILL_DIRS.some(root => target.startsWith(root + '/')));

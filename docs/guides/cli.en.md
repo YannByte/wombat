@@ -25,6 +25,10 @@ From another directory, use `--project PATH` to select the project. Select the o
 
 Use `wombat check` in the project directory for a local inspection. Add `--agent codex` to narrow the scope or `--json` to read the summary and structured result in `data`. This check runs without a model. Use `wombat view CHECK_ID:FINDING_ID` to inspect the evidence. Run `wombat improve --from CHECK_ID:FINDING_ID` to request a candidate. Rules rechecks it in isolation and leaves the workspace unchanged.
 
+In a Skill, use `Working directory: app/` to specify a path from the project root. A `cd app` command affects only its shell block. A variable in the directory leaves the result unconfirmed. Static checks can read shared instructions and Skills through links inside the project. Check the exclusions for broken links, loops or targets outside the project. Links grant no write access.
+
+If `hook.target` reports that a Codex Hook depends on `CLAUDE_PROJECT_DIR`, supply the project root explicitly or use `git rev-parse --show-toplevel` inside a Git worktree. Test the Hook in its host. The check does not run it.
+
 ## Start with one comparison
 
 Place the ledger `ledger.txt` and the full candidate instructions `next.md` at the project root. A file passed to `--change` replaces the Agent entry in the trial. For a registered revision, use `--change CHANGE_ID` to compare all its files. Replace `MODEL` with an available model. Both `compare` and `suite run` preview the plan. Use `resume` to execute it. Substitute the IDs returned at each step. The suite example needs a second saved case.

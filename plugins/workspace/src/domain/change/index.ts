@@ -6,6 +6,7 @@ import { treeFingerprint } from '../../harness.js';
 import type { WorkspaceLayout } from '../workspace-target.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import {checkLinks} from '../check-links.js';
 import {scriptAlternatives} from '../command.js';
 import { dependencyError, revisionDependencies, revisionView } from './dependencies.js';
 import { collectFiles, object } from '../workspace-inventory.js';
@@ -711,9 +712,9 @@ export function changeAction(transaction: WorkspaceStorage, request: ChangeActio
 // Rules may report unresolved requirements, but must never silently
 // substitute new contents for a dependency already bound to the revision.
 export function checkFiles(transaction:WorkspaceStorage,project:string,signal?:AbortSignal,
-    ref?:{changeId:string;revision:string}) {
+    ref?:{changeId:string;revision:string},roots:string[]=[]) {
   const io=transaction.files;
-  if (!ref) return collectFiles(io,project,signal);
+  if (!ref) return collectFiles(io,project,signal,undefined,checkLinks(io,project,roots));
   const file=changeStore(io,ref.changeId);
   verifyLocation(io,project);
   if (within(project,file.workspace.root)) throw invalid('Wombat data must be outside the selected project.');

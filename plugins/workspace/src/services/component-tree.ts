@@ -2,6 +2,8 @@ import path from 'node:path';
 import {JSON_SCHEMA,load} from 'js-yaml';
 import {CoreError} from '@wombat/protocol/contracts';
 import {digest} from '@wombat/runtime';
+import {scanDocument} from '../domain/markdown.js';
+import {commandDirectory} from '../domain/command.js';
 import {object} from '../domain/workspace-inventory.js';
 import type {AssetFiles} from '../domain/workspace-target.js';
 import {dependencyError,DependencyLimit,revisionDependencies} from '../domain/change/dependencies.js';
@@ -124,7 +126,17 @@ export function normalizeTree(tree:Tree,current:FileText[],content:string,raw:un
   for (const [file,text] of values) {
     if (entry.contextOnly && file===entry.path) continue;
     if (!file.endsWith('.md') && !file.endsWith('hooks.json')) continue;
-    for (const [,ref] of text.matchAll(/\bpython3?\s+(?:\.\/)?((?:[\w.-]+\/skills\/[\w-]+\/)?scripts\/[\w.-]+\.py)\b/g)) {
+    const commands=new Map(file.endsWith('.md') ? scanDocument({text}).commands.map(ref=>[ref.offset,ref]) : []);
+    for (const match of text.matchAll(/\bpython3?\s+(?:\.\/)?((?:[\w.-]+\/skills\/[\w-]+\/)?scripts\/[\w.-]+\.py)\b/g)) {
+      const ref=match[1];
+      const command=commands.get(match.index);
+      if (command?.relative) {
+        const root=path.resolve('.');
+        const cwd=commandDirectory(root,root,command);
+        const target=cwd && path.relative(root,path.join(cwd,ref)).split(path.sep).join('/');
+        if (target && (values.has(target)||dependencies.includes(target))) continue;
+        throw invalid('Include the referenced helper in the authorized tree: '+(target??ref));
+      }
       const local=path.posix.join(path.posix.dirname(file),ref);
       if (!values.has(ref) && !dependencies.includes(ref) && !(file.endsWith('/SKILL.md') && (values.has(local)||dependencies.includes(local))))
         throw invalid('Include the referenced helper in the authorized tree: '+ref);

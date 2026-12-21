@@ -6,7 +6,7 @@ import {group,rule} from './rule.js';
 export const hooks=group(
   rule('hook.definition','hooks',{ causeSource:true, revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'parsed hook declarations' },
     definitions),
-  rule('hook.target','hookTargets',{ revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'literal hook references and package scripts' },
+  rule('hook.target','hookTargets',{ revision: '2', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'hook project variables, literal references and package scripts' },
     targetsForHooks),
   rule('hook.activation','activation',{ revision: '1', effect: 'policy', maturity: 'observed', scope: 'task', facts: 'read-only agent registration observation' },
     activation),
@@ -43,6 +43,11 @@ function targetsForHooks({config,targets}:RuleFacts['hookTargets']) {
     if (!hook.supported || !hook.valid) {
       findings.push({ ...definition('hook.target', hook.source, 'unknown', 'The target depends on an unconfirmed hook declaration.', hook.name, line),
         cause: hook.source.source + '#' + hook.name });
+    } else if (hook.foreignProjectVariable) {
+      const {name,provider,host}=hook.foreignProjectVariable;
+      findings.push(definition('hook.target',hook.source,'invalid',
+        host+' does not guarantee '+provider+"'s "+name+'. The hook may resolve the wrong path. '+
+        'Supply the project root explicitly or use git rev-parse --show-toplevel inside a Git worktree.',hook.name,line));
     } else if (hook.command) {
       const fact=targets[index];
       if (fact) findings.push(commandSubject(hook.source,fact,'hook.target'));

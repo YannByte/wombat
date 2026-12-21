@@ -83,7 +83,8 @@ export function checked(query: Check, ports: CheckPorts, signal?: AbortSignal): 
         causeIds.set(subject.identity, finding.id);
       }
       const edit = subject.edit;
-      if (!query.candidate && !query.task && !query.evidenceFile && edit?.file.text !== undefined && finding.status === 'issue') {
+      if (!query.candidate && !query.task && !query.evidenceFile && edit?.file.text !== undefined &&
+          !edit.file.linkedTo && !edit.guards.some(guard=>guard.linkedTo) && finding.status === 'issue') {
         finding.repairable = true;
       }
       if (ports.repairs && finding.repairable && edit?.file.text !== undefined) {

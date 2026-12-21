@@ -35,6 +35,20 @@ export function literalCommand(statement:string) {
   return {pkg,script};
 }
 
+export function commandDirectory(project:string,cwd:string,ref:Reference) {
+  if (!ref.knownCwd) return;
+  if (!ref.relative) return cwd;
+  let base = ref.fromProject ? project : cwd;
+  if (ref.relative.startsWith('/')) return;
+  for (const part of ref.relative.split('/')) {
+    if (!part) continue;
+    const next = scopedPath(project,base,part);
+    if (!next) return;
+    base = next;
+  }
+  return base;
+}
+
 export function commandFact(files: Files, scope: Scope, file: Source, reference: Reference, options: {
   hook?: boolean; generated: ReadonlySet<string>; cwd?: string;
 }): CommandFact {
@@ -44,12 +58,12 @@ export function commandFact(files: Files, scope: Scope, file: Source, reference:
   };
   const unknown = (detail: string): CommandFact => ({ ...subject, state: 'unknown', detail });
   const statement = reference.command;
-  if (!reference.knownCwd) return unknown('The command working directory is unconfirmed.');
+  const base = commandDirectory(scope.project,options.cwd ?? scope.cwd,reference);
+  if (!base) return unknown('The command working directory is unconfirmed.');
   if (/[\x00-\x1f`$;&|<>*?{}\\]/.test(statement)) return unknown('The command depends on dynamic shell syntax or arguments.');
-  const base = options.cwd ?? scope.cwd;
+  const ambiguous = !options.hook && !reference.relative && base !== scope.project;
   if (/^(?:g?make)(?:\s|$)/.test(statement)) return makeTarget(files, subject, base, statement, options.generated,
-    !options.hook && scope.cwd !== scope.project);
-  const ambiguous = !options.hook && base !== scope.project;
+    ambiguous);
   const {pkg,script}=literalCommand(statement);
   if (!pkg && !script) return unknown('The command has no supported literal local target.');
   if (pkg) {

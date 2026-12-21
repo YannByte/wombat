@@ -1,3 +1,4 @@
+import type {checkLinks} from './check-links.js';
 import type { Inventory, WorkspaceFiles } from '@wombat/runtime';
 import { CoreError, type Evidence, type AgentId } from '@wombat/protocol/contracts';
 import { digest, isMissing, within } from '@wombat/runtime';
@@ -7,7 +8,7 @@ import path from 'node:path';
 export type Agent = AgentId;
 export type FactState = 'present' | 'missing' | 'unknown' | 'invalid' | 'irrelevant' | 'blocked' | 'shadowed';
 export type Fact = { state: FactState; detail: string; source: string; fingerprint?: string };
-export type Source = Fact & { text?: string; directory?: true };
+export type Source = Fact & { text?: string; directory?: true; linkedTo?: string };
 export type Scope = { project: string; cwd: string; agent: Agent; agentVersion?: string };
 export type NativeFact = {identity:string; state:FactState; detail:string; evidence:Evidence[]};
 
@@ -23,7 +24,8 @@ export function evidence(fact: Fact, line?: number, column?: number): Evidence {
   };
 }
 type FileReader = Inventory & Partial<Pick<WorkspaceFiles,'readRegularBytes'>>;
-export function collectFiles(io:FileReader, project: string, signal?: AbortSignal, overlay:ReadonlyMap<string,string>=new Map()) {
+export function collectFiles(io:FileReader, project: string, signal?: AbortSignal, overlay:ReadonlyMap<string,string>=new Map(),
+    links?:ReturnType<typeof checkLinks>) {
   const sources = new Map<string, Source>();
   const added=new Map<string,Set<string>>();
   for (const file of overlay.keys()) {
@@ -41,7 +43,8 @@ export function collectFiles(io:FileReader, project: string, signal?: AbortSigna
   const checkCancellation = () => {
     if (signal?.aborted) throw new CoreError('CANCELLED', 'Cancelled');
   };
-  const observe = (name: string): Source => {
+  const linkFailure = 'Symbolic links must resolve to permitted, non-cyclic project instructions or Skills.';
+  const observe = (name: string, physical=false): Source => {
     checkCancellation();
     const prior = sources.get(name);
     if (prior) return prior;
@@ -52,6 +55,26 @@ export function collectFiles(io:FileReader, project: string, signal?: AbortSigna
         ...text===undefined?{directory:true}:{text,fingerprint:digest(text)}};
       sources.set(name,source);
       return source;
+    }
+    if (links) {
+      try {
+        const target=links.resolve(name);
+        if (target!==name) {
+          if (physical) throw new Error(linkFailure);
+          const original=observe(target,true);
+          if (links.resolve(name)!==target) throw new Error(linkFailure);
+          const alias={...original,source:name,linkedTo:target,detail:'Read-only project link. '+original.detail};
+          sources.set(name,alias);
+          if (alias.state==='unknown') exclusions.set(name,alias.detail);
+          return alias;
+        }
+      } catch (error) {
+        if (error instanceof CoreError) throw error;
+        const blocked:Source={state:'unknown',source:name,detail:linkFailure};
+        exclusions.set(name,linkFailure);
+        sources.set(name,blocked);
+        return blocked;
+      }
     }
     let value: Source;
     let existing = name === project ? project : path.dirname(name);
@@ -106,12 +129,27 @@ export function collectFiles(io:FileReader, project: string, signal?: AbortSigna
     if (!within(project, name)) return;
     let names: { directories: string[]; files: string[]; complete: boolean; absent?: boolean } | undefined;
     try {
-      if (io.stat(name).isDirectory() && io.canonical(name) === name) {
+      const target=links?.resolve(name)??name;
+      if (io.stat(target).isDirectory() && io.canonical(target) === target) {
         names = { directories: [], files: [], complete: true };
-        for (const entry of io.entries(name)) {
+        for (const entry of io.entries(target)) {
           checkCancellation();
           if (entry.isDirectory()) names.directories.push(entry.name);
-          if (entry.isFile()) names.files.push(entry.name);
+          else if (entry.isFile()) names.files.push(entry.name);
+          else if (links?.skillRoot(name)) {
+            const child=path.join(name,entry.name);
+            try {
+              const resolved=links.resolve(child);
+              if (resolved!==child && io.stat(resolved).isDirectory()) names.directories.push(entry.name);
+            } catch {
+              names.complete=false;
+              exclusions.set(child,linkFailure);
+            }
+          }
+        }
+        if (links && links.resolve(name)!==target) {
+          exclusions.set(name,linkFailure);
+          return;
         }
         names.directories.sort();
       }
@@ -133,8 +171,8 @@ export function collectFiles(io:FileReader, project: string, signal?: AbortSigna
     directories.set(name, names);
     return names;
   };
-  return { file, reference: observe, json, list, checkCancellation,
-    readFiles: () => [...sources.values()].filter(source => source.text !== undefined).map(source => source.source),
+  return { file, reference: (name:string)=>observe(name), json, list, checkCancellation,
+    readFiles: () => [...sources.values()].filter(source => source.text !== undefined && !source.linkedTo).map(source => source.source),
     exclusions: () => [...exclusions].map(([path, reason]) => ({ path, reason })),
   };
 }

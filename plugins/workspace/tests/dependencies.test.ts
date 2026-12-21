@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {mkdirSync,lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {affectedAssets,checkDependencies,collectFiles,nativeFact,staticHarness,type Source,type StaticWorkspaceAgent} from '../src/index.js';
@@ -128,6 +128,22 @@ test('the candidate view pins required dependencies and overlays every edited fi
   writeFileSync(input,'changed');
   assert.equal(view.file(input).text,'original');
   assert.throws(()=>revisionView(io,root,edits,guards),{code:'CHANGE_CONFLICT'});
+});
+
+test('revision guards use declared directories for scripts and package entries',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-cwd-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const scan=(after:string)=>revisionDependencies(io,root,[{path:path.join(root,'SKILL.md'),after}]);
+  mkdirSync(path.join(root,'app/scripts'),{recursive:true});
+  writeFileSync(path.join(root,'app/scripts/check.py'),'pass');
+  writeFileSync(path.join(root,'app/package.json'),'{}');
+  const text='Run from `app/`:\n\n```sh\nnpm run verify\ncd scripts && python check.py\n```';
+  assert.deepEqual(scan(text).gaps,[]);
+  assert.deepEqual(scan(text).guards.map(g=>path.relative(root,g.path).split(path.sep).join('/')),
+    ['app/package.json','app/scripts/check.py']);
+  assert.equal(scan('在 `app/` 目录执行 `python scripts/wrong.py`').gaps[0]?.path,'app/scripts/wrong.py');
+  assert.equal(scan('```sh\ncd .. && python check.py\n```').gaps[0]?.reason,'restricted');
+  assert.deepEqual(scan('Run `cd "$TARGET" && python check.py`').guards,[]);
 });
 
 test('a post-save check of an explicitly created output does not require it as an input',t=>{

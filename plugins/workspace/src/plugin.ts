@@ -54,7 +54,7 @@ export function workspaceAgentsPlugin(selected:readonly {readonly name:string;re
 
 // Bind discovery only for operations that need current workspace facts.
 export const workspaceFactsPlugin=defineComponent({
-  name:'workspace.facts',revision:3,inject:['workspace','workspaceAgent'],
+  name:'workspace.facts',revision:4,inject:['workspace','workspaceAgent'],
   apply(ctx) {
     ctx.provide('workspaceFacts',ctx.workspace.service.facts.forAgent(ctx.workspaceAgent.static));
   },
@@ -63,7 +63,7 @@ export const workspaceFactsPlugin=defineComponent({
 export function workspacePlugin(scopeFor:ScopeProvider,layouts:readonly Layout[]) {
   const layout=workspaceLayout(layouts);
   return defineComponent({
-    name:'core.workspace', revision:24,configuration:{
+    name:'core.workspace', revision:25,configuration:{
       surfaces:JSON.stringify([...new Set(layouts.map(item=>JSON.stringify([item.product,item.instructionTarget,
         item.skillDirectories,item.instructionAliases,!!item.component,!!item.pythonSyntax])))].sort()),
       imports:JSON.stringify(layout.imports.map(({entries,revision})=>[entries,revision])),

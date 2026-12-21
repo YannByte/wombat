@@ -238,8 +238,8 @@ function discoverClaudeSkills(files: Files, scope: Scope, sourceRoots: string[])
     const bundles = (inventory?.directories ?? []).map(name => ({ name, entry: path.join(name, 'SKILL.md') }));
     for (const { entry } of bundles) {
       const file = files.file(path.join(directory, entry));
-      if (file.state === 'missing' || manifests.has(file.source)) continue;
-      manifests.add(file.source);
+      if (file.state === 'missing' || manifests.has(file.linkedTo??file.source)) continue;
+      manifests.add(file.linkedTo??file.source);
       const fm = file.text !== undefined ? extractYamlFrontmatter(file.text) : undefined;
       const metadata = fm ? (!fm.present ? {} : fm.valid ? fm.data : undefined) : undefined;
       const skillName = metadata?.name;
@@ -320,7 +320,7 @@ function observeClaudeTask(
 export const claudeStaticAdapter: StaticAgentAdapter = {
   instructionTarget: 'CLAUDE.md',
   skillDirectories: CLAUDE_SKILL_DIRS,
-  surface: 'claude-code.workspace@1',
+  surface: 'claude-code.workspace@2',
   supportsOverlay: false,
   matchesLayout(target) {
     return target === 'CLAUDE.md' || (skillTarget.test(target) && CLAUDE_SKILL_DIRS.some(root => target.startsWith(root + '/')));
