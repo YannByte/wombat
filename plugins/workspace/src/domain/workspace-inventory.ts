@@ -8,7 +8,7 @@ import path from 'node:path';
 export type Agent = AgentId;
 export type FactState = 'present' | 'missing' | 'unknown' | 'invalid' | 'irrelevant' | 'blocked' | 'shadowed';
 export type Fact = { state: FactState; detail: string; source: string; fingerprint?: string };
-export type Source = Fact & { text?: string; directory?: true; linkedTo?: string };
+export type Source = Fact & { text?: string; directory?: true; linkedTo?: string; linkedDirectory?: string };
 export type Scope = { project: string; cwd: string; agent: Agent; agentVersion?: string };
 export type NativeFact = {identity:string; state:FactState; detail:string; evidence:Evidence[]};
 
@@ -17,6 +17,15 @@ export function scopedPath(root: string, base: string, value: string): string | 
   const result = path.resolve(base, value);
   return within(root, result) ? result : undefined;
 }
+// Resolve against the verified file. Retain the host's path for references
+// inside the same linked directory so graph edges still match native assets.
+export function documentPath(project:string,file:Source,value:string) {
+  const base=path.dirname(file.linkedTo??file.source);
+  const target=scopedPath(project,base,value);
+  if (!target || !file.linkedDirectory || !within(file.linkedDirectory,target)) return target;
+  return scopedPath(project,path.dirname(file.source),path.relative(base,target)||'.');
+}
+
 export function evidence(fact: Fact, line?: number, column?: number): Evidence {
   return { source: fact.source, basis: 'static', detail: fact.detail,
     ...(fact.fingerprint ? { fingerprint: fact.fingerprint } : {}),
@@ -58,12 +67,12 @@ export function collectFiles(io:FileReader, project: string, signal?: AbortSigna
     }
     if (links) {
       try {
-        const target=links.resolve(name);
+        const {target,linkedDirectory}=links.locate(name);
         if (target!==name) {
           if (physical) throw new Error(linkFailure);
           const original=observe(target,true);
           if (links.resolve(name)!==target) throw new Error(linkFailure);
-          const alias={...original,source:name,linkedTo:target,detail:'Read-only project link. '+original.detail};
+          const alias={...original,source:name,linkedTo:target,linkedDirectory,detail:'Read-only project link. '+original.detail};
           sources.set(name,alias);
           if (alias.state==='unknown') exclusions.set(name,alias.detail);
           return alias;

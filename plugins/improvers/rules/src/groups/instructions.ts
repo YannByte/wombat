@@ -9,7 +9,7 @@ export const instructions=group(
     facts=>facts.map(item=>subjectFor('config.structure',item))),
   rule('instruction.entry','instructions',{ revision: '6', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'precedence and workspace file inventory' },
     instructionEntries),
-  rule('instruction.import','imports',{ revision: '1', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'native imports and target locations' },
+  rule('instruction.import','imports',{ revision: '2', effect: 'defect', maturity: 'documented', scope: 'workspace', facts: 'native imports and target locations' },
     facts=>facts.map(item=>subjectFor('instruction.import',item))),
 );
 

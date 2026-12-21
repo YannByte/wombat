@@ -18,7 +18,8 @@ export function checkLinks(io:AssetFiles,project:string,extraRoots:string[]) {
     (path.basename(file)==='SKILL.md' && skillRoot(path.dirname(path.dirname(file))))||
     !!editEntry(relative(file));
   const reject=():never=>{throw new Error('Unverified project link.');};
-  function resolve(name:string) {
+  function locate(name:string) {
+    let linkedDirectory:string|undefined;
     const seen=new Set<string>();
     function walk(file:string):string {
       let current=project;
@@ -41,13 +42,14 @@ export function checkLinks(io:AssetFiles,project:string,extraRoots:string[]) {
         if (!info || io.canonical(next)!==physical || within(physical,next)) return reject();
         if (info.isFile() && !(/\.md$/i.test(next) && /\.md$/i.test(physical))) return reject();
         if (info.isDirectory() && !skillRoot(next) && !skillRoot(current)) return reject();
+        linkedDirectory=info.isDirectory()?physical:undefined;
         current=physical;
       }
       return current;
     }
     const result=walk(name);
     if (result!==name && !permitted(relative(result))) return reject();
-    return result;
+    return {target:result,linkedDirectory};
   }
-  return {resolve,skillRoot};
+  return {locate,resolve:(name:string)=>locate(name).target,skillRoot};
 }

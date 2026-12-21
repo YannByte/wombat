@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Evidence } from '@wombat/protocol/contracts';
 import {
-  ancestors, evidence, nativeFact, object, scopedPath, skillTarget,
+  ancestors, evidence, nativeFact, object, documentPath, scopedPath, skillTarget,
   type AgentConfiguration, type AgentTask, type Files, type Hook, type ImportFact,
   type ImportResolver, type InstructionDiscovery, type NativeFact, type Scope,
   type SkillDiscoveryResult, type SkillRoot, type Source, type StaticAgentAdapter,
@@ -563,7 +563,7 @@ export const antigravityRuleImports: ImportResolver = (files, project, roots) =>
       }
 
       for (const rawTarget of targets) {
-        const target = /^[\w./-]+$/.test(rawTarget) ? scopedPath(project, path.dirname(file.source), rawTarget) : undefined;
+        const target = /^[\w./-]+$/.test(rawTarget) ? documentPath(project, file, rawTarget) : undefined;
         const next = target ? files.file(target) : undefined;
         const cycle = target && [...stack, file.source].includes(target);
         const atLimit = stack.length >= 4;
@@ -946,7 +946,7 @@ function observeAntigravityTask(
 export const antigravityStaticAdapter: StaticAgentAdapter = {
   instructionTarget: 'AGENTS.md',
   skillDirectories: ANTIGRAVITY_SKILL_DIRS,
-  surface: 'antigravity.workspace@1',
+  surface: 'antigravity.workspace@2',
   supportsOverlay: false,
   matches(files, project, version) {
     return ANTIGRAVITY_CUSTOMIZATION_ROOTS.some(root =>

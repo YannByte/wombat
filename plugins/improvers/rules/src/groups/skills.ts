@@ -14,9 +14,9 @@ export const skills=group(
         ', model invocation: '+(access.modelInvocable?'yes':'no')+'.';
       return result;
     })),
-  rule('skill.reference','references',{ revision: '2', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'required materials and target locations' },
+  rule('skill.reference','references',{ revision: '3', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'required materials and target locations' },
     references),
-  rule('workflow.entry','workflows',{ revision: '3', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'literal workflow references and package scripts' },
+  rule('workflow.entry','workflows',{ revision: '4', effect: 'defect', maturity: 'static', scope: 'workspace', facts: 'literal workflow references and package scripts' },
     workflows),
 );
 

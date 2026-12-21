@@ -146,6 +146,17 @@ test('revision guards use declared directories for scripts and package entries',
   assert.deepEqual(scan('Run `cd "$TARGET" && python check.py`').guards,[]);
 });
 
+test('working directories follow document order across soft breaks, lists and fenced commands',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-steps-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const text=['## 执行','Run `node before.js`.','Working directory: `app/`','Run `node first.js`.',
+    '1. Check the version.','2. Choose a platform.','工作目录：tools/','',
+    '> 工作目录：ignored/','','```sh','bash scripts/check.sh','```','',
+    '工作目录：$TARGET','- Run `node dynamic.js`.','','## Verify','Run `node root.js`.'].join('\n');
+  const {gaps}=revisionDependencies(io,root,[{path:path.join(root,'SKILL.md'),after:text}]);
+  assert.deepEqual(gaps.map(gap=>gap.path),['before.js','app/first.js','tools/scripts/check.sh','root.js']);
+});
+
 test('a post-save check of an explicitly created output does not require it as an input',t=>{
   const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-generated-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));

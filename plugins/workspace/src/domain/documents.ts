@@ -1,7 +1,6 @@
-import path from 'node:path';
 import type {ImportResolver} from '../ports/agent.js';
 import {scanDocument} from './markdown.js';
-import {scopedPath,type Files,type Source} from './workspace-inventory.js';
+import {documentPath,type Files,type Source} from './workspace-inventory.js';
 
 type Link=ReturnType<typeof scanDocument>['links'][number];
 type Dependency={link:Link;value:string;target?:string;required:boolean};
@@ -34,7 +33,7 @@ export function* documentsFrom(files:Files,project:string,roots:Source[],
       let target:string|undefined;
       try {
         value=decodeURIComponent(value);
-        if (!value.includes('\\')) target=scopedPath(project,path.dirname(file.source),value);
+        if (!value.includes('\\')) target=documentPath(project,file,value);
       } catch { /* Preserve unresolved references as evidence. */ }
       const dependency={link,value,target,required:link.dependency&&!link.conditional};
       const observed=follow(file,dependency);

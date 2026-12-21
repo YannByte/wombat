@@ -680,6 +680,69 @@ test('Codex hook targets flag required Claude project variables without executin
   assert.equal(existsSync(path.join(project,'unexpected')),false);
 });
 
+test('list continuations set the working directory for subsequent commands in source order',t=>{
+  const {project,write,call,report}=setup(t);
+  const skill='.agents/skills/think-demo/SKILL.md';
+  const command='bash scripts/do-release.sh --dev';
+  const content=['---','name: think-demo','description: Release','---','## 执行','1. 确认当前版本。',
+    '2. 选择目标平台。','工作目录：app/','- macOS 默认：`'+command+'`','- 工作目录：`other/`',
+    '- Linux：`'+command+'`','','## 下一节','执行 `'+command+'`'].join('\r\n');
+  write(skill,content);
+  for (const dir of ['app','other']) write(dir+'/scripts/do-release.sh','exit 1');
+  const result=report(call({action:'check',project,configurationAgents:['codex'],rules:['workflow.entry']}) as CheckResult);
+  assert.deepEqual(result.findings.map(f=>[f.evidence[0]?.line,f.status,f.evidence[1]?.source]),[
+    [9,'passed',path.join(project,'app/scripts/do-release.sh')],
+    [11,'passed',path.join(project,'other/scripts/do-release.sh')],
+    [14,'issue',path.join(project,'scripts/do-release.sh')],
+  ]);
+});
+
+test('linked Skill references leave the mounted directory through its physical parent',{skip:process.platform==='win32'},t=>{
+  const {project,write,call,report}=setup(t);
+  const file='.agents/skills/think-demo/SKILL.md';
+  const rule='.agents/rules/visual-explanation.md';
+  write(file,'---\nname: think-demo\ndescription: Demo\n---\n[rule](../../rules/visual-explanation.md)\n\nRead [details](details.md).');
+  write('.agents/skills/think-demo/details.md','Read [rules](../../rules/visual-explanation.md#example).');
+  write(rule,'Read [child](extra.md).');
+  write('.agents/rules/extra.md','Details');
+  mkdirSync(path.join(project,'.claude'));
+  symlinkSync('../.agents/skills',path.join(project,'.claude/skills'));
+  const scan=()=>report(call({action:'check',project,configurationAgents:['codex','claude-code'],rules:['skill.reference']}) as CheckResult);
+  const result=scan();
+  for (const agent of ['codex','claude-code']) {
+    const items=result.findings.filter(f=>f.agent===agent);
+    assert.deepEqual(items.map(f=>f.status),Array(4).fill('passed'));
+    assert.equal(items[0].evidence[0].source,path.join(project,agent==='codex'?file:'.claude/skills/think-demo/SKILL.md'));
+    assert.equal(items[0].evidence[1].source,path.join(project,rule));
+    assert.equal(items[3].evidence[1].source,path.join(project,'.agents/rules/extra.md'));
+  }
+  rmSync(path.join(project,rule));
+  write('.claude/rules/visual-explanation.md','Wrong file');
+  const broken=scan().findings.filter(f=>f.agent==='claude-code' && f.status==='issue');
+  assert.equal(broken.length,2);
+  assert.ok(broken.every(f=>f.evidence[1]?.source===path.join(project,rule)));
+});
+
+test('linked Markdown files resolve native imports and Skill links beside the real file',{skip:process.platform==='win32'},t=>{
+  const {project,write,call,report}=setup(t);
+  write('shared/guide.md','@./instructions.md');
+  write('shared/instructions.md','Instructions');
+  write('shared/demo.md','Read [notes](notes.md).\n\nRead [outside](../../outside.md).');
+  write('shared/notes.md','Notes');
+  write('.claude/outside.md','Unrelated file');
+  mkdirSync(path.join(project,'.claude/skills/demo'),{recursive:true});
+  symlinkSync('shared/guide.md',path.join(project,'CLAUDE.md'));
+  symlinkSync('../../../shared/demo.md',path.join(project,'.claude/skills/demo/SKILL.md'));
+  const result=report(call({action:'check',project,configurationAgents:['claude-code'],rules:['instruction.import','skill.reference']}) as CheckResult);
+  const imported=result.findings.find(f=>f.rule==='instruction.import');
+  assert.equal(imported?.status,'passed');
+  assert.equal(imported?.evidence[1]?.source,path.join(project,'shared/instructions.md'));
+  const links=result.findings.filter(f=>f.rule==='skill.reference');
+  assert.deepEqual(links.map(f=>f.status),['passed','unconfirmed']);
+  assert.equal(links[0].evidence[1]?.source,path.join(project,'shared/notes.md'));
+  assert.ok(!result.coverage?.documents.includes(path.join(project,'.claude/outside.md')));
+});
+
 test('shared instructions and Skill roots retain host evidence and never grant an edit',{skip:process.platform==='win32'},t=>{
   const {project,write,call,report}=setup(t);
   write('AGENTS.md','Run `npm run check-utils`.');

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Evidence } from '@wombat/protocol/contracts';
 import {
-  ancestors, evidence, nativeFact, object, scopedPath, skillTarget,
+  ancestors, evidence, nativeFact, object, documentPath, skillTarget,
   type AgentConfiguration, type AgentTask, type Files, type Hook, type ImportFact,
   type ImportResolver, type InstructionDiscovery, type NativeFact, type Scope,
   type SkillDiscoveryResult, type SkillRoot, type Source, type StaticAgentAdapter,
@@ -58,7 +58,7 @@ export const nativeImports: ImportResolver = (files, project, roots) => {
       for (const match of candidate.matchAll(/(?:^|\s)@([^\s,;)]+)/g)) {
         const name = match[1]!;
         if (!/[./$~]/.test(name)) continue;
-        const target = /^[\w./-]+$/.test(name) ? scopedPath(project, path.dirname(file.source), name) : undefined;
+        const target = /^[\w./-]+$/.test(name) ? documentPath(project, file, name) : undefined;
         const next = target ? files.file(target) : undefined;
         const cycle = target && [...stack, file.source].includes(target);
         const atLimit = stack.length >= 4;
@@ -320,7 +320,7 @@ function observeClaudeTask(
 export const claudeStaticAdapter: StaticAgentAdapter = {
   instructionTarget: 'CLAUDE.md',
   skillDirectories: CLAUDE_SKILL_DIRS,
-  surface: 'claude-code.workspace@2',
+  surface: 'claude-code.workspace@3',
   supportsOverlay: false,
   matchesLayout(target) {
     return target === 'CLAUDE.md' || (skillTarget.test(target) && CLAUDE_SKILL_DIRS.some(root => target.startsWith(root + '/')));

@@ -2959,6 +2959,31 @@ test('Harness² modes: an unsupported Hook requires explicit review of the whole
   assert.deepEqual(events(),[]);
 });
 
+test('Suggest pins the script declared after numbered steps and reports the actual missing path',t=>{
+  const {project,command,send,events}=taskCliFixture(t);
+  const skill='.agents/skills/think-demo/SKILL.md',script='app/scripts/do-release.sh';
+  const content=['---','name: think-demo','description: Release','---','## 执行','1. 确认当前版本。',
+    '2. 选择目标平台。','工作目录：app/','- macOS 默认：`bash scripts/do-release.sh --dev`'].join('\n');
+  for (const name of [skill,script,'scripts/do-release.sh']) mkdirSync(path.dirname(path.join(project,name)),{recursive:true});
+  writeFileSync(path.join(project,skill),content);
+  const file=path.join(project,script);
+  writeFileSync(file,'exit 1');
+  const args=['improve','Check release',skill,'--mode','suggest','--executor-agent','codex'];
+  const ready=command(args).data;
+  const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+  const {handoff:{handoffId}}=send(resume);
+  const result={files:[{path:skill,content:content+'\n\nKeep release notes.'}],hypothesis:'Clarify steps',
+    scope:'Release',counterexample:'Keep checks',evidence:'task'};
+  writeFileSync(file,'changed');
+  send({...resume,handoffId,result},'CHANGE_CONFLICT');
+  writeFileSync(file,'exit 1');
+  assert.equal(send({...resume,handoffId,result}).candidates.length,1);
+  rmSync(file);
+  writeFileSync(path.join(project,'scripts/do-release.sh'),'wrong directory');
+  assert.deepEqual(command(args,1).data.dependency,{source:skill,line:9,path:script,reason:'missing'});
+  assert.deepEqual(events(),[]);
+});
+
 test('Suggest isolates unrelated entry failures for Hook and Skill proposals but still pins the entry',t=>{
   const {project,command,send,target,events,spec,call,models}=taskCliFixture(t);
   const [skill,,,hook]=jointPaths;

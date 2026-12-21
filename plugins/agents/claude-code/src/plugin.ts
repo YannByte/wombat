@@ -12,7 +12,7 @@ const claude: AgentCapabilities = {
 export const claudeCodePlugin = defineComponent({
   name: 'agent.claude-code',
   isCurrent: () => !!process.env.CLAUDECODE,
-  revision: 9,
+  revision: 10,
   product: claude.id,
   layout: {
     product: claude.id,
@@ -20,7 +20,7 @@ export const claudeCodePlugin = defineComponent({
     skillDirectories: claude.static.skillDirectories,
     imports: {
       entries: ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'],
-      revision: 1,
+      revision: 2,
       resolve: nativeImports,
     },
   },

@@ -3,7 +3,7 @@ import type { Source } from './workspace-inventory.js';
 
 export type Reference = { locator: string; offset: number; command: string; relative?: string; fromProject?: boolean; knownCwd: boolean };
 const example = /^(examples?|samples?|illustrations?|示例|例子|举例)(?:\b|[：:]|$)/i;
-const workflow = /releas|workflow|verification|checklist|verify|build|install|commands?|发布|验收|验证|步骤|构建|安装|命令/i;
+const workflow = /releas|workflow|verification|checklist|verify|build|install|commands?|发布|验收|验证|步骤|构建|安装|命令|执行/i;
 type MarkdownNode = {
   type: string;
   position?: { start: { offset?: number }; end: { offset?: number } };
@@ -94,10 +94,29 @@ export function scanDocument(file: Partial<Source>): { commands: Reference[]; li
     links.push({ target, offset, locator: locator('link'), conditional: conditional.test(context) || (outputs.has(target) && afterSave.test(context)),
       dependency: dependency.test(context) });
   };
-  const visit = (node: MarkdownNode, paragraphStart = 0) => {
+  // Markdown may fold an unindented declaration into the preceding list
+  // item. Process each paragraph in source order, including lazy continuations.
+  const visit = (node: MarkdownNode, paragraphStart = 0, advance?: (until:number)=>void) => {
     const start = node.position?.start.offset ?? paragraphStart;
     if (node.type === 'blockquote') return;
-    if (node.type === 'paragraph') paragraphStart = start;
+    if (node.type === 'paragraph') {
+      let cursor = start;
+      const end = node.position?.end.offset ?? start;
+      const lines = value.slice(start,end).split('\n');
+      let index = 0;
+      const consume = (until:number) => {
+        if (exampleNext) return;
+        while (index < lines.length && cursor + lines[index].length <= until) {
+          const line = lines[index++];
+          context = declaration(line) ?? context;
+          cursor += line.length + 1;
+        }
+      };
+      node.children?.forEach(child => visit(child,start,consume));
+      consume(end);
+      return;
+    }
+    advance?.(start);
     const before = value.slice(Math.max(paragraphStart, value.lastIndexOf('\n', start - 1) + 1), start);
     if (node.type === 'link' || node.type === 'linkReference') {
       addLink(node.url ?? definitions.get(node.identifier ?? '') ?? '', start, before);
@@ -110,7 +129,7 @@ export function scanDocument(file: Partial<Source>): { commands: Reference[]; li
       else if (!reading.test(before)) addCommand(node.value, start + 1, /\b(?:cd|pushd)\b/i.test(before) ? uncertain : declaration(before) ?? context, executed.test(before));
       return;
     }
-    node.children?.forEach(child => visit(child, paragraphStart));
+    node.children?.forEach(child => visit(child, paragraphStart, advance));
   };
   for (const node of tree.children) {
     const start = node.position?.start.offset ?? 0;
@@ -139,7 +158,6 @@ export function scanDocument(file: Partial<Source>): { commands: Reference[]; li
     }
     exampleNext = /(?:for example|example|sample|示例|例如|比如)[：:]?\s*$/i.test(raw);
     visit(node, start);
-    if (node.type === 'paragraph' && !exampleNext) context = declaration(raw) ?? context;
   }
   return { commands, links };
 }

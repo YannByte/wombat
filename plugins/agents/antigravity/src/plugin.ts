@@ -29,7 +29,7 @@ const antigravity: AgentCapabilities = {
 export const antigravityPlugin = defineComponent({
   name: 'agent.antigravity',
   isCurrent: () => Boolean(process.env.ANTIGRAVITY_AGENT || process.env.ANTIGRAVITY_CONVERSATION_ID),
-  revision: 3,
+  revision: 4,
   product: antigravity.id,
   layout: {
     product: antigravity.id,
@@ -41,7 +41,7 @@ export const antigravityPlugin = defineComponent({
     skillDirectories: antigravity.static.skillDirectories,
     imports: {
       entries: ['AGENTS.md', 'GEMINI.md'],
-      revision: 1,
+      revision: 2,
       resolve: antigravityRuleImports,
     },
   },
