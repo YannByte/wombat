@@ -130,7 +130,8 @@ test('real DSH Headless with local Messages service: baseline, revision, isolate
   const settings={effort:'high'};
   const project=path.join(root,'project');
   mkdirSync(project);
-  const check=(dirs:{home:string;cwd:string})=>localEnvironment.bind({...dirs,signal,project,requirements:[]});
+  const requirements=office?['python3','pdftotext','pdfinfo'].map(name=>({name,source:'DSH Office'})):[];
+  const check=(dirs:{home:string;cwd:string})=>localEnvironment.bind({...dirs,signal,project,requirements});
   await assert.rejects(dshSessions.bind('workspace-write',probe.home,probe.cwd,'deepseek-official/missing',signal,{},(await check(probe)).preview),
     {code:'MODEL_UNAVAILABLE'});
   const unsupported=dirs('unsupported');
@@ -206,7 +207,8 @@ test('real DSH Headless with local Messages service: baseline, revision, isolate
   assert.equal(failure.commands.at(-1)?.exitCode,23,failure.details?.commands[0]?.output ?? 'failed-command');
   assert.equal(failure.traceComplete,true);
   if (office) {
-    delete process.env.WOMBAT_TOOLS;
+    // Removing the override could rediscover exactly the same installation.
+    process.env.WOMBAT_TOOLS=JSON.stringify({python3:python,pdftotext:pdf,pdfinfo:path.join(root,'missing','bin','pdfinfo')});
     await assert.rejects(run('changed-tools'),{code:'CHANGE_CONFLICT'});
   }
   assert.equal(baseline.status,'completed',baseline.reason??'baseline');

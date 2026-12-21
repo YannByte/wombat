@@ -2,7 +2,7 @@ import json
 import p0
 import os
 from types import SimpleNamespace
-from environment import bind_build, native_agent, dsh_route
+from environment import bind_build, native_agent, dsh_route, trial_environment
 from evidence import trajectory
 from p0 import call, execution_options, improve, verify_execution
 import tempfile
@@ -26,12 +26,27 @@ class PilotTests(unittest.TestCase):
         with patch("p0.call", side_effect=[{"item": {"caseId": "id", "revision": "r"}}, {"plan": {"status": "blocked"}}]) as call:
             with self.assertRaises(RuntimeError):
                 improve(self.root, None, "dsh", 300000)
+        self.assertEqual([a for a in call.call_args_list[0].args if str(a).startswith("--requires=")],
+                         ["--requires=python3"])
+        self.assertEqual(call.call_args.kwargs["requires"], ["python3"])
         args = call.call_args.args
         self.assertEqual(args[args.index("--trial-timeout-ms") + 1], "300000")
         options = Path(args[args.index("--options-file") + 1])
         self.assertEqual(json.loads(options.read_bytes()), {"domain": "office", "category": "doc-ops"})
         self.assertIn("--goal=Improve task completion without changing the original requirements.", args)
         self.assertNotIn("doc-ops", (self.root / "criteria.json").read_text())
+
+    @patch("p0.public_task", return_value=("original task", {"doc.PDF": b"pdf"}, "out", "doc-ops"))
+    def test_only_pdf_cases_request_conversion(self, _):
+        with patch("p0.call", side_effect=[{"item": {"caseId": "id", "revision": "r"}}, {"plan": {"status": "blocked"}}]) as call:
+            with self.assertRaises(RuntimeError):
+                improve(self.root, None, "dsh", 300000)
+        self.assertIn("--requires=pdftotext", call.call_args_list[0].args)
+        self.assertEqual(call.call_args.kwargs["requires"], ["python3", "pdftotext"])
+        with patch("environment.native_agent", return_value="codex"), patch.dict(os.environ, {"WOMBAT_BENCH_PDFTOTEXT": "relative"}):
+            self.assertEqual(list(json.loads(trial_environment(["python3"])["WOMBAT_TOOLS"])), ["python3"])
+            with self.assertRaisesRegex(ValueError, "WOMBAT_BENCH_PDFTOTEXT"):
+                trial_environment(["python3", "pdftotext"])
 
     def test_trial_budget_is_frozen_across_commands(self):
         for invalid in (0, 999, 300001):

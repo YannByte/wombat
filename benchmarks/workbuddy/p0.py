@@ -27,7 +27,7 @@ def save(file, value):
     tmp.replace(file)
 
 
-def call(root, name, *args):
+def call(root, name, *args, requires=()):
     path = root / (name + ".json")
     inputs = [digest(Path(args[i + 1]).read_bytes()) for i, arg in enumerate(args)
               if arg in ("--criteria-file", "--baseline-file", "--options-file")]
@@ -48,8 +48,8 @@ def call(root, name, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("WORKBUDDY_VERIFIER_LLM_", "WOMBAT_BENCH_JUDGE", "WOMBAT_WORKBUDDY_HOME"))}
     env["WOMBAT_DATA_HOME"] = str(root.parent / "data")
-    if args[1] != "status":
-        env.update(trial_environment())
+    if requires:
+        env.update(trial_environment(requires))
     process = subprocess.run([*command, *args, "--json"], stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, env=env, timeout=2000, cwd=root / "project")
     result = json.loads(process.stdout)
@@ -98,16 +98,19 @@ def improve(root, archive, agent, trial_timeout_ms=DEFAULT_TRIAL_TIMEOUT_MS):
     save(criteria, [dict(kind="artifact", id="deliver", purpose="preserve", path=output),
                     dict(kind="content", id="quality", purpose="improve", path=output,
                          rubric="Check the delivery against the original request and supplied sources.")])
+    requires = ["python3"]
+    if any(name.lower().endswith(".pdf") for name in files):
+        requires.append("pdftotext")
     item = call(root, "case", "case", "create", "--target", "AGENTS.md", "--title", root.name,
                 "--prompt=" + prompt, "--input-mode", "frozen_fixture", "--criteria-file", str(criteria.resolve()),
-                *["--input=" + file for file in sorted(files)])["item"]
+                *["--requires=" + name for name in requires], *["--input=" + file for file in sorted(files)])["item"]
     plan = call(root, "plan", "improve", "plan", "--case-id", item["caseId"], "--revision", item["revision"],
                 *execution_options(agent), "--reviewer-agent", "codex",
                 "--reviewer-model", IMPROVER, "--reviewer-effort", "high", "--reviewer-speed", "fast",
                 "--improver-agent", "codex", "--improver-model", IMPROVER, "--improver-effort", "high",
                 "--improver-speed", "fast", "--goal=Improve task completion without changing the original requirements.",
                 "--options-file", str(options.resolve()), "--steps", "1", "--trial-timeout-ms", str(trial_timeout_ms),
-                "--max-sessions", "24", "--timeout-ms", "1800000")["plan"]
+                "--max-sessions", "24", "--timeout-ms", "1800000", requires=requires)["plan"]
     if plan["status"] != "ready":
         raise RuntimeError(plan.get("capabilityGap", plan["status"]))
     if (not plan.get("probeOnly") or plan["trialTimeoutMs"] != trial_timeout_ms
@@ -117,14 +120,15 @@ def improve(root, archive, agent, trial_timeout_ms=DEFAULT_TRIAL_TIMEOUT_MS):
             or plan["reviewerModel"] != IMPROVER or plan["reviewerEffort"] != "high"
             or plan["reviewerSpeed"] != "fast"):
         raise ValueError("Unexpected trial conditions")
-    run = call(root, "baseline", "eval", "run", "--evaluation-id", plan["evaluationId"], "--request-id", "p0")["run"]
+    run = call(root, "baseline", "eval", "run", "--evaluation-id", plan["evaluationId"], "--request-id", "p0",
+               requires=requires)["run"]
     if run["status"] != "completed" or not run.get("baseline"):
         raise RuntimeError((run["status"], run.get("reason")))
     verify_execution(run["trials"][0].get("actual"), agent)
     reference = root / "reference.json"
     save(reference, run["baseline"])
     result = call(root, "exploration", "improve", "start", "--baseline-file", str(reference.resolve()),
-                  "--request-id", "p0")
+                  "--request-id", "p0", requires=requires)
     print(root.name, result["status"], result.get("reason"), flush=True)
     return run, result
 

@@ -8,11 +8,11 @@
 
 ## 准备环境
 
-使用 macOS、Python 3.12、系统 `sandbox-exec` 和 Codex CLI。评分依赖 pytest 8.3.4 与 PyYAML 6.0.2。激活评分虚拟环境。使用受管安装的 Wombat，或运行 `corepack pnpm build`，将 `WOMBAT_BENCH_CLI` 设为 `dist/wombat.js` 的绝对路径。安装可信的 Poppler。如果 PATH 中没有 `pdftotext`，将 `WOMBAT_BENCH_PDFTOTEXT` 设为其可执行文件的绝对路径。DSH 和 Codex 会话都绑定 Python 3 和 `pdftotext` 的路径与可执行文件哈希。
+使用 macOS、Python 3.12、系统 `sandbox-exec` 和 Codex CLI。评分依赖 pytest 8.3.4 与 PyYAML 6.0.2。激活评分虚拟环境。使用受管安装的 Wombat，或运行 `corepack pnpm build`，将 `WOMBAT_BENCH_CLI` 设为 `dist/wombat.js` 的绝对路径。每个 Case 都需要 `python3`。只有输入包含 PDF 的 Case 还需要可信 Poppler 发行版提供的 `pdftotext`。如果 PATH 中没有 `pdftotext`，将 `WOMBAT_BENCH_PDFTOTEXT` 设为其可执行文件的绝对路径。DSH 和 Codex 共用同一份工具声明，并校验可执行文件哈希。
 
 将 Office v1.0 原始压缩包放在 `~/.cache/wombat/workbuddy/wb-bench-office-v1.0.tar.gz`，或在每次调用时传入 `--archive`。入口核验固定的 SHA-256。只在仓库外的私有目录保存输入、执行轨迹、交付物和评分。请勿将凭据放入任务目录或提交运行数据。
 
-在 macOS 上登录 DeepSeek Harness 桌面应用。默认使用 `deepseek-account/deepseek-flash`。显式设置 `WOMBAT_DSH_MODEL_GATEWAY` 时使用 `deepseek-official/deepseek-flash`。同一次实验固定使用一条线路。按 [CLI 指南](../../docs/guides/cli.md) 配置后，运行 `wombat models --agent dsh` 核对模型列表。DSH 通过原生 Bash 在断网沙箱内调用 `python3` 和 `pdftotext`。如果同一目录还有 `pdfinfo`，入口也会为 DSH 配置它。
+在 macOS 上登录 DeepSeek Harness 桌面应用。默认使用 `deepseek-account/deepseek-flash`。显式设置 `WOMBAT_DSH_MODEL_GATEWAY` 时使用 `deepseek-official/deepseek-flash`。同一次实验固定使用一条线路。按 [CLI 指南](../../docs/guides/cli.md) 配置后，运行 `wombat models --agent dsh` 核对模型列表。DSH 通过原生 Bash 在断网沙箱内调用已声明的工具。
 
 单独做 Codex 对照时，新建实验目录，每个阶段都加 `--executor codex`。执行使用 GPT-6.1 Terra 中，启用 Fast。两种配置的改进和内部评阅均使用独立的 Codex 会话，选择 GPT-6.3 Astra 高，启用 Fast。先用 `wombat agents --json` 确认登录状态。入口优先使用 ChatGPT 桌面版的原生 Codex，支持文件保存的 ChatGPT 登录。其他原生 Codex 需通过 `CODEX_API_KEY` 或 `OPENAI_API_KEY` 提供密钥。不要使用登录包装脚本或手动链接登录文件。
 

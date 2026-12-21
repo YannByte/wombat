@@ -8,8 +8,8 @@ import {cliErrorOutput} from './cli-error.js';
 
 const help={
   task:'wombat task import TASK.yaml | --task TEXT [--input FILE]\nwombat task list\nwombat task show ID',
-  case:'wombat case save --from EVALUATION [--run RUN] [--name NAME]\nwombat case save --file CASE.yaml | --task TEXT --target PATH --check COMMAND\nwombat case save --from-task ID --target PATH --expect TEXT [--artifact PATH]\nwombat case list\nwombat case show ID',
-  compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] --executor-model MODEL [--sessions N] [--task-key KEY] [--lesson ID --lesson-revision HASH]\nwombat compare --file TASK.yaml --executor-model MODEL\nwombat compare --case ID --change ID [--revision HASH] --executor-model MODEL',
+  case:'wombat case save --from EVALUATION [--run RUN] [--name NAME]\nwombat case save --file CASE.yaml | --task TEXT --target PATH --check COMMAND [--requires TOOL]\nwombat case save --from-task ID --target PATH --expect TEXT [--artifact PATH]\nwombat case list\nwombat case show ID',
+  compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] --executor-model MODEL [--requires TOOL] [--sessions N] [--task-key KEY] [--lesson ID --lesson-revision HASH]\nwombat compare --file TASK.yaml --executor-model MODEL\nwombat compare --case ID --change ID [--revision HASH] --executor-model MODEL',
   suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --executor-model MODEL [--repetitions 1|3|5]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
   lesson:'wombat lesson suggest (--from EVALUATION [--run RUN] [--criterion ID] | --source FILE --target PATH) --topic TEXT --practice TEXT --invalid-when TEXT --counterexample TEXT\nwombat lesson list\nwombat lesson review ID\nwombat lesson confirm ID --revision HASH\nwombat lesson test ID --revision HASH --control EVALUATION[:RUN] --treatment EVALUATION[:RUN]',
   report:'wombat report ID [--run RUN] [--summary | --usage]',
@@ -27,7 +27,7 @@ export async function nativeCli(argv:string[]) {
   if (!Object.hasOwn(commands,command)) invalidInput(root);
   const [count,keys,flags=[]]=commands[command];
   const options=parseOptions(argv.slice(group?2:1),['project','fields',...keys].map(k=>'--'+k),
-    ['--jsonl',...flags.map(k=>'--'+k)],['--input','--expect','--preserve','--check']);
+    ['--jsonl',...flags.map(k=>'--'+k)],['--requires','--input','--expect','--preserve','--check']);
   const jsonl=options.flags.has('--jsonl');
   if (jsonl&&(options.json||!['task list','case list','suite results','suite diff','lesson list'].includes(command))) invalidInput('--jsonl');
   if (options.positionals.length!==count&&!(command==='task import'&&options.positionals.length===1)) invalidInput(root);

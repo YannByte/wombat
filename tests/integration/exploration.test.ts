@@ -306,7 +306,7 @@ function setup(t: TestContext, stepClock:boolean|'advice'=false) {
   return {send,call,observe,events,mode,spec,target,project,data,cli,env};
 }
 
-test('Local preflight blocks missing tools and rechecks before dispatch without affecting history',t=>{
+test('Local blocks missing requirements and ignores unrelated overrides even after planning',t=>{
   const {call,events,spec,env}=setup(t);
   const blocked=call({...spec,requires:['absent']}).plan;
   assert.equal(blocked.status,'blocked');
@@ -315,9 +315,12 @@ test('Local preflight blocks missing tools and rechecks before dispatch without 
   assert.equal(plan.environment.provider,'local');
   assert.match(plan.environment.fingerprint,/^[a-f0-9]{64}$/);
   Object.assign(env,{WOMBAT_TOOLS:'{"python3":"relative"}'});
-  call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'drift'},'CHANGE_CONFLICT');
-  assert.deepEqual(call({action:'evaluation_status',evaluationId:plan.evaluationId}).plan.environment,plan.environment);
+  assert.deepEqual(plan.environment.tools,[]);
   assert.equal(events().length,0);
+  const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'unrelated'});
+  assert.equal(run.status,'completed');
+  assert.deepEqual(call({action:'evaluation_status',evaluationId:plan.evaluationId}).plan.environment,plan.environment);
+  assert.ok(events().length>0);
 });
 
 test('only selected corrections are read and validated before any baseline sessions',t=>{
@@ -2398,6 +2401,7 @@ test('anonymous selection sees rendered frozen PDF inputs, never raw bytes',
   writeFileSync(path.join(project,'source.pdf'),pdf,'latin1');
   spec.files=['ledger.txt','source.pdf'];
   Object.assign(spec.exploration!,{steps:2,options:{strategy:'sequential'}});
+  spec.requires=['pdftotext'];
   Object.assign(env,{WOMBAT_TOOLS:JSON.stringify({pdftotext:process.env.WOMBAT_TEST_PDFTOTEXT})});
   mode('pdf');
   const run=observe();

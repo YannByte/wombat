@@ -34,6 +34,17 @@ test('a pinned helper is readable without granting a companion edit',()=>{
   assert.throws(()=>normalizeTree(files,[],entry,[script],[helper]),{code:'INVALID_ARGUMENT'});
 });
 
+test('Python syntax checks apply only to Python helpers in the candidate tree',()=>{
+  const checked:string[]=[];
+  const agent=workspaceLayout([{product:'first',instructionTarget:'AGENTS.md',skillDirectories:['.agents/skills'],
+    pythonSyntax:text=>{checked.push(text);return true;}}]);
+  const files=tree.map(file=>({...file,...agent.component('first',file.path)!}));
+  normalizeTree(files.slice(0,2),[],entry,[skill],[helper]);
+  assert.deepEqual(checked,[]);
+  normalizeTree(files,[],entry,[skill,script]);
+  assert.deepEqual(checked,[script.content]);
+});
+
 test('validate the complete tree including inherited dependencies and reject ambiguous edits',()=>{
   const checked=normalizeTree(tree,[skill,script],entry,[{...script,content:'print(2)'}]);
   assert.deepEqual(checked.skills,[{name:'monthly',description:'Check a report',path:manifest}]);

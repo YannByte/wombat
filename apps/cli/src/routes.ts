@@ -144,7 +144,7 @@ export function detailCommand(action:OperationInput['action']) {
 }
 
 const task=['task','input','file'];
-const criteria=[...task,'target','name','artifact','check','expect','preserve'];
+const criteria=[...task,'requires','target','name','artifact','check','expect','preserve'];
 const run=['executor-agent','executor-model','reviewer-model','sessions','change','revision','repetitions'];
 export const nativeCommands:Record<string,[number,string[],string[]?]>={
   'task list':[0,[]],'task import':[0,task],'task show':[1,[]],

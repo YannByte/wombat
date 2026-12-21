@@ -38,23 +38,24 @@ function installed(name:string) {
   } catch { /* Optional managed Python installation. */ }
 }
 
-export async function discover(project:string,signal:AbortSignal,raw=process.env.WOMBAT_TOOLS) {
+export async function discover(project:string,signal:AbortSignal,names:readonly string[],raw=process.env.WOMBAT_TOOLS) {
+  signal.throwIfAborted();
+  if (!names.length) return [];
   let overrides:unknown={};
   if (raw!==undefined) {
     if (raw.length>8192) throw invalid();
     try {overrides=JSON.parse(raw);} catch {throw invalid();}
   }
   if (!object(overrides) || Array.isArray(overrides)) throw invalid();
-  for (const name of Object.keys(overrides))
-    if (!Object.hasOwn(checks,name)) throw invalid(/^[a-z][a-z0-9.-]{0,47}$/.test(name)?name:'mapping');
   const tools:Tool[]=[];
-  for (const name of Object.keys(checks).sort()) {
+  for (const name of [...new Set(names)].sort()) {
     signal.throwIfAborted();
+    if (!Object.hasOwn(checks,name)) continue;
     const override=Object.hasOwn(overrides,name);
     const file=override?overrides[name]:process.platform==='darwin'?installed(name):undefined;
     if (!override && !file) continue;
+    if (typeof file!=='string' || !path.isAbsolute(file) || within(project,file)) throw invalid(name);
     try {
-      if (typeof file!=='string' || !path.isAbsolute(file) || within(project,file)) throw invalid(name);
       const binary=realpathSync(file);
       if (path.basename(path.dirname(binary))!=='bin' || !statSync(binary).isFile()) throw invalid(name);
       accessSync(binary,constants.X_OK);
@@ -66,9 +67,10 @@ export async function discover(project:string,signal:AbortSignal,raw=process.env
       }
       if (read.some(p=>within(project,p)||within(p,project))) throw invalid(name);
       tools.push({name,binary,read,sha256:await launcherDigest(binary,signal),version:'unknown'});
-    } catch {
+    } catch (error) {
       signal.throwIfAborted();
-      throw invalid(name);
+      if (error instanceof CoreError) throw error;
+      // No fallback. The caller reports which Task or Case requires the missing executable.
     }
   }
   return tools;

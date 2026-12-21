@@ -47,18 +47,16 @@ def native_agent():
     return binary
 
 
-def trial_environment():
+def trial_environment(requires):
     binary = native_agent()
-    pdf = os.environ.get("WOMBAT_BENCH_PDFTOTEXT") or shutil.which("pdftotext")
-    if not pdf or not Path(pdf).is_absolute():
-        raise ValueError("Set WOMBAT_BENCH_PDFTOTEXT to the trusted absolute path of pdftotext")
-    tools = {"python3": str(Path(sys.executable).resolve(strict=True)),
-             "pdftotext": str(Path(pdf).resolve(strict=True))}
+    tools = {"python3": str(Path(sys.executable).resolve(strict=True))}
+    if "pdftotext" in requires:
+        pdf = os.environ.get("WOMBAT_BENCH_PDFTOTEXT") or shutil.which("pdftotext")
+        if not pdf or not Path(pdf).is_absolute():
+            raise ValueError("Set WOMBAT_BENCH_PDFTOTEXT to the trusted absolute path of pdftotext")
+        tools["pdftotext"] = str(Path(pdf).resolve(strict=True))
     if not all(Path(p).is_file() and os.access(p, os.X_OK) for p in tools.values()):
         raise ValueError("Missing executable Office tools")
-    pdfinfo = Path(tools["pdftotext"]).with_name("pdfinfo")
-    if pdfinfo.is_file():
-        tools["pdfinfo"] = str(pdfinfo.resolve(strict=True))
     return {"WOMBAT_CODEX_BIN": str(binary), "WOMBAT_TOOLS": json.dumps(tools)}
 
 

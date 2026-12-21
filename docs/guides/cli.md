@@ -120,9 +120,9 @@ Codex 优先使用 `CODEX_API_KEY` 或 `OPENAI_API_KEY`。未配置密钥时，W
 
 Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 `wombat check --agent antigravity`、`wombat models --agent antigravity`、隔离试跑和只读评审会话。隔离会话优先使用 `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` 或 `GEMINI_API_KEY`，始终启用 `--sandbox` 与独立 `--settings`，不使用 `--dangerously-skip-permissions`。
 
-Codex 和 DSH 试跑共用本机工具。Local 在 macOS 的 `/opt/homebrew/bin` 和 `/usr/local/bin` 查找 `python`、`python3`、`pdftotext` 和 `pdfinfo`。缺少 Python 命令时，还会查找 `~/.local/share/uv/python` 下由 uv 管理的 CPython。如需指定某个工具，在启动 Wombat 的进程中设置 `WOMBAT_TOOLS`，例如 `{"python3":"/opt/homebrew/bin/python3.12"}`。其他工具继续自动发现。任务命令默认断网，写入范围限于试跑副本和专用临时目录。
+使用 `compare` 和 `case save` 时，每个必需工具用一次 `--requires`，例如 `--requires python3 --requires pdftotext`。定义文件中写 `requires: [python3, pdftotext]`。仅添加 PDF 输入不要求安装 Poppler。Local 只检查、挂载已声明的工具，并将其计入环境指纹。缺少必需工具时，相关任务或 Case 会在调用任务模型前阻塞。请检查路径和执行权限。必需工具或权限变化后，重新建计划并跑基线。
 
-任务或 Case 的定义文件可用 `requires: [python3, pdftotext]` 声明必需工具。仅添加 PDF 输入不会要求安装 Poppler。缺少必需工具或覆盖无效时，请按计划中的提示检查路径和执行权限。工具或权限变化后，重新建计划并跑基线。
+在 macOS 上，Local 从 `/opt/homebrew/bin` 和 `/usr/local/bin` 查找已声明的 `python`、`python3`、`pdftotext` 或 `pdfinfo`。查找 Python 时还会检查 `~/.local/share/uv/python`。如需指定路径，在启动 Wombat 的进程中设置 `WOMBAT_TOOLS`，例如 `{"python3":"/opt/homebrew/bin/python3.12"}`。仅设置路径不会授予使用权限。必需工具的路径覆盖无效时，执行会阻塞。任务命令默认断网，写入范围限于试跑副本和专用临时目录。
 
 ```sh
 wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex \

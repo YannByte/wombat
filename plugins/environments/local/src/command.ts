@@ -1,10 +1,10 @@
 import {spawn} from 'node:child_process';
-import {realpathSync} from 'node:fs';
+import {realpathSync,mkdtempSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {CoreError} from '@wombat/protocol/shared';
 import {within,type CommandExecution} from '@wombat/runtime';
 import {launcherDigest,stopProcess} from '@wombat/agent-support';
-import {checks,invalid,type Tool} from './tools.js';
+import {checks,mountTools,type Tool} from './tools.js';
 
 const unavailable=()=>new CoreError('ISOLATION_UNCONFIRMED','Cannot verify the local command sandbox.');
 const bash = '/bin/bash';
@@ -40,12 +40,7 @@ function execute(box: Sandbox, cwd: string, command: string, signal: AbortSignal
   });
 }
 
-export async function sandbox(root:string,tmp:string,mounted:{dir:string;read:string[]}|undefined,
-    tools:Tool[],signal:AbortSignal) {
-  if (process.platform!=='darwin') {
-    if (tools.length) throw unavailable();
-    return {isolation:'native',exec:undefined};
-  }
+function commandBox(root:string,tmp:string,mounted?:{dir:string;read:string[]}) {
   const dir = mounted && realpathSync(mounted.dir);
   if (dir?.includes(path.delimiter)) throw unavailable();
   const paths = dir && mounted ? [dir,...mounted.read] : [];
@@ -60,21 +55,38 @@ export async function sandbox(root:string,tmp:string,mounted:{dir:string;read:st
   ].join('\n');
   const box = {root,profile,env:{HOME:tmp,TMPDIR:tmp,LANG:'en_US.UTF-8',PYTHONNOUSERSITE:'1',
     PYTHONDONTWRITEBYTECODE:'1',PATH:[dir,'/usr/bin','/bin','/usr/sbin','/sbin'].filter(Boolean).join(':')}};
+  return box;
+}
+
+// Probe with only this tool's grants. A rejected tool never reaches the session PATH.
+export async function probeTool(home:string,tool:Tool,signal:AbortSignal) {
+  if (process.platform!=='darwin') return false;
+  const dir=mkdtempSync(path.join(home,'probe-'));
+  try {
+    const box=commandBox(dir,dir,mountTools(dir,[tool]));
+    const deadline=AbortSignal.any([signal,AbortSignal.timeout(3000)]);
+    let version='';
+    const code=await execute(box,dir,checks[tool.name],deadline,(_,chunk)=>{
+      if (version.length<512) version+=chunk.toString('utf8',0,512);
+    });
+    if (code) return false;
+    tool.version=version.match(/\b\d+\.\d+(?:\.\d+)?\b/)?.[0]??'unknown';
+    return true;
+  } catch (error) {
+    signal.throwIfAborted();
+    if (error instanceof CoreError && error.code==='ISOLATION_UNCONFIRMED') return false;
+    throw error;
+  } finally {rmSync(dir,{recursive:true,force:true});}
+}
+
+export async function sandbox(root:string,tmp:string,mounted:{dir:string;read:string[]}|undefined,signal:AbortSignal) {
+  if (process.platform!=='darwin') {
+    if (mounted) throw unavailable();
+    return {isolation:'native',exec:undefined};
+  }
+  const box=commandBox(root,tmp,mounted);
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(10000)]);
   if (await execute(box,tmp,'test -n "$BASH_VERSION"',deadline,()=>{})) throw unavailable();
-  for (const tool of tools) {
-    let version='';
-    try {
-      const code=await execute(box,tmp,checks[tool.name],deadline,(_,chunk)=>{
-        if (version.length<512) version+=chunk.toString('utf8',0,512);
-      });
-      if (code) throw invalid(tool.name);
-      tool.version=version.match(/\b\d+\.\d+(?:\.\d+)?\b/)?.[0]??'unknown';
-    } catch {
-      signal.throwIfAborted();
-      throw invalid(tool.name);
-    }
-  }
   const exec:CommandExecution=(cwd,command,cancel,output,stdin)=>{
     const directory=realpathSync(cwd);
     if (!path.isAbsolute(cwd) || !within(root,directory) || command.includes('\0') ||
@@ -87,7 +99,7 @@ export async function sandbox(root:string,tmp:string,mounted:{dir:string;read:st
   const isolateCommand=(command:string)=>{
     if (command.includes('\0') || Buffer.byteLength(command)>32768) throw unavailable();
     return ['/usr/bin/env','-i',...Object.entries(box.env).map(([key,value])=>key+'='+value),
-      '/usr/bin/sandbox-exec','-p',profile,bash,'--noprofile','--norc','-c',command].map(quote).join(' ');
+      '/usr/bin/sandbox-exec','-p',box.profile,bash,'--noprofile','--norc','-c',command].map(quote).join(' ');
   };
   return {exec,isolateCommand,isolation:'macos-seatbelt:'+await launcherDigest(bash,signal)};
 }
