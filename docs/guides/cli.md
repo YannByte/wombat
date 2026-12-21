@@ -76,6 +76,8 @@ wombat resume ID --json
 
 修改子目录指令时，从项目根目录运行，指定 `docs/AGENTS.md`。相对链接以引用它的文件所在目录为准，可以指向项目内的其他目录。提交前若必需的引用文件有变化，请重新提案。
 
+仅针对 Hook、Skill 等配套文件运行 Suggest 时，若依赖缺口只影响只读入口，Wombat 在 `data.preview.editScope.gaps` 中标记 `CONTEXT_DEPENDENCY`，仍可生成建议。若编辑目标也需要该依赖，Wombat 会停止。只读入口的依赖过多时，Suggest 会提示检查范围受限，单独核验配套文件。配套文件自身超限或依赖该入口时仍会停止。用 `--json` 查看 `data.dependency` 中的来源、可定位的行号、允许显示的依赖路径和原因。恢复文件或修正引用后重新规划。Quick 和 Full 仍需核验完整的试跑依赖。
+
 每次读取 `data.handoff.inputPath` 中的新任务。按 `data.handoff.contractPath` 读取角色指令。仅当当前上下文保留了与 `data.handoff.contractSha256` 匹配的完整指令时，才可跳过重读指令。切换会话或压缩后无法确认时重新读取。先打开任务和当前 Harness 的索引，再按需读取证据。索引中的 `file` 相对于 `evidence/`。提交后查看 `data.attempts` 中的依据和复查方法。修订未经行为验证，工作区保持原样。
 
 有可重复执行的 Case 时，`wombat improve` 默认使用 Quick，对照一次原版和候选。用 `data.observations` 查看确定性检查的变化。未评阅的质量项保持未确认。指定 `--mode full`，或省略模式并指定 `--steps` 或 `--strategy`，会进入 Full，试跑两个方向，再组合、独立试跑并回选交付物。三种模式都不会自动应用修订。

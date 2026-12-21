@@ -7,7 +7,7 @@ import type { WorkspaceLayout } from '../workspace-target.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {scriptAlternatives} from '../command.js';
-import { revisionDependencies, revisionView } from './dependencies.js';
+import { dependencyError, revisionDependencies, revisionView } from './dependencies.js';
 import { collectFiles, object } from '../workspace-inventory.js';
 
 type Action = Command;
@@ -276,7 +276,7 @@ function observedProgress(io:AssetFiles, change:Change,candidate:Candidate):numb
 function verifyBefore(io:AssetFiles, change: Change, candidate: Candidate,written=0, draft=false) {
   if (!draft) {
     const {guards,gaps}=revisionDependencies(io,change.project,targets(change,candidate),candidate.guards);
-    if (gaps.length) throw new CoreError('CHANGE_UNVERIFIED','A required revision dependency cannot be verified.');
+    if (gaps.length) throw dependencyError(gaps[0]);
     if (JSON.stringify(guards)!==JSON.stringify(candidate.guards)) throw conflict();
   }
   if (observedProgress(io, change,candidate)!==written) throw conflict();
@@ -392,7 +392,7 @@ export function proposeChange(transaction: WorkspaceStorage, edit: Omit<Edit, 'g
   const edits=[...entryChanged(edit)?[{path:target,after}]:[],...additionalFiles??[]];
   const {guards,gaps}=revisionDependencies(transaction.files,project,edits,explicit);
   if ((joint || lineage?.companions) && gaps.length)
-    throw new CoreError('CHANGE_UNVERIFIED','Resolve missing dependencies before registering a joint revision.');
+    throw dependencyError(gaps[0]);
   if (before === after && !additionalFiles?.length || [before ?? '', after].some(content => Buffer.byteLength(content) > maxFile)) throw conflict();
   const candidate = { before, after, origin, goal, guards, checkEvidence, lineage,joint,additionalFiles,
     revision: revisionOf(project, target, { before, after, origin, goal, guards, checkEvidence, lineage,joint,additionalFiles }) };

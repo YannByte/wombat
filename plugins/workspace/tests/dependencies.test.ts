@@ -76,17 +76,17 @@ test('native imports pin nested materials, their absence and the candidate overl
     entries:['ENTRY.md'],revision:1,resolve(files,project,[first]) {
       assert.equal(first.text,'include guide');
       const target=files.file(path.join(project,'guide.md'));
-      const fact={...nativeFact(first,target.state,'import'),from:first.source,target,locator:'1'};
+      const fact={...nativeFact(first,target.state,'import','1',1),from:first.source,target,locator:'1'};
       return {facts:[fact],sources:[first,target]};
     },
   }}]);
   const storage={...io,layout};
   const edits=[{path:entry,after:'include guide'}];
   const missing=revisionDependencies(storage,root,edits);
-  assert.deepEqual(missing.gaps,[{path:'guide.md',affected:['ENTRY.md']}]);
+  assert.deepEqual(missing.gaps,[{source:'ENTRY.md',line:1,path:'guide.md',reason:'missing',affected:['ENTRY.md']}]);
   writeFileSync(guide,'Read [input](input.md)');
   assert.throws(()=>revisionView(storage,root,edits,missing.guards),{code:'CHANGE_CONFLICT'});
-  assert.deepEqual(revisionDependencies(storage,root,edits).gaps,[{path:'input.md',affected:['guide.md','ENTRY.md']}]);
+  assert.deepEqual(revisionDependencies(storage,root,edits).gaps,[{source:'guide.md',line:1,path:'input.md',reason:'missing',affected:['guide.md','ENTRY.md']}]);
   writeFileSync(input,'before');
   const {guards,gaps}=revisionDependencies(storage,root,edits);
   assert.deepEqual(gaps,[]);

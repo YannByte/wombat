@@ -32,8 +32,9 @@ export function resolveScope(assets:Assets,method:Improver,request:{
   const spec=assets.layout.component(agent,target);
   if (!spec) throw invalid('Choose a supported Agent entry.');
   const scope={project,agent,target,companions};
-  const tree=companions.length?assets.componentTree(scope):undefined;
-  const asset=tree?assets.treeSnapshot(scope,undefined,suggest):assets.baselineSnapshot(project,target);
+  const draft=suggest?{entryEditable:names.includes(target)}:undefined;
+  const tree=companions.length?assets.componentTree(scope,draft):undefined;
+  const asset=tree?assets.treeSnapshot(scope,undefined,draft):assets.baselineSnapshot(project,target);
   if (tree?.some(f=>f.before!==(f.path===target?asset.baseline:asset.additionalFiles?.find(a=>a.path===f.path)?.before)))
     throw new CoreError('CHANGE_CONFLICT','The files changed during discovery.');
   const files:EditScope['files']=(tree??[{path:target,before:asset.baseline,...spec}]).map(file=>{
@@ -46,6 +47,7 @@ export function resolveScope(assets:Assets,method:Improver,request:{
   const dependencies=[...new Set([...files.filter(f=>f.action==='read').map(f=>f.path),
     ...asset.dependencies.map(d=>path.relative(project,d.path)).filter(p=>!names.includes(p))])].sort();
   const gaps=files.filter(f=>f.action!=='read' && f.trial==='unsupported').map(f=>'COMPONENT_UNAVAILABLE '+f.path);
+  if (asset.contextGaps) gaps.push(...asset.contextGaps);
   const sha256=fingerprint({agent,asset,files:files.map(({reason,...file})=>file)});
   if (frozen && sha256!==frozen.sha256) throw new CoreError('CHANGE_CONFLICT','The frozen edit scope changed. Plan again.');
   const editScope:EditScope={source:frozen?.source??(paths?'explicit':'discovery'),files,dependencies,gaps,sha256};

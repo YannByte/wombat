@@ -10,8 +10,8 @@ type Document={file:Source;parent?:Document};
 // The same agent resolution drives both the asset graph and revision guards.
 export function resolveImports(files:Files,project:string,roots:Source[],resolve?:ImportResolver) {
   const {facts,sources}=resolve?.(files,project,roots)??{facts:[],sources:roots};
-  const links=facts.map(({from,target,state,locator})=>({
-    from,locator,required:true,follow:state==='present',
+  const links=facts.map(({from,target,state,locator,evidence})=>({
+    from,locator,line:evidence[0]?.line,required:true,follow:state==='present',
     observed:target && {...target,state},
   }));
   return {facts,sources,links};

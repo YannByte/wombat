@@ -2959,6 +2959,109 @@ test('Harness² modes: an unsupported Hook requires explicit review of the whole
   assert.deepEqual(events(),[]);
 });
 
+test('Suggest isolates unrelated entry failures for Hook and Skill proposals but still pins the entry',t=>{
+  const {project,command,send,target,events,spec,call,models}=taskCliFixture(t);
+  const [skill,,,hook]=jointPaths;
+  const original='# Project\n\n加载 [guide](guide.md)';
+  writeFileSync(target,original);
+  writeFileSync(path.join(project,'guide.md'),'# Setup\n\n加载 [details](missing.md)');
+  const content='---\nname: monthly\ndescription: Reports\n---\nCheck totals.';
+  mkdirSync(path.dirname(path.join(project,skill)),{recursive:true});
+  writeFileSync(path.join(project,skill),content);
+  const hooks=(command:string)=>JSON.stringify({hooks:{PreToolUse:[{hooks:[{type:'command',command}]}]}});
+  mkdirSync(path.dirname(path.join(project,hook)),{recursive:true});
+  writeFileSync(path.join(project,hook),hooks('echo old'));
+  for (const name of [hook,skill]) {
+    const ready=command(['improve','Check reports',name,'--mode','suggest','--executor-agent','codex']).data;
+    const scope=ready.preview.editScope;
+    assert.deepEqual(scope.files.filter((file:{action:string})=>file.action!=='read').map((f:{path:string})=>f.path),[name]);
+    assert.ok(scope.gaps.some((g:string)=>g.includes('guide.md:3') && g.includes('missing.md')));
+    const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+    const {handoff:{handoffId}}=send(resume);
+    const result={files:[{path:name,content:name===hook?hooks('echo check'):content+' Keep sources.'}],
+      hypothesis:'Check reports',scope:'Reports',counterexample:'Keep totals',evidence:'task'};
+    writeFileSync(target,'changed');
+    send({...resume,handoffId,result},'CHANGE_CONFLICT');
+    writeFileSync(target,original);
+    if (name===skill) {
+      const failure=send({...resume,handoffId,result:{...result,files:[{path:skill,content:content+'\nRead [guide](missing.md)'}]}},'CHANGE_UNVERIFIED');
+      assert.deepEqual(failure.error.dependency,{source:skill,line:6,path:'.agents/skills/monthly/missing.md',reason:'missing'});
+    }
+    const done=send({...resume,handoffId,result});
+    assert.equal(done.candidates.length,1);
+    const review=send({action:'change_review',...done.candidates[0]});
+    assert.deepEqual(review.files.map((f:{path:string})=>f.path),[name]);
+    assert.equal(readFileSync(target,'utf8'),original);
+  }
+  const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
+  for (const mode of ['quick','full']) {
+    const error=command(['improve','Check reports',skill,'--case',item.caseId,...models,'--mode',mode],1).data;
+    assert.equal(error.code,'CHANGE_UNVERIFIED');
+    assert.equal(error.dependency.source,'guide.md');
+  }
+  assert.deepEqual(events(),[]);
+});
+
+test('Suggest keeps unrelated helper examples, empty entries and large context trees out of script validation',t=>{
+  const {project,command,send,target,events}=taskCliFixture(t);
+  const helper='scripts/audit.py';
+  mkdirSync(path.dirname(path.join(project,helper)));
+  writeFileSync(path.join(project,helper),'# original');
+  const oversized=Array.from({length:35},(_,i)=>'Read [guide](guide'+i+'.md)').join('\n');
+  const suggest=(name:string,exit=0)=>command(['improve','Check reports',name,'--mode','suggest','--executor-agent','codex'],exit);
+  for (const original of ['# Examples\n\nTry python scripts/other.py','',oversized]) {
+    writeFileSync(target,original);
+    const ready=suggest(helper).data;
+    if (original===oversized) assert.match(ready.preview.editScope.gaps[0],/CONTEXT_DEPENDENCY limit/);
+    const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
+    const {handoff:{handoffId}}=send(resume);
+    const result={files:[{path:helper,content:'# improved'}],hypothesis:'Check reports',scope:'Audit',
+      counterexample:'Keep totals',evidence:'task'};
+    const ref=send({...resume,handoffId,result}).candidates[0];
+    const applied=send({action:'change_apply',...ref,activationVersion:1});
+    assert.equal(readFileSync(target,'utf8'),original);
+    assert.equal(readFileSync(path.join(project,helper),'utf8'),'# improved');
+    send({action:'change_undo',receiptId:applied.receiptId});
+    assert.equal(readFileSync(path.join(project,helper),'utf8'),'# original');
+  }
+  assert.equal(suggest('AGENTS.md',1).data.code,'RESOURCE_LIMIT');
+  const skill=jointPaths[0];
+  mkdirSync(path.dirname(path.join(project,skill)),{recursive:true});
+  writeFileSync(path.join(project,skill),'---\nname: monthly\ndescription: Reports\n---\nRead [entry](../../../AGENTS.md)');
+  assert.equal(suggest(skill,1).data.code,'RESOURCE_LIMIT');
+  writeFileSync(path.join(project,skill),'---\nname: monthly\ndescription: Reports\n---\nRead [guide](local.md)');
+  assert.equal(suggest(skill,1).data.dependency.source,skill);
+  assert.deepEqual(events(),[]);
+});
+
+test('Suggest locates required transitive dependencies and hides private paths',t=>{
+  const {project,command,target,events,env}=taskCliFixture(t);
+  const [skill,,,hook]=jointPaths;
+  const suggest=(...files:string[])=>command(['improve','Check reports',...files,'--mode','suggest','--executor-agent','codex'],1);
+  mkdirSync(path.dirname(path.join(project,skill)),{recursive:true});
+  writeFileSync(target,'加载 [guide](guide.md)');
+  writeFileSync(path.join(project,skill),'---\nname: monthly\ndescription: Reports\n---\n加载 [guide](../../../guide.md)');
+  writeFileSync(path.join(project,'guide.md'),'# Setup\r\n\r\n加载 [details](missing.md)');
+  Object.assign(env,{WOMBAT_LANG:'zh'});
+  for (const files of [[skill],[hook,'AGENTS.md']]) {
+    const failure=suggest(...files);
+    assert.equal(failure.data.code,'CHANGE_UNVERIFIED');
+    assert.deepEqual(failure.data.dependency,{source:'guide.md',line:3,path:'missing.md',reason:'missing'});
+    assert.match(failure.summary,/guide\.md:3.*missing\.md.*修正/);
+  }
+  Object.assign(env,{WOMBAT_LANG:'en'});
+  writeFileSync(path.join(project,'guide.md'),'# Workflow\n\nRun `python scripts/check.py`');
+  const failed=suggest(skill);
+  assert.deepEqual(failed.data.dependency,{source:'guide.md',line:3,path:'scripts/check.py',reason:'missing'});
+  assert.match(failed.summary,/guide\.md:3.*scripts\/check\.py.*[Rr]estore/);
+  writeFileSync(target,'# Setup\n\n加载 [guide](../private-token.md)');
+  const unsafe=suggest('AGENTS.md');
+  assert.equal(unsafe.data.code,'CHANGE_CONFLICT');
+  assert.deepEqual(unsafe.data.dependency,{source:'AGENTS.md',line:3,reason:'restricted'});
+  assert.ok(!JSON.stringify(unsafe).includes('private-token'));
+  assert.deepEqual(events(),[]);
+});
+
 test('Harness² modes: discovered companion stays bounded through Suggest, Quick, apply and undo',t=>{
   const {project,spec,send,target,events,command}=taskCliFixture(t);
   const script='scripts/audit.py',file=path.join(project,script);

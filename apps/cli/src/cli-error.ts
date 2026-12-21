@@ -1,6 +1,19 @@
 import {CoreError} from '@wombat/protocol';
 import {t} from '@wombat/protocol/locale';
 
+// Only expose workspace-relative locations from a dependency failure.
+// Raw errors may include host paths or content from untrusted files.
+function dependencyLocation(value:unknown) {
+  if (!value || typeof value!=='object') return;
+  const {source,line,path,reason}=value as Record<string,unknown>;
+  const relative=(name:unknown):name is string=>typeof name==='string' && name.length<=256 &&
+    !/[\x00-\x1f\x7f-\x9f\\:\u2028-\u202e\u2066-\u2069]/.test(name) &&
+    name.split('/').every(part=>part && part!=='.' && part!=='..');
+  if (!relative(source) || !(reason==='missing'||reason==='unverified'||reason==='restricted'||reason==='limit')) return;
+  return {source,reason,line:typeof line==='number' && Number.isSafeInteger(line) && line>0?line:undefined,
+    path:reason!=='restricted' && relative(path)?path:undefined};
+}
+
 export function cliErrorOutput(
   error: unknown,
   cancelled = false,
@@ -42,7 +55,15 @@ export function cliErrorOutput(
     info.alternatives.filter((name):name is string=>typeof name==='string' && /^[\w.\/-]{1,256}$/.test(name) &&
       !name.startsWith('/') && !name.split('/').includes('..')).slice(0,8):undefined;
   if (alternatives) message=t('cli.task.choosePaths',{component:safe(info.component)})+' '+alternatives.join(', ');
-  const failure={code,message,recovery,...alternatives?{alternatives}:{},...runs?{runs}:{},...code==='INSUFFICIENT_BUDGET'?
+  const dependency=code==='CHANGE_UNVERIFIED'||code==='CHANGE_CONFLICT'||code==='RESOURCE_LIMIT'
+    ?dependencyLocation(info.dependency):undefined;
+  if (dependency) {
+    const {source,line,path,reason}=dependency;
+    const location=source+(line?':'+line:'')+(path?' → '+path:'');
+    message=t(reason==='limit'?'cli.dependency.limit':reason==='missing'?'cli.dependency.missing':reason==='restricted'?'cli.dependency.restricted':
+      'cli.dependency.unverified',{location});
+  }
+  const failure={code,message,recovery,...dependency?{dependency}:{},...alternatives?{alternatives}:{},...runs?{runs}:{},...code==='INSUFFICIENT_BUDGET'?
     {minimum:info.minimum,estimated:info.estimated,allowed:info.allowed}:{}};
   return {outputVersion:1,status:'failed',summary:message,error:failure};
 }

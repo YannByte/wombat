@@ -2,12 +2,13 @@ import type { WorkspaceFiles, WorkspaceAccess } from '@wombat/runtime';
 import { CoreError, type EvaluationPlan } from '@wombat/protocol/contracts';
 import { digest } from '@wombat/runtime';
 import path from 'node:path';
-import { revisionDependencies } from '../domain/change/dependencies.js';
+import { dependencyError, revisionDependencies } from '../domain/change/dependencies.js';
 import type { WorkspaceLayout } from '../domain/workspace-target.js';
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 const replan=()=>new CoreError('CHANGE_CONFLICT','Workspace inputs changed. Create a new plan.');
 export type CandidateSnapshot = {
   companions?:string[];
+  contextGaps?:string[];
   additionalFiles?:{path:string;before:string|null;after:string|null;unsupported?:boolean;session?:boolean}[];
   project: string; target: string; activationVersion: number; baseline: string | null; candidate: string;
   dependencies: { path: string; sha256: string | null }[];
@@ -87,7 +88,7 @@ export function inspectTarget(io:WorkspaceFiles & {layout:WorkspaceLayout}, proj
 export function baselineSnapshot(io:WorkspaceFiles & {layout:WorkspaceLayout}, project:string,target:string):CandidateSnapshot {
   const {root,file,baseline}=inspectTarget(io,project,target);
   const {guards, gaps}=revisionDependencies(io,root,[{path:file,after:baseline??''}]);
-  if (gaps.length) throw replan();
+  if (gaps.length) throw dependencyError(gaps[0],'CHANGE_CONFLICT');
   return { project: root, target, baseline, candidate: '', dependencies: guards, activationVersion: 1 };
 }
 

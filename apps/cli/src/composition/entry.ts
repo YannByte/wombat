@@ -47,7 +47,8 @@ function modeSummary(preview:Extract<HarnessResult,{kind:'improvement'}>['previe
   return [mode,t('cli.task.scope',{source:scope.source}),
     ...scope.files.map(f=>'  '+f.action+' '+f.path+' · '+f.components.join(', ')+' · '+(reasons[f.reason]??f.reason)+' · '+f.trial),
     ...scope.dependencies.length?[t('cli.task.dependencies',{paths:scope.dependencies.join(', ')})]:[],
-    ...scope.gaps].join('\n');
+    ...scope.gaps.map(gap=>gap.startsWith('CONTEXT_DEPENDENCY limit ')?t('cli.dependency.contextLimit'):
+      gap.startsWith('CONTEXT_DEPENDENCY ')?t('cli.dependency.context',{gap}):gap)].join('\n');
 }
 function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   if (value.kind==='suite') {

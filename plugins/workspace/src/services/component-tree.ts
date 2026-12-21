@@ -4,14 +4,15 @@ import {CoreError} from '@wombat/protocol/contracts';
 import {digest} from '@wombat/runtime';
 import {object} from '../domain/workspace-inventory.js';
 import type {AssetFiles} from '../domain/workspace-target.js';
-import {revisionDependencies} from '../domain/change/dependencies.js';
+import {dependencyError,DependencyLimit,revisionDependencies} from '../domain/change/dependencies.js';
 import {inspectTarget,type CandidateSnapshot} from './snapshot.js';
 
 const invalid=(reason:string)=>new CoreError('INVALID_ARGUMENT',reason);
 const conflict=()=>new CoreError('CHANGE_CONFLICT','The authorized Harness tree changed.');
 type Scope={project:string;target:string;agent:string;companions:string[]};
 
-export function componentTree(io:AssetFiles,scope:Scope) {
+type Draft={entryEditable:boolean};
+export function componentTree(io:AssetFiles,scope:Scope,draft?:Draft) {
   const {project,target,agent,companions}=scope;
   const names=[target,...companions];
   const keys=names.map(name=>name.normalize('NFC').toLowerCase());
@@ -21,12 +22,12 @@ export function componentTree(io:AssetFiles,scope:Scope) {
     const spec=io.layout.component(agent,name);
     if (!spec || !i && spec.trial!=='native') throw invalid('Select a native entry first and only supported Harness files.');
     const {baseline}=inspectTarget(io,project,name,agent);
-    return {path:name,before:baseline,...spec};
+    return {path:name,before:baseline,...spec,...i===0 && draft && !draft.entryEditable?{contextOnly:true}:{}};
   });
 }
 
-export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot,draft=false):CandidateSnapshot {
-  const [entry,...files]=componentTree(io,scope);
+export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot,draft?:Draft):CandidateSnapshot {
+  const [entry,...files]=componentTree(io,scope,draft);
   const target=scope.target,project=io.canonical(scope.project);
   if (prior && (prior.baseline!==entry.before || prior.additionalFiles?.some(f=>
       !files.some(file=>file.path===f.path && file.before===f.before)))) throw conflict();
@@ -43,11 +44,35 @@ export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot,
     return {path:file.path,before:file.before,after,unsupported};
   });
   const harness=[{path:target,after:prior?.candidate || entry.before},...additionalFiles.filter(f=>!f.unsupported)];
-  const {guards,gaps}=revisionDependencies(io,project,harness.flatMap(file=>file.after===null?[]:
-    [{path:path.join(project,file.path),after:file.after}]));
-  if (gaps.length) throw new CoreError('CHANGE_UNVERIFIED','The Harness tree has missing dependencies.');
-  return {project,target,companions:scope.companions,baseline:entry.before,candidate:prior?.candidate??'',activationVersion:prior?.activationVersion??1,
-    dependencies:guards,additionalFiles};
+  const edits=harness.flatMap(file=>file.after===null?[]:[{path:path.join(project,file.path),after:file.after}]);
+  const entryPath=path.join(project,target);
+  // Keep the full set of guards when possible. If it exceeds the limit, the
+  // companions must independently fit, without a dependency back to the entry.
+  let snapshot;
+  let limited=false;
+  try {
+    snapshot=revisionDependencies(io,project,edits);
+  } catch (error) {
+    if (!entry.contextOnly || !(error instanceof DependencyLimit)) throw error;
+    snapshot=revisionDependencies(io,project,edits.filter(edit=>edit.path!==entryPath));
+    if (snapshot.guards.some(guard=>guard.path===entryPath)) throw error;
+    limited=true;
+  }
+  const {guards,gaps}=snapshot;
+  // A companion-only Suggest reads the entry for context. Trials, edits to
+  // the entry, and dependencies shared with any companion remain strict.
+  const blocking=entry.contextOnly && !limited
+    ?gaps.find(g=>!g.affected.includes(target) || scope.companions.some(name=>g.affected.includes(name)))
+    :gaps[0];
+  if (blocking) throw dependencyError(blocking);
+  const contextGaps=gaps.slice(0,8).map(({source,line,path,reason})=>{
+    const detail='CONTEXT_DEPENDENCY '+reason+' '+source+(line?':'+line:'')+(path?' → '+path:'');
+    return detail.length>512?detail.slice(0,511)+'…':detail;
+  });
+  if (limited) contextGaps.push('CONTEXT_DEPENDENCY limit '+target);
+  if (gaps.length>contextGaps.length) contextGaps.push('CONTEXT_DEPENDENCY +'+(gaps.length-contextGaps.length));
+  return {project,target,companions:scope.companions,baseline:entry.before,candidate:prior?.candidate??'',
+    activationVersion:prior?.activationVersion??1,dependencies:guards,additionalFiles,...contextGaps.length?{contextGaps}:{}};
 }
 
 type FileText={path:string;content:string};
@@ -76,7 +101,12 @@ export function normalizeTree(tree:Tree,current:FileText[],content:string,raw:un
   if (content || tree[0].before!==null) values.set(tree[0].path,content);
   else values.delete(tree[0].path);
   const skills=[];
+  // Unchanged context is pinned by treeEdit. Examples in it are not new
+  // helper requests, and an existing empty entry needs no replacement.
+  const entry=tree[0];
+  if (entry.contextOnly && (values.get(entry.path)??null)!==entry.before) throw invalid('A read-only entry changed.');
   for (const file of tree) {
+    if (file.contextOnly) continue;
     const text=values.get(file.path);
     if (text===undefined) continue;
     if (!text.trim() || text.includes('\0') || Buffer.byteLength(text)>131072 || Buffer.from(text).toString()!==text ||
@@ -92,6 +122,7 @@ export function normalizeTree(tree:Tree,current:FileText[],content:string,raw:un
     if (root && !values.has(root+'/SKILL.md')) throw invalid('Include the Skill entry for '+file.path);
   }
   for (const [file,text] of values) {
+    if (entry.contextOnly && file===entry.path) continue;
     if (!file.endsWith('.md') && !file.endsWith('hooks.json')) continue;
     for (const [,ref] of text.matchAll(/\bpython3?\s+(?:\.\/)?((?:[\w.-]+\/skills\/[\w-]+\/)?scripts\/[\w.-]+\.py)\b/g)) {
       const local=path.posix.join(path.posix.dirname(file),ref);
