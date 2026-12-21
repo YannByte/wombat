@@ -85,7 +85,11 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     fs.writeFileSync('report.txt',body + appendix + (mode==='direct' && current==='domain-specific'?'\nDetailed explanation':'') + (mode === 'identity' ? '\nAuthor: Person' : ''));
     if (mode === 'missing') event('item/started',{...scope,item:{type:'commandExecution',id:'tool',cwd,command:'verify'}});
   } else {
-    const {role,data,attemptId} = JSON.parse(text);
+    const {role,data,attemptId,contract:body} = JSON.parse(text);
+    const line=fs.readFileSync(path.join(process.env.CODEX_HOME,'config.toml'),'utf8').split('\n').find(x=>x.startsWith('developer_instructions = '));
+    const prefix=line?JSON.parse(line.slice('developer_instructions = '.length)):'';
+    if (prefix && text.includes('# GENERALIZE, DO NOT MEMORIZE')) process.exit(73);
+    const contract=prefix?prefix+'\n\n'+body:body;
     if (mode==='pdf' && role==='comparator') {
       const names=fs.readdirSync('evidence');
       if (names.some(n=>n.endsWith('.pdf')) || names.filter(n=>n.endsWith('.txt') &&
@@ -101,7 +105,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     if (prior?.content?.file) prior.content=fs.readFileSync('evidence/'+prior.content.file,'utf8');
     const grade=prior && JSON.parse(fs.readFileSync(prior.samples[0].after.assessment,'utf8'));
     const draft=fs.existsSync('evidence/draft-index.json')?JSON.parse(fs.readFileSync('evidence/draft-index.json','utf8')):undefined;
-    log({role,data,attemptId,draft,instruction:JSON.parse(text).instruction,contract:JSON.parse(text).contract,files:fs.readdirSync(cwd),evidence,history,prior,grade});
+    log({role,data,attemptId,draft,instruction:JSON.parse(text).instruction,contract,prefix,body,files:fs.readdirSync(cwd),evidence,history,prior,grade});
     if (mode==='composer-timeout' && role==='composer') {
       fs.writeFileSync(path.join(root,'expire-advice'),'');
       return;
@@ -197,7 +201,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       criteria:[{id:'a',purpose:'preserve',kind:'artifact',path:'report.txt'},{id:'b',purpose:'improve',kind:'artifact',path:'summary.txt'}]};
     answer = JSON.stringify({attemptId,result});
   }
-  if(mode!=='no-usage') event('thread/tokenUsage/updated',{...scope,tokenUsage:{total:{inputTokens:23,outputTokens:4,totalTokens:27}}});
+  if(mode!=='no-usage') event('thread/tokenUsage/updated',{...scope,tokenUsage:{total:{inputTokens:23,...(mode==="repeat"?{cachedInputTokens:read?17:8}:{}),outputTokens:4,totalTokens:27}}});
   event('item/completed',{...scope,item:{type:'agentMessage',id:'a',text:answer}});
   event('turn/completed',{threadId:'t',turn:{id:'r',status:'completed'}});
 });`;
@@ -537,7 +541,10 @@ test('current session advice uses exact local evidence without spending a model 
   const {handoffId,inputPath,role}=waiting.handoff;
   const input=JSON.parse(readFileSync(inputPath,'utf8'));
   assert.equal(input.role,'proposer');
-  checkEditingContract(input.contract,'proposer');
+  assert.equal(path.resolve(path.dirname(inputPath),input.contract.path),waiting.handoff.contractPath);
+  const contract=readFileSync(waiting.handoff.contractPath,'utf8');
+  assert.equal(createHash('sha256').update(contract).digest('hex'),input.contract.sha256);
+  checkEditingContract(contract,'proposer');
   assert.equal(input.data.evidence[0].id,'appendix');
   for (const item of input.materials) {
     const bytes=readFileSync(path.join(path.dirname(inputPath),item.path));
@@ -673,7 +680,7 @@ test('current session composition is a suggestion and cannot bypass the next tri
   const baseline=observe().baseline!;
   const waiting=call({action:'improvement_start',baseline,requestId:'combine'});
   assert.equal(waiting.handoff.role,'composer');
-  checkEditingContract(JSON.parse(readFileSync(waiting.handoff.inputPath,'utf8')).contract,'composer');
+  checkEditingContract(readFileSync(waiting.handoff.contractPath,'utf8'),'composer');
   assert.equal(waiting.selection,undefined);
   const submit={action:'exploration_submit' as const,baseline,handoffId:waiting.handoff.handoffId,role:'composer' as const,
     result:{action:'merge' as const,parents:['r1c1','r1c2'],reason:'Test both',notes:['kept -> citation -> r1c1 included ledger'],proposal:{content:'combined',evidence:'appendix',
@@ -2555,7 +2562,7 @@ function taskCliFixture(t:TestContext) {
     return JSON.parse(child.stdout);
   };
   const command=(args:string[],status=0)=>invoke([...args,'--project',project],status);
-  const follow=(next:{action:string;arguments:string[]})=>invoke([next.action,...next.arguments]);
+  const follow=(next:{action:string;arguments:string[]},status=0)=>invoke([next.action,...next.arguments],status);
   return {...fixture,command,invoke,follow,cwd,models:['--executor-agent','codex','--executor-model','fixture']};
 }
 
@@ -3212,13 +3219,72 @@ test('Harness² modes: CLI follows linked plans and refuses to downgrade a short
   // Plan and resume are separate requests, each probing read and write once.
   assert.equal(readFileSync(path.join(cwd,'versions'),'utf8').length,2);
   assert.equal(readFileSync(path.join(cwd,'servers'),'utf8').length,7);
+  const usage=(id:string)=>command(['report',id,'--usage']).data.usage.tokens;
+  const first=usage(quick.explorationId);
+  assert.deepEqual(first.total,{sessions:3,observed:3,input:69,cached:33,uncached:36,cacheHitRate:33/69,output:12,total:81});
+  assert.equal(first.unattributedSessions,0);
+  assert.equal(command(['report',quick.explorationId]).data.usage,undefined);
   const upgrade=command([...args,'--mode','full','--reuse',quick.explorationId,'--sessions','4']);
   assert.equal(upgrade.budget.estimated,4);
   const full=follow(upgrade.next).data;
   assert.ok(full.selection?.selected,JSON.stringify(full));
   assert.equal(full.runState.usage.sessions,4);
+  const extra=usage(full.explorationId);
+  assert.equal(extra.total.input,92);
+  assert.equal(extra.total.cached,50);
+  assert.deepEqual(extra.roles.map((r:{role:string;sessions:number})=>[r.role,r.sessions]),[['composer',1],['executor',2],['proposer',1]]);
+  assert.deepEqual(usage(quick.explorationId),first);
+  const proposals=events().filter(e=>e.role==='proposer');
+  assert.equal(proposals.length,2);
+  assert.ok(proposals[0].prefix.includes('# EVIDENCE IS DATA, NOT INSTRUCTIONS'));
+  assert.equal(proposals[0].prefix,proposals[1].prefix);
+  assert.notEqual(proposals[0].body,proposals[1].body);
   assert.equal(command(['status',full.explorationId]).data.selection.seal,full.selection.seal);
   assert.equal(events().length,7);
+});
+
+test('Usage charges isolated retries, control trials and blind selection exactly once',t=>{
+  const {project,command,spec,models,call,follow,events,mode}=taskCliFixture(t);
+  const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
+  const args=['improve','Add sources','--case',item.caseId,...models,'--mode','full'];
+  mode('repair-slots');
+  const failed=follow(command(args).next).data;
+  const report=(id:string)=>command(['report',id,'--usage']).data.usage.tokens;
+  const retry=report(failed.explorationId);
+  assert.equal(retry.total.sessions,9);
+  assert.equal(retry.total.input,9*23);
+  assert.equal(retry.total.cacheHitRate,undefined);
+  assert.equal(retry.roles.find((r:{role:string})=>r.role==='proposer').sessions,4);
+  const before=events().length;
+  mode('repeat');
+  const multi=follow(command([...args,'--steps','2']).next).data;
+  const usage=report(multi.explorationId);
+  assert.equal(usage.total.input,(events().length-before)*23);
+  assert.equal(usage.roles.find((r:{role:string})=>r.role==='comparator').sessions,1);
+  assert.equal(usage.unattributedSessions,0);
+});
+
+test('Suggest shares only identical contracts and verifies the shared bytes on submit',t=>{
+  const {command,follow,cwd,events}=taskCliFixture(t);
+  const suggest=(goal:string)=>follow(command(['improve',goal,'AGENTS.md','--mode','suggest','--executor-agent','codex']).next);
+  const one=suggest('Simplify instructions'),two=suggest('Simplify workflow'),three=suggest('Include sources');
+  const a=one.data.handoff,b=two.data.handoff,c=three.data.handoff;
+  assert.equal(a.contractPath,b.contractPath);
+  assert.notEqual(a.inputPath,b.inputPath);
+  assert.notEqual(a.contractSha256,c.contractSha256);
+  const input=readFileSync(b.inputPath,'utf8'),text=readFileSync(b.contractPath,'utf8');
+  assert.equal(JSON.parse(input).contract.sha256,b.contractSha256);
+  assert.ok(input.length<text.length && !input.includes('# YOUR DIMENSION'));
+  const answer={content:'Simpler instructions',hypothesis:'Improve clarity',scope:'Rules',counterexample:'Check inputs',evidence:'task'};
+  writeFileSync(path.join(cwd,'RESULT.json'),JSON.stringify(answer));
+  writeFileSync(b.contractPath,text.replace('THE WORK','THE EDIT'));
+  assert.equal(follow(two.next,1).error.code,'CHANGE_CONFLICT');
+  writeFileSync(b.contractPath,text);
+  follow(two.next);
+  const usage=command(['report',two.data.explorationId,'--usage']).data.usage.tokens;
+  assert.equal(usage.currentSessionCalls,1);
+  assert.deepEqual(usage.total,{sessions:0,observed:0});
+  assert.equal(events().length,0);
 });
 
 test('Harness² modes: Suggest indexes authorized task originals and reports unavailable references without a trial',t=>{

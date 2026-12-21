@@ -67,7 +67,7 @@ export const zh = {
   "cli.task.state": "{id} 当前状态为 {state}。",
   "cli.task.reviewer": "评阅方式为 {model}。",
   "cli.task.current": "当前会话",
-  "cli.task.advice": "在当前会话中读取 {file}，按要求把答复保存为 RESULT.json，再执行下方命令。",
+  "cli.task.advice": "读取 {file} 和其中引用的角色指令。仅当当前上下文已保留摘要相同的完整指令时才可跳过重读指令。将答复保存为 RESULT.json，再执行下方命令。",
   "cli.task.choosePaths": "请在目标后列出要修改或新建的 {component} 项目相对路径。",
   "cli.scope.entry": "承载本次目标的 Agent 或 Case 入口",
   "cli.scope.dependency": "仅作为上下文依赖",

@@ -200,6 +200,36 @@ export interface Evidence {
 }
 export interface ImprovementResult {
   kind: "improvement";
+  tokenUsage?: {
+    total: {
+      sessions: number;
+      observed: number;
+      input?: number;
+      cached?: number;
+      uncached?: number;
+      output?: number;
+      reasoning?: number;
+      total?: number;
+      cacheHitRate?: number;
+    };
+    /**
+     * @maxItems 10000
+     */
+    roles: {
+      role: string;
+      sessions: number;
+      observed: number;
+      input?: number;
+      cached?: number;
+      uncached?: number;
+      output?: number;
+      reasoning?: number;
+      total?: number;
+      cacheHitRate?: number;
+    }[];
+    currentSessionCalls: number;
+    unattributedSessions: number;
+  };
   project: string;
   method: string;
   methodRevision: string;
@@ -298,6 +328,8 @@ export interface ImprovementResult {
     role: string;
     inputPath: string;
     baselinePath: string;
+    contractPath?: string;
+    contractSha256?: string;
   };
   /**
    * @maxItems 10000
@@ -1255,6 +1287,8 @@ export interface ExplorationResult {
     role: string;
     inputPath: string;
     baselinePath: string;
+    contractPath?: string;
+    contractSha256?: string;
   };
   kind: "exploration";
   outputVersion: 4;

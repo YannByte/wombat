@@ -267,6 +267,14 @@ For K = 2, plan eight task executions, four proposals and two compositions. Add 
 
 In a settlement example, 20 slots less two spent on baselines, five reserved for each of two branches and one for selection leaves seven available. The branches spend five and two. Release the selection slot once only one delivery remains. Nine are spent, none reserved and 11 available. No branch may spend another branch’s unsettled allocation.
 
+### Context reuse and cost accounting
+
+Retries repeat role instructions. Independent trials can introduce different directories and threads before these instructions. Keep workspaces, permissions and threads separate. Put built-in rules that do not depend on the task first. Put the direction, round, task, evidence and repair hints later. Only read-only adapters with a separate instruction channel can move trusted fixed text there. Other adapters send the full contract. Send each part once and freeze the complete instructions and delivery method.
+
+The current conversation references immutable workspace instructions by content digest. Skip a read only when the full text with that digest remains in context. Read it again in a new conversation or after compaction if uncertain. Always read the current task. Verify the instructions, input and evidence again on submission.
+
+Report input, cached input, uncached input, output and total tokens by role from recorded calls. Divide summed cached input by summed input. Leave missing counts and unattributed costs unknown. Count each actual retry and exclude previously paid results. Report current conversation calls separately because host usage is unknown.
+
 ### Reflection and lessons
 
 Freeze improvement, execution and review settings independently under [role selection](2026-12-13-plugin-responsibilities.en.md). Proposals, composition and reflection each use a read-only view. For `source: current`, supply authorized materials and validate the reply against its contract. Open no extra session and infer no Agent, model or usage for the conversation. Reflection on sealed results requires no trial runner, Scorer or Evaluator.
@@ -282,6 +290,8 @@ Workspace stores cross-task knowledge in Lesson records. At startup, retrieve le
 Keep internal feedback separate from external scoring. Seal the selection before scoring the baseline and final deliverables. Withhold official scores and hidden answers from the Proposer. Measure the change in quality on paired tasks. Assess the cost of gains using improvement and regression rates, first-attempt success, additional gains from later steps, and separate token and time totals for execution and improvement.
 
 ## Alternatives considered
+
+Shortening the method can reduce proposal quality. Sharing writable processes or continuing a failed conversation can mix history, permissions and rejected drafts. Keep sessions independent. A common prefix is a diagnostic, not evidence of cache savings.
 
 A separate plugin for lighter use would duplicate role prompts, evidence handling and revision contracts. A smaller budget alone could interrupt work anywhere, leaving users unsure whether to expect a suggestion or a tested result. Defined stopping points make costs predictable but require checks of evidence and branch independence when changing modes.
 
@@ -317,3 +327,4 @@ Generating two new proposals for every verification of an existing change wastes
 20. Give three trials the same input. Verify one original in the index and three distinct samples. Move from Suggest to Quick to Full. Fill only gaps, hide the prior candidate from the other proposer and run the composition independently. Change the prompt, execution timeout, input or permission separately. Reject invalid reuse and preserve historical usage.
 21. Use one joint revision covering all eight components across the three modes. Suggest runs no trial. Quick with a reusable revision and baseline runs one trial. Full runs the composition independently. Change a dependency or create a previously absent file and reject reuse of the invalid revision.
 22. Test an unavailable Hook, a Hook that never fires and a subagent that reports only progress. Check the limitation in Suggest, the gap in Quick and exclusion from selection in Full. A script-only edit must preserve the entry. An out-of-scope edit must produce no partial revision.
+23. Compare cold and repeated runs with the same model, task and budget. Measure uncached input, duration, retries and quality. Cover missing counters, reuse between modes, concurrency, altered handoffs and context compaction. Verify cache gains with real host counters. Reconsider in-session repairs for a single proposal only after checking permissions and output quality independently.

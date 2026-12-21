@@ -459,6 +459,7 @@ export type Command =
       action: "improvement_status";
       project: string;
       explorationId: string;
+      includeUsage?: boolean;
     }
   | {
       action: "improvement_stop";

@@ -5,6 +5,7 @@ import type {ImprovementStorage} from '../storage.js';
 import {attemptsOf} from './exploration-record.js';
 import {trialRef} from './selection.js';
 
+import {explorationUsage,tokenUsage,type UsageReader} from './token-usage.js';
 import {readProposal} from './proposal.js';
 import {explorationId} from './identity.js';
 
@@ -24,7 +25,7 @@ export function taskResult(project:string,report:ExplorationResult):ImprovementR
     status,segmentId,reason,runState,handoff,attempts,candidates:[...candidates.values()],selection};
 }
 
-export function explorationById(storage:ImprovementStorage,requested:string,id:string,stopSegment?:string) {
+export function explorationById(storage:ImprovementStorage,requested:string,id:string,stopSegment?:string,includeUsage=false) {
   const project=storage.files.projectRoot(requested);
   const ws=storage.files.open(project);
   const row=storage(ws,db=>db.read('exploration',id));
@@ -33,7 +34,8 @@ export function explorationById(storage:ImprovementStorage,requested:string,id:s
   if (!object(saved)) throw invalid();
   const report=saved.report;
   if (isImprovementResult(report) && 'proposalId' in report.source) {
-    return readProposal(storage,project,id,stopSegment).report;
+    const saved=readProposal(storage,project,id,stopSegment);
+    return includeUsage?{...saved.report,tokenUsage:tokenUsage(saved.report.runState?.usage.sessions??0,saved.calls)}:saved.report;
   }
   if (isExplorationResult(report)) {
     if (report.status==='stopped' && saved.seal!==fingerprint(report) || report.explorationId!==id || explorationId(project,{baseline:report.baseline,planId:report.planId})!==id ||
@@ -90,15 +92,18 @@ type HistoryRequest=Extract<Command,{action:'improvement_status'|'improvement_st
 type TaskRead=Extract<Command,{action:'exploration_status'|'exploration_stop'}>;
 
 export async function readProgress(storage:ImprovementStorage,request:HistoryRequest,
-    task:(request:TaskRead)=>Promise<ExplorationResult>) {
+    task:(request:TaskRead)=>Promise<ExplorationResult>,usageReader:()=>UsageReader) {
   const project=storage.files.projectRoot(request.project);
   const stopping=request.action==='improvement_stop';
-  const record=explorationById(storage,project,request.explorationId,stopping?request.segmentId:undefined);
+  const includeUsage=!stopping && request.includeUsage;
+  const record=explorationById(storage,project,request.explorationId,stopping?request.segmentId:undefined,includeUsage);
   if (!record) throw new CoreError('INVALID_ARGUMENT','Unknown exploration.');
   if (record.kind==='improvement') return record;
   const {baseline,planId}=record;
   const state=await task(stopping?{action:'exploration_stop',baseline,planId,segmentId:request.segmentId}:
     {action:'exploration_status',baseline,planId});
   if (state.explorationId!==request.explorationId) throw invalid();
-  return taskResult(project,state);
+  const result=taskResult(project,state);
+  if (includeUsage) result.tokenUsage=explorationUsage(project,state,usageReader());
+  return result;
 }

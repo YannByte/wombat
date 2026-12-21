@@ -1,6 +1,6 @@
 import {CoreError,type OperationInput,type HarnessResult} from '@wombat/protocol';
 import {type Result} from '@wombat/runtime';
-import {uuid,outcomes,suiteRows,suiteDiff} from '@wombat/evaluation';
+import {uuid,outcomes,suiteRows,suiteDiff,evaluationUsage} from '@wombat/evaluation';
 import {isAgent} from './agents.js';
 
 const invalid=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Check the required field.',{field});};
@@ -35,11 +35,11 @@ export async function readResult(command:string,args:string[],project:string,get
   if (command==='report') {
     if (get('run')&&(uuid.test(id)||/^[a-f0-9]{64}$/.test(id))) invalid('run');
     if (/^[a-f0-9]{64}$/.test(id)) {
-      const history=await call({action:'improvement_status',project,explorationId:id});
+      const history=await call({action:'improvement_status',project,explorationId:id,includeUsage:flags.has('--usage')});
       if (history.kind!=='improvement') return invalid('report');
       return {status:'completed',summary:history.status,data:{id,state:history.status,reason:history.reason,
         attempts:history.attempts.length,verification:history.verification,selection:history.selection,
-        ...flags.has('--usage')?{usage:history.runState?.usage??null}:{}}};
+        ...flags.has('--usage')?{usage:history.runState?{...history.runState.usage,tokens:history.tokenUsage}:null}:{}}};
     }
     const s=uuid.test(id)?await suite(id):await evaluation(id);
     const source=s.kind==='suite'?s:s.run;
@@ -48,7 +48,7 @@ export async function readResult(command:string,args:string[],project:string,get
     const reason=source?.reason??(s.kind==='evaluation'?s.plan.capabilityGap:s.rows.find(row=>row.reason)?.reason);
     return {status:'completed',summary:stats.execution+' · '+(stats.passRate===null?'N/A':Math.round(100*stats.passRate)+'%'),
       data:{id,state,reason,...s.kind==='evaluation'?{evaluationId:s.plan.evaluationId,runId:s.run?.runId}:{},...stats,sessions:source?.sessions??0,elapsedMs:source?.elapsedMs??null,
-        ...flags.has('--usage')?{usage:source?.usage??null}:{}}};
+        ...flags.has('--usage')?{usage:source?.usage?evaluationUsage(source.usage):null}:{}}};
   }
   const lessons=async(request:OperationInput)=>{
     const result=await call(request);

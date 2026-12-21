@@ -43,13 +43,13 @@ Improvement → Workspace
 
 [插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换需求和依赖划分。组件按需启停。
 
-每次请求用 `ctx.use` 注册，按依赖启停，Fiber 就绪后派发。子作用域复用服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
+每次请求用 `ctx.use` 按依赖启停组件，Fiber 就绪后派发。子作用域共享服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
 
 ### 选择 Agent 和模型
 
-Agent 声明可用性、模型、Harness、轨迹和会话能力。默认目标为执行方。Harness 对照固定交互方式和版本、Agent、模型、推理强度与速度。改进方另选 Agent 和模型，也可由当前对话提交提案、组合或复盘。
+Agent 声明可用性、模型、Harness、轨迹和会话能力。默认以执行方为目标。对照固定交互方式及版本、Agent、模型、强度与速度。改进可另选 Agent 和模型，或由当前对话提案、组合、复盘。
 
-Runtime 定义 Session 和结构化调用，逐角色核验 AgentSelection，禁止静默替换。改进和评阅各用只读会话。
+Runtime 定义 Session 和结构化调用，核验各角色的 AgentSelection，禁止静默替换。改进与评阅分别只读。Codex 前置内置规则，当前对话按摘要复用指令。任务与证据独立传递。
 
 Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。修订固定改动与依赖，Evaluation 分记装配、加载和结果。
 
@@ -69,7 +69,7 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 冻结目标、编辑范围、保留项、反馈、验证要求、预算和改进 Harness 标识与指纹。Attempt 关联改法、修订与证据。
 
-每次探索由一个 Improver 按配置、检查点和注解组织尝试。Improvement 分别记录尝试与角色调用，核验归属、预算与验证条件。查询无需方法插件。
+单个 Improver 按配置、检查点及注解组织尝试。Improvement 分记尝试与调用，核验归属、预算和验证条件。查询无需方法插件，可按角色汇总新增用量。
 
 [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种模式均可联合改进八种组件。列出路径可指定范围，否则 Workspace 只读发现，Harness² 建议清单，调用方确认后冻结。内置角色模板与领域提示词随 CLI 发布，执行方不可见。
 
@@ -85,13 +85,13 @@ Improvement 按角色索引材料并去重，Runtime 按需读取。提案可用
 
 [本地存储插件](../decisions/proposed/architecture/2026-12-13-workspace-storage.md)按项目隔离，各模块定义存储端口。当前内容以 Case、Suite 和 Lesson 文件为准，快照固定输入，`workspace.db` 记录绑定、装配指纹、进度、消耗、证据引用和范围。Lesson 修改后须重新确认。
 
-EvaluationRun、SuiteRun 和 Exploration 各自保存 RunState。父运行分阶段预留，按子运行增量结算。并行时间只计一次，暂停冻结余额。中断后停止派发，限时回收。恢复时 Runtime 核对绑定指纹并重建作用域。业务模块取得租约，复核授权和冻结条件，只补缺口。条件变化时保留历史，另建计划或探索。查询和订阅不重放工作。
+EvaluationRun、SuiteRun、Exploration 各存 RunState。父运行分阶段预留，按子运行增量结算。并行时间计一次，暂停冻结余额。中断停派，限时回收。恢复时 Runtime 核验绑定指纹、重建作用域。业务模块取得租约，复核授权和冻结条件，只补缺口。条件变化时保留历史，另建计划或探索。查询和订阅不重放。
 
-跨模块先记操作标识和输入指纹。所属插件发布材料、提交记录、返回引用。调用方保存后推进检查点，中断后按原标识恢复。
+跨模块先记操作标识和输入指纹。所属插件发布材料、提交记录并返回引用。调用方保存后推进检查点，按原标识恢复。
 
 ## 源码组织与依赖
 
-Runtime 通过接口访问外部能力。Storage 管理文件、事务和租约。目标目录如下。
+Runtime 经接口访问外部能力。Storage 管理文件、事务和租约。
 
 ```text
 runtime/

@@ -55,7 +55,7 @@ const discoveryState = enumOf('present', 'absent', 'unconfirmed');
 const adviceSource=enumOf('current','isolated');
 const attemptSource=enumOf('current','isolated','method');
 const role={type:'string',pattern:'^[a-z][a-z0-9_.-]{0,63}$'};
-const handoff=optional(shape({handoffId:digest,role,inputPath:text,baselinePath:text}));
+const handoff=optional(shape({handoffId:digest,role,inputPath:text,baselinePath:text,contractPath:optional(text),contractSha256:optional(digest)}));
 // Only the bound method interprets options, its checkpoint and attempt annotations.
 const properties={type:'object',maxProperties:24,propertyNames:{type:'string',pattern:'^[a-zA-Z][a-zA-Z0-9_-]{0,63}$'}};
 const methodData={...properties,additionalProperties:{oneOf:[note,list(note,100)]}};
@@ -143,6 +143,10 @@ const draftFields = {target:note,title:note,caseType,tags:optional(tags),...deta
 const repetitions={type:'integer',enum:[1,3,5]};
 const purpose=enumOf('improve','preserve','observe');
 const ratio={type:'number',minimum:0,maximum:1};
+const tokenCounts={sessions:count,observed:count,input:optional(count),cached:optional(count),uncached:optional(count),
+  output:optional(count),reasoning:optional(count),total:optional(count),cacheHitRate:optional(ratio)};
+const tokenUsage=shape({total:shape(tokenCounts),roles:list(shape({role,...tokenCounts}),10000),
+  currentSessionCalls:count,unattributedSessions:count});
 const delta={type:'number',minimum:-1,maximum:1};
 const blindOutcome=enumOf('win','tie','loss','unconfirmed');
 const metric=enumOf('task_pass','activation');
@@ -260,7 +264,7 @@ export const workspaceActions = [
   shape({action:property('model_list'),agent}),
   ...projectActions,
   shape({ action: property('check'), ...scope, candidate:optional(parent) }),
-  shape({action:property('improvement_status'),project:text,explorationId:digest}),
+  shape({action:property('improvement_status'),project:text,explorationId:digest,includeUsage:optional(bool)}),
   shape({action:property('improvement_stop'),project:text,explorationId:digest,segmentId:digest}),
   shape({action:property('improvement_start'),project:text,proposal:shape({
     agent,target:note,paths:editPaths,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,options:methodData,
@@ -366,7 +370,7 @@ export const workspaceResultDefinitions = {
     gaps:{type:'array',items:text},
   }),
   ImprovementResult:shape({
-    kind:property('improvement'),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
+    kind:property('improvement'),tokenUsage:optional(tokenUsage),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
     verification:optional(verification),gaps:list(note,256),lessons:list(lessonRef,4),decision:optional(enumOf('no_change','review','verify','select')),
     source:{oneOf:[shape({baseline:evaluationRef,planId:optional(text)}),shape({checkId:note,findingId:digest}),shape({proposalId:digest})]},
     preview:methodPreview,

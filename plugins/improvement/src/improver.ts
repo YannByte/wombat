@@ -110,6 +110,8 @@ export interface Improver<Options=MethodOptions, State=MethodState> {
     assets:readonly {path:string;components:readonly string[]}[]}):{path:string;reason:string}[];
   readonly reflection?:Reflector;
   deliveryInstructions?(poolSize:number):string;
+  // Optional built-in prefixes fixed before any task data is available.
+  readonly instructionPrefixes?:readonly string[];
   instructions?(role:string,data:object):string;
   plan(request:ImprovementRequest,options:Options):ImprovementRequirements<Options>;
   improve(context:ImprovementContext<State,Options>):ImprovementOutcome|Promise<ImprovementOutcome>;

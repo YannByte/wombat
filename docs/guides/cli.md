@@ -76,9 +76,11 @@ wombat resume ID --json
 
 修改子目录指令时，从项目根目录运行，指定 `docs/AGENTS.md`。相对链接以引用它的文件所在目录为准，可以指向项目内的其他目录。提交前若必需的引用文件有变化，请重新提案。
 
-用 `data.handoff.inputPath` 找到角色要求。先打开任务和当前 Harness 的索引，再按需读取证据。索引中的 `file` 相对于 `evidence/`。提交后查看 `data.attempts` 中的依据和复查方法。修订未经行为验证，工作区保持原样。
+每次读取 `data.handoff.inputPath` 中的新任务。按 `data.handoff.contractPath` 读取角色指令。仅当当前上下文保留了与 `data.handoff.contractSha256` 匹配的完整指令时，才可跳过重读指令。切换会话或压缩后无法确认时重新读取。先打开任务和当前 Harness 的索引，再按需读取证据。索引中的 `file` 相对于 `evidence/`。提交后查看 `data.attempts` 中的依据和复查方法。修订未经行为验证，工作区保持原样。
 
 有可重复执行的 Case 时，`wombat improve` 默认使用 Quick，对照一次原版和候选。用 `data.observations` 查看确定性检查的变化。未评阅的质量项保持未确认。指定 `--mode full`，或省略模式并指定 `--steps` 或 `--strategy`，会进入 Full，试跑两个方向，再组合、独立试跑并回选交付物。三种模式都不会自动应用修订。
+
+用 `wombat report EXPLORATION_ID --usage --json` 查看本次探索的 `data.usage.tokens`。按角色查看 `roles`，用 `total.uncached` 和 `total.cacheHitRate` 比较未缓存输入和命中率。命中率按输入 Token 加权。缺少计数时省略相应指标，输入为零时省略命中率。实际重试逐次计入，已复用的基线和候选不重复计入。`currentSessionCalls` 单列当前对话提交次数，宿主用量未知。评测和 Suite 报告在 `data.usage.execution` 和 `data.usage.overhead` 下分别列出执行与评阅用量。
 
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
@@ -135,7 +137,7 @@ wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID -
 
 脚本可运行 `wombat agents --json` 和 `wombat models --agent codex --json`。恢复时沿用已冻结的角色和设置。
 
-使用当前对话时，读取 `data.handoff.inputPath` 中的角色要求和证据引用，把答复写入项目外的 JSON 文件。将 `next.arguments` 中的 `RESULT.json` 换成该文件的路径。用 `wombat` 执行 `next.action` 和参数数组，保留返回的所有参数。不要把文本拼成 Shell 命令。再用 `status ID --json` 查看下一步。
+使用当前对话时，按交接文件中的引用读取角色指令和证据，把答复写入项目外的 JSON 文件。将 `next.arguments` 中的 `RESULT.json` 换成该文件的路径。用 `wombat` 执行 `next.action` 和参数数组，保留返回的所有参数。不要把文本拼成 Shell 命令。再用 `status ID --json` 查看下一步。
 
 Full 在回选后直接返回交付物。终端列出文件名和归档位置。用 `wombat status ID --json` 查看 `data.selection.artifacts`。其中 `path` 是任务要求的文件名，`storedPath` 是本地只读副本的位置。
 

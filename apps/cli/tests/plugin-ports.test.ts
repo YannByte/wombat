@@ -71,7 +71,7 @@ test('Workspace and Evaluation resolve without Improvement or a model session',a
       const ports=ctx.evaluation.client;
       assert.ok(!('ports' in ports) && !('service' in ctx.evaluation));
       assert.ok(!('readEvaluation' in ports));
-      assert.equal(typeof ports.childSessions,'function');
+      assert.equal(typeof ports.childUsage,'function');
       assert.deepEqual(Object.keys(ctx.evaluation.evidence).sort(),['lessonTrials','trialEvidence']);
       assert.ok(!('role' in ports) && !('probe' in ports));
       if (agent==='claude-code') assert.equal(ctx.agentSessions.session(agent),undefined);

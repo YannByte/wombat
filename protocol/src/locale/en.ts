@@ -67,7 +67,7 @@ export const en = {
   "cli.task.state": "{id} is {state}.",
   "cli.task.reviewer": "Review with {model}.",
   "cli.task.current": "the current session",
-  "cli.task.advice": "Read {file} in the current session. Save the requested reply as RESULT.json, then run the command below.",
+  "cli.task.advice": "Read {file} and the referenced role instructions. Skip the instructions only if the complete text with that digest is still in context. Save the reply as RESULT.json, then run the command below.",
   "cli.task.choosePaths": "Specify the project files for {component} after the goal.",
   "cli.scope.entry": "Agent or Case entry for this goal",
   "cli.scope.dependency": "Required for context only",

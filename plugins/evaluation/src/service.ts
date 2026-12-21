@@ -12,6 +12,14 @@ import { referencedBaseline } from './services/task-plan.js';
 import { verifiedCaseSource } from './services/case-source.js';
 import { suiteAction } from './services/suites.js';
 
+// Only calls owned by this run. Referenced baseline trials live in their own run.
+function runUsage(run?:import('@wombat/protocol/contracts').EvaluationRun) {
+  const calls=run?.trials.map(({usage})=>({role:'executor',usage}))??[];
+  const reviews=[...run?.trials.flatMap(t=>t.attempts??[])??[],...run?.attempts??[]];
+  for (const {role,usage,source} of reviews) if (source!=='current') calls.push({role,usage});
+  return {sessions:run?.sessions??0,calls};
+}
+
 export function evaluationEvidence(transaction:EvaluationStorage) {
   return {
     readDeliveryComparison:readDeliveryComparison.bind(null,transaction),
@@ -22,9 +30,9 @@ export function evaluationEvidence(transaction:EvaluationStorage) {
       const run=runs.find(item=>item.runId===ref.runId);
       if (run?.status!=='completed'||!sameAssessment(run.baseline,ref))
         throw invalid('Select a completed baseline with a frozen exploration budget.');
-      return {plan,sessions:run.sessions,elapsedMs:run.elapsedMs};
+      return {plan,...runUsage(run),elapsedMs:run.elapsedMs};
     },
-    childSessions(id:string,expected:{project:string;parentRunId:string} &
+    childUsage(id:string,expected:{project:string;parentRunId:string} &
         ({control:true}|({changeId:string;revision:string} & ({caseId:string}|{baseline:TrialReference}))) ) {
       const {plan,runs}=readEvaluation(transaction,id);
       if (plan.parentRun?.kind!=='exploration'||plan.parentRun.id!==expected.parentRunId||
@@ -32,7 +40,7 @@ export function evaluationEvidence(transaction:EvaluationStorage) {
           ('control' in expected ? plan.mode!=='baseline' || !plan.probeOnly : plan.changeId!==expected.changeId||plan.revision!==expected.revision||
           ('caseId' in expected ? plan.fixture?.caseId!==expected.caseId : !sameAssessment(plan.baseline,expected.baseline)))||
           runs.length>1) throw replan();
-      return runs[0]?.sessions??0;
+      return runUsage(runs[0]);
     },
     requireVerifiedChange: requireVerifiedChange.bind(null, transaction),
     lessonTrials:lessonTrials.bind(null,transaction),

@@ -15,7 +15,7 @@ export function harness2Plugin(parallel:boolean) {
 function builtinPlugin(parallel:boolean,domain:ReturnType<typeof resolveDomain>) {
   const prompts=createPrompts(domain.prompts);
   return defineComponent({
-    name:methodId,revision:15,configuration:{parallel,...domain.options,prompts:prompts.revision},
+    name:methodId,revision:16,configuration:{parallel,...domain.options,prompts:prompts.revision},
     apply(ctx) {
       ctx.provide('improver',harnessSquared(parallel?parallelCompose:sequential,prompts));
     },

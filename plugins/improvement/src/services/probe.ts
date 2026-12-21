@@ -92,7 +92,7 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
     if (failed) {
       for (const {choice,evaluationId} of batch) {
         if (!choice.allocation?.closed && !cancellation.aborted && !(failed.reason instanceof InputPending)) {
-          const spent=evaluation.childSessions(evaluationId,{project:plan.project,parentRunId:baseline.runId,
+          const {sessions:spent}=evaluation.childUsage(evaluationId,{project:plan.project,parentRunId:baseline.runId,
             changeId:choice.changeId,revision:choice.revision,baseline});
           settleBranch(report,choice,spent,true);
         }

@@ -15,10 +15,11 @@ import { nativeVersion } from './process.js';
 const adviceConfig = isolationConfig(adviceProfile, 'read');
 const config = isolationConfig(trialProfile, 'write');
 
-function configure(home:string,restricted:boolean,environment?:EnvironmentPreview,installed?:Installation) {
+function configure(home:string,restricted:boolean,environment?:EnvironmentPreview,installed?:Installation,instructionPrefix?:string) {
   if (!restricted && (environment?.permissions.network!=='none' || environment.permissions.write!=='trial-only'))
     throw new CoreError('ISOLATION_UNCONFIRMED','Codex requires an isolated trial environment.');
-  prepareIsolation(home,isolationConfig(restricted?adviceProfile:trialProfile,restricted?'read':'write',
+  const instructions=restricted && instructionPrefix?'developer_instructions = '+JSON.stringify(instructionPrefix)+'\n':'';
+  prepareIsolation(home,instructions+isolationConfig(restricted?adviceProfile:trialProfile,restricted?'read':'write',
     restricted?undefined:environment?.tools,installed));
 }
 
@@ -88,7 +89,7 @@ export function requestSessions():SessionProvider {
 }
 
 export const codexSessions:SessionProvider={
-  reviewFiles:true,
+  reviewFiles:true,separateInstructions:true,
   bind:(...args)=>preflight()(...args),
   async open(options) {
     const {model,settings,access}=options;
@@ -110,7 +111,7 @@ export const codexSessions:SessionProvider={
       const {binary,isolation:expected}=options.binding;
       if (isolation(binary,await launcherDigest(binary,options.signal))!==expected)
         throw new CoreError('CHANGE_CONFLICT','Agent changed after planning.');
-      configure(home,restricted,options.access==='workspace-write'?options.environment:undefined,installed);
+      configure(home,restricted,options.access==='workspace-write'?options.environment:undefined,installed,restricted?options.instructionPrefix:undefined);
     }
     const binary=access==='workspace-read'?undefined:options.binding.binary;
     const approved=access==='workspace-write'?options.binding.userFiles?.map(file=>path.join(home,file.path.slice('.codex/'.length)))??[]:[];

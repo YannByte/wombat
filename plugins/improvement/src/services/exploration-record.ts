@@ -116,11 +116,11 @@ export function openExploration(transaction: ImprovementStorage, evaluation: Eva
   const charges=new Map<string,number>();
   if (previous?.lease && !transaction.leases.live(plan.project,previous.lease)) {
     for (const c of controls(previous.report)) if (!c.allocation.closed)
-      charges.set(c.evaluationId,evaluation.childSessions(c.evaluationId,{project:plan.project,parentRunId:baseline.runId,control:true}));
+      charges.set(c.evaluationId,evaluation.childUsage(c.evaluationId,{project:plan.project,parentRunId:baseline.runId,control:true}).sessions);
     for (const choice of previous.report.batches.flatMap(revisions)) {
       const expected={project:plan.project,parentRunId:baseline.runId,changeId:choice.changeId,revision:choice.revision};
       if (choice.evaluationId && choice.allocation && !choice.allocation.closed)
-        charges.set(choice.attemptId,evaluation.childSessions(choice.evaluationId,{...expected,baseline}));
+        charges.set(choice.attemptId,evaluation.childUsage(choice.evaluationId,{...expected,baseline}).sessions);
     }
   }
   return transaction(workspace,db=>{

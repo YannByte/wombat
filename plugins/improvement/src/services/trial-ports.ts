@@ -42,7 +42,7 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
   const {baseline,budget:{maxSessions}}=report;
   const {trial:scoped,readAgent}=ports;
   const {requestId}=round;
-  const advise=methodAdvice(ports.advice,ports.method.instructions)(plan.project,
+  const advise=methodAdvice(ports.advice,ports.method)(plan.project,
     {baseline:structuredClone(baseline),planId:report.planId,budget:{improverSource:report.budget.improverSource,currentRoles:report.budget.currentRoles}},submission);
   let reservedCalls=0;
   const branchCost=trialSessions(plan);

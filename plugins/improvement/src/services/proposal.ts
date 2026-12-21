@@ -114,7 +114,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   const pending=report.handoff;
   if (request.handoffId!==pending?.handoffId || !!request.result!==!!pending) throw conflict();
   const submit=pending && request.result && {...pending,result:request.result};
-  const invoke=methodAdvice(advice,method.instructions)(project,{proposalId,budget:proposal},submit);
+  const invoke=methodAdvice(advice,method)(project,{proposalId,budget:proposal},submit);
   const started=performance.now();
   const remaining=timeoutMs-usage.elapsedMs;
   if (remaining<=0) throw new CoreError('EVALUATION_TIMEOUT','Proposal budget exhausted.');

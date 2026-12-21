@@ -68,7 +68,7 @@ export type SessionOptions = {
   signal:AbortSignal;
 } & (
   | {access:'workspace-write';binding:SessionBinding;environment:SessionEnvironment;components?:readonly SessionComponent[]}
-  | {access:'read-only';home:string;cwd:string;binding:SessionBinding;files?:ReviewFiles}
+  | {access:'read-only';home:string;cwd:string;binding:SessionBinding;files?:ReviewFiles;instructionPrefix?:string}
   | {access:'workspace-read';home:string;cwd:string}
 );
 
@@ -104,18 +104,19 @@ export interface SessionProvider {
   readonly delegatesCommands?:boolean;
   readonly reviewFiles?:boolean;
   readonly bundleReview?:boolean;
+  readonly separateInstructions?:boolean;
   bind(access:'read-only'|'workspace-write',...args:Parameters<SessionBinder['bind']>):Promise<SessionBinding>;
   open(options:SessionOptions):Promise<Session>;
 }
 
 // A role cannot request a writable session, even through a dynamically supplied options object.
-export type ReadSessions=Pick<SessionProvider,'reviewFiles'|'bundleReview'> & {
+export type ReadSessions=Pick<SessionProvider,'reviewFiles'|'bundleReview'|'separateInstructions'> & {
   open(options:Omit<Extract<SessionOptions,{access:'read-only'}>,'access'>):Promise<Session>;
 };
 export type ReadProvider=ReadSessions & SessionBinder;
 export function readSessions(provider:SessionProvider):ReadProvider {
   return {
-    reviewFiles:provider.reviewFiles,bundleReview:provider.bundleReview,bind:provider.bind.bind(provider,'read-only'),
+    ...provider.separateInstructions?{separateInstructions:true}:{},reviewFiles:provider.reviewFiles,bundleReview:provider.bundleReview,bind:provider.bind.bind(provider,'read-only'),
     open(options) {
       const {binary,version,isolation}=options.binding;
       return provider.open({...options,binding:{binary,version,isolation},access:'read-only'});
@@ -130,12 +131,12 @@ export function readTurn(probe:Probe,provider:ReadSessions,binding:SessionBindin
     {model,effort,speed}:ModelSettings & {model:string}) {
   const {binary,version,isolation}=binding;
   return {
-    reviewFiles:provider.reviewFiles,
+    ...provider.separateInstructions?{separateInstructions:true}:{},reviewFiles:provider.reviewFiles,
     bundleReview:provider.bundleReview,
-    send(text:string,signal:AbortSignal,files?:ReviewFiles) {
+    send(text:string,signal:AbortSignal,files?:ReviewFiles,instructionPrefix?:string) {
       return probe(async(home,cwd)=>{
         signal.throwIfAborted();
-        const session=await provider.open({home,cwd,model,settings:{effort,speed},binding:{binary,version,isolation},signal,files});
+        const session=await provider.open({home,cwd,model,settings:{effort,speed},binding:{binary,version,isolation},signal,files,instructionPrefix});
         try { return await session.send({text}); }
         finally { await session.close(); }
       });
@@ -151,5 +152,5 @@ export async function bindReadSession(probe:Probe,provider:ReadProvider|undefine
     signal?AbortSignal.any([deadline,signal]):deadline,{effort:profile.effort,speed:profile.speed}));
   const {version,isolation}=binding;
   return {agent:profile.agent,session:readTurn(probe,provider,binding,profile),binding:{version,isolation},
-    fingerprint:digest(JSON.stringify([profile.agent,version,isolation,profile.model,profile.effort,profile.speed,!!provider.reviewFiles,!!provider.bundleReview]))};
+    fingerprint:digest(JSON.stringify([profile.agent,version,isolation,profile.model,profile.effort,profile.speed,!!provider.reviewFiles,!!provider.bundleReview,!!provider.separateInstructions]))};
 }

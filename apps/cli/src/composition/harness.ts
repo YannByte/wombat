@@ -202,7 +202,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           const state=await dispatch(read,query);
           if (state.kind!=='exploration') throw new CoreError('INVALID_RECORD','Invalid exploration result.');
           return state;
-        });
+        },()=>ctx.evaluationEvidence);
       }
       if (!ctx.get('workspace')) await mount(ctx,workspaceComponents);
       if (request.action==='check'||request.action==='recheck') {

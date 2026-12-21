@@ -34,10 +34,10 @@ export type AdviceCall=(project:string,input:AdviceInput,submission?:Pick<Submis
     data:object,batch:number,accept:(value:unknown)=>T|undefined)=>Promise<T|undefined>;
 
 export interface HandoffFiles {
-  handoff(project:string,id:string,input:string,baseline:string,files:Record<string,string>,verify:boolean):{inputPath:string;baselinePath:string};
+  handoff(project:string,id:string,input:string,baseline:string,files:Record<string,string>,verify:boolean,contract:string):{inputPath:string;baselinePath:string;contractPath:string};
 }
 export type AdvicePorts={handoff?:HandoffFiles;call?:StructuredCall};
-export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:import('../improver.js').Improver['instructions']):AdviceCall=>(project,report,submission)=>{
+export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,{instructions,instructionPrefixes}:Pick<import('../improver.js').Improver,'instructions'|'instructionPrefixes'>):AdviceCall=>(project,report,submission)=>{
   let pending=submission;
   return async (context,attempts,role,data,batch,accept)=>{
     if (!instructions) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing session instructions.');
@@ -45,15 +45,17 @@ export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,instructions?:im
     const source=sessionSource(report.budget,role);
     if (source!=='current') {
       if (!advise || !('agent' in context)) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing isolated proposal session.');
-      return advise(context,attempts,role,data,contract,accept);
+      const prefix=instructionPrefixes?.find(text=>contract.startsWith(text+'\n\n'));
+      return advise({...context,instructionPrefix:prefix},attempts,role,data,contract,accept);
     }
     const {files,materials}=roleView(context.materials??{});
-    const input=JSON.stringify({role,contract,data,baseline:report.baseline,proposalId:report.proposalId,planId:report.planId,batch,materials});
+    const contractSha256=digest(contract);
+    const input=JSON.stringify({role,contract:{sha256:contractSha256,path:'../'+contractSha256+'/contract.md'},data,baseline:report.baseline,proposalId:report.proposalId,planId:report.planId,batch,materials});
     const handoffId=digest(input);
     if (pending && (pending.role!==role||pending.handoffId!==handoffId)) throw conflict();
     if (!io) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing current-session handoff.');
-    const paths=io.handoff(project,handoffId,input,JSON.stringify(report.baseline??{proposalId:report.proposalId}),files,!!pending);
-    const handoff={handoffId,role,...paths} as const;
+    const paths=io.handoff(project,handoffId,input,JSON.stringify(report.baseline??{proposalId:report.proposalId}),files,!!pending,contract);
+    const handoff={handoffId,role,contractSha256,...paths} as const;
     if (!pending) throw new AwaitingAdvice(handoff);
     const result=accept(pending.result);
     if (result===undefined) throw new AwaitingAdvice(handoff,true);

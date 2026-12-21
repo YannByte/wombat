@@ -49,7 +49,7 @@ Register components with `ctx.use` per request. Cordis activates and releases se
 
 Agent plugins declare availability, models, Harness, trace and session capabilities. The executing Agent is the default target. Evaluation fixes the interaction procedure and revision, executing Agent, model, effort and speed for Harness comparisons. Improvement selects its own Agent and model or accepts proposals, compositions or reflections from the current conversation.
 
-Runtime defines Session and StructuredCall and verifies each role’s AgentSelection. It prevents silent substitutions. Improvement and review use separate read-only sessions.
+Runtime defines Session and StructuredCall and verifies each role’s AgentSelection. It prevents silent substitutions. Improvement and review use separate read-only sessions. Codex places fixed built-in rules before task data. The current conversation can reuse instructions by digest. Task data and evidence travel separately.
 
 Each Agent plugin interprets its native configuration for static checks. Workspace uses these facts to organize [assets and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md). Revisions fix edits and dependencies. Evaluation records assembly, loading and outcomes separately.
 
@@ -69,7 +69,7 @@ The standard Scorer package binds deterministic checks, content grading and blin
 
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) freezes the goal, edit scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness per exploration. Each Attempt links an approach to its revision and evidence.
 
-One Improver organizes attempts using its configuration, checkpoints and annotations. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin.
+One Improver organizes attempts using its configuration, checkpoints and annotations. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin. On request, Improvement aggregates new usage by role.
 
 All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) modes support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. Mode determines exploration depth. The CLI ships role templates and domain prompts. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
 

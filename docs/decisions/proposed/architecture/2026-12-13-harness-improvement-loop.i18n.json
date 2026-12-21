@@ -93,6 +93,10 @@
       "zh": "708947d79c1cf1d4e3860df3c98c23c15ebd791df32a87bca8d53e28e4bc75a1",
       "en": "651db4ae97fc44f215ecdc702796eb7333284aee06c9d2fcce40b40b3a7e8239"
     },
+    "/decision-note-propose-probe-and-compose-in-harness²/proposal/context-reuse-and-cost-accounting": {
+      "zh": "aafedc12ef7fef5edfbcf129c42d9a8f162419037f34c18de9ba5fb0359b8306",
+      "en": "a8f754682d40751af4c27e54a8044b08aafa8257839912bb5dd8e61ea7f0abbc"
+    },
     "/decision-note-propose-probe-and-compose-in-harness²/proposal/reflection-and-lessons": {
       "zh": "9b08a9b475a97eae5926ba062085c9a638798da4209f0299085fd2a738dd83ef",
       "en": "357762cca9956ac97741edb8ca1c94e9ed147ecce823cd1d84ece9d858d52aaa"
@@ -102,12 +106,12 @@
       "en": "6727b717bbce368f74fd33e1ddcd8661d437ad510ecf3f76a3408ce02975ac1a"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/alternatives-considered": {
-      "zh": "b8c44e88586a6dbf23ab4f19f3b95a8579de5b1eee35bdf3d583be6d22aeab8d",
-      "en": "7a13b33168c586a6894ee7d20e552f92ca6b5623bc3a02b313ddcffab1d0d9a7"
+      "zh": "764a287b2c27fd7fef21e4b0e73435b1f82cd7918dcbc9da1f0d933704f326bd",
+      "en": "760e61a7acbd68697c29c1d2ab978cbaad4e8a1426e6f0fec01dd07038bea372"
     },
     "/decision-note-propose-probe-and-compose-in-harness²/acceptance-criteria": {
-      "zh": "ec679427a87c1622983c6daa80c094e6e1914b385cebe19c9ec13404b421f047",
-      "en": "70c454943db5611b88d62742eac53277e724123ae745d49767d3f5abdd31daf9"
+      "zh": "0aae164b43833661a66f97fbba7114b7b40f32e593bb65336cfa6b92baea4a1d",
+      "en": "83c910851e3e87a2f53809288997e8b52836c480d8dcbad4c20c3c7bcf844b7b"
     }
   }
 }

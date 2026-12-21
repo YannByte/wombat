@@ -132,7 +132,10 @@ export function writeNewFile(file: string, contents: string): void {
 }
 
 export function privateDirectory(directory: string) {
-  if (!lstatSync(directory, { throwIfNoEntry: false })) mkdirSync(directory, { mode: 0o700 });
+  if (!lstatSync(directory, { throwIfNoEntry: false })) {
+    try { mkdirSync(directory, { mode: 0o700 }); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code!=='EEXIST') throw error; }
+  }
   const info = lstatSync(directory);
   if (!info.isDirectory() || realpathSync(directory) !== directory ||
       (process.platform !== 'win32' && (info.mode & 0o077))) throw storageError();

@@ -76,9 +76,11 @@ wombat resume ID --json
 
 For a nested instruction file, run from the project root with `docs/AGENTS.md`. Relative links start in the directory of the referring file and can reach other directories in the project. If a required file changes before submission, start a new proposal.
 
-Open `data.handoff.inputPath` for the role instructions. Read the task and current Harness indexes first, then follow the evidence references as needed. Resolve `file` relative to `evidence/`. After submission, see `data.attempts` for the rationale and suggested check. Behavior remains unverified. The workspace stays unchanged.
+Read the new task at `data.handoff.inputPath` every time. Read the role instructions at `data.handoff.contractPath`. Skip that read only if the complete text matching `data.handoff.contractSha256` remains in context. Read it again in a new session or after compaction if uncertain. Read the task and current Harness indexes first, then follow the evidence references as needed. Resolve `file` relative to `evidence/`. After submission, see `data.attempts` for the rationale and suggested check. Behavior remains unverified. The workspace stays unchanged.
 
 With a repeatable Case, `wombat improve` defaults to Quick for one baseline and one candidate trial. See `data.observations` for changes in deterministic checks. Unreviewed quality criteria remain unconfirmed. Select `--mode full`, or supply `--steps` or `--strategy` without a mode, to probe both directions, compose a candidate, test it independently and select a delivery. No mode applies the revision automatically.
+
+Run `wombat report EXPLORATION_ID --usage --json` to inspect `data.usage.tokens` for this exploration. See `roles` for each role. Compare `total.uncached` and `total.cacheHitRate` for uncached input and the input-weighted hit rate. Missing counters omit the corresponding metrics. Zero input has no hit rate. Each actual retry counts once. Reused baselines and candidates incur no new calls. `currentSessionCalls` counts submissions from the current conversation separately. Host usage is unknown. Evaluation and Suite reports show execution and review usage under `data.usage.execution` and `data.usage.overhead` respectively.
 
 ```sh
 wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
@@ -135,7 +137,7 @@ The executing Agent determines the Harness layout. The example runs execution an
 
 Scripts can use `wombat agents --json` and `wombat models --agent codex --json`. Resume preserves the selected roles and settings.
 
-For the current session, read the role instructions and evidence references in `data.handoff.inputPath`. Save the reply in a JSON file outside the project. Replace `RESULT.json` in `next.arguments` with that path. Pass `next.action` and the argument array to `wombat`. Keep all returned arguments. Do not join the text into a shell command. Use `status ID --json` to get the next step.
+For the current session, follow the handoff references to the role instructions and evidence. Save the reply in a JSON file outside the project. Replace `RESULT.json` in `next.arguments` with that path. Pass `next.action` and the argument array to `wombat`. Keep all returned arguments. Do not join the text into a shell command. Use `status ID --json` to get the next step.
 
 Full returns the delivery after selection. The terminal lists the files and archive locations. Use `wombat status ID --json` to inspect `data.selection.artifacts`. Each `path` names the requested file. The `storedPath` points to its local archive copy.
 

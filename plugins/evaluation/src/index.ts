@@ -13,6 +13,6 @@ export type { EvaluationEvidence } from './service.js';
 export type {DeterministicScorer,ContentScorer,BlindScorer,ReviewSample,ContentVerdict,BlindVerdict,ReviewInput,BlindInput,BlindJudgment} from './ports/scorer.js';
 export type {Evaluator,Sample,CasePurpose,CaseOutcome,TaskDesign,SuiteDesign,ReviewPolicy} from './ports/evaluator.js';
 export {trialPlugin,skillProbePlugin,summaryPlugin} from './plugin.js';
-export {type Usage} from './services/trial-usage.js';
+export {sumUsage,cacheMetrics,evaluationUsage,type Usage} from './services/trial-usage.js';
 export {type EvaluationClient, type EvaluateTask} from './client.js';
 export {probeObservations} from './services/judgement.js';

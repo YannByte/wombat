@@ -31,7 +31,7 @@ export interface Strategy {
 export const methodId='harness2';
 export function harnessSquared(strategy:Strategy,prompts:ReturnType<typeof createPrompts>):Improver {
   return {
-    id:methodId,selectFiles,...policy,...prompts,revision:'18.'+prompts.revision,
+    id:methodId,selectFiles,...policy,...prompts,revision:'19.'+prompts.revision,
     async improve(context) {
       const {agents,evaluation,exploration}=context;
       if (!agents || !evaluation && exploration.verification!=='proposal') throw new CoreError('CAPABILITY_UNAVAILABLE','Task trials are required.');
