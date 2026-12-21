@@ -40,13 +40,19 @@ wombat report EVALUATION_ID --usage
 wombat case save --from EVALUATION_ID --name monthly
 wombat case list --fields id,title,status --jsonl
 wombat suite create reports --cases CASE_ID,OTHER_ID
-wombat suite run reports --executor-model MODEL
+wombat suite run reports --executor-model MODEL --trial-timeout-ms 120000 --timeout-ms 600000
 wombat resume SUITE_RUN_ID
 wombat suite results SUITE_RUN_ID --failed
 wombat suite diff FIRST_ID SECOND_ID
 ```
 
+`compare`、`eval` 和 `suite run` 默认单次限时 120 秒，用 `--trial-timeout-ms` 设置 1000 至 300000 毫秒。Suite 整轮默认 300 秒，用 `--timeout-ms` 设置，最长 1800000 毫秒。单次上限不能超过总预算。只缩短总预算时，默认单次上限随之缩短。
+
+单次超时返回 `EVALUATION_TIMEOUT` 和非零退出码。若有 `next.operation=resume`，用原 ID 执行 `wombat resume ID`。已完成且证据完好的试跑会复用。会话、重试或整轮时间耗尽时，请重新规划。`wombat report ID --usage --json` 包含失败和重试的用量。计数缺失时，总量标为 `unavailable`，`observedSubtotal` 只包含已上报的部分。
+
 也可运行 `wombat compare --file monthly.yaml --executor-model MODEL`。支持相同字段的 JSON 文件。材料路径相对项目根目录。单个字段只用一种输入方式。自然语言验收默认评阅 `report.txt`，可用 `--artifact` 更改。只检查产物存在时省略文字标准，核查命令证据可用 `--check "make test"`。
+
+用 `--artifact FILE --artifact-sha256 HASH` 按文件字节验收。命令和文件检查无需模型评审。`cd app && npm test` 成功可证明两条命令都成功。管道、`||` 或分号前的子命令没有独立退出码时，结果为未确认。必选的命令或文件检查失败后，跳过该候选的内容评审和盲评。对照中的基线仍保留内容评审。
 
 ```yaml
 name: monthly
@@ -62,6 +68,8 @@ preserve: Keep totals
 `wombat task import` 接受只含 `task` 和 `inputs` 的文件。`task list` 和 `task show ID` 查看记录。`case save --file` 使用上面的定义并去掉 `change`。用 `case show ID` 查看修订。它和 `case list` 都显示 `health` 和 `stalePaths`。用 `compare --case CASE_ID --change CHANGE_ID` 和执行模型对照已有候选。
 
 用 `lesson suggest --from EVALUATION_ID` 提交有证据的做法，按 `--help` 补充主题、做法、反例和失效条件。也可以用 `--source FILE --target AGENTS.md` 记录约定。用 `lesson list` 和 `lesson review ID` 查看后，执行 `lesson confirm ID --revision HASH`。验证时用独立材料分别对照，保持 `--task-key` 相同，仅处理组指定 `--lesson ID --lesson-revision HASH`。运行 `lesson test ID --revision HASH --control CONTROL --treatment TREATMENT` 核对两份评测证据。确认本身不能证明迁移有效。
+
+两组可以使用同一份 `--change next.md`。处理组在 `compare` 命令里加上 `--lesson ID --lesson-revision HASH --apply-lesson`，将确认过的一行指令追加到试跑候选。工作区和输入文件保持原样。已注册的修订不支持此选项。用 `report EVALUATION_ID --json` 查看 `lessons[].application`。`reference` 表示仅引用，`criterion` 表示新增验收标准，`candidate` 表示候选中有新增指令。只有经过独立材料验证的组件才能证明迁移收益。`lesson test` 返回 `improved` 时，新版本仍需确认。
 
 同一评测重跑后须指定运行。对 `status`、`resume`、`report`、`case save --from` 和 `lesson suggest --from` 使用 `--run RUN_ID`。详情命令 `eval status` 使用 `--run-id`，`case create` 和 `case draft` 使用 `--from-run-id`。`lesson test` 的两份证据分别用 `EVALUATION_ID:RUN_ID`。
 
@@ -159,7 +167,7 @@ Full 在回选后直接返回交付物。终端列出文件名和归档位置。
 
 再次查询状态，确认操作已生效。要继续暂停的运行，执行 `wombat resume ID`。已用会话和时间仍计入预算。
 
-Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 60000 --json` 将一次请求限制在 60 秒内。只有 `status` 为 `in_progress`、`next.operation` 为 `resume` 且返回了 `next.continueToken`，才用 `wombat resume ID --continue TOKEN --step-budget-ms 60000 --json` 自动续接。正在执行时只查进度。时间片连一次调用和清理都容纳不下时，增大时限后手动恢复。普通终端省略 `--json` 时会自动续接。
+Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --json` 将一次请求限制在 150 秒内。只有 `status` 为 `in_progress`、`next.operation` 为 `resume` 且返回了 `next.continueToken`，才用 `wombat resume ID --continue TOKEN --step-budget-ms 150000 --json` 自动续接。正在执行时只查进度。时间片连一次调用和清理都容纳不下时，增大时限后手动恢复。普通终端省略 `--json` 时会自动续接。
 
 ## 在本机检查工作区
 

@@ -241,11 +241,23 @@ export function lessonAction(transaction: WorkspaceStorage, request: Request, pr
       case 'lesson_review': {
         // Evidence availability is a read-time judgement. Only an explicit decision changes the receipt.
         const view = {...item};
-        active(transaction, item, proof, false, code => {
+        const resolved=active(transaction, item, proof, false, code => {
           view.status = 'suspended';
           view.reason = code;
         });
-        return result(project, [view]);
+        const application=request.application;
+        if (!application) return result(project, [view]);
+        if (!request.lesson.revision || !resolved || !matches(item,{...application,project}) ||
+            resolved.binding && resolved.binding.model!==application.model)
+          throw unavailable('Select a confirmed lesson for this target, task, agent and model.');
+        const {content}=application;
+        const line=resolved.text;
+        const baseline=inspectTarget(transaction.files,project,item.target).baseline;
+        if (!line.trim() || /[\r\n]/.test(line) || [baseline??'',content].some(text=>text.split(/\r?\n/).includes(line)))
+          throw invalid('The lesson must add one distinct instruction to the candidate.');
+        const newline=content.includes('\r\n')?'\r\n':'\n';
+        const candidateContent=content+(!content||content.endsWith('\n')?'':newline)+line+newline;
+        return {...result(project,[view]),candidateContent};
       }
       case 'lesson_confirm': {
         if (item.status === 'confirmed') { resolve(transaction, item, proof); break; }

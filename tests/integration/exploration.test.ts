@@ -81,7 +81,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       if (current==='domain-specific') Atomics.wait(token,0,0,500);
     }
     const body = /later/.test(current) || (mode==='single-winner' && current==='domain-specific') ? 'Short' : 'Monthly figures';
-    const appendix = (mode === 'monthly' ? !current.includes('- Check sources') : current === 'original') ? '' : '\nSources ledger';
+    const appendix = (mode === 'monthly' ? !current.includes('- Check sources') : mode==='holdout'? !current.includes('Add sources.'):current === 'original') ? '' : '\nSources ledger';
     fs.writeFileSync('report.txt',body + appendix + (mode==='direct' && current==='domain-specific'?'\nDetailed explanation':'') + (mode === 'identity' ? '\nAuthor: Person' : ''));
     if (mode === 'missing') event('item/started',{...scope,item:{type:'commandExecution',id:'tool',cwd,command:'verify'}});
   } else {
@@ -201,7 +201,9 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       criteria:[{id:'a',purpose:'preserve',kind:'artifact',path:'report.txt'},{id:'b',purpose:'improve',kind:'artifact',path:'summary.txt'}]};
     answer = JSON.stringify({attemptId,result});
   }
+  if (mode==='timeout-before-usage' && !read && fs.readFileSync('AGENTS.md','utf8')!=='original') return;
   if(mode!=='no-usage') event('thread/tokenUsage/updated',{...scope,tokenUsage:{total:{inputTokens:23,...(mode==="repeat"?{cachedInputTokens:read?17:8}:{}),outputTokens:4,totalTokens:27}}});
+  if (mode==='timeout-after-usage') return;
   event('item/completed',{...scope,item:{type:'agentMessage',id:'a',text:answer}});
   event('turn/completed',{threadId:'t',turn:{id:'r',status:'completed'}});
 });`;
@@ -933,10 +935,68 @@ test('only a yielded checkpoint can continue automatically and retrying its toke
   assert.deepEqual(events().map(e=>e.role),['executor','grader']);
 });
 
+test('suite timeout resumes the same child, retains usage and respects the frozen caps',t=>{
+  const {call,project,spec,mode,events}=setup(t);
+  const {item}=call({action:'case_save',project,title:'Monthly',target:spec.target,prompt:spec.prompt,criteria:[spec.criteria[2]]});
+  const request={action:'suite_plan' as const,project,agent:'codex' as const,model:'fixture',caseIds:[item.caseId],mode:'regression' as const};
+  assert.equal(call(request).trialTimeoutMs,120000);
+  call({...request,trialTimeoutMs:300001},'INVALID_ARGUMENT');
+  call({...request,trialTimeoutMs:3000,timeoutMs:2000},'INVALID_ARGUMENT');
+  const {suiteRunId}=call({...request,trialTimeoutMs:2000,maxSessions:2});
+  mode('timeout-after-usage');
+  const first=call({action:'suite_run',project,suiteRunId,requestId:'start'},undefined,1);
+  assert.equal(first.status,'interrupted',JSON.stringify(first));
+  assert.equal(first.reason,'EVALUATION_TIMEOUT');
+  assert.equal(first.usage.execution.total,27);
+  const evaluationId=first.rows[0].children[0].evaluationId;
+  const child=call({action:'evaluation_status',evaluationId});
+  assert.equal(child.plan.trialTimeoutMs,2000);
+  mode('ok');
+  const resume={action:'suite_resume' as const,project,suiteRunId,requestId:'retry'};
+  const done=call(resume);
+  assert.equal(done.status,'completed',JSON.stringify(done));
+  assert.equal(done.usage.execution.total,54);
+  assert.equal(done.usage.baseline.total,54);
+  assert.equal(done.sessions,2);
+  assert.deepEqual(call(resume),done);
+  assert.equal(events().length,2);
+  const {run}=call({action:'evaluation_status',evaluationId});
+  assert.equal(run.runId,child.run.runId);
+  assert.equal(run.trials[1].previousTrialId,run.trials[0].trialId);
+  mode('timeout-after-usage');
+  const limited=call({...request,trialTimeoutMs:2000,maxSessions:1});
+  const stopped=call({action:'suite_run',project,suiteRunId:limited.suiteRunId,requestId:'start'},undefined,1);
+  assert.equal(stopped.status,'stopped');
+  assert.equal(stopped.usage.execution.total,27);
+  assert.equal(stopped.runState.usage.reserved,0);
+});
+
+test('paired Suite recovery retains partial token counts and never repeats a finished baseline',t=>{
+  const {call,project,spec,mode,events}=setup(t);
+  const {item}=call({action:'case_save',project,title:'Monthly',target:spec.target,prompt:spec.prompt,criteria:[spec.criteria[2]]});
+  const {changeId,revision}=call({action:'propose',project,path:spec.target,goal:'Sources',content:'Sources',
+    expectedSha256:createHash('sha256').update('original').digest('hex')});
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',mode:'regression',
+    caseIds:[item.caseId],changeId,revision,trialTimeoutMs:2200,maxSessions:3});
+  mode('timeout-before-usage');
+  const first=call({action:'suite_run',project,suiteRunId,requestId:'start'},undefined,1);
+  assert.equal(first.status,'interrupted');
+  assert.equal(first.usage.execution.status,'unavailable');
+  assert.equal(first.usage.execution.observedSubtotal.total,27);
+  assert.equal(first.usage.baseline.total,27);
+  mode('ok');
+  const done=call({action:'suite_resume',project,suiteRunId,requestId:'retry'});
+  assert.equal(done.status,'completed');
+  assert.equal(done.usage.execution.total,undefined);
+  assert.equal(done.usage.execution.observedSubtotal.total,54);
+  assert.equal(done.usage.candidate.observedSubtotal.total,27);
+  assert.deepEqual(events().map(e=>e.current),['original','Sources','Sources']);
+});
+
 test('a suite owns the continuation and settles a resumed grader once',t=>{
   const {call,project,spec,events}=setup(t,true);
   const {item}=call({action:'case_save',project,title:'Monthly',target:spec.target,prompt:spec.prompt,criteria:spec.criteria});
-  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',caseIds:[item.caseId],mode:'regression'});
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',caseIds:[item.caseId],mode:'regression',trialTimeoutMs:30000});
   const paused=call({action:'suite_run',project,suiteRunId,requestId:'first',stepBudgetMs:31000});
   assert.equal(paused.runState.reason,'yielded',JSON.stringify(paused));
   assert.equal(paused.rows[0].status,'pending');
@@ -2478,6 +2538,63 @@ test('concurrent advice resumes the missing slot without spending again on its a
   assert.equal(done.sessions,events().length);
 });
 
+test('native lesson application isolates the verified line and validates transfer without model reviews',t=>{
+  const {cli,env,project,events,mode}=setup(t);
+  mode('holdout');
+  const execute=(args:string[],code=0)=>{
+    const child=spawnSync(process.execPath,[cli[0],...args,'--json'],{cwd:project,env,encoding:'utf8',timeout:20000});
+    assert.ifError(child.error);
+    assert.equal(child.status,code,child.stdout+child.stderr);
+    return JSON.parse(child.stdout).data;
+  };
+  const args=['compare','--executor-agent','codex','--executor-model','fixture','--task-key','monthly',
+    '--task','Prepare a report','--change','next.md','--input','ledger.txt','--artifact','report.txt','--artifact-sha256',
+    createHash('sha256').update('Monthly figures\nSources ledger').digest('hex')];
+  const start=(...extra:string[])=>{
+    const plan=execute([...args,...extra]).plan;
+    assert.equal(plan.trialTimeoutMs,120000);
+    const run=execute(['resume',plan.evaluationId]).run;
+    assert.equal(run.status,'completed');
+    assert.equal(run.usage.overhead.total,0);
+    return plan.evaluationId;
+  };
+  writeFileSync(path.join(project,'next.md'),'original\nAdd sources.\n');
+  const first=start();
+  const draft=execute(['lesson','suggest','--from',first,'--topic','citations','--practice','Include evidence',
+    '--counterexample','Formatting','--invalid-when','Missing ledger']).lessons[0];
+  const reference=['--lesson',draft.lessonId,'--lesson-revision',draft.revision];
+  writeFileSync(path.join(project,'ledger.txt'),'Independent material');
+  writeFileSync(path.join(project,'next.md'),'original\nKeep figures.\n');
+  execute([...args,...reference,'--apply-lesson'],1);
+  execute(['lesson','confirm',draft.lessonId,'--revision',draft.revision]);
+  const control=start();
+  const referenceOnly=execute([...args,...reference]).plan;
+  assert.equal(execute(['report',referenceOnly.evaluationId]).lessons[0].application,'reference');
+  const treatment=start(...reference,'--apply-lesson');
+  assert.equal(execute(['report',treatment]).lessons[0].application,'candidate');
+  const test=execute(['lesson','test',draft.lessonId,'--revision',draft.revision,'--control',control,'--treatment',treatment]);
+  assert.equal(test.impact,'improved');
+  assert.equal(test.lessons[0].status,'pending');
+  assert.deepEqual(events().map(e=>e.role),Array(6).fill('executor'));
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'original');
+  assert.equal(readFileSync(path.join(project,'next.md'),'utf8'),'original\nKeep figures.\n');
+});
+
+test('a required command failure skips content and blind calls on a rejected candidate',t=>{
+  const {call,project,spec,events}=setup(t);
+  const change=call({action:'propose',project,path:spec.target,goal:'Check the report',content:'Add sources.',
+    expectedSha256:createHash('sha256').update('original').digest('hex')});
+  const {plan}=call({...comparisonFields(spec),changeId:change.changeId,revision:change.revision,
+    criteria:[...spec.criteria,{kind:'command',id:'test',purpose:'preserve',command:'npm test'}]});
+  const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'gated'});
+  assert.equal(run.status,'completed');
+  const candidate=run.trials.find((t:{specId:string})=>t.specId==='candidate');
+  assert.equal(candidate.criteria[0].status,'unconfirmed');
+  assert.equal(candidate.criteria.at(-1).status,'fail');
+  assert.equal(run.blind.gap,'DETERMINISTIC_CHECK_FAILED');
+  assert.deepEqual(events().map(e=>e.role),['executor','grader','executor']);
+});
+
 test('native comparison freezes inputs, reports coverage and reuses a verified case',t=>{
   const {cli,env,project,events}=setup(t);
   const execute=(args:string[],code=0,effects?:string)=>{
@@ -2518,7 +2635,10 @@ test('native comparison freezes inputs, reports coverage and reuses a verified c
   assert.equal(again.data.rows.length,1);
   const saved=execute(['suite','create','reports','--cases',item.caseId]);
   assert.equal(saved.data.suite.id,'reports');
-  const suite=execute(['suite','run','reports',...model]).data.suiteRunId;
+  const planned=execute(['suite','run','reports',...model,'--trial-timeout-ms','45000','--timeout-ms','90000']).data;
+  assert.equal(planned.trialTimeoutMs,45000);
+  assert.equal(planned.timeoutMs,90000);
+  const suite=planned.suiteRunId;
   assert.equal(execute(['resume',suite]).data.status,'completed');
   assert.equal(execute(['suite','results',suite,'--failed']).data.length,0);
   assert.equal(execute(['suite','diff',suite,suite]).data[0].before,'pass');

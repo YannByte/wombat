@@ -160,7 +160,7 @@ function classify(kind: 'positive' | 'negative' | 'explicit', observation: Skill
 
 export async function evaluateSkill(transaction: EvaluationStorage, request: EvaluationRequest, spec: Candidate, staticAgent: StaticWorkspaceAgent,
   openSkill:SkillProbeFactory,nativeAgent: boolean, callerSignal?: AbortSignal,single = false,archived?:EvaluationCase,authorize?:Authorize,
-  operationId?:string,reserve?:()=>void): Promise<SkillEvaluation> {
+  operationId?:string,reserve?:()=>void,trialTimeoutMs?:number,onTimeout?:(result:SkillEvaluation,cursor:number)=>void): Promise<SkillEvaluation> {
   const target = portable(spec.target);
   if (!staticAgent.directories(request.agent).some(root => target.startsWith(root + '/'))) {
     throw invalid('The candidate is not in the selected agent’s native Skill layout.');
@@ -217,7 +217,7 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
   if (prior?.result.completed) return prior.result;
   const evaluationId=prior?.result.evaluationId??transaction.files.workspaceRecordId(spec.project);
   const reportPath=path.join(ws.root,'reports','skill-'+evaluationId+'.json');
-  const sandbox = openSkill(transaction.files.skillSandbox,request.agent,reserve);
+  const sandbox = openSkill(transaction.files.skillSandbox,request.agent,reserve,trialTimeoutMs);
   const deadline = AbortSignal.timeout(request.timeoutMs ?? 120000);
   const signal = callerSignal ? AbortSignal.any([callerSignal, deadline]) : deadline;
   try {
@@ -246,10 +246,11 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
       inputs: Array.from(frozen, ([name, text]) => ({ path: name, sha256: digest(text) })),
       baseline: baseline.discovery, candidate: candidate.discovery, cases: [] };
     if (prior) {
-      const {cases:observed,...identity}=prior.result;
+      const {cases:observed,timeouts,...identity}=prior.result;
       if (fingerprint({...identity,cases:[]})!==fingerprint(result))
         throw new CoreError('CHANGE_CONFLICT','Skill discovery or the agent changed during recovery.');
       result.cases=observed;
+      if (timeouts) result.timeouts=timeouts;
     }
     let version=prior?.version??0;
     // Cursor counts completed sides, including inconclusive observations.
@@ -281,6 +282,13 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
                 ['SESSION_LIMIT','WORKSPACE_BUSY','CHANGE_CONFLICT','INVALID_RECORD','CANCELLED'].includes(error.code)) throw error;
             observation = { evidence: 'unavailable', reason: deadline.aborted ? 'Evaluation deadline exceeded.' : error.code };
           }
+        }
+        if (onTimeout && observation.reason==='EVALUATION_TIMEOUT') {
+          (result.timeouts??=[]).push({id:task.id,side:side===baseline?'baseline':'candidate',
+            usage:observation.usage??{status:'unavailable'}});
+          persist(); // Keep the cursor on this side until a probe finishes.
+          onTimeout(result,position);
+          throw new CoreError('EVALUATION_TIMEOUT','Skill probe timed out.');
         }
         return classify(task.kind, observation);
       };

@@ -10,7 +10,7 @@ export interface SkillSide {
   observe(model:string,skill:NativeSkill|undefined,text:string|null,task:SkillProbeCase,
     signal:AbortSignal,settings:ModelSettings):Promise<SkillObservation>;
 }
-export type SkillProbeFactory=(create:EvaluationFiles['skillSandbox'],agent:Agent,reserve?:()=>void)=>{
+export type SkillProbeFactory=(create:EvaluationFiles['skillSandbox'],agent:Agent,reserve?:()=>void,trialTimeoutMs?:number)=>{
   side(label:string,contents:ReadonlyMap<string,string>):SkillSide;
   close():void;
 };

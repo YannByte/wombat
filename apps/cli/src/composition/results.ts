@@ -45,9 +45,14 @@ export async function readResult(command:string,args:string[],project:string,get
     const source=s.kind==='suite'?s:s.run;
     const state=source?.status??(s.kind==='evaluation'&&s.plan.status==='blocked'?'blocked':'planned');
     const stats=outcomes(s);
+    const lessons=s.kind==='evaluation'?s.plan.lessons?.map(ref=>{
+      const uses=s.plan.lessonUses?.filter(use=>use.lessonId===ref.lessonId && use.revision===ref.revision)??[];
+      return {...ref,application:uses.some(use=>use.effect!=='criterion')?'candidate':
+        uses.length?'criterion':'reference',uses};
+    }):undefined;
     const reason=source?.reason??(s.kind==='evaluation'?s.plan.capabilityGap:s.rows.find(row=>row.reason)?.reason);
     return {status:'completed',summary:stats.execution+' · '+(stats.passRate===null?'N/A':Math.round(100*stats.passRate)+'%'),
-      data:{id,state,reason,...s.kind==='evaluation'?{evaluationId:s.plan.evaluationId,runId:s.run?.runId}:{},...stats,sessions:source?.sessions??0,elapsedMs:source?.elapsedMs??null,
+      data:{id,state,reason,lessons,...s.kind==='evaluation'?{evaluationId:s.plan.evaluationId,runId:s.run?.runId}:{},...stats,sessions:source?.sessions??0,elapsedMs:source?.elapsedMs??null,
         ...flags.has('--usage')?{usage:source?.usage?evaluationUsage(source.usage):null}:{}}};
   }
   const lessons=async(request:OperationInput)=>{

@@ -55,7 +55,7 @@ export const trialPlugin=defineComponent({
 });
 
 export const skillProbePlugin=defineComponent({
-  name:'evaluation.skill',revision:1,inject:['skillSessions','executionScope'],
+  name:'evaluation.skill',revision:2,inject:['skillSessions','executionScope'],
   apply(ctx){ctx.provide('openSkill',openSkill(ctx.skillSessions,ctx.executionScope));},
 });
 

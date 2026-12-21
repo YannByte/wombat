@@ -12,7 +12,7 @@ import {evaluationRef,readResult} from './results.js';
 const inputError=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Invalid field.',{field});};
 const repeated=['--requires','--input','--expect','--preserve','--check'];
 const taskFields=['task','inputs'];
-const caseFields=[...taskFields,'requires','target','name','expect','preserve','check','artifact'];
+const caseFields=[...taskFields,'requires','target','name','expect','preserve','check','artifact','artifact-sha256'];
 export async function catalog(command:string,args:string[],values:Map<string,string[]>,flags:Set<string>,signal:AbortSignal):Promise<Result<unknown>> {
   const get=(key:string)=>values.get('--'+key)?.[0];
   const requireField=(key:string)=>get(key)??inputError(key);
@@ -40,7 +40,9 @@ export async function catalog(command:string,args:string[],values:Map<string,str
   const execution=()=>{
     const maxSessions=Number(get('sessions')??0);
     if (get('sessions')&&(!Number.isSafeInteger(maxSessions)||maxSessions<1)) inputError('sessions');
-    return {agent:agent(),model:requireField('executor-model'),reviewerModel:get('reviewer-model'),maxSessions:maxSessions||undefined};
+    const trialTimeoutMs=get('trial-timeout-ms')===undefined?undefined:Number(get('trial-timeout-ms'));
+    if (trialTimeoutMs!==undefined&&(!Number.isSafeInteger(trialTimeoutMs)||trialTimeoutMs<1000||trialTimeoutMs>300000)) inputError('trial-timeout-ms');
+    return {trialTimeoutMs,agent:agent(),model:requireField('executor-model'),reviewerModel:get('reviewer-model'),maxSessions:maxSessions||undefined};
   };
   const files=values.get('--input')??[];
   const criteria=()=>{
@@ -51,7 +53,10 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       if (key==='check') rules.push({id,purpose:'improve',kind:'command',command:value});
       else rules.push({id,purpose:key==='expect'?'improve':'preserve',kind:'content',path:artifact,rubric:value});
     }
-    if (!rules.length&&get('artifact')) rules.push({id:'artifact',purpose:'improve',kind:'artifact',path:artifact});
+    const expectedSha256=get('artifact-sha256');
+    if (expectedSha256!==undefined && (!get('artifact') || !/^[a-f0-9]{64}$/.test(expectedSha256))) inputError('artifact-sha256');
+    if (expectedSha256||!rules.length&&get('artifact'))
+      rules.push({id:'artifact',purpose:'improve',kind:'artifact',path:artifact,expectedSha256});
     if (!rules.length||rules.length>8) inputError('expect');
     for (const rule of rules) validateCriterion(rule,get('target')??'*');
     return rules;
@@ -94,6 +99,8 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       const change=command==='compare'?requireField('change'):get('change');
       if (get('revision')&&(!change||!scopedId.test(change))) inputError('revision');
       const caseId=get('case');
+      const applyLesson=flags.has('--apply-lesson');
+      if (applyLesson && (caseId||!get('lesson')||!get('task-key')||scopedId.test(change!))) inputError('apply-lesson');
       if (caseId&&[...caseFields,'input','lesson','lesson-revision','task-key'].some(key=>get(key))) inputError('case');
       const repetitions=get('repetitions')===undefined?undefined:Number(get('repetitions'));
       if (repetitions!==undefined&&repetitions!==1&&repetitions!==3&&repetitions!==5) return inputError('repetitions');
@@ -101,6 +108,7 @@ export async function catalog(command:string,args:string[],values:Map<string,str
         const review=change?await call({action:'change_review',project,changeId:change,revision:get('revision')}):undefined;
         if (review&&(review.kind!=='change'||review.project!==project||review.activeRevision!==review.revision)) return inputError('change');
         return action(await call({action:'suite_plan',project,mode:'regression',...settings,repetitions,
+          timeoutMs:get('timeout-ms')===undefined?undefined:Number(get('timeout-ms')),
           caseIds:caseId?[caseId]:undefined,suiteId:id,changeId:change,revision:review?.revision}));
       }
       const prompt=requireField('task'),rules=criteria();
@@ -113,9 +121,16 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       const registered=scopedId.test(change!);
       if (registered && get('target')) inputError('target');
       const original=registered?null:material(target,true);
+      let content=registered?'':material(change!)!;
+      if (applyLesson) {
+        const review=await call({action:'lesson_review',project,lesson:lessons![0],application:{
+          target,agent:settings.agent,model:settings.model,taskKey:requireField('task-key'),content}});
+        if (review.kind!=='lesson'||!review.candidateContent) return inputError('apply-lesson');
+        content=review.candidateContent;
+      }
       const edit=registered?await call({action:'change_review',project,changeId:change!}):
         await call({action:'propose',project,path:target,expectedSha256:original===null?null:digest(original),
-        content:material(change!)!,goal:get('name')??prompt.slice(0,200)});
+        content,goal:get('name')??prompt.slice(0,200)});
       if (edit.kind!=='change') break;
       return action(await call({action:'evaluation_plan',mode:'compare',changeId:edit.changeId,revision:edit.revision,
         prompt,files,requires:values.get('--requires'),criteria:rules,taskKey:get('task-key'),lessons,...settings}));

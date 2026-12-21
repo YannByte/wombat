@@ -17,7 +17,7 @@ export type Options={
   project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; paths?:string[];
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
   effort?:string;reviewerEffort?:string;improverEffort?:string;speed?:string;
-  improverSource?:string; improverModel?:string; reviewerModel?:string; steps?:number; domain?:string; category?:string; strategy?:'sequential'|'parallel'; sessions?:number; repetitions?:number;
+  improverSource?:string; improverModel?:string; reviewerModel?:string; steps?:number; domain?:string; category?:string; strategy?:'sequential'|'parallel'; sessions?:number; repetitions?:number; trialTimeoutMs?:number; timeoutMs?:number;
   stepBudgetMs?:number; continueToken?:string; runId?:string; evaluationId?:string; assessmentId?:string; revision?:string; activationVersion?:number;
 };
 
@@ -54,7 +54,7 @@ function preview(value: Extract<HarnessResult,{kind:'evaluation'|'suite'}>) {
   if (value.kind==='suite') {
     const rows=[...new Map(value.rows.map(row=>[row.caseId,row])).values()];
     const summary=t('cli.task.suite',{cases:rows.map(row=>row.title+' × '+row.repetitions).join(', '),
-      agent:value.agent,models:value.models.map(model=>display({model,effort:value.effort,speed:value.speed})).join(', '),sessions:String(value.maxSessions),seconds:String(value.timeoutMs/1000)});
+      agent:value.agent,models:value.models.map(model=>display({model,effort:value.effort,speed:value.speed})).join(', '),sessions:String(value.maxSessions),trialSeconds:String((value.trialTimeoutMs??30000)/1000),seconds:String(value.timeoutMs/1000)});
     const profile=reviewer({...value,model:value.models[0]});
     return value.needs?.content||value.needs?.blind?summary+'\n'+t('cli.task.reviewer',{model:display(profile)}):summary;
   }
@@ -103,7 +103,7 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
     const {criteria,inputs,userFiles,staticCheck,...settings}=plan;
     const data={kind:value.kind,plan:{...settings,inputs:inputs.map(i=>i.path),userFiles:userFiles?.map(i=>i.path),
       criteria:criteria.map(({id,purpose,kind,mandatory})=>({id,purpose,kind,mandatory}))},
-      improvement,run:run&&{runId:run.runId,status:run.status,reason:run.reason,sessions:run.sessions,elapsedMs:run.elapsedMs,
+      improvement,run:run&&{runId:run.runId,status:run.status,reason:run.reason,recoverable:run.recoverable,usage:run.usage,sessions:run.sessions,elapsedMs:run.elapsedMs,
         runState:run.runState,baseline:run.baseline,candidate:run.candidate,reusedTrialIds:run.reusedTrialIds,
         comparisons:run.comparisons.map(({criterionId,outcome})=>({criterionId,outcome}))},outcomes:outcomes(value)};
     return {...result,data};
@@ -140,7 +140,7 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
       const pending=value.status==='planned'||value.status==='interrupted';
       const state=value.runState;
       const issue=value.rows.find(row=>row.status==='failed'||row.status==='skipped');
-      return {status:state?.continueToken||value.status==='running'?'in_progress':pending?'waiting':terminalStatus(value),
+      return {status:state?.continueToken||value.status==='running'?'in_progress':pending&&value.reason!=='EVALUATION_TIMEOUT'?'waiting':terminalStatus(value),
         summary:[status(value.suiteRunId,value.reason??issue?.reason??value.status),issue?.environmentError,preview(value)].filter(Boolean).join('\n'),data:value,...pending?{next:next(value.suiteRunId,state?.continueToken)}:{}};
     }
     case 'evaluation': {
@@ -284,7 +284,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
         improverModel:options.improverModel,reuse:options.reuse,reuseBaseline:options.reuseBaseline,options:methodOptions,steps:options.steps,maxSessions:options.sessions}));
     }
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,
-      caseIds:selected?[selected.caseId]:undefined,repetitions,maxSessions:options.sessions}));
+      trialTimeoutMs:options.trialTimeoutMs,timeoutMs:options.timeoutMs,caseIds:selected?[selected.caseId]:undefined,repetitions,maxSessions:options.sessions}));
   }
   if (!value) throw invalid();
   if (command==='apply'||command==='undo') {

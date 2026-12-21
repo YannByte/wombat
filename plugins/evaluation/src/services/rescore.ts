@@ -1,3 +1,4 @@
+import {commandEvidence} from './command-evidence.js';
 import {isAssessmentResult} from '@wombat/protocol/records';
 import {InputPending} from '@wombat/runtime';
 import {gradeTrial,judgeTrial} from './verdict.js';
@@ -78,10 +79,11 @@ export async function rescore(transaction:EvaluationStorage,request:Extract<Requ
       requestId:digest(JSON.stringify(['baseline',key,scoringSha256]))},ports,signal)).reference
     :baseline;
   const base=pair(scoringSha256,baseRef)?.trial;
-  const events=trialDetails(transaction.files, trial)?.events??trial.trace?.events??[];
+  const details=trialDetails(transaction.files,trial);
+  const events=details?.events??trial.trace?.events??[];
   const commands=events.flatMap(event=>event.kind==='command'&&event.commandSha256?
     [{itemId:event.itemId,commandSha256:event.commandSha256,phase:event.phase,exitCode:event.exitCode}]:[]);
-  const criteria=judgeTrial(ports.scorer,plan.criteria,{status:'completed',traceComplete:trial.trace?.complete??false,commands},trial.artifacts);
+  const criteria=judgeTrial(ports.scorer,plan.criteria,{status:'completed',traceComplete:trial.trace?.complete??false,commands:commandEvidence(commands,details?.commands)},trial.artifacts);
   const copy:typeof trial={...trial,criteria,attempts:undefined};
   let partial=pending?.partial;
   if (partial) {

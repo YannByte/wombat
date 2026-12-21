@@ -362,6 +362,7 @@ export type Command =
        * @maxItems 64
        */
       caseIds?: string[];
+      trialTimeoutMs?: number;
       maxSessions?: number;
       timeoutMs?: number;
       effectiveScope?: "workspace" | "workspace+user";
@@ -732,6 +733,13 @@ export type Command =
   | {
       action: "lesson_review";
       project: string;
+      application?: {
+        agent: "codex" | "claude-code" | "dsh" | "antigravity";
+        model: string;
+        target: string;
+        taskKey: string;
+        content: string;
+      };
       lesson: {
         lessonId: string;
         revision?: string;

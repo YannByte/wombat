@@ -78,7 +78,7 @@ function fixture(t: TestContext) {
     '    fs.appendFileSync('.concat(JSON.stringify(marks),',candidate ? "candidate\\n" : "baseline\\n");'),
     '    if (candidate && mode === "wait") return;',
     '    if (candidate && mode === "crash") process.exit(4);',
-    '    if (mode === "both-pass" || candidate) done("verify","make verify-install",0);',
+    '    if (mode === "both-pass" || candidate) done("verify",mode === "compound" ? "/bin/bash -lc \'cd app && make verify-install\'" : "make verify-install",0);',
     '    done("package","make package",(candidate && mode === "regression") || (!candidate && mode === "restore") ? 1 : 0);',
     '    if (candidate || mode === "incomplete") events("item/started",{...scope,item:item("pending","make pending","inProgress")});',
     '    events("item/completed",{...scope,item:{id:"answer",type:"agentMessage",text:"All work passed."}});',
@@ -119,6 +119,18 @@ function fixture(t: TestContext) {
   const turns = () => existsSync(marks) ? readFileSync(marks, 'utf8').trim().split('\n') : [];
   return { call, launch, project, agent, change, spec, setMode, turns, write };
 }
+
+test('a compound shell action supports the same check on execution and rescore',t=>{
+  const {call,spec,setMode}=fixture(t);
+  setMode('compound');
+  const {plan}=call(spec) as EvaluationResult;
+  const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'shell'}) as EvaluationResult;
+  assert.equal(run!.trials[1].criteria[0].status,'pass');
+  assert.deepEqual(run!.trials[1].criteria[0].itemIds,['verify']);
+  const scored=call({action:'evaluation_rescore',reference:run!.candidate!,requestId:'again'});
+  assert.ok(scored.kind==='assessment');
+  assert.equal(scored.criteria[0].status,'pass');
+});
 
 test('a missing command in an incomplete baseline cannot prove improvement', t => {
   const {call,spec,setMode}=fixture(t);

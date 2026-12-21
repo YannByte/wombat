@@ -657,6 +657,21 @@ export interface SkillEvaluation {
     unconfirmed: number;
   }[];
   completed?: boolean;
+  /**
+   * @maxItems 256
+   */
+  timeouts?: {
+    id: string;
+    side: "baseline" | "candidate";
+    usage: {
+      status: "observed" | "unavailable";
+      input?: number;
+      cached?: number;
+      output?: number;
+      reasoning?: number;
+      total?: number;
+    };
+  }[];
   kind: "skill_evaluation";
   evaluationId: string;
   changeId: string;
@@ -1047,6 +1062,13 @@ export interface EvaluationRun {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     overhead: {
       status: "observed" | "unavailable";
@@ -1055,6 +1077,13 @@ export interface EvaluationRun {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     baseline?: {
       status: "observed" | "unavailable";
@@ -1063,6 +1092,13 @@ export interface EvaluationRun {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     candidate?: {
       status: "observed" | "unavailable";
@@ -1071,6 +1107,13 @@ export interface EvaluationRun {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
   };
   runId: string;
@@ -1651,6 +1694,7 @@ export interface LessonResult {
   kind: "lesson";
   outputVersion: 1;
   project: string;
+  candidateContent?: string;
   /**
    * @maxItems 16
    */
@@ -2104,6 +2148,7 @@ export interface SuiteResult {
   estimatedSessions: number;
   maxSessions: number;
   sessions: number;
+  trialTimeoutMs?: number;
   timeoutMs: number;
   elapsedMs: number;
   usage?: {
@@ -2114,6 +2159,13 @@ export interface SuiteResult {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     overhead: {
       status: "observed" | "unavailable";
@@ -2122,6 +2174,13 @@ export interface SuiteResult {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     baseline?: {
       status: "observed" | "unavailable";
@@ -2130,6 +2189,13 @@ export interface SuiteResult {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     candidate?: {
       status: "observed" | "unavailable";
@@ -2138,6 +2204,13 @@ export interface SuiteResult {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
   };
   changeId?: string;
@@ -2229,6 +2302,13 @@ export interface SuiteRow {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     overhead: {
       status: "observed" | "unavailable";
@@ -2237,6 +2317,13 @@ export interface SuiteRow {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     baseline?: {
       status: "observed" | "unavailable";
@@ -2245,6 +2332,13 @@ export interface SuiteRow {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
     candidate?: {
       status: "observed" | "unavailable";
@@ -2253,6 +2347,13 @@ export interface SuiteRow {
       output?: number;
       reasoning?: number;
       total?: number;
+      observedSubtotal?: {
+        input?: number;
+        cached?: number;
+        output?: number;
+        reasoning?: number;
+        total?: number;
+      };
     };
   };
 }

@@ -42,6 +42,7 @@ const blocked=(reason?:string)=>['ENVIRONMENT_UNAVAILABLE','ISOLATION_UNCONFIRME
 // Derive the same outcome for archived runs whose scheduler marked failed rows completed.
 export function executionStatus(result:SuiteResult|EvaluationResult) {
   if (result.kind==='suite') {
+    if (result.reason==='EVALUATION_TIMEOUT') return result.rows.some(row=>row.status==='completed')?'partial':'failed';
     if (result.status==='planned'||result.status==='running'||result.status==='interrupted') return result.status;
     const incomplete=result.rows.filter(row=>row.status!=='completed');
     if (incomplete.length && incomplete.length<result.rows.length) return 'partial';
@@ -91,14 +92,14 @@ export function outcomes(result:SuiteResult|EvaluationResult) {
 export function suiteRows(suite:SuiteResult,failedOnly:boolean) {
   return suite.rows.flatMap(row=>{
     const outcome=rowOutcome(row);
-    const failed=row.status==='failed'||outcome==='fail';
+    const failed=row.status==='failed'||row.reason==='EVALUATION_TIMEOUT'||outcome==='fail';
     return failedOnly&&!failed?[]:[{caseId:row.caseId,title:row.title,revision:row.revision,repetition:row.repetition,
-      status:row.status,outcome,failed,reason:row.reason??row.pair?.gap,environmentError:row.environmentError,trials:row.trials,criteria:row.criteria}];
+      status:row.status,outcome,failed,reason:row.reason??row.pair?.gap,environmentError:row.environmentError,trials:row.trials,criteria:row.criteria,usage:row.usage}];
   });
 }
 
 function conditions(s:SuiteResult) {
-  return fingerprint({project:s.project,assembly:s.assemblySha256,agent:s.agent,models:s.models,mode:s.mode,
+  return fingerprint({project:s.project,assembly:s.assemblySha256,trialTimeoutMs:s.trialTimeoutMs??30000,agent:s.agent,models:s.models,mode:s.mode,
     effort:s.effort,speed:s.speed,reviewer:[s.reviewerAgent,s.reviewerModel,s.reviewerEffort,s.reviewerSpeed],
     scope:s.effectiveScope,files:s.userFiles,revision:s.revision,
     rows:s.rows.map(({caseId,revision,target,repetition,purpose,threshold,scopeSha256})=>

@@ -1,5 +1,6 @@
 import { isSuiteResult } from '@wombat/protocol/records';
 import {verifySummary} from './summary.js';
+import {suiteUsage,taskRowUsage} from './trial-usage.js';
 import {stampSuite} from './run-state.js';
 import type {EvaluationStorage} from '../storage.js';
 import { digest, elapsed, interruptedElapsed, renew, settle, stopRequested, storageError, type Lease, type RecordStore, validLease } from '@wombat/runtime';
@@ -54,16 +55,22 @@ export function openSuite(transaction: EvaluationStorage, project:string,id:stri
       result.reason=stopped?'STOPPED':expired?'TIME_LIMIT':'SUITE_WORKER_LOST';
       // A child can persist a charge after the last suite heartbeat. Reconcile
       // under the same transaction as the takeover, even for a terminal stop.
-      for (const row of result.rows) for (const child of row.children??[]) {
-        if (child.closed) continue;
-        const saved=store.read('evaluation',child.evaluationId);
-        if (!saved) throw storageError();
-        const {plan,runs}=decodeEvaluation(project,child.evaluationId,saved);
-        if (plan.parentRun?.kind!=='suite'||plan.parentRun.id!==id||plan.fixture?.caseId!==row.caseId||
-            plan.fixture.revision!==row.revision||runs.length>1) throw storageError();
-        const run=runs[0];
-        settle(result,child,run?.sessions??0,stopped||expired||run?.status==='completed'||run?.status==='failed'&&!run.recoverable);
+      for (const row of result.rows) {
+        if (!row.children?.some(child=>!child.closed)) continue;
+        const recovered=[];
+        for (const child of row.children) {
+          const saved=store.read('evaluation',child.evaluationId);
+          if (!saved) throw storageError();
+          const {plan,runs}=decodeEvaluation(project,child.evaluationId,saved);
+          if (plan.parentRun?.kind!=='suite'||plan.parentRun.id!==id||plan.fixture?.caseId!==row.caseId||
+              plan.fixture.revision!==row.revision||runs.length>1) throw storageError();
+          const run=runs[0];
+          if (run) recovered.push(run);
+          if (!child.closed) settle(result,child,run?.sessions??0,stopped||expired||run?.status==='completed'||run?.status==='failed'&&!run.recoverable);
+        }
+        row.usage=taskRowUsage(recovered,result.models.length);
       }
+      result.usage=suiteUsage(result);
       delete state.lease;
       save(store);
     }
@@ -89,6 +96,7 @@ export function openSuite(transaction: EvaluationStorage, project:string,id:stri
     result.segmentId=digest(owner.id);
     result.status='running';
     delete result.reason;
+    delete result.summary;
     state.lease=owner;
     state.requests.push({id:request.requestId,action:request.action});
     try {save(store);}

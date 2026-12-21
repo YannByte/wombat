@@ -1,5 +1,7 @@
 import {CoreError,type EvaluationResult,type SuiteResult} from '@wombat/protocol/contracts';
 
+export const defaultTrialTimeoutMs=120000;
+
 // Each reviewer needs one session. The estimate reserves one more for an invalid reply.
 export function trialCost(sides:number,content:boolean,blind:boolean) {
   const reviews=(content?sides:0)+Number(blind);

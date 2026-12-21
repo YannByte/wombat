@@ -40,13 +40,19 @@ wombat report EVALUATION_ID --usage
 wombat case save --from EVALUATION_ID --name monthly
 wombat case list --fields id,title,status --jsonl
 wombat suite create reports --cases CASE_ID,OTHER_ID
-wombat suite run reports --executor-model MODEL
+wombat suite run reports --executor-model MODEL --trial-timeout-ms 120000 --timeout-ms 600000
 wombat resume SUITE_RUN_ID
 wombat suite results SUITE_RUN_ID --failed
 wombat suite diff FIRST_ID SECOND_ID
 ```
 
+`compare`, `eval` and `suite run` allow 120 seconds per trial by default. Set `--trial-timeout-ms` to 1000 through 300000 milliseconds. The Suite limit defaults to 300 seconds. Set `--timeout-ms` up to 1800000 milliseconds. The trial limit must fit the total budget. A shorter total budget also caps the default trial limit.
+
+A trial timeout returns `EVALUATION_TIMEOUT` and a nonzero exit code. If `next.operation` is `resume`, use `wombat resume ID` with the original ID. Wombat reuses completed trials with intact evidence. Plan again if the session, attempt or time budget is exhausted. `wombat report ID --usage --json` includes failures and retries. When counts are missing, the total is `unavailable` and `observedSubtotal` includes only reported counts.
+
 Alternatively, run `wombat compare --file monthly.yaml --executor-model MODEL`. JSON accepts the same fields. Paths are relative to the project root. Choose one input method per field. Natural-language criteria review `report.txt` by default. Use `--artifact` to select another deliverable. Omit text criteria to check existence alone or use `--check "make test"` for command evidence.
+
+Use `--artifact FILE --artifact-sha256 HASH` to check exact file bytes. Command and artifact checks need no model review. A successful `cd app && npm test` proves both commands succeeded. A pipeline, an alternative with `||` or a command before a semicolon can leave a step unconfirmed. If a required command or artifact check fails, Wombat skips content and blind reviews for that candidate. Paired baselines retain content review.
 
 ```yaml
 name: monthly
@@ -62,6 +68,8 @@ preserve: Keep totals
 `wombat task import` takes a file containing only `task` and `inputs`. Inspect records with `task list` and `task show ID`. For `case save --file` omit `change` from the example. Use `case show ID` to inspect a revision. Both this command and `case list` show `health` and `stalePaths`. Compare an existing candidate with `compare --case CASE_ID --change CHANGE_ID` and an execution model.
 
 Use `lesson suggest --from EVALUATION_ID` to propose an evidence-backed practice. See `--help` for the topic, practice, counterexample and invalidation condition. To record a convention use `--source FILE --target AGENTS.md`. Inspect it with `lesson list` and `lesson review ID`, then use `lesson confirm ID --revision HASH`. Run two comparisons on independent material with the same `--task-key`. Only the treatment uses `--lesson ID --lesson-revision HASH`. Use `lesson test ID --revision HASH --control CONTROL --treatment TREATMENT` to check both evaluations. Confirmation alone does not establish transfer.
+
+Both groups can use the same `--change next.md`. For the treatment, add `--lesson ID --lesson-revision HASH --apply-lesson` to `compare`. This appends the confirmed instruction to the trial candidate only. The project and input file stay unchanged. This option requires a file instead of a registered revision. In `report EVALUATION_ID --json`, `lessons[].application` shows `reference` for a citation, `criterion` for an added check or `candidate` for a new instruction. Transfer requires a verified component and independent material. If `lesson test` returns `improved`, confirm the new revision separately.
 
 After a rerun, specify the run. Use `--run RUN_ID` with `status`, `resume`, `report`, `case save --from` and `lesson suggest --from`. Use `--run-id` with `eval status`, or `--from-run-id` with `case create` and `case draft`. For `lesson test`, specify each reference as `EVALUATION_ID:RUN_ID`.
 
@@ -159,7 +167,7 @@ In another terminal, check the run with `wombat status ID` before choosing a com
 
 Check status again to confirm the change. To continue a paused run, use `wombat resume ID`. Elapsed time and spent sessions still count against the budget.
 
-For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms 60000 --json` for a 60-second window. Continue with `wombat resume ID --continue TOKEN --step-budget-ms 60000 --json` only when `status` is `in_progress`, `next.operation` is `resume` and `next.continueToken` is present. Poll while work is running. If one call and cleanup cannot fit, increase the window and resume manually. The terminal follows these continuations automatically without `--json`.
+For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms 150000 --json` for a 150-second window. Continue with `wombat resume ID --continue TOKEN --step-budget-ms 150000 --json` only when `status` is `in_progress`, `next.operation` is `resume` and `next.continueToken` is present. Poll while work is running. If one call and cleanup cannot fit, increase the window and resume manually. The terminal follows these continuations automatically without `--json`.
 
 ## Check a workspace locally
 

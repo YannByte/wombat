@@ -1,7 +1,8 @@
-import {gradeTrial,judgeTrial} from './verdict.js';
+import {commandEvidence} from './command-evidence.js';
+import {failedGate,gradeTrial,judgeTrial} from './verdict.js';
 import {reviewPair} from './blind-review.js';
 import {reviewMaterials} from './review-input.js';
-import {reviewUsage,sumUsage,missing} from './trial-usage.js';
+import {taskRowUsage,missing} from './trial-usage.js';
 import type {EvaluationStorage} from '../storage.js';
 import {reviewer} from './model-settings.js';
 import {fingerprint,settings} from '@wombat/runtime';
@@ -39,6 +40,7 @@ function reconcile(transaction: EvaluationStorage, record: EvaluationRecord): vo
     trial.artifacts = outputs(record.plan).map(name=>captureArtifact(transaction.files,record.plan,trial.trialId,name,true));
     trial.criteria = interruptedChecks(record.plan);
   }
+  run.usage=taskRowUsage([run]);
   run.elapsedMs = interruptedElapsed(lease);
   const stopped=transaction(transaction.files.open(record.plan.project),db=>stopRequested(db,run.segmentId));
   const expired=run.elapsedMs>=lease.timeoutMs;
@@ -292,6 +294,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         const paths=Object.freeze(outputs(plan));
         const captured=new Map<string,string>();
         let receipt:string|undefined;
+        let commands:ReturnType<typeof commandEvidence>=[];
         const execution=await execute({
           agent:plan.agent,model:plan.model,settings:settings(plan),binding:structuredClone(binding),
           task:{prompt:original.request.prompt,inputs:variantInputs(inputs,candidate,baseline).map(input=>({...input,bytes:Buffer.from(input.bytes)})),outputs:paths},
@@ -314,6 +317,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
             if (receipt) throw replan();
             const trace=archiveTrace(transaction.files,trialId,turn,inputs,plan.target,
               entryText(candidate,baseline),environmentSha256,inputViews,candidate.additionalFiles,baseline);
+            commands=commandEvidence(turn.commands,trace.detailSha256?turn.details?.commands:undefined);
             receipt=fingerprint({trace,commands:turn.commands,status:turn.status,actual:turn.actual});
             return trace;
           },
@@ -347,7 +351,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
           trial.trace = execution.trace;
           trial.artifacts = artifacts;
           trial.criteria = judgeTrial(ports.scorer,plan.criteria,{
-            status:status==='completed'?'completed':'failed',commands:execution.commands,traceComplete:execution.trace.complete,
+            status:status==='completed'?'completed':'failed',commands,traceComplete:execution.trace.complete,
           },artifacts);
           if (status === 'completed') current.pendingSpecIds = current.pendingSpecIds.filter(id => id !== specId);
           return trial;
@@ -367,7 +371,8 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         if (base && after && (!current.blind || current.blind.gap === 'CANCELLED')) {
           if (!context) throw replan();
           try {
-            current.blind=await reviewPair(transaction,ports.scorer,context,reviewMaterials(transaction.files,original,after,base),current,base,after);
+            current.blind=failedGate(plan,after)?{gap:'DETERMINISTIC_CHECK_FAILED',results:[]}:
+              await reviewPair(transaction,ports.scorer,context,reviewMaterials(transaction.files,original,after,base),current,base,after);
           } finally {
             commit(value=>{value.attempts=current.attempts;value.blind=current.blind;});
           }
@@ -406,10 +411,7 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         unfinished.criteria = interruptedChecks(plan);
         clearTrial(transaction.files, unfinished.trialId);
       }
-      current.usage = {execution:sumUsage(current.trials.map(t=>t.usage)),
-        baseline:sumUsage(current.trials.filter(t=>t.specId==='baseline').map(t=>t.usage)),
-        candidate:sumUsage(current.trials.filter(t=>t.specId==='candidate').map(t=>t.usage)),
-        overhead:reviewUsage([...current.trials.flatMap(t=>t.attempts ?? []),...current.attempts ?? []].map(a=>a.usage))};
+      current.usage=taskRowUsage([current]);
       if (cancellation.aborted && control.reason()!=='CANCELLED') {
         reason=control.reason();
         recoverable=reason!=='STOPPED';
@@ -420,6 +422,9 @@ async function start(transaction: EvaluationStorage, request: RuntimeRequest, po
         reason='EVALUATION_TIMEOUT';
         recoverable=false;
       }
+      if (reason==='EVALUATION_TIMEOUT' && (current.sessions>=plan.maxSessions ||
+          current.trials.length+current.pendingSpecIds.length>plan.maxAttempts ||
+          elapsed(lease)+1000>lease.timeoutMs)) recoverable=false;
       current.status = state;
       current.reason = reason;
       current.recoverable = state === 'completed' ? undefined : recoverable;

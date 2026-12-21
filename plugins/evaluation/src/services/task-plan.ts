@@ -1,6 +1,6 @@
 import {taskDesign} from './design.js';
 import {requireEvaluator} from '../ports/evaluator.js';
-import {trialCost,requireBudget,sessionBudget} from '../session-budget.js';
+import {defaultTrialTimeoutMs,trialCost,requireBudget,sessionBudget} from '../session-budget.js';
 import type {EvaluationFiles} from '../storage.js';
 import type {EvaluationStorage} from '../storage.js';
 import { type WorkspaceService, type StaticWorkspaceAgent, validateCriterion } from '@wombat/workspace';
@@ -206,11 +206,12 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const {variants,reviewPolicy}=design;
   const specs:EvaluationPlan['specs']=variants.map(variant=>variant==='baseline'
     ?{specId:variant,variant}:{specId:variant,variant,revision:'revision' in request?request.revision:undefined});
-  const trialTimeoutMs = request.trialTimeoutMs ?? 30000;
+  const trialTimeoutMs = request.trialTimeoutMs ?? Math.min(defaultTrialTimeoutMs,ports.timeLimitMs??Infinity,request.runTimeoutMs??Infinity);
   const maxRunMs=1200000;
   if (trialTimeoutMs<1000 || trialTimeoutMs>300000 || !Number.isInteger(trialTimeoutMs))
     throw invalid('The trial timeout must be between 1000 and 300000 milliseconds.');
-  const runTimeoutMs = Math.min(ports.timeLimitMs??Infinity, request.runTimeoutMs ?? Math.min(maxRunMs, trialTimeoutMs * (specs.length * (design.content ? 3 : 1) + (design.blind ? 2 : 1))));
+  // Leave room for checkpointing so a one-second timeout can still admit a retry.
+  const runTimeoutMs = Math.min(ports.timeLimitMs??Infinity, request.runTimeoutMs ?? Math.min(maxRunMs, trialTimeoutMs * (specs.length * (design.content ? 3 : 1) + (design.blind ? 2 : 1)) + 1000));
   const maxAttempts = request.maxAttempts ?? specs.length * 2;
   const maxSessions=request.maxSessions??
     maxAttempts*(design.content?5:1)+(design.blind?2:0);

@@ -52,7 +52,7 @@ export async function taskCli(command:Command,args:string[]) {
       const options={project:resolve(get('--project')??process.cwd()),value:positionals[0],
         mode,direction,reuseBaseline:get('--baseline-file')?readValue(get('--baseline-file')!,'--baseline-file',false):undefined,reuse:get('--reuse'),taskId:get('--task'),correction:get('--correction'),preserve:get('--preserve'),method,finding:ref?.findingId?{checkId:ref.checkId,findingId:ref.findingId}:undefined,
         agent:get(command==='models'?'--agent':'--executor-agent'),model:get('--executor-model'),suite:get('--suite'),caseId:get('--case'),paths,
-        repetitions:number('--repetitions'),steps:number('--steps'),domain:get('--domain'),category:get('--category'),
+        trialTimeoutMs:number('--trial-timeout-ms'),timeoutMs:number('--timeout-ms'),repetitions:number('--repetitions'),steps:number('--steps'),domain:get('--domain'),category:get('--category'),
         strategy:strategy==='parallel'?'parallel' as const:strategy==='sequential'?'sequential' as const:undefined,sessions:number('--sessions'),
         improverAgent:current?undefined:get('--improver-agent'),improverSpeed:flags.has('--improver-fast')?'fast':undefined,
         reviewerAgent:get('--reviewer-agent'),reviewerSpeed:get('--reviewer-speed'),

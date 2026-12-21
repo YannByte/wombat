@@ -59,6 +59,13 @@ export function judgeTrial(scorer:Partial<DeterministicScorer>,...args:Parameter
   });
 }
 
+// Keep the paired baseline complete so that a repaired candidate can be compared.
+export function failedGate(plan:import('@wombat/protocol/contracts').EvaluationPlan,trial:EvaluationTrial) {
+  return !(plan.mode==='compare' && trial.specId==='baseline') &&
+    plan.criteria.some(c=>c.mandatory!==false && c.kind!=='content' &&
+      trial.criteria.some(row=>row.criterionId===c.id && row.status==='fail'));
+}
+
 export async function gradeTrial(scorer:Partial<ContentScorer>,context:CallContext,
     materials:ReturnType<typeof reviewMaterials>,trial:EvaluationTrial,base?:EvaluationTrial,
     checkpoint?:(patch:Required<Pick<EvaluationTrial,'criteria'|'attempts'>>)=>void) {
@@ -66,6 +73,11 @@ export async function gradeTrial(scorer:Partial<ContentScorer>,context:CallConte
   const criteria=plan.criteria.filter((c):c is Extract<typeof c,{kind:'content'}>=>c.kind==='content' &&
     trial.criteria.some(row=>row.criterionId===c.id && row.status==='unconfirmed'));
   if (!criteria.length) return;
+  if (failedGate(plan,trial)) {
+    const rows=trial.criteria.map(row=>criteria.some(c=>c.id===row.criterionId)?
+      {...row,reason:'Review skipped because a required deterministic check failed.'}:row);
+    return {patch:{criteria:rows,attempts:trial.attempts??[]},pending:undefined};
+  }
   const bundle=!!context.session.bundleReview;
   if (!context.session.reviewFiles) throw new CoreError('CAPABILITY_UNAVAILABLE','The reviewer needs read-only evidence access.');
   const evidence=materials.reviewEvidence(trial,'trial',bundle);

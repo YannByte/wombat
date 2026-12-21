@@ -1,5 +1,5 @@
 export {executionStatus,outcomes,suiteDiff,suiteRows} from './outcomes.js';
-export {evaluationBudget,sessionBudget,requireBudget,trialCost} from './session-budget.js';
+export {defaultTrialTimeoutMs,evaluationBudget,sessionBudget,requireBudget,trialCost} from './session-budget.js';
 export {caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin,humanReviewPlugin,evaluationNeeds,evaluationPlugin,type EvaluationNeeds,type EvaluationLookup,type HumanReviewService} from './plugin.js';
 export {evaluationOperations,type EvaluationRequest} from './operations.js';
 export { type EvaluationOptions } from './services/task-plan.js';

@@ -9,9 +9,9 @@ import {cliErrorOutput} from './cli-error.js';
 
 const help={
   task:'wombat task import TASK.yaml | --task TEXT [--input FILE]\nwombat task list\nwombat task show ID',
-  case:'wombat case save --from EVALUATION [--run RUN] [--name NAME]\nwombat case save --file CASE.yaml | --task TEXT --target PATH --check COMMAND [--requires TOOL]\nwombat case save --from-task ID --target PATH --expect TEXT [--artifact PATH]\nwombat case list\nwombat case show ID',
-  compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] --executor-model MODEL [--requires TOOL] [--sessions N] [--task-key KEY] [--lesson ID --lesson-revision HASH]\nwombat compare --file TASK.yaml --executor-model MODEL\nwombat compare --case ID --change ID [--revision HASH] --executor-model MODEL',
-  suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --executor-model MODEL [--repetitions 1|3|5]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
+  case:'wombat case save --from EVALUATION [--run RUN] [--name NAME]\nwombat case save --file CASE.yaml | --task TEXT --target PATH --check COMMAND [--requires TOOL] [--artifact FILE --artifact-sha256 HASH]\nwombat case save --from-task ID --target PATH --expect TEXT [--artifact PATH]\nwombat case list\nwombat case show ID',
+  compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] [--artifact-sha256 HASH] --executor-model MODEL [--requires TOOL] [--sessions N] [--trial-timeout-ms MS] [--task-key KEY] [--lesson ID --lesson-revision HASH [--apply-lesson]]\nwombat compare --file TASK.yaml --executor-model MODEL\nwombat compare --case ID --change ID [--revision HASH] --executor-model MODEL',
+  suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --executor-model MODEL [--repetitions 1|3|5] [--trial-timeout-ms MS] [--timeout-ms MS]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
   lesson:'wombat lesson suggest (--from EVALUATION [--run RUN] [--criterion ID] | --source FILE --target PATH) --topic TEXT --practice TEXT --invalid-when TEXT --counterexample TEXT\nwombat lesson list\nwombat lesson review ID\nwombat lesson confirm ID --revision HASH\nwombat lesson test ID --revision HASH --control EVALUATION[:RUN] --treatment EVALUATION[:RUN]',
   report:'wombat report ID [--run RUN] [--summary | --usage]',
 };

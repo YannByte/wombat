@@ -1,5 +1,5 @@
 import {resolveScope,editable,type EditScope} from './edit-scope.js';
-import {trialCost,requireBudget,sessionBudget} from '@wombat/evaluation';
+import {defaultTrialTimeoutMs,trialCost,requireBudget,sessionBudget} from '@wombat/evaluation';
 import type {WorkspaceService,StaticWorkspaceAgent,LessonResolver} from '@wombat/workspace';
 import type {ImprovementRequest,FeedbackRef} from '../improver.js';
 import {planMethod} from '../engine.js';
@@ -143,7 +143,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   if (exploration.improverModel!==undefined&&!note(exploration.improverModel) || !note(exploration.goal) || !note(exploration.preserve) ||
       !request.criteria.some(item => item.mandatory!==false && item.purpose === 'improve') || !request.criteria.some(item => item.mandatory!==false && item.purpose === 'preserve'))
     throw invalid('Specify the improvement goal, protected behavior and required checks.');
-  const trialTimeoutMs=request.trialTimeoutMs??30000;
+  const trialTimeoutMs=request.trialTimeoutMs??Math.min(defaultTrialTimeoutMs,exploration.timeoutMs,request.runTimeoutMs??Infinity);
   const maxSessions=request.maxSessions??exploration.maxSessions;
   const {minimum}=trialCost(1,!probeOnly && request.criteria.some(rule=>rule.kind==='content'),false);
   requireBudget(sessionBudget(minimum,estimate.sessions,maxSessions));

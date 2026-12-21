@@ -1,8 +1,9 @@
+import {defaultTrialTimeoutMs} from '../session-budget.js';
 import {digest,type ExecutionScope,type SkillSessions} from '@wombat/runtime';
 import {CoreError} from '@wombat/protocol/shared';
 import type {SkillProbeFactory} from './skill-port.js';
 
-export const openSkill=(providers:SkillSessions,execute:ExecutionScope):SkillProbeFactory=>(create,id,reserve)=>{
+export const openSkill=(providers:SkillSessions,execute:ExecutionScope):SkillProbeFactory=>(create,id,reserve,trialTimeoutMs=defaultTrialTimeoutMs)=>{
   const sessions=providers.session(id);
   const discovery=providers.discovery(id);
   const agent=sessions && discovery?{sessions,discovery}:undefined;
@@ -24,13 +25,21 @@ export const openSkill=(providers:SkillSessions,execute:ExecutionScope):SkillPro
         async observe(model,skill,text,task,signal,settings) {
           const provider=native(signal);
           if (task.kind==='explicit'&&!skill) return {evidence:'unavailable',reason:'Target Skill is unavailable for explicit invocation.'};
-          const result=await execute({signal,deadline:performance.now()+30000,
+          const result=await execute({signal,deadline:performance.now()+trialTimeoutMs,
             budget:reserve?{reserveSession:reserve}:undefined},async child=>{
             child.signal.throwIfAborted();
             child.budget?.reserveSession();
-            const session=await provider.sessions.open({home,cwd:root,model,settings,signal:child.signal});
-            try { return await session.send({text:task.prompt,skill:task.kind==='explicit'?skill:undefined}); }
-            finally { await session.close(); }
+            const timedOut=()=>!signal.aborted && child.signal.reason?.name==='TimeoutError';
+            try {
+              const session=await provider.sessions.open({home,cwd:root,model,settings,signal:child.signal});
+              try {
+                const turn=await session.send({text:task.prompt,skill:task.kind==='explicit'?skill:undefined});
+                return timedOut()?{...turn,status:'aborted' as const,reason:'EVALUATION_TIMEOUT'}:turn;
+              } finally { await session.close(); }
+            } catch (error) {
+              if (timedOut()) throw new CoreError('EVALUATION_TIMEOUT','Skill probe timed out.');
+              throw error;
+            }
           });
           if (signal.aborted) throw new CoreError('CANCELLED','Skill verification was interrupted.');
           const {threadId,turnId,usage}=result;

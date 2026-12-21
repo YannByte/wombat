@@ -1,14 +1,14 @@
 import {caseDesign,suiteDesign} from './design.js';
 import {requireEvaluator} from '../ports/evaluator.js';
 import type {EvaluationFiles} from '../storage.js';
-import {reviewUsage,sumUsage} from './trial-usage.js';
+import {skillRowUsage,taskRowUsage,suiteUsage} from './trial-usage.js';
 import type {EvaluationStorage} from '../storage.js';
-import {evaluationBudget,requireBudget,trialCost} from '../session-budget.js';
+import {defaultTrialTimeoutMs,evaluationBudget,requireBudget,trialCost} from '../session-budget.js';
 import {reviewer} from './model-settings.js';
 import {settings} from '@wombat/runtime';
 import { allocate, available, digest, heartbeat, requestControl, settle, watchCancellation } from '@wombat/runtime';
 import {
-  CoreError, type Command, type EvaluationCase, type EvaluationTrial, type SkillEvaluation,
+  CoreError, type Command, type EvaluationCase, type EvaluationTrial, type EvaluationRun, type SkillEvaluation,
   type SuiteResult, type SuiteRow,
 } from '@wombat/protocol/contracts';
 import {
@@ -41,6 +41,11 @@ function binding(io:EvaluationFiles, s:SuiteResult,target:string,ports:Pick<Eval
 }
 function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_plan'}>,project:string,ports:SuitePorts) {
   const {agent,mode,model,changeId,revision}=r;
+  const timeoutMs=r.timeoutMs??300000;
+  const trialTimeoutMs=r.trialTimeoutMs??Math.min(defaultTrialTimeoutMs,timeoutMs);
+  if (!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>1800000||
+      !Number.isInteger(trialTimeoutMs)||trialTimeoutMs<1000||trialTimeoutMs>Math.min(timeoutMs,300000))
+    throw invalid('Choose a trial timeout within the suite budget.');
   const method=requireEvaluator(ports.evaluator);
   const {models,pairing,reduction}=suiteDesign(method,{mode,change:!!changeId,model,
     baselineModel:r.baselineModel,candidateModel:r.candidateModel});
@@ -66,7 +71,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   const review=reviewer({...r,model:models[0]});
   const s:SuiteResult={kind:'suite',needs:{task:false,skill:false,content:false,blind:false},methodSha256:ports.methodSha256,reduction,...settings(r),reviewerAgent:review.agent,reviewerEffort:review.effort,reviewerSpeed:review.speed,reviewerModel:review.model,assemblySha256:ports.assemblySha256,project,suiteRunId:randomUUID(),agent,mode,models,changeId,revision,effectiveScope,userFiles,
     suite:definition?{id:definition.id,revision:definition.revision}:undefined,
-    status:'planned',rows:[],estimatedSessions:0,maxSessions:r.maxSessions??100,sessions:0,timeoutMs:r.timeoutMs??300000,elapsedMs:0};
+    status:'planned',rows:[],estimatedSessions:0,maxSessions:r.maxSessions??100,sessions:0,timeoutMs,trialTimeoutMs,elapsedMs:0};
   for (const item of items) {
     const target=item.target==='*'?selected??(ports.staticAgent.instructionTarget(agent)):item.target;
     const {caseId,title,caseType}=item;
@@ -122,6 +127,7 @@ function intact(transaction: EvaluationStorage, row:SuiteRow) {
 }
 async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRow,item:EvaluationCase,ports:SuitePorts,signal:AbortSignal,checkpoint:()=>void) {
   const {project,agent,changeId,revision}=s;
+  const trialTimeoutMs=s.trialTimeoutMs??30000; // Frozen before per-trial Suite settings.
   const {candidate,hash}=binding(transaction.files, s,row.target,ports);
   if (hash!==row.scopeSha256) throw new CoreError('CHANGE_CONFLICT','Frozen target changed.');
   const files=item.inputs.map(i=>i.path);
@@ -131,23 +137,26 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     const results:SkillEvaluation[]=[];
     for (const [index,model] of s.models.entries()) {
       const operationId=digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index]));
-      const request={action:'skill_evaluate' as const,changeId:changeId??item.caseId,revision:revision??item.revision,agent,model,...settings(s),files,cases:item.probes};
+      const request={action:'skill_evaluate' as const,changeId:changeId??item.caseId,revision:revision??item.revision,agent,model,...settings(s),files,cases:item.probes,timeoutMs:s.timeoutMs};
       const result=await evaluateSkill(transaction, request,changeId?candidate:{...candidate,candidate:candidate.baseline??''},
-        ports.staticAgent,ports.openSkill,native,signal,!changeId,item,undefined,operationId,ports.reserveSession);
+        ports.staticAgent,ports.openSkill,native,signal,!changeId,item,undefined,operationId,ports.reserveSession,trialTimeoutMs,
+        (partial,cursor)=>{
+          row.usage=skillRowUsage([...results,partial],!!changeId,cursor);
+          row.skillEvaluationIds=[...results,partial].map(r=>r.evaluationId);
+        });
       results.push(result);
       row.skillEvaluationIds=results.map(r=>r.evaluationId);
       checkpoint();
     }
-    const cases=skillPair(s,row,results);
-    const left=cases.map(c=>c.baseline.usage),right=s.models.length===2||changeId?cases.map(c=>c.candidate.usage):[];
-    row.usage={execution:sumUsage([...left,...right]),baseline:sumUsage(left),candidate:sumUsage(right),overhead:reviewUsage([])};
+    skillPair(s,row,results);
+    row.usage=skillRowUsage(results,!!changeId);
     return;
   }
   const scoped={...ports,reserveSession:undefined,parentRun:{kind:'suite' as const,id:s.suiteRunId},reviewerModel:s.reviewerModel??s.models[0],fixture:item};
   const trials:EvaluationTrial[]=[];
   let preference:ReturnType<typeof blindOutcome>|undefined;
   const conditions:string[]=[];
-  const overhead=[];
+  const runs:EvaluationRun[]=[];
   row.trials=[];
   const children=row.children??=[];
   for (const [index,model] of s.models.entries()) {
@@ -156,7 +165,7 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     const {plan,run:existing}=child
       ?await evaluationAction(transaction, {action:'evaluation_status',evaluationId:child.evaluationId},scoped,signal)
       :await evaluationAction(transaction, {action:'evaluation_plan',operationId:digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index])),agent,model,...settings(s),reviewerAgent:s.reviewerAgent,reviewerEffort:s.reviewerEffort,reviewerSpeed:s.reviewerSpeed,files,requires:item.requires,prompt:item.prompt!,criteria:item.criteria!,
-      blind:item.blind,effectiveScope:s.effectiveScope,userFiles:s.userFiles.map(f=>f.path),
+      trialTimeoutMs,blind:item.blind,effectiveScope:s.effectiveScope,userFiles:s.userFiles.map(f=>f.path),
       ...changeId&&revision?{changeId,revision}:{mode:'baseline' as const,project,target:row.target}},scoped,signal);
     row.environmentError=plan.environmentError;
     if (plan.status!=='ready') throw new CoreError(plan.capabilityGap??'EVALUATION_UNAVAILABLE',plan.environmentError??'Blocked trial.');
@@ -164,7 +173,7 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
       JSON.stringify(plan.userFiles)!==JSON.stringify(s.userFiles) || binding(transaction.files, s,row.target,ports).hash!==hash) {
       throw new CoreError('CASE_STALE','The frozen material changed.');
     }
-    if (plan.parentRun?.kind!=='suite'||plan.parentRun.id!==s.suiteRunId||plan.model!==model||plan.effort!==s.effort||plan.speed!==s.speed||
+    if (plan.trialTimeoutMs!==trialTimeoutMs||plan.parentRun?.kind!=='suite'||plan.parentRun.id!==s.suiteRunId||plan.model!==model||plan.effort!==s.effort||plan.speed!==s.speed||
         plan.reviewerAgent!==s.reviewerAgent||plan.reviewerModel!==(s.reviewerModel??s.models[0])||plan.reviewerEffort!==s.reviewerEffort||plan.reviewerSpeed!==s.reviewerSpeed||
         plan.fixture?.revision!==item.revision||plan.fixture.caseId!==item.caseId) throw new CoreError('CHANGE_CONFLICT','Wrong child plan.');
     conditions.push(baselineKey({...plan,model:s.models[0]}));
@@ -175,6 +184,8 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
     }
     const reservations=s.rows.flatMap(r=>r.children??[]);
     const finish=(run:NonNullable<typeof existing>)=>{
+      runs[index]=run;
+      row.usage=taskRowUsage(runs,s.models.length);
       settle(s,child,run.sessions,run.status==='completed'||run.status==='failed'&&!run.recoverable);
       checkpoint();
     };
@@ -205,13 +216,10 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
       if (!ref||ref.trialId!==trial.trialId) throw new CoreError('INVALID_RECORD','Missing child assessment.');
       row.trials.push(ref);
     }
-    overhead.push(...run.trials.flatMap(t=>t.attempts??[]),...run.attempts??[]);
     checkpoint();
   }
   taskPair(s,row,item.criteria!,trials,conditions,preference);
   row.criteria=trials.at(-1)!.criteria.map(({criterionId,status,mandatory})=>({criterionId,status,...(mandatory===false?{mandatory}:{} )}));
-  row.usage={execution:sumUsage(trials.map(t=>t.usage)),baseline:trials[0].usage,candidate:trials[1]?.usage,
-    overhead:reviewUsage(overhead.map(a=>a.usage))};
 }
 
 export function suiteState(transaction:EvaluationStorage,
@@ -248,7 +256,7 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
       if (r.action==='suite_resume' && !plan.executionScopeSha256) throw invalid('Missing original suite scope.');
       executionScopeSha256=ports.authorize({effects:['model','execute'],project,operation:'suite.run',
     bindings:{models:[...models,plan.reviewerModel],sessions:maxSessions},details:{
-        suiteRunId,suite,mode,agent,models,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerModel:plan.reviewerModel??models[0],reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs,cases,
+        suiteRunId,suite,mode,agent,models,...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerModel:plan.reviewerModel??models[0],reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope,userFiles,changeId,revision,maxSessions,timeoutMs,trialTimeoutMs:plan.trialTimeoutMs,cases,
         permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
       }},plan.executionScopeSha256);
     }
@@ -263,7 +271,7 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
   const signal=AbortSignal.any([timer,beat.signal,cancellation]);
   const stop=(reason:string,canResume=false)=>{s.reason=reason;s.status=canResume?'interrupted':'stopped';};
   const reserveSession=()=>{
-    control.admit(30000);
+    control.admit(s.trialTimeoutMs??30000);
     if (s.sessions>=s.maxSessions) throw new CoreError('SESSION_LIMIT','No sessions left.');
     if (signal.aborted) throw new CoreError('CANCELLED','Suite interrupted.');
     s.sessions++;
@@ -287,10 +295,12 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
       } catch (error) {
         if (!(error instanceof CoreError)) throw error;
         control.check();
-        const interrupted=cancellation.aborted||error.code==='AWAITING_REVIEW';
+        const retry=error.code==='EVALUATION_TIMEOUT' && !signal.aborted && remaining()>=1000 &&
+          s.sessions<s.maxSessions && (row.caseType==='skill_trigger'||row.children?.some(child=>!child.closed));
+        const interrupted=cancellation.aborted||error.code==='AWAITING_REVIEW'||retry;
         row.reason=cancellation.aborted?control.reason():error.code;
         row.status=interrupted?'pending':error.code==='CASE_STALE'?'skipped':'failed';
-        if (error.code==='AWAITING_REVIEW') {stop(error.code,true);break;}
+        if (retry || error.code==='AWAITING_REVIEW') {stop(error.code,true);break;}
         if (signal.aborted || error.code==='CHANGE_CONFLICT' || error.code==='SESSION_LIMIT') throw error;
       }
       checkpoint();
@@ -306,15 +316,13 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
   } finally {
     if (cancellation.aborted && control.reason()!=='CANCELLED' && !timer.aborted) {
       stop(control.reason(),control.reason()!=='STOPPED');
-      if (s.status==='stopped') for (const row of s.rows) for (const child of row.children??[]) child.closed=true;
     }
     control.close();
     beat.close();
     try {
       if (s.changeId || s.models.length===2) s.summary=summarizeSuite(requireEvaluator(ports.evaluator),s);
-      const rows=s.rows.filter(row=>row.status!=='skipped');
-      const sum=(key:keyof NonNullable<SuiteRow['usage']>)=>sumUsage(rows.map(row=>row.usage?.[key]));
-      s.usage={execution:sum('execution'),overhead:sum('overhead'),baseline:sum('baseline'),candidate:sum('candidate')};
+      if (s.status==='stopped') for (const row of s.rows) for (const child of row.children??[]) child.closed=true;
+      s.usage=suiteUsage(s);
       checkpoint();
     } finally {work.close();}
   }

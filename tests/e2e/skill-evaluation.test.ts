@@ -59,6 +59,8 @@ function fixture(t: TestContext) {
     '    const shouldRead = instructions && (explicit || (text.includes("Monthly task") && improved) || text.includes("Near miss with false trigger"));',
     '    reply({ turn: { id: "turn" } });',
     '    const scoped = { threadId: "thread", turnId: "turn" };',
+    '    events("thread/tokenUsage/updated",{...scoped,tokenUsage:{total:{totalTokens:11}}});',
+    '    if (text==="Timed probe" && fs.existsSync(path.join(__dirname,"pause"))) return;',
     '    if (shouldRead) {',
     '      const item = { id: "read", type: "commandExecution", status: "completed", exitCode: 0, aggregatedOutput: instructions, commandActions: [{ type: "read", path: target }] };',
     '      events("item/started", { ...scoped, item }); events("item/completed", { ...scoped, item });',
@@ -82,6 +84,29 @@ function fixture(t: TestContext) {
   };
   return { project, write, call, directory, agent };
 }
+
+test('a timed-out Skill probe keeps its cursor and counts both attempts',t=>{
+  const {project,write,call,directory}=fixture(t);
+  const source='.agents/skills/monthly-report/references/source.md';
+  write(source,'Synthetic source only.');
+  write(target,improved);
+  call({action:'case_save',project,target,title:'Timeout',caseType:'skill_trigger',files:[source],
+    probes:[{kind:'positive',prompt:'Monthly task',id:'first',split:'development'},
+      {kind:'negative',prompt:'Timed probe',id:'second',split:'holdout'}]});
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model',
+    trialTimeoutMs:1800,maxSessions:3}) as import('@wombat/protocol').SuiteResult;
+  const flag=path.join(directory,'pause');
+  writeFileSync(flag,'');
+  const paused=call({action:'suite_run',project,suiteRunId,requestId:'one'},1) as import('@wombat/protocol').SuiteResult;
+  assert.equal(paused.status,'interrupted');
+  assert.equal(paused.usage?.execution.total,22);
+  rmSync(flag);
+  const done=call({action:'suite_resume',project,suiteRunId,requestId:'two'}) as import('@wombat/protocol').SuiteResult;
+  assert.equal(done.status,'completed');
+  assert.equal(done.sessions,3);
+  assert.equal(done.usage?.execution.total,33);
+  assert.deepEqual(readFileSync(path.join(directory,'probes'),'utf8').trim().split('\n'),['Monthly task','Timed probe','Timed probe']);
+});
 
 test('a paused Skill suite resumes at the first unfinished probe within its original session limit',async t=>{
   const {project,write,call,directory,agent}=fixture(t);

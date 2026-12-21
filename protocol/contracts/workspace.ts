@@ -111,9 +111,10 @@ const environment=shape({
 });
 const selection = { effectiveScope:optional(loading), userFiles:optional(list(note,8)) };
 const mounted = list(shape({path:note,sha256:digest}),8);
-const usage = shape({status:enumOf('observed','unavailable'),input:optional(count),cached:optional(count),
-  output:optional(count),reasoning:optional(count),total:optional(count)});
-const totals = shape({execution:usage, overhead:usage, baseline:optional(usage), candidate:optional(usage)});
+const counters={input:optional(count),cached:optional(count),output:optional(count),reasoning:optional(count),total:optional(count)};
+const usage = shape({status:enumOf('observed','unavailable'),...counters});
+const aggregate = shape({status:enumOf('observed','unavailable'),...counters,observedSubtotal:optional(shape(counters))});
+const totals = shape({execution:aggregate, overhead:aggregate, baseline:optional(aggregate), candidate:optional(aggregate)});
 const companions=optional({...list(note,7),minItems:1,uniqueItems:true});
 const task = {
   companions,
@@ -211,7 +212,7 @@ const projectActions = [
     caseSettings,
     model:optional(note),baselineModel:optional(note),
     candidateModel:optional(note),changeId:optional(note),revision:optional(digest),target:optional(note),tags:optional(tags),
-    suiteId:optional(note),caseIds:optional(list(note)),maxSessions:optional(integer),timeoutMs:optional({type:'integer',minimum:1000,maximum:1800000}),...selection}),
+    suiteId:optional(note),caseIds:optional(list(note)),trialTimeoutMs:optional(trialTimeout),maxSessions:optional(integer),timeoutMs:optional({type:'integer',minimum:1000,maximum:1800000}),...selection}),
   shape({action:property('suite_run'),...runKey,requestId:note,stepBudgetMs}),
   shape({action:property('suite_resume'),...runKey,requestId:note,stepBudgetMs,continueToken}),
   shape({action:property('suite_pause'),...runKey,segmentId:digest}),
@@ -256,7 +257,7 @@ const projectResults = {
     usage:optional(totals)}),
   SuiteResult:shape({runState,sourceSuiteRunId:optional(note),methodSha256:digest,interactionSha256:optional(digest),reduction,...execution,needs:shape({task:bool,skill:bool,content:bool,blind:bool}),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),executionScopeSha256:optional(digest),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
     userFiles:mounted,status:enumOf('planned','running','interrupted','completed','stopped'),reason:optional(text),
-    rows:list(ref('SuiteRow'),320),summary:optional(pairedSummary),estimatedSessions:count,maxSessions:count,sessions:count,timeoutMs:count,elapsedMs:count,
+    rows:list(ref('SuiteRow'),320),summary:optional(pairedSummary),estimatedSessions:count,maxSessions:count,sessions:count,trialTimeoutMs:optional(trialTimeout),timeoutMs:count,elapsedMs:count,
     usage:optional(totals),changeId:optional(note),revision:optional(digest)}),
 };
 export const workspaceActions = [
@@ -287,7 +288,7 @@ export const workspaceActions = [
   shape({ action: property('lesson_propose'), ...lessonDraft, verification: evaluationRef, criterionId: note }),
   shape({ action: property('lesson_confirm'), project: text, lesson: lessonRef }),
   shape({ action: property('lesson_suspend'), project: text, lesson: lessonRef, reason: note }),
-  shape({ action: property('lesson_review'), project: text, lesson: shape({lessonId:note,revision:optional(digest)}) }),
+  shape({ action: property('lesson_review'), project: text, application:optional(shape({agent,model:note,target:note,taskKey:note,content})), lesson: shape({lessonId:note,revision:optional(digest)}) }),
   shape({ action: property('lesson_query'), ...lessonScope, basis: optional(lessonKind) }),
   shape({ action: property('lesson_holdout'), project: text, lesson: lessonRef, control: evaluationRef, treatment: evaluationRef }),
   shape({ action: property('skill_evaluate'), ...generation, changeId: text, revision: digest, agent,
@@ -446,7 +447,7 @@ export const workspaceResultDefinitions = {
   }),
   LessonResult: shape({
     kind: property('lesson'), outputVersion: { const: 1, type: 'integer' }, project: text,
-    lessons: list(ref('LessonRevision'), 16), catalog: optional(list(shape({lessonId:note,revision:digest,topic:note,status:note,basis:lessonKind}))), conflicts: list(note, 16), gap: optional(text),
+    candidateContent:optional(content), lessons: list(ref('LessonRevision'), 16), catalog: optional(list(shape({lessonId:note,revision:digest,topic:note,status:note,basis:lessonKind}))), conflicts: list(note, 16), gap: optional(text),
     impact: optional(enumOf('none','proposal_only','improved','regressed','unconfirmed')),
     comparisons: optional(list(ref('EvaluationComparison'), 8)),
   }),
@@ -550,6 +551,7 @@ export const workspaceResultDefinitions = {
   SkillEvaluation: shape({
     project:optional(text),
     stats:optional(stats),completed:optional(bool),
+    timeouts:optional(list(shape({id:note,side:enumOf('baseline','candidate'),usage}),256)),
     kind: property('skill_evaluation'), evaluationId: text, changeId: text, revision: digest, agent, agentVersion: optional(text),
     model: optional(text), ...generation,reportPath: text, target: text, staticOnly: bool, descriptionOnly: bool,
     inputs: list(shape({ path: text, sha256: digest }), 32),
