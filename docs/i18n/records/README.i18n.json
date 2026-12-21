@@ -5,41 +5,93 @@
       "zh": "57c39562c0f0f77cc65fa463f23b454371719cbbd2f408731a722d2d6e928562",
       "en": "57c39562c0f0f77cc65fa463f23b454371719cbbd2f408731a722d2d6e928562"
     },
-    "/wombat-make-your-agent-work-better": {
-      "zh": "19a9d14d2ea87dec58084a0019a0b7d4bad8435d738ac497d7b94b4b84239248",
-      "en": "26145482c71458e784c33b7b2f368ab2e43fa8f00fd8474b13c8a5e37ad8f817"
+    "/wombat": {
+      "zh": "ba1864d78a069c8d1b6fe4ee3848ce2c76f21b7752d5dfab40d2e20882572bfb",
+      "en": "0b060374e823b44d69fecb5c4f5c6a5843e4fca7ab2ad02fa1e97eeb5cb406a8"
     },
-    "/wombat-make-your-agent-work-better/quick-start": {
-      "zh": "9bd082a9522ec5aaaf36b7334f925c41158a88fce5558fe25369269fd15df741",
-      "en": "2164896c9e88ff8664e13209341f1f2328c99925bd75bcebf70ec9ce10eb9f4c"
+    "/wombat/what-can-you-do-with-wombat": {
+      "zh": "4009fa375e38c92b0bb9473332ee9694416f9f84c6945a74b19c885398fa70b9",
+      "en": "b059d274fa5e504dac49c353e2f3b4cf1bec56f31f8125e25ff90bc215fb77a5"
     },
-    "/wombat-make-your-agent-work-better/compare-a-change": {
-      "zh": "127f6cea10ce4c4b1df5278b62f2d71ae46d3a5adc05ef26f014d929333b31ca",
-      "en": "b77c8be87c19f51d7cd5717b01bea6027078fe86aca31204fc41f14f2c49c7ee"
+    "/wombat/what-can-you-do-with-wombat/write-better-skills": {
+      "zh": "d388c962d08165971ba3a9e60114f48bc9388cba0b05eff04f01376f8d8c39f0",
+      "en": "abfccba3a61402b8f50dc8989d3258fc1395f3bbb32e6e3d9ad805e04068583f"
     },
-    "/wombat-make-your-agent-work-better/compare-a-change/reuse-tasks-and-lessons": {
-      "zh": "06753752735a542f5ac6e738faa400e8e3c4cd12c1d4932e283c0427946ef393",
-      "en": "0ca4a5f6bc355203eb9e959d1e86baa5224385c2d730fecda08b770ab27ef747"
+    "/wombat/what-can-you-do-with-wombat/improve-an-agent-workflow": {
+      "zh": "5bab13f601dd85066b4c7812d2ca4f40cc38f73d8c97a3f45aa52b5decab34e7",
+      "en": "431ce6dbc2436a304a4c1df3376c589609056c746b5e2cbc687f06bb7bfe6022"
     },
-    "/wombat-make-your-agent-work-better/choose-how-to-improve-your-harness": {
-      "zh": "f742fa5d14088a65b3a39c3eeb156b43584490a28ef853ba7508556faa1b5818",
-      "en": "f0b537a6e7eb430592d4649af5292a10bddf369d5842fd33601f5de0f8347fa1"
+    "/wombat/what-can-you-do-with-wombat/spend-less-time-repeating-yourself": {
+      "zh": "b03b29b2b1b1be0769a54173bd18be36ed33a71c77890c511744bee461b71147",
+      "en": "58cf4c4ea776abdfa049a5e9acb4053f5a7491a1a0eb733298bd9d454a171c79"
     },
-    "/wombat-make-your-agent-work-better/agent-support-and-data": {
-      "zh": "c4b85162f56f0f0cf00afad8fa341b4094f62993fa3ae126657399211a6ff309",
-      "en": "bcd93c436217f3a87564cca27673237a2379d3196776affcb05b7f8e71e88f25"
+    "/wombat/quick-start": {
+      "zh": "6ed90b3cec767553778b90d61263c58f806a13d01218a90d0f7752dc79e03b42",
+      "en": "c8eddc8bb75947fbe35e4bebcf2582ebe5a44e0f6de7979c65d9747b388f11a6"
     },
-    "/wombat-make-your-agent-work-better/update": {
+    "/wombat/quick-start/install-wombat": {
+      "zh": "feb0b095d78c9f84af7cb62bf2e40dbac9af6872abc290aa139dc35e4edb029e",
+      "en": "ff07329d7d021e1cdc9694ac2e2dc950caab133fb910716fdb4748ee253bd8dc"
+    },
+    "/wombat/quick-start/check-your-workspace": {
+      "zh": "55c3de3f8af1850791fbf5fdc00ab33a9940543ec345917b6aeeb9f0cb822c83",
+      "en": "5cbf670f2b971e515148e91011a59f80870a35bbcdc545a07f76b78b45f20e05"
+    },
+    "/wombat/quick-start/ask-your-agent-for-help": {
+      "zh": "8a8bffef9a8e8ae04c8d1fa7a283cd88e6815b3b91d69f0a40de2ba5f678b6e1",
+      "en": "5ae8d8c2c16d2c470070397378d620fba9d49e0146063bc5efdb42b8b454d7bc"
+    },
+    "/wombat/keep-improving-your-agent": {
+      "zh": "e4c01ed82b353a8c7bdbf8a14633a135eaeb7ff92abb99f5f87b87f4a7551c3e",
+      "en": "0e1564c99d5e22e99f2299ce199c29478d8e408355291631c9e42626966c1c2c"
+    },
+    "/wombat/keep-improving-your-agent/1-choose-a-task-you-know-well": {
+      "zh": "090347977286b555d8d0bebf60589b6c1b87bb46a89e680fece6c63790ee81db",
+      "en": "c1364d9eb7e7fb3272d3631e45173f9469fa11188c5f6375ca98aeaa6c818093"
+    },
+    "/wombat/keep-improving-your-agent/2-try-different-approaches": {
+      "zh": "a5a9a1efa1734161401056962a7dbe2ea5fd6fd16f370ca32c78b09b11256859",
+      "en": "aaab475fda64b1aa339947c629fcc599a1d83fd971f2b7ebc313e05990236ff3"
+    },
+    "/wombat/keep-improving-your-agent/3-test-both-versions-on-the-same-task": {
+      "zh": "d68299783bf704f2bd1216bc654dfb865b8648e81741e01ead74eedbaa22d0a0",
+      "en": "40af3bae8681f017461c509ae4e491b24e1e5a6a2ac09e246ae25c45ceeb8e54"
+    },
+    "/wombat/keep-improving-your-agent/4-decide-what-to-keep": {
+      "zh": "048cead334b473931c0179142546c4b62ba5b10a86a8cac6d331b173b8ee05eb",
+      "en": "0859518763db70873905be2a3bda368e76a6cf3966e26fa7e7cf5dd75540b4c3"
+    },
+    "/wombat/keep-improving-your-agent/5-reuse-what-you-learned": {
+      "zh": "f116531081e52320480cfd5c48afed133c58f4a737c5d9657b7f0a647f0c9c14",
+      "en": "cc175ed683e36589fb478d0d52e2bed33f2d631f6c284def77c2d658a841f789"
+    },
+    "/wombat/supported-agents": {
+      "zh": "f1132aa79d3d04f70a3d9fefe3a1237c5293c3ae2bbd6aa20a4716bc210fd47c",
+      "en": "a83953f4c5df76a63383388589b9470e70e446f553a86bbba6d76bbe19821923"
+    },
+    "/wombat/privacy-and-data": {
+      "zh": "5451fdc8c2a7560aae4004b35ff4e56bea0a8f6009295fde2782fb1f869bd275",
+      "en": "d420e935d06f652cb093e5a8f66d0241bf922be6122eb7b7831b7a1920d2ad98"
+    },
+    "/wombat/update": {
       "zh": "bdd4ac0957b0a9bf7c86d85a5d23901c2a85bb2b23cfa610f01e17eca5a92de3",
       "en": "9591f3c9c99470d4cf699d69b4bf0cd8d60913268f759eb4a5dfbc506ce660c7"
     },
-    "/wombat-make-your-agent-work-better/acknowledgments": {
-      "zh": "53ac5e13bf1ad26aa79d1617e832a8d5cbdc391074f68b0f0f5accaa7b28ed97",
-      "en": "6b26ae8ec70c87d937eb01adbdbd5027ed8407936317eb8a63a2c8979e06ba52"
+    "/wombat/documentation": {
+      "zh": "86d17346cc3abe72c64bd835ed47074f324dd98e7b2606d2a1c2b5f096d28432",
+      "en": "a1e2039387d5a8a995684706982c93940c7fdf0d1892a3e465ea181f4dd88e3b"
     },
-    "/wombat-make-your-agent-work-better/contribute": {
-      "zh": "42ccad777773d3abbbb7bd70a4864451e23c0725ed62ce590a1ab9a4896d689c",
-      "en": "6c32a7dd134df8fc3b8297f940d553574e429b01aad6160416888f3593fbc93f"
+    "/wombat/help-improve-wombat": {
+      "zh": "650c82bc4caf0447e466a9e2c333c4cc0ea9915de22d2379d93435cedcac426e",
+      "en": "6c9baabfa7bebacc151ab81244c08d9ed0c227330a3dd844866c3eb4d16ccc2b"
+    },
+    "/wombat/acknowledgments": {
+      "zh": "88ad17464c868b444ce8d77ee6cae5ddae01d3136a48349fd7b23556575fb55e",
+      "en": "8b4ee46be9501f1f10649cff6e0619e2fb8707fb832968534f4ca3c1668186d2"
+    },
+    "/wombat/license": {
+      "zh": "e00b61bd25f5e76fcc02cee1a0e8d56c5b7733249d6f1baccb2dde373f9d5b27",
+      "en": "83e36a12ae4f462e047892a63398d883afbfacc25d5464cd8729dc5f486c4a97"
     }
   }
 }
