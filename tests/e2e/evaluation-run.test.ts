@@ -88,12 +88,12 @@ function fixture(t: TestContext) {
   ].join('\n'));
   const env = { ...process.env, WOMBAT_DATA_HOME: data, WOMBAT_CODEX_BIN: agent };
   const args = (params: OperationInput) => [cli,...nativeArgs(params,root)];
-  const call = (params: OperationInput, error?: string) => {
+  const call = (params: OperationInput, error?: string, expectedExit=0) => {
     const child = spawnSync(process.execPath, args(params), { cwd: project, env, timeout: 25000, encoding: 'utf8' });
     assert.ifError(child.error);
     const value = JSON.parse(child.stdout);
     if (error) { assert.notEqual(child.status, 0); assert.equal(value.error.code, error, child.stdout + child.stderr); }
-    else { assert.equal(child.status, 0, child.stderr + child.stdout); assert.ok(validateHarnessResult(value)); }
+    else { assert.equal(child.status, expectedExit, child.stderr + child.stdout); assert.ok(validateHarnessResult(value)); }
     return value;
   };
   const launch = (params: OperationInput) => {
@@ -290,7 +290,7 @@ test('a timed-out trial keeps partial output and cannot support adoption', t => 
   const { call, spec, setMode, change } = fixture(t);
   setMode('wait');
   const { plan } = call({ ...spec, trialTimeoutMs: 1400, runTimeoutMs: 10000 }) as EvaluationResult;
-  const run = (call({ action: 'evaluation_run', evaluationId: plan.evaluationId, requestId: 'timeout' }) as EvaluationResult).run as EvaluationRun;
+  const run = (call({ action: 'evaluation_run', evaluationId: plan.evaluationId, requestId: 'timeout' }, undefined, 1) as EvaluationResult).run as EvaluationRun;
   assert.equal(run.status, 'failed');
   assert.equal(run.reason, 'EVALUATION_TIMEOUT');
   assert.equal(run.trials[1].status, 'timed_out');

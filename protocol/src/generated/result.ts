@@ -2110,6 +2110,7 @@ export interface SuiteResult {
   revision?: string;
 }
 export interface SuiteRow {
+  environmentError?: string;
   caseId: string;
   revision: string;
   title: string;

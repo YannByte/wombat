@@ -2,7 +2,7 @@ import {detailCommand,flag} from '../routes.js';
 import { matchingCases } from '@wombat/workspace';
 import { localStorage } from '@wombat/storage';
 import { improverProfile,improvementBudget } from '@wombat/improvement';
-import { reviewer,evaluationBudget,outcomes,uuid } from '@wombat/evaluation';
+import { reviewer,evaluationBudget,executionStatus,outcomes,uuid } from '@wombat/evaluation';
 import { type Result } from '@wombat/runtime';
 import { CoreError, type AgentId, type OperationInput, type HarnessResult } from '@wombat/protocol';
 import { t } from '@wombat/protocol/locale';
@@ -77,7 +77,7 @@ export const action=(value:HarnessResult):Result<HarnessResult>=>{
     if (budget.warning) result.summary+='\n'+t('cli.native.short');
     const stats=outcomes(value);
     result.summary+='\n'+t('cli.native.coverage',{unit:stats.unit==='criterion'?t('cli.native.criterion'):stats.unit==='probe'?t('cli.native.probe'):t('cli.native.mixed'),executed:String(stats.executed),planned:String(stats.planned),
-      conclusive:String(stats.conclusive),unknown:String(stats.unconfirmed),
+      execution:stats.execution,verdict:stats.verdict,conclusive:String(stats.conclusive),unknown:String(stats.unconfirmed),
       rate:stats.passRate===null?'N/A':Math.round(100*stats.passRate)+'%'});
     Object.assign(result,{budget});
   }
@@ -110,7 +110,8 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
   if (value.kind==='suite') {
     const {rows,...settings}=value;
     return {...result,data:{...settings,outcomes:outcomes(value),rows:rows.slice(0,20).map(
-      ({caseId,title,revision,status,reason,repetition,repetitions})=>({caseId,title,revision,status,reason,repetition,repetitions})),
+      ({caseId,title,revision,status,reason,environmentError,repetition,repetitions})=>
+        ({caseId,title,revision,status,reason,environmentError,repetition,repetitions})),
       omitted:Math.max(0,rows.length-20)}};
   }
   if (value.kind==='exploration') {
@@ -124,20 +125,28 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
   }
   return result;
 }
+function terminalStatus(value:Extract<HarnessResult,{kind:'suite'|'evaluation'}>):Result<unknown>['status'] {
+  const execution=executionStatus(value);
+  if (execution==='blocked'||execution==='partial'||execution==='failed') return execution;
+  const state=value.kind==='suite'?value.runState:value.run?.runState;
+  return state?.status==='failed'?'failed':'completed';
+}
+
 export const present=(value:HarnessResult):Result<HarnessResult>=>{
   switch (value.kind) {
     case 'change': return {status:'completed',summary:status(value.receiptId??value.changeId,value.status),data:value};
     case 'suite': {
       const pending=value.status==='planned'||value.status==='interrupted';
       const state=value.runState;
-      return {status:state?.continueToken||value.status==='running'?'in_progress':pending?'waiting':state?.status==='failed'?'failed':'completed',
-        summary:[status(value.suiteRunId,value.reason??value.status),preview(value)].join('\n'),data:value,...pending?{next:next(value.suiteRunId,state?.continueToken)}:{}};
+      const issue=value.rows.find(row=>row.status==='failed'||row.status==='skipped');
+      return {status:state?.continueToken||value.status==='running'?'in_progress':pending?'waiting':terminalStatus(value),
+        summary:[status(value.suiteRunId,value.reason??issue?.reason??value.status),issue?.environmentError,preview(value)].filter(Boolean).join('\n'),data:value,...pending?{next:next(value.suiteRunId,state?.continueToken)}:{}};
     }
     case 'evaluation': {
       const {plan,run}=value;
       const pending=!run&&plan.status==='ready'||run?.recoverable;
       const state=run?.runState;
-      return {status:state?.continueToken||run?.status==='running'?'in_progress':pending?'waiting':state?.status==='failed'||plan.status==='blocked'?'failed':'completed',
+      return {status:state?.continueToken||run?.status==='running'?'in_progress':pending && run?.status!=='failed'?'waiting':terminalStatus(value),
         summary:[status(plan.evaluationId,run?.reason??run?.status??plan.environmentError??plan.capabilityGap??plan.status),preview(value)].filter(Boolean).join('\n'),
         data:value,...pending?{next:next(plan.evaluationId,state?.continueToken,run?.runId)}:{}};
     }

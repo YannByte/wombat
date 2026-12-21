@@ -6,7 +6,7 @@ import { displayCheck } from './workspace-cli.js';
 import { present, requestHarness } from './composition/index.js';
 import { cliErrorOutput } from './cli-error.js';
 import { invalidInput, parseOptions, withCancellation } from './human-input.js';
-import { OUTPUT_BYTES, printResult } from './output.js';
+import { executionExit, OUTPUT_BYTES, printResult } from './output.js';
 import { flag,fieldKinds, routes } from './routes.js';
 
 // Files contain one named value. They cannot select a command or supply sibling flags.
@@ -87,6 +87,9 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
       const result=await requestHarness(input,{signal});
       if (signal.aborted) throw new CoreError('CANCELLED','CANCELLED');
       display(result,options.json,options.get('--project'));
+      if (['suite_run','suite_resume','evaluation_run','evaluation_resume','evaluation_rerun'].includes(action)) {
+        return executionExit(present(result).status);
+      }
       return 0;
     } catch (error) {
       const failure=cliErrorOutput(error,signal.aborted);

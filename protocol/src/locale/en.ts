@@ -2,7 +2,7 @@ export const en = {
   "cli.native.criterion": "required criteria",
   "cli.native.probe": "probes",
   "cli.native.mixed": "required criteria and probes",
-  "cli.native.coverage": "Checks ({unit}) · Executed {executed}/{planned} · conclusive {conclusive} · unconfirmed {unknown} · pass rate {rate}",
+  "cli.native.coverage": "Checks ({unit}) · Executed {executed}/{planned} · conclusive {conclusive} · unconfirmed {unknown} · pass rate {rate} · execution {execution} · verdict {verdict}",
   "cli.native.record": "This record is incompatible or damaged. Preserve it and create a new plan.",
   "cli.native.help": "Use --project PATH, --json or --fields. Lists support --jsonl. Save, import, create and confirm update local records. Plans do not start trials. Check settings with wombat agents, then use wombat resume ID to run within budget.",
   "cli.native.omitted": "{count} omitted. Use --jsonl for the list.",

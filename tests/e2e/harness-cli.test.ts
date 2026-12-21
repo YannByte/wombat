@@ -97,6 +97,11 @@ test('native records need no model, terminal or request envelope',t=>{
   writeFileSync(path.join(cwd,'AGENTS.md'),'Run checks.');
   writeFileSync(path.join(cwd,'policy.md'),'Check the consumer.');
   writeFileSync(path.join(cwd,'task.yaml'),'task: Test changes\ninputs: [policy.md]\n');
+  for (const args of [['task','list'],['task','import','task.yaml']]) {
+    const invalid=JSON.parse(run([...args,'--json','--fields','title,typo'],1));
+    assert.equal(invalid.data.code,'INVALID_DEFINITION');
+  }
+  assert.deepEqual(cli('task','list','--fields','title').data,[]);
   const task=cli('task','import','task.yaml').data;
   assert.equal(cli('task','list').data[0].taskId,task.taskId);
   assert.equal(cli('task','show',task.taskId).data.materials[0].available,true);
@@ -106,7 +111,13 @@ test('native records need no model, terminal or request envelope',t=>{
   assert.equal(cli('case','show',other.caseId).data.revision,other.revision);
   const rows=run(['case','list','--jsonl','--fields','title']).trim().split('\n').map(line=>JSON.parse(line));
   assert.equal(rows.length,3);
-  assert.ok(rows[0].caseId&&rows[0].title&&!rows[0].target);
+  assert.deepEqual(Object.keys(rows[0]),['title']);
+  assert.ok(rows[0].title);
+  assert.deepEqual(Object.keys(rows[1]),['title']);
+  const ids=cli('case','list','--fields','id,title').data;
+  assert.ok(ids.some((row:{id:string})=>row.id===saved.caseId));
+  assert.deepEqual(Object.keys(ids[0]).sort(),['id','title']);
+  assert.equal(JSON.parse(run(['case','list','--jsonl','--fields','title,bad'],1)).data.code,'INVALID_DEFINITION');
   assert.equal(rows[2].complete,true);
   assert.equal(rows[2].matched,2);
   const ambiguous=cli('eval');

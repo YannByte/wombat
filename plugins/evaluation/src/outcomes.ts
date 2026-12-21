@@ -4,19 +4,19 @@ import {fingerprint} from '@wombat/runtime';
 function counts(planned:number,executed:number,passed:number,failed:number) {
   const conclusive=passed+failed;
   return {planned,executed,passed,failed,conclusive,unconfirmed:executed-conclusive,
-    passRate:conclusive?passed/conclusive:null,complete:planned>0 && conclusive===planned};
+    passRate:conclusive && executed===planned?passed/conclusive:null,complete:planned>0 && conclusive===planned};
 }
 
-function criteriaCounts(planned:number,executed:boolean,criteria:SuiteRow['criteria']) {
+function criteriaCounts(planned:number,criteria:SuiteRow['criteria']) {
   const required=criteria?.filter(c=>c.mandatory!==false)??[];
-  return counts(planned,executed?planned:0,required.filter(c=>c.status==='pass').length,
+  return counts(planned,required.length,required.filter(c=>c.status==='pass').length,
     required.filter(c=>c.status==='fail').length);
 }
 
 function rowCounts(row:SuiteRow) {
   const {plannedChecks:planned,status}=row;
-  if (status!=='completed') return counts(planned,status==='failed'?planned:0,0,0);
-  if (!row.stats) return criteriaCounts(planned,true,row.criteria);
+  if (status!=='completed') return counts(planned,0,0,0);
+  if (!row.stats) return criteriaCounts(planned,row.criteria);
   let passed=0,failed=0;
   for (const group of row.stats) if (group.side==='candidate') {
     passed+=group.hits+group.explicitLoads+group.correctNegatives;
@@ -37,7 +37,30 @@ export function rowOutcome(row:SuiteRow) {
   return 'pass';
 }
 
+const blocked=(reason?:string)=>['ENVIRONMENT_UNAVAILABLE','ISOLATION_UNCONFIRMED','ISOLATED_EXECUTION_UNAVAILABLE'].includes(reason??'');
+
+// Derive the same outcome for archived runs whose scheduler marked failed rows completed.
+export function executionStatus(result:SuiteResult|EvaluationResult) {
+  if (result.kind==='suite') {
+    if (result.status==='planned'||result.status==='running'||result.status==='interrupted') return result.status;
+    const incomplete=result.rows.filter(row=>row.status!=='completed');
+    if (incomplete.length && incomplete.length<result.rows.length) return 'partial';
+    if (incomplete.length && incomplete.every(row=>blocked(row.reason??result.reason))) return 'blocked';
+    if (incomplete.length || !result.rows.length) return 'failed';
+    return result.status;
+  }
+  const {plan,run}=result;
+  if (plan.status==='blocked') return 'blocked';
+  if (!run) return 'planned';
+  if (run.status==='failed' && run.trials.some(t=>t.status==='completed')) return 'partial';
+  if (run.status==='failed' && blocked(run.reason)) return 'blocked';
+  return run.status;
+}
+
 export function outcomes(result:SuiteResult|EvaluationResult) {
+  const execution=executionStatus(result);
+  const verdict=(failed:boolean,complete:boolean)=>execution!=='completed'?'inconclusive':
+    failed?'failed':complete?'passed':'inconclusive';
   if (result.kind==='suite') {
     let planned=0,executed=0,passed=0,failed=0;
     for (const row of result.rows) {
@@ -49,14 +72,20 @@ export function outcomes(result:SuiteResult|EvaluationResult) {
     }
     const unit=result.rows.every(r=>r.caseType==='task')?'criterion':
       result.rows.every(r=>r.caseType==='skill_trigger')?'probe':'criterion_or_probe';
-    return {unit,...counts(planned,executed,passed,failed)};
+    const stats=counts(planned,executed,passed,failed);
+    const rows=result.rows.map(rowOutcome);
+    return {unit,execution,...stats,verdict:verdict(rows.includes('fail'),stats.complete && !rows.includes('unconfirmed'))};
   }
   const {plan,run}=result;
   const side=plan.mode==='baseline'?'baseline':'candidate';
   const trial=run?.trials.findLast(t=>t.specId===side);
   const required=plan.criteria.filter(c=>c.mandatory!==false);
-  const criteria=trial?.criteria.filter(c=>required.some(rule=>rule.id===c.criterionId));
-  return {unit:'criterion',side,...criteriaCounts(required.length,!!trial,criteria)};
+  const criteria=trial?.status==='completed'?trial.criteria.filter(c=>required.some(rule=>rule.id===c.criterionId)):undefined;
+  const stats=criteriaCounts(required.length,criteria);
+  const comparisons=run?.comparisons.filter(c=>c.mandatory!==false)??[];
+  const failed=stats.failed>0 || comparisons.some(c=>c.outcome==='regressed'||c.outcome==='criterion_failed');
+  const complete=stats.complete && !comparisons.some(c=>c.outcome==='unconfirmed') && !run?.blind?.gap;
+  return {unit:'criterion',side,execution,...stats,passRate:execution==='completed'?stats.passRate:null,verdict:verdict(failed,complete)};
 }
 
 export function suiteRows(suite:SuiteResult,failedOnly:boolean) {
@@ -64,7 +93,7 @@ export function suiteRows(suite:SuiteResult,failedOnly:boolean) {
     const outcome=rowOutcome(row);
     const failed=row.status==='failed'||outcome==='fail';
     return failedOnly&&!failed?[]:[{caseId:row.caseId,title:row.title,revision:row.revision,repetition:row.repetition,
-      status:row.status,outcome,failed,reason:row.reason??row.pair?.gap,trials:row.trials,criteria:row.criteria}];
+      status:row.status,outcome,failed,reason:row.reason??row.pair?.gap,environmentError:row.environmentError,trials:row.trials,criteria:row.criteria}];
   });
 }
 

@@ -2,7 +2,7 @@ export const zh = {
   "cli.native.criterion": "必选验收项",
   "cli.native.probe": "触发探针",
   "cli.native.mixed": "必选验收项与触发探针",
-  "cli.native.coverage": "检查项（{unit}） · 已执行 {executed}/{planned} · 有结论 {conclusive} · 证据不足 {unknown} · 通过率 {rate}",
+  "cli.native.coverage": "检查项（{unit}） · 已执行 {executed}/{planned} · 有结论 {conclusive} · 证据不足 {unknown} · 通过率 {rate} · 执行状态 {execution} · 验收结论 {verdict}",
   "cli.native.record": "记录版本不兼容或内容已损坏。请保留原记录并重新规划。",
   "cli.native.help": "用 --project 指定项目，用 --json 或 --fields 控制输出，列表支持 --jsonl。保存、导入、创建和确认会更新本地记录。预览不会启动试跑。可先用 wombat agents 检查环境，再用 wombat resume ID 按预算执行。",
   "cli.native.omitted": "省略 {count} 项，用 --jsonl 读取列表。",

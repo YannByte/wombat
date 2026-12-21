@@ -14,7 +14,7 @@ export interface Operation {
 }
 export type Catalog<A extends string=string> = Record<A, Operation>;
 export type Result<T> = {
-  status: 'completed' | 'in_progress' | 'waiting' | 'failed';
+  status: 'completed' | 'in_progress' | 'waiting' | 'failed' | 'blocked' | 'partial';
   summary: string;
   data?: T;
   next?: { operation: string; id?:string; continueToken?: string; runId?:string; arguments?:string[]; requiredInputs?:string[] };

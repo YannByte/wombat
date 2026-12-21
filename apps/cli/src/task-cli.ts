@@ -6,7 +6,8 @@ import {workspaceCommand,summarize,type Command} from './composition/index.js';
 import {t} from '@wombat/protocol/locale';
 
 import {cliErrorOutput} from './cli-error.js';
-import {printResult} from './output.js';
+import {outputFields} from './fields.js';
+import {executionExit,printResult} from './output.js';
 import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 
 export function isCommand(value:string):value is Command {return Object.hasOwn(valued,value);}
@@ -47,6 +48,7 @@ export async function taskCli(command:Command,args:string[]) {
   };
   return withCancellation(async signal=>{
     try {
+      const fields=outputFields(command,get('--fields'),flags.has('--brief'));
       const options={project:resolve(get('--project')??process.cwd()),value:positionals[0],
         mode,direction,reuseBaseline:get('--baseline-file')?readValue(get('--baseline-file')!,'--baseline-file',false):undefined,reuse:get('--reuse'),taskId:get('--task'),correction:get('--correction'),preserve:get('--preserve'),method,finding:ref?.findingId?{checkId:ref.checkId,findingId:ref.findingId}:undefined,
         agent:get(command==='models'?'--agent':'--executor-agent'),model:get('--executor-model'),suite:get('--suite'),caseId:get('--case'),paths,
@@ -66,8 +68,8 @@ export async function taskCli(command:Command,args:string[]) {
         options.continueToken=result.next.continueToken;
         result=await workspaceCommand(command,options,{signal});
       }
-      printResult(summarize(result,flags.has('--brief')),json,get('--fields'),false,false,get('--project'));
-      return result.status==='failed'?1:0;
+      printResult(summarize(result,flags.has('--brief')),json,fields,false,false,get('--project'));
+      return command==='status'?0:executionExit(result.status);
     } catch(error) {
       const {error:failure}=cliErrorOutput(error,signal.aborted);
       printResult({status:'failed',summary:failure.message,data:failure},json,undefined,false,false,get('--project'));

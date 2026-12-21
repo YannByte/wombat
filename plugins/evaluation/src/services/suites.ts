@@ -158,6 +158,7 @@ async function execute(transaction: EvaluationStorage, s:SuiteResult,row:SuiteRo
       :await evaluationAction(transaction, {action:'evaluation_plan',operationId:digest(JSON.stringify([s.suiteRunId,row.caseId,row.repetition,index])),agent,model,...settings(s),reviewerAgent:s.reviewerAgent,reviewerEffort:s.reviewerEffort,reviewerSpeed:s.reviewerSpeed,files,requires:item.requires,prompt:item.prompt!,criteria:item.criteria!,
       blind:item.blind,effectiveScope:s.effectiveScope,userFiles:s.userFiles.map(f=>f.path),
       ...changeId&&revision?{changeId,revision}:{mode:'baseline' as const,project,target:row.target}},scoped,signal);
+    row.environmentError=plan.environmentError;
     if (plan.status!=='ready') throw new CoreError(plan.capabilityGap??'EVALUATION_UNAVAILABLE',plan.environmentError??'Blocked trial.');
     if (JSON.stringify(plan.inputs)!==JSON.stringify(item.inputs.map(({fixtureKey,...input})=>input)) ||
       JSON.stringify(plan.userFiles)!==JSON.stringify(s.userFiles) || binding(transaction.files, s,row.target,ports).hash!==hash) {
@@ -294,7 +295,11 @@ export async function suiteAction(transaction: EvaluationStorage, r:Request,port
       }
       checkpoint();
     }
-    if (s.status==='running') s.status='completed';
+    if (s.status==='running') {
+      const incomplete=s.rows.find(row=>row.status!=='completed');
+      if (incomplete) stop(incomplete.reason??'TRIAL_FAILED');
+      else s.status='completed';
+    }
   } catch (error) {
     stop(timer.aborted?'TIME_LIMIT':cancellation.aborted?'CANCELLED':error instanceof CoreError?error.code:'SUITE_FAILED',cancellation.aborted&&!timer.aborted);
     if (!(error instanceof CoreError)) throw error;

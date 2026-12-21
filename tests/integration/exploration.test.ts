@@ -253,7 +253,7 @@ function setup(t: TestContext, stepClock:boolean|'advice'=false) {
     const { existsSync } = require('node:fs');
     performance.now = () => existsSync(events) ? 1000 : 0;
   `);
-  const send = (params: OperationInput, error?: string) => {
+  const send = (params: OperationInput, error?: string, expectedExit=0) => {
     const args=stepClock ? ['--require',clock,...cli] : cli;
     const child = spawnSync(process.execPath,[...args,...nativeArgs(params,path.dirname(project))],{
       cwd: project, env, timeout: 40000, encoding:'utf8',
@@ -262,11 +262,11 @@ function setup(t: TestContext, stepClock:boolean|'advice'=false) {
     const output = JSON.parse(child.stdout);
     const result = params.action==='lesson_review'||params.action==='lesson_confirm' ? (error?{error:output.data}:output.data) : output;
     if (error) assert.equal(result.error?.code,error,child.stdout);
-    else { assert.equal(child.status,0,child.stdout + child.stderr); assert.ok(validateHarnessResult(result)); }
+    else { assert.equal(child.status,expectedExit,child.stdout + child.stderr); assert.ok(validateHarnessResult(result)); }
     return result;
   };
-  const call=(params:OperationInput,error?:string)=>{
-    const result=send(params,error);
+  const call=(params:OperationInput,error?:string,expectedExit=0)=>{
+    const result=send(params,error,expectedExit);
     if (!error && (params.action==='improvement_start' && 'baseline' in params || params.action==='improvement_resume')) {
       assert.equal(result.kind,'improvement');
       assert.equal(result.method,'harness2');
@@ -973,7 +973,7 @@ test('a paired suite freezes repetitions and keeps incomplete pairs out of its i
   call({...request,caseSettings:[{caseId:'other'}]},'INVALID_ARGUMENT');
   const plan=call(request);
   assert.equal(plan.estimatedSessions,6);
-  const run=(suiteRunId:string)=>call({action:'suite_run',suiteRunId,project,requestId:'batch'});
+  const run=(suiteRunId:string,exit=0)=>call({action:'suite_run',suiteRunId,project,requestId:'batch'},undefined,exit);
   const complete=run(plan.suiteRunId);
   assert.deepEqual(complete.rows.map((r:{repetition:number})=>r.repetition),[1,2,3]);
   assert.equal(complete.summary.cases[0].caseId,selected.caseId);
@@ -989,7 +989,7 @@ test('a paired suite freezes repetitions and keeps incomplete pairs out of its i
   assert.deepEqual(stable.rows.map((row:{trials:unknown})=>row.trials),complete.rows.map((row:{trials:unknown})=>row.trials));
   assert.equal(events().length,6);
   assert.deepEqual(call({action:'suite_status',suiteRunId:stable.suiteRunId,project}),stable);
-  const short=run(call({...request,maxSessions:2}).suiteRunId);
+  const short=run(call({...request,maxSessions:2}).suiteRunId,1);
   assert.equal(short.reason,'SESSION_LIMIT');
   assert.equal(short.summary.cases[0].valid,1);
   assert.equal(short.summary.cases[0].outcome,'unconfirmed');
@@ -1809,7 +1809,7 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   assert.equal(list[1].health,'ready');
   const preview=call({action:'suite_plan',project,mode:'regression',agent:'codex',model:'fixture'});
   assert.equal(preview.rows[0].reason,'CASE_STALE');
-  const batch=call({action:'suite_run',project,suiteRunId:preview.suiteRunId,requestId:'run'});
+  const batch=call({action:'suite_run',project,suiteRunId:preview.suiteRunId,requestId:'run'},undefined,1);
   assert.equal(batch.rows[1].caseId,frozen.caseId);
   assert.equal(batch.rows[1].status,'completed',JSON.stringify(batch));
   assert.equal(batch.rows[0].comparisons,undefined);
@@ -1903,7 +1903,7 @@ test('named Suites pin editable cases and inputs, reject damaged snapshots and n
   const request={action:'suite_plan' as const,project,agent:'codex' as const,mode:'regression' as const,model:'fixture',suiteId:'monthly'};
   const plan=call(request);
   assert.equal(plan.suite.revision,createHash('sha256').update(text).digest('hex'));
-  const run=(suiteRunId:string)=>call({action:'suite_run',project,suiteRunId,requestId:'start'});
+  const run=(suiteRunId:string,exit=0)=>call({action:'suite_run',project,suiteRunId,requestId:'start'},undefined,exit);
   const other=call(request);
   writeFileSync(file,'id: monthly\ncaseIds: []\n');
   call(request,'INVALID_RECORD');
@@ -1914,7 +1914,7 @@ test('named Suites pin editable cases and inputs, reject damaged snapshots and n
   const {evaluationId}=result.rows[0].trials[0];
   assert.equal(call({action:'evaluation_status',evaluationId}).plan.inputs[0].sha256,item.inputs[0].sha256);
   writeFileSync(path.join(workspace,'artifacts','snapshots',item.revision,item.inputs[0].sha256),'tampered');
-  assert.equal(run(other.suiteRunId).reason,'INVALID_RECORD');
+  assert.equal(run(other.suiteRunId,1).reason,'INVALID_RECORD');
 });
 
 test('project Cases draft separately and resume a killed Suite, keeping task and reviewer usage separate',async t=>{
@@ -2554,6 +2554,59 @@ function taskCliFixture(t:TestContext) {
   return {...fixture,command,invoke,follow,cwd,models:['--executor-agent','codex','--executor-model','fixture']};
 }
 
+test('blocked trials, partial suites and failed criteria have distinct CLI outcomes',t=>{
+  const {command,models,project,events,env,cwd}=taskCliFixture(t);
+  Object.assign(env,{WOMBAT_TOOLS:JSON.stringify({pdfinfo:path.join(cwd,'missing','bin','pdfinfo')})});
+  writeFileSync(path.join(project,'next.md'),'Include sources');
+  const task=['--task','Write report.txt','--input','ledger.txt','--artifact','report.txt'];
+  const compare=['compare',...task,'--change','next.md',...models];
+  const blocked=command([...compare,'--requires','pdfinfo'],1);
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.data.plan.capabilityGap,'ENVIRONMENT_UNAVAILABLE');
+  assert.match(blocked.data.plan.environmentError,/Task requires pdfinfo/);
+  assert.equal(blocked.data.outcomes.executed,0);
+  const change=blocked.data.plan.changeId;
+  const save=['case','save',...task,'--target','AGENTS.md'];
+  const item=command([...save,'--name','blocked','--requires','pdfinfo']).data;
+  const pair=command(['compare','--case',item.caseId,'--change',change,...models]);
+  const id=pair.data.suiteRunId;
+  const stopped=command(['resume',id],1);
+  assert.equal(stopped.status,'blocked');
+  assert.equal(stopped.data.status,'stopped');
+  assert.equal(stopped.data.runState.status,'failed');
+  assert.equal(stopped.data.reason,'ENVIRONMENT_UNAVAILABLE');
+  assert.match(stopped.data.rows[0].environmentError,/Case requires pdfinfo/);
+  assert.equal(stopped.data.sessions,0);
+  assert.equal(stopped.data.outcomes.planned,1);
+  assert.equal(stopped.data.outcomes.executed,0);
+  assert.equal(stopped.data.outcomes.conclusive,0);
+  assert.equal(stopped.data.outcomes.passRate,null);
+  assert.equal(stopped.data.outcomes.verdict,'inconclusive');
+  assert.equal(command(['status',id,'--brief']).status,'blocked');
+  assert.equal(command(['report',id]).data.execution,'blocked');
+  assert.equal(command(['suite','results',id,'--failed']).data[0].reason,'ENVIRONMENT_UNAVAILABLE');
+  assert.deepEqual(events(),[]);
+  const good=command([...save,'--name','working']).data;
+  command(['suite','create','mixed','--cases',[item.caseId,good.caseId].join(',')]);
+  const mixed=command(['suite','run','mixed',...models]).data.suiteRunId;
+  const partial=command(['resume',mixed],1);
+  assert.equal(partial.status,'partial');
+  assert.equal(partial.data.sessions,1);
+  assert.equal(partial.data.outcomes.executed,1);
+  assert.equal(partial.data.outcomes.planned,2);
+  assert.equal(partial.data.outcomes.passed,1);
+  assert.equal(partial.data.outcomes.passRate,null);
+  assert.equal(partial.data.outcomes.verdict,'inconclusive');
+  assert.ok(!JSON.stringify(partial.data.rows[1]).includes('pdfinfo'));
+  assert.equal(command(['report',mixed]).data.execution,'partial');
+  const missing=command(['case','save','--task','Write report.txt','--target','AGENTS.md','--artifact','absent.txt']).data;
+  const plan=command(['eval','--case',missing.caseId,...models]);
+  const failed=command(['resume',plan.data.suiteRunId]);
+  assert.equal(failed.status,'completed');
+  assert.equal(failed.data.outcomes.verdict,'failed');
+  assert.equal(failed.data.outcomes.passRate,0);
+});
+
 test('mandatory checks drive task and suite rates, filters, diffs and summaries',t=>{
   const {call,command,models,follow,project}=taskCliFixture(t);
   const {item}=call({action:'case_save',project,title:'Report',target:'AGENTS.md',prompt:'Write report.txt',
@@ -2573,7 +2626,8 @@ test('mandatory checks drive task and suite rates, filters, diffs and summaries'
   assert.deepEqual(command(['suite','results',id,'--failed']).data,[]);
   assert.equal(command(['suite','diff',id,id]).data[0].before,'pass');
   writeFileSync(path.join(project,'ledger.txt'),'Changed');
-  const shown=command(['case','show',item.caseId,'--fields','title']).data;
+  assert.deepEqual(command(['case','show',item.caseId,'--fields','title']).data,{title:'Report'});
+  const shown=command(['case','show',item.caseId,'--fields','health,stalePaths']).data;
   assert.equal(shown.health,'stale');
   assert.deepEqual(shown.stalePaths,['ledger.txt']);
   assert.deepEqual(shown.stalePaths,command(['case','list']).data[0].stalePaths);
@@ -2616,7 +2670,10 @@ test('suite minimum admits one full graded row and current-session next accepts 
   const improvement=command(['improve','Add sources','--case',item.caseId,...models,'--improver-agent','current']);
   const waiting=follow(improvement.next);
   assert.equal(waiting.status,'waiting');
-  const {data,next}=command(['status',waiting.data.explorationId,'--fields','status']);
+  const filtered=command(['status',waiting.data.explorationId,'--fields','status']);
+  assert.deepEqual(Object.keys(filtered.data),['status']);
+  const {data,next}=command(['status',waiting.data.explorationId,'--fields','handoff,source,explorationId']);
+  assert.deepEqual(filtered.next,next);
   assert.equal(next.action,'explore');
   assert.equal(next.arguments[0],'submit');
   assert.deepEqual(next.requiredInputs,['--result-file']);
@@ -2786,7 +2843,7 @@ test('Full tree: Codex confirms private Hook and checker runs before verificatio
   assert.deepEqual(statuses(run.trials.at(-1)),['observed','observed']);
   mode('tree-silent');
   const silent=send({...compare,operationId:'silent'});
-  const missing=send({action:'evaluation_run',evaluationId:silent.plan.evaluationId,requestId:'missing'}).run;
+  const missing=send({action:'evaluation_run',evaluationId:silent.plan.evaluationId,requestId:'missing'},undefined,1).run;
   assert.equal(missing.trials.at(-1).reason,'COMPONENT_UNCONFIRMED');
   assert.deepEqual(statuses(missing.trials.at(-1)),['unconfirmed','unconfirmed']);
   assert.equal(missing.candidate,undefined);

@@ -3,7 +3,8 @@ import {CoreError} from '@wombat/protocol';
 import {t} from '@wombat/protocol/locale';
 import {catalog,summarize} from './composition/index.js';
 import {parseOptions,invalidInput,withCancellation} from './human-input.js';
-import {printResult} from './output.js';
+import {outputFields} from './fields.js';
+import {executionExit,printResult} from './output.js';
 import {cliErrorOutput} from './cli-error.js';
 
 const help={
@@ -34,9 +35,10 @@ export async function nativeCli(argv:string[]) {
   if (flags.filter(k=>options.flags.has('--'+k)).length>1) invalidInput(root);
   return withCancellation(async signal=>{
     try {
+      const fields=outputFields(command==='compare'&&options.get('--case')?'suite run':command,options.get('--fields'));
       const result=await catalog(command,options.positionals,options.values,options.flags,signal);
-      printResult(summarize(result),options.json,options.get('--fields'),jsonl,!['compare','suite run'].includes(command),options.get('--project'));
-      return result.status==='failed'?1:0;
+      printResult(summarize(result),options.json,fields,jsonl,!['compare','suite run'].includes(command),options.get('--project'));
+      return executionExit(result.status);
     } catch (error) {
       const {error:failure}=cliErrorOutput(error,signal.aborted);
       printResult({status:'failed',summary:failure.message,data:failure},options.json||jsonl,undefined,false,false,options.get('--project'));

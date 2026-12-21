@@ -103,6 +103,7 @@ const lessonDraft = {
 const taskPrompt = {type:'string',minLength:1,maxLength:8192};
 const loading = enumOf('workspace','workspace+user');
 const requires=optional({...list({type:'string',pattern:'^[a-z][a-z0-9.-]{0,47}$'},16),uniqueItems:true});
+const toolDiagnostics={environmentError:optional(text)};
 const environment=shape({
   provider:note,revision:count,platform:note,arch:note,isolation:note,fingerprint:digest,
   permissions:shape({network:enumOf('none'),write:enumOf('trial-only')}),
@@ -241,7 +242,7 @@ const projectResults = {
   CaseResult:shape({kind:property('case'),suite:optional(shape({id:note,revision:digest})),project:text,workspace:optional(text),cases:list(shape(summaryFields)),
     item:optional(ref('EvaluationCase')),draft:optional(shape(draftFields)),attempts:optional(list(ref('RoleAttempt'),2)),
     gap:optional(text),exportPath:optional(text),hint:optional(text)}),
-  SuiteRow:shape({caseId:note,revision:digest,title:note,target:note,caseType,metric,purpose,repetitions,repetition:integer,threshold:ratio,
+  SuiteRow:shape({...toolDiagnostics,caseId:note,revision:digest,title:note,target:note,caseType,metric,purpose,repetitions,repetition:integer,threshold:ratio,
     pair:optional(shape({preference:optional(blindOutcome),before:optional(ratio),after:optional(ratio),failure:bool,regression:bool,
       incomparable:optional(bool),gap:optional(note)})),status:enumOf('pending','running','completed','failed','skipped'),
     reason:optional(text),stalePaths:optional(list(text,36)),scopeSha256:digest,sessions:count,minimumSessions:count,plannedChecks:count,
@@ -486,7 +487,7 @@ export const workspaceResultDefinitions = {
     mode: enumOf('compare','candidate','baseline'), baseline: optional(evaluationRef),
     blind: optional(blind), taskKey: optional(note),
     lessons: optional(lessonRefs), lessonUses: optional(list(ref('LessonUse'), 8)),
-    agent, model: text, agentVersion: optional(text), isolation: optional(digest), requires, environment:optional(environment), environmentError:optional(text),
+    agent, model: text, agentVersion: optional(text), isolation: optional(digest), requires, environment:optional(environment), ...toolDiagnostics,
     promptSha256: digest, snapshotSha256: digest, source: optional(shape({ path: text, line: optional(integer), sha256: digest })),
     inputs: list(shape({ path: text, sha256: digest, executable: bool, workspaceDependency:optional(bool) }), 128), criteria,
     trialTimeoutMs: trialTimeout, runTimeoutMs: runTimeout, maxSessions:integer, maxAttempts: attemptsLimit,
