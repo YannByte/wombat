@@ -14,6 +14,8 @@ export type CommandExecution = (cwd:string, command:string, signal:AbortSignal,
   output:(channel:'stdout'|'stderr', bytes:Uint8Array)=>void, stdin?:Uint8Array)=>Promise<number>;
 
 export type EnvironmentPreview = {
+  // Portable facts for reusing an equivalent capability check within this request.
+  fingerprint?:string;
   tools?: {dir:string;read:string[]};
   permissions: EnvironmentBinding['permissions'];
   delegated: boolean;

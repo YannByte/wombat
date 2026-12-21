@@ -35,7 +35,7 @@ async function inspect({home,cwd,project,signal,requirements}:Parameters<Environ
   const facts={provider:'local',revision,platform:process.platform,arch:process.arch,isolation,permissions,
     tools:tools.map(({name,sha256,version})=>({name,sha256,version}))};
   const binding={...facts,fingerprint:fingerprint(facts)};
-  const preview={tools:mounted,permissions,delegated:!!exec};
+  const preview={tools:mounted,permissions,delegated:!!exec,fingerprint:binding.fingerprint};
   return {binding,preview,session:{...preview,home:privateHome,cwd:root,tmp,exec,isolateCommand},tools};
 }
 

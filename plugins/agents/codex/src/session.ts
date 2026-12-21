@@ -37,17 +37,59 @@ function executable(): string {
   return realpathSync(found);
 }
 
-export const codexSessions:SessionProvider={
-  reviewFiles:true,
-  async bind(access,home, cwd, model, signal,settings,environment) {
-    const binary = executable();
-    const hash = await launcherDigest(binary, signal);
-    const version = await nativeVersion({ signal }, isolationOptions(home, cwd, binary));
+// Each caller owns a temporary home and deadline. A waiter may leave without
+// cancelling the probe that is still serving the original caller.
+function waitForProbe(probe:Promise<string>,signal:AbortSignal) {
+  return new Promise<string|undefined>((resolve,reject)=>{
+    const abort=()=>reject(signal.reason);
+    signal.addEventListener('abort',abort,{once:true});
+    // If the owner failed or timed out, this caller still needs its own check.
+    probe.then(resolve,()=>resolve(undefined)).finally(()=>signal.removeEventListener('abort',abort));
+  });
+}
+
+// Keep only successful checks within one Cordis request. No live thread,
+// process or workspace is shared between independent trials.
+function preflight():SessionProvider['bind'] {
+  let last:{identity:string;version?:string;checks:Map<string,Promise<string>>}|undefined;
+  return async (access,home,cwd,model,signal,settings,environment)=>{
+    signal.throwIfAborted();
+    const binary=executable();
+    const identity=isolation(binary,await launcherDigest(binary,signal));
+    signal.throwIfAborted();
     const restricted=access==='read-only';
     configure(home,restricted,environment);
-    await attestIsolation(home,cwd,model,binary,signal,restricted?adviceProfile:trialProfile,settings);
-    return { binary, version, isolation:isolation(binary,hash) };
-  },
+    if (last?.identity!==identity) last={identity,checks:new Map()};
+    const facts=last;
+    const key=JSON.stringify([access,model,settings?.effort,settings?.speed,
+      environment?.fingerprint,environment?.tools?.read,environment?.delegated]);
+    const reusable=!environment?.tools || !!environment.fingerprint;
+    const verify=async()=>{
+      const version=facts.version??await nativeVersion({signal},isolationOptions(home,cwd,binary));
+      await attestIsolation(home,cwd,model,binary,signal,restricted?adviceProfile:trialProfile,settings);
+      signal.throwIfAborted();
+      facts.version=version;
+      return version;
+    };
+    while (reusable && facts.checks.has(key)) {
+      const version=await waitForProbe(facts.checks.get(key)!,signal);
+      signal.throwIfAborted();
+      if (version!==undefined) return {binary,version,isolation:identity};
+    }
+    const probe=verify();
+    if (reusable) facts.checks.set(key,probe);
+    try { return {binary,version:await probe,isolation:identity}; }
+    catch (error) { facts.checks.delete(key); throw error; }
+  };
+}
+
+export function requestSessions():SessionProvider {
+  return {...codexSessions,bind:preflight()};
+}
+
+export const codexSessions:SessionProvider={
+  reviewFiles:true,
+  bind:(...args)=>preflight()(...args),
   async open(options) {
     const {model,settings,access}=options;
     const {home,cwd}=options.access==='workspace-write'?options.environment:options;

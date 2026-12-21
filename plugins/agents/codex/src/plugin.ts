@@ -9,7 +9,7 @@ import { defineComponent } from 'cordis';
 import { availableModels, isolatedVersion, prepareIsolation, isolationConfig, adviceProfile, isolationOptions } from './isolated-session.js';
 import { codexSource } from './source.js';
 import { codexStaticAdapter } from './static.js';
-import { codexSessions } from './session.js';
+import { codexSessions, requestSessions } from './session.js';
 import { codexSkills } from './skill-probe.js';
 
 async function codexVersion(...args: Parameters<typeof isolatedVersion>) {
@@ -50,7 +50,7 @@ const codex: AgentCapabilities = {
 export const codexPlugin = defineComponent({
   name: 'agent.codex',
   isCurrent: () => !!process.env.CODEX_THREAD_ID,
-  revision: 16,
+  revision: 17,
   product: codex.id,
   layout: {
     pythonSyntax:(text:string)=>pythonSyntax(text),
@@ -62,6 +62,7 @@ export const codexPlugin = defineComponent({
   },
   canExecute: !!codex.sessions,
   apply(ctx) {
-    ctx.provide('agent.codex', codex);
+    const sessions=requestSessions();
+    ctx.provide('agent.codex', {...codex,sessions,readOnly:readSessions(sessions)});
   },
 });
