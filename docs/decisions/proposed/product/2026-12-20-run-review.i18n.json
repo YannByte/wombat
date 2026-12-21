@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report": {
+      "zh": "2027ce4cb69d5358b33f2db9dcf29b62651c7d05dad287781b132bbc9d1683cf",
+      "en": "ad352214834da0780c1c103d52adab1a4e9f2835d1f9190b2e7e8734a51714c1"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/problem": {
+      "zh": "4cc1faccdcf33e125065817495731422d15aeefe5dbecc1e024bd4a6c40cd3a7",
+      "en": "f591d6d8902f00c1432dcec39fdf9ad9ed73fd9a0ff32c4c670fd12b29b2596b"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/entry-and-scope": {
+      "zh": "aa064e429554d678d705853ed80295cb3aa99e92ee7ad3f10d07d2d8443c0e80",
+      "en": "4810ba37c68285c33bdceb22aaf62a36291ae658924566528c9e4919f041bd4e"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/from-plan-to-decision": {
+      "zh": "a6d12f471724ffa894f275fe64834d35b3e31672e745071f1f48bbd668d312f5",
+      "en": "d2af020ee5299dec698e95d2c490bc0a198b5f1ab6c8b9a35717848e4c537304"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/reading-order": {
+      "zh": "06312076dafc2c3b4b1cf87a1c357c52d1be119cb4f1875b14d1b7b7d0fc4ced",
+      "en": "d1e1d5585564de4fd940444ceb7682837b63b695fd282434239191f7e449f57c"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/evidence-for-each-scenario": {
+      "zh": "5215d84113ba0e9e0db1e99085e1fb12398e202afdd8c2f6a1593de6463b699c",
+      "en": "272d0da54c62c8b24290a32730b63c1256e5cc410d87e4b9a2f634079e231e0a"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/offline-snapshot-limits": {
+      "zh": "b2dbb0f6a7b6b4dc896b5a7cda70f08dc15fc50f9227977f0f9b8c52b86bfefb",
+      "en": "91606583de1e05f86ecc8add49046a501fbb07918a0406834073fabe8c073806"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/alternatives-considered": {
+      "zh": "e7b85ef39b393d4fb0060e9b511b70e965ac96210de8cf11017cfd75e19496d5",
+      "en": "01e5a607276059c286e5a82c18ce2c15c0285d1476cddd7a392bc04116967038"
+    },
+    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/acceptance-criteria": {
+      "zh": "2331e2643a0d1f1d86d6b387c044fd3fc27ea8b97e3c0b0731c409d6ac9703dc",
+      "en": "a5b14e55cb9dcdb08b57fab7b8f63a494df9510209e10a19217bca4e2f601310"
+    }
+  }
+}
