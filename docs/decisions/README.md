@@ -12,7 +12,9 @@ This directory records lasting rationale, considered alternatives, and consequen
 
 Directories show decision status. Partial delivery does not complete a proposal.
 
-See [Design references and acknowledgments](REFERENCES.md) for how Harness², Pi and Cordis shaped Wombat.
+For Harness diagnosis, start with the [product decision](proposed/product/2026-12-21-harness-diagnosis.en.md).
+
+See [Design references and acknowledgments](REFERENCES.md) for the projects that informed Wombat’s design.
 
 ## Maintain a decision
 

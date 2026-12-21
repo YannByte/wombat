@@ -10,6 +10,8 @@ Status: proposed
 
 ## 方案
 
+后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)接管下文 Rules 的静态检查、查询和复查。Rules 继续实现 Improver。原有能力拆分条件仍适用。
+
 沿用[三个核心插件](2026-12-13-core-plugins.md)的依赖方向和记录归属，以及 [Cordis 与 Agent 插件](2026-12-13-cordis-host-plugins.md)的装配和生命周期规则。本决策曾将试跑从 Agent 拆为独立 Executor。[单次试跑决策](2026-12-19-evaluation-trial-lifecycle.md)取代这项注册约定。隔离、授权和证据要求继续适用。
 
 ### 何时拆分

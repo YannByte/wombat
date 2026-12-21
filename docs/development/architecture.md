@@ -6,7 +6,7 @@ Wombat 用本地 TypeScript 模块化单体改进工作区 Harness。[核心插�
 
 ## 核心模块和依赖方向
 
-箭头指向被调用的公开服务。
+当前依赖指向公开服务。
 
 ```text
 Improvement → Evaluation → Workspace
@@ -29,7 +29,7 @@ Improvement → Workspace
 |---|---|---|
 | 查看配置 | Workspace | Agent 插件、Storage |
 | 静态检查与复查 | Workspace | Rules、Agent 插件、Storage |
-| 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。入口按需取确切修订的独立对照证据。核对权限、累计差异或回执 |
+| 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。入口按需取确切修订的独立对照证据，核对权限、累计差异或回执 |
 | 状态与报告 | 记录所属插件 | Storage |
 | 重评归档证据 | Evaluation | Storage、Scorer，按需绑定评阅 Agent |
 | 触发验证、对照、回归 | Workspace、Evaluation | 按需绑定 Evaluator、Scorer |
@@ -41,7 +41,7 @@ Improvement → Workspace
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md) 用 Cordis 装配服务。Binding 固定插件、行为修订号和有效配置。
 
-[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换需求和依赖划分。组件按需启停。
+[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换需求和依赖划分。
 
 每次请求用 `ctx.use` 按依赖启停组件，Fiber 就绪后派发。子作用域共享服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
 
@@ -55,7 +55,9 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 ## 静态检查与规则修复
 
-[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 用 `check` 查 Workspace 并记录覆盖与发现，`read` 读原记录，`recheck` 重新取证，均无需探索或模型。作为 Improver 可提出确定性修复并复查隔离修订。Harness² 可请求检查。Evaluation 试跑前核验静态前提证据。
+[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 现负责静态检查、查询、复查与确定性修复。检查无需模型或探索。Harness² 可请求检查。Evaluation 核验静态前提。
+
+[Diagnosis 提案](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)接管检查、查询与复查，Rules 保留修复。[应用服务](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.md)组织静态分析、轨迹建模、行为分析、归因和缺陷归并。
 
 ## 独立评测
 
@@ -69,9 +71,11 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 冻结目标、编辑范围、保留项、反馈、验证要求、预算和改进 Harness 标识与指纹。Attempt 关联改法、修订与证据。
 
-单个 Improver 按配置、检查点及注解组织尝试。Improvement 分记尝试与调用，核验归属、预算和验证条件。查询无需方法插件，可按角色汇总新增用量。
+单个 Improver 按配置、检查点及注解组织尝试。本服务分记尝试与调用，核验归属、预算和验证条件。查询无需方法插件，可按角色汇总新增用量。
 
-[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种模式均可联合改进八种组件。列出路径可指定范围，否则 Workspace 只读发现，Harness² 建议清单，调用方确认后冻结。内置角色模板与领域提示词随 CLI 发布，执行方不可见。
+Harness² 拟按缺陷证据参考内置修复算子，Rules 沿用唯一修法。
+
+[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种模式均可联合改进八种组件。未指定路径时，Workspace 只读发现，Harness² 建议范围，调用方确认后冻结。内置角色模板与领域提示词随 CLI 发布，执行方不可见。
 
 - **Suggest** 依据获准材料单方向提案（Propose），Workspace 登记修订。无需基线，行为未验证。
 - **Quick** 隔离试跑（Probe）一份修订，对照基线，默认只做确定性检查。
@@ -99,17 +103,6 @@ protocol/
 packages/
   agent-support/
 plugins/
-  workspace/   evaluation/   improvement/   storage/
-  agents/
-    codex/   claude-code/   dsh/   antigravity/
-  environments/
-    local/
-  evaluators/
-    standard/
-  scorers/
-    standard/
-  improvers/
-    harness2/   rules/
 apps/cli/
 ```
 

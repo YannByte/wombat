@@ -12,6 +12,8 @@ Agents, improvement methods, and evaluation methods must be independently replac
 
 ## Proposal
 
+The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) adds a fourth core plugin and extends the allowed dependencies below. The original three retain their responsibilities and dependencies.
+
 Wombat remains a local modular TypeScript monolith. Workspace, Evaluation and Improvement register as core plugins through Cordis Core. Each task selects the plugins it needs. Core plugins own business rules. Capability plugins provide replaceable implementations. See [Wombat architecture](../../../development/architecture.en.md) for request flows.
 
 ### Business dependencies and record ownership

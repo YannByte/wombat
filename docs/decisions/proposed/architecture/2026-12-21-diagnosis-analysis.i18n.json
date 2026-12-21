@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs": {
+      "zh": "d5564ea3e133ae71cc06ddbd878d61e6f512ac5265e0af6722f1d515e7b6bdba",
+      "en": "7682a998cf21d5ae8be50e12339ea76ae85a46684b4e3dddffb005e3c2de5314"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/problem": {
+      "zh": "41d741bae4d7e5450ef1e02e5340dd7369278987cd7755119f0d824bdebdb64e",
+      "en": "9c72fa7e27966101eedc148b958ded6ed273576f224db335cb7201312d24030d"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal": {
+      "zh": "1d9d3f90284ba0ae01e11db6e3ba55c4c8b0fd90c6cbd394d9b5adbc75864173",
+      "en": "dd23f21549be834a8d9018f4a054878793bf1bdac9d5c5bb81a361171aef7225"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/module-contracts": {
+      "zh": "dd3cb03ef7f13178212e6a51ca9c636e50c3c843a70754152d8c4452d4a8d3af",
+      "en": "7d8392e70ee3406be541eb80df10619f8eb0c7e5440497b88edf02f5a4009d6a"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/1-static-analysis": {
+      "zh": "fff13eec2fdcc794457097b4ef591b3e7269915fffaa1948e377d0f56ecede3d",
+      "en": "104d6d19b2616acf5f725ac47a642c8c5212fb0869908f4e0e116feaaef9047b"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/2-trace-modeling": {
+      "zh": "9b9cbbf6bea47bed628498238c5cedd83a36bf3e817757792bde4a3ebb9dcc98",
+      "en": "e85550242d3675e656ebb8208c679cc0d4bcbdb68395d56d6e247f5d99dddf23"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/3-behavioral-analysis": {
+      "zh": "15e4f52434a056e1bd28c3c214f928b2e731917f1404eda2d15ae4ec25e6c195",
+      "en": "a2f5eda5faa38ff59b6fbb8bacac39e56a9d07536472c4340c1b62b9c3e7a84f"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/4-attribution": {
+      "zh": "694d9e0e03a7803481a2f1794adc655b7ee4babe4bdc933d4ee8423b52c81d71",
+      "en": "501b334eced80248cd8e4c924d97189d6e394c0ab69116925fbfc1dd953954d7"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/5-flaw-consolidation": {
+      "zh": "a7237f85ba61238da85cd9bff1a03d8d764efa8b5f0ddbdc850363901d014c44",
+      "en": "29a48fd7018dc0645029218a2321e5467f460fc75a833b421f8c8a394887a0d6"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/6-prompts-and-response-validation": {
+      "zh": "759500c248457063ec0cd62dcd05b6c3617366ca709518a4ded7048e2a714c9e",
+      "en": "4c0d8e08b09638e33037de1b3e789045907001848088e36ea00655394e4859db"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/7-execution-and-replay": {
+      "zh": "3d278cc85159296820e9f4282423924ce100208fd24022ccd18c788146d94d13",
+      "en": "150b1bb75185e8a466a36994887e1b89ea6e5fab8dc0e199d0bf2c948f5c8b58"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/proposal/8-independent-diagnosis-evaluation": {
+      "zh": "76c3cc7cf17fa428c9338e1823cc85d83187ccfa81d5c7eac57e5ee048855626",
+      "en": "ed91cb18e408637cd1be41ef251c89215d80ba2ec3b70766ecd63b7cd10d50b0"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/alternatives-considered": {
+      "zh": "8763d32528694d34b878e1697123db69e65ec85c79253ef79f694540c3cd75cc",
+      "en": "8854431b7feef929b653b65a88a3dbe4703f6740fb42295356fd61940fb97862"
+    },
+    "/decision-note-use-five-domain-modules-for-evidence-analysis-and-an-application-service-for-diagnosis-runs/acceptance-criteria": {
+      "zh": "75df3e97364b99a63fa261d7915516c17f881756bad91934b6cea256d4d81d5b",
+      "en": "f8f7e4986c93d5c332dfde1f2088a8667eea8914b04741c1d5c6e391cd535578"
+    }
+  }
+}

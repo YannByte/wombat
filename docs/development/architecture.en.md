@@ -6,7 +6,7 @@ Wombat is a framework for improving a workspace’s Harness. Core plugins define
 
 ## Core modules and dependency direction
 
-Arrows point from callers to the public services they need.
+The arrows show current dependencies on public services.
 
 ```text
 Improvement → Evaluation → Workspace
@@ -57,6 +57,8 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) uses `check` to read Workspace facts and record coverage and findings. `read` retrieves the stored result. `recheck` collects fresh evidence. None requires an exploration or model. As an Improver, Rules proposes deterministic repairs and rechecks isolated revisions. Harness² can request checks as needed. For trials with static prerequisites, Evaluation verifies evidence supplied by the caller before execution.
 
+The [proposed Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) reads evidence from Workspace and takes over checks, queries and rechecks. Improvement can request these services as needed. The [application service](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md) coordinates static analysis, trace modeling, behavioral analysis, attribution and flaw consolidation. Rules retains the repair method.
+
 ## Independent evaluation
 
 The [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.en.md) designs the experiment and specifies sampling, pairing, scoring and review rules. Evaluation checks user constraints, capabilities and budget and freezes the [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md). List unknowns separately. [Local](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) discovers approved tools. Only `WOMBAT_TOOLS` can override paths. Codex checks native isolation. DSH can delegate commands to the environment.
@@ -70,6 +72,8 @@ The standard Scorer package binds deterministic checks, content grading and blin
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) freezes the goal, edit scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness per exploration. Each Attempt links an approach to its revision and evidence.
 
 One Improver organizes attempts using its configuration, checkpoints and annotations. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin. On request, Improvement aggregates new usage by role.
+
+Under the proposal, Harness² consults built-in operators using defect evidence. Rules keeps its unique deterministic repairs.
 
 All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) modes support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. Mode determines exploration depth. The CLI ships role templates and domain prompts. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
 
@@ -91,7 +95,7 @@ Record the operation ID and input fingerprint before cross-module calls. The own
 
 ## Source layout and dependencies
 
-`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The tree shows the target layout.
+`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The plugin packages decision above lists the contents of `plugins/`.
 
 ```text
 runtime/
@@ -99,17 +103,6 @@ protocol/
 packages/
   agent-support/
 plugins/
-  workspace/   evaluation/   improvement/   storage/
-  agents/
-    codex/   claude-code/   dsh/   antigravity/
-  environments/
-    local/
-  evaluators/
-    standard/
-  scorers/
-    standard/
-  improvers/
-    harness2/   rules/
 apps/cli/
 ```
 

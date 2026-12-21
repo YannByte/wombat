@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules": {
+      "zh": "4ac71b9b68a800e0d7000e70b8d3ff158082ab7b2003ca09bc530f401692e2f1",
+      "en": "50316a686ddc75b6f5462c1e92254f5fc7d5aa43b450977e3f51c15e01a2f12b"
+    },
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules/problem": {
+      "zh": "e1df25f66e78e0959f87afd06ebeeedbdb5b0aeca6ab174b8c190087d1419d16",
+      "en": "ba2ae74ada7b9714db23a7cec2fddd2bf99af6c4dfd031242acd593d0cf747cc"
+    },
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules/proposal/hand-off-a-diagnosis-for-improvement": {
+      "zh": "08a90ff627514e56c4066c13213039b9b303f84ebdd4dd7f1d8040df97d58de2",
+      "en": "3a8e9d5e74ebe8bc8c7c74235fa2e7783157a558959bc3ebad41c8f3af1a6efe"
+    },
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules/proposal/reuse-upstream-operators": {
+      "zh": "51e127f377bd6ac2a809579a63b498a17857699aead6bdeef9a847164d77c439",
+      "en": "ac9dbe54192783a0a47f951702286c6833e74fa1ba3391deb70482ed746f630d"
+    },
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules/proposal/selection-validation-and-replay": {
+      "zh": "397c173af10b4b96c624ea8abf83c00bdfa450fdb55efb30906bd4dd61cef811",
+      "en": "2533ae786d32e27a87952c11574fa4035908c40cbde7c5dcc5a5d80172bd83f0"
+    },
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules/alternatives-considered": {
+      "zh": "e9b64b64ba9c8825b661e638e09dcc639e97574748bbba023b9ecdbc9c83a375",
+      "en": "806e3ac5af18e5f2125006e8e94bf1cdb2ac42d095b4f117bf1aebc965599b97"
+    },
+    "/decision-note-use-built-in-repair-operators-for-harness²-proposals-and-keep-deterministic-repairs-in-rules/acceptance-criteria": {
+      "zh": "ead8a63e88d5dc9a718eb0bfd178d11e1c789f94c8ade8f428f123f9ac9f599d",
+      "en": "9eccdc4e5747f057cbe4257d4df33acfb0c26b6750d1ff9af498e9247e6a4659"
+    }
+  }
+}

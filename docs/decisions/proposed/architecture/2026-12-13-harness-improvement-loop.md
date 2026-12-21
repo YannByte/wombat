@@ -14,6 +14,8 @@ Status: proposed
 
 本决策替代[框架切片 4](2026-12-11-harness-rsi-framework-design.md)与[编排设计](2026-12-12-harness-rsi-orchestration-and-reflection.md)中的固定调度和逐候选评阅要求。保留角色隔离、按需评阅、人工审阅、活跃修订回选和经验确认。所有调用方共用 [CLI 操作契约](2026-12-13-host-operations.md)。
 
+Harness² 提案可参考[内置修复算子](2026-12-21-repair-operators.md)。提案说明实际改法和证据，组合按保留的改动追溯来源。
+
 ### 三种模式与停止位置
 
 同一份月报，用户可能只想修正一条指令、用本月数据试一次，也可能要在多条路径中选出可交付的报告。Wombat 在同一个 Harness² Improver 内按所需结果选择停止位置。三个名称是 Wombat 的设计。上游 [Harness²](../../REFERENCES.md) 的顺序与并行是 Full 内的探索策略。

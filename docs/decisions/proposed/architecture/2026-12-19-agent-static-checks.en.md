@@ -12,6 +12,8 @@ For example, DSH skips a Skill with invalid invocation settings. If the shared p
 
 ## Proposal
 
+The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) takes over the verdicts assigned to Rules below. Agents still interpret native configuration and Workspace still supplies facts.
+
 This decision refines [plugin responsibilities](2026-12-13-plugin-responsibilities.en.md) and [package boundaries](2026-12-19-plugin-packages.en.md). **Keep all product-specific logic for static checks in the corresponding `plugins/agents/<product>/` package.** A plugin can provide static checks and execution sessions independently. Static checks require no installed Agent executable, sign-in or model call.
 
 ### From native configuration to findings

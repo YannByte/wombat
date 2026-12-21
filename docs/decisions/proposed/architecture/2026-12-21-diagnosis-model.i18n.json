@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw": {
+      "zh": "8fa6d0390ee30f18e9b0df17f18d98635ce970e5e8a966c48c505ea7bc3f0f81",
+      "en": "2e9efdbf895490375cbdd04f88a1589b62f3a8f706351aa86dd1b79346279d5a"
+    },
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw/problem": {
+      "zh": "b3dde4cbf53d6883c0f52cfdd247ebd95ef40c0ee4c5dc742f2fee40cfac87b0",
+      "en": "281c694d9e70983f8f1df1a3a6d552387df15a9222c062e62a977d90f353885d"
+    },
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw/proposal/explain-each-execution-before-grouping-common-defects": {
+      "zh": "9373ee14ae933173d17e43428ec861c4a2c14a5a841e377940c9e4b3c5ef17c0",
+      "en": "71bf74e09a5123328b61cec58894080a884c26a3c878312c765f3d22a2dd436f"
+    },
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw/proposal/derive-an-evidence-view-from-execution-records": {
+      "zh": "bed09d7761402313c41e73346c80bc7f6f7541dfed638e814972aa36473d64ff",
+      "en": "28050b4a50a8c1d0384dfa3fb5e3f3d545edff9a0946b7d575b0bc37ca382c6f"
+    },
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw/proposal/reuse-existing-records-and-handoffs": {
+      "zh": "f527a97d98444d3a08fee5e45b2695a161d4e414e2c5202efe19dd66bbf11b7b",
+      "en": "5afb50609145a8c7299c5acb5f1049d9a0408b8c9c804abb589de67e1c05cade"
+    },
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw/alternatives-considered": {
+      "zh": "b68bc6b4e0c40d3228ed5229488ffaaff3a3cf393856d220aa2f8205bd6afd57",
+      "en": "1b7a805ba08a63cc43f4a4c9326752cb37394de772ad3abbee6794d38540beaa"
+    },
+    "/decision-note-explain-one-execution-with-diagnosis-and-group-shared-defects-with-flaw/acceptance-criteria": {
+      "zh": "3c7dc71b025d27af6f35325b211670ef189051e835f2360b3dedcfa142dcfd90",
+      "en": "65ecb4630eac99cd55b67c92044e36c1f2e5a272cb9dde43a4f3bb8969c1467c"
+    }
+  }
+}

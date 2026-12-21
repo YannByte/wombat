@@ -12,6 +12,8 @@ Status: proposed
 
 ## 方案
 
+后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)接管下文 Rules 对事实的判定。Agent 仍解释原生配置，Workspace 仍提供事实。
+
 本决策细化[插件职责](2026-12-13-plugin-responsibilities.md)和[独立包边界](2026-12-19-plugin-packages.md)。**每个 Agent 产品的原生静态适配逻辑全部放在对应的 `plugins/agents/<product>/` 包内。** 静态检查和执行会话可分别提供。只做检查时无需安装执行程序、登录或调用模型。
 
 ### 从原生配置到检查结果

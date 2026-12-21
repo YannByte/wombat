@@ -24,7 +24,7 @@ Paths are relative to `plugins/`. Match the names in braces one by one. For exam
 
 | Directory | Workspace package |
 |---|---|
-| `{workspace,evaluation,improvement,storage}/` | `@wombat/{workspace,evaluation,improvement,storage}` |
+| `{workspace,diagnosis,evaluation,improvement,storage}/` | `@wombat/{workspace,diagnosis,evaluation,improvement,storage}` |
 | `agents/{codex,claude-code,dsh,antigravity}/` | `@wombat/agent-{codex,claude-code,dsh,antigravity}` |
 | `environments/local/` | `@wombat/environment-local` |
 | `evaluators/standard/` | `@wombat/evaluator-standard` |
@@ -35,7 +35,7 @@ The category directories contain only subdirectories. Keep package manifests, ag
 
 ### Dependencies and composition
 
-Runtime defines Session and call lifetimes. Workspace owns the asset fact and task source ports. Evaluation defines the [Evaluator and Scorer ports](2026-12-19-evaluation-methods.en.md). An internal component manages [each trial](2026-12-19-evaluation-trial-lifecycle.en.md). Improvement defines the Improver port. Implementations depend only on the public contracts they need. Core plugins retain their [dependency direction](2026-12-13-core-plugins.en.md). Implementations in the same category must not import each other. Plugins must not access another plugin’s private paths or storage.
+Runtime defines Session and call lifetimes. Workspace owns the asset fact and task source ports. Evaluation defines the [Evaluator and Scorer ports](2026-12-19-evaluation-methods.en.md). An internal component manages [each trial](2026-12-19-evaluation-trial-lifecycle.en.md). Improvement defines the Improver port. Implementations depend only on the public contracts they need. The [Diagnosis plugin](2026-12-21-diagnosis-plugin.en.md) extends the [core dependencies](2026-12-13-core-plugins.en.md). Implementations in the same category must not import each other. Plugins must not access another plugin’s private paths or storage.
 
 Only the trusted CLI composition root knows all built-in plugins. It selects implementations for each operation. Runtime injects them through Cordis. For example, when DSH executes a task and Codex proposes changes, the trial runner in Evaluation receives the [execution environment](2026-12-19-execution-environment.en.md) and submits the task through the bound DSH session. Improvement receives only the read-only Codex proposal session. Neither adapter needs to know about the other. Package names and directories do not affect run identity. Binding checks still use the selected plugins, behavior revisions and effective settings.
 

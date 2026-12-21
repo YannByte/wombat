@@ -12,6 +12,8 @@ Workspace 能确认某个 Hook 引用了哪个脚本、该路径是否可读。�
 
 ## 方案
 
+后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)取代下文的三插件限制与检查归属。静态规则、检查记录和复查归 Diagnosis。Rules 保留确定性修复方法。判定和修复保护仍适用。
+
 Wombat 保留 [Workspace、Evaluation 和 Improvement](2026-12-13-core-plugins.md) 三个核心插件。[基础检查](../product/2026-12-09-workspace-harness-checks.md)的规则、发现、结果查询与复查都归 Rules。Rules 与 Harness² 分别实现 [Improver](2026-12-14-improvement-contract.md)。
 
 ### 同一套规则的不同用法

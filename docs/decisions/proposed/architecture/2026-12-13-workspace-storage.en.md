@@ -10,6 +10,8 @@ Users and Agents can edit a monthly report case directly. If SQLite also holds t
 
 ## Proposal
 
+The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) takes over the check storage port and historical records assigned to Rules below. Storage isolation and version safeguards still apply.
+
 Each [project workspace](2026-12-12-wombat-workspace.en.md) uses one SQLite database and local files. Read current definitions from asset files, past execution inputs from frozen snapshots, and run state and scope records from the database. This decision supersedes the storage layout and compatibility requirements of the project workspace decision. Initialize a fresh store. Do not read, convert, or migrate legacy formats. Preserve user data.
 
 ### Data ownership

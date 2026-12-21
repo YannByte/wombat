@@ -10,6 +10,8 @@ After an Agent change, shared code can still apply old layout rules. If reading 
 
 ## Proposal
 
+The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) takes over the static checks, queries and rechecks assigned to Rules below. Rules remains an Improver. The split criteria still apply.
+
 Keep the dependencies and record ownership of the [three core plugins](2026-12-13-core-plugins.en.md). Follow the composition and lifetime rules for [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md). This decision originally separated Executor from the Agent. The [trial lifecycle decision](2026-12-19-evaluation-trial-lifecycle.en.md) supersedes that registration. Isolation, authorization and evidence requirements still apply.
 
 ### When to split

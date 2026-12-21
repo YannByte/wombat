@@ -12,7 +12,9 @@
 
 目录表示决策状态。部分交付不代表提案已经完成。
 
-[设计参考与致谢](REFERENCES.md)介绍 Harness²、Pi 和 Cordis 对 Wombat 的贡献。
+了解 Harness 诊断，先读[产品决策](proposed/product/2026-12-21-harness-diagnosis.md)。
+
+[设计参考与致谢](REFERENCES.md)介绍 Wombat 借鉴的开源项目。
 
 ## 维护决策
 

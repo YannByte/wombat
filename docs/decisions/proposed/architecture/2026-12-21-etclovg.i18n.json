@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup": {
+      "zh": "f9d1cddc964212a57be3c8cab4742290d3372317a2a0f4cce9b764e8b4f86848",
+      "en": "da1895affc6c95a15a0658eb0335779e960fcd7f0f28e00d85ba54e62e4d0ad0"
+    },
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup/problem": {
+      "zh": "b3ad17cf2664c70c2ff3441d67c621c9a8afffeaf04ced0f6273215e9219a659",
+      "en": "de510cebe0ead17ea8b61dcefa3616847b33bb59647cfb4589e8289f67e40781"
+    },
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup/proposal": {
+      "zh": "c31c1bea94c936cd0c1650b93b161d11cc0cd35394a4556a8bb535bb310a3d66",
+      "en": "525d8eb7c550449c78fbf7ba6aa3aa630282b0fe159c110aefdad1f966a29d07"
+    },
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup/proposal/scope-of-the-classification": {
+      "zh": "ed925e741c438432dd26458ea430892f55a80d2a17eafea80670dffc6d3a8a65",
+      "en": "b849e45c8fe4dc1a8b7bab7fda55988330747034aab8aa262259540f17428d42"
+    },
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup/proposal/attribution-and-versions": {
+      "zh": "21b9cc41c3ec62d22e48ed270705dd90f13a3106fbd020c182b1028bb496795c",
+      "en": "237ac8d0c1a65d07f2d1554fe54af05beddf1218e952fa4c96c8dc11003da9d8"
+    },
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup/proposal/one-example-from-diagnosis-to-improvement": {
+      "zh": "f2ca93cc34e28689f7808a8753262f07716f63ae3a5ffb3c4bff6fe28bb9b2bb",
+      "en": "0509f455fcf1a7abf5eb53ee4edfa3c479dc965a94116918248b25e2c6b9a30f"
+    },
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup/alternatives-considered": {
+      "zh": "3e512a5287d68b660a887dab76dfa3af9d081f1264953a70d56b9ed8eea39a21",
+      "en": "582364e2b79b781a62d593aeed69d32287383f98a36009b22897aaa4533aa9a6"
+    },
+    "/decision-note-etclovg-for-diagnostic-coverage-attribution-and-repair-lookup/acceptance-criteria": {
+      "zh": "f9652f4d33de7640c1a11a448d1e1a9d56f326265f800fba974cbd6bedd19bc8",
+      "en": "093075cc17fcbed74adf9bcd46732bb8693bb6dff605f089ab89b3d0b9568855"
+    }
+  }
+}

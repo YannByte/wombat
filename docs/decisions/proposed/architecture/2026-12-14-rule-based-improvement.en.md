@@ -12,6 +12,8 @@ Workspace can identify the script a Hook references and whether its path is read
 
 ## Proposal
 
+The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) supersedes the three-plugin limit and check ownership below. Diagnosis owns static rules, records and rechecks. Rules retains the deterministic repair method. Verdict criteria and repair safeguards still apply.
+
 Wombat keeps three core plugins, [Workspace, Evaluation and Improvement](2026-12-13-core-plugins.en.md). Rules owns the [basic checks](../product/2026-12-09-workspace-harness-checks.en.md), findings, result queries and rechecks. Rules and Harness² each implement [Improver](2026-12-14-improvement-contract.en.md).
 
 ### How callers use the same rules

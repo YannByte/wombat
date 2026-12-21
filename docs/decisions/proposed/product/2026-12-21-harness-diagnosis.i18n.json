@@ -10,44 +10,44 @@
       "en": "9a9b9fa01637c2b1e971243a66ec5026c561cc501e5caf88936690ea7eee3bf4"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal": {
-      "zh": "0d2eb17dc09109f25c080732c658db8f961843c82c68847091a9694331aa195b",
-      "en": "5349fea868ef0de8d68e13ff5a5a48d75797a3246ca142877ad7e54e6e0bc6a7"
+      "zh": "58473628bb8622d88cf403a94c4c17c15674b89e888f0bcbcc6eb52135793961",
+      "en": "d6d178eb5fa8f9abd669d727d955e293f5cf0442bced6c71faa323383365d2b2"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/cli-requirements-for-the-first-diagnosis-release": {
-      "zh": "992a07b890ddc0ccd9d1e67692cb4aefa3cd16c2692f08a847ed86af40e6476a",
-      "en": "7127f85b52d4e3c9b08fb510260679d08a2e3c38c43a605baf1dd44b2a536b68"
+      "zh": "a0640731ca58a08d24cc5b403694f9fc27af3dad51656a40e65cf858c869653a",
+      "en": "93d49bcc986dc3a9f700c51748197f21204258ecf3f5649795f54e90f14b67e3"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/consistent-results-for-people-and-scripts": {
-      "zh": "39de86745f687717bda1b23ba450cd95fb4e2209435bc9a43dddae39a431f8fc",
-      "en": "ed86af600bd6fb096d68be015454619f012c8bb79fc0d8600b0d4d435748c4e7"
+      "zh": "52ec8e552c62ff7ae5947a1a789844ddc44a9a9592a7a8104f68fff616159251",
+      "en": "b654b529052c2fb27f3d6e29dd2d3759cb09f368f4c5b8f3c916ad8c2d1c4ee1"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/history-scope-and-evidence": {
-      "zh": "e72b3619a98ab985dc004ffe460a0aa5c72ad457879b56c0b291426e666aa9f6",
-      "en": "82550f084fcd0fc94faa21506f3e66e2de37f154d215bb1608d7011fe4a3c1c1"
+      "zh": "388ff44b7ef60cc098d0238ddb3a1faeb63bbddd992e6a64ace102d72ae4689a",
+      "en": "4856ea32593841b7962fd90c8fe4ac2e56d75176181eba21dd51c90c74a00d54"
     },
-    "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/initial-detection-rules": {
-      "zh": "6886b590dd29a9c637b7171bf44b160a257108310a39be08c964ebdd1080d3a9",
-      "en": "bf60849684aefd474d1a366f21f684b28faa72e6e71f16b1d681bdd76fee13ad"
+    "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/describe-behavior-from-execution-evidence": {
+      "zh": "349a57e2542d1641bac200726bfdb63f2880f722cffd178bd318c46ed3aa88a8",
+      "en": "cafeb989ecced01d898228ca7e7558e0b8f0f90c9ddc842128d9e6b0bfd7dd33"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/grouping-attribution-and-priority": {
-      "zh": "ef40f28744c04c57b0bc556891f37dd511138ee02ce64f6ec24ad60302b59e03",
-      "en": "03153cb1fe78c0be43897a562ff906005233bc86fcb2faea2f7a31077c561bf8"
+      "zh": "d24c3b6cb79329521e23321c6c0bc345a3b0b25768387da941a97758badc6aa7",
+      "en": "e2790ad543e52a220c6653c6e04638fad1b16dd36635fdf18f8316ed6515cf2f"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/prepare-verification-from-an-issue": {
-      "zh": "bb776ae404296962dc5e5d1c394a83f9407ef1c49366a14e4ca9480518c6fe3e",
-      "en": "b4cbdd8535b4e5b7ad94e5947313b0f9a7312afaa1ce446968ab5b5c8fe30a65"
+      "zh": "a5021f0a06cc0c673a3e475095d388d42a48b724098907888ef24cd696d8e626",
+      "en": "96640a4827bc27b94d84f19552de8b1273a22ba3c7075436f175d0700d0d3644"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/proposal/gains-and-recurrence": {
-      "zh": "65fb884cbb963b620930d7db4a122368fda57b1a1850604dcf3026fab2cc1ebf",
-      "en": "947b24ecac017381c63f199e4d728aca66ae286c9141b65424d79f7d71345bb0"
+      "zh": "1aed428a984dc006d4c959615eec83237c544535b57fa3f32481a4184af6096b",
+      "en": "a459d03ae11b67632374ff035906b36a7559efcf4a6a931bd2d40e961ed08470"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/alternatives-considered": {
       "zh": "53daa873b83ed49abaaa18c56e1307bf08001e72a60edc468bed313776e25008",
       "en": "ca30246bcfb94a2f610120472ac1d068104c2e86ce67cfd0f001babf453826f1"
     },
     "/decision-note-harness-diagnosis-includes-static-checks-and-analysis-of-past-behavior/acceptance-criteria": {
-      "zh": "a12f4adaa7859ca7013cf911ab4d658d3f62c16a79b4b75bb53a4e7d99439353",
-      "en": "412f20c971cd07172daf37b69952e451f5e3c0bb53d9093ad7e6ca3c477ff1d6"
+      "zh": "17dd534370f98c25ed52f60b9e807461d55d4a37e1397a72232cff55be4d2b11",
+      "en": "2801a7c0c4b4164ed9657ce48611d21f978aec775af04a6449d794e938ffd0f4"
     }
   }
 }

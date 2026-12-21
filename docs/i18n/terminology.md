@@ -119,7 +119,7 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
 | Harness 诊断 | Harness diagnosis | 结合当前静态检查与获准的工作区历史，找出值得优先验证的问题。一次诊断固定范围、规则和证据。 | Combines current static checks with authorized workspace history to identify problems worth testing first. Each diagnosis fixes its scope, rules and evidence. |
-| 诊断问题 | diagnostic issue | 一次诊断中可追溯的问题，可关联检查发现和多个独立任务的事件。问题标识与诊断标识共同定位当次结论。 | A traceable problem in a diagnosis. It can link static findings and events from distinct tasks. The issue ID and diagnosis ID together identify the conclusion for that run. |
+| 诊断问题 | diagnostic issue (Issue) | 同一运行中按引用展示发现和诊断的查询视图。 | A query view of findings and diagnoses referenced within one run. |
 | 静态检查 | static check | Rules 依据 Workspace 的版本化事实检查当前 Harness 或隔离修订。无需模型或探索，不能证明实际触发或任务效果。 | Rules checks the current Harness or an isolated revision using versioned Workspace facts. This requires no model or exploration and cannot establish activation or task outcomes. |
 | 规则驱动改进 | Rules | 负责静态检查、发现、结果读取与复查的插件。作为 Improver，依据发现提出确定性修复并复查。 | Plugin that owns static checks, findings, result queries and rechecks. As an Improver, it proposes and verifies deterministic repairs based on findings. |
 | 检查规则 | Rule | 定义适用条件、所需事实和确定性判定。以规则标识和修订号引用。 | Defines applicability, required facts, and a deterministic check. Refer to it by rule ID and revision. |
@@ -137,6 +137,26 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 A file write proves a file change. A claim that the Agent used a Skill needs activation evidence. A claim of better report quality also needs evidence from the deliverable.
 
 <a id="evaluation"></a>
+
+## 诊断领域提案 / Proposed diagnosis model
+
+| 中文 | English | 含义与关系 | Meaning and relationship |
+|---|---|---|---|
+| 诊断运行 | DiagnosisRun | 一次诊断请求的固定范围、规则、覆盖和排序结果。诊断标识指向这次运行。 | The fixed scope, rules, coverage and ranked results of a request. The diagnosis ID identifies this run. |
+| 诊断应用服务 | DiagnosisService | 固定运行范围和结果，组织分析与交接。 | Fixes run scope and results. Coordinates analysis and handoffs. |
+| 轨迹建模 | trace modeling | 从获准事件和版本证据还原可追溯的步骤、关系和实现锚点。 | Reconstructs traceable steps, links and implementation anchors from authorized events and version evidence. |
+| 行为信号 | BehaviorSignal | 诊断记录中的值，描述一次执行中有证据的偏差。 | A value in a diagnosis describing a supported deviation in one execution. |
+| 诊断器 | Diagnoser | 从获准证据提出待核验解释的内部接口。 | An internal interface that proposes explanations for verification from authorized evidence. |
+| 诊断记录 | Diagnosis | 一次执行中的一个现象、证据和可选归因。 | One observation in an execution with evidence and optional attribution. |
+| Harness 缺陷 | Flaw | 一次运行中按共同根因归并的诊断记录及依据。 | A group of diagnoses and their evidence for a common root cause within one run. |
+| 感知 Harness 的轨迹中间表示 | Harness-aware Trace Intermediate Representation (HTIR) | 从执行记录与资产证据派生的诊断视图。 | A diagnostic view derived from execution records and asset evidence. |
+| 执行轨迹 | ExecutionTrace | 对一次执行构建的只读 HTIR 视图，固定输入范围及版本。 | A read-only HTIR view of one execution with fixed input scope and versions. |
+| 执行效果 | TraceEffect | 一次动作对指定目标产生的可观察交互或变化，保留版本和依据。 | An observable interaction or change for one action and target, with versions and evidence. |
+| 轨迹覆盖 | TraceCoverage | 按证据维度和范围描述可观察内容和缺口，限制下游判断。 | Describes observations and gaps by evidence dimension and scope to bound downstream judgments. |
+| 执行步骤 | TraceStep | 由相关事件还原的执行单元，可包含多个工具调用及其结果。 | An execution unit reconstructed from events. It can include several tool calls and their outcomes. |
+| 步骤关系 | TraceLink | 记录两步的顺序或依赖及其依据。 | Records the order or dependency between two steps and the evidence for it. |
+| 实现锚点 | ImplementationAnchor | 将步骤或步骤关系关联到资产版本、位置及其作用。 | Links a step or relation to an asset version, location and role. |
+| 责任类别 | Responsibility | 按 ETCLOVG 标记执行环境、工具接口、上下文、生命周期、可观测性、验证和治理。职责独立于资产类型和来源层级。 | ETCLOVG identifies execution, tooling, context, lifecycle, observability, verification and governance independently of asset type and source layer. |
 
 ## 评测与证据 / Evaluation and evidence
 
@@ -232,6 +252,7 @@ The [improvement service](../decisions/proposed/architecture/2026-12-14-improvem
 | 探索策略 | exploration strategy | 方法内部安排尝试的方式。Full 支持顺序与并行。 | How a method schedules attempts. Full supports sequential and parallel strategies. |
 | 改进步骤 / 批次 | improvement step / batch | Full 的一步包括通用与领域提案、候选试跑、组合和组合试跑。批次是一组可并行调度的工作。 | A step in Full covers invariant and domain proposals, probes, composition and a composition trial. A batch groups work that can run concurrently. |
 | 尝试 | Attempt | 一次探索中针对一个改法或组合决定的记录。关联起点、依据、至多一个确切修订和零到多份验证记录。 | Record of one approach or composition decision within an exploration. Links origins, evidence, at most one exact revision and any number of verification records. |
+| 修复算子 | RepairOperator | 随 Harness² 发布的改动机制，说明适用条件、预期效果和风险，供提案参考。 | A change mechanism shipped with Harness² to inform proposals. It describes conditions, intended effects and risks. |
 | 提案 | Propose / Proposal | Propose 根据同一起点与证据提出改法。Proposal 记录假设、依据、拟议差异和验证方法，经核对后关联修订。 | Propose generates changes from a common origin and evidence. A Proposal records the hypothesis, evidence, intended diff and test method. It links to a revision after verification. |
 | 提案方向 / 提案方式 | direction / method | 方向指定通用流程（INV）或领域做法（DOM）。方式说明如何新建、修正或精简。 | The direction selects an invariant procedure (INV) or a domain practice (DOM). The method describes creation, refinement or simplification. |
 | 父版本 / 参考版本 | parent / reference | 修订从父版本继承或合并内容。仅启发改法的版本列为提案依据。 | A revision inherits or merges content from parents. The proposal cites versions that only inspired the change. |

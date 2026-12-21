@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence": {
+      "zh": "cf6bfdb1cd233b7fa5ae13cdfaa6e4276de5c9063839a89d0af993e0681183d1",
+      "en": "92d7a28acc39a627084e565aea64e70b306fc9bd7af10077dbe6b6edbad4f06f"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/problem": {
+      "zh": "651451db7650341a3f83775f84d738930c24ef93d76db66f53b1f7f702b1f2e1",
+      "en": "c9e288822ed37ebd59482bf753a654b7437af6de1643f77f452489830a3c3055"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal": {
+      "zh": "c5c683e1ab0e6ab75f70e0d9ae8a3d34fd514bf8ba3ece52b871d592462e3c82",
+      "en": "8ef903f6832c6a178198431f0ce90a232a44ee474fed40e25213852f299e54c9"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/1-choices-informed-by-harnessfix": {
+      "zh": "02e7ce453ff2ed1c66386f2e75cf7604419a86064446fac98a5b16186dae198f",
+      "en": "c6be1c69ab56cf352ec0af54fda8afe898109fe216ea0eb531390199f6a3f36d"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/2-input-boundaries-and-object-identity": {
+      "zh": "95e2de590032f317a2bf34e243909e47f21dafdd2bd7a0d338fd78697092807d",
+      "en": "15931fb8d894db6650c604072e1e32ebbf10dfe8477f878ec3f2d96c8c2e2299"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/3-agent-adapters-and-coverage-declarations": {
+      "zh": "5cdaafcbff9f0526dd20e8ba0b564901016e19748a01dbba218188813971c46c",
+      "en": "639bd593043075f3a753557dbf1d7c337edd43809bae8698742d14ba0917fea0"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/4-reconstruct-tracestep-from-events": {
+      "zh": "2606dc4e8df0fd53670f6657718b37964323a2d5671a6b358ec7189999ab16fd",
+      "en": "9d51f9faea1a004921907ea95af83fbff4d80f0a465b8c76a714066ee3028937"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/5-traceeffect-separates-actions-from-outcomes": {
+      "zh": "a5c753878a7fb15a9a3d06421361204fecd7f176563d39fd2a65b6878de16cb0",
+      "en": "cba0a968572f32ec6f28050363713ba9da2c980ef31cef51d7f8a3e957433c67"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/6-tracelink-represents-a-verifiable-relationship": {
+      "zh": "673f5cf781714a9c157a4b6b305f686d8e57ec8629f96c7f328f1e460dd264b3",
+      "en": "6bfaab5ff884afeeb96185f251c0c39bf7c6420c1b820259e8dd1143af8f9035"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/7-implementationanchor-connects-behavior-to-assets": {
+      "zh": "dc59aff50ea2b1730e86917c4e488a85b2fd5326039de6b593e0153754360772",
+      "en": "f65f088f3570f07c56528273cf878ee3a0f84c2d8d6343ea9bbbb9572392de76"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/8-trace-outcomes-back-to-steps": {
+      "zh": "d1632ba492905c9f48116086b9fe2b20fb5ba6416b959f149726c3cb5e50c018",
+      "en": "325ff329e8a5b71831bd96ecbf9c048abec2478b3978ed14b9ac86b4f2855efa"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/9-build-and-query-boundaries": {
+      "zh": "724d1010c81d0b078496149745adbea3cb2c24f8a3b1a964902f78b8c103b0f7",
+      "en": "347df8166c1f5d901470e3b2c0be80924239bac4056e614080ec7992105955f9"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/10-worked-example": {
+      "zh": "76fc56d2faeb810883013396ceb9a7b437eaaa1ba8f930cd21f3be4e629f8c2f",
+      "en": "00682befef0f709e71c25cb3eaabb023c5140c310e4facbbdbba73d384712773"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/alternatives-considered": {
+      "zh": "5132e8a9f7c002e17c5aa4e96d9d247e255dee8385ff07619e5f838794f4479f",
+      "en": "1ea2991f111c2710c4c90b2e842da3e4b067d1d56c4e2fff4b25d9fe0ae32022"
+    },
+    "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/acceptance-criteria": {
+      "zh": "1c231019fe6b386474676d4941112ef84b60a241bf18aba0d54c00886d01f4cb",
+      "en": "af39e2f1ed3c71ab468fdf2fac753dedbacd0a2c96ca96dfed85266e35e02583"
+    }
+  }
+}

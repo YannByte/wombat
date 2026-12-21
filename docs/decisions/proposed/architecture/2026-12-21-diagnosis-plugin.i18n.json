@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules": {
+      "zh": "862d320ba9697bd6fd55db1478d6b5443e1ec5e8a6588fb7c2c554249038facf",
+      "en": "f30eda4f62792b238be6ef422cab2928da985126abdc404dacb69e8294716fc9"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/problem": {
+      "zh": "af2eb3678920decd376b473292e5fdffc1e5a2e52be7a75c9d6830dd07b7ec1c",
+      "en": "9022dc642530297e79099b9fd2b2b676ef492cf1469ac4fa1024b291498cf66c"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal": {
+      "zh": "cb3d33075c44daa79b51f7648b51f89fb37088649fe0ce3707e4307b12dd9796",
+      "en": "ba1a80a73d2c6ebf5785fe411bf46957fbe38dfca01394b0a2e0fe16e135a267"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal/dependencies-and-record-ownership": {
+      "zh": "b3c2afb390a76102722e7b2b309964691a0330b4c13c92dce64a6d9acd7ce8a7",
+      "en": "055e8ceb8279301697b63bab043a73c17e1ea5c6e31a9b709686776810c03e1b"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal/split-rules": {
+      "zh": "554cf1cf0fbb1a75e288888638a49ca6f73977b4571c30a42fc480785b67ec3b",
+      "en": "76e6eeea9cc5d487f3459d834c18b4cad21894c50f276be88ff64ed1d930e26c"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal/compose-each-request": {
+      "zh": "b382ae7aba32c8ca5292c29026bb5c426dd10a086b37ec5a7d5f3397da723465",
+      "en": "1fadbd89a86a10ee6baf51d3296337ed85aec45d0506eb6e2aad4985cb7ecf09"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal/scope-of-supersession": {
+      "zh": "acca8397a9113c3d5ec92ec650ea2402a7dba6d1ef6278bfc084004683d9fe7d",
+      "en": "fede4c6fb5384efee93b187d2f3ee331e4a7007474455674b4bd9edd4f9026f2"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/alternatives-considered": {
+      "zh": "76bbf8d61bdcb8b2f33dc348c35c294dc464a43a67f3cc58793045a821fb35fc",
+      "en": "e872d65e8ffa17a43c6f1cdaf5bfa6ba1f43c545cd04c965f0a3659a2d926807"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/acceptance-criteria": {
+      "zh": "6d0825744da58d3a417c1a30c57466ef905e5f8e4949a57e870904ac89d33b88",
+      "en": "4036af51b25dea8f7e39db251b1a5bb05e8c55f0c7f6c585463b2041c7c81000"
+    }
+  }
+}

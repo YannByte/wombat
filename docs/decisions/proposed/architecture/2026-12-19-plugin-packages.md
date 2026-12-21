@@ -24,7 +24,7 @@ Agent 适配器曾共用依赖和编译入口。包内相对导入会绕过跨�
 
 | 目录 | 工作区包 |
 |---|---|
-| `{workspace,evaluation,improvement,storage}/` | `@wombat/{workspace,evaluation,improvement,storage}` |
+| `{workspace,diagnosis,evaluation,improvement,storage}/` | `@wombat/{workspace,diagnosis,evaluation,improvement,storage}` |
 | `agents/{codex,claude-code,dsh,antigravity}/` | `@wombat/agent-{codex,claude-code,dsh,antigravity}` |
 | `environments/local/` | `@wombat/environment-local` |
 | `evaluators/standard/` | `@wombat/evaluator-standard` |
@@ -35,7 +35,7 @@ Agent 适配器曾共用依赖和编译入口。包内相对导入会绕过跨�
 
 ### 依赖与装配
 
-Runtime 定义 Session 和调用生命周期。Workspace 定义资产事实与任务来源端口。Evaluation 定义 [Evaluator 和 Scorer 端口](2026-12-19-evaluation-methods.md)。[单次试跑](2026-12-19-evaluation-trial-lifecycle.md)由包内组件管理。Improvement 定义 Improver 端口。实现包只依赖所需的公开契约。核心插件之间沿用[现有依赖方向](2026-12-13-core-plugins.md)。同类实现不得互相导入，跨插件不得访问私有路径或存储。
+Runtime 定义 Session 和调用生命周期。Workspace 定义资产事实与任务来源端口。Evaluation 定义 [Evaluator 和 Scorer 端口](2026-12-19-evaluation-methods.md)。[单次试跑](2026-12-19-evaluation-trial-lifecycle.md)由包内组件管理。Improvement 定义 Improver 端口。实现包只依赖所需的公开契约。[诊断插件](2026-12-21-diagnosis-plugin.md)扩展了[核心依赖](2026-12-13-core-plugins.md)。同类实现不得互相导入，跨插件不得访问私有路径或存储。
 
 只有 CLI 的受信装配入口知道完整的内置插件集合。它按操作选择实现，由 Runtime 通过 Cordis 注入。以 DSH 执行、Codex 提案为例，Evaluation 的试跑组件取得[执行环境](2026-12-19-execution-environment.md)并通过绑定的 DSH 会话提交任务。Improvement 只取得 Codex 的只读提案会话。两个适配器都无需了解对方。包名和目录不参与运行身份，绑定仍按所选插件、行为修订号和有效配置核验。
 

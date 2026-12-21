@@ -12,6 +12,8 @@ Agent、改进方法和评测方法需要独立替换。若只有扩展能力可
 
 ## 方案
 
+后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)新增第四个核心插件，扩展下文的依赖白名单。原有三个插件的职责和依赖保留。
+
 Wombat 保持本地 TypeScript 模块化单体。Workspace、Evaluation 和 Improvement 都通过 Cordis Core 注册为核心插件，按任务装配。核心插件拥有业务规则，能力插件提供可替换的实现。完整调用路径见[Wombat 架构](../../../development/architecture.md)。
 
 ### 业务依赖与记录归属

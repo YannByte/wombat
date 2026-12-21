@@ -261,6 +261,36 @@
       "record": "docs/decisions/proposed/product/2026-12-21-harness-diagnosis.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-model.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-model.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-model.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-plugin.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-analysis.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-analysis.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-21-etclovg.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-21-etclovg.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-21-etclovg.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-21-repair-operators.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-21-repair-operators.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-21-repair-operators.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-12-evaluation-cases-design.md",
       "en": "docs/decisions/proposed/architecture/2026-12-12-evaluation-cases-design.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-12-evaluation-cases-design.i18n.json"

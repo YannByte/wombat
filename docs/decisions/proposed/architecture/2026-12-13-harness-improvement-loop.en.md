@@ -14,6 +14,8 @@ Under the [improvement method contract](2026-12-14-improvement-contract.en.md), 
 
 This decision supersedes fixed scheduling and mandatory reviews of each candidate in [framework Slice 4](2026-12-11-harness-rsi-framework-design.en.md) and the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). Keep role isolation, optional grading, human review, revision reselection and lesson confirmation. All callers share the [CLI operation contract](2026-12-13-host-operations.en.md).
 
+Harness² proposals can consult [built-in repair operators](2026-12-21-repair-operators.en.md). Record the chosen change and evidence. Trace retained edits through composition.
+
 ### Three modes and where they stop
 
 For the same monthly report, a user may want to revise one instruction, try it on this month’s data or choose a report to deliver. One Harness² Improver stops at the requested outcome. Wombat defines the three modes. The sequential and parallel strategies from [Harness²](../../REFERENCES.md) apply within Full.
