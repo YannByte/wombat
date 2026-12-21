@@ -286,7 +286,6 @@
       "record": "docs/development/decision-maintenance.i18n.json"
     }
   ],
-  "legacyUnpaired": [],
   "excluded": [
     "docs/decisions/REFERENCES.md",
     "AGENTS.md",

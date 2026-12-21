@@ -1,6 +1,5 @@
 import { workspacePackages } from './workspace-packages.ts';
 import { inspectPair, recordDifferences } from './doc-pairing.mjs';
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,20 +8,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(path.join(root, 'scripts/doc-i18n.manifest.json'), 'utf8'));
 const args = process.argv.slice(2).filter(arg => arg !== '--');
 const write = args[0] === '--write';
-const migrate = args[0] === '--migrate';
-if (write || migrate) args.shift();
-const requested = args;
+const requested = write ? args.slice(1) : args;
 const errors = [];
 const pairs = manifest.pairs;
-const known = new Set([...manifest.legacyUnpaired, ...manifest.excluded]);
-if (known.size !== manifest.legacyUnpaired.length + manifest.excluded.length) errors.push('duplicate legacy or excluded manifest entry');
+const known = new Set(manifest.excluded);
+if (known.size !== manifest.excluded.length) errors.push('duplicate exclusion in i18n manifest');
 const pairByPath = new Map();
 const content = file => readFileSync(path.join(root, file), 'utf8');
-const hash = value => createHash('sha256').update(value).digest('hex');
 
 for (const pair of pairs) {
   for (const file of [pair.zh, pair.en, pair.record]) {
-    if (known.has(file) || pairByPath.has(file)) errors.push(`${file}: duplicate i18n manifest entry`);
+    if (known.has(file)) errors.push(`${file}: duplicate i18n manifest entry`);
     pairByPath.set(file, pair);
     known.add(file);
   }
@@ -63,12 +59,18 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
     errors.push(`${entry.name}: add a complete bilingual pair to the manifest or justify an exclusion`);
   }
 }
-for (const file of [...manifest.legacyUnpaired, ...manifest.excluded]) {
+for (const file of manifest.excluded) {
   if (!existsSync(path.join(root, file))) errors.push(`${file}: stale i18n manifest entry`);
 }
 
 const records = new Map();
-const selected = requested.length ? [...new Set(requested.map(file => pairByPath.get(file)).filter(Boolean))] : pairs;
+if (write && !requested.length) errors.push('pass one or more confirmed pair paths after --write');
+const selected = new Set(requested.length || write ? [] : pairs);
+for (const file of requested) {
+  const pair = pairByPath.get(file);
+  if (pair?.record) selected.add(pair);
+  else errors.push(`${file}: document pair is not declared`);
+}
 for (const pair of selected) {
   const missing = [pair.zh, pair.en, pair.record].filter(file => !existsSync(path.join(root, file)));
   if (missing.length && !(write && missing.length === 1 && missing[0] === pair.record)) {
@@ -80,34 +82,26 @@ for (const pair of selected) {
   const inspected = inspectPair(pair, zh, en, pairByPath);
   errors.push(...inspected.errors);
   records.set(pair, JSON.stringify(inspected.record, null, 2) + '\n');
-  if (!write && !missing.length) {
-    let recorded;
-    try { recorded = JSON.parse(content(pair.record)); } catch { errors.push(`${pair.record}: invalid JSON`); continue; }
-    if (migrate && recorded.version !== 2) {
-      if (recorded.zh !== hash(zh) || recorded.en !== hash(en)) errors.push(`${pair.record}: changed since whole-file confirmation; review and record this pair first`);
-    } else {
-      errors.push(...recordDifferences(recorded, inspected.record).map(error => `${pair.record}: ${error}`));
-      if (!migrate && JSON.stringify(recorded) === JSON.stringify(inspected.record) && content(pair.record) !== records.get(pair)) errors.push(`${pair.record}: noncanonical record formatting`);
-    }
-  }
+  if (write) continue;
+  const text = content(pair.record);
+  if (text === records.get(pair)) continue;
+  let recorded;
+  try { recorded = JSON.parse(text); } catch { errors.push(`${pair.record}: invalid JSON`); continue; }
+  const differences = recordDifferences(recorded, inspected.record);
+  if (!differences.length) errors.push(`${pair.record}: noncanonical record formatting`);
+  for (const error of differences) errors.push(`${pair.record}: ${error}`);
 }
-
-if (write) {
-  if (!requested.length) errors.push('pass one or more confirmed pair paths after --write');
-  for (const anchor of requested) if (!pairByPath.has(anchor)) errors.push(`${anchor}: pair is not declared`);
-}
-for (const anchor of requested) if (!pairByPath.has(anchor)) errors.push(`${anchor}: pair is not declared`);
 
 if (errors.length) {
   for (const error of errors) console.error(error);
   process.exit(1);
 }
-if (write || migrate) {
+if (write) {
   for (const pair of selected) {
     const record = records.get(pair);
     writeFileSync(path.join(root, pair.record), record);
     console.log(`Confirmed pair recorded: ${pair.record}`);
   }
 } else {
-  console.log(`Bilingual documentation passed: ${selected.length} pair(s), ${manifest.legacyUnpaired.length} legacy unpaired page(s).`);
+  console.log(`Bilingual documentation passed: ${selected.size} pair(s).`);
 }

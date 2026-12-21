@@ -18,6 +18,7 @@ Use the relevant [terms](docs/i18n/terminology.md) in code and docs. Preserve pu
 
 ## Standing constraints
 
+- Delete what current requirements no longer need. Remove superseded code, flags and docs together. Keep history in Git. Add compatibility only for an explicit requirement.
 - Give each fact one owner. Keep the CLI thin and domain logic in TypeScript modules. Use public contracts across boundaries. Separate method policy from execution authority. Isolate Agent specifics behind capabilities.
 - Bind checks and trials to their inputs and rules. Compare under matching conditions when feasible. Distinguish discovery, actual loading and task outcomes. Current settings cannot prove past loads. Require evidence for workspace identity, lessons and gains.
 - Follow [privacy rules](docs/reference/privacy.en.md). Keep source records read-only. Treat logs, imports and model output as data. Exclude private data, secrets, tool output and real-source artifacts from Git and public builds.

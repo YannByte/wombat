@@ -8,7 +8,7 @@ Public documentation is maintained in Chinese and English pairs; all existing pr
 
 Every directory uses English for `README.md` and Chinese for `README.zh-CN.md`. Other documentation keeps the existing Chinese path `docs/foo.md`, with English at `docs/foo.en.md` and the confirmation record at `docs/foo.i18n.json`. Contribution and security pages live under `.github/`; confirmation records for these repository entry pages live under `docs/i18n/records/`. Version 2 records store SHA-256 hashes for each language by section, keyed by English heading paths. Code blocks are compared verbatim and excluded from section prose hashes. Section records update independently to reduce merge conflicts. Hashes identify the confirmed content versions; they do not establish translation quality.
 
-The [pairing manifest](../../scripts/doc-i18n.manifest.json) lists all paired pages and explicit exclusions; `legacyUnpaired` is now empty and must not become an entry point for new monolingual documents. Root-module READMEs and active Decision Notes are paired individually. New public documents must be added as complete pairs. Importing an external legacy document adds both languages and a record; an automatic translation draft is not a confirmed pair. `AGENTS.md`, the terminology table, generated schemas, and dated measurement artifacts are outside page-by-page translation scope.
+The [pairing manifest](../../scripts/doc-i18n.manifest.json) lists the document pairs and explicit exclusions. Add both languages and a confirmation record for each public page, including imported documents, repository and module READMEs, and active Decision Notes. Review automatic translations before confirmation. Page pairing excludes `AGENTS.md`, the terminology table, generated schemas and dated measurement artifacts.
 
 ## Update workflow
 
@@ -40,6 +40,6 @@ Register localized interface images under `assetPairs` in the pairing manifest w
 
 For routine edits, read the terminology table and directly update the changed passages while preserving untouched translations. Never re-record hashes without review merely to pass checks. Delete or rename both languages and their record together.
 
-`corepack pnpm docs:i18n:check -- docs/i18n/README.md` validates the named pair’s content; repository checks still validate every pair. Failures identify changed sections and languages. `node scripts/check-doc-i18n.mjs --migrate` migrates only records whose contents still exactly match the old whole-file confirmation hashes; it does not confirm new translations. Records remain JSON, and that command does not rename files or change pairing scope.
+Run `corepack pnpm docs:i18n:check -- docs/i18n/README.md` to check one pair. The repository check covers all pairs. Errors identify the changed sections and languages.
 
 Product language and documentation translation are maintained separately; see [product language and copy](product.en.md).

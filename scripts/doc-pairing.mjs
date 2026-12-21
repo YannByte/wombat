@@ -76,7 +76,7 @@ export function inspectPair(pair, zh, en, pairs) {
   return { errors, record: { version: 2, sections } };
 }
 export function recordDifferences(recorded, current) {
-  if (recorded?.version !== 2 || !recorded.sections || typeof recorded.sections !== 'object') return ['legacy or invalid record; use --migrate for unchanged confirmed pairs'];
+  if (recorded?.version !== 2 || !recorded.sections || typeof recorded.sections !== 'object') return ['expected a version 2 section record. Review both languages and record this pair.'];
   const errors = [];
   for (const [section, hashes] of Object.entries(current.sections)) {
     for (const language of ['zh', 'en']) if (recorded.sections[section]?.[language] !== hashes[language]) errors.push(`${section}: ${language} changed since confirmation`);
