@@ -6,7 +6,7 @@ Status: proposed
 
 ## 问题
 
-同一份工作区文件在不同宿主、版本和工作目录下可能产生不同结果。用户需要依据具体证据定位指令、Skill、Hook 或权限的断点，并在修复后按原条件复查。本提案负责 [Harness RSI 改进方案](2026-11-20-harness-improvement.md)中的静态检查（Check）。Check 属于 [Harness 诊断（Diagnose）](2026-12-21-harness-diagnosis.md)，也可独立运行。
+同一份工作区文件在不同宿主、版本和工作目录下可能产生不同结果。用户需要依据具体证据定位指令、Skill、Hook 或权限的断点，并在修复后按原条件复查。本提案负责 [Harness RSI 改进方案](2026-11-20-harness-improvement.md)中的静态检查。[Harness 诊断](2026-12-21-harness-diagnosis.md)统一使用 `wombat diagnose`，默认只执行静态检查。
 
 ## 方案
 

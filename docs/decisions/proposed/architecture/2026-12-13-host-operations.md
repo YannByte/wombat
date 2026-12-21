@@ -18,13 +18,13 @@ Status: proposed
 
 | 用户在 Agent 中说 | 直接使用 CLI | 首先看到什么 |
 |---|---|---|
-| 检查这个项目 | `wombat check` | 问题、位置、覆盖缺口和发现引用。只读检查，不启动模型或探索 |
+| 检查这个项目 | `wombat diagnose` | 问题、位置、覆盖缺口和发现引用。只读检查，不启动模型或探索 |
 | 针对这条发现提出修复 | `wombat improve --from <finding>` | Rules 核验发现与当前版本，给出最小差异与复查结果，或说明无法确定修法的原因 |
 | 改进月报，别漏退款 | `wombat improve "月报别漏退款"` | 要改善和保留的行为、选用的任务、允许改动的范围及预算 |
 | 验证月报是否还会漏项 | `wombat eval 月报` | 当前版本的评测计划、匹配的用例及缺口 |
 | 精简指令后是否漏跑测试 | `wombat compare --file validation.yaml` | 原版与候选版、相同的任务条件、验收项和预算 |
 
-`check` 调用 [Rules](2026-12-14-rule-based-improvement.md)。`view <ref>` 读取原记录，`check --recheck <ref>` 对检查结果或发现重新取证，返回新引用。检查摘要把可用的下一条命令连同引用一起给出。用 `--agent` 指定要检查的 Agent，检查不接受模型或执行参数。
+按 [Harness 诊断提案](../product/2026-12-21-harness-diagnosis.md)，`diagnose` 默认调用 [Rules](2026-12-14-rule-based-improvement.md) 做静态检查。`diagnose show` 读取诊断问题的原始证据，`diagnose recheck` 重新收集静态证据并返回新引用。摘要给出可用的下一条命令和引用。用 `--agent` 指定要检查的 Agent，检查不接受模型或执行参数。
 
 `improve` 始终由 Improvement 管理。只给发现时默认用 Rules，给出任务目标时默认用 Harness²。两者同时给出时，发现是任务的证据。可用 `--method` 明确选择可用方法。入口在派发前展示方法、材料、授权和预算。所选方法不可用、输入不足或参数不适用时说明缺口，禁止自动换方法、增加试跑或写回。`eval` 独立评测，不创建改进。
 

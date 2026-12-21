@@ -18,13 +18,13 @@ Use native task commands as the sole public interface. JSON remains available fo
 
 | Request in the Agent | Direct CLI command | First result |
 |---|---|---|
-| Check this project | `wombat check` | Issues, locations, coverage gaps and finding references. Read-only checks start no model or exploration |
+| Check this project | `wombat diagnose` | Issues, locations, coverage gaps and finding references. Read-only checks start no model or exploration |
 | Suggest a fix for this finding | `wombat improve --from <finding>` | Rules checks the finding against the current version and returns a minimal diff and recheck result, or explains why the fix is uncertain |
 | Include refunds in the monthly report | `wombat improve "Include refunds in the monthly report"` | Behaviors to improve and preserve, selected tasks, edit scope, and budget |
 | Check for omissions in the monthly report | `wombat eval monthly` | Evaluation plan for the current version, matching cases and gaps |
 | Did the Agent skip tests after we shortened the instructions? | `wombat compare --file validation.yaml` | Original and candidate versions, common task conditions, criteria and budget |
 
-`check` calls [Rules](2026-12-14-rule-based-improvement.en.md). `view <ref>` reads the original record. `check --recheck <ref>` collects fresh evidence for a result or finding and returns a new reference. A summary includes the next applicable command with its reference. Use `--agent` to select the target Agent. Checks reject model and execution options.
+Under the [Harness diagnosis proposal](../product/2026-12-21-harness-diagnosis.en.md), `diagnose` calls [Rules](2026-12-14-rule-based-improvement.en.md) for static checks by default. `diagnose show` reads stored evidence for an issue. `diagnose recheck` collects fresh static evidence and returns a new reference. A summary includes the next applicable command with its reference. Use `--agent` to select the target Agent. Checks reject model and execution options.
 
 Improvement manages every `improve` request. A finding alone defaults to Rules. A task goal defaults to Harness². With both, the finding supplies evidence for the goal. Use `--method` to select an available method explicitly. Show the method, materials, permissions and budget before dispatch. Report unavailable methods, insufficient inputs and inapplicable options. Never switch methods, add trials or write changes implicitly. `eval` runs independently without starting an improvement.
 

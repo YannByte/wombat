@@ -118,6 +118,8 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
+| Harness 诊断 | Harness diagnosis | 结合当前静态检查与获准的工作区历史，找出值得优先验证的问题。一次诊断固定范围、规则和证据。 | Combines current static checks with authorized workspace history to identify problems worth testing first. Each diagnosis fixes its scope, rules and evidence. |
+| 诊断问题 | diagnostic issue | 一次诊断中可追溯的问题，可关联检查发现和多个独立任务的事件。问题标识与诊断标识共同定位当次结论。 | A traceable problem in a diagnosis. It can link static findings and events from distinct tasks. The issue ID and diagnosis ID together identify the conclusion for that run. |
 | 静态检查 | static check | Rules 依据 Workspace 的版本化事实检查当前 Harness 或隔离修订。无需模型或探索，不能证明实际触发或任务效果。 | Rules checks the current Harness or an isolated revision using versioned Workspace facts. This requires no model or exploration and cannot establish activation or task outcomes. |
 | 规则驱动改进 | Rules | 负责静态检查、发现、结果读取与复查的插件。作为 Improver，依据发现提出确定性修复并复查。 | Plugin that owns static checks, findings, result queries and rechecks. As an Improver, it proposes and verifies deterministic repairs based on findings. |
 | 检查规则 | Rule | 定义适用条件、所需事实和确定性判定。以规则标识和修订号引用。 | Defines applicability, required facts, and a deterministic check. Refer to it by rule ID and revision. |

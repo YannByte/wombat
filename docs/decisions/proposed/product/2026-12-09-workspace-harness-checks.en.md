@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-The same workspace files can produce different results across hosts, versions, and working directories. Users need evidence that locates a break in instructions, Skills, hooks, or permissions, and a way to recheck a repair under the original conditions. This proposal owns static checks (Check) in the [Harness RSI plan](2026-11-20-harness-improvement.en.md). Check is part of [Harness diagnosis (Diagnose)](2026-12-21-harness-diagnosis.en.md) and can also run independently.
+The same workspace files can produce different results across hosts, versions, and working directories. Users need evidence that locates a break in instructions, Skills, hooks, or permissions, and a way to recheck a repair under the original conditions. This proposal owns static checks in the [Harness RSI plan](2026-11-20-harness-improvement.en.md). [Harness diagnosis](2026-12-21-harness-diagnosis.en.md) uses `wombat diagnose` as its sole entry point. By default, it runs only static checks.
 
 ## Proposal
 

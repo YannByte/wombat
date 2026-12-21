@@ -14,7 +14,7 @@ Wombat enables recursive self-improvement (RSI) of the current workspace Harness
 
 Remove standalone token and cost analysis, price updates, account allowance tracking, budget alerts, general history and work reports, project diagnosis, and local artifact cleanup. Use selected history excerpts and relevant configuration only as inputs to the improvement case. Keep usage and duration for the current trial. Keep installation, updates, startup troubleshooting, and structured interfaces for the improvement workflow.
 
-The later [Harness diagnosis proposal](2026-12-21-harness-diagnosis.en.md) includes static checks (Check) within diagnosis (Diagnose). It permits discovery of recurring opportunities in authorized history for the current workspace. General project diagnosis and billing reconciliation remain out of scope.
+The later [Harness diagnosis proposal](2026-12-21-harness-diagnosis.en.md) includes static checks in `wombat diagnose`. It permits discovery of recurring opportunities in authorized history for the current workspace. General project diagnosis and billing reconciliation remain out of scope.
 
 See the [workspace Harness RSI application architecture](../architecture/2026-12-09-harness-rsi-application-architecture.en.md) for processes, module boundaries, and the shared change path.
 
@@ -26,7 +26,7 @@ Users can call the [CLI](../architecture/2026-12-17-cli-only.en.md) directly or 
 
 | User intent | Trigger and input | User-facing result |
 |---|---|---|
-| Diagnose | “Check this project” can run Check alone. “Why do we keep missing verification?” can also use authorized project history. | Static findings with locations, evidence, a minimal repair diff, and recheck results. When historical evidence is available, include affected tasks and improvement priorities. |
+| Diagnose | “Check this project” runs only static checks by default. “Why do we keep missing verification?” can also use authorized project history. | Static findings with locations, evidence, a minimal repair diff, and recheck results. When historical evidence is available, include affected tasks and improvement priorities. |
 | Improve | “Turn that release process into a Skill” or “Releases keep missing installation checks.” Select the task, deliverables, and corrections. Identify edit scope and behaviors to improve and preserve. | A draft and supporting evidence. For trials, preview the plan and budget, then see deliverable comparisons, a recommendation, and an undo option. |
 | Independent evaluation | “Check for regressions in monthly report formatting.” Select an existing Case or Suite. | See quality changes, regressions, and gaps per case without generating a candidate. |
 
