@@ -1,5 +1,5 @@
 import { isCheckResult, isCheckQuery } from '@wombat/protocol/records';
-import type {RulesStorage} from '../storage.js';
+import type {DiagnosisStorage} from '../storage.js';
 import { within,remember,type RecordOperation } from '@wombat/runtime';
 import {
   CoreError, type Command, type CheckResult, type Finding, type AgentId,
@@ -84,7 +84,7 @@ function prioritize(items: Finding[]): Finding[] {
 const resolved = (finding: Finding) => finding.correspondence === 'matched' && finding.status === 'passed' &&
   (finding.previousStatus === 'issue' || finding.previousStatus === 'unconfirmed');
 
-export function saveCheck(transaction: RulesStorage, query: Check, result: CheckResult, signal?: AbortSignal, focused = false, operation?:RecordOperation): CheckResult {
+export function saveCheck(transaction: DiagnosisStorage, query: Check, result: CheckResult, signal?: AbortSignal, focused = false, operation?:RecordOperation): CheckResult {
   let ws;
   try { ws=transaction.files.open(result.project); }
   catch (error) { if (error instanceof CoreError) throw error; throw invalidRecord(); }
@@ -110,7 +110,7 @@ export function saveCheck(transaction: RulesStorage, query: Check, result: Check
   return view;
 }
 
-export function readCheck(transaction: RulesStorage, project:string,id:string):{query:Check;result:CheckResult;file:string} {
+export function readCheck(transaction: DiagnosisStorage, project:string,id:string):{query:Check;result:CheckResult;file:string} {
   const ws=transaction.files.open(project);
   const file=recordPath(ws.root,id);
   const row=transaction(ws,store=>store.read('check',id));
@@ -123,7 +123,7 @@ export function readCheck(transaction: RulesStorage, project:string,id:string):{
   return { query, result: record.result, file };
 }
 
-export function checkFindings(transaction: RulesStorage, request: Find): CheckResult {
+export function checkFindings(transaction: DiagnosisStorage, request: Find): CheckResult {
   const {result,file}=readCheck(transaction,request.project,request.checkId);
   const scope = request.path === undefined ? undefined : scopedPath(result.project, result.project, request.path);
   if (request.path !== undefined && !scope) throw new CoreError('INVALID_ARGUMENT', 'Use a relative path within the checked workspace.');
@@ -138,7 +138,7 @@ export function checkFindings(transaction: RulesStorage, request: Find): CheckRe
   return resultView(result, file, prioritize(selected), request.findingId !== undefined);
 }
 
-export function findingForProposal(storage:RulesStorage,project:string,agent:AgentId,ref:{checkId:string;findingId:string}) {
+export function findingForProposal(storage:DiagnosisStorage,project:string,agent:AgentId,ref:{checkId:string;findingId:string}) {
   const {result}=readCheck(storage,project,ref.checkId);
   const finding=result.findings.find(f=>f.id===ref.findingId && f.agent===agent && f.status==='issue');
   if (!finding || result.candidate || result.cwd!==result.project || result.truncated)

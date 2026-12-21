@@ -2,11 +2,11 @@ import {lookup,recordOperation} from '@wombat/runtime';
 type Source={project:string;checkId:string;findingId:string};
 import {CoreError} from '@wombat/protocol/contracts';
 import type {Repair} from '@wombat/workspace';
-import type {RulesStorage} from '../storage.js';
+import type {DiagnosisStorage} from '../storage.js';
 import {readCheck,saveCheck} from './records.js';
 import {checked,normalize,type CheckPorts} from './check.js';
 
-export function inspectRepair(storage:RulesStorage,ports:CheckPorts,signal:AbortSignal,context:Source):Repair|undefined {
+export function inspectRepair(storage:DiagnosisStorage,ports:CheckPorts,signal:AbortSignal,context:Source):Repair|undefined {
   const {project,checkId,findingId}=context;
   const past=readCheck(storage,project,checkId);
   const {result}=past;
@@ -25,7 +25,7 @@ export function inspectRepair(storage:RulesStorage,ports:CheckPorts,signal:Abort
   if (edit && prior.repairable) return {...edit,checkEvidence:{checkId,findingId}};
 }
 
-export function recheckFinding(storage:RulesStorage,ports:CheckPorts,signal:AbortSignal,context:Source,
+export function recheckFinding(storage:DiagnosisStorage,ports:CheckPorts,signal:AbortSignal,context:Source,
     operationId:string,candidate:{changeId:string;revision:string}) {
   const {query,result}=readCheck(storage,context.project,context.checkId);
   const original=result.findings.find(f=>f.id===context.findingId);
@@ -37,19 +37,19 @@ export function recheckFinding(storage:RulesStorage,ports:CheckPorts,signal:Abor
   return recheckCandidate(storage,ports,signal,context,operationId,candidate);
 }
 
-export function recheckRepair(storage:RulesStorage,ports:CheckPorts,signal:AbortSignal,context:Source,
+export function recheckRepair(storage:DiagnosisStorage,ports:CheckPorts,signal:AbortSignal,context:Source,
     explorationId:string,candidate:{changeId:string;revision:string}) {
   const proof=recheckCandidate(storage,ports,signal,context,explorationId,candidate);
   const {result}=readCheck(storage,context.project,context.checkId);
   return {...proof,passed:proof.passed && !!result.findings.find(f=>f.id===context.findingId)?.repairable};
 }
 
-function recheckCandidate(storage:RulesStorage,ports:CheckPorts,signal:AbortSignal,context:Source,
+function recheckCandidate(storage:DiagnosisStorage,ports:CheckPorts,signal:AbortSignal,context:Source,
     explorationId:string,candidate:{changeId:string;revision:string}) {
   const {project,checkId,findingId}=context;
   const query=normalize(ports.facts,readCheck(storage,project,checkId).query,ports.rules);
   const target={...query,candidate};
-  const operation=recordOperation('rules.recheck',explorationId,{target,checkId,findingId})!;
+  const operation=recordOperation('diagnosis.static-recheck',explorationId,{target,checkId,findingId})!;
   const receipt=storage(storage.files.open(project),db=>lookup(db,operation));
   let recheckId=receipt?.id;
   if (recheckId) {
@@ -67,7 +67,7 @@ function recheckCandidate(storage:RulesStorage,ports:CheckPorts,signal:AbortSign
   return {recheckId,passed:supported};
 }
 
-export function supportsRepair(storage:RulesStorage,
+export function supportsRepair(storage:DiagnosisStorage,
     source:{project:string;checkId:string;findingId:string;candidate?:{changeId:string;revision:string};recheckId?:string},ports?:CheckPorts,signal?:AbortSignal) {
   const {project,checkId,findingId,candidate,recheckId}=source;
   if (!candidate || !recheckId) return false;
@@ -80,7 +80,7 @@ export function supportsRepair(storage:RulesStorage,
   return !!before.findings.find(f=>f.id===findingId)?.repairable && resolvedFinding(storage,{project,checkId,findingId,candidate,recheckId});
 }
 
-function resolvedFinding(storage:RulesStorage,{project,checkId,findingId,candidate,recheckId}:Source & {
+function resolvedFinding(storage:DiagnosisStorage,{project,checkId,findingId,candidate,recheckId}:Source & {
     candidate:{changeId:string;revision:string};recheckId:string}) {
   const {result:before}=readCheck(storage,project,checkId);
   const {result:after}=readCheck(storage,project,recheckId);

@@ -15,7 +15,7 @@ export function nativeArgs(input:OperationInput,root:string) {
     return ['lesson',input.action==='lesson_review'?'review':'confirm',lesson.lessonId,...project?['--project',project]:[],
       ...lesson.revision?['--revision',lesson.revision]:[],'--json'];
   }
-  const args=[...detailCommand(input.action),'--json'];
+  const args=[...input.action==='check'?['diagnose']:input.action==='check_findings'?['diagnose','findings']:input.action==='recheck'?['diagnose','recheck']:detailCommand(input.action),'--json'];
   for (const [key,value] of Object.entries(input)) {
     if (key==='action'||value===undefined) continue;
     const option=flag(key);

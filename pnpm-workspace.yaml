@@ -4,6 +4,7 @@ packages:
   - 'packages/*'
   - 'apps/*'
   - 'plugins/workspace'
+  - 'plugins/diagnosis'
   - 'plugins/evaluation'
   - 'plugins/improvement'
   - 'plugins/storage'

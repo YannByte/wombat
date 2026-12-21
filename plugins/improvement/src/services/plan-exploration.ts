@@ -32,9 +32,16 @@ export type ImprovementPorts={
   inspectCandidate?(candidate:{changeId:string;revision:string}):NonNullable<EvaluationOptions['checkProof']>;
   recheckFinding?(source:{project:string;checkId:string;findingId:string},operation:string,
     revision:{changeId:string;revision:string}):{recheckId:string;passed:boolean};
+  issueEvidence?:{id:string;subject:string;observation:string};
   findingForProposal?:(project:string,agent:EvaluationPlan['agent'],ref:{checkId:string;findingId:string})=>{id:string;rule:string;revision:string;subject:string;observation:string};
 };
-export function proposalFindings(ports:Pick<ImprovementPorts,'findingForProposal'>,project:string,agent:EvaluationPlan['agent'],budget:ImprovementPlan['budget']) {
+export function proposalFindings(ports:Pick<ImprovementPorts,'findingForProposal'|'issueEvidence'>,project:string,agent:EvaluationPlan['agent'],budget:ImprovementPlan['budget']) {
+  if(budget.issue){
+    const {diagnosisId,issueId}=budget.issue;
+    if(budget.findings||ports.issueEvidence?.id!=='issue/'+diagnosisId+'/'+issueId)
+      throw invalid('Select verified behavioral evidence without a static finding.');
+    return [ports.issueEvidence];
+  }
   const seen=new Set<string>();
   return budget.findings?.map(ref=>{
     const key=JSON.stringify([ref.checkId,ref.findingId]);
@@ -194,7 +201,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   }
   if (prior?.kind==='exploration') {
     const priorBudget=prior.budget;
-    const common=(b:ImprovementPlan['budget'])=>fingerprint([b.goal,b.preserve,b.findings,b.improverAgent,b.improverModel,b.improverSpeed,b.improverEffort,b.improverSource,b.currentRoles]);
+    const common=(b:ImprovementPlan['budget'])=>fingerprint([b.goal,b.preserve,b.findings,b.issue,b.improverAgent,b.improverModel,b.improverSpeed,b.improverEffort,b.improverSource,b.currentRoles]);
     if (prior.method===ports.method.id && prior.methodRevision===ports.method.revision &&
         (budget.steps??1)===1 && (priorBudget.steps??1)===1 && common(priorBudget)===common(budget)) {
       const committed=prior.batches[0];

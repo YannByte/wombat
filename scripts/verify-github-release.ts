@@ -91,7 +91,7 @@ try {
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Doctor changed product data');
 
 
-  assert.ok(query(['--help']).commands.includes('check'));
+  assert.ok(query(['--help']).commands.includes('diagnose'));
   assert.equal(query(['usage'], 1).error.code, 'INVALID_ARGUMENT');
   assert.equal(query(['change','review','--change-id','invalid'],1).error.code, 'INVALID_ARGUMENT');
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Read-only commands changed product data');
@@ -101,8 +101,8 @@ try {
   const instructions = path.join(workspace, 'AGENTS.md');
   writeFileSync(instructions, '# Release\n\n1. Run `pnpm run verify:installation`.\n');
   writeFileSync(path.join(workspace, 'package.json'), JSON.stringify({ scripts: { 'verify:install': 'echo verified' } }));
-  const scan=['check','scan','--project',workspace,'--rule','workflow.entry'];
-  const check=query(scan);
+  const scan=['diagnose','--project',workspace,'--rule','workflow.entry'];
+  const check=query(scan).data.check;
   assert.equal(check.findings[0].status,'issue');
   const repair=query(['improve','start','--project',workspace,'--check-id',check.checkId,'--finding-id',check.findings[0].id]);
   assert.equal(repair.reason,'RECHECK_PASSED');
@@ -111,12 +111,12 @@ try {
   const change=query(['change','review',...pin]);
   const candidateFile=path.join(scratch,'candidate.json');
   writeFileSync(candidateFile,JSON.stringify({changeId,revision}));
-  const candidate=query([...scan,'--candidate-file',candidateFile]);
+  const candidate=query([...scan,'--candidate-file',candidateFile]).data.check;
   // The default summary omits passed findings. Check the exact candidate
   // through the installed CLI and reject an empty or inconclusive result.
   assert.equal(candidate.summary.totals.issue, 0, 'Candidate still has an issue');
   assert.equal(candidate.summary.totals.unconfirmed, 0, 'Candidate check is inconclusive');
-  const verified=query(['check','findings','--project',workspace,'--check-id',candidate.checkId,'--rule','workflow.entry','--status','passed']);
+  const verified=query(['diagnose','findings','--project',workspace,'--check-id',candidate.checkId,'--rule','workflow.entry','--status','passed']).data;
   assert.equal(verified.checkId, candidate.checkId);
   assert.equal(verified.findings[0]?.rule, 'workflow.entry', 'Missing successful workflow entry check');
   assert.equal(verified.findings[0].status, 'passed');

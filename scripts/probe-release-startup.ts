@@ -14,7 +14,7 @@ try {
  assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);
  assert.equal(result.stderr,'');assert.equal(result.stdout.trim().split('\n').length,1);
  const help=JSON.parse(result.stdout);
- assert.ok(['compare','case','suite','lesson','check'].every(name=>help.commands.includes(name)));
+ assert.ok(['compare','case','suite','lesson','diagnose'].every(name=>help.commands.includes(name)));
  assert.equal(existsSync(data),false,'help must not create product data');
  console.log(`Foreground startup probe passed on ${process.platform}/${process.arch} without scanning sources.`);
 }finally{rmSync(temporary,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

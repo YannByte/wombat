@@ -1,3 +1,4 @@
+import {operatorInput} from './operators.js';
 import {CoreError} from '@wombat/protocol/contracts';
 import type {Direction} from './policy.js';
 import type {AttemptBatch,AttemptDecision,AttemptRequest,BatchView} from '@wombat/improvement';
@@ -93,11 +94,31 @@ export function proposals(directions:readonly Direction[],width:number,reserve:n
         ? [...view.findings,...view.failures,...(suggest?view.correction():[]),...(!view.failures.length && (full||light)?[view.task]:[])]
         : [...view.correction(),...(suggest?view.findings:[]),view.task,...view.failures];
       if (!evidence.length) return {metadata:{direction,method},gap:view.uncertain?'INSUFFICIENT_EVIDENCE':'NO_OBSERVED_FAILURE'};
-      return request(view,{direction,method},{...view.materials,...position,
+      const operators=operatorInput(view);
+      if(operators&&!evidence.some(e=>e.id===operators.issue))evidence.push(...view.findings.filter(f=>f.id===operators.issue));
+      return request(view,{direction,method,...operators?{issue:operators.issue}:{}},{...view.materials,...position,operators,
         index:Math.floor(slot/directions.length)+1,direction,method,evidence},full,(value,reject)=>{
         if (exact(value,['keep']) && note(value.keep))
           return full?retain(view,'keep',value.keep):{kind:'skip',action:'keep',parents:[],reason:value.keep};
+        const selected:string[]=[];
+        if(operators&&value&&typeof value==='object'&&'operators' in value){
+          const {operators:ids,...rest}=value;
+          if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>!operators.selected.some(op=>op.id===id)))
+            return reject('Select distinct authorized operator IDs.');
+          selected.push(...ids);
+          value=rest;
+        }
         const edit=proposal(value,evidence.map(item=>item.id),[view.current],view,reject);
+        if(edit&&operators){
+          const target=view.tree?.target??('target' in view.materials?view.materials.target:undefined);
+          const changed=edit.edit.files?.filter(f=>view.tree?.changed?.(f.path,f.content))??[];
+          const files=[...changed,...edit.edit.content!==view.current?[{path:target}]:[]];
+          if(selected.some(id=>!operators.selected.find(op=>op.id===id)?.files.some(path=>files.some(f=>f.path===path))))
+            return reject('Select operators only for changed paths.');
+          Object.assign(edit.metadata,{issue:operators.issue,operators:selected.join(',')||'independent',
+            ...operators.flaws?.length?{flaws:operators.flaws.join(',')}:{},
+            ...operators.program?{diagnosisProgram:operators.program}:{}});
+        }
         if (edit) return {kind:'edit',action:method,parents:view.parent?[view.parent]:[],reason:edit.metadata.hypothesis,...edit};
       });
     });

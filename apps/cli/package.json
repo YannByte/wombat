@@ -41,7 +41,8 @@
     "@wombat/evaluator-standard": "workspace:*",
     "@wombat/scorer-standard": "workspace:*",
     "@wombat/improver-harness2": "workspace:*",
-    "@wombat/improver-rules": "workspace:*"
+    "@wombat/improver-rules": "workspace:*",
+    "@wombat/diagnosis": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.4",

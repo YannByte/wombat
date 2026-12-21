@@ -6,12 +6,12 @@
 
 | 你想做什么 | 从哪里开始 | 需要模型吗 |
 |---|---|---|
-| 检查指令、Skill、Hook 和工作流引用 | `wombat check` | 不需要 |
+| 检查指令、Skill、Hook 和工作流引用 | `wombat diagnose` | 不需要 |
 | 在当前 Agent 里描述问题 | 请 Agent 运行 Wombat CLI | 需要 |
 | 审阅已有结果 | `wombat report EVALUATION_ID --json` | 不需要 |
 | 把同一项任务留到下次复跑 | 先用 `wombat case save` 收藏，再用 `wombat suite run` 预览 | 收藏和预览不需要，试跑需要 |
 
-在项目目录中打开终端，先运行 `wombat --version` 和 `wombat --help`。如果帮助中找不到 `check` 或 `view`，请核对终端实际调用的版本。用 `wombat system doctor --json` 检查安装，或用 `wombat system update --check` 检查更新。安装和恢复步骤见[安装指南](installation.md)。
+在项目目录中打开终端，先运行 `wombat --version` 和 `wombat --help`。如果帮助中找不到 `diagnose` 或 `view`，请核对终端实际调用的版本。用 `wombat system doctor --json` 检查安装，或用 `wombat system update --check` 检查更新。安装和恢复步骤见[安装指南](installation.md)。
 
 ## 在当前 Agent 中开始
 
@@ -23,7 +23,7 @@
 - `WOMBAT_ALLOWED_MODELS` 接受逗号分隔的模型 ID。请包含所选的执行、改进和评阅模型。
 - `WOMBAT_MAX_SESSIONS` 是会话预算上限，须为正整数。恢复时同时检查冻结计划和当前限制。收到 `POLICY_DENIED` 后缩小范围或重新规划。若 Agent 能改写环境变量，请用宿主或操作系统限制权限。
 
-只检查本机配置时，在项目目录执行 `wombat check`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。用 `wombat view CHECK_ID:FINDING_ID` 查看证据。要生成修复候选，运行 `wombat improve --from CHECK_ID:FINDING_ID`。Rules 会在隔离副本复查，工作区保持原样。
+只检查本机配置时，在项目目录执行 `wombat diagnose`。可用 `--agent codex` 缩小范围，用 `--json` 获取摘要和 `data` 中的结构化结果。检查不调用模型。用 `wombat view CHECK_ID:FINDING_ID` 查看证据。要生成修复候选，运行 `wombat improve --from CHECK_ID:FINDING_ID`。Rules 会在隔离副本复查，工作区保持原样。
 
 在 Skill 中用 `工作目录：app/` 指定相对项目根目录的位置。Shell 代码块中的 `cd app` 只影响当前块。目录含变量时，检查会标为未确认。静态检查可以读取指向项目内的共享指令和 Skill。链接越界、失效或循环时，请查看检查报告的排除项。链接不会授予写权限。
 
@@ -134,7 +134,7 @@ Harness² 默认使用通用提示词（`general`）。用 `--domain code|web|of
 
 Codex 优先使用 `CODEX_API_KEY` 或 `OPENAI_API_KEY`。未配置密钥时，Wombat 可通过 macOS 上签名验证通过的 ChatGPT 桌面版 Codex 使用文件保存的 ChatGPT 登录。临时只读引用仅用于原生服务初始化，在发送任务前解除。不要手动链接登录文件。
 
-Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 `wombat check --agent antigravity`、`wombat models --agent antigravity`、隔离试跑和只读评审会话。隔离会话优先使用 `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` 或 `GEMINI_API_KEY`，始终启用 `--sandbox` 与独立 `--settings`，不使用 `--dangerously-skip-permissions`。
+Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 `wombat diagnose --agent antigravity`、`wombat models --agent antigravity`、隔离试跑和只读评审会话。隔离会话优先使用 `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` 或 `GEMINI_API_KEY`，始终启用 `--sandbox` 与独立 `--settings`，不使用 `--dangerously-skip-permissions`。
 
 使用 `compare` 和 `case save` 时，每个必需工具用一次 `--requires`，例如 `--requires python3 --requires pdftotext`。定义文件中写 `requires: [python3, pdftotext]`。仅添加 PDF 输入不要求安装 Poppler。Local 只检查、挂载已声明的工具，并将其计入环境指纹。缺少必需工具时，相关任务或 Case 会在调用任务模型前阻塞。请检查路径和执行权限。必需工具或权限变化后，重新建计划并跑基线。
 
@@ -171,17 +171,31 @@ Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --js
 
 ## 在本机检查工作区
 
-`check` 汇总问题。需要按来源、规则或宿主限定范围时，使用 `check scan`。可重复指定 `--skill-root`、`--agent` 和 `--rule`。显式源码根只说明文件进入了检查范围，不能证明宿主已安装或加载 Skill。
+`diagnose` 汇总问题。可重复指定 `--skill-root`、`--agent` 和 `--rule`。显式源码根只说明文件进入了检查范围，不能证明宿主已安装或加载 Skill。
+
+默认只做静态检查。`data.check` 保留静态检查结果，`data.diagnosisId` 定位本次报告。按严重性和受影响任务数查看前三个问题。用 `diagnose issues` 和返回的 `--cursor` 继续查询。详情只读取保存的证据。 旧 Rules 插件的检查 ID 已失效。查询或修复前，请重新运行诊断。
+
+查看历史时，选择一个 Agent。用 `--history 30d` 读取过去 30 天内结束的任务，或重复指定 `--source-ref` 选择该 Agent 记录目录下的文件。两者互斥。`#1` 只选择第一个片段。Claude Code 片段及缺少可靠结束时间的 DSH 记录不计入完整任务。先核对排除项和证据缺口。只有显式指定 `--model MODEL` 才会向只读会话发送筛选后的步骤和结果。默认最多一次会话，可用 `--sessions` 限制次数。
+
+查看已完成的试验时，选择原项目和 Agent，从评估结果复制各项 ID，传入 `--source-ref trial:EVALUATION_ID:RUN_ID:TRIAL_ID:ASSESSMENT_ID`。试验与历史任务分开计数。用 `diagnose show DIAGNOSIS_ID:FLAW_ID` 查看共同原因的已存证据。
+
+`draft` 复核来源并预览用例。原材料变化时，重新选择证据。预览不保存用例。静态复查无法证明行为问题已经解决。用 `--from-issue` 选择行为证据时需指定目标、文件和模式。Quick 和 Full 还需单独提供用例和执行模型。
 
 ```sh
-wombat check scan --project . --skill-root skills --agent codex --json
-wombat check findings --check-id CHECK_ID --status issue --json
+wombat diagnose --agent codex --history 30d
+wombat diagnose --agent codex --source-ref 'session.jsonl#1'
+wombat diagnose issues DIAGNOSIS_ID
+wombat diagnose show DIAGNOSIS_ID:ISSUE_ID
+wombat diagnose draft DIAGNOSIS_ID:ISSUE_ID
+wombat improve "Verify changes" AGENTS.md --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --executor-agent codex
+wombat diagnose --project . --skill-root skills --agent codex --json
+wombat diagnose findings --check-id CHECK_ID --status issue --json
 wombat view CHECK_ID:FINDING_ID
 wombat improve --from CHECK_ID:FINDING_ID
-wombat check recheck --check-id CHECK_ID --finding-id FINDING_ID --json
+wombat diagnose recheck --check-id CHECK_ID --finding-id FINDING_ID --json
 ```
 
-`check findings` 读取已有结果，`check recheck` 会重新检查。结果中出现 `unconfirmed`、未覆盖的范围或截断时，先核对证据和报告。缺少问题记录不能证明所有配置均已生效。
+`diagnose findings` 读取已有结果，`diagnose recheck` 会重新检查。结果中出现 `unconfirmed`、未覆盖的范围或截断时，先核对证据和报告。缺少问题记录不能证明所有配置均已生效。
 
 ## 审阅、应用和撤销
 

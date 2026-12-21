@@ -19,9 +19,6 @@ export const routes = {
   'change reselect': route('change_reselect', 'changeId revision activationVersion reason', 'project requestId verification'),
   'change review': route('change_review', 'changeId', 'project revision'),
   'change undo': route('change_undo', 'receiptId', 'project'),
-  'check findings': route('check_findings', 'checkId', 'project findingId path rule status'),
-  'check recheck': route('recheck', 'checkId', 'project findingId'),
-  'check scan': route('check', '', 'project cwd configurationAgents agentVersions requiredInstructions generatedTargets sourceSkillRoots rules evidenceFile task candidate'),
   'eval assessment': route('evaluation_assessment', 'reference'),
   'eval cancel': route('evaluation_cancel', 'evaluationId runId segmentId'),
   'eval pause': route('evaluation_pause', 'evaluationId runId segmentId'),
@@ -160,6 +157,6 @@ const planning=['--case','--executor-agent','--executor-model','--sessions','--e
 export const taskValues={
   agents:[],models:['--agent'],
   eval:[...planning,'--trial-timeout-ms','--timeout-ms','--suite','--repetitions'],
-  improve:[...planning,'--baseline-file','--mode','--direction','--reuse','--correction','--task','--preserve','--method','--from','--improver-agent','--improver-effort','--improver-model','--steps','--strategy','--domain','--category'],
+  improve:[...planning,'--baseline-file','--mode','--direction','--reuse','--correction','--task','--preserve','--method','--from','--from-issue','--improver-agent','--improver-effort','--improver-model','--steps','--strategy','--domain','--category'],
   status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--activation-version','--evaluation','--run','--assessment'],undo:[],
 };

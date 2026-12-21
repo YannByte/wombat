@@ -56,8 +56,9 @@ export function resolveScope(assets:Assets,method:Improver,request:{
 
 export function treeAccess(tree:Tree,current:{path:string;content:string}[],allowed:string[],dependencies?:string[]) {
   return {
-    target:tree[0].path,
+    target:tree[0].path,editable:[...allowed],
     instruction:tree.find(f=>allowed.includes(f.path)&&f.components.includes('system-prompt'))?.path,
+    changed:(path:string,content:string)=>current.find(file=>file.path===path)?.content!==content,
     normalize(content:string,files:unknown) {
       if (!allowed.includes(tree[0].path) && content!==(tree[0].before??'') ||
           Array.isArray(files) && files.some(f=>!allowed.includes(f?.path))) throw invalid('Edit only surface.editable paths.');

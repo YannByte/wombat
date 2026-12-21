@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mount, runRequest} from '@wombat/runtime';
 import {workspacePlugin} from '@wombat/workspace';
-import {rulesReaderPlugin} from '@wombat/improver-rules';
+import {diagnosisReaderPlugin} from '@wombat/diagnosis';
 import {evaluationEvidencePlugin,evaluationLookupPlugin,evaluationPlugin,evaluationNeeds, type DeterministicScorer} from '@wombat/evaluation';
 import {type Improver,improvementEvidencePlugin,improvementPlugin, improvementServicePlugin} from '@wombat/improvement';
 import {providers, workspaceAgents} from '../src/composition/agents.js';
@@ -204,13 +204,13 @@ test('a method mounts without model roles or delivery selection and cannot resum
 
 test('committed evidence is readable without agents, rule groups, models or execution',async()=>{
   await runRequest(undefined,async ctx=>{
-    await mount(ctx,[store('rules'),rulesReaderPlugin]);
-    assert.equal(typeof ctx.rulesReader.read,'function');
+    await mount(ctx,[store('diagnosis'),diagnosisReaderPlugin]);
+    assert.equal(typeof ctx.diagnosisReader.read,'function');
     assert.equal(ctx.get('workspace'),undefined);
     await mount(ctx,[...assets,store('evaluation'),evaluationLookupPlugin,evaluationEvidencePlugin,
       store('improvement'),improvementEvidencePlugin]);
     assert.equal(typeof ctx.improvementEvidence.state,'function');
-    for (const name of ['rules','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','runTrial','evaluator','improver'])
+    for (const name of ['diagnosis','workspaceAgent','agentSessions','sessionChecks','reviewAgent','readAgent','structuredCall','runTrial','evaluator','improver'])
       assert.equal(ctx.get(name),undefined);
   });
 });

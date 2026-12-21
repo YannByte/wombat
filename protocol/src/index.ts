@@ -1,5 +1,5 @@
 export { CoreError } from './errors.js';
-export type { Response as HarnessResult, Harness, HarnessAsset, CheckResult, ImprovementResult, AssessmentResult, ChangeResult, Finding, Evidence,
+export type { Response as HarnessResult, Harness, HarnessAsset, DiagnosisResult, DiagnosisIssue, DiagnosisDetail, CheckResult, ImprovementResult, AssessmentResult, ChangeResult, Finding, Evidence,
   SkillEvaluation, SkillDiscoveryResult, SkillCaseResult, EvaluationResult, EvaluationPlan, EvaluationRun, EvaluationTrial,
   EvaluationArtifact, EvaluationCriterionResult, EvaluationComparison, TrialSpec, ExplorationResult, DeliverySelection, ExplorationBatch, ReflectionResult,
   LessonRevision, LessonResult, LessonUse, Attribution, TaskResult, TaskList, CaseResult, EvaluationCase, AgentId, AgentList, ModelList, RoleAttempt, RunState, SuiteResult, SuiteRow } from './generated/result.js';

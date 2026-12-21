@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {trace,hash,facets,backtrack,contextMatches,semanticInput,semanticLinks} from '../src/domain/trace.js';
+import {attribute,verifyGrouping,modelInput} from '../src/domain/attribution.js';
+import {observe} from '../src/domain/behavior.js';
+import {consolidate} from '../src/domain/consolidate.js';
+import type {Observation} from '@wombat/workspace';
+
+function fixture(id:string,events:Observation[]){
+  return trace({id,version:hash(id),reference:'native.jsonl',goal:'Run tests',ended:1000,outcome:'completed',events,gaps:[]});
+}
+function attempts(n:number,used=false){
+  const events:Observation[]=[];
+  for(let i=0;i<=n;i++){
+    const call=String(i);
+    events.push({location:String(i*2),phase:'request',command:i===n&&n?'pnpm test':'npm test',call,
+      anchor:used&&i===0?{asset:'Skill',version:'v4',role:'used',mechanism:'Wrong directory',location:'32',layers:['C']}:undefined},
+      {location:String(i*2+1),phase:'result',call,exit:i===n?0:1,durationMs:100});
+  }
+  return events;
+}
+test('native order, call identity, effects, incomplete records and branch cycles',()=>{
+  const events=attempts(1);
+  events[1].effect={target:'a',before:'v1',after:'v2',status:'observed',scope:'file'};
+  const v=fixture('A',events);
+  assert.deepEqual(v,fixture('A',[events[3],events[1],events[0],events[2],events[0]]));
+  assert.equal(v.steps[0].result,'failure');
+  assert.equal(v.steps[0].effect,'observed');
+  assert.equal(v.steps[1].effect,'unknown');
+  assert.ok(v.links.every(e=>e.family==='temporal'));
+  assert.equal(observe(v)[0].recovery.length,1);
+  const conflict=fixture('A',[...events,{location:'5',phase:'result',call:'0',exit:0}]);
+  assert.equal(conflict.steps[0].result,'unknown');
+  assert.deepEqual(observe(conflict),[]);
+  const orphan=fixture('A',[events[1],events[2]]);
+  assert.deepEqual(orphan.steps.map(s=>s.result),['unknown','unknown']);
+  assert.ok(orphan.gaps.includes('ORPHAN_RESPONSE'));
+  const one=fixture('A',events.map(e=>({...e,step:'1'})));
+  assert.equal(one.steps.length,1);assert.equal(one.calls.length,2);
+  events[0].links=[{from:'2',family:'control-flow',basis:'branch'}];
+  events[2].links=[{from:'0',family:'control-flow',basis:'branch'}];
+  const cycle=fixture('A',events);
+  assert.ok(backtrack(cycle,[cycle.steps[0].id]).gaps.includes('CYCLE'));
+  assert.ok(backtrack(cycle,[cycle.steps[0].id],1).gaps.includes('BACKTRACK_LIMIT'));
+  const split=fixture('A',events.map((e,i)=>({...e,thread:i%2?'other':'main'})));
+  assert.ok(split.calls.every(c=>c.step.result==='unknown'));
+});
+test('context probes never cross fields and retain the last six eligible sources',()=>{
+  for(const length of [39,40,240,241]){
+    const text='A'.repeat(length);
+    const earlier:Observation[]=Array.from({length:7},(_,i)=>({location:String(i),phase:'context',text}));
+    const target:Observation={location:'8',phase:'model',request:{context:'a'.repeat(Math.min(length,240))}};
+    assert.deepEqual(contextMatches(earlier,target).map(m=>m.source),length<40?[]:['1','2','3','4','5','6']);
+    target.request={context:'a'.repeat(20),summary:'a'.repeat(20)};
+    assert.deepEqual(contextMatches(earlier,target),[]);
+  }
+});
+test('six of twelve, ten retries, separate supported mechanism and unverifiable attribution',()=>{
+  const views=Array.from({length:12},(_,i)=>fixture(String(i),attempts(i<6?i===0?10:1:0,i<2)));
+  const signals=views.flatMap(observe);
+  const [issue]=consolidate('run','check',[],views,signals);
+  assert.equal(issue.affected,6);assert.equal(issue.comparable,12);assert.equal(issue.retries,15);
+  assert.equal(issue.durationMs,1500);
+  const enriched=views.slice(0,6).map((view,i)=>{
+    const id=view.steps[0].id;
+    const row={failure_manifestation:'Tests failed before recovery.',evidence:[id],candidate_responsible_steps:[id],
+      responsible_steps:[id],failure_reason:'The root entry failed.',agent_design_issue:'Wrong directory',
+      affected_component:id,defect_class:'context',implicated_harness_layers:['C'],counterevidence:[],
+      severity:'medium',confidence:'high',gaps:[]};
+    const replay=attribute(view,[signals[i]],{diagnoses:[row,row],gaps:[]})!;
+    assert.equal(replay.output.length,1);
+    assert.equal(replay.incomplete,i>=2);
+    assert.equal(replay.output[0].layers.length,i<2?1:0);
+    assert.equal(attribute(view,[],{diagnoses:[{...row,evidence:['foreign']}],gaps:[]})!.output.length,0);
+    assert.ok(!JSON.stringify(modelInput(view)).includes('native.jsonl'));
+    return replay.output[0];
+  });
+  const pair=enriched.slice(0,2);
+  const accepted:import('../src/domain/attribution.js').Grouping[]=[];
+  assert.equal(verifyGrouping(pair,{flaws:[],unmerged:pair.map(d=>d.id)},'C',accepted),true);
+  assert.equal(consolidate('run','check',[],views,enriched,accepted)[0].flaws.length,0);
+  const flaw={common_root_cause:'Wrong directory',diagnosis_ids:pair.map(d=>d.id),evidence:pair.map(d=>d.evidence[0])};
+  assert.equal(verifyGrouping(pair,{flaws:[flaw],unmerged:[pair[0].id]},'C',accepted),false);
+  assert.equal(accepted.length,0);
+  assert.equal(verifyGrouping(pair,{flaws:[flaw],unmerged:[]},'C',accepted),true);
+  assert.ok(!verifyGrouping(pair,{flaws:[{...flaw,evidence:flaw.evidence.slice(1)}],unmerged:[]},'C',accepted));
+  assert.ok(!verifyGrouping([pair[0],{...pair[1],counterevidence:pair[1].recovery}],{flaws:[flaw],unmerged:[]},'C',accepted));
+  assert.equal(consolidate('run','check',[],views,enriched,accepted,[views[1].execution])[0].flaws.length,0);
+  const grouped=consolidate('run','check',[],views,enriched,accepted);
+  assert.equal(grouped[0].affected,6);assert.equal(grouped[0].comparable,12);
+  assert.equal(grouped.flatMap(i=>i.flaws)[0].tasks,2);
+  assert.equal(verifyGrouping(enriched,{flaws:[],unmerged:enriched.map(d=>d.id)},'C',accepted),true);
+  assert.equal(verifyGrouping(enriched,{flaws:[],unmerged:enriched.map(()=>enriched[0].id)},'C',accepted),false);
+});
+test('parallel failures are not retries and overlapping intervals count once',()=>{
+  const events=attempts(2);
+  events[0].time=1;events[2].time=21;
+  events[1].location='2.1';events[1].time=101;
+  events[3].time=121;
+  events[4].time=130;
+  const view=fixture('parallel',events);
+  const [issue]=consolidate('run','check',[],[view],observe(view));
+  assert.equal(issue.durationMs,120);
+  assert.equal(issue.retries,1);
+  const duplicate={...events[3],exit:0};
+  const a=fixture('conflict',[...events,duplicate]);
+  const b=fixture('conflict',[duplicate,...events]);
+  assert.deepEqual(a,b);
+  assert.ok(a.gaps.includes('CONFLICTING_LOCATION'));
+  assert.equal(a.steps[1].result,'unknown');
+});
+test('semantic links require both approved spans and remain candidate evidence',()=>{
+  const view=fixture('summary',[
+    {location:'1',phase:'context',text:'Run all required tests'},
+    {location:'2',phase:'context',text:'secret data'},
+    {location:'3',phase:'model',request:{summary:'Execute the test suite'}},
+  ]);
+  const input=semanticInput(view)!;
+  assert.equal(input.pairs.length,1);
+  assert.doesNotMatch(JSON.stringify(input),/secret/);
+  const {from,to,source,target}=input.pairs[0];
+  const link={from,to,family:'data-and-context-flow',relation:'summary',evidence:[source,target]};
+  assert.equal(semanticLinks(input,{links:[{...link,to:from}],gaps:[]}),undefined);
+  assert.equal(semanticLinks(input,{links:[{...link,evidence:[target,source]}],gaps:[]}),undefined);
+  assert.equal(semanticLinks(input,{links:[],gaps:['omission']})!.incomplete,true);
+  const replay=semanticLinks(input,{links:[link,link],gaps:[]})!;
+  assert.equal(replay.links.length,1);
+  view.links.push(...replay.links);
+  assert.deepEqual(backtrack(view,[to]).steps,[to]);
+});
+test('an explicit command outside the test vocabulary survives without raw arguments or a guessed cause',()=>{
+  const command='render --format PRIVATE';
+  const view=trace({id:'release',reference:'session',goal:'Please run '+command,version:hash(command),
+    ended:2000,outcome:'completed',gaps:[],events:[
+      {phase:'request',location:'1',call:'a',command,time:1000},
+      {phase:'result',location:'2',call:'a',exit:2,time:1200},
+    ]});
+  const [detail]=observe(view);
+  assert.equal(detail.steps[0].durationMs,200);
+  assert.equal(detail.mechanism,undefined);
+  assert.doesNotMatch(JSON.stringify([detail,modelInput(view)]),/PRIVATE/);
+  const reply={failure_manifestation:'The render command failed.',evidence:detail.evidence,
+    candidate_responsible_steps:detail.evidence,responsible_steps:[],failure_reason:'The requested action returned a failure.',
+    agent_design_issue:null,affected_component:null,defect_class:null,implicated_harness_layers:[],
+    counterevidence:[],severity:'medium',confidence:null,gaps:[]};
+  const result=attribute(view,[detail],{diagnoses:[reply],gaps:[]})!;
+  assert.equal(result.output[0].reason,reply.failure_reason);
+  assert.ok(result.output[0].gaps.includes('CAUSE_UNKNOWN'));
+  assert.equal(observe({...view,calls:[]}).length,0);
+});
+
+test('a read does not establish responsibility and each layer retains its own evidence',()=>{
+  function replay(claims:string[],supported:string[]){
+    const events=attempts(1);
+    const causes:Observation[]=claims.map((layer,i)=>({location:String(i),phase:'context',
+      anchor:{asset:'entry '+layer,version:'v7',location:'1',role:supported.includes(layer)?'used':'loaded',layers:[layer],mechanism:'Cause '+layer}}));
+    events.forEach((e,i)=>{e.location=String(i+claims.length);});
+    events[0].links=causes.map(e=>({from:e.location,family:'control-flow',basis:'explicit transition'}));
+    const view=fixture('release',[...causes,...events]);
+    const [detail]=observe(view);
+    const diagnoses=claims.map((layer,i)=>{
+      const id=view.steps[i].id;
+      return {failure_manifestation:detail.observation,evidence:detail.evidence,candidate_responsible_steps:[id],
+        responsible_steps:[id],failure_reason:'Evidence for '+layer,agent_design_issue:'Cause '+layer,affected_component:id,
+        defect_class:null,implicated_harness_layers:[layer],counterevidence:[],severity:'medium',confidence:'high',gaps:[]};
+    });
+    const {output}=attribute(view,[detail],{diagnoses,gaps:[]})!;
+    assert.equal(consolidate('run','check',[],[view],output)[0].affected,1);
+    assert.deepEqual(output[0].layers,supported);
+    assert.equal(output[0].responsibilities?.length??0,supported.length);
+    if(!supported.length)assert.ok(output[0].gaps.includes('CAUSE_UNKNOWN'));
+  }
+  replay(['C'],[]);
+  for(const layer of ['C','T','E'])replay([layer],[layer]);
+  replay(['O','L','V'],['O','L','V']);
+  replay(['O','L','V'],['L','V']);
+});
+
+test('trials, unassessed peers, tasks and shared usage have independent counts',()=>{
+  const events=attempts(2);
+  for(const event of events){event.usageRef='turn';event.tokens=80;}
+  const a=fixture('a',events),b={...fixture('b',events),task:a.task};
+  const unknown=fixture('unknown',attempts(0)),trial={...fixture('sealed',events),trial:true};
+  const views=[a,b,trial,unknown];
+  const issues=consolidate('id','check',[],views,views.flatMap(observe),[],[unknown.execution]);
+  assert.equal(issues.length,2);
+  assert.deepEqual(issues.map(i=>[i.affected,i.inconclusive,i.tokens,i.comparable]),[[1,1,160,1],[0,0,80,undefined]]);
+});
+
+test('a launch acknowledgement is not a result and concurrent writes do not prove final state',()=>{
+  const events:Observation[]=[
+    {phase:'request',location:'1',step:'batch',call:'a',time:1},
+    {phase:'request',location:'2',step:'batch',call:'b',time:2},
+    {phase:'request',location:'3',call:'c',time:3},
+    {phase:'response',location:'4',call:'c',acknowledgement:true,exit:0},
+    {phase:'result',location:'5',call:'b',exit:0,time:5},
+    {phase:'result',location:'6',call:'a',exit:0,time:6},
+  ];
+  const view=fixture('batch',events);
+  assert.equal(view.steps.length,2);
+  assert.equal(view.steps[0].callCount,2);
+  assert.deepEqual(view.steps[0].calls?.map(c=>c.locations),[['1','6'],['2','5']]);
+  assert.equal(view.steps[1].calls?.[0].acknowledgement,true);
+  assert.ok(backtrack(view,['foreign']).gaps.includes('MISSING_PARENT'));
+  assert.equal(view.steps[1].result,'unknown');
+  assert.equal(facets(view,view.steps[0].id)?.controlFlow.length,0);
+  assert.equal(facets(view,'outside'),undefined);
+  events.forEach(e=>{delete e.step;});
+  for(const event of events.slice(-2))event.effect={target:'report',scope:'file',status:'observed',before:'v7',after:'v8'};
+  const writes=fixture('writes',events);
+  assert.ok(writes.gaps.includes('CONCURRENT_WRITES'));
+  assert.ok(writes.steps.every(s=>s.effect==='unknown'));
+  assert.deepEqual(writes.steps.map(s=>s.result),['success','success','unknown']);
+});

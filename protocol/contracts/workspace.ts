@@ -77,9 +77,10 @@ const effort=optional({type:'string',pattern:'^[a-z][a-z0-9_-]{0,31}$'});
 const generation={effort,speed:optional(property('fast'))};
 const execution={...generation,reviewerAgent:optional(agent),reviewerEffort:effort,reviewerSpeed:generation.speed,reviewerModel:optional(note)};
 const prerequisiteRef=shape({checkId:note,rules:{...list(note,32),minItems:1,uniqueItems:true}});
+const issueRef=optional(shape({diagnosisId:note,issueId:digest}));
 const findingRefs=optional({...list(shape({checkId:note,findingId:digest}),8),minItems:1});
 const budgetFields = {
-  ...methodSettings,steps,findings:findingRefs,deliveryChecks:optional(note),
+  ...methodSettings,steps,findings:findingRefs,issue:issueRef,deliveryChecks:optional(note),
   improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,
   improverSource:optional(adviceSource),
   maxConcurrency:optional({type:'integer',minimum:1,maximum:100}),
@@ -261,6 +262,12 @@ const projectResults = {
     usage:optional(totals),changeId:optional(note),revision:optional(digest)}),
 };
 export const workspaceActions = [
+  shape({action:property('diagnose'),...scope,candidate:optional(parent),history:optional(note),
+    sourceRefs:optional({...list(note,64),minItems:1}),model:optional(note),maxSessions:optional(integer)}),
+  shape({action:property('diagnosis_issues'),project:text,diagnosisId:note,cursor:optional(note)}),
+  shape({action:property('diagnosis_show'),project:text,diagnosisId:note,issueId:note,cursor:optional(note)}),
+  shape({action:property('diagnosis_draft'),project:text,diagnosisId:note,issueId:note}),
+  shape({action:property('diagnosis_recheck'),project:text,diagnosisId:note,issueId:optional(note)}),
   shape({action:property('agent_list')}),
   shape({action:property('model_list'),agent}),
   ...projectActions,
@@ -268,7 +275,7 @@ export const workspaceActions = [
   shape({action:property('improvement_status'),project:text,explorationId:digest,includeUsage:optional(bool)}),
   shape({action:property('improvement_stop'),project:text,explorationId:digest,segmentId:digest}),
   shape({action:property('improvement_start'),project:text,proposal:shape({
-    agent,target:note,paths:editPaths,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,options:methodData,
+    agent,target:note,paths:editPaths,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,issue:issueRef,options:methodData,
     improverSource:adviceSource,improverAgent:optional(agent),improverModel:optional(note),improverEffort:effort,
     improverSpeed:generation.speed,timeoutMs:explorationTimeout,maxSessions:count,requestId:note})}),
   shape({action:property('improvement_start'),stepBudgetMs,timeoutMs:optional(explorationTimeout),project:text,checkId:note,findingId:digest}),
@@ -301,7 +308,7 @@ export const workspaceActions = [
     ...task }),
   shape({ action: property('improvement_plan'), mode: property('baseline'), project: text, target: note,
     ...task, exploration }),
-  shape({action:property('improvement_plan'),...identity,paths:editPaths,findings:findingRefs,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,
+  shape({action:property('improvement_plan'),...identity,paths:editPaths,findings:findingRefs,issue:issueRef,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,
     taskKey:optional(note),lessons:optional(lessonRefs),
     trialTimeoutMs:optional(trialTimeout),
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
@@ -383,6 +390,39 @@ export const workspaceResultDefinitions = {
       evidence:optional(trialRef),recheckId:optional(note),rechecks}),10000),
     candidates:list(parent,10000),selection:optional(ref('DeliverySelection')),
   }),
+  DiagnosisResult: shape({
+    kind:property('diagnosis'),diagnosisId:note,checkId:note,check:optional(ref('CheckResult')),
+    taxonomy:note,program:note,partial:bool,gaps:list(note,256),total:count,returned:count,truncated:bool,
+    cursor:optional(note),additionalCritical:count,affectedTasks:count,
+    coverage:list(shape({layer:note,staticRules:list(note),historySteps:count,attributed:count}),7),
+    history:shape({status:enumOf('not_requested','unavailable','empty','partial','observed'),agent:optional(agent),
+      from:optional(note),until:optional(note),zone:optional(note),completed:count,excerpts:count,trials:optional(count),
+      tasks:list(shape({execution:digest,source:digest,version:digest,ended:optional(note),outcome:note,steps:count,trial:optional(bool),task:optional(digest),gaps:list(note)}),2048),
+      outcomes:list(shape({outcome:note,tasks:count})),excluded:list(shape({reason:note,count}))}),
+    analysis:shape({model:optional(note),sessions:count,status:enumOf('not_requested','partial','completed'),
+      attempts:list(ref('RoleAttempt'),100),uncovered:list(note,2048)}),
+    issues:list(ref('DiagnosisIssue'),100000),details:optional(list(ref('DiagnosisDetail'),2048)),
+    draft:optional(shape({prompt:optional(note),representative:note,materials:list(note),criteria:list(note),
+      counterexamples:list(note,2048),missing:list(note),verified:bool})),
+  }),
+  DiagnosisIssue:shape({id:note,title:text,severity:enumOf('unknown','low','medium','high'),basis:note,
+    findingId:optional(note),rule:optional(note),repairable:optional(bool),diagnoses:list(note,2048),
+    flaws:list(shape({id:note,mechanism:note,diagnoses:list(note,2048),layers:list(note),tasks:count,evidence:list(note,2048)}),2048),
+    affected:count,retries:count,comparable:optional(count),inconclusive:count,counterexamples:list(note,2048),
+    gaps:list(note),next:list(note),durationMs:optional(count),tokens:optional(count)}),
+  DiagnosisDetail:shape({id:note,execution:note,source:digest,version:digest,ended:optional(note),outcome:note,
+    expectation:note,observation:note,evidence:list(note,512),recovery:list(note,512),gaps:list(note),
+    candidates:list(note,512),responsible:list(note,512),counterevidence:list(note,512),test:note,
+    responsibilities:optional(list(shape({layer:note,anchor:digest,steps:list(note,512),mechanism:note,reason:note,defect:optional(note)}),224)),
+    reason:optional(note),mechanism:optional(note),anchor:optional(note),defect:optional(note),confidence:optional(note),
+    layers:list(note),steps:list(shape({id:note,action:note,verdict:optional(note),criterion:optional(digest),callCount:optional(count),usageRef:optional(digest),
+      calls:optional(list(shape({id:digest,action:note,locations:list(note,512),result:note,transport:optional(note),
+        acknowledgement:bool,exit:optional({type:'integer',minimum:Number.MIN_SAFE_INTEGER,maximum:Number.MAX_SAFE_INTEGER})}),512)),
+      anchors:optional(list(shape({asset:digest,version:digest,location:digest,role:note}),512)),locations:list(note,512),status:note,
+      started:optional(note),ended:optional(note),directory:optional(digest),transport:optional(note),
+      effects:optional(list(shape({target:digest,before:optional(digest),after:optional(digest),status:note,scope:digest}),512)),
+      result:note,effect:note,candidates:list(note),durationMs:optional(count),tokens:optional(count)}),512),
+    links:list(shape({from:note,to:note,family:note,basis:note}),4096)}),
   CheckResult: shape({
     candidate:optional(parent),assemblySha256:digest, factsSha256:digest, harnesses:optional(list(ref('Harness'),8)),
     outputVersion: { type: 'integer', const: 2 }, kind: property('check'), checkId: text,
@@ -395,7 +435,7 @@ export const workspaceResultDefinitions = {
       excluded: { type: 'array', items: shape({ path: text, reason: text }) }, limits: list(text, 16),
     })),
     findings: { type: 'array', items: ref('Finding') }, truncated: bool, previousCheckId: optional(text),
-    changes: optional(shape({ new: count, resolved: count, removed: count, open: count, unmatched: count })),
+    incomparable:optional(list(note)),changes: optional(shape({ new: count, resolved: count, removed: count, open: count, unmatched: count })),
     summary: optional(shape({
       reportPath: text,
       totals: shape({ passed: count, issue: count, unconfirmed: count, not_applicable: count }),

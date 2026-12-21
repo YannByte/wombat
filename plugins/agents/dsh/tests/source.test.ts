@@ -39,4 +39,18 @@ test('DSH task source selects one user turn, retains tool results and checks the
   const trace = Buffer.from(record.trace).toString();
   assert.match(trace, /result/);
   assert.doesNotMatch(trace, /earlier|private/);
+  const history=[
+    {type:'turn/start',data:{turn:1}},user('Run tests'),
+    {type:'tool/call',data:{callId:'one',name:'bash',arguments:JSON.stringify({command:'npm test'})}},
+    user('Additional material'),
+    {type:'job/settled',data:{kind:'bash',status:'completed',toolCall:{callId:'one'},detail:'exit code: 1'}},
+    {type:'turn/end',time:new Date(1000).toISOString(),data:{turn:1,reason:{kind:'completed'}}},
+  ].map((event,seq)=>({...event,seq}));
+  const save=()=>writeFile(path.join(dir,'history.jsonl'),[rows[0],...history].map(r=>JSON.stringify(r)).join('\n'));
+  await save();
+  const window=await dshSource.history.window(cwd,1000,1001,signal);
+  assert.equal(window.records.length,1);
+  assert.equal(window.records[0].events.find(e=>e.phase==='result')?.exit,1);
+  history.splice(2,1);await save();
+  await assert.rejects(dshSource.history.selected(cwd,'history.jsonl',signal));
 });

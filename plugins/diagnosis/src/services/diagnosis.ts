@@ -1,0 +1,291 @@
+import {randomUUID} from 'node:crypto';
+import {CoreError,type Command,type DiagnosisResult,type DiagnosisDetail,type CheckResult,type AgentId} from '@wombat/protocol/contracts';
+import {isDiagnosisResult} from '@wombat/protocol/records';
+import {object,type StructuredCall,type CallContext} from '@wombat/runtime';
+import type {HistorySource,ExecutionRecord} from '@wombat/workspace';
+import type {DiagnosisStorage} from '../storage.js';
+import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContract,type ExecutionTrace} from '../domain/trace.js';
+import {observe} from '../domain/behavior.js';
+import {attribute,modelInput,contract,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
+import {consolidate} from '../domain/consolidate.js';
+import {readCheck,checkFindings} from './records.js';
+
+type Request=Extract<Command,{action:'diagnose'}>;
+type Query=Extract<Command,{action:'diagnosis_show'|'diagnosis_issues'|'diagnosis_draft'|'diagnosis_recheck'}>;
+type Read=(agent:AgentId)=>HistorySource|undefined;
+type Bind=(agent:AgentId,model:string,signal:AbortSignal)=>Promise<{call:StructuredCall;context:CallContext}>;
+const invalid=()=>new CoreError('INVALID_ARGUMENT','Invalid diagnosis scope or reference.');
+const conflict=()=>new CoreError('CHECK_CONFLICT','The original evidence is unavailable or changed.');
+function guard(signal:AbortSignal){
+  if(signal.aborted)throw new CoreError('CANCELLED','Diagnosis cancelled.');
+}
+export function scope(request:Request,now:number){
+  const {history,sourceRefs,model,maxSessions,action,...rest}=request;
+  const agent=rest.configurationAgents?.[0];
+  if(history!==undefined&&(!/^[1-9]\d*d$/.test(history)||sourceRefs)||
+    (history||sourceRefs)&&(rest.configurationAgents?.length!==1||rest.candidate)||
+    model!==undefined&&(!model.trim()||/[\x00-\x1f\x7f]/.test(model)||!history&&!sourceRefs)||
+    maxSessions!==undefined&&!model)throw invalid();
+  const from=history?now-Number(history.slice(0,-1))*86400000:undefined;
+  if(from!==undefined&&(!Number.isSafeInteger(from)||!Number.isFinite(new Date(from).getTime())))throw invalid();
+  return {check:{...rest,action:'check' as const},agent,from};
+}
+async function collect(project:string,source:HistorySource|undefined,agent:AgentId|undefined,from:number|undefined,
+    until:number,refs:string[]|undefined,signal:AbortSignal){
+  const history:DiagnosisResult['history']={status:'not_requested',tasks:[],completed:0,excerpts:0,excluded:[],outcomes:[]};
+  const records:ExecutionRecord[]=[];
+  if(from===undefined&&!refs)return {history,records};
+  if(!agent||!source)throw new CoreError('CAPABILITY_UNAVAILABLE','No history source for this agent.');
+  history.agent=agent;
+  let input:ExecutionRecord[]=[];
+  const excluded:Record<string,number>={};
+  if(from!==undefined){
+    history.from=new Date(from).toISOString();history.until=new Date(until).toISOString();history.zone='UTC';
+    const batch=await source.window(project,from,until,signal);
+    Object.assign(excluded,batch.excluded);
+    if(batch.unavailable)history.status='unavailable';
+    input=batch.records.sort((a,b)=>(b.ended??0)-(a.ended??0)||a.id.localeCompare(b.id));
+  } else for(const ref of new Set(refs)){
+    guard(signal);
+    const selected=await source.selected(project,ref,signal);
+    if(!selected.length||input.length+selected.length>2048)throw invalid();
+    input.push(...selected);
+  }
+  const full=new Set(input.filter(r=>!r.reference.includes('#')).map(r=>r.reference));
+  if(input.some(r=>r.reference.includes('#')&&full.has(r.reference.split('#')[0])))throw invalid();
+  const counted=new Set<string>();
+  const seen=new Map<string,ExecutionRecord>(),ambiguous=new Set<string>();
+  for(const item of input){
+    if(item.trial&&from!==undefined){excluded.TRIAL_OR_SUBAGENT=(excluded.TRIAL_OR_SUBAGENT??0)+1;continue;}
+    if(from!==undefined&&(item.ended===undefined||item.ended<from||item.ended>=until))throw invalid();
+    const prior=seen.get(item.id);
+    if(prior&&prior.version!==item.version)ambiguous.add(item.id);
+    else if(!prior)seen.set(item.id,item);
+  }
+  if(ambiguous.size)excluded.AMBIGUOUS_VERSION=ambiguous.size;
+  for(const [id,item] of seen){
+    if(ambiguous.has(id))continue;
+    if(records.length>=2048){excluded.TASK_LIMIT=(excluded.TASK_LIMIT??0)+1;continue;}
+    records.push(item);
+    if(item.trial){history.trials=(history.trials??0)+1;continue;}
+    if(item.ended===undefined){history.excerpts++;continue;}
+    if(counted.has(item.taskId??item.id))continue;
+    counted.add(item.taskId??item.id);
+    history.completed++;
+    const total=history.outcomes.find(entry=>entry.outcome===item.outcome);
+    if(total)total.tasks++;else history.outcomes.push({outcome:item.outcome,tasks:1});
+  }
+  history.excluded=Object.entries(excluded).map(([reason,count])=>({reason,count}));
+  if(history.status!=='unavailable')history.status=history.excerpts||history.excluded.some(e=>!['OUTSIDE_WINDOW','ACTIVE','TRIAL_OR_SUBAGENT'].includes(e.reason))
+    ?'partial':records.length?'observed':'empty';
+  return {history,records};
+}
+
+async function analyze(views:ExecutionTrace[],request:Request,bind:Bind,signal:AbortSignal){
+  const analysis:DiagnosisResult['analysis']={status:'not_requested',sessions:0,attempts:[],uncovered:[]};
+  const observations=views.map(observe),groups:Grouping[]=[];
+  const {model,configurationAgents}=request;
+  if(!model)return {analysis,details:observations.flat(),groups};
+  const cap=Math.min(request.maxSessions??1,100);
+  const deadline=AbortSignal.any([signal,AbortSignal.timeout(90000)]);
+  analysis.model=model;analysis.status=views.length?'completed':'partial';
+  let session:Awaited<ReturnType<Bind>>|undefined;
+  try {
+    if(views.length)session=await bind(configurationAgents![0],model,deadline);
+    if(session){
+      const {call,context}=session;
+      const ctx={...context,maxAttempts:1 as const,reserveSession(){
+        if(analysis.sessions>=cap)throw new CoreError('SESSION_LIMIT','Diagnosis session limit.');
+        analysis.sessions++;
+      }};
+      for(const [index,view] of views.entries()){
+        const input=semanticInput(view);
+        if(!input)continue;
+        const room=cap-Math.max(analysis.sessions,analysis.attempts.length)>views.length;
+        const result=room&&!deadline.aborted?await call(ctx,analysis.attempts,'trace',input,semanticContract,
+          value=>semanticLinks(input,value)):undefined;
+        if(result&&view.links.length+result.links.length<=4096)view.links.push(...result.links);
+        else view.gaps.push('SEMANTIC_LINKS_UNAVAILABLE');
+        if(!result||result.incomplete||view.gaps.includes('SEMANTIC_LINKS_UNAVAILABLE')){
+          analysis.status='partial';
+          view.gaps.push('SEMANTIC_COVERAGE_PARTIAL');
+        }
+        observations[index]=observe(view);
+      }
+      for(const [index,view] of views.entries()){
+        if(analysis.sessions>=cap||analysis.attempts.length>=cap||deadline.aborted)break;
+        const result=await call(ctx,analysis.attempts,'diagnoser',modelInput(view),contract,
+          value=>attribute(view,observations[index],value));
+        if(result)observations[index]=result.output;
+        if(!result||result.incomplete)analysis.uncovered.push(view.execution);
+        if(!result)analysis.status='partial';
+      }
+      for(const layer of layers){
+        const group=observations.flat().filter(d=>d.layers.includes(layer)&&!analysis.uncovered.includes(d.execution));
+        if(group.length<2)continue;
+        const data={layer,items:group.map(({id,responsibilities,counterevidence,evidence})=>
+          ({id,responsibilities:responsibilities?.filter(a=>a.layer===layer),counterevidence,evidence}))};
+        if(analysis.sessions>=cap||analysis.attempts.length>=cap||deadline.aborted||!await call(ctx,analysis.attempts,'consolidator',data,groupingContract,
+          value=>verifyGrouping(group,value,layer,groups)||undefined))analysis.status='partial';
+      }
+    }
+  } catch(error){
+    if(error instanceof CoreError&&error.code==='POLICY_DENIED')throw error;
+    analysis.status='partial';
+  }
+  const attempted=analysis.attempts.filter(a=>a.role==='diagnoser').length;
+  analysis.uncovered.push(...views.slice(attempted).map(v=>v.execution));
+  if(analysis.uncovered.length)analysis.status='partial';
+  return {analysis,details:observations.flat(),groups};
+}
+
+function page(run:DiagnosisResult,start:number,limit:number,check?:CheckResult):DiagnosisResult{
+  const issues=run.issues.slice(start,start+limit);
+  while(issues.length>1&&Buffer.byteLength(JSON.stringify(issues))>1024*1024)issues.pop();
+  const offset=start+issues.length;
+  return {...run,check,issues,details:undefined,returned:issues.length,truncated:offset<run.total,
+    additionalCritical:run.issues.slice(offset).filter(i=>i.severity==='high').length,
+    cursor:offset<run.total?offset+'.'+hash(run.diagnosisId,offset):undefined};
+}
+
+export class DiagnosisService {
+  constructor(private storage:DiagnosisStorage,private signal:AbortSignal){}
+  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'])=>CheckResult,read:Read,bind:Bind,program:string){
+    const until=Date.now();
+    const {check,agent,from}=scope(request,until);
+    guard(this.signal);
+    const summary=scan(check),{project,checkId}=summary;
+    const {result}=readCheck(this.storage,project,checkId);
+    const {history,records}=await collect(project,agent&&(request.history||request.sourceRefs)?read(agent):undefined,
+      agent,from,until,request.sourceRefs,this.signal);
+    const views=records.map(record=>{guard(this.signal);return trace(record);});
+    const {analysis,details,groups}=await analyze(views,request,bind,this.signal);
+    guard(this.signal);
+    history.tasks=views.map(({execution,source,version,ended,outcome,steps,gaps,task,trial})=>({execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps}));
+    const diagnosisId=randomUUID();
+    const issues=consolidate(diagnosisId,checkId,result.findings,views,details,groups,analysis.uncovered);
+    const gaps=[...new Set([...views.flatMap(v=>v.gaps),...history.excluded.map(e=>e.reason),
+      ...request.model&&!views.length?['NO_MODEL_INPUT']:[],...result.truncated?['STATIC_TRUNCATED']:[],...analysis.status==='partial'?['MODEL_INCOMPLETE']:[]])];
+    const coverage=layers.map(layer=>({layer,staticRules:[...new Set(result.findings.filter(f=>
+      staticLayers(f.rule).includes(layer)).map(f=>f.rule))],
+      historySteps:views.reduce((n,v)=>n+v.steps.filter(s=>s.candidates.includes(layer)).length,0),
+      attributed:details.filter(d=>d.layers.includes(layer)).length}));
+    const affected=new Set(details.filter(d=>d.ended).map(d=>d.execution));
+    const run:DiagnosisResult={kind:'diagnosis',diagnosisId,checkId,program,taxonomy:'ETCLOVG-1',history,analysis,coverage,
+      gaps,issues,details,total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
+      affectedTasks:new Set(views.filter(v=>!v.trial&&affected.has(v.execution)).map(v=>v.task)).size,
+      partial:result.truncated||!!summary.summary?.totals.unconfirmed||history.status==='partial'||history.status==='unavailable'||
+        analysis.status==='partial'||views.some(v=>v.gaps.length>0)};
+    if(!isDiagnosisResult(run)||Buffer.byteLength(JSON.stringify(run))>32*1024*1024)
+      throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
+    const ws=this.storage.files.open(project);
+    guard(this.signal);
+    this.storage(ws,db=>db.save('diagnosis',diagnosisId,{version:1,project:ws.project,run,
+      sources:records.map(({reference})=>reference)},0));
+    guard(this.signal);
+    return page(run,0,3,summary);
+  }
+
+  load(request:Query){
+    const {project,diagnosisId}=request;
+    const ws=this.storage.files.open(project);
+    const record=this.storage(ws,db=>db.read('diagnosis',diagnosisId)?.value);
+    if(!record)throw new CoreError('CHECK_NOT_FOUND','No diagnosis for this project.');
+    if(!object(record)||record.version!==1||record.project!==ws.project||!isDiagnosisResult(record.run)||record.run.diagnosisId!==diagnosisId||
+      !Array.isArray(record.sources)||record.sources.some(s=>typeof s!=='string'))throw conflict();
+    const run=record.run;
+    const issueId='issueId' in request?request.issueId:undefined;
+    const parent=run.issues.find(i=>i.id===issueId||i.flaws.some(f=>f.id===issueId));
+    const flaw=parent?.flaws.find(f=>f.id===issueId);
+    const issue=parent&&flaw?{...parent,flaws:[flaw],diagnoses:flaw.diagnoses}:parent;
+    if(issueId&&!issue)throw new CoreError('FINDING_NOT_FOUND','Unknown diagnosis issue.');
+    const details=run.details?.filter(d=>issue?.diagnoses.includes(d.id))??[];
+    const sources:string[]=record.sources;
+    return {run,issue,details,sources,project:ws.project};
+  }
+
+  query(request:Extract<Query,{action:'diagnosis_issues'|'diagnosis_show'}>){
+    const {run,issue,details}=this.load(request);
+    if(request.action==='diagnosis_issues'){
+      const cursor=request.cursor,start=cursor?Number(cursor.split('.')[0]):0;
+      if(cursor&&(!Number.isSafeInteger(start)||start<1||start>=run.total||cursor!==start+'.'+hash(run.diagnosisId,start)))throw invalid();
+      return page(run,start,20);
+    }
+    const check=issue?.findingId?checkFindings(this.storage,{action:'check_findings',project:request.project,
+      checkId:run.checkId,findingId:issue.findingId}):undefined;
+    const start=request.cursor?Number(request.cursor.split('.')[0]):0;
+    const cursor=(offset:number)=>offset+'.'+hash(run.diagnosisId,request.issueId,offset);
+    if(request.cursor&&(!Number.isSafeInteger(start)||start<1||start>=details.length||cursor(start)!==request.cursor))throw invalid();
+    let size=Buffer.byteLength(JSON.stringify({...run,details:[],issues:[issue]}));
+    const included:DiagnosisDetail[]=[];
+    for(const detail of details.slice(start)){
+      size+=Buffer.byteLength(JSON.stringify(detail))+1;
+      if(size>1800000)break;
+      included.push(detail);
+    }
+    if(details.length&&!included.length)throw new CoreError('RESOURCE_LIMIT','Evidence exceeds the output limit.');
+    const offset=start+included.length,truncated=offset<details.length;
+    return {...run,check,details:included,issues:[issue!],returned:1,truncated,cursor:truncated?cursor(offset):undefined,
+      gaps:truncated?[...run.gaps,'DETAIL_LIMIT']:run.gaps};
+  }
+
+  recheck(request:Extract<Query,{action:'diagnosis_recheck'}>){
+    const {run,issue}=this.load(request);
+    if(issue&&!issue.findingId)throw new CoreError('HISTORY_REQUIRED','Start a new diagnosis with --history.');
+    return {action:'recheck' as const,project:request.project,checkId:run.checkId,findingId:issue?.findingId};
+  }
+
+  async evidence(project:string,agent:AgentId,ref:{diagnosisId:string;issueId:string},read:Read){
+    const request={action:'diagnosis_draft' as const,project,...ref};
+    const {run}=this.load(request);
+    if(run.history.agent!==agent)throw invalid();
+    const {issues,details,draft}=await this.draft(request,read,true);
+    const d=details.find(item=>item.id===draft.representative)!;
+    return {id:'issue/'+ref.diagnosisId+'/'+ref.issueId,subject:'behavior',layers:d.layers,defect:d.defect,
+      program:run.program,flaws:issues[0].flaws.filter(f=>f.diagnoses.includes(d.id)).slice(0,4).map(f=>f.id),
+      observation:JSON.stringify({observation:d.observation,expectation:d.expectation,version:d.version,
+        steps:d.steps.filter(s=>d.evidence.includes(s.id)||d.recovery.includes(s.id)).slice(0,8),
+        diagnoses:issues[0].diagnoses.slice(0,8),flaws:issues[0].flaws.slice(0,4),anchor:d.anchor,layers:d.layers,
+        mechanism:d.mechanism,defect:d.defect,responsibilities:d.responsibilities,counterexamples:issues[0].counterexamples.slice(0,4),
+        criteria:draft.criteria,gaps:d.gaps})};
+  }
+
+  async draft(request:Extract<Query,{action:'diagnosis_draft'}>,read:Read,strict=false){
+    const {run,issue,details,sources,project}=this.load(request);
+    const agent=run.history.agent;
+    if(!details.length||!agent||!issue)throw invalid();
+    const representative=details.find(d=>d.recovery.length)??details[0];
+    const source=read(agent);
+    const missing=['FROZEN_MATERIALS','HISTORICAL_ENVIRONMENT','INDEPENDENT_CRITERIA','ORIGINAL_PROMPT'];
+    const verified=new Map<string,Map<string,string>>();
+    try {
+      if(!source)throw conflict();
+      const targets=run.history.tasks.filter(task=>issue.counterexamples.includes(task.execution)||details.some(d=>d.execution===task.execution));
+      if(!targets.length)throw conflict();
+      for(const d of targets){
+        const ref=sources.find(s=>hash(s)===d.source);
+        if(!ref)throw conflict();
+        if(!verified.has(ref)){
+          const versions=new Map<string,string>();
+          for(const item of await source.selected(project,ref,this.signal)){
+            const execution=hash(item.id);
+            if(versions.has(execution)&&versions.get(execution)!==item.version)throw conflict();
+            versions.set(execution,item.version);
+          }
+          verified.set(ref,versions);
+        }
+        if(verified.get(ref)?.get(d.execution)!==d.version)throw conflict();
+      }
+    } catch {
+      guard(this.signal);
+      if(strict)throw conflict();
+      missing.push('SOURCE_UNAVAILABLE');
+    }
+    const draft={prompt:representative.expectation,representative:representative.id,materials:[representative.version],
+      criteria:representative.expectation.startsWith('Complete the requested command')?
+        ['Complete the requested action.','Confirm the intended effect independently.','Report failures accurately.']:
+        ['Complete verification on the first attempt.','Preserve the same test coverage.','Report failures accurately.'],
+      counterexamples:issue.counterexamples,missing,verified:false};
+    return {...run,issues:[issue],details:[representative],returned:1,draft};
+  }
+}

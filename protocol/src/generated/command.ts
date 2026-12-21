@@ -2,6 +2,80 @@
 
 export type Command =
   | {
+      action: "diagnose";
+      project: string;
+      cwd?: string;
+      /**
+       * @maxItems 8
+       */
+      configurationAgents?: ("codex" | "claude-code" | "dsh" | "antigravity")[];
+      agentVersions?: {
+        codex?: string;
+        "claude-code"?: string;
+        dsh?: string;
+        antigravity?: string;
+      };
+      /**
+       * @maxItems 16
+       */
+      requiredInstructions?: string[];
+      /**
+       * @maxItems 32
+       */
+      generatedTargets?: string[];
+      /**
+       * @maxItems 16
+       */
+      sourceSkillRoots?: string[];
+      /**
+       * @maxItems 10
+       */
+      rules?: string[];
+      evidenceFile?: string;
+      task?: {
+        hook?: string;
+        requiredOperation?: string;
+        permissionLimit?: string;
+      };
+      candidate?: {
+        changeId: string;
+        revision: string;
+      };
+      history?: string;
+      /**
+       * @minItems 1
+       * @maxItems 64
+       */
+      sourceRefs?: string[];
+      model?: string;
+      maxSessions?: number;
+    }
+  | {
+      action: "diagnosis_issues";
+      project: string;
+      diagnosisId: string;
+      cursor?: string;
+    }
+  | {
+      action: "diagnosis_show";
+      project: string;
+      diagnosisId: string;
+      issueId: string;
+      cursor?: string;
+    }
+  | {
+      action: "diagnosis_draft";
+      project: string;
+      diagnosisId: string;
+      issueId: string;
+    }
+  | {
+      action: "diagnosis_recheck";
+      project: string;
+      diagnosisId: string;
+      issueId?: string;
+    }
+  | {
       action: "agent_list";
     }
   | {
@@ -494,6 +568,10 @@ export type Command =
           checkId: string;
           findingId: string;
         }[];
+        issue?: {
+          diagnosisId: string;
+          issueId: string;
+        };
         options: {
           [k: string]: string | string[];
         };
@@ -1114,6 +1192,10 @@ export type Command =
           checkId: string;
           findingId: string;
         }[];
+        issue?: {
+          diagnosisId: string;
+          issueId: string;
+        };
         deliveryChecks?: string;
         improverAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
         improverEffort?: string;
@@ -1145,6 +1227,10 @@ export type Command =
         checkId: string;
         findingId: string;
       }[];
+      issue?: {
+        diagnosisId: string;
+        issueId: string;
+      };
       staticCheck?: {
         checkId: string;
         /**

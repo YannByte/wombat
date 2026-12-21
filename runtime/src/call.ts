@@ -24,6 +24,7 @@ export interface CallContext extends ModelSettings {
   materials?: ReviewFiles;
   instructionPrefix?:string;
   // Validation hints are generated locally. Never feed a rejected model reply back as instructions.
+  maxAttempts?:1|2;
   retryScope?:'input'|'role';
   retryHint?(): string | {hint:string;materials:ReviewFiles};
 }
@@ -59,7 +60,7 @@ export function structuredCall(scope:ExecutionScope) {
     const prior = attempts.filter(item => item.role === role && item.reason !== 'CANCELLED' &&
       !(context.ownerAttemptId && item.reason==='ROLE_TIMEOUT') &&
       (context.retryScope==='role' || item.inputSha256 === inputSha256));
-    for (let retry = prior.length; retry < 2 && !signal.aborted; retry++) {
+    for (let retry = prior.length; retry < (context.maxAttempts??2) && !signal.aborted; retry++) {
       const attemptId = randomUUID();
       const feedback=retry>0 ? context.retryHint?.() ?? '' : '';
       const repair=typeof feedback==='string'?feedback:feedback.hint;

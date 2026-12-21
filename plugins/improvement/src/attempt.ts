@@ -4,15 +4,17 @@ import type {ExplorationResult} from '@wombat/protocol/contracts';
 type Session=NonNullable<ExplorationResult['handoff']>['role'];
 import type {Choice} from './services/batch-context.js';
 type RevisionLabel=Readonly<{attempt:string;id:string;original?:boolean;metadata?:Readonly<Record<string,string>>}>;
-type Observation=Readonly<{id:string;observation:string}>;
+type Observation=Readonly<{id:string;observation:string;layers?:string[];defect?:string;flaws?:string[];program?:string}>;
 
 // Local labels name only completed attempts from the authorized evidence view.
 // The method never receives the storage reader, native session or a write capability.
 export type BatchView=Readonly<{
   tree?:{
     normalize(content:string,files:unknown):{skills:{path:string;name:string;description:string}[];files:{path:string;content:string}[]};
+    changed?(path:string,content:string):boolean;
     unchanged(files:{path:string;content:string}[],labels:readonly string[]):boolean;
     target:string;
+    editable?:readonly string[];
     instruction?:string;
   };
   standing?:boolean;

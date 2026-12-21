@@ -28,7 +28,7 @@ Move queries from `rulesReaderPlugin` and the rules, checks, evidence verificati
 
 Keep `rulesMethodPlugin` in `@wombat/improver-rules`. Use only the ports that Improvement grants to select a suggestion, request a candidate revision and request a recheck. Return no change when there is no unique repair. Improvement manages attempts and delivery. Workspace controls revisions and writes. Harness² can request the same checks without loading the Rules repair method. A passing configuration recheck establishes only that the corresponding static issue has cleared.
 
-Storage provides a dedicated port for Diagnosis through the existing implementation. Preserve check IDs, finding IDs, versions, recheck chains and repair evidence during migration. Diagnosis becomes the sole owner of those records. Prohibit dual writes and rescans that replace old evidence. Reject unknown storage versions and preserve the original data.
+Storage gives Diagnosis its own record namespace. Use only checks and repair evidence created under Diagnosis. Reject references to records owned by the former Rules plugin. Do not read, migrate, overwrite or delete those records. Reject unknown storage versions and preserve the original data.
 
 ### Compose each request
 
@@ -45,12 +45,12 @@ This proposal extends the count and dependencies of [core plugins](2026-12-13-co
 
 ## Alternatives considered
 
-Keeping a separate Rules check plugin would reduce migration work but spread static verdicts, evidence queries and rechecks across two record owners. Moving all of Rules into Diagnosis would remove a package but introduce a dependency on the Improver contract. Splitting the responsibilities requires record migration and composition changes. It lets diagnosis and repair operate and evolve independently.
+Keeping a separate Rules check plugin would reduce migration work but spread static verdicts, evidence queries and rechecks across two record owners. Moving all of Rules into Diagnosis would remove a package but introduce a dependency on the Improver contract. Splitting the responsibilities changes the assembly and requires a new check before repair. It lets diagnosis and repair operate and evolve independently.
 
 ## Acceptance criteria
 
 1. Remove the Rules repair method, Improvement and Evaluation. Static checks, history analysis, queries and rechecks still work. Removing the history provider leaves default diagnosis unchanged. Read-only result queries load no Agent.
 2. Verify run and issue references for static, behavioral and combined evidence. Regroup in a new run and read an old page again. Its order, evidence and counts stay fixed. Retrying after cancellation counts each task once.
-3. Query an old check, recheck a candidate and verify repair evidence with pre-migration references. Reject stale or out-of-scope repairs after changes to facts, rule versions or workspace. Retain recoverable evidence after an interrupted migration or an unknown version.
+3. Reject old Rules references for queries, rechecks and repairs. Verify that a new diagnosis creates independent records and leaves old data unchanged. Reject stale or out-of-scope repairs after changes to facts, rule versions or workspace. Reject unknown storage versions without data loss.
 4. Request the same check through Rules and Harness². Verify matching verdicts and a static repair without history or model access. Produce no candidate when no unique repair exists. A passing static check cannot close a behavioral issue.
 5. Reject reverse dependencies and direct access to another plugin's storage in boundary checks. Test default requests, selected sources, scope violations and missing capabilities. Verify that default diagnosis, result queries and draft previews start no models or trials and apply no changes.

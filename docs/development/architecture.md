@@ -2,7 +2,7 @@
 
 中文 | [English](architecture.en.md)
 
-Wombat 用本地 TypeScript 模块化单体改进工作区 Harness。[核心插件](../decisions/proposed/architecture/2026-12-13-core-plugins.md)定义领域契约并组合能力，能力插件提供实现。资产与写入规则见 [Workspace](../../plugins/workspace/README.zh-CN.md)。
+Wombat 在本地改进 Harness。[核心插件](../decisions/proposed/architecture/2026-12-13-core-plugins.md)定义领域契约并组合能力，能力插件提供实现。资产与写入规则见 [Workspace](../../plugins/workspace/README.zh-CN.md)。
 
 ## 核心模块和依赖方向
 
@@ -10,16 +10,18 @@ Wombat 用本地 TypeScript 模块化单体改进工作区 Harness。[核心插�
 
 ```text
 Improvement → Evaluation → Workspace
+Improvement → Diagnosis → Workspace
 Improvement → Workspace
 ```
 
 | 核心插件 | 负责的决定 | 保存的记录 |
 |---|---|---|
 | Workspace | 生效资产、任务来源与写入授权 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
+| Diagnosis | 解释检查与获准的历史证据 | CheckResult、Finding、DiagnosisRun |
 | Evaluation | 运行试跑，核验证据与可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
 | Improvement | 组织尝试，核验授权、预算与结果，封存交付 | Exploration、Attempt、可选 Selection |
 
-入口传引用，来源方核验。重评保留原判定。
+来源方核验引用。
 
 ## 按任务装配
 
@@ -28,7 +30,7 @@ Improvement → Workspace
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|
 | 查看配置 | Workspace | Agent 插件、Storage |
-| 静态检查与复查 | Workspace | Rules、Agent 插件、Storage |
+| 静态检查与复查 | Workspace、Diagnosis | Agent 插件、Storage |
 | 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。入口按需取确切修订的独立对照证据，核对权限、累计差异或回执 |
 | 状态与报告 | 记录所属插件 | Storage |
 | 重评归档证据 | Evaluation | Storage、Scorer，按需绑定评阅 Agent |
@@ -55,9 +57,9 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 ## 静态检查与规则修复
 
-[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 现负责静态检查、查询、复查与确定性修复。检查无需模型或探索。Harness² 可请求检查。Evaluation 核验静态前提。
+[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 请求唯一修法和候选复查。Evaluation 核验静态前提。
 
-[Diagnosis 提案](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)接管检查、查询与复查，Rules 保留修复。[应用服务](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.md)组织静态分析、轨迹建模、行为分析、归因和缺陷归并。
+[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)接管检查、查询与复查，Rules 保留修复。[应用服务](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.md)组织静态分析、轨迹建模、行为分析、归因和缺陷归并。
 
 ## 独立评测
 
@@ -73,7 +75,7 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 单个 Improver 按配置、检查点及注解组织尝试。本服务分记尝试与调用，核验归属、预算和验证条件。查询无需方法插件，可按角色汇总新增用量。
 
-Harness² 拟按缺陷证据参考内置修复算子，Rules 沿用唯一修法。
+Harness² 按缺陷证据参考内置修复算子，Rules 沿用唯一修法。
 
 [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种模式均可联合改进八种组件。未指定路径时，Workspace 只读发现，Harness² 建议范围，调用方确认后冻结。内置角色模板与领域提示词随 CLI 发布，执行方不可见。
 
@@ -110,6 +112,6 @@ apps/cli/
 
 `protocol/` 定义可移植契约。入口校验请求和结果，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管改进预算，Evaluation 管独立评测范围。基线计划只存关联指纹，入口核对后附上改进计划。
 
-核心插件从 `index.ts` 公开契约。`services/` 调用 `domain/` 规则和 `ports/` 窄接口。能力插件实现端口。跨插件只用公开契约，禁止导入实现或直读存储。
+核心插件用 `index.ts` 公开契约。服务通过端口使用能力。跨插件禁止导入实现或直读存储。
 
 仅 Runtime 装配代码和插件的 `plugin.ts` 引用 Cordis。CLI 按插件声明选择内置实现。领域、协议和记录均独立于 Cordis。检查见[交付流程](workflow.md)。

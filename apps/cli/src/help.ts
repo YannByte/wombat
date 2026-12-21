@@ -7,10 +7,10 @@ export function writeHelp(topic: 'root' | 'system', argv: readonly string[]): vo
   const result: CliHelp = {
     outputVersion: 1,
     command,
-    commands: topic === 'root' ? ['agents','models','task','case','compare','suite','lesson','report','check','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','change','explore','reflection','skill','system'] : ['review','doctor','update'],
+    commands: topic === 'root' ? ['agents','models','task','case','compare','suite','lesson','report','diagnose','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','change','explore','reflection','skill','system'] : ['review','doctor','update'],
     help: t(topic === 'root' ? 'cli.root.help' : 'cli.system.help'),
     examples: topic==='root'?[
-      {task:t('cli.task.check'),command:'wombat check'},
+      {task:t('cli.task.check'),command:'wombat diagnose'},
       {task:t('cli.task.eval'),command:'wombat eval "Monthly report"'},
       {task:t('cli.task.improve'),command:'wombat improve "Include refunds" --case CASE_ID'},
     ]:[{task:t('cli.system.doctor'),command:doctor}],

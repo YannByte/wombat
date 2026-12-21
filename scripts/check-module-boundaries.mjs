@@ -13,7 +13,8 @@ const publicDependencies = {
   'plugins/workspace': ['@wombat/protocol', '@wombat/runtime'],
   'plugins/storage': ['@wombat/protocol', '@wombat/runtime'],
   'plugins/evaluation': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
-  'plugins/improvement': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
+  'plugins/diagnosis': ['@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
+  'plugins/improvement': ['@wombat/diagnosis', '@wombat/protocol', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
   'plugins/agents/codex': agentDependencies,
   'plugins/agents/claude-code': agentDependencies,
   'plugins/agents/dsh': agentDependencies,
@@ -22,7 +23,7 @@ const publicDependencies = {
   'plugins/evaluators/standard': ['@wombat/protocol', '@wombat/evaluation'],
   'plugins/scorers/standard': scorerDependencies,
   'plugins/improvers/harness2': ['@wombat/protocol', '@wombat/runtime', '@wombat/improvement'],
-  'plugins/improvers/rules': ['@wombat/improvement', '@wombat/protocol', '@wombat/runtime', '@wombat/workspace'],
+  'plugins/improvers/rules': ['@wombat/improvement', '@wombat/protocol'],
   'apps/cli': [
     '@wombat/protocol',
     '@wombat/protocol/locale',
@@ -43,7 +44,7 @@ function sourceFiles(dir) {
   });
 }
 
-const ownsRecords = owner => ['plugins/workspace', 'plugins/improvers/rules', 'plugins/evaluation', 'plugins/improvement'].includes(owner);
+const ownsRecords = owner => ['plugins/workspace', 'plugins/diagnosis', 'plugins/evaluation', 'plugins/improvement'].includes(owner);
 const isAgentPackage = owner => owner.startsWith('plugins/agents/');
 const isMethod = owner => owner.startsWith('plugins/evaluators/');
 const isScorerPackage = owner => owner.startsWith('plugins/scorers/');
@@ -99,7 +100,7 @@ function inspect(owner, file) {
   const methodNeutral = owner === 'plugins/improvement' || file === 'protocol/contracts/workspace.ts';
   const visit = node => {
     if (ts.isIdentifier(node)) {
-      if (owner === 'runtime' && /^(?:AssetFiles|(?:Rules|Workspace|Evaluation|Improvement)Storage|RulesFiles|EvaluationFiles|EvaluationRun|Finding)$/.test(node.text))
+      if (owner === 'runtime' && /^(?:AssetFiles|(?:Diagnosis|Workspace|Evaluation|Improvement)Storage|DiagnosisFiles|EvaluationFiles|EvaluationRun|Finding)$/.test(node.text))
         issues.push(file + ': keep domain contracts with their owners ' + node.text);
       if (owner === 'plugins/improvement' && /^(EvaluationPorts|EvaluationContext)$/.test(node.text))
         issues.push(file + ': use the public evaluation client ' + node.text);
@@ -128,10 +129,10 @@ function inspect(owner, file) {
       issues.push(file + ': move Harness² policy into the method plugin ' + node.text);
     if ((isAgentPackage(owner) || owner === 'packages/agent-support' || owner === 'plugins/workspace') && ts.isStringLiteralLike(node) &&
         /^(?:config.structure|instruction.(?:entry|import)|skill.(?:manifest|reference)|hook.(?:activation|definition|target)|permission.task|workflow.entry)$/.test(node.text))
-      issues.push(file + ': static rule belongs to Rules ' + node.text);
+      issues.push(file + ': static rule belongs to Diagnosis ' + node.text);
     if (owner.startsWith('plugins/') && owner !== 'plugins/storage' &&
         (ts.isIdentifier(node) || ts.isStringLiteralLike(node))) {
-      const key = /^(workspace|rules|evaluation|improvement)Storage$/i.exec(node.text);
+      const key = /^(workspace|diagnosis|evaluation|improvement)Storage$/i.exec(node.text);
       if (key && path.posix.basename(owner) !== key[1].toLowerCase())
         issues.push(file + ': use the owning plugin service instead of foreign storage ' + node.text);
     }

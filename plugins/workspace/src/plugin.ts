@@ -24,7 +24,7 @@ function dispatchWorkspaceAgent(products:readonly WorkspaceAgentProvider[],fallb
     return selected;
   };
   const adapter=(agent:Agent)=>product(agent).static;
-  return {source:id=>product(id).source,static:{
+  return {source:id=>product(id).source,history:id=>product(id).source?.history,static:{
     instructionTarget:id=>adapter(id).instructionTarget,
     matchesLayout:(id,target)=>adapter(id).matchesLayout(target),
     skillConflict:(id,target,others)=>adapter(id).skillConflict(target,others),

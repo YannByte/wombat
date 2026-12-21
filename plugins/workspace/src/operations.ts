@@ -42,6 +42,7 @@ export type WorkspaceRequest = Extract<Command, {action: keyof typeof workspaceO
 export interface WorkspaceAgent {
   static: StaticWorkspaceAgent;
   source?(agent:Agent):TaskSource|undefined;
+  history?(agent:Agent):TaskSource['history'];
 }
 
 export function workspaceOperationsFor(storage:WorkspaceStorage,scopeFor:ScopeProvider,

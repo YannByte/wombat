@@ -1,11 +1,11 @@
 import {constants,realpathSync,statSync} from 'node:fs';
-import {open} from 'node:fs/promises';
+import {open,opendir} from 'node:fs/promises';
 import path from 'node:path';
 import {homedir} from 'node:os';
 import {isUtf8} from 'node:buffer';
-import {object,within} from '@wombat/runtime';
+import {object,within,digest} from '@wombat/runtime';
 import {CoreError} from '@wombat/protocol/shared';
-import type {Agent,TaskSource} from '@wombat/workspace';
+import type {Agent,TaskSource,HistorySource,ExecutionRecord,Observation} from '@wombat/workspace';
 
 export type Row=Record<string,unknown>;
 type Turn={prompt:string;events:Row[]};
@@ -41,36 +41,7 @@ export function taskSource(agent:Agent,root:()=>string,parse:(rows:Row[],project
     decode?:(bytes:Buffer,max:number)=>Buffer):TaskSource {
   return {async resolve(project,reference,signal) {
     try {
-      signal.throwIfAborted();
-      const match=/^([^#\x00-\x1f]+\.jsonl(?:\.zstd)?)(?:#([1-9]\d*))?$/.exec(reference);
-      if (!match || !decode && match[1].endsWith('.zstd')) invalid();
-      const base=realpathSync(root());
-      if (match[1].split(/[\\/]/).includes('..')) invalid();
-      const file=path.resolve(base,match[1]);
-      if (!within(base,file)||realpathSync(file)!==file) invalid();
-      const max=96*1024*1024;
-      const handle=await open(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
-      let content:Buffer;
-      try {
-        const stat=await handle.stat();
-        if (!stat.isFile()||!stat.size||stat.size>max||realpathSync(file)!==file||statSync(file).ino!==stat.ino) invalid();
-        content=Buffer.alloc(stat.size);
-        for (let pos=0;pos<stat.size;) {
-          signal.throwIfAborted();
-          const {bytesRead}=await handle.read(content,pos,stat.size-pos,pos);
-          if (!bytesRead) invalid();
-          pos+=bytesRead;
-        }
-        const end=await handle.stat();
-        if (end.size!==stat.size||end.mtimeMs!==stat.mtimeMs) invalid();
-      } finally { await handle.close(); }
-      if (file.endsWith('.zstd') && decode) content=decode(content,max);
-      if (!isUtf8(content)) invalid();
-      const rows=content.toString().split(/\r?\n/).filter(Boolean).map(line=>{
-        const item:unknown=JSON.parse(line);
-        if (!object(item)) invalid();
-        return item;
-      });
+      const {rows,match,max}=await nativeRows(root,reference,signal,decode);
       const tasks=parse(rows,project);
       if (!match[2] && tasks.length!==1) invalid();
       const turn=Number(match[2]??1);
@@ -90,3 +61,116 @@ export function taskSource(agent:Agent,root:()=>string,parse:(rows:Row[],project
 
 export const sessionRoot=(variable:string,folder:string,area:string)=>()=>
   path.join(process.env[variable]||path.join(homedir(),folder),area);
+
+async function nativeRows(root:()=>string,reference:string,signal:AbortSignal,decode?:(bytes:Buffer,max:number)=>Buffer) {
+  signal.throwIfAborted();
+  const match=/^([^#\x00-\x1f]+\.jsonl(?:\.zstd)?)(?:#([1-9]\d*))?$/.exec(reference);
+  if (!match || !decode && match[1].endsWith('.zstd')) invalid();
+  const base=realpathSync(root());
+  if (match[1].split(/[\\/]/).includes('..')) invalid();
+  const file=path.resolve(base,match[1]);
+  if (!within(base,file)||realpathSync(file)!==file) invalid();
+  const max=96*1024*1024;
+  const handle=await open(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  let content:Buffer;
+  try {
+    const stat=await handle.stat();
+    if (stat.nlink!==1||!stat.isFile()||!stat.size||stat.size>max||realpathSync(file)!==file||statSync(file).ino!==stat.ino) invalid();
+    content=Buffer.alloc(stat.size);
+    for (let pos=0;pos<stat.size;) {
+      signal.throwIfAborted();
+      const {bytesRead}=await handle.read(content,pos,stat.size-pos,pos);
+      if (!bytesRead) invalid();
+      pos+=bytesRead;
+    }
+    const end=await handle.stat();
+    if (end.size!==stat.size||end.mtimeMs!==stat.mtimeMs) invalid();
+  } finally { await handle.close(); }
+  if (file.endsWith('.zstd') && decode) content=decode(content,max);
+  if (!isUtf8(content)) invalid();
+  const rows=content.toString().split(/\r?\n/).filter(Boolean).map(line=>{
+    const item:unknown=JSON.parse(line);
+    if (!object(item)) invalid();
+    return item;
+  });
+  return {rows,match,max,file,base};
+}
+
+type Projection=Omit<ExecutionRecord,'version'|'reference'>;
+export function historySource(root:()=>string,parse:(rows:Row[],project:string)=>Turn[],
+    projectTurn:(events:Row[])=>Observation[],sessionId:(rows:Row[])=>unknown,
+    complete?:(rows:Row[],project:string,skip:(reason:string)=>void)=>Projection[],
+    decode?:(bytes:Buffer,max:number)=>Buffer,
+    discover?:(relative:string,directory:boolean)=>boolean):HistorySource {
+  async function read(project:string,ref:string,signal:AbortSignal,skip:(reason:string)=>void,bulk=false) {
+    const {rows,match,file,base}=await nativeRows(root,ref,signal,decode);
+    const reference=path.relative(base,file);
+    const tasks=parse(rows,project);
+    const excerpts:Projection[]=[];
+    if (!match[2] && complete) {
+      for(const task of complete(rows,project,skip))excerpts.push(task);
+    }
+    if (!bulk && !excerpts.length) {
+      const turn=Number(match[2]??1);
+      if (!match[2] && tasks.length!==1 || !tasks[turn-1]) invalid();
+      const {prompt,events}=tasks[turn-1];
+      excerpts.push({id:digest(JSON.stringify([sessionId(rows)??reference,turn])),goal:prompt,events:projectTurn(events),
+        outcome:'unknown',gaps:['NATIVE_COVERAGE_UNCONFIRMED']});
+    }
+    return excerpts.map(item=>{
+      const version=digest(JSON.stringify(['projection-1',item]));
+      // Text is transient. Do not retain command output for unrelated tasks during discovery.
+      const hasRequest=item.events.some(event=>event.request);
+      const events=item.events.slice(0,512).map(event=>({...event,
+        text:hasRequest?event.text?.slice(0,8000):undefined}));
+      return {...item,events,version,gaps:item.events.length>events.length?[...item.gaps,'TRACE_LIMIT']:item.gaps,
+        reference:reference+(match[2]?'#'+match[2]:'')};
+    });
+  }
+  return {
+    async selected(project,ref,signal) {
+      try {return await read(project,ref,signal,()=>{});}
+      catch {if(signal.aborted) throw new CoreError('CANCELLED','History read cancelled.'); invalid();}
+    },
+    async window(project,from,until,signal) {
+      const records:ExecutionRecord[]=[],excluded:Record<string,number>={};
+      const skip=(reason:string)=>{excluded[reason]=(excluded[reason]??0)+1;};
+      signal.throwIfAborted();
+      if(!complete)return {records,excluded:{BOUNDARIES_UNCONFIRMED:1},unavailable:true};
+      let remaining=20000,bytes=0;
+      const deadline=performance.now()+60000;
+      async function walk(directory:string,depth:number) {
+        if(depth>12){skip('DEPTH_LIMIT');return;}
+        const stream=await opendir(directory);
+        for await(const entry of stream) {
+          signal.throwIfAborted();
+          if(--remaining<0 || records.length>=2048 || bytes>=512*1024*1024 || performance.now()>=deadline){skip('DISCOVERY_LIMIT');return;}
+          const file=path.join(directory,entry.name);
+          if(discover&&!discover(path.relative(realpathSync(root()),file).split(path.sep).join('/'),entry.isDirectory()))continue;
+          if(entry.isSymbolicLink()){skip('LINK');continue;}
+          if(entry.isDirectory()) {
+            try {if(realpathSync(file)===file) await walk(file,depth+1);}
+            catch {signal.throwIfAborted();skip('UNREADABLE');}
+          } else if(entry.isFile() && /\.jsonl(?:\.zstd)?$/.test(entry.name)) {
+            try {
+              bytes+=statSync(file).size;
+              if(bytes>512*1024*1024){skip('DISCOVERY_LIMIT');return;}
+              for(const item of await read(project,file,signal,skip,true)) {
+                if(item.ended===undefined) skip('END_UNKNOWN');
+                else if(item.ended<from||item.ended>=until) skip('OUTSIDE_WINDOW');
+                else if(records.length>=2048) skip('DISCOVERY_LIMIT');
+                else records.push(item);
+              }
+            } catch {signal.throwIfAborted();skip('UNVERIFIED_SOURCE_OR_PROJECT');}
+          }
+        }
+      }
+      try {await walk(realpathSync(root()),0);}
+      catch {
+        if(signal.aborted) throw new CoreError('CANCELLED','History read cancelled.');
+        skip('SOURCE_UNAVAILABLE');return {records,excluded,unavailable:true};
+      }
+      return {records,excluded};
+    },
+  };
+}

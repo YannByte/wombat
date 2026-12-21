@@ -15,7 +15,7 @@ import {bindImprover,improverProfile,proposalFindings,type ImprovementPorts} fro
 type State={evidenceSha256:string;proposal:Proposal;scope:string;report:ImprovementResult;calls:RoleAttempt[]};
 export type ProposalHandler=(request:Request,workspace:WorkspaceService,layout:StaticWorkspaceAgent,method:Improver,
   assembly:string,authorize:Authorize,signal:AbortSignal,advice:AdvicePorts,readAgent?:ReadAgent,
-  finding?:ImprovementPorts['findingForProposal'])=>Promise<ImprovementResult>;
+  finding?:ImprovementPorts['findingForProposal'],issueEvidence?:ImprovementPorts['issueEvidence'])=>Promise<ImprovementResult>;
 type Request=Extract<Command|ResumeCommand,{proposal:object}>;
 const conflict=()=>new CoreError('CHANGE_CONFLICT','The authorized proposal inputs or binding changed.');
 function save(storage:ImprovementStorage,state:State,version:number) {
@@ -47,7 +47,7 @@ export function readProposal(storage:ImprovementStorage,project:string,id:string
 // No synthetic evaluation, trial, or execution authority for a proposal.
 export async function proposalExploration(storage:ImprovementStorage,request:Request,workspace:WorkspaceService,
     layout:StaticWorkspaceAgent,method:Improver,assemblySha256:string,authorize:Authorize,outer:AbortSignal,
-    advice:AdvicePorts,readAgent?:ReadAgent,findingForProposal?:ImprovementPorts['findingForProposal']) {
+    advice:AdvicePorts,readAgent?:ReadAgent,findingForProposal?:ImprovementPorts['findingForProposal'],issueEvidence?:ImprovementPorts['issueEvidence']) {
   const project=storage.files.projectRoot(request.project);
   outsideProject(storage.files,project);
   const {proposal}=request;
@@ -59,7 +59,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   if (old && (request.action==='improvement_start'||old.report.status==='stopped')) return old.report;
   const current=proposal.improverSource==='current';
   const correction=workspace.assets.sourceIdentity(proposal,project);
-  const findings=proposalFindings({findingForProposal},project,agent,proposal);
+  const findings=proposalFindings({findingForProposal,issueEvidence},project,agent,proposal);
   const task=taskId?await workspace.taskAction({action:'task_read',project,taskId},authorize,outer):undefined;
   if (task && task.kind!=='task') throw conflict();
   const resolve=(frozen=old?.report.preview?.editScope)=>resolveScope(workspace.assets,method,{project,...proposal},

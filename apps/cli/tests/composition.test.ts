@@ -89,7 +89,9 @@ test('request and provider cleanup report every failure once and preserve the pr
 });
 
 test('each declared action has one immutable descriptor and nonempty effects', () => {
-  const actions = new Set([...Object.values(routes).map(route=>route.action),'task_list','suite_create','lesson_list','agent_list','model_list','lesson_review','lesson_confirm']);
+  const actions = new Set([...Object.values(routes).map(route=>route.action),
+    'check','check_findings','recheck','diagnose','diagnosis_issues','diagnosis_show','diagnosis_recheck','diagnosis_draft',
+    'task_list','suite_create','lesson_list','agent_list','model_list','lesson_review','lesson_confirm']);
   assert.deepEqual(new Set(registeredOperations.map(item=>item.input)),actions);
   assert.equal(registeredOperations.length,actions.size);
   const registered = Object.fromEntries(registeredOperations.map(o=>[o.input,o])) as Catalog;

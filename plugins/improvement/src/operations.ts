@@ -41,7 +41,7 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
   const {evaluationAction:evaluateTask}=evaluation;
   return {
     async invoke(request: Exclude<TaskRequest,{action:'reflection'|'reflection_review'}>, query: Pick<RunContext,'progress'|'step'>,
-      evidence:Pick<import('@wombat/evaluation').EvaluationOptions,'checkProof'> & Pick<import('./services/plan-exploration.js').ImprovementPorts,'inspectCandidate'|'findingForProposal'|'recheckFinding'>={}): Promise<EvaluationResult|ExplorationResult|ImprovementResult> {
+      evidence:Pick<import('@wombat/evaluation').EvaluationOptions,'checkProof'> & Pick<import('./services/plan-exploration.js').ImprovementPorts,'inspectCandidate'|'issueEvidence'|'findingForProposal'|'recheckFinding'>={}): Promise<EvaluationResult|ExplorationResult|ImprovementResult> {
       const {checkProof,...staticCheck}=evidence;
       const ports={assets:workspace.assets,candidateForEvaluation:workspace.candidateForEvaluation,archivedRevision:workspace.archivedRevision,layout,lessons,
         assemblySha256:evaluation.assemblySha256,...staticCheck,readAgent,trial:{checkProof,step:query.step},
@@ -64,6 +64,6 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
 export function sessionNeeds(sessions:readonly NonNullable<ExplorationResult['handoff']>['role'][],request:Extract<ImprovementCommand,{action:'improvement_plan'}>|import('./services/improvement-plan.js').ImprovementPlan['budget']) {
   const plan='exploration' in request?request.exploration:request;
   const sources=sessions.map(role=>sessionSource(plan,role));
-  return {choice:{agent:plan.improverAgent,model:plan.improverModel,effort:plan.improverEffort,speed:plan.improverSpeed},isolated:sources.includes('isolated'),findings:plan.findings,
+  return {choice:{agent:plan.improverAgent,model:plan.improverModel,effort:plan.improverEffort,speed:plan.improverSpeed},isolated:sources.includes('isolated'),issue:plan.issue,findings:plan.findings,
     handoff:sources.includes('current')};
 }

@@ -19,7 +19,8 @@ test('Claude Code task source selects one user turn, retains tool results and ch
   const rows = [
     claude('earlier'),
     claude('selected'),
-    claude([{ type: 'tool_result', content: 'result' }]),
+    {type:'assistant',cwd,sessionId:'s',message:{content:[{type:'tool_use',id:'t1',name:'Bash',input:{command:'npm test'}}]}},
+    claude([{ type: 'tool_result', tool_use_id:'t1', is_error:true, content: 'result' }]),
     { type: 'assistant', cwd, sessionId: 's', message: { content: [{ type: 'thinking', thinking: 'private' }] } },
   ];
   await writeFile(path.join(dir, 'log.jsonl'), rows.map(r => JSON.stringify(r)).join('\n'));
@@ -29,6 +30,11 @@ test('Claude Code task source selects one user turn, retains tool results and ch
   await symlink(path.join(dir, 'log.jsonl'), path.join(dir, 'alias.jsonl'));
   await assert.rejects(claudeSource.resolve(cwd, 'alias.jsonl#2', signal));
   const record = await claudeSource.resolve(cwd, 'log.jsonl#2', signal);
+  const [excerpt]=await claudeSource.history.selected(cwd,'log.jsonl#2',signal);
+  assert.equal(excerpt.ended,undefined);
+  assert.deepEqual(excerpt.events.filter(e=>e.call).map(e=>[e.phase,e.call,e.transport]),
+    [['request','t1',undefined],['response','t1','failure']]);
+  assert.equal((await claudeSource.history.window(cwd,0,Date.now(),signal)).records.length,0);
   assert.equal(record.prompt, 'selected');
   const trace = Buffer.from(record.trace).toString();
   assert.match(trace, /result/);

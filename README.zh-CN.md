@@ -60,7 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/instal
 打开新终端，进入经常使用 Agent 的项目目录，运行以下命令。
 
 ```sh
-wombat check
+wombat diagnose
 ```
 
 静态检查在本机完成，无需安装 Agent 或配置 API Key。它不会调用模型，也不会执行项目中的 Hook 或脚本。

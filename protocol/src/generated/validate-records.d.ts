@@ -1,5 +1,6 @@
 import type * as Model from './result.js';
 import type { Command } from '../contracts.js';
+export function isDiagnosisResult(value: unknown): value is Model.DiagnosisResult;
 export function isEvaluationCase(value: unknown): value is Model.EvaluationCase;
 export function isCaseResult(value: unknown): value is Model.CaseResult;
 export function isCheckResult(value: unknown): value is Model.CheckResult;

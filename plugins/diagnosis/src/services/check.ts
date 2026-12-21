@@ -1,5 +1,5 @@
 import {scopedPath,type Agent,type Repair,type WorkspaceFactReader} from '@wombat/workspace';
-import type {RulesStorage} from '../storage.js';
+import type {DiagnosisStorage} from '../storage.js';
 import { CoreError, type Command, type CheckResult, type Finding } from '@wombat/protocol/contracts';
 import { digest } from '@wombat/runtime';
 import { randomUUID } from 'node:crypto';
@@ -117,7 +117,7 @@ export function checked(query: Check, ports: CheckPorts, signal?: AbortSignal): 
 }
 
 // Recollect facts without registering repairs or saving a second check.
-export function verifyCheck(storage:RulesStorage,project:string,reference:{checkId:string;rules:string[]},
+export function verifyCheck(storage:DiagnosisStorage,project:string,reference:{checkId:string;rules:string[]},
     ports:Omit<CheckPorts,'repairs'>,signal?:AbortSignal,candidate?:Check['candidate']) {
   const {query,result}=readCheck(storage,project,reference.checkId);
   const conflict=()=>new CoreError('CHECK_CONFLICT','A required check is incomplete, stale or did not pass.');
@@ -158,7 +158,7 @@ export function verifyCheck(storage:RulesStorage,project:string,reference:{check
       factsSha256:snapshot.factsSha256,assemblySha256:current.assemblySha256}};
 }
 
-export function checkWorkspace(transaction: RulesStorage, request: Check | Recheck, ports: CheckPorts, signal?: AbortSignal): CheckResult {
+export function checkWorkspace(transaction: DiagnosisStorage, request: Check | Recheck, ports: CheckPorts, signal?: AbortSignal): CheckResult {
   if (request.action === 'check') {
     const query = normalize(ports.facts, request,ports.rules);
     transaction.files.assertDataOutside(query.project, 'workspaces');
@@ -173,13 +173,18 @@ export function checkWorkspace(transaction: RulesStorage, request: Check | Reche
   catch (error) { if (!(error instanceof CoreError && error.code === 'INVALID_ARGUMENT')) throw error; }
   if (!query || query.project !== past.query.project || query.cwd !== past.query.cwd) {
     return saveCheck(transaction, past.query, { ...past.result, checkId: randomUUID(), previousCheckId: request.checkId,
-      truncated: true, coverage: undefined,
+      truncated: true, coverage: undefined,incomparable:['SCOPE_CHANGED'],
       changes: { new: 0, resolved: 0, removed: 0, open: 0, unmatched: originals.filter(actionable).length },
       findings: originals.map(prior => ({ ...prior, previousStatus: prior.status, repairable: undefined, status: 'unconfirmed',
         correspondence: 'scope_changed', message: 'The original workspace scope changed.' })),
     }, signal, Boolean(request.findingId));
   }
   const next = checked(query, ports, signal);
+  const drift=[
+    ...next.assemblySha256!==past.result.assemblySha256?['ASSEMBLY_CHANGED']:[],
+    ...next.configurationAgents.filter(agent=>next.agentVersions[agent]!==past.result.agentVersions[agent]).map(agent=>'AGENT_VERSION_CHANGED/'+agent),
+  ];
+  if(drift.length)next.incomparable=drift;
   const byId = new Map(next.findings.map(item => [item.id, item]));
   const family = (item: Finding) => JSON.stringify([item.agent, item.rule, item.subject.slice(0, item.subject.lastIndexOf('/'))]);
   const filesFor = (item: Finding) => JSON.stringify([item.agent, item.rule, item.subject.split('#')[0]]);
@@ -200,6 +205,7 @@ export function checkWorkspace(transaction: RulesStorage, request: Check | Reche
     if (ports.rules.get(prior.rule)?.revision !== prior.revision) {
       return { ...prior, previousStatus: prior.status, repairable: undefined, status: 'unconfirmed', correspondence: 'revision_changed', message: 'The original rule revision changed.' };
     }
+    if(drift.length)return {...prior,previousStatus:prior.status,repairable:undefined,status:'unconfirmed',correspondence:'scope_changed',message:'The original check conditions changed.'};
     if (match) {
       const key = family(prior);
       if (before.get(key) === after.get(key)) {

@@ -13,7 +13,7 @@ import { withHarness } from './harness.js';
 
 export type Command=keyof typeof import('../routes.js').taskValues;
 export type Options={
-  reuseBaseline?:Extract<HarnessResult,{kind:'exploration'}>['baseline'];mode?:string;direction?:string;reuse?:string;taskId?:string;correction?:string;preserve?:string;method?:string; finding?:{checkId:string;findingId:string};
+  reuseBaseline?:Extract<HarnessResult,{kind:'exploration'}>['baseline'];mode?:string;direction?:string;reuse?:string;taskId?:string;correction?:string;preserve?:string;method?:string; issue?:{diagnosisId:string;issueId:string}; finding?:{checkId:string;findingId:string};
   project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; paths?:string[];
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
   effort?:string;reviewerEffort?:string;improverEffort?:string;speed?:string;
@@ -90,13 +90,17 @@ export const action=(value:HarnessResult):Result<HarnessResult>=>{
 export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
   const value=result.data as HarnessResult|undefined;
   if (!value||typeof value!=='object'||!('kind' in value)) return result;
+  const issueGap='ISSUE_REPRODUCTION_UNVERIFIED';
+  const unverified=value.kind==='exploration'&&value.batches.some(b=>b.gaps.includes(issueGap));
+  const issueStatus=unverified?{gaps:[issueGap]}:{};
+  const warning=unverified?'\n'+t('cli.diagnosis.unverified'):'';
   if (brief) {
     const evaluation=value.kind==='evaluation'?value:undefined;
     const id=evaluation?.plan.evaluationId??(value.kind==='suite'?value.suiteRunId:'explorationId' in value?value.explorationId:undefined);
     const state=evaluation?.run?.status??('status' in value?value.status:evaluation?.plan.status);
     const reason=evaluation?.run?.reason??('reason' in value?value.reason:evaluation?.plan.environmentError??evaluation?.plan.capabilityGap);
     const coverage=value.kind==='suite'||value.kind==='evaluation'?outcomes(value):undefined;
-    return {...result,summary:result.summary.split('\n')[0],data:{id,state,reason,runId:evaluation?.run?.runId,handoff:'handoff' in value?value.handoff:undefined,outcomes:coverage}};
+    return {...result,summary:result.summary.split('\n')[0]+warning,data:{...issueStatus,id,state,reason,runId:evaluation?.run?.runId,handoff:'handoff' in value?value.handoff:undefined,outcomes:coverage}};
   }
   if (value.kind==='evaluation') {
     const {plan,run,improvement}=value;
@@ -117,7 +121,7 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
   }
   if (value.kind==='exploration') {
     const {batches,...summary}=value;
-    return {...result,data:{...summary,batches:batches.length}};
+    return {...result,summary:result.summary+warning,data:{...summary,...issueStatus,batches:batches.length}};
   }
   if (value.kind==='improvement') {
     if (value.preview?.direction) return result;
@@ -254,7 +258,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       if (isolated&&!options.improverModel) return wait(t('cli.task.roleModel'),command);
       return action(await call({action:'improvement_start',project,proposal:{requestId:randomUUID(),agent,
         target:providers[agent].layout.instructionTarget,paths:options.paths,goal:value,preserve:options.preserve??t('cli.task.preserve'),
-        taskId:options.taskId,source:options.correction?{path:options.correction}:undefined,findings:options.finding?[options.finding]:undefined,
+        taskId:options.taskId,source:options.correction?{path:options.correction}:undefined,issue:options.issue,findings:options.finding?[options.finding]:undefined,
         options:methodOptions,improverSource:isolated?'isolated':'current',improverAgent,improverModel:options.improverModel,
         improverEffort:options.improverEffort,improverSpeed,timeoutMs:300000,maxSessions:options.sessions??(isolated?1:0)}}));
     }
@@ -280,7 +284,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       const improverSource=options.improverSource;
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
       return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
-        caseId:selected.caseId,revision:selected.revision,findings:options.finding?[options.finding]:undefined,paths:options.paths,reviewerModel,speed,effort,reviewerEffort,improverEffort,
+        caseId:selected.caseId,revision:selected.revision,issue:options.issue,findings:options.finding?[options.finding]:undefined,paths:options.paths,reviewerModel,speed,effort,reviewerEffort,improverEffort,
         improverModel:options.improverModel,reuse:options.reuse,reuseBaseline:options.reuseBaseline,options:methodOptions,steps:options.steps,maxSessions:options.sessions}));
     }
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,

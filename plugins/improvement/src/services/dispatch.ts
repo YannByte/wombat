@@ -1,3 +1,4 @@
+import {retainedEdit} from './retained.js';
 import {originals,revisions,assessed,archivedContent,parentOf,type Choice,type BatchContext} from './batch-context.js';
 import {indexedObservations} from './materials.js';
 import {explorationView} from './history.js';
@@ -172,6 +173,9 @@ export function prepareDispatch(input:DispatchContext) {
   async function run(round:ExplorationBatch) {
     if (round.completed) return;
     progress?.(batch.role);
+    const issue=input.findings.find(f=>f.id.startsWith('issue/'));
+    // A Case outcome alone does not establish reproduction of the selected detour.
+    if(issue&&!round.gaps.includes('ISSUE_REPRODUCTION_UNVERIFIED'))round.gaps.push('ISSUE_REPRODUCTION_UNVERIFIED');
     if (!plan.probeOnly && unknown.length) {
       const gap=base.attempts?.at(-1)?.status==='rejected'?'REVIEW_UNAVAILABLE':'INSUFFICIENT_EVIDENCE';
       if (!round.gaps.includes(gap)) round.gaps.push(gap);
@@ -319,6 +323,22 @@ export function prepareDispatch(input:DispatchContext) {
           if (!permitted.has(edit.evidence) || !edit.content.trim() || edit.content.length>131072 ||
               edit.content.includes('\0') || edit.citations?.some(c=>!view.localKey(c)))
             throw new CoreError('CHANGE_UNVERIFIED','Invalid revision or evidence.');
+          if(issue&&parents.length>1){
+            const merged=[{path:plan.target,content:edit.content},...edit.files??[]];
+            const base=tree?current:[{path:plan.target,content:start??''}];
+            const excluded:string[]=[];
+            record.parents=parents.flatMap(label=>{
+              const choice=lookup(label);
+              if('revision' in choice){
+                const revision=ports.candidateForEvaluation(choice.changeId,choice.revision);
+                const files=tree?contents(revision):[{path:plan.target,content:revision.candidate}];
+                if(retainedEdit(base,files,merged))return [parentOf(choice)];
+              }
+              excluded.push(label);
+              return [];
+            });
+            Object.assign(metadata,{issue:issue.id,...excluded.length?{excludedParents:excluded.join(',')}:{}});
+          }
           const entry={...record,kind:'pending' as const,reason:'PENDING_REGISTRATION'};
           round.attempts.push(entry);
           const intent={attemptId,suggestion:structuredClone(edit)};

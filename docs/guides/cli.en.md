@@ -6,12 +6,12 @@ Suppose the agent calculates the correct totals each month but often omits the s
 
 | Your task | Where to start | Does it need a model? |
 |---|---|---|
-| Check instructions, Skills, Hooks, and workflow references | `wombat check` | No |
+| Check instructions, Skills, Hooks, and workflow references | `wombat diagnose` | No |
 | Describe a problem in your current Agent | Ask the Agent to run the Wombat CLI | Yes |
 | Review an existing result | `wombat report EVALUATION_ID --json` | No |
 | Save a task to repeat later | Save it with `wombat case save` and preview with `wombat suite run` | Only the trial needs a model |
 
-Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `check` or `view`, check which version your terminal uses. Run `wombat system doctor --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
+Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `diagnose` or `view`, check which version your terminal uses. Run `wombat system doctor --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
 
 ## Start in the current Agent
 
@@ -23,7 +23,7 @@ From another directory, use `--project PATH` to select the project. Select the o
 - `WOMBAT_ALLOWED_MODELS` accepts comma-separated model IDs. Include the selected execution, improvement and review models.
 - `WOMBAT_MAX_SESSIONS` sets a positive integer limit on the session budget. Resume checks the frozen plan and current limits. After `POLICY_DENIED`, reduce the scope or create a new plan. If the Agent can change the environment, enforce restrictions in the host or operating system.
 
-Use `wombat check` in the project directory for a local inspection. Add `--agent codex` to narrow the scope or `--json` to read the summary and structured result in `data`. This check runs without a model. Use `wombat view CHECK_ID:FINDING_ID` to inspect the evidence. Run `wombat improve --from CHECK_ID:FINDING_ID` to request a candidate. Rules rechecks it in isolation and leaves the workspace unchanged.
+Use `wombat diagnose` in the project directory for a local inspection. Add `--agent codex` to narrow the scope or `--json` to read the summary and structured result in `data`. This check runs without a model. Use `wombat view CHECK_ID:FINDING_ID` to inspect the evidence. Run `wombat improve --from CHECK_ID:FINDING_ID` to request a candidate. Rules rechecks it in isolation and leaves the workspace unchanged.
 
 In a Skill, use `Working directory: app/` to specify a path from the project root. A `cd app` command affects only its shell block. A variable in the directory leaves the result unconfirmed. Static checks can read shared instructions and Skills through links inside the project. Check the exclusions for broken links, loops or targets outside the project. Links grant no write access.
 
@@ -134,7 +134,7 @@ On macOS, sign in to the DeepSeek Harness desktop app and select `deepseek-accou
 
 Codex uses `CODEX_API_KEY` or `OPENAI_API_KEY` first. Without a key, Wombat can use a file-based ChatGPT login through the signature-verified Codex executable in the macOS ChatGPT app. The native service gets a temporary read-only reference during startup. Wombat removes it before it sends the task. Do not link login files yourself.
 
-Antigravity runs through the local `agy` executable (or `WOMBAT_ANTIGRAVITY_BIN`) and supports `wombat check --agent antigravity`, `wombat models --agent antigravity`, isolated trials and read-only review sessions. Isolated sessions use `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` or `GEMINI_API_KEY` first, always pass `--sandbox` with session-scoped `--settings` and never pass `--dangerously-skip-permissions`.
+Antigravity runs through the local `agy` executable (or `WOMBAT_ANTIGRAVITY_BIN`) and supports `wombat diagnose --agent antigravity`, `wombat models --agent antigravity`, isolated trials and read-only review sessions. Isolated sessions use `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` or `GEMINI_API_KEY` first, always pass `--sandbox` with session-scoped `--settings` and never pass `--dangerously-skip-permissions`.
 
 For `compare` and `case save`, repeat `--requires` for each required tool, for example `--requires python3 --requires pdftotext`. In a definition file, use `requires: [python3, pdftotext]`. A PDF input alone does not require Poppler. Local checks, mounts and fingerprints only declared tools. A missing tool blocks the affected task or Case before the task model starts. Check the path and execute permission. If a required tool or permission changes, create a new plan and rerun the baseline.
 
@@ -171,17 +171,31 @@ For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms
 
 ## Check a workspace locally
 
-`check` summarizes issues. Use `check scan` to select sources, rules or Agents. Repeat `--skill-root`, `--agent` and `--rule` as needed. Scanning a source root establishes file coverage only. Installation and loading require separate host evidence.
+`diagnose` summarizes issues. Repeat `--skill-root`, `--agent` and `--rule` as needed. Scanning a source root establishes file coverage only. Installation and loading require separate host evidence.
+
+The default scan is local. Run a new diagnosis before you query or repair a finding from the former Rules plugin. Its check IDs are invalid in Diagnosis. Find the static result in `data.check` and the report ID in `data.diagnosisId`. Review up to three issues in order of severity and affected task count. Use `diagnose issues` with the returned `--cursor` to continue. Details use saved evidence only.
+
+Select one Agent for history. Use `--history 30d` for tasks that ended in the last 30 days. Alternatively, repeat `--source-ref` for files under the Agent session directory. Append `#1` to select only the first excerpt. Claude Code excerpts and DSH records without a reliable end time do not count as complete tasks. Check exclusions and gaps. Only `--model MODEL` sends filtered steps and results to read-only sessions. The default limit is one session. Use `--sessions` to set the limit.
+
+For a completed trial, use `--source-ref trial:EVALUATION_ID:RUN_ID:TRIAL_ID:ASSESSMENT_ID` with the original project and Agent. Copy the IDs from the evaluation result. Trials count separately from task history. Use `diagnose show DIAGNOSIS_ID:FLAW_ID` to read the saved evidence for a shared cause.
+
+`draft` verifies the sources and previews a Case without saving it. Select evidence again if materials change. A static recheck cannot prove that a behavior changed. For `--from-issue`, specify a goal, files and mode. Quick and Full also require a separate Case and execution model.
 
 ```sh
-wombat check scan --project . --skill-root skills --agent codex --json
-wombat check findings --check-id CHECK_ID --status issue --json
+wombat diagnose --agent codex --history 30d
+wombat diagnose --agent codex --source-ref 'session.jsonl#1'
+wombat diagnose issues DIAGNOSIS_ID
+wombat diagnose show DIAGNOSIS_ID:ISSUE_ID
+wombat diagnose draft DIAGNOSIS_ID:ISSUE_ID
+wombat improve "Verify changes" AGENTS.md --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --executor-agent codex
+wombat diagnose --project . --skill-root skills --agent codex --json
+wombat diagnose findings --check-id CHECK_ID --status issue --json
 wombat view CHECK_ID:FINDING_ID
 wombat improve --from CHECK_ID:FINDING_ID
-wombat check recheck --check-id CHECK_ID --finding-id FINDING_ID --json
+wombat diagnose recheck --check-id CHECK_ID --finding-id FINDING_ID --json
 ```
 
-`check findings` reads saved evidence. `check recheck` inspects the workspace again. Check the evidence and report for unconfirmed results, excluded paths and truncation. An empty issue list cannot establish that every configuration is active.
+`diagnose findings` reads saved evidence. `diagnose recheck` inspects the workspace again. Check the evidence and report for unconfirmed results, excluded paths and truncation. An empty issue list cannot establish that every configuration is active.
 
 ## Review, apply and undo
 

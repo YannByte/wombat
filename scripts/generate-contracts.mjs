@@ -44,7 +44,7 @@ function recordValidators() {
   const ajv=new Ajv({code:{source:true,esm:true},strict:true,inlineRefs:false});
   const actions=contracts.command.oneOf;
   const definitions=contracts.result.definitions;
-  const targets=['EvaluationCase','CaseResult','CheckResult','ImprovementResult','TaskResult','LessonRevision',
+  const targets=['DiagnosisResult','EvaluationCase','CaseResult','CheckResult','ImprovementResult','TaskResult','LessonRevision',
     'EvaluationPlan','EvaluationRun','SkillEvaluation','AssessmentResult','SuiteResult',
     'ReflectionResult','ExplorationResult','DeliverySelection'];
   const records={...definitions,ImprovementPlan:definitions.EvaluationResult.properties.improvement};

@@ -1,10 +1,13 @@
+import metadata from '../../package.json' with {type:'json'};
+import {bindReadSession} from '@wombat/runtime';
 import {harness2Plugin,harness2Binding} from '@wombat/improver-harness2';
 import {callPlugin,selectAgent} from '@wombat/runtime';
 import {localEnvironmentPlugin} from '@wombat/environment-local';
 import {standardPlugin} from '@wombat/evaluator-standard';
 import {trialPlugin,skillProbePlugin,summaryPlugin} from '@wombat/evaluation';
 import {deterministicPlugin,contentPlugin,blindPlugin} from '@wombat/scorer-standard';
-import {rulesOperations,rulesPlugin,rulesMethodPlugin,rulesReaderPlugin} from '@wombat/improver-rules';
+import {diagnosisOperations,diagnosisPlugin,diagnosisReaderPlugin} from '@wombat/diagnosis';
+import {rulesMethodPlugin} from '@wombat/improver-rules';
 import { localStorage, handoffPlugin, storagePlugin } from '@wombat/storage';
 import {
   staticImprovementPlugin,improvementHistoryPlugin,improvementServicePlugin, improvementEvidencePlugin, improvementPlanPlugin, improvementOperations, improvementPlugin,
@@ -25,7 +28,7 @@ import {agentCapabilities,listAgents,modelsFor,layouts,workspaceAgents,readSessi
 import { agentFor } from './agent-plugin.js';
 
 const operations = validateCatalog<Request['action']>({
-  ...workspaceOperations, ...rulesOperations, ...evaluationOperations, ...improvementOperations,
+  ...workspaceOperations, ...diagnosisOperations, ...evaluationOperations, ...improvementOperations,
   agent_list:operation('agent.list','List Agent availability and capabilities','agent_list','AgentList','read'),
   model_list:operation('model.list','List models for one Agent','model_list','ModelList','read'),
 });
@@ -33,7 +36,7 @@ export const registeredOperations = Object.freeze(Object.values(operations));
 
 const storage=localStorage();
 const workspaceStore=storagePlugin('workspace',storage);
-const rulesStore=storagePlugin('rules',storage);
+const diagnosisStore=storagePlugin('diagnosis',storage);
 const evaluationStore=storagePlugin('evaluation',storage);
 const improvementStore=storagePlugin('improvement',storage);
 
@@ -132,19 +135,19 @@ export function runHarness(request:Request,query:QueryOptions) {
 // All of those operations share one Cordis request and its cancellation.
 export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOperations)=>Promise<T>) {
   return runRequest(options.signal,async ctx=>{
-    async function rulesReader() {
-      if (!ctx.get('rulesStorage')) await mount(ctx,[rulesStore]);
-      if (!ctx.get('rulesReader')) await mount(ctx,[rulesReaderPlugin]);
-      return ctx.rulesReader;
+    async function diagnosisReader() {
+      if (!ctx.get('diagnosisStorage')) await mount(ctx,[diagnosisStore]);
+      if (!ctx.get('diagnosisReader')) await mount(ctx,[diagnosisReaderPlugin]);
+      return ctx.diagnosisReader;
     }
-    async function rulesFor(scope:Extract<Request,{action:'check'}>) {
-      if (!ctx.get('rulesStorage')) await mount(ctx,[rulesStore]);
+    async function diagnosisFor(scope:Extract<Request,{action:'check'}>) {
+      if (!ctx.get('diagnosisStorage')) await mount(ctx,[diagnosisStore]);
       const selected=scope.configurationAgents??products;
-      const rules=rulesPlugin(agents=>
-        assemblyFingerprint([rulesStore,...workspaceAgents(agents),workspaceFactsPlugin,rules],workspaceId));
+      const diagnosis=diagnosisPlugin(agents=>
+        assemblyFingerprint([diagnosisStore,...workspaceAgents(agents),workspaceFactsPlugin,diagnosis],workspaceId));
       if (!ctx.get('workspaceAgent')) await mount(ctx,workspaceAgents(selected));
-      if (!ctx.get('rules')) await mount(ctx,[workspaceFactsPlugin,rules],assemblyFingerprint([rulesStore],workspaceId));
-      return ctx.rules;
+      if (!ctx.get('diagnosis')) await mount(ctx,[workspaceFactsPlugin,diagnosis],assemblyFingerprint([diagnosisStore],workspaceId));
+      return ctx.diagnosis;
     }
     async function staticEvidence(request:DispatchRequest,lookup:EvaluationLookup) {
       const target=request.action==='evaluation_plan'||request.action==='improvement_plan'?request:
@@ -155,14 +158,27 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       if (!target?.staticCheck) return;
       const project='project' in target ? ctx.workspace.service.facts.canonical(target.project)
         : ctx.workspace.service.candidateForEvaluation(target.changeId,target.revision).project;
-      const scope=(await rulesReader()).scope(project,target.staticCheck.checkId);
+      const scope=(await diagnosisReader()).scope(project,target.staticCheck.checkId);
       if (scope.configurationAgents?.length!==1 || scope.configurationAgents[0]!==target.agent)
         throw new CoreError('CHECK_CONFLICT','Require a check for the selected agent only.');
-      return (await rulesFor(scope)).verify(project,target.staticCheck);
+      return (await diagnosisFor(scope)).verify(project,target.staticCheck);
     }
     async function lookup() {
       if (!ctx.get('evaluationLookup')) await mount(ctx,[evaluationStore,evaluationLookupPlugin]);
       return ctx.evaluationLookup;
+    }
+    function history(id:Agent) {
+      const source=ctx.workspaceAgent.history?.(id);
+      const required=()=>{
+        if(!source)throw new CoreError('CAPABILITY_UNAVAILABLE','No history source for this agent.');
+        return source;
+      };
+      return {window:(project:string,from:number,until:number,signal:AbortSignal)=>required().window(project,from,until,signal),
+        async selected(project:string,ref:string,signal:AbortSignal){
+        signal.throwIfAborted();
+        if(ref.startsWith('trial:'))return [(await lookup()).traceRecord(project,id,ref)];
+        return required().selected(project,ref,signal);
+      }};
     }
     async function dispatch(request:DispatchRequest,query:QueryOptions):Promise<HarnessResult> {
       switch (request.action) {
@@ -194,7 +210,19 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         case 'suite_status': case 'suite_pause': case 'suite_stop': case 'suite_cancel':
           return (await lookup()).suiteState(request);
       }
-      if (request.action==='check_findings') return (await rulesReader()).read(request);
+      if(request.action==='diagnosis_issues'||request.action==='diagnosis_show')
+        return (await diagnosisReader()).service.query(request);
+      if(request.action==='diagnosis_draft'){
+        const {service}=await diagnosisReader();
+        const agent=service.load(request).run.history.agent;
+        if(agent&&!ctx.get('workspaceAgent'))await mount(ctx,workspaceAgents([agent]));
+        return service.draft(request,history);
+      }
+      if(request.action==='diagnosis_recheck'){
+        const recheck=(await diagnosisReader()).service.recheck(request);
+        return dispatch(recheck,query);
+      }
+      if (request.action==='check_findings') return (await diagnosisReader()).read(request);
       if (request.action==='improvement_status'||request.action==='improvement_stop') {
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
         if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
@@ -205,21 +233,36 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         },()=>ctx.evaluationEvidence);
       }
       if (!ctx.get('workspace')) await mount(ctx,workspaceComponents);
+      if(request.action==='diagnose'){
+        const {service}=await diagnosisReader();
+        const selected=await diagnosisFor({action:'check',project:request.project,configurationAgents:request.configurationAgents});
+        return service.run(request,selected.check,history,async(agent,model,signal)=>{
+          const fingerprint=await mount(ctx,[callPlugin,readSessionsFor(agent,'diagnoser',{models:[model]})]);
+          scopeFor(operations.diagnose,fingerprint)({operation:'diagnosis.run',effects:['model'],project:request.project,
+            bindings:{models:[model],sessions:request.maxSessions??1},details:{agent,model}});
+          const bound=await bindReadSession(storage.entry.files.probe,ctx.readAgent(agent),{agent,model},signal);
+          return {call:ctx.structuredCall,context:{...bound,model,signal,timeoutMs:30000}};
+        },metadata.version);
+      }
       if (request.action==='check'||request.action==='recheck') {
-        const scope=request.action==='check'?request:(await rulesReader()).scope(request.project,request.checkId);
-        const service=await rulesFor(scope);
+        const scope=request.action==='check'?request:(await diagnosisReader()).scope(request.project,request.checkId);
+        const service=await diagnosisFor(scope);
         return request.action==='check'?service.check(request):service.recheck(request);
       }
       if ('proposal' in request && (request.action==='improvement_start'||request.action==='improvement_resume')) {
         const {proposal}=request;
         const {agent,improverAgent,improverModel,improverEffort,improverSpeed,findings}=proposal;
+        if(proposal.issue&&(!proposal.paths?.length||proposal.findings||proposal.options.mode!=='suggest'))
+          throw new CoreError('INVALID_ARGUMENT','Select a behavioral issue and explicit edit scope.');
         const {method,isolated}=harness2Binding({budget:proposal});
         const id=improverAgent??agent;
         const agents=new Set([agent]);
-        const reader=findings?.length?await rulesReader():undefined;
+        const reader=findings?.length?await diagnosisReader():undefined;
         if (reader) for (const {checkId} of findings??[])
           for (const a of reader.scope(request.project,checkId).configurationAgents??products) agents.add(a);
         await mount(ctx,workspaceAgents([...agents]));
+        const issue=proposal.issue?await (await diagnosisReader()).service.evidence(request.project,agent,
+          proposal.issue,history):undefined;
         if (isolated&&!agents.has(id)) await mount(ctx,[providers[id]]);
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
         if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
@@ -228,11 +271,11 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         await mount(ctx,[method,...selected]);
         return ctx.improvementHistory.propose(request,ctx.workspace.service,ctx.workspaceAgent.static,ctx.improver,binding,
           scopeFor(improvementOperations[request.action],binding,request.action==='improvement_resume'?{continues:[improvementOperations.improvement_start]}:undefined),
-          ctx.requestSignal,isolated?{call:ctx.structuredCall}:{handoff:ctx.handoffFiles},isolated?ctx.readAgent:undefined,reader?.findingForProposal);
+          ctx.requestSignal,isolated?{call:ctx.structuredCall}:{handoff:ctx.handoffFiles},isolated?ctx.readAgent:undefined,reader?.findingForProposal,issue);
       }
       if ((request.action==='improvement_start'||request.action==='improvement_resume') && 'checkId' in request) {
-        const scope=(await rulesReader()).scope(request.project,request.checkId);
-        const selected=await rulesFor(scope);
+        const scope=(await diagnosisReader()).scope(request.project,request.checkId);
+        const selected=await diagnosisFor(scope);
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
         if (!ctx.get('staticImprovement')) await mount(ctx,[rulesMethodPlugin,staticImprovementPlugin(selected,scopeFor)],assemblyFingerprint([improvementStore],selected.binding(scope)));
         return ctx.staticImprovement(request,query.step);
@@ -243,8 +286,8 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
         if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
         const proof=ctx.improvementHistory.repairEvidence(repair);
-        const scope=(await rulesReader()).scope(repair.project,repair.checkId);
-        const rules=await rulesFor(scope);
+        const scope=(await diagnosisReader()).scope(repair.project,repair.checkId);
+        const rules=await diagnosisFor(scope);
         if (!proof || !rules.supportsRepair(proof))
           throw new CoreError('CHANGE_UNVERIFIED','The selected repair no longer has verified check evidence.');
       }
@@ -307,7 +350,8 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       const lookupReader=await lookup();
       const task=belongs<TaskRequest>(request,improvementOperations)?request:undefined;
       let binding:ReturnType<typeof harness2Binding>|undefined;
-      let findingReader:Awaited<ReturnType<typeof rulesReader>>|undefined;
+      let issueEvidence;
+      let findingReader:Awaited<ReturnType<typeof diagnosisReader>>|undefined;
       if (task) {
         if (task.action==='improvement_plan') binding=harness2Binding(task);
         else {
@@ -316,16 +360,24 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           if (!ctx.get('improvementEvidence')) await mount(ctx,[improvementEvidencePlugin]);
           binding=harness2Binding(ctx.improvementEvidence.binding(task.planId??task.baseline.evaluationId));
         }
+        if(binding.issue){
+          if(binding.findings||task.action==='improvement_plan'&&('mode' in task||!task.paths?.length||!task.model))
+            throw new CoreError('INVALID_ARGUMENT','Select a Case and explicit edit scope.');
+          const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.planId??task.baseline.evaluationId);
+          if(!ctx.get('workspaceAgent'))await mount(ctx,workspaceAgents([profile.agent]));
+          issueEvidence=await (await diagnosisReader()).service.evidence(profile.project,profile.agent,
+            binding.issue,history);
+        }
         if (binding.findings?.length) {
           const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.planId??task.baseline.evaluationId);
-          const reader=await rulesReader();
+          const reader=await diagnosisReader();
           const agents=new Set([profile.agent]);
           for (const {checkId} of binding.findings) {
             const scope=reader.scope(profile.project,checkId);
             for (const agent of scope.configurationAgents??products) agents.add(agent);
           }
           if (!ctx.get('workspaceAgent')) await mount(ctx,workspaceAgents([...agents]));
-          await rulesFor(reader.scope(profile.project,binding.findings[0].checkId));
+          await diagnosisFor(reader.scope(profile.project,binding.findings[0].checkId));
           findingReader=reader;
         }
       }
@@ -375,10 +427,10 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           await mount(ctx,[...readers,...handoff?[handoffPlugin]:[],method,improvementPlugin(scopeFor,isolated,handoff,bridge.prepareLessons)],assemblyFingerprint(isolated?[callPlugin,providers[id]]:[],evidenceId));
         }
         const findingForProposal=findingReader?.findingForProposal;
-        const recheckFinding=findingReader && ctx.rules.recheckFinding;
+        const recheckFinding=findingReader && ctx.diagnosis.recheckFinding;
         const inspectCandidate=checkProof ? (candidate:{changeId:string;revision:string})=>
-          ctx.rules.verify(checkProof.project,checkProof.binding.reference,candidate):undefined;
-        return ctx.improvement.invoke(task,query,{checkProof,inspectCandidate,findingForProposal,recheckFinding});
+          ctx.diagnosis.verify(checkProof.project,checkProof.binding.reference,candidate):undefined;
+        return ctx.improvement.invoke(task,query,{issueEvidence,checkProof,inspectCandidate,findingForProposal,recheckFinding});
       }
       throw new CoreError('INVALID_ARGUMENT','Unsupported Harness operation.');
     }

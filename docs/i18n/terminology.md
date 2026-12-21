@@ -120,8 +120,8 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 |---|---|---|---|
 | Harness 诊断 | Harness diagnosis | 结合当前静态检查与获准的工作区历史，找出值得优先验证的问题。一次诊断固定范围、规则和证据。 | Combines current static checks with authorized workspace history to identify problems worth testing first. Each diagnosis fixes its scope, rules and evidence. |
 | 诊断问题 | diagnostic issue (Issue) | 同一运行中按引用展示发现和诊断的查询视图。 | A query view of findings and diagnoses referenced within one run. |
-| 静态检查 | static check | Rules 依据 Workspace 的版本化事实检查当前 Harness 或隔离修订。无需模型或探索，不能证明实际触发或任务效果。 | Rules checks the current Harness or an isolated revision using versioned Workspace facts. This requires no model or exploration and cannot establish activation or task outcomes. |
-| 规则驱动改进 | Rules | 负责静态检查、发现、结果读取与复查的插件。作为 Improver，依据发现提出确定性修复并复查。 | Plugin that owns static checks, findings, result queries and rechecks. As an Improver, it proposes and verifies deterministic repairs based on findings. |
+| 静态检查 | static check | Diagnosis 依据 Workspace 的版本化事实检查当前 Harness 或隔离修订。无需模型或探索，不能证明实际触发或任务效果。 | Diagnosis checks the current Harness or an isolated revision using versioned Workspace facts. This requires no model or exploration and cannot establish activation or task outcomes. |
+| 规则驱动改进 | Rules | 通过 Improvement 请求唯一修法和复查。Diagnosis 保存检查证据。 | Requests unique repairs and rechecks through Improvement. Diagnosis retains the check evidence. |
 | 检查规则 | Rule | 定义适用条件、所需事实和确定性判定。以规则标识和修订号引用。 | Defines applicability, required facts, and a deterministic check. Refer to it by rule ID and revision. |
 | 检查发现 | Finding | 一条规则对一个对象的判定，含位置、证据和可选建议。`FindingRef` 定位原结果中的发现。 | One rule's verdict for one subject, with location, evidence, and optional advice. `FindingRef` locates it in the original result. |
 | 检查结果 | CheckResult | 一次检查的完整记录，含目标版本、范围、规则版本、事实指纹、覆盖情况和发现。读取原记录用 `CheckResultRef`，复查生成新记录。 | A record of the target version, scope, rule revisions, fact fingerprints, coverage, and findings. Use `CheckResultRef` to read it. Recheck creates a new record. |

@@ -29,7 +29,7 @@ test('installed runtime discovers native commands and runs outside the repositor
       return JSON.parse(result.stdout);
     };
     assert.deepEqual(run(['system','--help']).commands,['review','doctor','update']);
-    const check = run(['check','scan','--project',project,'--rule','workflow.entry']);
+    const check = run(['diagnose','--project',project,'--rule','workflow.entry']).data.check;
     const finding = check.findings[0];
     assert.equal(finding.repairable,true);
     const repair=run(['improve','start','--project',project,'--check-id',check.checkId,'--finding-id',finding.id]);
@@ -39,7 +39,7 @@ test('installed runtime discovers native commands and runs outside the repositor
     const review = run(['change','review','--project',project,...pin]);
     const applied = run(['change','apply','--project',project,...pin,'--activation-version',String(review.activationVersion)]);
     assert.equal(applied.status, 'applied');
-    assert.equal(run(['check','recheck','--project',project,'--check-id',check.checkId,'--finding-id',finding.id]).findings[0].status, 'passed');
+    assert.equal(run(['diagnose','recheck','--project',project,'--check-id',check.checkId,'--finding-id',finding.id]).data.findings[0].status, 'passed');
     assert.equal(run(['change','undo','--project',project,'--receipt-id',applied.receiptId]).status, 'undone');
     assert.equal(readFileSync(instructions, 'utf8'), before);
   } finally {

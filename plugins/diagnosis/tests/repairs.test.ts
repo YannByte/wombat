@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {supportsRepair} from '../src/services/repair.js';
 import type {RecordStore} from '@wombat/runtime';
 import type {CheckResult} from '@wombat/protocol/contracts';
-import type {RulesStorage} from '../src/storage.js';
+import type {DiagnosisStorage} from '../src/storage.js';
 import {checkFindings,readCheck,saveCheck} from '../src/services/records.js';
 
 test('repair registration only adds a link to the exact immutable check and revision',()=>{
@@ -22,8 +22,8 @@ test('repair registration only adds a link to the exact immutable check and revi
     },
   };
   const denied=():never=>assert.fail('unexpected workspace access');
-  const storage:RulesStorage=Object.assign(
-    <T>(_ws:Parameters<RulesStorage>[0],fn:(db:RecordStore)=>T)=>fn(db),
+  const storage:DiagnosisStorage=Object.assign(
+    <T>(_ws:Parameters<DiagnosisStorage>[0],fn:(db:RecordStore)=>T)=>fn(db),
     {files:{open:()=>({project,workspaceId:'fixture',root:'/data'}),publishCheck:()=>{},
       projectRoot:denied,assertDataOutside:denied,workspaceRecordId:denied,locate:denied,lock:denied},
     leases:{live:denied,acquire:denied,release:denied}});

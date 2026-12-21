@@ -73,10 +73,10 @@ export function sessionsFor(primary:AgentId,execution:SessionProfile={},needs:Se
 }
 
 // Expose only the selected agent, and never pass its writable provider to a reader.
-export function readSessionsFor(id:AgentId,role:'proposal'|'reflection'|'review'|'draft',profile:SessionProfile={}) {
+export function readSessionsFor(id:AgentId,role:'proposal'|'reflection'|'review'|'draft'|'diagnoser',profile:SessionProfile={}) {
   return defineComponent({
     name:role==='review'?'agent.review':'agent.read',revision:5,inject:['agent.'+id],
-    bindings:[{consumer:role==='review'||role==='draft'?'evaluation':'improvement',
+    bindings:[{consumer:role==='diagnoser'?'diagnosis':role==='review'||role==='draft'?'evaluation':'improvement',
       port:role==='review'?'reviewAgent':'readAgent',role,provider:'agent.'+id,...profile}],
     apply(ctx) {
       const reader=ctx[`agent.${id}`].readOnly;

@@ -10,12 +10,14 @@ The arrows show current dependencies on public services.
 
 ```text
 Improvement → Evaluation → Workspace
+Improvement → Diagnosis → Workspace
 Improvement → Workspace
 ```
 
 | Core plugin | Decisions | Records |
 |---|---|---|
 | Workspace | Which assets are effective and which revision can be applied or undone | Harness, HarnessAsset, Revision, Task, Case, Suite, Fixture, Lesson, Receipt |
+| Diagnosis | Interpret checks and authorized history | CheckResult, Finding, DiagnosisRun |
 | Evaluation | Manages evaluation runs and trials, verifies evidence and checks comparability | Plan, Trial, Assessment, Comparison, evidence and progress |
 | Improvement | Manage explorations and attempts, check authorization, budget and results, seal and return results | Exploration, Attempt and optional Selection |
 
@@ -28,7 +30,7 @@ The [CLI](../decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the o
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
 | Read configuration | Workspace | Agent plugin, Storage |
-| Check or recheck | Workspace | Rules, Agent plugin, Storage |
+| Check or recheck | Workspace, Diagnosis | Agent plugin, Storage |
 | Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains independent comparison evidence for the exact revision as needed. Workspace checks permissions and the cumulative diff or undo receipt. |
 | Query status or generate reports | Read services of the record owners | Storage |
 | Rescore archived evidence | Evaluation | Storage, Scorer and a review Agent if needed |
@@ -55,9 +57,9 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 ## Static checks and rule-based repair
 
-[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) uses `check` to read Workspace facts and record coverage and findings. `read` retrieves the stored result. `recheck` collects fresh evidence. None requires an exploration or model. As an Improver, Rules proposes deterministic repairs and rechecks isolated revisions. Harness² can request checks as needed. For trials with static prerequisites, Evaluation verifies evidence supplied by the caller before execution.
+[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) requests a unique repair and a candidate recheck. Evaluation verifies static prerequisites.
 
-The [proposed Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) reads evidence from Workspace and takes over checks, queries and rechecks. Improvement can request these services as needed. The [application service](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md) coordinates static analysis, trace modeling, behavioral analysis, attribution and flaw consolidation. Rules retains the repair method.
+The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) reads evidence from Workspace and takes over checks, queries and rechecks. Improvement can request these services as needed. The [application service](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md) coordinates static analysis, trace modeling, behavioral analysis, attribution and flaw consolidation. Rules retains the repair method.
 
 ## Independent evaluation
 
@@ -73,7 +75,7 @@ The standard Scorer package binds deterministic checks, content grading and blin
 
 One Improver organizes attempts using its configuration, checkpoints and annotations. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin. On request, Improvement aggregates new usage by role.
 
-Under the proposal, Harness² consults built-in operators using defect evidence. Rules keeps its unique deterministic repairs.
+Harness² consults built-in operators using defect evidence. Rules keeps its unique deterministic repairs.
 
 All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) modes support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. Mode determines exploration depth. The CLI ships role templates and domain prompts. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
 

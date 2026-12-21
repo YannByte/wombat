@@ -2,12 +2,12 @@
   "version": 2,
   "sections": {
     "/wombat-cli-guide": {
-      "zh": "a49fc153d4808f226aa02087aa161e207df6281df867c72c00c0c4b5edf94d64",
-      "en": "18aa1360517d56d3d8e2fe1d44426a1ef8cc51ddf8eb288e30c0b2caf4e5c549"
+      "zh": "0e2c14e0f20e4023560b8fdc89a7c821bc7d818b2d2a0fb4e419810aa3d122ce",
+      "en": "fd8bdb07a87129de1d06a00f1d1dd8a60de96d6eec613efe3353f9c8cf0f2108"
     },
     "/wombat-cli-guide/start-in-the-current-agent": {
-      "zh": "b58fa88dd7e57b1f0f1b2f6ebf4e3740e6415a1f048e2c6612ca1cc2c412e783",
-      "en": "574e69ac74199b37c316588a3509fafb229889d7fbf8b96a85d5822df194a0da"
+      "zh": "a027036f0f7eb697e9f512b04194d13e40abec4328e248ef5f334d0cb2953d8e",
+      "en": "d5134492585940d35ca1e478b0e268b37d89d4595f4953bff5615a2ea1ece6cc"
     },
     "/wombat-cli-guide/start-with-one-comparison": {
       "zh": "51036740d3f0ebbb7936eb988fcfc996aa090b520ca63004d0bcc5833a3fdd77",
@@ -18,12 +18,12 @@
       "en": "88bc1a1c8127e5da4054ebc120a62847ccabf18615841ff8696a9cfd1a1f04a0"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
-      "zh": "a642b5c37268a71d88a1ab5efcaa9da1023c380c4ac21bbcd914b05756dda5aa",
-      "en": "65b73eed81aa13426de02f5ab6634a9e92098ecec7ce5e2544b30b15f44c36fa"
+      "zh": "f18c43c717fc331a95c45bb1c7fa93bfa678602dd18c9573f906c215c38a3a88",
+      "en": "8fe87a411cff8f4a30e8d060e03c0ebd51ae6bf5d51daa68711601a946c9e11f"
     },
     "/wombat-cli-guide/check-a-workspace-locally": {
-      "zh": "569b33683b16a4f0f9e112331a5a944aee92056f25d745e0c9fc0a305d7affb8",
-      "en": "d2410bb88f41601011112427565c93f30ab7255db7be2ec04c24b27429c86554"
+      "zh": "c027ea284f9d467fa02a67c2cbe4a802b85a72dc97095ee9a833ed3c6339a9ca",
+      "en": "2986cadd03c2b1050a4728a441e7d6e395d811718e38aaf3101fa17c8d7b13d9"
     },
     "/wombat-cli-guide/review-apply-and-undo": {
       "zh": "5f97e84df0349559873e6fe37e5d8af65c958be35a50d2fbb90e2ae16175a63c",

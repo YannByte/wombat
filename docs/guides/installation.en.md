@@ -8,7 +8,7 @@ Wombat `v1.0.0-alpha.7` is available only for macOS arm64/x64. The installer sel
 
 To install the Alpha preview, use the [quick start command](../../README.md#quick-start). Keep the version number in the command. Without it, the installer looks for a stable release.
 
-Open a new terminal and run `wombat --version` to verify the version. If the command is missing, check that PATH includes the `bin` directory under your installation prefix. Run `wombat check` in your project directory. Static checks require no Agent installation or model calls.
+Open a new terminal and run `wombat --version` to verify the version. If the command is missing, check that PATH includes the `bin` directory under your installation prefix. Run `wombat diagnose` in your project directory. Static checks require no Agent installation or model calls.
 
 Run `wombat system doctor --json` to check the installation. This command checks only the CLI installation, PATH and runtime. Exit code 0 means success, 2 means a warning and 1 means failure. Follow the repair instructions and repeat the check.
 

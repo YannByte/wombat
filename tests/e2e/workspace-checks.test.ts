@@ -39,7 +39,9 @@ function setup(t: TestContext) {
     });
     assert.ifError(child.error);
     assert.equal(child.status, exit, child.stderr + child.stdout);
-    const response: unknown = JSON.parse(child.stdout);
+    const envelope=JSON.parse(child.stdout);
+    const response:unknown=exit?envelope:params.action==='check'?envelope.data.check:
+      params.action==='check_findings'||params.action==='recheck'?envelope.data:envelope;
     if (!exit) assert.ok(validate(response), JSON.stringify(validate.errors));
     return response;
   };
@@ -94,7 +96,7 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.equal(command('view',source).findings[0].id,broken.id);
   assert.equal(command('improve','--from',source).explorationId,attempt.explorationId);
   assert.deepEqual(command('improve','--method','rules','--from',source).candidates[0],attempt.candidates[0]);
-  assert.equal(command('check','--recheck',source).findings[0].status,'issue');
+  assert.equal(command('diagnose','recheck','--check-id',check.checkId,'--finding-id',broken.id).findings[0].status,'issue');
   const proof=call({action:'check_findings',project,checkId:attempt.attempts[0].recheckId,findingId:broken.id}) as CheckResult;
   assert.equal(proof.findings[0].status,'passed');
   assert.deepEqual(proof.candidate,attempt.candidates[0]);
@@ -480,7 +482,7 @@ test('read-only checks preserve unknown and inapplicable states and report scope
   const record=JSON.parse(readFileSync(sub.summary!.reportPath,'utf8'));
   record.result.findings[0].revision='0';
   const body=JSON.stringify(record);
-  db.prepare("UPDATE records SET body=?,sha256=? WHERE owner='rules' AND kind='check' AND id=?")
+  db.prepare("UPDATE records SET body=?,sha256=? WHERE owner='diagnosis' AND kind='check' AND id=?")
     .run(body,createHash('sha256').update(body).digest('hex'),sub.checkId);
   db.close();
   writeFileSync(sub.summary!.reportPath,'untrusted edited report');
@@ -969,4 +971,25 @@ test('both change entry points require the selected workspace before recovery or
   assert.equal(invoke([...undo,'--project',project],0).status,'undone');
   invoke(undo);
   assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'before');
+});
+
+test('diagnosis never imports, reads or overwrites checks owned by the previous plugin',t=>{
+  const {call,project,write}=setup(t);
+  write('AGENTS.md','Run `pnpm run verify:installation`.');
+  write('package.json',{scripts:{'verify:install':'true'}});
+  const query={action:'check' as const,project,rules:['workflow.entry']};
+  const first=call(query) as CheckResult;
+  const {checkId}=first;
+  const db=new DatabaseSync(path.join(path.dirname(first.summary!.reportPath),'..','workspace.db'));
+  t.after(()=>db.close());
+  const old=db.prepare("UPDATE records SET owner='rules' WHERE owner='diagnosis' AND kind='check' AND id=? RETURNING *").get(checkId);
+  assert.ok(old);
+  const findingId=first.findings[0].id;
+  call({action:'check_findings',project,checkId},1);
+  call({action:'recheck',project,checkId},1);
+  call({action:'improvement_start',project,checkId,findingId},1);
+  const next=call(query) as CheckResult;
+  assert.notEqual(next.checkId,checkId);
+  assert.equal((call({action:'check_findings',project,checkId:next.checkId}) as CheckResult).findings.length,1);
+  assert.deepEqual(db.prepare("SELECT * FROM records WHERE kind='check' AND id=?").all(checkId),[old]);
 });

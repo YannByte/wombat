@@ -1,3 +1,5 @@
+import type {Observation} from '@wombat/workspace';
+import {historySource} from '@wombat/agent-support';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { invalid, requireProject, row, taskSource, textContent, turns, type Row } from '@wombat/agent-support';
@@ -117,4 +119,39 @@ export function parseAntigravityTranscriptRows(rows: Row[], project: string) {
   return log.tasks;
 }
 
-export const antigravitySource = taskSource('antigravity', antigravityRoot, parseAntigravityTranscriptRows);
+
+const str=(value:unknown)=>typeof value==='string'?value:undefined;
+
+function projectTurn(events:Row[]):Observation[] {
+  return events.map((e,i)=>{
+    const tool=row(e.toolCall??e.tool_info);
+    const step=typeof e.stepIdx==='number'?String(e.stepIdx):undefined;
+    const base={location:String(i+1),step,call:str(tool.callId??tool.id)};
+    if(e.type==='tool_call')return {...base,phase:'request',name:str(tool.name),command:str(row(tool.arguments).command)};
+    if(e.type==='tool_result')return {...base,phase:'response',exit:typeof tool.exitCode==='number'?tool.exitCode:undefined};
+    return {...base,phase:e.type==='step_update'?'update':e.type==='user'?'context':'submission'};
+  });
+}
+function completed(rows:Row[],project:string,skip:(reason:string)=>void) {
+  const tasks=parseAntigravityTranscriptRows(rows,project);
+  const last=rows.at(-1);
+  const id=str(rows[0].conversationId??rows[0].conversation_id);
+  const ended=typeof last?.timestamp==='string'?Date.parse(last.timestamp):NaN;
+  if(!id||!last||!['SUCCESS','FAILED','CANCELLED'].includes(String(last.status))||tasks.length!==1||last.type!=='result'||!Number.isFinite(ended)||
+    rows.some(e=>Array.isArray(e.workspacePaths)&&e.workspacePaths.length!==1||e.trial_id)){
+    skip('BOUNDARIES_UNCONFIRMED');return [];
+  }
+  return [{id,goal:tasks[0].prompt,ended,outcome:last.status==='SUCCESS'?'completed' as const:'aborted' as const,
+    events:projectTurn(tasks[0].events),gaps:['ACCEPTANCE_UNKNOWN','REQUEST_COVERAGE_UNKNOWN']}];
+}
+
+const root=antigravityRoot;
+export const antigravitySource={
+  ...taskSource('antigravity',root,parseAntigravityTranscriptRows),
+  history:historySource(root,(rows,project)=>{
+    if(rows.some(e=>Array.isArray(e.workspacePaths)&&e.workspacePaths.length!==1||e.trial_id))invalid();
+    return parseAntigravityTranscriptRows(rows,project);
+  },projectTurn,rows=>rows[0].conversationId??rows[0].conversation_id,completed,undefined,(file,directory)=>
+    /^(?:antigravity-cli|antigravity)(?:\/|$)/.test(file)||
+    !!(process.env.ANTIGRAVITY_HOME||process.env.ANTIGRAVITY_APP_DATA_DIR)&&!directory&&!file.includes('/')),
+};

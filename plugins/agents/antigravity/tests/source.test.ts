@@ -95,3 +95,20 @@ test('Antigravity TaskSource rejects cross-project logs, missing workspace bindi
   ]);
   await assert.rejects(antigravitySource.resolve(project, mixed, controller.signal), { code: 'INVALID_ARGUMENT' });
 });
+
+test('Antigravity history requires a terminal record and one verified workspace',async t=>{
+  const {root,project,other}=withTempHome(t);
+  const signal=new AbortController().signal;
+  const file=path.join(root,'record.jsonl');
+  const rows=[{type:'init',conversationId:'task',workspacePaths:[project]},
+    {type:'user',text:'Run tests'},...['running','finished'].map(status=>({type:'step_update',stepIdx:1,status})),
+    {type:'result',status:'SUCCESS',timestamp:new Date(1000).toISOString()}];
+  const write=()=>writeFileSync(file,rows.map(r=>JSON.stringify(r)).join('\n'));
+  write();
+  const result=await antigravitySource.history.window(project,1000,1001,signal);
+  assert.equal(result.records.length,1);
+  assert.equal(result.records[0].events.filter(e=>e.step==='1').length,2);
+  assert.equal((await antigravitySource.history.window(project,0,1000,signal)).records.length,0);
+  if('workspacePaths' in rows[0])rows[0].workspacePaths?.push(other);write();
+  assert.equal((await antigravitySource.history.window(project,0,1001,signal)).records.length,0);
+});

@@ -58,7 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/instal
 Open a new terminal. Go to a project where you often use an agent and run this command.
 
 ```sh
-wombat check
+wombat diagnose
 ```
 
 The static check runs locally. You don’t need an agent or an API key. The check makes no model calls and runs no project Hooks or scripts.

@@ -1,7 +1,7 @@
 {
   "summary": "This alpha improves checks in projects that share instructions and Skills across agents. It also makes blocked evaluations easier to detect and shows where an improvement run spends tokens.",
   "highlights": [
-    "Use `wombat check` to resolve scripts from a Skill's declared working directory or a literal `cd` in a shell block. Checks can follow shared instructions and Skills inside the project. Codex Hook findings flag reliance on `CLAUDE_PROJECT_DIR` and suggest a portable alternative.",
+    "Use `wombat diagnose` to resolve scripts from a Skill's declared working directory or a literal `cd` in a shell block. Checks can follow shared instructions and Skills inside the project. Codex Hook findings flag reliance on `CLAUDE_PROJECT_DIR` and suggest a portable alternative.",
     "Suggest can draft a Hook or Skill change when a missing dependency affects only the read-only instructions. If the edit needs that dependency, use `--json` to see the source, available line number and reason.",
     "Declare required tools with `--requires` on `compare` and `case save`. An unrelated tool such as `pdfinfo` no longer blocks a Python task.",
     "With a repeatable Case, `wombat improve` defaults to Quick. Use `--mode full` to explore alternatives. Wombat reuses matching role instructions and reports token usage by role with `wombat report EXPLORATION_ID --usage --json`."

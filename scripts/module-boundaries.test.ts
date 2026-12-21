@@ -33,7 +33,7 @@ test('package exports, portable protocol and independent plugin packages enforce
     write('plugins/improvers/harness2/src/proposals/call.ts', "import type {StructuredCall} from '@wombat/runtime';");
     write('plugins/improvers/harness2/src/reflection/call.ts', "import type {CallContext} from '@wombat/runtime';");
     write('plugins/scorers/standard/src/grade.ts', "import type {ReviewSample,ContentVerdict} from '@wombat/evaluation';");
-    write('plugins/improvers/rules/src/groups/hooks.ts', "const id='hook.activation';");
+    write('plugins/diagnosis/src/groups/hooks.ts', "const id='hook.activation';");
     write('plugins/improvement/src/client.ts', "import type {EvaluationClient} from '@wombat/evaluation';");
     write('plugins/improvers/harness2/src/strategy.ts', "const parallelCompose=['merge','adopt','keep'];");
     write('protocol/contracts/workspace.ts', 'type Options=Record<string,string|string[]>;');
@@ -78,6 +78,9 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/improvement/src/foreign-owner.ts', "const read = ctx => ctx.get('evaluationStorage');", /foreign storage/],
       ['plugins/workspace/src/reverse.ts', "import '@wombat/improver-rules';", /non-public package import/],
       ['plugins/improvers/rules/src/reverse.ts', "import '@wombat/evaluation';", /non-public package import/],
+      ['plugins/diagnosis/src/reverse.ts', "import '@wombat/evaluation';", /non-public package import/],
+      ['plugins/diagnosis/src/store.ts', "const read=ctx=>ctx.workspaceStorage;", /foreign storage/],
+      ['plugins/workspace/src/reverse.ts', "import '@wombat/diagnosis';", /non-public package import/],
       ['plugins/evaluation/src/reverse.ts', "import '@wombat/improver-rules';", /non-public package import/],
       ['plugins/agents/codex/src/plugin.ts', "import type {Context} from 'cordis';", /register services directly/],
       ['plugins/storage/src/nested/plugin.ts', "import 'cordis';", /Cordis outside composition/],
@@ -102,7 +105,7 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/agents/codex/src/session.ts', "import type {SessionProvider} from '@wombat/evaluation';", /non-public package import/],
       ['plugins/agents/codex/src/link.ts', "export * from '@wombat/evaluator-standard';", /non-public package import/],
       ['plugins/evaluators/standard/src/write.ts', "import '@wombat/workspace';", /non-public package import/],
-      ['plugins/improvers/rules/src/groups/domain.ts', "import 'cordis';", /Cordis outside composition/],
+      ['plugins/diagnosis/src/groups/domain.ts', "import 'cordis';", /Cordis outside composition/],
     ] as const;
     for (const [file, contents] of invalid) write(file, contents);
     write('plugins/undeclared/package.json', '{}');

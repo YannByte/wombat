@@ -11,13 +11,10 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
-    "@wombat/runtime": "workspace:*",
-    "@wombat/workspace": "workspace:*",
     "@wombat/protocol": "workspace:*",
     "@wombat/improvement": "workspace:*"
   },

@@ -24,7 +24,7 @@ Use isolated valid and invalid fixtures for changed checks.
 ## Instructions and Skills
 
 - Compare one task that needs the new guidance with its previous route. Check an ordinary task whose route should stay unchanged. Follow the [instruction chain](../../../AGENTS.md#read-by-task) and inspect the applicable Skill references.
-- When Wombat is installed, run `wombat check --json` before and after edits under the same conditions. For Skill changes confirm that coverage includes `.agents/skills`. For scoped instructions use the [CLI](../../../docs/guides/cli.en.md) built from the revision under test. Run `wombat check scan --project ROOT --cwd TARGET --agent codex --rule instruction.entry --instruction AGENTS.md --json` for each target directory. Repeat `--instruction` for each expected project-relative path. Verify the files in the report at `summary.reportPath`.
+- When Wombat is installed, run `wombat diagnose --json` before and after edits under the same conditions. For Skill changes confirm that coverage includes `.agents/skills`. For scoped instructions use the [CLI](../../../docs/guides/cli.en.md) built from the revision under test. Run `wombat diagnose --project ROOT --cwd TARGET --agent codex --rule instruction.entry --instruction AGENTS.md --json` for each target directory. Repeat `--instruction` for each expected project-relative path. Verify the files in the report at `data.check.summary.reportPath`.
 - Report static coverage separately from observed loading and outcomes. For behavioral comparisons hold the task, Agent, model and conditions fixed.
 
 ## Product verification and cleanup

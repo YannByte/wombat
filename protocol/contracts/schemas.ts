@@ -104,6 +104,7 @@ export const contracts = {
     oneOf: [
       { $ref: '#/definitions/AgentList' },
       { $ref: '#/definitions/ModelList' },
+      { $ref: '#/definitions/DiagnosisResult' },
       { $ref: '#/definitions/CheckResult' },
       { $ref: '#/definitions/ImprovementResult' },
       { $ref: '#/definitions/AssessmentResult' },
