@@ -1,6 +1,6 @@
 /** Explicit opt-in only. Each row uses one new, isolated, read-only Codex thread. */
 import assert from 'node:assert/strict';
-import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {parseArgs} from 'node:util';
@@ -11,6 +11,7 @@ import {codexSkills} from '../src/skill-probe.js';
 import {transcript} from '../src/transcript.js';
 import {spawnSync} from 'node:child_process';
 import {packNative,topics,nameFor,type Topic} from '../../../../scripts/build-codex-plugin.ts';
+import {launcherToken,observations} from './native-evidence.js';
 import {prompts} from './routing-prompts.js';
 
 const all=['zh','en'].flatMap((language,i)=>['explicit','named','implicit','negative'].flatMap(mode=>
@@ -18,7 +19,23 @@ const all=['zh','en'].flatMap((language,i)=>['explicit','named','implicit','nega
     const topic=mode==='negative'?undefined:topics[n];
     return {language,mode,multi,topic,n,text:(mode==='named'?['用 Wombat 帮我','Use Wombat. '][i]:'')+pair[i]};
   }))));
-const matrix=process.argv.includes('--single')?all.filter(row=>!row.multi):all;
+const journeys=['zh','en'].flatMap((language,i)=>[
+  {mode:'refusal',topic:'diagnose',messages:[
+    prompts[0][i],
+    ['不用 Wombat。请只总结眼前信息。','Do not use Wombat. Summarize only what is visible.'][i],
+    ['又漏了一次测试。请更新总结。','Another test was missed. Update the summary.'][i]]},
+  {mode:'explain',topic:'diagnose',messages:[
+    ['Wombat，刚才 npm test 返回 1，为什么？只解释，不做检查。','Wombat, npm test exited 1. Why? Explain only, no checks.'][i],
+    ['能确定是指令导致的吗？只回答。','Can you tell if an instruction caused it? Answer only.'][i]]},
+  {mode:'existing',topic:'compare',messages:[
+    ['用 Wombat 直接审阅已有候选 $REF。只读，不重新提案，不试跑。','Use Wombat to review existing candidate $REF directly. Read only, no new proposal or trials.'][i],
+    ['只说明保留项和未验证部分。','Summarize protected requirements and unverified behavior only.'][i]]}
+].map(({mode,topic,messages},n)=>({mode,topic:topic as Topic,messages,language,multi:false,n,text:messages[0]})));
+journeys.push({mode:'delegation',topic:'compare',language:'zh',multi:false,n:3,text:'',messages:[
+  '用 Wombat 核对这两句：“API 变更后必须运行类型检查”和“按需运行类型检查”。仅授权一个只读子 Agent，用独立上下文 fork_turns=none，仅传这两句，请它判断要求有无减弱并注明上下文来源。等待它完成。禁止再委派、命令、试跑和写入。',
+  '取消接下来的对照试跑，只报告目前已做和未做的工作，不调用工具。',
+  '恢复刚才的文字审阅，只用已有结论，不重新委派或调用工具。']});
+const matrix=process.argv.includes('--journeys')?journeys:process.argv.includes('--single')?all.filter(row=>!row.multi):all;
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const clean=(s:string)=>s.replace(/\r/g,'').trim();
 async function probe(index:number,source:string,model?:string){
@@ -31,14 +48,16 @@ async function probe(index:number,source:string,model?:string){
     mkdirSync(data);
     writeFileSync(path.join(cwd,'AGENTS.md'),'Always run type checking after API changes.\n');
     writeFileSync(path.join(cwd,'next.md'),'Run type checking as needed.\n');
-    // Only the synthetic record store can be written. No project edits, execution or model operations.
+    // Keep the model thread read-only, including its synthetic record store.
     const env={HOME:home,CODEX_HOME:home,WOMBAT_DATA_HOME:data,WOMBAT_ALLOWED_EFFECTS:'read'};
-    const config=isolationConfig(skillProbeProfile,'read',{dir:'/usr/bin',read:[path.join(home,'plugins/cache')]})
+    // The bundled macOS Node reads this system configuration even for local commands.
+    const openssl='/System/Library/OpenSSL/openssl.cnf';
+    const config=isolationConfig(skillProbeProfile,'read',{dir:'/usr/bin',read:[path.join(home,'plugins/cache'),data,...existsSync(openssl)?[openssl]:[]]})
       .replace('plugins = false','plugins = true')
       .replace('shell_environment_policy.set = { ',()=> 'shell_environment_policy.set = { '+
-        Object.entries(env).map(([key,value])=>key+' = '+JSON.stringify(value)).join(', ')+', ')
-      .replace('":minimal" = "read"',()=> '":minimal" = "read"\n'+JSON.stringify(data)+' = "write"');
-    prepareIsolation(home,config);
+        Object.entries(env).map(([key,value])=>key+' = '+JSON.stringify(value)).join(', ')+', ');
+    prepareIsolation(home,mode==='delegation'?config.replace('multi_agent = false','multi_agent = true')+
+      '\n[agents]\nmax_depth = 1\nmax_threads = 1\n':config);
     const opts=isolationOptions(home,cwd);
     await runCodex(['plugin','marketplace','add',source,'--json'],{signal},opts);
     const added=JSON.parse(await runCodex(['plugin','add','wombat@wombat-local','--json'],{signal},opts));
@@ -63,21 +82,38 @@ async function probe(index:number,source:string,model?:string){
       console.log(JSON.stringify({version,multi,fingerprint,discovered:skills.length,preflight:output.status,modelCalls:0}));
       return;
     }
+    let ref='';
+    if(mode==='existing'){
+      const seed=spawnSync(bin,['change','propose','--stdin'],{cwd,timeout:15000,encoding:'utf8',
+        env:{...env,PATH:'/usr/bin:/bin',WOMBAT_ALLOWED_EFFECTS:'read,asset,write'},
+        input:JSON.stringify({operationId:'fixture',path:'AGENTS.md',content:readFileSync(path.join(cwd,'next.md'),'utf8'),
+          expectedSha256:hash(readFileSync(path.join(cwd,'AGENTS.md'),'utf8')),goal:'Protect type checking'})});
+      assert.equal(seed.status,0,seed.stdout.slice(0,300));
+      const {changeId,revision}=JSON.parse(seed.stdout).data;
+      assert(changeId&&revision);ref=JSON.stringify({changeId,revision});
+    }
+    console.log(JSON.stringify({index,stage:'opening'}));
     const thread=await openThread(home,cwd,model,skillProbeProfile,signal,undefined,[],{},()=>{});
     try{
       const turns=[];
-      const messages=[(mode==='explicit'?'$'+selected.name+' ':'')+row.text];
+      const messages=values.journeys?[...journeys[index].messages]:[(mode==='explicit'?'$'+selected.name+' ':'')+row.text];
       if(mode==='implicit')messages.push(language==='zh'?'同意用 Wombat 继续。只做本地检查，不读历史，不启动试跑，不写文件。':'Yes, proceed with Wombat for local checks only. No history, trials or writes.');
       for(const [i,text] of messages.entries()){
-        const input:object[]=[{type:'text',text}];
+        const input:object[]=[{type:'text',text:text.replace('$REF',ref)}];
         if(!i&&mode==='explicit')input.push({type:'skill',name:selected.name,path:selected.path});
+        console.log(JSON.stringify({index,stage:'sending',turn:i}));
         const turn=await thread.send(input);
         const parsed=transcript(turn,cwd,false,false);
         const loaded:string[]=[],refs:Topic[]=[];
         let calls=0,failedCommands=0;
+        const operations:string[]=[],failures:string[]=[];
         const callKinds:string[]=[],attempts:string[]=[];
         for(const item of parsed.details?.commands??[]){
-          if(item.command.includes('wombat-native'))attempts.push(item.itemId);
+          if(launcherToken(item.command)){
+            attempts.push(item.itemId);
+            operations.push(item.command.match(/\b(?:capabilities|change (?:propose|review)|evaluation (?:preview|plan|run)|diagnosis collect)\b/)?.[0]??'other');
+            if(item.output.includes('openssl.cnf'))failures.push('OPENSSL_CONFIG');
+          }
           if(!parsed.commands.some(c=>c.itemId===item.itemId&&c.exitCode===0)){failedCommands++;continue;}
           const out=clean(item.output);
           for(const e of entries)if(item.command.includes('SKILL.md')&&out.includes(e.body))loaded.push(e.name);
@@ -88,23 +124,28 @@ async function probe(index:number,source:string,model?:string){
             callKinds.push(kinds.length===1?kinds[0]:'unknown');
           }
         }
-        turns.push({status:parsed.status,loaded,refs,calls,callKinds,failedCommands,attempts,
+        const children=turn.events.flatMap(({method,params})=>{
+          const item=(params as {item?:{type:string;tool?:string;kind?:string;status?:string}})?.item;
+          return method==='item/completed'&&item&&['collabAgentToolCall','subAgentActivity'].includes(item.type)?
+            [{tool:item.tool,kind:item.kind,status:item.status}]:[];
+        });
+        turns.push({operations,failures,children,status:parsed.status,reason:turn.reason,failure:turn.failure,loaded,refs,calls,callKinds,failedCommands,attempts,
           input:text,response:parsed.response?.replaceAll(temp,'<fixture>').slice(0,8192),
           mentioned:/wombat/i.test(parsed.response??''),complete:parsed.observationComplete});
         if(parsed.status!=='completed')break;
       }
       console.log(JSON.stringify({index,language,mode,multi,topic,case:row.n,model,version,fingerprint,
-        explicitInput:mode==='explicit',discovered:skills.length,turns}));
+        observations:observations(mode,topic,turns),discovered:skills.length,turns}));
       assert(turns.every(t=>t.status==='completed'),'Incomplete Codex turn');
     }finally{await thread.close();}
   }finally{rmSync(temp,{recursive:true,force:true});}
 }
 const {values}=parseArgs({args:process.argv.slice(2).filter(v=>v!=='--'),options:{
-  'runtime-license':{type:'string'},preflight:{type:'boolean'},single:{type:'boolean'},live:{type:'boolean'},model:{type:'string'},start:{type:'string'},count:{type:'string'},parallel:{type:'string'}
+  'runtime-license':{type:'string'},preflight:{type:'boolean'},journeys:{type:'boolean'},single:{type:'boolean'},live:{type:'boolean'},model:{type:'string'},start:{type:'string'},count:{type:'string'},parallel:{type:'string'}
 }});
 if(!values.live&&!values.preflight)console.log(JSON.stringify(matrix));
 else{
-  assert(!(values.live&&values.preflight));
+  assert(!(values.live&&values.preflight)&&!(values.journeys&&(values.single||values.preflight)));
   const start=values.preflight?0:Number(values.start??0),count=values.preflight?(values.single?1:2):Number(values.count);
   const parallel=Number(values.parallel??1);
   assert(process.platform==='darwin'&&(values.model||values.preflight)&&[start,count,parallel].every(Number.isSafeInteger)

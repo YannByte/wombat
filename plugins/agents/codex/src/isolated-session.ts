@@ -78,6 +78,7 @@ export type NativeTurn = {
   threadId?: string;
   turnId?: string;
   reason?: string;
+  failure?:string;
 };
 
 type IsolatedProfile = typeof skillProbeProfile | typeof trialProfile | typeof adviceProfile;
@@ -224,7 +225,14 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
         return reply;
       }
       if (completed.turn.status === 'interrupted') return result('interrupted', 'NATIVE_INTERRUPTED');
-      return result('failed', 'NATIVE_TURN_FAILED');
+      const error=object(completed.turn.error)?completed.turn.error:{};
+      const info=error.codexErrorInfo;
+      // Keep only a classified failure. Native messages can include private request data.
+      const category=typeof info==='string'?info:object(info)?Object.keys(info)[0]:undefined;
+      const failure=category&&['usageLimitExceeded','unauthorized','badRequest','modelCap','serverOverloaded',
+        'httpConnectionFailed','responseStreamConnectionFailed','responseStreamDisconnected','contextWindowExceeded'].includes(category)
+        ?category:undefined;
+      return {...result('failed', 'NATIVE_TURN_FAILED'),failure};
     } catch (error) {
       if (signal.aborted) return result('aborted', 'CANCELLED');
       if (!(error instanceof CoreError)) throw error;

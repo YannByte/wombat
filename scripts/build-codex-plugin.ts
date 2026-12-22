@@ -6,7 +6,7 @@ import {build} from 'esbuild';
 import {build as buildWorkspace} from './build.ts';
 import {contracts} from './operation-schemas.ts';
 import {resolveNodeRuntimeLicense,currentNativeTarget,sha256} from './native-platforms.ts';
-import {codexDelivery} from '../plugins/agents/codex/native/delivery.ts';
+import {codexDelivery,installCodex} from '../plugins/agents/codex/native/delivery.ts';
 import {assembleSkills,topics,nameFor} from '../plugins/interfaces/native/assembly.ts';
 export {topics,nameFor,type Topic} from '../plugins/interfaces/native/assembly.ts';
 
@@ -71,10 +71,17 @@ export async function packNative(destination:string,multi=false,license?:string)
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const {values}=parseArgs({args:process.argv.slice(2).filter(s=>s!=='--'),options:{
-    out:{type:'string'},multi:{type:'boolean'},'runtime-license':{type:'string'}}});
+    out:{type:'string'},install:{type:'boolean'},multi:{type:'boolean'},'runtime-license':{type:'string'}}});
   const out=path.resolve(values.out??'dist/codex-local');
   if(existsSync(out))throw Error('Choose a new output directory');
+  const license=resolveNodeRuntimeLicense(values['runtime-license']);
   buildWorkspace(root);
-  await packNative(out,values.multi,values['runtime-license']);
+  await packNative(out,values.multi,license);
+  if(values.install){
+    const {runCodex}=await import('../plugins/agents/codex/dist/process.js');
+    const signal=AbortSignal.timeout(60000);
+    const installed=await installCodex(out,args=>runCodex(args,{signal},{cwd:root,codexTimeoutMs:30000}));
+    console.log('Installed '+installed);
+  }
   console.log(out);
 }

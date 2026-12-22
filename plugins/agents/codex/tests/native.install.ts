@@ -1,3 +1,4 @@
+import {installCodex} from '../native/delivery.ts';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -23,9 +24,7 @@ try{
   prepareIsolation(home,config);
   const opts=isolationOptions(home,cwd);
   const plugin=(...args:string[])=>runCodex(['plugin',...args],{signal},opts);
-  await plugin('marketplace','add',source,'--json');
-  const added=JSON.parse(await plugin('add','wombat@wombat-local','--json'));
-  const installed=realpathSync(added.installedPath);
+  const installed=realpathSync(await installCodex(source,args=>runCodex(args,{signal},opts)));
   assert(installed.startsWith(home+'/plugins/cache/'));
   const discovery=await codexSkills.list(home,cwd,signal);
   const entry=discovery.skills.find(s=>s.enabled&&s.path===path.join(installed,'skills/wombat/SKILL.md'));

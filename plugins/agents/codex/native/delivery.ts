@@ -9,3 +9,9 @@ export function codexDelivery(version:string) {
       skills:'./skills/',interface:{displayName:'Wombat',shortDescription:'Diagnose and improve Agent workflows'}}
   };
 }
+export async function installCodex(source:string,invoke:(args:string[])=>Promise<string>){
+  await invoke(['plugin','marketplace','add',source,'--json']);
+  const receipt=JSON.parse(await invoke(['plugin','add','wombat@wombat-local','--json']));
+  if(typeof receipt?.installedPath!=='string'||!receipt.installedPath)throw Error('Codex did not confirm the installation');
+  return receipt.installedPath;
+}

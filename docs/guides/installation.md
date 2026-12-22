@@ -16,13 +16,10 @@ Wombat `v1.0.0-alpha.7` 仅提供 macOS arm64/x64 安装包。安装脚本会选
 
 在 macOS arm64 上用 Codex CLI 0.179.0 验证了本地 Plugin。它包含一个 Skill、五份场景指引、`wombat-native` 和运行时。无需另装用户 CLI。此预览需要从源码构建，尚未发布到公共市场。若已有同名 Skill 或 Plugin，先核对来源，避免重复安装。
 
-在已安装开发依赖的仓库根目录运行以下命令。将 `NODE_LICENSE` 换成当前 Node.js 发行包的 LICENSE 路径。输出目录必须不存在。
+在已安装开发依赖的仓库根目录运行以下命令。它会构建插件、注册本地市场并安装插件。只构建时去掉 `--install`。将 `NODE_LICENSE` 换成当前 Node.js 发行包的 LICENSE 路径。输出目录必须不存在。
 
 ```sh
-corepack pnpm build
-corepack pnpm native:codex -- --runtime-license NODE_LICENSE
-codex plugin marketplace add "$PWD/dist/codex-local"
-codex plugin add wombat@wombat-local
+corepack pnpm native:codex -- --install --runtime-license NODE_LICENSE
 ```
 
 在项目内新开会话，选择 `$wombat:wombat`，输入「检查本项目的测试指令，只做静态诊断」。核对问题、依据和未检查的范围。若入口缺失，检查 Plugin 启用状态。若程序缺失、无执行权限或协议版本不符，停止相关操作，检查安装来源和平台。可继续讨论可见信息。运行 `codex plugin remove wombat@wombat-local` 卸载 Plugin。保留本地市场目录供后续使用。

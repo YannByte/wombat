@@ -1,3 +1,4 @@
+import {installCodex} from '../plugins/agents/codex/native/delivery.ts';
 import assert from 'node:assert/strict';
 import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -29,6 +30,12 @@ test('Codex delivers one Plugin and the same business guides under both entry la
       assert(entry.includes('name: '+name+'\n'));
       assert(!entry.includes('{{'));
       assert(entry.includes('../../bin/wombat-native'));
+      assert(entry.includes('/skills/<entry>/SKILL.md'));
+      assert(entry.includes('requires no MCP server'));
+      assert(entry.includes('Do not repeat the offer after a refusal'));
+      assert(entry.includes('save this lesson')&&entry.includes('沉淀经验'));
+      assert(entry.indexOf('Do not open references')<entry.indexOf('references/diagnose.md'));
+      assert(entry.includes('without running commands or delegating'));
       assert(entry.includes('Automatic Skill selection is not consent'));
       assert(entry.includes('including capabilities or help'));
       assert(!existsSync(path.join(folder,'bin')));
@@ -57,4 +64,14 @@ test('rebuilding a single owner changes only its guide and selects the host sepa
   assert.deepEqual(changed(updated),['skills/wombat/references/diagnose.md']);
   assert.deepEqual(changed(different),['skills/wombat/SKILL.md']);
   assert.ok(!different.get('skills/wombat/SKILL.md')?.includes('Host A'));
+});
+test('local Codex installation keeps the source path intact and stops on failure',async()=>{
+  const source="/tmp/space and ' 单元";
+  const calls:string[][]=[];
+  const receipt=await installCodex(source,async args=>{calls.push(args);return '{"installedPath":"/profile/plugin"}';});
+  assert.equal(receipt,'/profile/plugin');
+  assert.deepEqual(calls,[['plugin','marketplace','add',source,'--json'],['plugin','add','wombat@wombat-local','--json']]);
+  await assert.rejects(installCodex(source,async args=>{calls.push(args);throw Error('denied');}),/denied/);
+  assert.equal(calls.length,3);
+  await assert.rejects(installCodex(source,async()=> '{}'),/confirm/);
 });
