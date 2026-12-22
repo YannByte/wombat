@@ -31,5 +31,5 @@ test('modern turns, duplicate user channels, command responses and unclosed boun
   assert.deepEqual(records.map(r=>r.events.filter(e=>e.phase==='context').length),[1,1]);
   assert.equal(records[0].events.find(e=>e.phase==='response')?.exit,1);
   assert.equal(excluded.ACTIVE,1);
-  assert.equal((await codexSource.history.selected(home,'one.jsonl#1',signal))[0].goal,'Run tests');
+  assert.equal((await codexSource.history.selected(home,'one.jsonl#1',signal)).records[0].goal,'Run tests');
 });

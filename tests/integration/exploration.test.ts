@@ -1,5 +1,5 @@
 import {nativeArgs,type OperationInput} from '../commands.js';
-import {reviewInput,saveHumanReview,type HumanReview} from '@wombat/cli/operations';
+import {reviewInput,saveHumanReview,type HumanReview} from '@wombat/host/operations';
 import {inFixture} from '../workspace-fixture.js';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';

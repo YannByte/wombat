@@ -6,8 +6,8 @@ import {observe} from '../src/domain/behavior.js';
 import {consolidate} from '../src/domain/consolidate.js';
 import type {Observation} from '@wombat/workspace';
 
-function fixture(id:string,events:Observation[]){
-  return trace({id,version:hash(id),reference:'native.jsonl',goal:'Run tests',ended:1000,outcome:'completed',events,gaps:[]});
+function fixture(id:string,events:Observation[],goal='Run tests'){
+  return trace({id,version:hash(id),reference:'native.jsonl',goal,ended:1000,outcome:'completed',events,gaps:[]});
 }
 function attempts(n:number,used=false){
   const events:Observation[]=[];
@@ -45,6 +45,80 @@ test('native order, call identity, effects, incomplete records and branch cycles
   const split=fixture('A',events.map((e,i)=>({...e,thread:i%2?'other':'main'})));
   assert.ok(split.calls.every(c=>c.step.result==='unknown'));
 });
+test('the verification target separates suites, directories and completed retry sequences',()=>{
+  for(const [directory,command,exit,retries] of [
+    ['frontend','npm test',0,1],['frontend','pnpm test',0,1],
+    ['backend','npm test',0,0],['backend','pytest',0,0],['backend','npm test',1,0],
+    ['frontend','pytest',0,0],['frontend','npm run test:other',0,0],
+  ] as const){
+    const events=attempts(1);
+    events[0].directory='frontend';events[2].directory=directory;
+    events[2].command=command;events[3].exit=exit;
+    const view=fixture('multi',events,'Run tests independently in frontend and backend. Both suites must pass.');
+    const details=observe(view);
+    assert.equal(details.length,exit===1?2:1);
+    const issues=consolidate('run',[],[view],details);
+    assert.equal(issues.length,details.length);
+    for(const issue of issues)assert.equal(issue.retries,retries);
+    assert.equal(details[0].recovery.length,retries);
+    if(exit===1){
+      const row={failure_manifestation:'Both failed.',evidence:details.flatMap(d=>d.evidence),
+        candidate_responsible_steps:[],responsible_steps:[],counterevidence:[],gaps:[],severity:null,confidence:null};
+      assert.equal(attribute(view,details,{diagnoses:[row],gaps:[]})?.incomplete,true);
+    }
+  }
+  const events=attempts(3);
+  events[3].exit=0;
+  const v=fixture('twice',events);
+  assert.equal(consolidate('run',[],[v],observe(v))[0].retries,2);
+});
+test('an independent failure cannot erase a verified counterexample for the other target',()=>{
+  function pair(id:string,failed:number){
+    const events=attempts(1);
+    events[0].directory='frontend';events[2].directory='backend';events[2].command='npm test';
+    events[1].exit=failed;events[3].exit=1-failed;
+    return fixture(id,events);
+  }
+  const views=[pair('A',0),pair('B',1)];
+  const issues=consolidate('run',[],views,views.flatMap(observe));
+  assert.equal(issues.length,2);
+  for(const row of issues)assert.deepEqual([row.affected,row.comparable,row.retries,row.unresolved],[1,2,0,1]);
+});
+test('task clauses keep unrelated constraints local and report failures without guessing intent',()=>{
+  for(const goal of ['运行测试','分别运行测试','运行测试，不要发布','跑一下测试','请执行测试并汇报结果',
+    'Run tests. Do not deploy.','Do not publish, then run tests','Run tests and do not deploy']){
+    const view=fixture('task',attempts(1),goal);
+    assert.equal(observe(view)[0]?.recovery.length,1,goal);
+    assert.equal(view.unconfirmedFailures,0);
+  }
+  for(const goal of ['不要运行测试','请别运行测试','别跑测试','Do not run tests','Verify the installation','Never run npm test']){
+    const view=fixture('task',attempts(1),goal);
+    assert.deepEqual(observe(view),[],goal);
+    assert.equal(view.unconfirmedFailures,1);
+    assert.ok(view.gaps.includes('EXPECTATION_UNCONFIRMED'));
+  }
+  const direct=fixture('direct',attempts(1),'Run npm test. Do not publish.');
+  assert.equal(observe(direct).length,1);
+});
+test('recovery totals and titles are independent of input order',()=>{
+  const a=fixture('recovered',attempts(1)),b=fixture('failed',attempts(1).slice(0,2)),c=fixture('passed',attempts(0));
+  const summary=(views:ReturnType<typeof fixture>[])=>consolidate('run',[],views,views.flatMap(observe))[0];
+  const issue=summary([a,b,c]);
+  assert.deepEqual(issue,summary([b,a,c]));
+  assert.deepEqual([issue.recovered,issue.unresolved,issue.affected,issue.comparable,issue.retries],[1,1,2,3,1]);
+  assert.doesNotMatch(issue.title,/succeeded/);
+});
+
+test('test arguments distinguish suites without exposing user arguments',()=>{
+  for(const command of ['pytest -q','go test ./...','npm test -- --runInBand','pnpm run test:unit','python -m pytest private.py']){
+    const events=attempts(1);
+    events[0].command=command;
+    const view=fixture('private',events,'请跑一下测试');
+    const [detail]=observe(view);
+    assert.equal(detail.recovery.length,0,command);
+    assert.ok(!JSON.stringify([detail,modelInput(view)]).includes(command));
+  }
+});
 test('context probes never cross fields and retain the last six eligible sources',()=>{
   for(const length of [39,40,240,241]){
     const text='A'.repeat(length);
@@ -58,7 +132,7 @@ test('context probes never cross fields and retain the last six eligible sources
 test('six of twelve, ten retries, separate supported mechanism and unverifiable attribution',()=>{
   const views=Array.from({length:12},(_,i)=>fixture(String(i),attempts(i<6?i===0?10:1:0,i<2)));
   const signals=views.flatMap(observe);
-  const [issue]=consolidate('run','check',[],views,signals);
+  const [issue]=consolidate('run',[],views,signals);
   assert.equal(issue.affected,6);assert.equal(issue.comparable,12);assert.equal(issue.retries,15);
   assert.equal(issue.durationMs,1500);
   const enriched=views.slice(0,6).map((view,i)=>{
@@ -78,15 +152,15 @@ test('six of twelve, ten retries, separate supported mechanism and unverifiable 
   const pair=enriched.slice(0,2);
   const accepted:import('../src/domain/attribution.js').Grouping[]=[];
   assert.equal(verifyGrouping(pair,{flaws:[],unmerged:pair.map(d=>d.id)},'C',accepted),true);
-  assert.equal(consolidate('run','check',[],views,enriched,accepted)[0].flaws.length,0);
+  assert.equal(consolidate('run',[],views,enriched,accepted)[0].flaws.length,0);
   const flaw={common_root_cause:'Wrong directory',diagnosis_ids:pair.map(d=>d.id),evidence:pair.map(d=>d.evidence[0])};
   assert.equal(verifyGrouping(pair,{flaws:[flaw],unmerged:[pair[0].id]},'C',accepted),false);
   assert.equal(accepted.length,0);
   assert.equal(verifyGrouping(pair,{flaws:[flaw],unmerged:[]},'C',accepted),true);
   assert.ok(!verifyGrouping(pair,{flaws:[{...flaw,evidence:flaw.evidence.slice(1)}],unmerged:[]},'C',accepted));
   assert.ok(!verifyGrouping([pair[0],{...pair[1],counterevidence:pair[1].recovery}],{flaws:[flaw],unmerged:[]},'C',accepted));
-  assert.equal(consolidate('run','check',[],views,enriched,accepted,[views[1].execution])[0].flaws.length,0);
-  const grouped=consolidate('run','check',[],views,enriched,accepted);
+  assert.equal(consolidate('run',[],views,enriched,accepted,[views[1].execution])[0].flaws.length,0);
+  const grouped=consolidate('run',[],views,enriched,accepted);
   assert.equal(grouped[0].affected,6);assert.equal(grouped[0].comparable,12);
   assert.equal(grouped.flatMap(i=>i.flaws)[0].tasks,2);
   assert.equal(verifyGrouping(enriched,{flaws:[],unmerged:enriched.map(d=>d.id)},'C',accepted),true);
@@ -99,7 +173,7 @@ test('parallel failures are not retries and overlapping intervals count once',()
   events[3].time=121;
   events[4].time=130;
   const view=fixture('parallel',events);
-  const [issue]=consolidate('run','check',[],[view],observe(view));
+  const [issue]=consolidate('run',[],[view],observe(view));
   assert.equal(issue.durationMs,120);
   assert.equal(issue.retries,1);
   const duplicate={...events[3],exit:0};
@@ -165,7 +239,7 @@ test('a read does not establish responsibility and each layer retains its own ev
         defect_class:null,implicated_harness_layers:[layer],counterevidence:[],severity:'medium',confidence:'high',gaps:[]};
     });
     const {output}=attribute(view,[detail],{diagnoses,gaps:[]})!;
-    assert.equal(consolidate('run','check',[],[view],output)[0].affected,1);
+    assert.equal(consolidate('run',[],[view],output)[0].affected,1);
     assert.deepEqual(output[0].layers,supported);
     assert.equal(output[0].responsibilities?.length??0,supported.length);
     if(!supported.length)assert.ok(output[0].gaps.includes('CAUSE_UNKNOWN'));
@@ -182,7 +256,7 @@ test('trials, unassessed peers, tasks and shared usage have independent counts',
   const a=fixture('a',events),b={...fixture('b',events),task:a.task};
   const unknown=fixture('unknown',attempts(0)),trial={...fixture('sealed',events),trial:true};
   const views=[a,b,trial,unknown];
-  const issues=consolidate('id','check',[],views,views.flatMap(observe),[],[unknown.execution]);
+  const issues=consolidate('run',[],views,views.flatMap(observe),[],[unknown.execution]);
   assert.equal(issues.length,2);
   assert.deepEqual(issues.map(i=>[i.affected,i.inconclusive,i.tokens,i.comparable]),[[1,1,160,1],[0,0,80,undefined]]);
 });

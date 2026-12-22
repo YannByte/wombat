@@ -16,7 +16,7 @@ Status: proposed
 
 [产品决策](../product/2026-12-21-harness-diagnosis.md)规定两个入口。静态 `--from` 继续解析检查与发现。Rules 只核验规则修订、原始证据和唯一修法，登记候选后请求 [Diagnosis](2026-12-21-diagnosis-plugin.md) 复查。缺少唯一修法或复查失败时返回 `no_change`。不查算子，不启动模型或试跑。
 
-行为问题使用拟议的 `--from-issue`。现有 [CLI](../../../../apps/cli/src/task-cli.ts) 的 `--from` 只解析静态引用，保留其解析语义。新入口按以下方式复用 [Improvement](2026-12-14-improvement-contract.md)。
+行为问题使用拟议的 `--from-issue`。现有 [CLI](../../../../plugins/interfaces/cli/src/commands/task-cli.ts) 的 `--from` 只解析静态引用，保留其解析语义。新入口按以下方式复用 [Improvement](2026-12-14-improvement-contract.md)。
 
 1. 从调用方取得项目、目标、获准的可编辑范围和模式。通过 Diagnosis 公开服务读取原运行中的问题，核验项目、来源授权、证据位置与历史版本。引用无效、跨项目、缺少行为证据或输入越权时停止，不自动改用最新记录。
 2. 将运行和问题引用、相关 Diagnosis 与 Flaw、代表步骤、反例、历史资产锚点、预期行为、保留项和验收依据交给提案方。只提供必要的脱敏片段。引用不授予操作权限。现有文件已变化时重新核验缺陷是否仍适用，禁止将旧版位置直接用于新版。

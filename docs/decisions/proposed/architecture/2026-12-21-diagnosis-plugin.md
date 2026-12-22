@@ -22,6 +22,8 @@ Status: proposed
 
 `DiagnosisRun` 固定范围、版本、覆盖和结论。`DIAGNOSIS_ID:ISSUE_ID` 在该次运行内定位一组静态 Finding 或单次 Diagnosis 及其关联 Flaw。无归因的现象仍可展示。查询按原分组和顺序读取，重跑不改写旧报告。
 
+Workspace 的手选与时间窗读取都返回记录和按原因统计的排除数量。Agent 声明是否支持时间窗。Diagnosis 保存项目身份、检查引用、宿主与来源能力。查询从保存的范围生成后续操作，CLI 不按默认值猜测宿主。范围记录不授予读取权限。
+
 ### 拆分 Rules
 
 将 `rulesReaderPlugin` 的查询职责和 `rulesPlugin` 的规则库、检查、证据核验与复查职责移入 Diagnosis。规则可给出受约束的唯一修复建议。Diagnosis 核对发现、目标、事实与规则版本，提供建议和复查依据，无权登记修订或写回。

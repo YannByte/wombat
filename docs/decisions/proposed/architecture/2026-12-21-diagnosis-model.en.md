@@ -22,6 +22,8 @@ A `Flaw` groups diagnoses with a common root cause within one `DiagnosisRun`. Sa
 
 Local screening can group observations by symptom. Combine diagnoses only when evidence supports a common mechanism under compatible conditions. The same command, error or responsibility only identifies candidates for review. A diagnosis can stand alone. Count distinct tasks to report recurrence and list retries separately. Parsing the same source again, reassessing it or running controlled trials cannot increase the count of affected real tasks.
 
+A verification target identifies the subject, suite and execution scope. Each call is one attempt. Count a retry only after a failure on the same target. A later success establishes recovery for that target alone. Other suites and task acceptance require separate evidence. A new failure after recovery starts a new sequence.
+
 ### Derive an evidence view from execution records
 
 Following [HarnessFix in the design references](../../REFERENCES.md), derive HTIR from [execution records](2026-12-11-harness-rsi-framework-design.en.md) and verifiable [Harness assets](2026-12-13-harness-assets.en.md). Rebuild the view for the same source versions, evidence scope and analysis rule versions. Source owners keep the original records. Diagnosis does not require a second copy of the session. The [trace modeling decision](2026-12-21-trace-modeling.en.md) defines ExecutionTrace, the per-execution view. TraceEffect records interactions and state changes. TraceCoverage limits which conclusions each evidence dimension supports.

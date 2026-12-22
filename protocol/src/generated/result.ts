@@ -61,6 +61,13 @@ export interface DiagnosisResult {
   diagnosisId: string;
   checkId: string;
   check?: CheckResult;
+  /**
+   * @maxItems 64
+   */
+  scope: {
+    agent: AgentId;
+    window: boolean;
+  }[];
   taxonomy: string;
   program: string;
   partial: boolean;
@@ -105,6 +112,7 @@ export interface DiagnosisResult {
       ended?: string;
       outcome: string;
       steps: number;
+      unconfirmedFailures: number;
       trial?: boolean;
       task?: string;
       /**
@@ -347,6 +355,13 @@ export interface RoleAttempt {
 export interface DiagnosisIssue {
   id: string;
   title: string;
+  verificationAction?: string;
+  location?: {
+    source: string;
+    line?: number;
+  };
+  recovered: number;
+  unresolved: number;
   severity: "unknown" | "low" | "medium" | "high";
   basis: string;
   findingId?: string;
@@ -391,7 +406,7 @@ export interface DiagnosisIssue {
   /**
    * @maxItems 64
    */
-  next: string[];
+  next: ("diagnosis_show" | "diagnosis_draft" | "improvement_start")[];
   durationMs?: number;
   tokens?: number;
 }

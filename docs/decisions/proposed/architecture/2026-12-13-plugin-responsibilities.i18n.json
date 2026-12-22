@@ -10,16 +10,20 @@
       "en": "0e5ca7446fd9ee203ef6a3c9f3c25ed79fcf1301af7a19ce303fa4bcf4859e2a"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal": {
-      "zh": "7fce4e8200a6d3eb5b4565886b411cfd247f96998b8c770f0d2a252146cb49dc",
-      "en": "edd777cecbed3d9fa2a913c81c0dcea6e9df2487db762a642eb27a0acaf806aa"
+      "zh": "962533db6d3f0b2b42603cddd0692115b4843aea68bb11ab47609e70728c41e3",
+      "en": "866b4b17e468ddbfdead07380652c054dbdbec86b72f20379e2343e0e5439c66"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/when-to-split": {
       "zh": "139298ee4ba533e7de99edf0b88ea03ccc72f94ca911da66e9af114539a5651a",
       "en": "5468fff0acd63df127beb63745fae173dc2299cd2705dd7564dfcd5210f2b745"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/core-and-capability-plugins": {
-      "zh": "fd81162edf11cd5f9176ed76b83097df07788c3aa34ec46b4d4155fd0a14cf42",
-      "en": "456e808c1ebc69cc58f0ed7f06db05b6d9e17473a64368a935af1ad16921e7e1"
+      "zh": "202aa976fe34a94695173fad6c3d26550c2094167184f56750ba0e9bc80e05cc",
+      "en": "f044187caf930101cde71040621ea89c378fe1cfb78254724e6ac39e50219d28"
+    },
+    "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/capabilities-that-stay-with-their-owners": {
+      "zh": "4d24b414d242624d989a78620c1048da59d712f0a05c6774aa9d267fb613c106",
+      "en": "0ea5c00ba771ee7ec002e460d62a8e34dfba6a2295446ee1ccc9caf2715147e0"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/target-agent-and-role-selection": {
       "zh": "47a92a5fbdb7dae629d88a778b2906e05ccf431185b57bc5f3c18dd146686035",
@@ -34,8 +38,8 @@
       "en": "4ee8d769605c784515aec1a4796d51c5280cbc1d6c15a5a9163e3232d6bcd6df"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/composition-by-operation": {
-      "zh": "a82f8229406963aa1f35f446fae6fa074d2d44657ca7efe2e08221b592a719f6",
-      "en": "51787f9bffb68bc7287f7d066a6aa781dfc6a621a6eb0700381bde462eecfc55"
+      "zh": "6595a6db08dbade71129ae6627fbb0113d9fadffb5468b3bee8b2e515a2ac78a",
+      "en": "ffb3848af28635531fe1c3fda4c2c084cfe9db8956bacef32b98de8187cad32b"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/alternatives-considered": {
       "zh": "c5a057eb7be6574a33b45461388459c71a4e974f7194a61d14512416b2070d1d",

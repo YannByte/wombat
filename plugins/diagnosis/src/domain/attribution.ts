@@ -31,10 +31,11 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
     }
     const cited=d.evidence;
     const failures=view.steps.filter(s=>cited.includes(s.id)&&s.result==='failure');
-    if(!failures.length){incomplete=true;continue;}
-    let item=output.find(o=>o.evidence.some(id=>cited.includes(id)));
+    const targets=new Set(view.calls.filter(c=>c.step.result==='failure'&&cited.includes(c.step.id)).map(c=>c.objective));
+    if(!failures.length||targets.size!==1){incomplete=true;continue;}
+    let item=output.find(o=>o.evidence.some(id=>failures.some(s=>s.id===id)));
     if(!item){
-      if(failures.some(s=>!view.calls.some(c=>c.step.id===s.id&&(c.explicit||view.expectsTests&&c.verification)))){incomplete=true;continue;}
+      if(failures.some(s=>!view.calls.some(c=>c.step.id===s.id&&(c.explicit||c.requestedTest)))){incomplete=true;continue;}
       const evidence=failures.map(s=>s.id);
       const {execution,source,version,ended,outcome,steps,links}=view;
       item={id:hash(execution,evidence),execution,source,version,ended,outcome,steps,links,evidence,recovery:[],

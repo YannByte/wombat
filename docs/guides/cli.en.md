@@ -177,6 +177,8 @@ The default scan is local. Run a new diagnosis before you query or repair a find
 
 Select one Agent for history. Use `--history 30d` for tasks that ended in the last 30 days. Alternatively, repeat `--source-ref` for files under the Agent session directory. Append `#1` to select only the first excerpt. Claude Code excerpts and DSH records without a reliable end time do not count as complete tasks. Check exclusions and gaps. Only `--model MODEL` sends filtered steps and results to read-only sessions. The default limit is one session. Use `--sessions` to set the limit.
 
+For Claude Code, select records explicitly. Within a session, a time window counts only ended tasks with clear boundaries. `EXPECTATION_UNCONFIRMED` means a call failed but its relation to the request is unclear. Check `unconfirmedFailures` in `data.history.tasks` and inspect `data.history.excluded` before assessing coverage.
+
 For a completed trial, use `--source-ref trial:EVALUATION_ID:RUN_ID:TRIAL_ID:ASSESSMENT_ID` with the original project and Agent. Copy the IDs from the evaluation result. Trials count separately from task history. Use `diagnose show DIAGNOSIS_ID:FLAW_ID` to read the saved evidence for a shared cause.
 
 `draft` verifies the sources and previews a Case without saving it. Select evidence again if materials change. A static recheck cannot prove that a behavior changed. For `--from-issue`, specify a goal, files and mode. Quick and Full also require a separate Case and execution model.

@@ -22,6 +22,8 @@ The [analysis design](2026-12-21-diagnosis-analysis.en.md) separates trace model
 
 A `DiagnosisRun` fixes scope, versions, coverage and conclusions. `DIAGNOSIS_ID:ISSUE_ID` locates a group of static findings or diagnoses and any linked Flaw within that run. Observations without attribution remain visible. Queries preserve the original grouping and order. New runs leave old reports unchanged.
 
+Workspace returns records and exclusion counts by reason for both selected sources and time windows. Agents declare support for time windows. Diagnosis stores project identity, the check reference, Agents and source capabilities. Queries retain this scope for subsequent actions. The CLI must not guess the Agent. A saved scope grants no read permission.
+
 ### Split Rules
 
 Move queries from `rulesReaderPlugin` and the rules, checks, evidence verification and rechecks from `rulesPlugin` into Diagnosis. A rule can suggest a unique repair within its constraints. Diagnosis verifies the finding, target, facts and rule versions. It supplies the suggestion and recheck evidence. It cannot register revisions or apply changes.

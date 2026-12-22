@@ -8,7 +8,7 @@ This page defines the CLI presentation language and the rules for user-facing pa
 
 ```sh
 wombat --lang en
-wombat usage --lang zh
+wombat diagnose --help --lang zh
 wombat system doctor --lang en
 WOMBAT_LANG=en wombat --help
 ```
@@ -31,8 +31,9 @@ Use these rules to write and review pages, dialogs, forms, notices, CLI help, an
 
 ## Module boundaries
 
-- `@wombat/protocol/locale` is a separate public entry written in portable TypeScript, with no Node or React dependency. It provides `LocaleRuntime`, `resolveLocale`, typed `t`, locale reads and changes; each CLI process uses its own presentation instance.
-- `protocol/src/locale/zh.ts` and `en.ts` contain complete messages with feature-prefixed keys; the Chinese key set constrains the English keys. Parameter names are derived from Chinese templates, and a separate check verifies bilingual parameter parity. Values are inserted verbatim without recursive parsing or translation.
+- `@wombat/protocol/locale` provides language selection and typed interpolation. The CLI supplies dictionaries to `LocaleRuntime` for each invocation.
+- Edit `zh.ts` and `en.ts` together in `plugins/interfaces/cli/src/copy/<feature>/`. Use `diagnose/` for diagnosis and `common/` for shared prompts. Keep keys and named parameters stable. Each template contains a complete message. Values are inserted once as data.
+- Run `corepack pnpm copy:preview diagnose --lang zh --scenario mixed` and repeat with `--lang en`. Choose `empty`, `partial`, `recovered`, `unresolved` or `mixed`. Omit `--scenario` to review all five synthetic examples. The preview reads no history and starts no model.
 - The CLI interprets language arguments and environment variables. Module-level labels resolve lazily to avoid capturing an old language at startup. UI operations use stable identifiers and must not infer business actions from translated text.
 - Language affects help, notices, labels, dates, and compact number display. JSON fields, error codes, model identifiers, source titles, user content, usage, and amounts are not translated. Known core and host progress signals are mapped at the presentation layer; unknown core diagnostics and source issues remain verbatim.
 - Count messages use complete templates and native `Intl.PluralRules` for singular/plural selection; zero, unknown values and two independent counts are handled separately. Month buckets show localized calendar months without converting calendar dates to the host timezone. Configuration instruction tokens are marked as estimates. Lists use KiB (1,024 B), retain exact byte evidence and sort by raw values.

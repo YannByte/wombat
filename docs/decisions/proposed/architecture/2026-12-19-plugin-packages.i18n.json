@@ -17,21 +17,25 @@
       "zh": "368ac3f379281949ae7c2837ff39a80349e7f701dc545c847f1e8d8f1c98e025",
       "en": "c3930d9fb4ad95f493df9ba4225fbf7f06437d9f657b59bb9bbf2bf4c4cec982"
     },
+    "/decision-note-plugin-packages-and-component-boundaries/proposal/prefer-existing-tools-and-libraries": {
+      "zh": "8b2520885b248687cbc14fa244e0714792f3f510d8bbf70471dacacd2de95e5c",
+      "en": "df53f76b8a1d4d4eea0d74bf101e1a29dfc369bd8bc88ce8c7593f9c321bcacd"
+    },
     "/decision-note-plugin-packages-and-component-boundaries/proposal/target-directories-and-package-names": {
-      "zh": "4cb2f7d9b309d6c9ed7cadf6cd36dbe0656d3641c85691ae9a08e512ff3875c1",
-      "en": "e2a61c369de03b25012010198dac2f5a38bc29ae52a2a3f8c758c857550d8e9c"
+      "zh": "f9657ea63c1172ea713ca194a2298cba569860da8fd66d93bf3b98c846f5950c",
+      "en": "e598c5afd666407225acd43743d91f14736156bdfd202100235ba1ce73f8776b"
     },
     "/decision-note-plugin-packages-and-component-boundaries/proposal/dependencies-and-composition": {
-      "zh": "20d3aea301ccab9863369d519c56fc56267703115aca9302c88c80f628a80b7c",
-      "en": "b2048050ef4414da71d4bee382868010385066ff1be81bd0500246e7e974a42c"
+      "zh": "942f04c693e360ea9cc94f368d3965ce5f19b043dee74e4f88043202b747f76f",
+      "en": "0fb3c35cadf66f72615835d923c9551df638a44d3697fbfe9c26df5e1aaa4d3a"
     },
     "/decision-note-plugin-packages-and-component-boundaries/alternatives-considered": {
-      "zh": "2c31a1431f40269ddf8f5e53616c9cd9b29abb6237cfe4d630ea12ffb5f45a61",
-      "en": "4d90e588602a5d3c6be421b612ffbe6d4a38b6e918fc53b4659ac8acebacc0bd"
+      "zh": "ef6e1196e666a25bec6e3450ef93746b3ce262cdf897df4929345a0aee87c3aa",
+      "en": "6ddd0cc7c2b206c1873a7851a8fbf403351b83b958beac2b0918c5e0ec5a9c63"
     },
     "/decision-note-plugin-packages-and-component-boundaries/acceptance-criteria": {
-      "zh": "fda12b82b078d904d93be301786a2645d13bdbc1f4d7cd9dda5420ac688269e8",
-      "en": "b33088da759f8e61c2d37785d0914454b2f60de252f858e3d9a3a178fbc1aa0c"
+      "zh": "3766be9717870ad22afb766b9da168db70731b41ead208d66d46f1cce9426d7c",
+      "en": "d4701db70249e3a0fe35a83834e3e6d31b71e40a6efba569b9f5dcfd330eb0f9"
     }
   }
 }

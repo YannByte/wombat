@@ -10,7 +10,7 @@ After an Agent change, shared code can still apply old layout rules. If reading 
 
 ## Proposal
 
-The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) takes over the static checks, queries and rechecks assigned to Rules below. Rules remains an Improver. The split criteria still apply.
+The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) transfers static checks, queries and rechecks from Rules to Diagnosis. Rules remains an Improver. The split criteria still apply.
 
 Keep the dependencies and record ownership of the [three core plugins](2026-12-13-core-plugins.en.md). Follow the composition and lifetime rules for [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md). This decision originally separated Executor from the Agent. The [trial lifecycle decision](2026-12-19-evaluation-trial-lifecycle.en.md) supersedes that registration. Isolation, authorization and evidence requirements still apply.
 
@@ -25,14 +25,28 @@ Interfaces limit access. Capabilities that need separate activation, injection o
 | Category | Registration and responsibility |
 |---|---|
 | Workspace | Manages Harness assets, Tasks, Cases, Suites, Lessons and revisions. Provides read-only facts and enforces authorization for writes and undo. |
+| Diagnosis | Owns static checks, history analysis, evidence queries and rechecks. No improvement run is required. |
 | Evaluation | Freezes plans under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md). Manages runs and trials, dispatches execution and scoring, checks evidence and comparability, and commits assessments and comparisons. Can run independently. |
 | Improvement | Manage Exploration and Attempt under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal, check access and budget, dispatch work, stop, resume, seal and return results. |
 | Agents | Register one adapter per Agent product. Expose availability, model discovery, Harness interpretation, trace access and sessions under the [Runtime contract](2026-12-13-cordis-host-plugins.en.md). |
 | Environments | The [execution environment](2026-12-19-execution-environment.en.md) provider discovers and reuses approved local tools, isolates each trial according to its binding and supplies scoped file and command operations. |
 | Evaluator | Designs experiments, specifies scoring and review conditions, summarizes verified results and proposes conclusions. Cannot dispatch work. |
 | Scorer | Reads authorized evidence and returns verdicts or preferences with reasons. Under the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md), register deterministic checks, content grading and blind comparison separately in the standard scoring package. |
-| Improver | Each method provides one implementation. [Rules](2026-12-14-rule-based-improvement.en.md) uses internal rule groups to repair configuration. Harness² iterates on execution feedback. Both organize attempts through restricted operations and return results. Rules can also check, read by reference and recheck without starting an improvement. |
+| Improver | Each method provides one implementation. [Rules](2026-12-14-rule-based-improvement.en.md) selects a unique repair from a diagnostic finding. Harness² iterates on execution feedback. Both organize attempts through restricted operations and return results. |
 | Storage | Local storage manages files, the database, transactions, locks, leases and evidence files. Each record owner gets a restricted port. |
+
+### Capabilities that stay with their owners
+
+The [CLI](../../implemented/architecture/2026-12-22-cli-plugin.en.md) owns interaction. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles installation maintenance. Keep the following capabilities with their existing owners until the stated need arises and the split criteria are met. Do not add placeholder directories, registries or interfaces.
+
+| Capability | Owner and limits | When to reconsider |
+|---|---|---|
+| RuleSet | Diagnosis applies versioned rules to authorized facts and stores evidence, findings and rechecks. Individual rules return judgments and reasons only. They cannot repair or write. | If a second standard needs independent selection or replacement, Diagnosis defines the rule inputs and judgment interface. Keep historical queries available if the selected set is missing. Never substitute another standard. |
+| Exporter | The CLI owns text and JSON. Snapshots in the [offline review proposal](../product/2026-12-20-run-review.en.md) can use only authorized, committed results. | If formats need separate dependencies or replacement, the caller supplies the snapshot and output destination. The exporter cannot reassess, execute tasks or publish. Queries remain available without it. |
+| Lesson | Workspace owns content, revisions and confirmation. Evaluation supplies trial evidence. Improvement supplies reflection references. Business services verify references. The interface passes choices only. | Reconsider a core plugin if extraction, review, validation and reuse need independent governance. Identify a single record owner and preserve ordinary asset reads and independent evaluations. |
+| ArtifactReader | Evaluation determines the permitted materials and purpose. The [execution environment](2026-12-19-execution-environment.en.md) isolates tool calls. Follow the [reuse rules](2026-12-19-plugin-packages.en.md) to extract traceable content. Scorers grade it. | If readers need independent replacement or format dependencies need isolation, Evaluation defines the reading interface. One package can support several formats. Original evidence remains available without an optional reader. |
+
+Keep Runtime, contracts, localization utilities and common permission and budget checks outside replaceable business policies. Keep diagnosis stages, Harness² roles and [repair operators](2026-12-21-repair-operators.en.md) inside their plugins. Agents own native history access. Evaluation owns human review.
 
 ### Target Agent and role selection
 
@@ -66,7 +80,7 @@ Under the [method contract](2026-12-14-improvement-contract.en.md), Cordis injec
 
 ### Composition by operation
 
-Plugins declare the capabilities that each operation needs. The CLI maps these requirements to Cordis components and passes references and verification results. The selected Improver owns the exploration strategy. Rules owns the checks. Scorer owns individual judgments. Evaluator owns experiment design and suite summaries. Workspace prepares a version-bound application request. Presentation code cannot infer eligibility or apply a change.
+Plugins declare the capabilities that each operation needs. Under the [CLI plugin decision](../../implemented/architecture/2026-12-22-cli-plugin.en.md), the application host maps these requirements to Cordis components. The CLI passes references and verification results. The selected Improver owns the exploration strategy. Diagnosis owns check rules. Scorer owns individual judgments. Evaluator owns experiment design and suite summaries. Workspace prepares a version-bound application request. Presentation code cannot infer eligibility or apply a change.
 
 Start with the smallest set of ports for the operation. A core plugin can expose read services independently of execution services. Status queries and reports read only committed results from their owners. Rescoring archived evidence uses the required Scorers and review capabilities. Bind the Evaluator for a new summary. Only new task trials require writable sessions. Block only the operations that require a missing capability. Never switch Agents or models silently.
 

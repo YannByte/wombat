@@ -18,16 +18,16 @@
       "en": "c6be1c69ab56cf352ec0af54fda8afe898109fe216ea0eb531390199f6a3f36d"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/2-input-boundaries-and-object-identity": {
-      "zh": "95e2de590032f317a2bf34e243909e47f21dafdd2bd7a0d338fd78697092807d",
-      "en": "15931fb8d894db6650c604072e1e32ebbf10dfe8477f878ec3f2d96c8c2e2299"
+      "zh": "eea0d30176f39b489c6506385db07f81899329190885338cba6d3f2137c832da",
+      "en": "98349a3afbd51e0288f8eb5905fd5fad0bdeb76a09fc48c055824b2d8b28ab31"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/3-agent-adapters-and-coverage-declarations": {
       "zh": "5cdaafcbff9f0526dd20e8ba0b564901016e19748a01dbba218188813971c46c",
       "en": "639bd593043075f3a753557dbf1d7c337edd43809bae8698742d14ba0917fea0"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/4-reconstruct-tracestep-from-events": {
-      "zh": "2606dc4e8df0fd53670f6657718b37964323a2d5671a6b358ec7189999ab16fd",
-      "en": "9d51f9faea1a004921907ea95af83fbff4d80f0a465b8c76a714066ee3028937"
+      "zh": "3ec2bb5391c49c85d312e45c33774e57bf09bc3ae9588f720c3f5c0f706ca376",
+      "en": "bd70d2bbcab4dd815dd81c73a26f248d19657972ecd9aa7d52cbf8d1c1809480"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/5-traceeffect-separates-actions-from-outcomes": {
       "zh": "a5c753878a7fb15a9a3d06421361204fecd7f176563d39fd2a65b6878de16cb0",
@@ -58,8 +58,8 @@
       "en": "1ea2991f111c2710c4c90b2e842da3e4b067d1d56c4e2fff4b25d9fe0ae32022"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/acceptance-criteria": {
-      "zh": "1c231019fe6b386474676d4941112ef84b60a241bf18aba0d54c00886d01f4cb",
-      "en": "af39e2f1ed3c71ab468fdf2fac753dedbacd0a2c96ca96dfed85266e35e02583"
+      "zh": "4b32f5154896c1b06a6b9a79196f0dffb7d2d2d840278739c4296058178e92e3",
+      "en": "4644dbc63fca5e35309d585610aac3593e3ef2ad40dc6e46adb40857d0651b57"
     }
   }
 }

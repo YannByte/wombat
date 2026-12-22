@@ -55,9 +55,13 @@ export interface ExecutionRecord {
   events:Observation[];
   gaps:string[];
 }
+interface HistoryBatch {
+  records:ExecutionRecord[];
+  excluded:Record<string,number>;
+  unavailable?:boolean;
+}
 export interface HistorySource {
-  selected(project:string,reference:string,signal:AbortSignal):Promise<ExecutionRecord[]>;
-  window(project:string,from:number,until:number,signal:AbortSignal):Promise<{
-    records:ExecutionRecord[];excluded:Record<string,number>;unavailable?:boolean;
-  }>;
+  readonly supportsWindow:boolean;
+  selected(project:string,reference:string,signal:AbortSignal):Promise<HistoryBatch>;
+  window(project:string,from:number,until:number,signal:AbortSignal):Promise<HistoryBatch>;
 }

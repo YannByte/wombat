@@ -78,7 +78,7 @@ test('source identity includes CLI sources, installers and notices', () => {
   const temp = mkdtempSync(path.join(os.tmpdir(), 'wombat-cli-source-'));
   try {
     execFileSync('git', ['init', '--quiet', temp], { timeout: 5000, maxBuffer: 4096 });
-    const resources = ['apps/cli/src/index.ts', 'scripts/install/install.sh', 'scripts/install/install.ps1', 'licenses/THIRD_PARTY_NOTICES.md'];
+    const resources = ['apps/wombat/src/index.ts', 'scripts/install/install.sh', 'scripts/install/install.ps1', 'licenses/THIRD_PARTY_NOTICES.md'];
     for (const file of resources) {
       mkdirSync(path.dirname(path.join(temp, file)), { recursive: true });
       writeFileSync(path.join(temp, file), 'source-v1');
@@ -111,7 +111,7 @@ test('workspace package build outputs participate in the artifact resume identit
     const changed = currentArtifactIdentity(temp);
     assert.notEqual(changed, first);
     assert.equal(reusableStage(prior, 'integration', runFingerprint({ sourceSha256: 'source', artifactSha256: changed, acceptanceInputsSha256: 'tests', scope: 'e2e' })), false);
-    rmSync(path.join(temp, 'apps/cli/dist'), { recursive: true, force: true });
+    rmSync(path.join(temp, 'apps/wombat/dist'), { recursive: true, force: true });
     assert.throws(() => currentArtifactIdentity(temp));
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });

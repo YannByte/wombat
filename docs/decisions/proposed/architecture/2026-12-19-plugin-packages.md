@@ -18,6 +18,14 @@ Agent 适配器曾共用依赖和编译入口。包内相对导入会绕过跨�
 
 新增插件前，说明消费方、最小端口、替换方式和移除后仍可用的操作。仅随所属实现变化的辅助函数留在包内。多个实现确实需要同一段通用代码时，可提取内部库（如 `packages/agent-support/` 下的 `@wombat/agent-support`，只放产品无关的安全解析、字节计数、启动器指纹、进程树清理和任务来源读取工具）。库不依赖 Cordis，不导入具体插件，不持有插件清单或管理生命周期。
 
+### 优先复用现成工具和库
+
+通用能力先查标准库和仓库已有实现，再比较维护活跃的现成库或本机工具。用同一组代表性样例核对结果质量、错误与资源限制，比较许可证、目标平台、依赖体积、离线运行和隔离条件。满足要求时直接复用。自行实现前，在变更审阅中说明现成方案的具体缺口、验证依据和自研范围。只补必要的缺口。Wombat 自己管理授权、领域判断、证据和恢复。
+
+依赖放在使用它的包内。随产品分发的依赖锁定版本并更新许可声明。试跑与评阅所用的本机工具由[执行环境](2026-12-19-execution-environment.md)发现、核验和隔离，按绑定记录实际工具身份。禁止隐式安装、联网转换或扩大可读范围。一个库、一条命令或一种文件格式本身不构成插件边界。
+
+例如，现有 macOS 评阅流程可在获准后用 `pdftotext` 为 PDF 输入生成文本。提供 PDF 不等于声明必需工具，也不代表已支持所有交付物。扩展到 Office 等格式时优先复用解析器，给它传入获准内容，保留原件与提取视图的对应关系。记录能核验的页码、工作表或单元格位置，标明截断和缺失。解析器不能判定验收通过。缺少必需工具时按计划预检规则阻断。可选转换失败时保留原件，指出证据缺口，相关结论保持未确认。
+
 ### 目标目录和包名
 
 路径相对 `plugins/`。花括号中的名称逐一对应。例如，`agents/dsh/` 对应 `@wombat/agent-dsh`。
@@ -25,6 +33,8 @@ Agent 适配器曾共用依赖和编译入口。包内相对导入会绕过跨�
 | 目录 | 工作区包 |
 |---|---|
 | `{workspace,diagnosis,evaluation,improvement,storage}/` | `@wombat/{workspace,diagnosis,evaluation,improvement,storage}` |
+| [维护插件](2026-12-22-maintenance-plugin.md) `maintenance/` | `@wombat/maintenance` |
+| `interfaces/cli/` | `@wombat/interface-cli` |
 | `agents/{codex,claude-code,dsh,antigravity}/` | `@wombat/agent-{codex,claude-code,dsh,antigravity}` |
 | `environments/local/` | `@wombat/environment-local` |
 | `evaluators/standard/` | `@wombat/evaluator-standard` |
@@ -37,12 +47,13 @@ Agent 适配器曾共用依赖和编译入口。包内相对导入会绕过跨�
 
 Runtime 定义 Session 和调用生命周期。Workspace 定义资产事实与任务来源端口。Evaluation 定义 [Evaluator 和 Scorer 端口](2026-12-19-evaluation-methods.md)。[单次试跑](2026-12-19-evaluation-trial-lifecycle.md)由包内组件管理。Improvement 定义 Improver 端口。实现包只依赖所需的公开契约。[诊断插件](2026-12-21-diagnosis-plugin.md)扩展了[核心依赖](2026-12-13-core-plugins.md)。同类实现不得互相导入，跨插件不得访问私有路径或存储。
 
-只有 CLI 的受信装配入口知道完整的内置插件集合。它按操作选择实现，由 Runtime 通过 Cordis 注入。以 DSH 执行、Codex 提案为例，Evaluation 的试跑组件取得[执行环境](2026-12-19-execution-environment.md)并通过绑定的 DSH 会话提交任务。Improvement 只取得 Codex 的只读提案会话。两个适配器都无需了解对方。包名和目录不参与运行身份，绑定仍按所选插件、行为修订号和有效配置核验。
+按 [CLI 插件决策](../../implemented/architecture/2026-12-22-cli-plugin.md)，只有应用宿主知道完整的内置插件集合。它按操作选择实现，由 Runtime 通过 Cordis 注入。以 DSH 执行、Codex 提案为例，Evaluation 的试跑组件取得[执行环境](2026-12-19-execution-environment.md)并通过绑定的 DSH 会话提交任务。Improvement 只取得 Codex 的只读提案会话。两个适配器都无需了解对方。包名和目录不参与运行身份，绑定仍按所选插件、行为修订号和有效配置核验。
 
 ## 考虑过的方案
 
 - 按类别共用包可以减少清单，但无法用包依赖约束同类实现之间的引用。独立包增加了工作区配置和测试入口的维护成本，换来可单独检查的依赖边界。
 - 每个 Cordis 组件单独成包会拆散同一领域的读写服务。保留包内多个组件，仍可按操作独立启停。
+- 自写格式解析器便于定制，但需长期跟进格式变体、损坏文件和资源消耗。复用成熟实现仍需验证依赖、授权和结果质量。
 
 ## 验收条件
 
@@ -50,3 +61,4 @@ Runtime 定义 Session 和调用生命周期。Workspace 定义资产事实与�
 2. 用反例验证边界检查能拒绝 DSH 导入 Codex、插件跨包深层导入，以及 Runtime 导入具体插件。允许实现导入消费方公开端口。
 3. 从装配中移除一个 Agent，仍可使用其他 Agent 和查询历史结果。移除模型评阅组件后确定性检查仍可用。缺少必需实现时，在产生副作用前停止，禁止静默替换。
 4. 验证同一插件的查询组件可单独启动。替换未选中的实现不改变运行指纹。构建统一 CLI，核对命令、公开标识与工作区资产路径保持不变。
+5. 以获准的 PDF 输入验证转换和原件定位。用未授权、工具缺失、损坏、超限和取消样例核对是否调用工具、回收资源及保留缺口。对新增格式复用相同检查，另验格式特有的位置与内容。核对分发依赖的锁定版本与许可。

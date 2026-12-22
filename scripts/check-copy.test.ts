@@ -12,9 +12,9 @@ const english = { 'state.complete': 'Completed', 'state.failed': 'Failed', 'stat
 function fixture(run: (root: string) => void): void {
   const root = mkdtempSync(path.join(tmpdir(), 'wombat-i18n-check-'));
   try {
-    for (const dir of ['protocol/src/locale', 'apps/cli/src']) mkdirSync(path.join(root, dir), { recursive: true });
+    for (const dir of ['protocol/src/locale', 'plugins/interfaces/cli/src/copy/common']) mkdirSync(path.join(root, dir), { recursive: true });
     writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
-    writeFileSync(path.join(root, 'protocol/src/locale/index.ts'), `import {zh} from './zh.js';
+    writeFileSync(path.join(root, 'protocol/src/locale/index.ts'), `import {zh} from '../../../plugins/interfaces/cli/src/copy/common/zh.js';
 export type MessageKey = keyof typeof zh;
 export type Translate = <K extends MessageKey>(key: K) => string;
 export declare const t: Translate;
@@ -25,8 +25,8 @@ export declare function labels<K extends string>(keys: Record<K, MessageKey>): R
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 function saveDictionaries(root: string, zh: Record<string, string> = dictionary, en: Record<string, string> = english): void {
-  writeFileSync(path.join(root, 'protocol/src/locale/zh.ts'), `export const zh = ${JSON.stringify(zh)} as const;`);
-  writeFileSync(path.join(root, 'protocol/src/locale/en.ts'), `export const en = ${JSON.stringify(en)} as const;`);
+  writeFileSync(path.join(root, 'plugins/interfaces/cli/src/copy/common/zh.ts'), `export const zh = ${JSON.stringify(zh)} as const;`);
+  writeFileSync(path.join(root, 'plugins/interfaces/cli/src/copy/common/en.ts'), `export const en = ${JSON.stringify(en)} as const;`);
 }
 const script = fileURLToPath(new URL('./check-copy.ts', import.meta.url));
 
@@ -42,7 +42,7 @@ test('CLI presentation sinks require locale copy and do not treat source values 
 });
 test('native result keys resolve without built artifacts and fail for missing or open status keys',()=>fixture(root=>{
   mkdirSync(path.join(root,'plugins/workspace/src'),{recursive:true});
-  const native=path.join(root,'plugins/workspace/src/index.ts'),source=path.join(root,'apps/cli/src/render.ts');
+  const native=path.join(root,'plugins/workspace/src/index.ts'),source=path.join(root,'plugins/interfaces/cli/src/render.ts');
   writeFileSync(native,"export declare function createClient():{query():Promise<{status:'complete'|'failed'}>};");
   writeFileSync(source,"import {createClient} from '@wombat/workspace';import {t} from '@wombat/protocol/locale';export async function render(){const result=await createClient().query();return t(`state.${result.status}`);}");
   assert.deepEqual(checkProject(root),[]);
@@ -52,7 +52,7 @@ test('native result keys resolve without built artifacts and fail for missing or
   assert.ok(checkProject(root).some(e=>e.includes('not finite')));
 }));
 test('CLI translation keys follow the source contract without dist',()=>fixture(root=>{
-  const dir=path.join(root,'apps/cli/src');
+  const dir=path.join(root,'plugins/interfaces/cli/src');
   mkdirSync(dir,{recursive:true});
   const contract=path.join(root,'protocol/src/contracts.ts');
   writeFileSync(contract,"export type Report={status:'complete'|'failed'};");
@@ -62,10 +62,18 @@ test('CLI translation keys follow the source contract without dist',()=>fixture(
   assert.ok(checkProject(root).some(error=>error.includes('state.missing')));
 }));
 test('executed CLI copy check rejects untranslated copy with a nonzero exit',()=>fixture(root=>{
-  const source=path.join(root,'apps/cli/src/render.ts');
+  const source=path.join(root,'plugins/interfaces/cli/src/render.ts');
   writeFileSync(source,"import {t} from '@wombat/protocol/locale';export function render(){return {message:t('state.running')};}");
   const run=()=>spawnSync(process.execPath,[script,root],{encoding:'utf8',timeout:15000,maxBuffer:1024*1024});
   assert.equal(run().status,0);
   writeFileSync(source,'export const notice={message:"Please retry"};');
   const invalid=run();assert.equal(invalid.status,1);assert.match(invalid.stderr,/locale dictionary/);
+}));
+
+test('a message belongs to exactly one CLI feature',()=>fixture(root=>{
+  const dir=path.join(root,'plugins/interfaces/cli/src/copy/other');
+  mkdirSync(dir);
+  for(const lang of ['zh','en'])writeFileSync(path.join(dir,lang+'.ts'),
+    'export const '+lang+' = {"state.complete":"OK"} as const;');
+  assert.ok(checkProject(root).some(error=>error.includes('state.complete: duplicate locale entry')));
 }));

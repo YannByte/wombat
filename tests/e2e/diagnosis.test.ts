@@ -8,12 +8,12 @@ import {tmpdir} from 'node:os';
 test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-diagnosis-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
-  const project=path.join(root,'project'),home=path.join(root,'agent'),other=path.join(root,'other');
+  const project=path.join(root,'project A'),home=path.join(root,'agent'),other=path.join(root,'other');
   const sessions=path.join(home,'sessions');
   for(const dir of [project,other,sessions])mkdirSync(dir,{recursive:true});
   const data=path.join(root,'data');
-  const run=(args:string[],exit=0,extra={})=>{
-    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,'--json'],{cwd:project,
+  const run=(args:string[],exit=0,extra={},cwd=project)=>{
+    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,'--json'],{cwd,
       env:{...process.env,WOMBAT_DATA_HOME:data,CODEX_HOME:home,WOMBAT_ALLOWED_EFFECTS:'read,asset',...extra},
       timeout:15000,encoding:'utf8'});
     assert.ifError(child.error);
@@ -64,6 +64,26 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   assert.equal(selected.issues[0].retries,1);
   const id=selected.diagnosisId,ref=id+':'+selected.issues[0].id;
   assert.equal(diagnose('issues',id).issues[0].id,selected.issues[0].id);
+  const outside=run(['diagnose','recheck',ref,'--project',project],1,{},other);
+  assert.equal(outside.error.code,'HISTORY_REQUIRED');
+  assert.ok(outside.next.length);
+  for(const hint of outside.next){
+    assert.match(hint,/--agent codex/);
+    assert.ok(hint.includes("--project '"+project+"'"));
+  }
+  const missingGoal=body.split('\n').slice(1).filter(row=>!row.includes('user_message')).join('\n').replaceAll('first','no-goal');
+  writeFileSync(path.join(sessions,'mixed.jsonl'),body+'\n'+missingGoal);
+  const mixed=diagnose(...args,'--source-ref','mixed.jsonl','--source-ref','mixed.jsonl');
+  assert.equal(mixed.history.completed,1);
+  assert.deepEqual(mixed.history.excluded,[{reason:'GOAL_UNKNOWN',count:1}]);
+  assert.equal(mixed.history.status,'partial');
+  for(const file of ['three','four','five'])record(file);
+  const many=diagnose(...args,...['first','three','four','five'].flatMap(name=>['--source-ref',name+'.jsonl']));
+  const manyRef=many.diagnosisId+':'+many.issues[0].id;
+  const examples=diagnose('show',manyRef);
+  assert.equal(examples.details.length,3);
+  assert.equal(diagnose('show',manyRef,'--cursor',examples.cursor).details.length,1);
+  assert.ok(run(['diagnose','draft',ref]).next.some((hint:string)=>hint.includes('--from-issue '+ref)));
   const show=diagnose('show',ref);
   assert.equal(show.details[0].recovery.length,1);
   assert.equal(run(['diagnose','show',ref,'--cursor','1.foreign'],1).error.code,'INVALID_ARGUMENT');
@@ -110,4 +130,30 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   const staticRef=page.diagnosisId+':'+page.issues[0].id;
   assert.equal(diagnose('recheck',staticRef).findings.length,1);
   assert.equal(diagnose('show',staticRef).check.checkId,page.checkId);
+  const draft=run(['diagnose','draft',staticRef],1);
+  assert.equal(draft.error.code,'BEHAVIOR_REQUIRED');
+  assert.match(draft.next[0],/^wombat view /);
+  writeFileSync(path.join(project,'AGENTS.md'),'Run `pnpm run verify:installation`.\n');
+  writeFileSync(path.join(project,'package.json'),'{"scripts":{"verify:install":"echo ok"}}');
+  const broken=diagnose(...args);
+  const repair=run(['diagnose','draft',broken.diagnosisId+':'+broken.issues[0].id],1);
+  const review=run(['diagnose',...args,'--project',project],0,{},other);
+  assert.deepEqual(review.data.issues[0].next,review.next.slice(0,2));
+  const proposalResult=run(['improve','--from',broken.checkId+':'+broken.issues[0].findingId,'--project',project],0,{},other);
+  const commands=proposalResult.summary.split('\n').filter((line:string)=>line.startsWith('wombat '));
+  assert.equal(commands.length,3);
+  for(const line of commands)assert.ok(line.endsWith("--project '"+project+"'"),line);
+  assert.equal(repair.next[0],'wombat improve --from '+broken.checkId+':'+broken.issues[0].findingId);
+  writeFileSync(path.join(project,'CLAUDE.md'),Array.from({length:100},(_,i)=>'Run `pnpm run missing'+i+'`.').join('\n'));
+  const first=run(['diagnose','--agent','claude-code','--rule','workflow.entry']);
+  assert.ok(first.data.cursor);
+  for(const page of [first,...[[],['--cursor',first.data.cursor]].map(flags=>
+    run(['diagnose','issues',first.data.diagnosisId,...flags]))]){
+    for(const issue of page.data.issues){
+      assert.equal(issue.location.source,'CLAUDE.md');
+      assert.equal(issue.location.line,Number(issue.title.match(/missing(\d+)/)[1])+1);
+    }
+    assert.deepEqual(page.data.scope,[{agent:'claude-code',window:false}]);
+    assert.deepEqual(page.next.filter((s:string)=>s.includes('--agent')),['wombat diagnose --agent claude-code --source-ref REF']);
+  }
 });

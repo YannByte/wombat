@@ -25,8 +25,8 @@ test('package exports, portable protocol and independent plugin packages enforce
       if (plugin) write(owner + '/src/plugin.ts', "import {defineComponent} from 'cordis';");
       write(owner + '/src/index.ts', '');
     }
-    write('apps/cli/src/index.ts', "import { run } from './composition/index.js';");
-    write('apps/cli/src/composition/index.ts', "import '@wombat/agent-dsh'; export { run } from '@wombat/workspace';");
+    write('apps/wombat/src/index.ts', "import { run } from './composition/index.js';");
+    write('apps/wombat/src/composition/index.ts', "import '@wombat/agent-dsh'; export { run } from '@wombat/workspace';");
     write('plugins/agents/dsh/src/session.ts', "import type {SessionProvider} from '@wombat/runtime'; import type {StaticAgentAdapter} from '@wombat/workspace';");
     write('plugins/storage/src/index.ts', "import {DatabaseSync} from 'node:sqlite';");
     write('plugins/workspace/src/domain/check.ts', "import type {StoragePort} from '@wombat/runtime';");
@@ -93,11 +93,14 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/improvement/src/domain.ts', "import 'cordis';", /Cordis outside composition/],
       ['runtime/src/process.ts', "import '@wombat/workspace';", /non-public package import/],
       ['protocol/src/internal.ts', "export type Info = import('node:fs').Stats;", /portable and dependency-free/],
-      ['apps/cli/src/internal.ts', "import '@wombat/workspace/src/service';", /non-public package import/],
-      ['apps/cli/src/relative.ts', "import '../../../plugins/workspace/src/index.js';", /cross-package relative import/],
-      ['apps/cli/src/absolute.ts', "import 'file:///outside/index.js';", /absolute source import/],
-      ['apps/cli/src/bypass.ts', "import '@wombat/improvement';", /CLI must use public operations/],
-      ['apps/cli/src/direct.ts', "import './composition/approval.js';", /CLI must use public operations/],
+      ['apps/wombat/src/internal.ts', "import '@wombat/workspace/src/service';", /non-public package import/],
+      ['apps/wombat/src/relative.ts', "import '../../../plugins/workspace/src/index.js';", /cross-package relative import/],
+      ['apps/wombat/src/absolute.ts', "import 'file:///outside/index.js';", /absolute source import/],
+      ['plugins/interfaces/cli/src/bypass.ts', "import '@wombat/storage';", /non-public package import/],
+      ['plugins/interfaces/cli/src/maintenance.ts', "import '@wombat/maintenance';", /CLI must use public operations/],
+      ['plugins/maintenance/src/bypass.ts', "import '@wombat/evaluation';", /non-public package import/],
+      ['apps/wombat/src/bypass.ts', "import '@wombat/improvement';", /CLI must use public operations/],
+      ['apps/wombat/src/direct.ts', "import './composition/approval.js';", /CLI must use public operations/],
       ['plugins/evaluation/src/agent.ts', "const load = () => import('@wombat/agent-dsh');", /non-public package import/],
       ['plugins/evaluation/src/db.ts', "import 'node:sqlite';", /use an injected capability/],
       ['plugins/workspace/src/db.ts', "export * from '@wombat/runtime/database';", /non-public package import/],

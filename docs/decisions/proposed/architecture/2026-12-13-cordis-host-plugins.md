@@ -22,7 +22,7 @@ Status: proposed
 | 绑定 Binding | 本次由谁为哪个消费方提供能力？ | Runtime 把消费方的端口与选定插件、行为修订号及有效配置关联起来。按需记录角色、Agent、模型、推理强度和速度。 |
 | 作用域 Scope | 哪些调用共享服务，资源何时释放？ | Runtime 用 Cordis 的 Context 和 Fiber 管理实例，规定请求与并行执行的隔离、取消和清理边界。作用域只在进程内有效。 |
 
-遵循[核心插件决策](2026-12-13-core-plugins.md)。只有 Runtime 装配代码和各插件的 `plugin.ts` 注册入口可以导入 Cordis。核心插件按允许的依赖方向调用注入的公开服务。能力插件实现消费方定义的端口。领域逻辑、CLI、`protocol/`、Agent 协议实现和持久化记录都独立于 Cordis。禁止通过全局服务查找或事件总线绕过依赖方向。
+遵循[核心插件决策](2026-12-13-core-plugins.md)。只有 Runtime 装配代码和各插件的 `plugin.ts` 注册入口可以导入 Cordis。核心插件按允许的依赖方向调用注入的公开服务。能力插件实现消费方定义的端口。领域逻辑、[CLI 插件](../../implemented/architecture/2026-12-22-cli-plugin.md)的命令与展示代码、`protocol/`、Agent 协议实现和持久化记录都独立于 Cordis。禁止通过全局服务查找或事件总线绕过依赖方向。
 
 ### 如何确定绑定
 

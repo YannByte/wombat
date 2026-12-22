@@ -6,7 +6,7 @@ Wombat is a framework for improving a workspace’s Harness. Core plugins define
 
 ## Core modules and dependency direction
 
-The arrows show current dependencies on public services.
+Arrows point to public services.
 
 ```text
 Improvement → Evaluation → Workspace
@@ -25,7 +25,7 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 ## Composition by task
 
-The [CLI](../decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the only public interface. Named commands select internal [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md). The CLI connects steps by reference and produces text and structured summaries from the same result. Plugins declare effects. Runtime binds handlers and limits capabilities. Business modules check scope on each call. Apply and undo require explicit calls.
+The [CLI plugin design](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) keeps the CLI as the only public interface. Named commands select internal [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md). The CLI connects steps by reference and produces text and structured summaries from the same result. Plugins declare effects. Runtime binds handlers and limits capabilities. Business modules check scope on each call. Apply and undo require explicit calls.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
@@ -43,7 +43,7 @@ The CLI summarizes committed results. External benchmarks score independently af
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.en.md) uses Cordis for composition. A Binding fixes the plugin, behavior revision and effective settings.
 
-[Plugin packages](../decisions/proposed/architecture/2026-12-19-plugin-packages.en.md) separate responsibilities that evolve independently and need replacement or distinct dependencies. Components within a package activate on demand.
+[Plugin packages](../decisions/proposed/architecture/2026-12-19-plugin-packages.en.md) separate responsibilities that evolve independently and need replacement or distinct dependencies. Components within a package activate on demand. Prefer existing tools and libraries for general capabilities.
 
 Register components with `ctx.use` per request. Cordis activates and releases services by dependency. Dispatch when the required Fibers are ready. Child scopes reuse services and isolate sessions, processes and copies. RunContext carries cancellation, deadlines, progress and budget.
 
@@ -59,7 +59,7 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) requests a unique repair and a candidate recheck. Evaluation verifies static prerequisites.
 
-The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) reads evidence from Workspace and takes over checks, queries and rechecks. Improvement can request these services as needed. The [application service](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md) coordinates static analysis, trace modeling, behavioral analysis, attribution and flaw consolidation. Rules retains the repair method.
+The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) handles checks, queries and rechecks and retains the scope and Agent capabilities. The [application service](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md) distinguishes attempts by verification target, attributes failures and groups flaws. Workspace returns evidence and exclusion counts. Reading history again requires new authorization.
 
 ## Independent evaluation
 
@@ -105,13 +105,13 @@ protocol/
 packages/
   agent-support/
 plugins/
-apps/cli/
+apps/wombat/
 ```
 
-`packages/` holds internal libraries. Workspace Skills remain assets to improve.
+`packages/` holds internal libraries. Wombat can improve workspace Skills.
 
 `protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Evaluation owns the scope of independent evaluations. Improvement owns its budget. The baseline plan stores only the improvement plan fingerprint. The entry checks it before attaching the improvement plan.
 
 Each core plugin exposes public interfaces through `index.ts`. Code in `services/` calls rules in `domain/` and uses narrow interfaces in `ports/`. Capability plugins implement these ports. Plugins use public contracts and cannot import each other’s implementations or read each other’s storage directly.
 
-Only Runtime composition and each plugin’s `plugin.ts` can import Cordis. Only CLI composition knows the complete built-in set. It selects implementations from declared requirements. Domain models, services, public contracts and persisted records stay independent of Cordis. See the [delivery workflow](workflow.en.md) for checks.
+Only Runtime composition code and each plugin’s `plugin.ts` can import Cordis. The application host selects built-in implementations for each operation. The CLI plugin owns commands and copy. Maintenance checks and updates the installation. Domain models, services, public contracts and persisted records stay independent of Cordis. See the [delivery workflow](workflow.en.md) for checks.

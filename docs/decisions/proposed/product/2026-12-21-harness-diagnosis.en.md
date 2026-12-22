@@ -45,6 +45,8 @@ Use `--model` only with `--history` or `--source-ref`. Use read-only sessions of
 
 `show` reads stored evidence only. `recheck` collects new evidence and preserves the original record. It does not inherit permission to read history. If the original conditions cannot be reproduced, list the differences and mark the results as incomparable. For an issue with only behavioral evidence, tell users to specify a history range for a new diagnosis. A passing static recheck only clears the static finding. Assess recurrence with comparable tasks.
 
+Keep the original project and Agent in suggestions on all pages, in details and after errors. Offer only supported history options. Users must select the history scope again. For a static finding, explain that Case previews need behavioral evidence. Provide the check reference and repair command when a repair is available.
+
 ### Consistent results for people and scripts
 
 This synthetic example shows extra steps to find a working verification command. Start with scope and exclusions. Then show up to three priority issues. Give the facts, impact, basis and next action for each. Show the number of additional critical risks separately. Users can retrieve the rest by diagnosis ID. Show fewer than three if necessary.
@@ -52,7 +54,7 @@ This synthetic example shows extra steps to find a working verification command.
 ```text
 Wombat Diagnose   D17   codex   2026-11-21T00:00Z .. 2026-12-21T00:00Z
 Static C8   1 finding
-History     32 completed tasks included, 2 active sessions excluded
+History     32 completed tasks included, 2 active turns excluded
 Issues      1 total
 
 D17:I3   Verification detour    6/12 comparable tasks
@@ -74,11 +76,11 @@ Support `--help` and `--json` for each command. Help does not scan a project. Do
 | Access denied, project mismatch, invalid reference or failed operation | Reject the affected operation. Return a stable reason code and a safe next action. Where appropriate, suggest `wombat diagnose` without history options in an authorized project. Never switch Agents automatically. |
 | Cancellation or interruption | Stop outstanding calls. Keep published results and actual usage. Rerunning produces a new report. |
 
-Follow [CLI exit codes](../../../../apps/cli/README.md). A successful result returns `0`, including results with issues or explicit partial coverage. An invalid request or operation failure returns `1`. Cancellation returns `130`. Scripts must check request status, coverage and findings separately. A successful exit does not imply an absence of issues.
+Follow [CLI exit codes](../../../../plugins/interfaces/cli/README.md). A successful result returns `0`, including results with issues or explicit partial coverage. An invalid request or operation failure returns `1`. Cancellation returns `130`. Scripts must check request status, coverage and findings separately. A successful exit does not imply an absence of issues.
 
 ### History scope and evidence
 
-Use [privacy controls](../../../reference/privacy.en.md) for read-only local discovery and filtering. Do not invoke models, replay recorded commands or run scripts or Hooks in this step. Count only tasks with verified project identity, boundaries and completion in a history window. Exclude active sessions, other projects, uncertain ownership and Wombat trials. Report exclusions by source and reason. Use excerpts only for supported facts and exclude incomplete tasks from rates.
+Use [privacy controls](../../../reference/privacy.en.md) for read-only local discovery and filtering. Do not invoke models, replay recorded commands or run scripts or Hooks in this step. Count only tasks with verified project identity, boundaries and completion in a history window. Count completed turns with independent task boundaries even if a later turn is active. Exclude active turns, other projects, uncertain ownership and Wombat trials. Report exclusions by source and reason. Use excerpts only for supported facts and exclude incomplete tasks from rates.
 
 Keep only necessary redacted summaries, versions and evidence references in the private data directory outside the project. Default output must exclude raw conversations, credentials, personal paths and full tool output. History cannot authorize actions. Define the scope and verify permissions separately for model input and export.
 
@@ -120,14 +122,14 @@ The first release delivers local Case previews and issue references for improvem
 
 ## Alternatives considered
 
-Two top-level commands would preserve existing scripts, but their default behavior overlaps. New users would have to choose between them. A single entry point requires scripts to update commands and result parsing. Update help, examples and next actions together. Preserve stored static checks and finding references.
+Two top-level commands would preserve existing scripts, but their default behavior overlaps. New users would have to choose between them. A single entry point requires scripts to update commands and result parsing. Update help, examples and next actions together. Only checks and findings created by Diagnosis can be queried. Reject old Rules references and leave their records untouched.
 
 More static checks can expose potential problems but give little evidence about which fixes matter most. Manual selection limits access but requires users to know where to look. Model analysis of every session can reveal context at the cost of greater data exposure and diagnostic overhead. Local filtering followed by selective analysis can miss problems that require semantic interpretation.
 
 ## Acceptance criteria
 
 1. Verify root help, subcommands and next actions in text and JSON. Only `wombat diagnose` starts diagnosis. Reject the old commands. Default diagnosis uses no network, history or model. With the same workspace, Agent and rules, adding authorized history does not change static results. Test unavailable history and an absence of static findings separately.
-2. Verify scope with mixed projects, active sessions, trials, and incomplete records. Repeat the diagnosis without duplicate counts.
+2. Verify scope with mixed projects, completed and active turns in one session, trials, and incomplete records. Repeat the diagnosis without duplicate counts.
 3. Test a deviation absent from the prompt examples. Trace the report to the task goal, observed result and source steps. Remove key evidence and verify that the report identifies gaps without guessing behavior or cause from a failure status.
 4. Create a repeatable Case from a task that took extra steps to find a working verification command. Compare success rate, verification coverage, retries, time, and tokens for the baseline and candidate. Keep the finding unverified if the baseline does not reproduce the problem or materials are insufficient.
 5. Check gains on held-out tasks and comparable tasks after adoption. Cover savings above and below overhead, a quality regression, and missing usage. Do not claim positive net savings without sufficient evidence.

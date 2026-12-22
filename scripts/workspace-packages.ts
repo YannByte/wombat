@@ -1,4 +1,4 @@
-export const pluginCategories = ['agents', 'environments', 'evaluators', 'scorers', 'improvers'] as const;
+export const pluginCategories = ['interfaces', 'agents', 'environments', 'evaluators', 'scorers', 'improvers'] as const;
 
 export const workspacePackages = [
   'protocol',
@@ -18,7 +18,9 @@ export const workspacePackages = [
   'plugins/scorers/standard',
   'plugins/improvers/harness2',
   'plugins/improvers/rules',
-  'apps/cli',
+  'plugins/maintenance',
+  'plugins/interfaces/cli',
+  'apps/wombat',
 ] as const;
 
 export const workspacePackageNames: Record<(typeof workspacePackages)[number], string> = {
@@ -39,7 +41,9 @@ export const workspacePackageNames: Record<(typeof workspacePackages)[number], s
   'plugins/scorers/standard': '@wombat/scorer-standard',
   'plugins/improvers/harness2': '@wombat/improver-harness2',
   'plugins/improvers/rules': '@wombat/improver-rules',
-  'apps/cli': '@wombat/cli',
+  'plugins/maintenance': '@wombat/maintenance',
+  'plugins/interfaces/cli': '@wombat/interface-cli',
+  'apps/wombat': '@wombat/host',
 };
 
 export const workspaceManifests = workspacePackages.map(name => name + '/package.json');

@@ -20,9 +20,9 @@ importers:
       '@types/ws':
         specifier: 8.18.2
         version: 8.18.2
-      '@wombat/cli':
+      '@wombat/host':
         specifier: workspace:*
-        version: link:apps/cli
+        version: link:apps/wombat
       '@wombat/protocol':
         specifier: workspace:*
         version: link:protocol
@@ -57,7 +57,7 @@ importers:
         specifier: 8.23.0
         version: 8.23.0
 
-  apps/cli:
+  apps/wombat:
     dependencies:
       '@wombat/agent-antigravity':
         specifier: workspace:*
@@ -95,6 +95,12 @@ importers:
       '@wombat/improver-rules':
         specifier: workspace:*
         version: link:../../plugins/improvers/rules
+      '@wombat/interface-cli':
+        specifier: workspace:*
+        version: link:../../plugins/interfaces/cli
+      '@wombat/maintenance':
+        specifier: workspace:*
+        version: link:../../plugins/maintenance
       '@wombat/protocol':
         specifier: workspace:*
         version: link:../../protocol
@@ -365,6 +371,56 @@ importers:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
+
+  plugins/interfaces/cli:
+    dependencies:
+      '@wombat/evaluation':
+        specifier: workspace:*
+        version: link:../../evaluation
+      '@wombat/improvement':
+        specifier: workspace:*
+        version: link:../../improvement
+      '@wombat/maintenance':
+        specifier: workspace:*
+        version: link:../../maintenance
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../../protocol
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../../../runtime
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.4
+        version: 22.20.4
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  plugins/maintenance:
+    dependencies:
+      '@wombat/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.4
+        version: 22.20.4
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
 
   plugins/scorers/standard:
     dependencies:

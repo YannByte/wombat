@@ -7,7 +7,7 @@ import type { OperationInput as Request } from '@wombat/protocol';
 type CliInput<T> = T extends {project:string;action:'propose'|'exploration_submit'|`change_${string}`} ? Omit<T,'project'> & {project?:string} : T;
 export type OperationInput = CliInput<Request>;
 
-import {detailCommand,flag,fieldKinds} from '../apps/cli/src/routes.js';
+import {detailCommand,flag,fieldKinds} from '../plugins/interfaces/cli/src/commands/routes.js';
 
 export function nativeArgs(input:OperationInput,root:string) {
   if (input.action==='lesson_confirm'||input.action==='lesson_review') {

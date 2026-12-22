@@ -16,7 +16,7 @@ export function definition(text:string,fields:readonly string[]) {
     if (!fields.includes(key)) throw invalid(/^[a-zA-Z-]{1,40}$/.test(key)?key:'file');
     const items=Array.isArray(raw)?raw:[raw];
     if (!items.length||items.length>32||!items.every(item=>typeof item==='string'&&item.trim())) throw invalid(key);
-    result.set('--'+(key==='inputs'?'input':key),items);
+    result.set(key==='inputs'?'input':key,items);
   }
   return result;
 }

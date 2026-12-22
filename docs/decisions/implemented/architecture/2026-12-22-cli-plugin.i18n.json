@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-the-cli-plugin-and-ownership-of-interface-copy": {
+      "zh": "c593904619b3595491efaf9ab37e4dd8a33f4095371dc6242f8fa5376eb6aefa",
+      "en": "dc1376215c8fe9d097b642d1febb5436e8c3260b6e6bcc301db2e464b46fb644"
+    },
+    "/decision-note-the-cli-plugin-and-ownership-of-interface-copy/problem": {
+      "zh": "ad775e970ccc40b355529e1c4f3693a4cfb24042f4eee23514c6a7b64357437c",
+      "en": "737ed22b2e4e4a609d2c479e06ea6f17d8dd6e51d0f3db191ea723af173be5d9"
+    },
+    "/decision-note-the-cli-plugin-and-ownership-of-interface-copy/decision": {
+      "zh": "d883264aae8c43d852ad82a3292cb930bd73ca75377e189a7c6c9edab46944cb",
+      "en": "b07521cc4d82e939f5d699a1269592a6f0f467c67e2cd596f242d71c914ff8c3"
+    },
+    "/decision-note-the-cli-plugin-and-ownership-of-interface-copy/decision/startup-and-execution": {
+      "zh": "bb7153dcbc9bd36d407883934cacf3852ebd1674d365477e694f4bf838f50100",
+      "en": "9a438f4cb3efed1ead6a9cc1bac8eb118974eaa60bd1c6f85c3e67fbc7450926"
+    },
+    "/decision-note-the-cli-plugin-and-ownership-of-interface-copy/decision/each-interface-owns-its-copy": {
+      "zh": "e0c1758931436a8b737dd46fa8f9c6de508ae3d03ec54098b899169c35bb46ff",
+      "en": "ec6fe694296b4e5d4c90161f075554861621dbb8373358d4c62fd80b811ec91e"
+    },
+    "/decision-note-the-cli-plugin-and-ownership-of-interface-copy/alternatives-considered": {
+      "zh": "0125ca2e733a619a2376bf44d5d3fff8e69fbad72caf55c5571376b35f485ac7",
+      "en": "3f2170c7b8d252d9dd846a0f9f9e7e0344312930186c070712cbf6aebdc18838"
+    },
+    "/decision-note-the-cli-plugin-and-ownership-of-interface-copy/impact-and-verification": {
+      "zh": "5115384ae6496618a6717f742adebcedde3a37e9bdfd22d98954ed16729a608d",
+      "en": "c0567691cb80528379c303cedc2beb47d685f6d928ab03177ec4a2eeadc14d28"
+    }
+  }
+}

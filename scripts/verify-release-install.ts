@@ -11,7 +11,7 @@ const steps: Array<[string, string, string[]]> = [
   ['Repository rules and tool-selection regressions', 'corepack', ['pnpm', 'repo:check']],
   ['Harness runtime entry and removed routes', process.execPath, ['--import', 'tsx', '--test', 'tests/e2e/harness-cli.test.ts']],
   ['Managed installation diagnostics and update regressions', process.execPath, ['--import', 'tsx', '--test',
-    'apps/cli/tests/doctor.test.ts', 'apps/cli/tests/update.test.ts']],
+    'plugins/interfaces/cli/tests/doctor.test.ts', 'plugins/maintenance/tests/update.test.ts']],
   ['Package and installation acceptance', 'corepack', ['pnpm', 'github:pack', '--', '--current-platform', '--reuse-build']],
 ];
 for (const [label, program, args] of steps) {

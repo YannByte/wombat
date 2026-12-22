@@ -67,8 +67,8 @@ test('rejects malformed versions and incomplete release surfaces before writing'
 
   const driftedRoot = fixture();
   t.after(() => rmSync(driftedRoot, { recursive: true, force: true }));
-  writeFileSync(path.join(driftedRoot, 'apps/cli/package.json'), '{}');
-  assert.throws(() => prepareVersionFiles(driftedRoot, '0.1.0-dev.2'), /cli\/package\.json/);
+  writeFileSync(path.join(driftedRoot, 'apps/wombat/package.json'), '{}');
+  assert.throws(() => prepareVersionFiles(driftedRoot, '0.1.0-dev.2'), /apps\/wombat\/package\.json/);
   assert.equal(JSON.parse(readFileSync(path.join(driftedRoot, 'package.json'), 'utf8')).version, '0.1.0-dev.1');
 });
 
@@ -76,7 +76,7 @@ test('the root manifest repairs partially synchronized mirrors and preparation i
   const root = fixture();
   t.after(() => rmSync(root, {recursive: true, force: true}));
   writeFileSync(path.join(root, 'package.json'), JSON.stringify({name: 'wombat', version: '0.2.0-beta.1'}));
-  writeFileSync(path.join(root, 'apps/cli/package.json'), JSON.stringify({name: '@wombat/cli', version: '0.1.1'}));
+  writeFileSync(path.join(root, 'apps/wombat/package.json'), JSON.stringify({name: '@wombat/host', version: '0.1.1'}));
   assert.ok(consistencyErrors(root).length);
   prepareVersionFiles(root);
   assert.deepEqual(consistencyErrors(root), []);

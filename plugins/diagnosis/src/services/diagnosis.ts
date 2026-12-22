@@ -47,7 +47,8 @@ async function collect(project:string,source:HistorySource|undefined,agent:Agent
     input=batch.records.sort((a,b)=>(b.ended??0)-(a.ended??0)||a.id.localeCompare(b.id));
   } else for(const ref of new Set(refs)){
     guard(signal);
-    const selected=await source.selected(project,ref,signal);
+    const {records:selected,excluded:skipped}=await source.selected(project,ref,signal);
+    for(const [reason,count] of Object.entries(skipped))excluded[reason]=(excluded[reason]??0)+count;
     if(!selected.length||input.length+selected.length>2048)throw invalid();
     input.push(...selected);
   }
@@ -161,9 +162,9 @@ export class DiagnosisService {
     const views=records.map(record=>{guard(this.signal);return trace(record);});
     const {analysis,details,groups}=await analyze(views,request,bind,this.signal);
     guard(this.signal);
-    history.tasks=views.map(({execution,source,version,ended,outcome,steps,gaps,task,trial})=>({execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps}));
+    history.tasks=views.map(({execution,source,version,ended,outcome,steps,gaps,task,trial,unconfirmedFailures})=>({unconfirmedFailures,execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps}));
     const diagnosisId=randomUUID();
-    const issues=consolidate(diagnosisId,checkId,result.findings,views,details,groups,analysis.uncovered);
+    const issues=consolidate(diagnosisId,result.findings,views,details,groups,analysis.uncovered);
     const gaps=[...new Set([...views.flatMap(v=>v.gaps),...history.excluded.map(e=>e.reason),
       ...request.model&&!views.length?['NO_MODEL_INPUT']:[],...result.truncated?['STATIC_TRUNCATED']:[],...analysis.status==='partial'?['MODEL_INCOMPLETE']:[]])];
     const coverage=layers.map(layer=>({layer,staticRules:[...new Set(result.findings.filter(f=>
@@ -171,7 +172,8 @@ export class DiagnosisService {
       historySteps:views.reduce((n,v)=>n+v.steps.filter(s=>s.candidates.includes(layer)).length,0),
       attributed:details.filter(d=>d.layers.includes(layer)).length}));
     const affected=new Set(details.filter(d=>d.ended).map(d=>d.execution));
-    const run:DiagnosisResult={kind:'diagnosis',diagnosisId,checkId,program,taxonomy:'ETCLOVG-1',history,analysis,coverage,
+    const scopeAgents=summary.configurationAgents.map(agent=>({agent,window:read(agent)?.supportsWindow??false}));
+    const run:DiagnosisResult={kind:'diagnosis',diagnosisId,checkId,program,scope:scopeAgents,taxonomy:'ETCLOVG-1',history,analysis,coverage,
       gaps,issues,details,total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
       affectedTasks:new Set(views.filter(v=>!v.trial&&affected.has(v.execution)).map(v=>v.task)).size,
       partial:result.truncated||!!summary.summary?.totals.unconfirmed||history.status==='partial'||history.status==='unavailable'||
@@ -180,7 +182,7 @@ export class DiagnosisService {
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
     const ws=this.storage.files.open(project);
     guard(this.signal);
-    this.storage(ws,db=>db.save('diagnosis',diagnosisId,{version:1,project:ws.project,run,
+    this.storage(ws,db=>db.save('diagnosis',diagnosisId,{version:2,project:ws.project,run,
       sources:records.map(({reference})=>reference)},0));
     guard(this.signal);
     return page(run,0,3,summary);
@@ -191,7 +193,7 @@ export class DiagnosisService {
     const ws=this.storage.files.open(project);
     const record=this.storage(ws,db=>db.read('diagnosis',diagnosisId)?.value);
     if(!record)throw new CoreError('CHECK_NOT_FOUND','No diagnosis for this project.');
-    if(!object(record)||record.version!==1||record.project!==ws.project||!isDiagnosisResult(record.run)||record.run.diagnosisId!==diagnosisId||
+    if(!object(record)||record.version!==2||record.project!==ws.project||!isDiagnosisResult(record.run)||record.run.diagnosisId!==diagnosisId||
       !Array.isArray(record.sources)||record.sources.some(s=>typeof s!=='string'))throw conflict();
     const run=record.run;
     const issueId='issueId' in request?request.issueId:undefined;
@@ -199,7 +201,8 @@ export class DiagnosisService {
     const flaw=parent?.flaws.find(f=>f.id===issueId);
     const issue=parent&&flaw?{...parent,flaws:[flaw],diagnoses:flaw.diagnoses}:parent;
     if(issueId&&!issue)throw new CoreError('FINDING_NOT_FOUND','Unknown diagnosis issue.');
-    const details=run.details?.filter(d=>issue?.diagnoses.includes(d.id))??[];
+    const byId=new Map(run.details?.map(d=>[d.id,d]));
+    const details=issue?.diagnoses.flatMap(id=>byId.get(id)??[])??[];
     const sources:string[]=record.sources;
     return {run,issue,details,sources,project:ws.project};
   }
@@ -218,7 +221,7 @@ export class DiagnosisService {
     if(request.cursor&&(!Number.isSafeInteger(start)||start<1||start>=details.length||cursor(start)!==request.cursor))throw invalid();
     let size=Buffer.byteLength(JSON.stringify({...run,details:[],issues:[issue]}));
     const included:DiagnosisDetail[]=[];
-    for(const detail of details.slice(start)){
+    for(const detail of details.slice(start,start+3)){
       size+=Buffer.byteLength(JSON.stringify(detail))+1;
       if(size>1800000)break;
       included.push(detail);
@@ -230,8 +233,9 @@ export class DiagnosisService {
   }
 
   recheck(request:Extract<Query,{action:'diagnosis_recheck'}>){
-    const {run,issue}=this.load(request);
-    if(issue&&!issue.findingId)throw new CoreError('HISTORY_REQUIRED','Start a new diagnosis with --history.');
+    const {run,issue,project}=this.load(request);
+    if(issue&&!issue.findingId)throw new CoreError('HISTORY_REQUIRED','Choose a new history scope.',
+      {project,...run.scope.find(item=>item.agent===run.history.agent)});
     return {action:'recheck' as const,project:request.project,checkId:run.checkId,findingId:issue?.findingId};
   }
 
@@ -253,6 +257,8 @@ export class DiagnosisService {
   async draft(request:Extract<Query,{action:'diagnosis_draft'}>,read:Read,strict=false){
     const {run,issue,details,sources,project}=this.load(request);
     const agent=run.history.agent;
+    if(issue?.findingId)throw new CoreError('BEHAVIOR_REQUIRED','A case preview requires behavior evidence.',
+      {checkId:run.checkId,findingId:issue.findingId,repairable:issue.repairable});
     if(!details.length||!agent||!issue)throw invalid();
     const representative=details.find(d=>d.recovery.length)??details[0];
     const source=read(agent);
@@ -267,7 +273,7 @@ export class DiagnosisService {
         if(!ref)throw conflict();
         if(!verified.has(ref)){
           const versions=new Map<string,string>();
-          for(const item of await source.selected(project,ref,this.signal)){
+          for(const item of (await source.selected(project,ref,this.signal)).records){
             const execution=hash(item.id);
             if(versions.has(execution)&&versions.get(execution)!==item.version)throw conflict();
             versions.set(execution,item.version);

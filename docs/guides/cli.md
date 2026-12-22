@@ -177,6 +177,8 @@ Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --js
 
 查看历史时，选择一个 Agent。用 `--history 30d` 读取过去 30 天内结束的任务，或重复指定 `--source-ref` 选择该 Agent 记录目录下的文件。两者互斥。`#1` 只选择第一个片段。Claude Code 片段及缺少可靠结束时间的 DSH 记录不计入完整任务。先核对排除项和证据缺口。只有显式指定 `--model MODEL` 才会向只读会话发送筛选后的步骤和结果。默认最多一次会话，可用 `--sessions` 限制次数。
 
+Claude Code 只支持手选记录。同一会话中，时间窗只统计边界明确的已结束任务。`EXPECTATION_UNCONFIRMED` 表示有调用失败，但无法确认它与用户要求的关系。先看 `data.history.tasks` 中的 `unconfirmedFailures` 和 `data.history.excluded`，再判断覆盖范围。
+
 查看已完成的试验时，选择原项目和 Agent，从评估结果复制各项 ID，传入 `--source-ref trial:EVALUATION_ID:RUN_ID:TRIAL_ID:ASSESSMENT_ID`。试验与历史任务分开计数。用 `diagnose show DIAGNOSIS_ID:FLAW_ID` 查看共同原因的已存证据。
 
 `draft` 复核来源并预览用例。原材料变化时，重新选择证据。预览不保存用例。静态复查无法证明行为问题已经解决。用 `--from-issue` 选择行为证据时需指定目标、文件和模式。Quick 和 Full 还需单独提供用例和执行模型。

@@ -44,6 +44,8 @@ The [trace modeling decision](2026-12-21-trace-modeling.en.md) defines event mat
 
 Follow HarnessFix’s `failure_manifestation`. Describe each deviation from the expectation in one concrete sentence. Keep the task, execution, steps, basis for the expectation, outcome and recovery evidence. Do not predefine symptom categories. Success does not erase an earlier deviation. Without a known expectation, report facts and gaps only. Deduplicate using the execution and evidence for the deviation, independent of phrasing.
 
+Check call results before interpreting each request and prohibition. A ban on deployment does not cancel a request to run tests. Report failures with uncertain goals separately and record the evidence gap. Keep deviations and recoveries separate by target, including during model attribution. Test equivalent Chinese and English requests, local negation, independent suites and failures after recovery.
+
 For an observed symptom, select comparable tasks by goal and execution conditions, then review their evidence. Include only tasks with evidence of presence or absence in the denominator. A missing signal does not prove absence. Deduplicate distinct tasks, attributable intervals and usage records separately. Keep missing values unknown.
 
 ### 4. Attribution

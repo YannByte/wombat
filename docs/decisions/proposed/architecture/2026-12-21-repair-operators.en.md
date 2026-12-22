@@ -16,7 +16,7 @@ When an Agent skips verification after an edit, we can add verification instruct
 
 The [product decision](../product/2026-12-21-harness-diagnosis.en.md) defines two entries. Static `--from` keeps its check and finding semantics. Rules verifies the rule revision, evidence and unique repair, registers a candidate and requests a [Diagnosis](2026-12-21-diagnosis-plugin.en.md) recheck. Return `no_change` for ambiguity or failed rechecks. Do not consult operators, run models or start trials.
 
-Use the proposed `--from-issue` for behavioral issues. Preserve the existing [CLI](../../../../apps/cli/src/task-cli.ts) parser for static `--from` references. The new entry reuses [Improvement](2026-12-14-improvement-contract.en.md) as follows.
+Use the proposed `--from-issue` for behavioral issues. Preserve the existing [CLI](../../../../plugins/interfaces/cli/src/commands/task-cli.ts) parser for static `--from` references. The new entry reuses [Improvement](2026-12-14-improvement-contract.en.md) as follows.
 
 1. Obtain project, goal, permitted edit scope and mode from the caller. Read the original issue through the public Diagnosis service. Check project, source permissions, evidence locations and historical versions. Stop for invalid references, other projects, missing behavioral evidence or unauthorized input. Never fall back to the latest record.
 2. Supply the proposer with run and issue references, relevant diagnoses and flaws, representative steps, counterexamples, historical anchors, expected and protected behavior and acceptance evidence. Provide minimal redacted excerpts. References grant no authority. Reassess applicability when files change. Never reuse stale edit locations.

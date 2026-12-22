@@ -81,6 +81,16 @@
       "record": "docs/decisions/proposed/architecture/2026-12-13-plugin-responsibilities.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-22-maintenance-plugin.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-22-maintenance-plugin.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-22-maintenance-plugin.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/implemented/architecture/2026-12-22-cli-plugin.md",
+      "en": "docs/decisions/implemented/architecture/2026-12-22-cli-plugin.en.md",
+      "record": "docs/decisions/implemented/architecture/2026-12-22-cli-plugin.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-17-cli-only.md",
       "en": "docs/decisions/proposed/architecture/2026-12-17-cli-only.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-17-cli-only.i18n.json"
@@ -166,9 +176,9 @@
       "record": "docs/i18n/records/README.i18n.json"
     },
     {
-      "zh": "apps/cli/README.zh-CN.md",
-      "en": "apps/cli/README.md",
-      "record": "apps/cli/README.i18n.json"
+      "zh": "plugins/interfaces/cli/README.zh-CN.md",
+      "en": "plugins/interfaces/cli/README.md",
+      "record": "plugins/interfaces/cli/README.i18n.json"
     },
     {
       "zh": "protocol/README.zh-CN.md",

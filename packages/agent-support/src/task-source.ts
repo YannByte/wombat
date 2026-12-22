@@ -128,8 +128,13 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
     });
   }
   return {
+    supportsWindow:!!complete,
     async selected(project,ref,signal) {
-      try {return await read(project,ref,signal,()=>{});}
+      const excluded:Record<string,number>={};
+      try {
+        const records=await read(project,ref,signal,reason=>{excluded[reason]=(excluded[reason]??0)+1;});
+        return {records,excluded};
+      }
       catch {if(signal.aborted) throw new CoreError('CANCELLED','History read cancelled.'); invalid();}
     },
     async window(project,from,until,signal) {

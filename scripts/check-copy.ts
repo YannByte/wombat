@@ -182,10 +182,10 @@ export function translationKeyErrors(program: ts.Program, dictionary: Record<str
     const ownedCall = (call: ts.CallExpression) => {
       let root: ts.Expression = call.expression;
       while (ts.isPropertyAccessExpression(root)) root = root.expression;
-      return ts.isIdentifier(root) && importedFrom(checker.getSymbolAtLocation(root), '@wombat/protocol/locale');
+      return ts.isIdentifier(root) && ['@wombat/protocol/locale','./copy/index.js','../copy/index.js'].some(module=>importedFrom(checker.getSymbolAtLocation(root),module));
     };
     for (const statement of source.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== '@wombat/protocol/locale') continue;
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !['@wombat/protocol/locale','./copy/index.js','../copy/index.js'].includes(statement.moduleSpecifier.text)) continue;
       const module = checker.getSymbolAtLocation(statement.moduleSpecifier);
       if (!module) { errors.push(`${location(source, statement)}: locale module could not be resolved`); continue; }
       const exports = new Set(checker.getExportsOfModule(module).map(symbol => symbol.name));
@@ -228,11 +228,28 @@ export function translationKeyErrors(program: ts.Program, dictionary: Record<str
 }
 export function checkProject(root: string): string[] {
   const localeFile = path.join(root, 'protocol/src/locale/index.ts');
-  const localeDir = path.dirname(localeFile);
-  const zhFile = path.join(localeDir, 'zh.ts'), enFile = path.join(localeDir, 'en.ts');
-  const zh = readDictionary(zhFile, readFileSync(zhFile, 'utf8')), en = readDictionary(enFile, readFileSync(enFile, 'utf8'));
-  const sourceFiles = [...files(path.join(root, 'apps/cli/src')), localeFile];
-  const program = ts.createProgram([...sourceFiles, zhFile, enFile], {
+  const cli=path.join(root,'plugins/interfaces/cli/src');
+  const copy=path.join(cli,'copy');
+  const sourceFiles = [...files(cli).filter(file=>!file.startsWith(copy+path.sep)), localeFile];
+  const errors:string[]=[];
+  const combined:Record<string,string>=Object.create(null);
+  const folders=readdirSync(copy,{withFileTypes:true}).filter(item=>item.isDirectory());
+  if(!folders.length)errors.push('CLI has no feature dictionaries');
+  for(const {name} of folders){
+    const read=(language:string)=>{
+      const file=path.join(copy,name,language+'.ts');
+      const result=readDictionary(file,readFileSync(file,'utf8'));
+      errors.push(...result.errors);
+      return result.entries;
+    };
+    const zh=read('zh'),en=read('en');
+    errors.push(...dictionaryErrors(zh,en).map(error=>name+': '+error));
+    for(const [key,value] of Object.entries(zh)){
+      if(Object.hasOwn(combined,key))errors.push(name+': '+key+': duplicate locale entry');
+      combined[key]=value;
+    }
+  }
+  const program = ts.createProgram([...sourceFiles,...files(copy)], {
     target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
     strict: true, skipLibCheck: true, noEmit: true,
     paths: {
@@ -241,7 +258,7 @@ export function checkProject(root: string): string[] {
       '@wombat/protocol/shared': [path.join(root, 'protocol/src/shared.ts')],
       '@wombat/protocol/records': [path.join(root, 'protocol/src/generated/validate-records.d.ts')],
       '@wombat/protocol/locale': [localeFile],
-      ...Object.fromEntries(workspacePackages.filter(name=>name!=='protocol'&&name!=='apps/cli')
+      ...Object.fromEntries(workspacePackages.filter(name=>name!=='protocol'&&name!=='plugins/interfaces/cli')
         .map(name=>[workspacePackageNames[name],[path.join(root,name,'src/index.ts')]])),
     },
   });
@@ -249,9 +266,9 @@ export function checkProject(root: string): string[] {
     const line = diagnostic.file && diagnostic.start !== undefined ? `${diagnostic.file.fileName}:${diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start).line + 1}: ` : '';
     return line + ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
   });
-  return [...zh.errors, ...en.errors, ...syntaxErrors, ...dictionaryErrors(zh.entries, en.entries),
+  return [...errors, ...syntaxErrors,
     ...sourceFiles.filter(file => file !== localeFile).flatMap(file => findCopy(file, readFileSync(file, 'utf8'), { source: program.getSourceFile(file)!, checker: program.getTypeChecker() })),
-    ...translationKeyErrors(program, zh.entries, localeFile, sourceFiles)];
+    ...translationKeyErrors(program, combined, localeFile, sourceFiles)];
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   try {

@@ -2,11 +2,11 @@
 
 中文 | [English](architecture.en.md)
 
-Wombat 在本地改进 Harness。[核心插件](../decisions/proposed/architecture/2026-12-13-core-plugins.md)定义领域契约并组合能力，能力插件提供实现。资产与写入规则见 [Workspace](../../plugins/workspace/README.zh-CN.md)。
+Wombat 在本地改进 Harness。[核心插件](../decisions/proposed/architecture/2026-12-13-core-plugins.md)定义领域契约，组合能力插件的实现。资产与写入见 [Workspace](../../plugins/workspace/README.zh-CN.md)。
 
 ## 核心模块和依赖方向
 
-当前依赖指向公开服务。
+箭头指向公开服务。
 
 ```text
 Improvement → Evaluation → Workspace
@@ -25,7 +25,7 @@ Improvement → Workspace
 
 ## 按任务装配
 
-[CLI](../decisions/proposed/architecture/2026-12-17-cli-only.md) 是唯一入口，具名命令调用[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。步骤传引用，文本和结构化摘要同源。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。
+[CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 是唯一入口，具名命令调用[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。步骤传引用，文本和结构化摘要同源。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。
 
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|
@@ -34,7 +34,7 @@ Improvement → Workspace
 | 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。入口按需取确切修订的独立对照证据，核对权限、累计差异或回执 |
 | 状态与报告 | 记录所属插件 | Storage |
 | 重评归档证据 | Evaluation | Storage、Scorer，按需绑定评阅 Agent |
-| 触发验证、对照、回归 | Workspace、Evaluation | 按需绑定 Evaluator、Scorer |
+| 触发验证、对照、回归 | Workspace、Evaluation | Evaluator、Scorer |
 | 改进 | Workspace、Improvement，按需加 Evaluation | Rules 或 Harness² |
 
 报告只读已提交结果。提案方看不到外部评分。
@@ -43,9 +43,9 @@ Improvement → Workspace
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md) 用 Cordis 装配服务。Binding 固定插件、行为修订号和有效配置。
 
-[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换需求和依赖划分。
+[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换和依赖划分。优先复用现成工具库。
 
-每次请求用 `ctx.use` 按依赖启停组件，Fiber 就绪后派发。子作用域共享服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
+请求用 `ctx.use` 按依赖启停组件，Fiber 就绪后派发。子作用域共享服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
 
 ### 选择 Agent 和模型
 
@@ -59,7 +59,7 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 请求唯一修法和候选复查。Evaluation 核验静态前提。
 
-[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)接管检查、查询与复查，Rules 保留修复。[应用服务](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.md)组织静态分析、轨迹建模、行为分析、归因和缺陷归并。
+[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)负责检查、查询与复查，保留范围和宿主能力。[应用服务](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.md)按目标区分尝试、归因并归并缺陷。Workspace 返回证据及排除统计。重读历史须授权。
 
 ## 独立评测
 
@@ -97,7 +97,7 @@ EvaluationRun、SuiteRun、Exploration 各存 RunState。父运行分阶段预�
 
 ## 源码组织与依赖
 
-Runtime 经接口访问外部能力。Storage 管理文件、事务和租约。
+Runtime 经接口访问外部能力。Storage 管文件、事务与租约。
 
 ```text
 runtime/
@@ -105,13 +105,13 @@ protocol/
 packages/
   agent-support/
 plugins/
-apps/cli/
+apps/wombat/
 ```
 
-`packages/` 放内部库。工作区 Skill 仍是改进对象。
+`packages/` 存内部库。工作区 Skill 可改进。
 
-`protocol/` 定义可移植契约。入口校验请求和结果，插件校验参数、对象和存储记录。Runtime 只引用通用错误和运行状态。Improvement 管改进预算，Evaluation 管独立评测范围。基线计划只存关联指纹，入口核对后附上改进计划。
+`protocol/` 定义可移植契约。入口校验请求与结果，插件校验参数、对象与存储记录。Runtime 只用通用错误和运行状态。Improvement 管改进预算，Evaluation 管独立评测范围。基线计划只存关联指纹，入口核验后附改进计划。
 
-核心插件用 `index.ts` 公开契约。服务通过端口使用能力。跨插件禁止导入实现或直读存储。
+核心插件经 `index.ts` 公开契约，服务经端口调用能力。跨插件禁止导入实现或直读存储。
 
-仅 Runtime 装配代码和插件的 `plugin.ts` 引用 Cordis。CLI 按插件声明选择内置实现。领域、协议和记录均独立于 Cordis。检查见[交付流程](workflow.md)。
+仅 Runtime 装配层和插件 `plugin.ts` 用 Cordis。宿主选实现，CLI 管命令和文案，Maintenance 管安装检查与更新。领域、协议和记录均独立于 Cordis。见[交付流程](workflow.md)。

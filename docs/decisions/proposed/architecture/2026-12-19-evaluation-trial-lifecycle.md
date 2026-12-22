@@ -25,7 +25,7 @@ Evaluation 控制一次试跑的起止。按[评测插件边界](2026-12-19-eval
 
 Skill 探测由包内独立组件组织。它只取得原生发现和只读会话能力，使用隔离副本区分发现、显式调用、自然触发与误触发。查询和报告只读已提交记录。重评复用获准的证据并按冻结规则调用 Scorer，无须执行会话。证据缺失时报告未确认，禁止静默重跑。
 
-实施时移除 `plugins/executors/`、`@wombat/executor-isolated`、独立注册和公开 Executor 端口。执行规格和结果留在 Evaluation 内部。CLI 按操作装配组件，区分任务试跑、Skill 探测、确定性判定和模型评阅。保留 `--executor-agent`、`--executor-model` 等执行方选项，取消旧插件的依赖、装配和转发入口。
+实施时移除 `plugins/executors/`、`@wombat/executor-isolated`、独立注册和公开 Executor 端口。执行规格和结果留在 Evaluation 内部。应用宿主按操作装配组件，区分任务试跑、Skill 探测、确定性判定和模型评阅。保留 `--executor-agent`、`--executor-model` 等执行方选项，取消旧插件的依赖、装配和转发入口。
 
 ## 考虑过的方案
 

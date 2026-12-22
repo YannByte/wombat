@@ -22,7 +22,7 @@ Pi separates sessions from individual executions. Runtime follows this approach 
 | Binding | Which provider serves which consumer for this operation? | Runtime associates a consumer port with the selected plugin, its behavior revision, and effective configuration. Include the role, Agent, model, reasoning effort and speed when applicable. |
 | Scope | Which calls share services and when are resources released? | Runtime uses Cordis Context and Fiber to manage instances. It defines isolation, cancellation, and cleanup boundaries for requests and parallel executions. A scope exists only in memory. |
 
-Follow the [core plugin decision](2026-12-13-core-plugins.en.md). Only Runtime composition code and each plugin's `plugin.ts` registration entry may import Cordis. Core plugins call injected public services along allowed dependencies. Capability plugins implement consumer ports. Domain logic, the CLI, `protocol/`, Agent protocol implementations, and persistent records remain independent of Cordis. Global service lookup and event buses cannot bypass dependency rules.
+Follow the [core plugin decision](2026-12-13-core-plugins.en.md). Only Runtime composition code and each plugin's `plugin.ts` registration entry may import Cordis. Core plugins call injected public services along allowed dependencies. Capability plugins implement consumer ports. Domain logic, command and display code in the [CLI plugin](../../implemented/architecture/2026-12-22-cli-plugin.en.md), `protocol/`, Agent protocol implementations, and persistent records remain independent of Cordis. Global service lookup and event buses cannot bypass dependency rules.
 
 ### How Runtime resolves bindings
 

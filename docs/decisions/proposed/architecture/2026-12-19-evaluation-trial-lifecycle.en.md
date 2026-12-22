@@ -25,7 +25,7 @@ Evaluation controls when a trial starts and ends. Under the [evaluation boundari
 
 A separate component in Evaluation manages Skill probes. It receives only native discovery and read-only session access. Isolated copies distinguish discovery, explicit invocation, natural activation and false activation. Queries and reports read committed records. Reassessment uses authorized evidence and a Scorer under the frozen rules. It requires no execution session. Report missing evidence as unconfirmed. Never rerun the task silently.
 
-During implementation, remove `plugins/executors/`, `@wombat/executor-isolated`, its separate registration and the public Executor port. Keep execution specifications and results inside Evaluation. The CLI selects components separately for task execution, Skill probes, deterministic checks and model review. Keep `--executor-agent`, `--executor-model` and other options for the executing Agent. Remove dependencies, composition entries and forwarding paths for the old plugin.
+During implementation, remove `plugins/executors/`, `@wombat/executor-isolated`, its separate registration and the public Executor port. Keep execution specifications and results inside Evaluation. The application host selects components separately for task execution, Skill probes, deterministic checks and model review. Keep `--executor-agent`, `--executor-model` and other options for the executing Agent. Remove dependencies, composition entries and forwarding paths for the old plugin.
 
 ## Alternatives considered
 

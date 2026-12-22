@@ -8,7 +8,7 @@
     "node": ">=26.4.0"
   },
   "scripts": {
-    "dev": "node --import tsx apps/cli/src/index.ts",
+    "dev": "node --import tsx apps/wombat/src/index.ts",
     "build": "node scripts/build.ts",
     "bench:workbuddy": "python3 -B benchmarks/workbuddy/p0.py",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.json && node scripts/check-module-boundaries.mjs",
@@ -39,6 +39,7 @@
     "github:pack": "node scripts/prepare-github-release.ts",
     "github:verify": "node scripts/verify-github-release.ts",
     "native:export": "node scripts/export-native.ts",
+    "copy:preview": "tsx --tsconfig plugins/interfaces/cli/tsconfig.preview.json plugins/interfaces/cli/preview.ts",
     "i18n:check": "node scripts/check-copy.ts",
     "test:repo": "node --import tsx --test scripts/*.test.mjs scripts/*.test.ts",
     "docs:structure": "node scripts/check-doc-structure.ts",
@@ -52,7 +53,7 @@
     "@types/cross-spawn": "6.0.6",
     "@types/node": "26.0.0",
     "@types/ws": "8.18.2",
-    "@wombat/cli": "workspace:*",
+    "@wombat/host": "workspace:*",
     "@wombat/protocol": "workspace:*",
     "ajv": "8.18.0",
     "cross-spawn": "7.1.1",

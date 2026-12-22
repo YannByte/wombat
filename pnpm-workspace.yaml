@@ -13,3 +13,5 @@ packages:
   - 'plugins/evaluators/*'
   - 'plugins/scorers/*'
   - 'plugins/improvers/*'
+  - 'plugins/maintenance'
+  - 'plugins/interfaces/*'

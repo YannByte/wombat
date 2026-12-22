@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-use-the-maintenance-plugin-for-managed-installations": {
+      "zh": "621c537deeadae83a74f8dc07852332ca3d052611bf9929edbc6124708d2fb6d",
+      "en": "7c7ba3c770fd1b7991e34fe73ff73c54fbf294eebecc35d703fadfb359ee7f13"
+    },
+    "/decision-note-use-the-maintenance-plugin-for-managed-installations/problem": {
+      "zh": "9af4bde4378922f04f3b37d0c1e55850ce59ba3bc8adbcb9730c95856697cda5",
+      "en": "3322200e380fd1c9f687fdacf67f26fb21f8a8e219f0559cf247ddd9588675cc"
+    },
+    "/decision-note-use-the-maintenance-plugin-for-managed-installations/proposal": {
+      "zh": "d0001a7d4ecf052f50dcaeb9e42b00180ad0071c4101f0743be1d666fe8eb815",
+      "en": "f6005dbbe03d3dd17beda897e1c411e99c82eebde4c93dc91c49053e8620c518"
+    },
+    "/decision-note-use-the-maintenance-plugin-for-managed-installations/proposal/calls-and-permissions": {
+      "zh": "31cec8d1c22a9cbc612209a72b1e2c05c3c31966e6fbbea003204fcb908edb9d",
+      "en": "943b953cd7c745e0db5ef256c6530057c77927bee4a98258aaa548c941ccdf17"
+    },
+    "/decision-note-use-the-maintenance-plugin-for-managed-installations/proposal/failure-and-recovery": {
+      "zh": "f801b23debe39d00631ac45a49c110a2dd92f7519c131f124ad4b287d8ce3e82",
+      "en": "e03aedacdea0cb5009dafaec86c1d909ea5696710f917f16475afadd9d7a1dfc"
+    },
+    "/decision-note-use-the-maintenance-plugin-for-managed-installations/alternatives-considered": {
+      "zh": "2c043f18ff20237d8f27380aa6dd5f5a272e5ecf13af2cf2da06b18874a45df7",
+      "en": "a8e3d0cb8a4b13ddaecbdbd62e8a7207a18a614c33b8920e7c66d0d77641bf05"
+    },
+    "/decision-note-use-the-maintenance-plugin-for-managed-installations/acceptance-criteria": {
+      "zh": "f7fcbc3249893b6ded0860be104a381196cdc9d203fab3d6ccb305b8497748b7",
+      "en": "4725df44aed3073f5bc055b5a58d646f8a9d713cbf1c206a8ce16ddc3181185f"
+    }
+  }
+}

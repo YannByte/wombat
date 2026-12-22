@@ -21,6 +21,6 @@ test('unchanged builds reuse complete outputs; changed inputs, environment and m
     changed.revision='different revision';writeFileSync(file,JSON.stringify(changed));assert.equal(reusableBuild(root),false);receipt();
     writeFileSync(path.join(root,'plugins/workspace/src/lib.ts'),'// Changed source\n');assert.equal(reusableBuild(root),false);
     receipt();writeFileSync(path.join(root,'plugins/workspace/dist/index.js'),'// Changed module\n');assert.equal(reusableBuild(root),false);
-    receipt();rmSync(path.join(root,'apps/cli/dist/index.js'));assert.equal(reusableBuild(root),false);
+    receipt();rmSync(path.join(root,'apps/wombat/dist/index.js'));assert.equal(reusableBuild(root),false);
   }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -2,28 +2,28 @@
   "version": 2,
   "sections": {
     "/wombat-architecture": {
-      "zh": "f824fdc8b594b2582343ea13aaced525c3da269599b6bfa116c3438c943d9f02",
+      "zh": "65f479b683df86925e7757695783df605d4e54a368de33d675e0d9d6d4ec2a5c",
       "en": "1a56cc3aab5cf753e0004f65f911ce7b54962b0d5bffef43e03e47dec3101427"
     },
     "/wombat-architecture/core-modules-and-dependency-direction": {
-      "zh": "f6f30b3f2249e2397c48ce3043c8fac20ab5deb4fc8f2d68ef07c44acd129a85",
-      "en": "07d2fac52b42d825f851b9541933730303e8b3c21d8a2da6e8819d0550933ec8"
+      "zh": "b8044b342ca9fbbc0f65d1ad636ed112f31b04f736f934d61c5c960942b0576b",
+      "en": "9ce2b74753ab18a28b89bdc378ccdc07b666d49ca9c4d1e848906dc54618be46"
     },
     "/wombat-architecture/composition-by-task": {
-      "zh": "c03cc7531ff040cf672c010842acbb8e5b7a6f0599e0d938e92057c74b36904b",
-      "en": "7477d39194b9182663969bdd7c9ed2406a2d6e3e38112995882e6106408a285d"
+      "zh": "ab2ee0dfc41d00f7ab5208bbf6291282ecf3b9c97c8502944722c7ac5d809c13",
+      "en": "8951355ea131850043cff6483d00d6c8ccdd560fba216ba31b9fcbd5c8bbb2b0"
     },
     "/wombat-architecture/runtime-and-plugins": {
-      "zh": "e8c4f2d4c0785c2625f92eb96e84078b6ce29e37211f4fa9a815cbf9c364176f",
-      "en": "6b0944510374fb0dcb0c705ad853b6e211cf32b7e4067f6170de52ee07a07b45"
+      "zh": "b6f729a748bb93b90af93e60666e458c74c2ad2075df4084b747f128ac1c68be",
+      "en": "a7d32a64fd8be9ecc5e4005e7a29361b6538039907e0f54dab3b20a58dab6f75"
     },
     "/wombat-architecture/runtime-and-plugins/choosing-agents-and-models": {
       "zh": "342c34bc67c16781a4ecc9914bfd9b1a10113b73c5a202a1bd31d6eea6444543",
       "en": "48d933e1632d9df3ddc20e043bf3ec5464a14c5c0e2eff559ebb5aa16b109307"
     },
     "/wombat-architecture/static-checks-and-rule-based-repair": {
-      "zh": "8fb5bb550cadf7195ddcc0555756defd9d69876613071e31fc3778cf1867ea28",
-      "en": "778762114afce40f4cfbf343d7d1bdd27463883b2cd1b3b0784c8853cf2d763d"
+      "zh": "2fe32d03abfb2a94912e67ee985b8930ef4372206c9a4036da32a7c8b7017038",
+      "en": "a7694ce6b447423e78fb5d1a8b5bb89087760b3fa8533199d91402e2e8bdaa97"
     },
     "/wombat-architecture/independent-evaluation": {
       "zh": "a941cd3a5ac69b6ff979f986daa906bcd1c432dfae7357049e1bdafedece6ba8",
@@ -38,8 +38,8 @@
       "en": "5feaaad25af68772158bcd7735b071c8dffdcc43dd95b9c71df0a93c70babede"
     },
     "/wombat-architecture/source-layout-and-dependencies": {
-      "zh": "4b1c8e0dc00209d2924b3c6dff641eeacbacf5c808153cab77ad3c7bfce40f9b",
-      "en": "a6dfcb09ef947a32eaab5110c4c8af828eed77a595e275b431c07c0ba38711db"
+      "zh": "1e1405889db71544e8acf1e314038bdc49d502c5493a4ec79abb2061650730b2",
+      "en": "03915fcd749fdcffcd988ae9a99403511853dc94b05baca06b3fd650008fca62"
     }
   }
 }

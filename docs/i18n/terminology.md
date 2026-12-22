@@ -319,6 +319,12 @@ These terms follow the [target architecture](../development/architecture.en.md) 
 |---|---|---|---|
 | 公开服务 | public service | 供模块间调用。每个核心插件通过一个[服务入口](../decisions/proposed/architecture/2026-12-13-core-plugins.md)提供分组操作。调用方只取得所需端口。 | For calls between modules. Each core plugin groups operations under [one public service](../decisions/proposed/architecture/2026-12-13-core-plugins.en.md). Callers receive only required ports. |
 | 插件 | Plugin | 用 Cordis 注册服务和声明依赖的单元。Wombat 为它标明身份、行为修订号和能力。 | A unit that registers services and declares dependencies through Cordis. Wombat specifies its ID, behavior revision, and capabilities. |
+| 应用宿主 | application host | 按 [CLI 插件决策](../decisions/implemented/architecture/2026-12-22-cli-plugin.md)启动前端并选择内置实现，Runtime 负责装配。 | Under the [CLI plugin decision](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md), starts the interface and selects built-in implementations for Runtime to compose. |
+| 安装维护插件 | Maintenance | 按[安装维护提案](../decisions/proposed/architecture/2026-12-22-maintenance-plugin.md)检查和更新 Wombat 自身的受管安装。 | Checks and updates Wombat’s managed installation under the [maintenance proposal](../decisions/proposed/architecture/2026-12-22-maintenance-plugin.en.md). |
+| 诊断规则集 | RuleSet | Diagnosis 用于检查事实的一组规则。Rules 是修复方法。 | A set of rules that Diagnosis uses to check facts. Rules is a repair method. |
+| 报告导出器 | Exporter | 把获准的已提交结果写成独立文件，保留判定。 | Writes authorized, committed results to a separate file and preserves verdicts. |
+| 产物读取器 | ArtifactReader | 从获准材料提取可追溯内容，供评阅使用。 | Extracts traceable content from authorized materials for review. |
+| 前端插件 | interface plugin | 将用户输入映射到已声明的操作，管理本前端的文案、交互与展示。 | Maps user input to declared operations and owns copy, interactions and output for one interface. |
 | 核心插件 | core plugin | 拥有领域规则和记录。Workspace 管资产，Evaluation 管评测运行，Improvement 管探索。 | Owns domain rules and records. Workspace manages assets, Evaluation manages evaluation runs and Improvement manages explorations. |
 | 能力插件 | capability plugin | 提供可替换的实现，如执行、评阅或存储。 | Supplies a replaceable implementation for execution, grading or storage. |
 | 插件包 | plugin package | 以独立职责和依赖边界组织源代码、导出、构建和测试。一个包可以注册多个组件。 | Groups source, exports, builds and tests by independent responsibility and dependencies. One package can register multiple components. |

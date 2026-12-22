@@ -10,7 +10,7 @@ Status: proposed
 
 ## 方案
 
-后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)接管下文 Rules 的静态检查、查询和复查。Rules 继续实现 Improver。原有能力拆分条件仍适用。
+后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)将原属 Rules 的静态检查、查询和复查移交给 Diagnosis。Rules 继续实现 Improver。原有能力拆分条件仍适用。
 
 沿用[三个核心插件](2026-12-13-core-plugins.md)的依赖方向和记录归属，以及 [Cordis 与 Agent 插件](2026-12-13-cordis-host-plugins.md)的装配和生命周期规则。本决策曾将试跑从 Agent 拆为独立 Executor。[单次试跑决策](2026-12-19-evaluation-trial-lifecycle.md)取代这项注册约定。隔离、授权和证据要求继续适用。
 
@@ -25,14 +25,28 @@ Status: proposed
 | 类别 | 独立注册与职责边界 |
 |---|---|
 | Workspace | 管理 Harness 资产、Task、Case、Suite、Lesson 和修订。提供只读事实，核准写入与撤销。 |
+| Diagnosis | 负责静态检查、历史分析、证据查询和复查，无需启动改进。 |
 | Evaluation | 按[评测方法决策](2026-12-19-evaluation-methods.md)冻结计划，管理运行与单次试跑，派发执行和评分，核验证据与可比性，提交判定与对照。可独立运行。 |
 | Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 和 Attempt。冻结目标，核验权限和预算，负责派发、停止、恢复、封存与交付。 |
 | Agents | 每个 Agent 产品注册一个适配器。按[运行时契约](2026-12-13-cordis-host-plugins.md)提供可用性、模型发现、Harness 解析、轨迹读取和会话能力。 |
 | Environments | [执行环境](2026-12-19-execution-environment.md)提供者发现并复用获准的本机工具，按绑定隔离每次试跑，提供受限文件与命令操作。 |
 | Evaluator | 设计实验，声明评分和复核条件，汇总已核验的结果并建议结论。无派发权限。 |
 | Scorer | 只读获准证据，返回判定或偏好及依据。按[评测边界](2026-12-19-evaluation-boundaries.md)在标准评分包内分别注册确定性检查、内容评分和盲比。 |
-| Improver | 每种方法提供一个实现。[Rules](2026-12-14-rule-based-improvement.md) 依据内部规则组修复配置，Harness² 根据执行反馈迭代。两者通过受限操作组织尝试并返回结果。Rules 还可直接检查、按引用读取和复查，无需启动改进。 |
+| Improver | 每种方法提供一个实现。[Rules](2026-12-14-rule-based-improvement.md) 按诊断发现选择唯一修法，Harness² 根据执行反馈迭代。两者通过受限操作组织尝试并返回结果。 |
 | Storage | 本地存储统一管理文件、数据库、事务、锁、租约和证据文件。按记录归属提供受限端口。 |
+
+### 哪些能力留在现有插件
+
+[CLI](../../implemented/architecture/2026-12-22-cli-plugin.md) 和 [Maintenance](2026-12-22-maintenance-plugin.md) 分别承担交互和安装维护。下列能力沿用现有归属。只有出现表中的需求并满足拆分条件，才单独建包。暂不预建目录、注册表或空接口。
+
+| 能力 | 当前归属与边界 | 何时重新评估 |
+|---|---|---|
+| 诊断规则集（RuleSet） | Diagnosis 按规则版本判断已授权的事实，保存证据、发现与复查结果。规则只返回判定和依据，无修复或写入权限。 | 第二套检查标准需要独立选择或替换时，由 Diagnosis 定义规则输入和判定接口。缺少所选规则集时保留历史查询，禁止改用其他标准。 |
+| 报告导出（Exporter） | 文本和 JSON 归 CLI。[离线审阅提案](../product/2026-12-20-run-review.md)中的快照只能使用获准的已提交结果。 | 导出格式需要独立依赖或替换时，由调用方提供快照和指定的输出位置。导出器不得重评、执行或发布。移除后原有查询仍可用。 |
+| 经验（Lesson） | Workspace 管理内容、版本和确认。Evaluation 提供试跑证据，Improvement 提供复盘引用。业务服务核验引用，前端只转交选择。 | 提取、审阅、验证和复用需要独立治理时，再评估核心插件。拆分须明确唯一记录归属，并保证普通资产读取和独立评测可用。 |
+| 产物读取（ArtifactReader） | Evaluation 确定可读材料和用途。[执行环境](2026-12-19-execution-environment.md)隔离工具调用。按[工具复用原则](2026-12-19-plugin-packages.md)生成可追溯的内容，评分归 Scorer。 | 需要独立更换解析实现或隔离格式依赖时，由 Evaluation 定义读取接口。不同格式可共用一个实现包。缺少可选解析器时仍可读取原始证据。 |
+
+Runtime、协议、国际化基础库及统一权限与预算检查不作为可替换的业务策略。诊断分析阶段、Harness² 的角色和[修复算子](2026-12-21-repair-operators.md)保留在各自插件内部。原生历史读取归 Agent，人工评阅归 Evaluation。
 
 ### 目标 Agent 与角色选择
 
@@ -66,7 +80,7 @@ Evaluation 分别装配任务试跑与 Skill 探测组件。只有任务试跑�
 
 ### 按操作装配
 
-各插件声明操作所需的能力。CLI 将声明映射到 Cordis 组件，转交引用和核验结果。探索策略归所选 Improver，规则归 Rules，具体判定归 Scorer，实验设计与回归集汇总归 Evaluator。Workspace 生成受版本约束的应用请求。展示层不能推断应用资格或直接写回。
+各插件声明操作所需的能力。按 [CLI 插件决策](../../implemented/architecture/2026-12-22-cli-plugin.md)，应用宿主将声明映射到 Cordis 组件，CLI 转交引用和核验结果。探索策略归所选 Improver，检查规则归 Diagnosis，具体判定归 Scorer，实验设计与回归集汇总归 Evaluator。Workspace 生成受版本约束的应用请求。展示层不能推断应用资格或直接写回。
 
 从操作所需的最小端口出发。同一核心插件的读取服务可以独立于执行服务装配。查询状态和生成报告只读取所属插件已提交的结果。重评归档证据时按需装配 Scorer 和评阅能力，重新汇总时再用 Evaluator。只有新任务试跑才需要可写会话。只有实际依赖缺失能力的操作受阻，禁止静默切换 Agent 或模型。
 

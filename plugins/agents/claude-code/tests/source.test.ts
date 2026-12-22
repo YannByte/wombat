@@ -30,7 +30,7 @@ test('Claude Code task source selects one user turn, retains tool results and ch
   await symlink(path.join(dir, 'log.jsonl'), path.join(dir, 'alias.jsonl'));
   await assert.rejects(claudeSource.resolve(cwd, 'alias.jsonl#2', signal));
   const record = await claudeSource.resolve(cwd, 'log.jsonl#2', signal);
-  const [excerpt]=await claudeSource.history.selected(cwd,'log.jsonl#2',signal);
+  const {records:[excerpt]}=await claudeSource.history.selected(cwd,'log.jsonl#2',signal);
   assert.equal(excerpt.ended,undefined);
   assert.deepEqual(excerpt.events.filter(e=>e.call).map(e=>[e.phase,e.call,e.transport]),
     [['request','t1',undefined],['response','t1','failure']]);
