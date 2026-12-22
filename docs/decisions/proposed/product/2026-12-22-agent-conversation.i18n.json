@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-use-wombat-in-an-agent-conversation": {
+      "zh": "379a3061e3c35d4f207b8427801a2147ea2b747f0770f2c3ab5eba2a0b6b14b6",
+      "en": "0c6b1fd62e14472e09bc44760bd448c2f856c4ba8706056e6191e60bb91204cf"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/problem": {
+      "zh": "c629a27bd36adb71c014378d659c28474ff004584cad43aefeb462679544746d",
+      "en": "03d096d04e4045e4b19e3002ce53fa0eb6527bc3e47c5b99a39971923fb24b66"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/proposal/product-decision": {
+      "zh": "4dfdee701d24585418e98a590c7629b0ac8f0704bfb6d0bc7872540f893e09b9",
+      "en": "a62e729b1eca1f277d8f92d44d01064c53e8badacb4f7a52a761691872fe6a1b"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/proposal/first-use-and-three-ways-to-start": {
+      "zh": "3557a5b38821491bd8da9299ffaffd588f868b487077971429f8aca5cfafb2f5",
+      "en": "d9d41097856dde11a8de80e027d18aee58079b96b1789b8f0d23e445da2020df"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/proposal/core-prompt-for-the-lightweight-skill": {
+      "zh": "0a7309830731988064df2a1faf2775bd55a0a4ffa93f2e0c0f2ad2e175c6de68",
+      "en": "892bba8a03e0d5b79c1f513186f8b6c306db4bbd798d3bfbdc4575065a87427e"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/proposal/requirements": {
+      "zh": "8ccfda39cfb6f94ffa2aabfef06e04971d62f53db9c4352d5d31e7c5258c99f9",
+      "en": "b92703d87c2ee1edaeb0702f0e94355df8c6a5334962eb6eedc3a2ed97fd8cb0"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/proposal/conversation-example": {
+      "zh": "f1d9bf8c62f8f307ba63f407d63cc22e08bbd8cc9eb305f5d1808f29b0dc1a4c",
+      "en": "abebfecf16a419149ff3d7e9643b648e63810715021badd2ef900c519b952578"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/alternatives-considered": {
+      "zh": "b8729d69607074b521938e4ce977822d1b4fcdec944d8ff628ac228a707747ef",
+      "en": "270b28f0b30f6982f28f1cc1b1d13a80d8db393079185ddcae2721b5e6335896"
+    },
+    "/decision-note-use-wombat-in-an-agent-conversation/acceptance-criteria": {
+      "zh": "b86dda2e5b2c00eba2021102ccdbee98b976dee729527b0fc6db8d401738e593",
+      "en": "d43be632420045c71305fb1775df1a132430c1badf7a10e053e3b63804200844"
+    }
+  }
+}

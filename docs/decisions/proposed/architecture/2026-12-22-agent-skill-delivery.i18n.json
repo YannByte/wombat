@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-deliver-one-official-wombat-skill": {
+      "zh": "cf33771f67ae75e40129412a5958abdfa0fa6c1c54d5ad806995416cc15dfcdc",
+      "en": "1fe0a80815a528c4fb5391fb6513179dadc8016d8a6ca9d017f227700128fb88"
+    },
+    "/decision-note-deliver-one-official-wombat-skill/problem": {
+      "zh": "27a493421d29c69228c18868c17f643de83d325259d6ff4d9998789977cf5d0a",
+      "en": "b1a222efac94d889a7184c9f640d7e2a7f7839516fed9181aea80841cf5bbf14"
+    },
+    "/decision-note-deliver-one-official-wombat-skill/proposal": {
+      "zh": "09f2f6f79dea2326bde7bcbbe0b45dcfb276f34ef27dd85825e0ce0d56884c12",
+      "en": "80365a61f735e1bceeed5c06f553f9fbcedd02d24a6979ee457aa5b5d391b4d6"
+    },
+    "/decision-note-deliver-one-official-wombat-skill/proposal/lightweight-entry-and-versioned-guidance": {
+      "zh": "0a60911b00b8e48aac2a5e8dcf6cecdaced1f08fc66f1ba4ce6c20d3fec091e4",
+      "en": "0ca7eb29164f4d6da0e4a0adc2753b4d5d3d6e36e204b98632249b6a2104553e"
+    },
+    "/decision-note-deliver-one-official-wombat-skill/proposal/installation-and-updates": {
+      "zh": "93b739e9102e984103ae554cd4a6e2fc394935f2013926edb537927c2e63c5cc",
+      "en": "0f71cbbe00aa09b7e2f4a52ad5ecd1a07990a4201eedb9bf36cf754a6c6820b5"
+    },
+    "/decision-note-deliver-one-official-wombat-skill/proposal/runtime-boundaries": {
+      "zh": "0377fabbc74556608166dde9f88fd63fd4c2336cfdbc614254ab32b5e2b446e2",
+      "en": "f882b04c2f76bd72b7969279f5a85ea2ff58dfbb7d6908d662942b9c8bb03e6f"
+    },
+    "/decision-note-deliver-one-official-wombat-skill/alternatives-considered": {
+      "zh": "9a39f095b3e49f2af7ac89f805ae4d30fcf49eb27182c9a58f3e3d4f63821c12",
+      "en": "739a5690a5fe8cb6ddadc595ce0fd37bf1607f1b6144af3383fc95b493acd983"
+    },
+    "/decision-note-deliver-one-official-wombat-skill/acceptance-criteria": {
+      "zh": "9feb3fbb7942c10b4306970d30a04d7d1a93353c9b473ea309b5ae14e32e0c95",
+      "en": "4143ccf40cd8dc65adcc247d60f14db802e3fa6ce32ab0f1d8f45a8170d094b6"
+    }
+  }
+}

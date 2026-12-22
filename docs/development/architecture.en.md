@@ -25,7 +25,7 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 ## Composition by task
 
-The [CLI plugin design](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) keeps the CLI as the only public interface. Named commands select internal [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md). The CLI connects steps by reference and produces text and structured summaries from the same result. Plugins declare effects. Runtime binds handlers and limits capabilities. Business modules check scope on each call. Apply and undo require explicit calls.
+The [CLI plugin design](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) keeps the CLI as the only execution entry. Named commands select internal [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md). The CLI connects steps by reference and produces text and structured summaries from the same result. Plugins declare effects. Runtime binds handlers and limits capabilities. Business modules check scope on each call. Apply and undo require explicit calls. The proposed lightweight Skill selects a topic. The caller retrieves the matching built-in guide from the installed CLI on demand before issuing business commands.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|

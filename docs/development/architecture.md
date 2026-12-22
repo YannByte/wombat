@@ -25,7 +25,7 @@ Improvement → Workspace
 
 ## 按任务装配
 
-[CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 是唯一入口，具名命令调用[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。步骤传引用，文本和结构化摘要同源。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。
+[CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 是唯一执行入口，具名命令调用[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。步骤传引用，文本和结构化摘要同源。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。拟议的轻量 Skill 只选主题。调用方按需从 CLI 读取同版内置指引，再调用业务命令。
 
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|

@@ -22,12 +22,12 @@ Users verify individual changes in their projects with [workspace Cases and Suit
 
 ### Product form and entry
 
-Users can call the [CLI](../architecture/2026-12-17-cli-only.en.md) directly or ask an Agent with shell access to run Wombat and explain the summary, diffs and reports. The table shows tasks they can request.
+The first release prioritizes interaction through the official Wombat Skill. Users and Agents can still call the [CLI](../architecture/2026-12-17-cli-only.en.md) directly. The [Agent conversation decision and requirements](2026-12-22-agent-conversation.en.md) define five user scenarios, the core prompt and authorization limits. The table groups tasks by intent.
 
 | User intent | Trigger and input | User-facing result |
 |---|---|---|
 | Diagnose | “Check this project” runs only static checks by default. “Why do we keep missing verification?” can also use authorized project history. | Static findings with locations, evidence, a minimal repair diff, and recheck results. When historical evidence is available, include affected tasks and improvement priorities. |
-| Improve | “Turn that release process into a Skill” or “Releases keep missing installation checks.” Select the task, deliverables, and corrections. Identify edit scope and behaviors to improve and preserve. | A draft and supporting evidence. For trials, preview the plan and budget, then see deliverable comparisons, a recommendation, and an undo option. |
+| Improve | “Turn that release process into a Skill” or “Releases keep missing installation checks.” Select the task, deliverables, and corrections. Identify edit scope and behaviors to improve and preserve. | A draft and supporting evidence. Users can preview the plan and budget on request. Trials provide deliverable comparisons, a recommendation and an undo option. |
 | Independent evaluation | “Check for regressions in monthly report formatting.” Select an existing Case or Suite. | See quality changes, regressions, and gaps per case without generating a candidate. |
 
 Show what changed, which checks passed, and where to inspect the evidence. Write changes only after user confirmation. Show file writes, loading in a new session, and outcomes from later tasks separately. The [dedicated project workspace](../architecture/2026-12-12-wombat-workspace.en.md) stores cases, run progress, and local reports. See [host integration and shared operations](../architecture/2026-12-13-host-operations.en.md) for interface responsibilities and confirmation.
@@ -108,7 +108,7 @@ Reflect on the base run, rejected candidates, and the composed version. Keep onl
 
 Basic checks are inexpensive for issues with a deterministic rule, while task behavior still requires controlled comparison for behavior and regression evidence; each verification mode keeps its applicable original conditions. Porting the official benchmark runner would reuse the research flow, but would also bring in benchmark data, runner permissions, and experiment directory conventions. Reusing the stage and evidence boundaries with the installed Codex execution capabilities lets the product control authorized materials, execution settings, and application scope.
 
-Wombat collects evidence on demand and requires authorization for edits. Distribution follows the [CLI-only decision](../architecture/2026-12-17-cli-only.en.md). Acceptance examines whether Agents adopt Harness changes and how those changes affect later tasks. General monitoring, cleanup and usage reconciliation are outside the product scope.
+Wombat collects evidence on demand and requires authorization for edits. The [official Skill delivery proposal](../architecture/2026-12-22-agent-skill-delivery.en.md) preserves the standalone CLI. Acceptance examines whether Agents adopt Harness changes and how those changes affect later tasks. General monitoring, cleanup and usage reconciliation are outside the product scope.
 
 ## Acceptance criteria
 

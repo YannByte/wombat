@@ -12,6 +12,8 @@ The former `apps/cli/` selected built-in plugins, parsed commands, organized res
 
 Keep [CLI-only distribution](../../proposed/architecture/2026-12-17-cli-only.en.md). Users, scripts and Agents still invoke `wombat`. The application host and the built-in interface plugin ship together under one version. The previous entry and forwarding paths are gone. This decision excludes a TUI, a web interface, remote access, a plugin marketplace and dynamic loading.
 
+The later [official Skill proposal](../../proposed/architecture/2026-12-22-agent-skill-delivery.en.md) changes only distribution scope. It preserves this CLI execution boundary.
+
 ### Startup and execution
 
 | Owner | Responsibility |
