@@ -80,6 +80,11 @@ export function localStorage() {
     evaluation:bind('evaluation',{...reader,userHome:()=>realpathSync(homedir()),
       probe,skillSandbox,trialFile,trialSandbox,publishTrial,clearTrial,saveSkillReport}),
     improvement:bind('improvement',{...access,probe}),
-    entry:bind('entry',{...access,probe}),
+    entry:bind('entry',{...access,probe,saveSnapshot(project:string,html:string) {
+      if(Buffer.byteLength(html)>8*1024*1024)throw storageError();
+      const file=path.join(wombatWorkspace(project).root,'reports','report-'+workspaceRecordId(project)+'.html');
+      writeNewFile(file,html);
+      return file;
+    }}),
   });
 }

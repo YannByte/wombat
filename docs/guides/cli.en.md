@@ -22,7 +22,7 @@ Wombat follows the [terminal and system language](../i18n/product.en.md). Use `w
 - Add `--dry-run` to inspect known inputs, settings and budgets without calling models, running trials or saving a plan. Evaluation previews show why cases will be skipped and exclude them from the session estimate. Execution checks the inputs again. Actual costs can vary.
 - For staged automation, use `--save-plan` and then `wombat resume ID`. When the current session needs to provide materials, follow the returned instructions to submit its response.
 - References are project specific. Inspect the first issue with `wombat diagnose show D_REF:1` and repair an eligible finding with `wombat improve --from D_REF:1`.
-- Review a run with `wombat report R_REF`. Add `--tasks`, `--diff`, `--evidence`, `--usage` or `--details` as needed. If the diff report gives a short change reference, use `wombat report C_REF --evidence` to return to the associated run. Test a revision with `wombat compare --suite NAME --change C_REF --agent codex --model MODEL`.
+- Review a run with `wombat report R_REF`. Add `--tasks`, `--diff`, `--evidence`, `--usage` or `--details` as needed. Use `wombat report R_REF --html` to save a read-only offline snapshot outside the project. Check the recommendation and regressed rounds first. A command reference locates a changed line without proving causation. If the diff report gives a short change reference, use `wombat report C_REF --evidence` to return to the associated run. Test a revision with `wombat compare --suite NAME --change C_REF --agent codex --model MODEL`.
 - After reviewing the diff, use `wombat apply C_REF` to write the change and `wombat undo U_REF` to undo it. Both support `--dry-run`. Replace example references with the printed values. Scripts can read `references`.
 
 ## Start in the current Agent
@@ -182,6 +182,8 @@ For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms
 `diagnose` summarizes issues. Repeat `--skill-root`, `--agent` and `--rule` as needed. Scanning a source root establishes file coverage only. Installation and loading require separate host evidence.
 
 The default scan is local. Run a new diagnosis before you query or repair a finding from the former Rules plugin. Its check IDs are invalid in Diagnosis. Find the static result in `data.check` and the report ID in `data.diagnosisId`. Review up to three issues in order of severity and affected task count. Use `diagnose issues` with the returned `--cursor` to continue. Details use saved evidence only.
+
+A Codex tool request records the invocation. Matching npm lifecycle records can identify a script fragment. The full configuration and model context remain unknown.
 
 Select one Agent for history. Use `--history 30d` for tasks that ended in the last 30 days. Alternatively, repeat `--source-ref` for files under the Agent session directory. Append `#1` to select only the first excerpt. Claude Code excerpts and DSH records without a reliable end time do not count as complete tasks. Check exclusions and gaps. Only `--model MODEL` sends filtered steps and results to read-only sessions. The default limit is one session. Set the limit with `--sessions`. Even if you specify a higher value, Wombat uses at most 100 sessions. Use `--dry-run` to check the limit without reading history.
 

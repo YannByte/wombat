@@ -21,6 +21,7 @@ export const operations:Operations={
   currentAgent,isAgent,supportsTaskExecution,
   instructionTarget:id=>providers[id].layout.instructionTarget,
   projectRoot:project=>localStorage().entry.files.projectRoot(project),
+  saveSnapshot(project,html){enforce('report.snapshot',['read','export']);return localStorage().entry.files.saveSnapshot(project,html);},
   checkPreview:()=>enforce('plan.preview',['read']),
   previewDiagnosis(input) {
     enforce('plan.preview',['read']);

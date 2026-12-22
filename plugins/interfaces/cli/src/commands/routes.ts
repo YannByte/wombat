@@ -154,7 +154,7 @@ export const nativeCommands:Record<string,[number,string[],string[]?]>={
   'lesson list':[0,[]],'lesson review':[1,['revision']],'lesson confirm':[1,['revision']],
   'lesson suggest':[0,['from','run','criterion','agent','source','task-key','topic','target','practice','invalid-when','counterexample']],
   'lesson test':[1,['revision','control','treatment']],
-  report:[1,['run'],['usage','summary','tasks','diff','evidence','details']],
+  report:[1,['run'],['usage','summary','tasks','diff','evidence','details','html']],
 };
 const planning=['--case','--agent','--model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
 export const taskValues={

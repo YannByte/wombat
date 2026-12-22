@@ -1,5 +1,7 @@
 # Compare revisions
 
+For a saved report, lead with the adoption decision. Show the original and candidate counts for each required check and the affected rounds. Cite omissions only on complete traces. Distinguish a failed command from an omitted one. Missing evidence remains unknown. Show the exact recorded change when available. State that an association does not establish cause. Do not count skipped work as savings.
+
 Inspect existing versions and reports first. Use change review for a known candidate and evaluation status for an existing run. Distinguish textual differences from verified behavior. With one version report only current behavior. Identify required checks and gaps. Keep inputs, permissions, models and criteria comparable. A missing pair is unknown.
 
 Only initiate an independent comparison with authorization and a frozen plan. Use evaluation plan then evaluation run when supported. Report critical regressions first, followed by gains, preserved behavior, cost and unknowns. Never propose another candidate just to compare existing versions.

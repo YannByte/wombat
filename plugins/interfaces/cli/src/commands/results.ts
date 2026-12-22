@@ -34,7 +34,7 @@ export async function readResult(command:string,args:string[],project:string,get
   }
   if (command==='report') {
     const {evaluationId,runId}=evaluationRef(id,get('run'));
-    return {kind:'record',...await report({project,id:evaluationId,runId,sections:[...flags]},call)};
+    return {kind:'record',...await report({project,id:evaluationId,runId,sections:flags.has('html')?['details']:[...flags]},call)};
   }
   const lessons=async(request:OperationInput)=>{
     const result=await call(request);

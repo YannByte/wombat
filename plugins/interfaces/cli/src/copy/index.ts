@@ -24,9 +24,10 @@ export function inLanguage<T>(language:Locale,run:()=>T) {
   return languages.run(new LocaleRuntime({zh,en},language),run);
 }
 
+export const locale=()=>(languages.getStore()??fallback).getLocale();
 const plurals={zh:new Intl.PluralRules('zh'),en:new Intl.PluralRules('en')};
 export function plural(count:number) {
-  return plurals[(languages.getStore()??fallback).getLocale()].select(count)==='one'?'one':'other';
+  return plurals[locale()].select(count)==='one'?'one':'other';
 }
 
 /** Translate only known display labels. Protocol values and external text stay intact. */

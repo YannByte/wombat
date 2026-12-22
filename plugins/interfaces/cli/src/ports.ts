@@ -51,6 +51,7 @@ export interface Operations {
     lookupPlan(id:string):Promise<{project:string}>;
   })=>Promise<T>):Promise<T>;
   projectRoot(project:string):string;
+  saveSnapshot(project:string,html:string):string;
   material(project:string,path:string,optional?:boolean):string|null;
   suiteCases(project:string,id:string):string[];
   previewDiagnosis(input:Extract<OperationInput,{action:'diagnose'}>):Record<string,unknown>;

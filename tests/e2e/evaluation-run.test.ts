@@ -2,7 +2,7 @@ import {nativeArgs,type OperationInput} from '../commands.js';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, statSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -156,6 +156,20 @@ test('Native registers a revision, CLI verifies it once and Native reads the sam
   assert.ifError(printed.error);
   assert.equal(printed.status,0,printed.stderr);
   assert.deepEqual(JSON.parse(printed.stdout).data,report);
+  const snapshot=spawnSync(process.execPath,[cli,'report',evaluationId,'--run',run.runId,'--html','--json'],
+    {cwd:project,env,timeout:25000,encoding:'utf8'});
+  assert.equal(snapshot.status,0,snapshot.stdout+snapshot.stderr);
+  const output=JSON.parse(snapshot.stdout).data.snapshot;
+  assert(!output.startsWith(project+'/'));
+  assert.equal(path.basename(path.dirname(output)),'reports');
+  const denied=spawnSync(process.execPath,[cli,'report',evaluationId,'--run',run.runId,'--html','--json'],
+    {cwd:project,env:{...env,WOMBAT_ALLOWED_EFFECTS:'read'},timeout:25000,encoding:'utf8'});
+  assert.notEqual(denied.status,0);
+  assert.match(denied.stdout+denied.stderr,/POLICY_DENIED/);
+  assert.equal(statSync(output).mode&0o077,0);
+  const html=readFileSync(output,'utf8');
+  assert(html.includes(revision)&&html.includes(run.runId));
+  assert(!html.includes(project));
   const score=native('evaluation rescore',{authorize:'evaluation.rescore',reference:run.candidate,requestId:'second-score'});
   assert.equal(score.comparisons[0].outcome,run.comparisons[0].outcome);
   assert.equal(native('change review',{changeId,revision}).treeSha256,change.treeSha256);

@@ -1,3 +1,4 @@
+import {offlineReport,reviewLines} from '../render/report.js';
 import {catalog} from './catalog.js';
 import type {Result} from '../ports.js';
 import {resolve} from 'node:path';
@@ -34,7 +35,7 @@ const help={
   compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] [--artifact-sha256 HASH] --agent AGENT --model MODEL [--requires TOOL] [--sessions N] [--trial-timeout-ms MS] [--task-key KEY] [--lesson ID --lesson-revision HASH [--apply-lesson]]\nwombat compare --file TASK.yaml --agent AGENT --model MODEL\nwombat compare (--case ID | --suite NAME) --change ID [--revision HASH] --agent AGENT --model MODEL',
   suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --agent AGENT --model MODEL [--repetitions 1|3|5] [--trial-timeout-ms MS] [--timeout-ms MS]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
   lesson:'wombat lesson suggest (--from EVALUATION [--run RUN] [--criterion ID] | --source FILE --target PATH) --topic TEXT --practice TEXT --invalid-when TEXT --counterexample TEXT\nwombat lesson list\nwombat lesson review ID\nwombat lesson confirm ID --revision HASH\nwombat lesson test ID --revision HASH --control EVALUATION[:RUN] --treatment EVALUATION[:RUN]',
-  report:'wombat report ID [--run RUN] [--summary | --tasks | --diff | --evidence | --usage | --details]',
+  report:'wombat report ID [--run RUN] [--summary | --tasks | --diff | --evidence | --usage | --details | --html]',
 };
 // Keep the inspected run in the heading. Only the requested slice belongs
 // in the human view. Raw evidence and explicit field selections stay intact.
@@ -51,7 +52,8 @@ function reportView(result:Result<unknown>,id:string,flags:Set<string>){
     headline=t('cli.field.criticalRegressions')+' '+data.criticalRegressions+' · '+headline;
   if(typeof data.regressions==='number'&&data.regressions>0)
     headline+=' · '+t('cli.field.regressions')+' '+data.regressions;
-  const summary=id+'  '+headline;
+  const summary=[...reviewLines(data,flags.has('--details')||flags.has('--evidence')),id+'  '+headline].join('\n');
+  delete data.comparison;
   if(flags.has('--details'))return {...result,summary};
   const focus=flags.has('--tasks')?['tasks']:flags.has('--diff')?['unverifiedPaths','diff']:
     flags.has('--usage')?['sessions','elapsedMs','usage']:flags.has('--evidence')?['changeId','revision','verification','gaps','evidence']:undefined;
@@ -120,8 +122,19 @@ export async function nativeCli(argv:string[]) {
         if(!save)result=await execute(result,{project},signal,options.json,true);
         result=identify(result,project,options.json);
       }
-      if(command==='report'&&!options.json&&!fields)result=reportView(result,requestedId,options.flags);
-      if(reply.kind==='record'&&reply.review)result=identify(result,project,options.json,reply.review,reply.subject);
+      if(command==='report'&&options.flags.has('--html')){
+        const ports=terminal().operations;
+        const root=ports.projectRoot(project);
+        const data=result.data as Record<string,unknown>;
+        try{
+          const snapshot=ports.saveSnapshot(root,offlineReport(data,ports.facts.digest(root)));
+          result={...result,summary:t('cli.report.snapshot')+' '+snapshot,data:{id:data.id,runId:data.runId,snapshot}};
+        }catch(error){
+          if(error instanceof CoreError&&error.code==='POLICY_DENIED')throw error;
+          throw new CoreError('INVALID_ARGUMENT',t('cli.report.offline'));
+        }
+      }else if(command==='report'&&!options.json&&!fields)result=reportView(result,requestedId,options.flags);
+      if(reply.kind==='record'&&reply.review&&!options.flags.has('--html'))result=identify(result,project,options.json,reply.review,reply.subject);
       printResult(summarize(result),options.json,fields,jsonl,!planning&&!(command==='report'&&options.flags.has('--summary')&&!options.json),options.get('--project'));
       return executionExit(result.status);
     } catch (error) {

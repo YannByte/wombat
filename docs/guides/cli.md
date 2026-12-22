@@ -22,7 +22,7 @@ Wombat 默认跟随[终端和系统语言](../i18n/product.md)。临时切换用
 - 加 `--dry-run` 只查看已知范围、条件和预算。不会调用模型、试跑或保存执行计划。评估预览会列出跳过原因，已知要跳过的用例不计入预估会话数。执行时会重新核对，实际费用可能变化。
 - 脚本需要分段执行时，加 `--save-plan` 保存计划，再用 `wombat resume ID` 启动。需要当前会话提供材料时，按返回的指令提交答复。
 - 短引用只在当前项目有效。用 `wombat diagnose show D_REF:1` 查看首个问题，用 `wombat improve --from D_REF:1` 修复可自动处理的问题。
-- 用 `wombat report R_REF` 查看运行结果，按需加 `--tasks`、`--diff`、`--evidence`、`--usage` 或 `--details`。若差异报告给出改动短引用，用 `wombat report C_REF --evidence` 返回对应轮次。用 `wombat compare --suite NAME --change C_REF --agent codex --model MODEL` 复测修订。
+- 用 `wombat report R_REF` 查看运行结果，按需加 `--tasks`、`--diff`、`--evidence`、`--usage` 或 `--details`。用 `wombat report R_REF --html` 在项目外保存离线只读快照。先看建议和退化轮次。命令引用可定位改动行，不能证明因果。若差异报告给出改动短引用，用 `wombat report C_REF --evidence` 返回对应轮次。用 `wombat compare --suite NAME --change C_REF --agent codex --model MODEL` 复测修订。
 - 核对差异后用 `wombat apply C_REF` 写回，用 `wombat undo U_REF` 撤销。两者均可加 `--dry-run` 预览。请将示例中的引用换成实际输出，脚本可从 `references` 读取。
 
 ## 在当前 Agent 中开始
@@ -182,6 +182,8 @@ Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --js
 `diagnose` 汇总问题。可重复指定 `--skill-root`、`--agent` 和 `--rule`。显式源码根只说明文件进入了检查范围，不能证明宿主已安装或加载 Skill。
 
 默认只做静态检查。`data.check` 保留静态检查结果，`data.diagnosisId` 定位本次报告。按严重性和受影响任务数查看前三个问题。用 `diagnose issues` 和返回的 `--cursor` 继续查询。详情只读取保存的证据。 旧 Rules 插件的检查 ID 已失效。查询或修复前，请重新运行诊断。
+
+Codex 工具请求记录当次调用。匹配的 npm 生命周期记录能佐证脚本片段，无法还原完整配置或模型上下文。
 
 查看历史时，选择一个 Agent。用 `--history 30d` 读取过去 30 天内结束的任务，或重复指定 `--source-ref` 选择该 Agent 记录目录下的文件。两者互斥。`#1` 只选择第一个片段。Claude Code 片段及缺少可靠结束时间的 DSH 记录不计入完整任务。先核对排除项和证据缺口。只有显式指定 `--model MODEL` 才会向只读会话发送筛选后的步骤和结果。默认只允许 1 次会话。用 `--sessions` 设置上限，最多允许 100 次会话。用 `--dry-run` 查看上限，无需读取历史。
 

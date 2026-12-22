@@ -29,9 +29,11 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
     return JSON.parse(child.stdout);
   };
   assert.deepEqual(cli(['--help']).commands, ['agents','models','task','case','compare','suite','lesson','report','diagnose','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','change','explore','reflection','skill','system']);
-  assert.doesNotMatch(cli(['report','--help']).help,/--html|report render/);
+  const reportHelp=cli(['report','--help']).help;
+  assert.match(reportHelp,/--html/);
+  assert.doesNotMatch(reportHelp,/report render/);
   assert.doesNotMatch(cli(['view','--help']).help,/--open|--evaluation|--change/);
-  for (const args of [['report','id','--html'],['report','render','--evaluation-id','id'],['view','--change','id'],['view','--open']])
+  for (const args of [['report','id','--html','--usage'],['report','render','--evaluation-id','id'],['view','--change','id'],['view','--open']])
     assert.equal(cli(args,1).error.code,'INVALID_ARGUMENT');
   const config = '[marketplaces.broken]\nsource = "missing"\n';
   writeFileSync(path.join(codex, 'config.toml'), config);

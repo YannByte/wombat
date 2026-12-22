@@ -1,4 +1,4 @@
-import {uuid,outcomes,suiteRows,suiteDiff,evaluationUsage} from '@wombat/evaluation';
+import {uuid,outcomes,suiteRows,reviewComparison,evaluationUsage} from '@wombat/evaluation';
 import {CoreError,type OperationInput,type HarnessResult} from '../contracts.js';
 
 const invalid=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Check the required field.',{field});};
@@ -17,7 +17,7 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
     return result.kind==='suite'?result:invalid('suite');
   };
   async function revision(changeId?:string,hash?:string,proof?:Extract<HarnessResult,{kind:'change'}>['verification']){
-    if(!show('diff')||!changeId||!hash)return;
+    if(!show('diff')&&!show('evidence')||!changeId||!hash)return;
     const review=await call({action:'change_review',project,changeId,revision:hash});
     if(review.kind!=='change'||review.project!==project||review.revision!==hash)return invalid('change');
     return {...review,verification:review.verification??proof};
@@ -48,14 +48,37 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
   const source=s.kind==='suite'?s:s.run;
   const state=source?.status??(s.kind==='evaluation'&&s.plan.status==='blocked'?'blocked':'planned');
   const stats=outcomes(s);
+  const target=s.kind==='suite'?s:s.plan;
+  const review=await revision(target.changeId,target.revision,s.kind==='evaluation'&&stats.verdict==='passed'?s.run?.candidate:undefined);
+  const cache=new Map<string,Extract<HarnessResult,{kind:'evaluation'}>>();
+  const overview=show('evidence')?undefined:await reviewComparison(s);
+  // Do not recommend adoption based on a rollup if the underlying assessments are missing.
+  const detailed=overview&&overview.recommendation!=='adopt'?overview:await reviewComparison(s,async ref=>{
+    const {evaluationId,runId}=ref;
+    if(s.kind==='evaluation'&&s.plan.evaluationId===evaluationId&&s.run?.runId===runId)return s;
+    const key=JSON.stringify([evaluationId,runId]);
+    if(!cache.has(key)){
+      try{
+        const child=await call({action:'evaluation_status',evaluationId,runId});
+        if(child.kind!=='evaluation'||child.plan.project!==project||child.plan.evaluationId!==evaluationId||
+          child.run?.runId!==runId||s.kind==='suite'&&(child.plan.parentRun?.kind!=='suite'||child.plan.parentRun.id!==(s.sourceSuiteRunId??s.suiteRunId)))
+          return;
+        if(cache.size>=4)cache.clear();
+        cache.set(key,child);
+      }catch(e){
+        if(e instanceof CoreError&&['EVALUATION_NOT_FOUND','INVALID_RECORD','TRIAL_NOT_FOUND'].includes(e.code))return;
+        throw e;
+      }
+    }
+    return cache.get(key);
+  },review?.diff);
+  const comparison=show('evidence')?detailed:{...detailed,rounds:undefined};
   const lessons=s.kind==='evaluation'?s.plan.lessons?.map(ref=>{
     const uses=s.plan.lessonUses?.filter(use=>use.lessonId===ref.lessonId && use.revision===ref.revision)??[];
     return {...ref,application:uses.some(use=>use.effect!=='criterion')?'candidate':
       uses.length?'criterion':'reference',uses};
   }):undefined;
   const reason=source?.reason??(s.kind==='evaluation'?s.plan.capabilityGap:s.rows.find(row=>row.reason)?.reason);
-  const target=s.kind==='suite'?s:s.plan;
-  const review=await revision(target.changeId,target.revision,s.kind==='evaluation'&&stats.verdict==='passed'?s.run?.candidate:undefined);
   const regressions=s.kind==='suite'?s.rows.filter(r=>r.pair?.regression||r.comparisons?.some(c=>c.outcome==='regressed')).length:
     s.run?.comparisons.filter(c=>c.outcome==='regressed').length;
   const tasks=s.kind==='suite'?suiteRows(s,false).map(({title,caseId,revision,repetition,status,outcome,reason},index)=>
@@ -76,7 +99,7 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
   const subject=target.changeId&&target.revision&&(s.kind==='suite'||s.run)?
     {changeId:target.changeId,revision:target.revision,...s.kind==='suite'?{id:s.suiteRunId}:{id:s.plan.evaluationId,runId:s.run?.runId}}:undefined;
   return {review,subject,label:{execution:stats.execution,passRate:stats.passRate},
-    data:{id,state,reason,lessons,regressions,...changes(review),
+    data:{id,state,reason,lessons,regressions,comparison,...changes(review),
       ...show('evidence')?{changeId:target.changeId,revision:target.revision,assemblySha256:target.assemblySha256}: {},
       ...show('tasks')?{tasks:tasks?.length?tasks:null}:{},...show('evidence')?{evidence:evidence??null}:{},
       ...show('details')?{agent:s.kind==='suite'?s.agent:s.plan.agent,models:s.kind==='suite'?s.models:[s.plan.model],
