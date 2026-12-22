@@ -1,3 +1,4 @@
+import {digest} from '@wombat/runtime';
 import type {Observation,ExecutionRecord} from '@wombat/workspace';
 import {historySource,type Row} from '@wombat/agent-support';
 import {invalid,requireProject,row,sessionRoot,taskSource,turns} from '@wombat/agent-support';
@@ -71,7 +72,7 @@ const str=(value:unknown)=>typeof value==='string'?value:undefined;
 
 function projectTurn(events:Row[],offset=0):Observation[] {
   const ignored=duplicates(events);
-  return events.flatMap((event,index):Observation[]=>{
+  const observations=events.flatMap((event,index):Observation[]=>{
     const p=row(event.payload),kind=String(p.type);
     const time=Date.parse(String(event.timestamp));
     const base={location:String(index+offset+1),time:Number.isFinite(time)?time:undefined,
@@ -97,16 +98,50 @@ function projectTurn(events:Row[],offset=0):Observation[] {
     if(kind==='function_call'||kind==='custom_tool_call') {
       let args=row(p.arguments);
       if(typeof p.arguments==='string') try {args=row(JSON.parse(p.arguments));} catch { /* Incomplete arguments stay unknown. */ }
-      return [{...base,phase:'request',name:str(p.name),command:str(args.cmd??args.command),directory:str(args.workdir)}];
+      const command=str(args.cmd??args.command);
+      // The actual tool request is observable. The model's hidden input is not.
+      const message=p.name==='exec_command'?command:p.name==='send_input'?str(args.message):undefined;
+      return [{...base,phase:'request',name:str(p.name),command,directory:str(args.workdir),
+        ...message&&message.length<=8000?{request:{message}}:{}}];
     }
     if(kind==='function_call_output'||kind==='custom_tool_call_output'){
       const output=str(p.output);
       const ack=!!output&&/^Chunk ID: [^\n]+\nWall time: [^\n]+\nProcess running with session ID /.test(output);
       const match=output?.match(/^(?:Chunk ID: [^\n]+\nWall time: [^\n]+\nProcess exited with code |Exit code: )(-?\d+)\n/);
-      return [{...base,phase:'response',acknowledgement:ack,exit:match?Number(match[1]):undefined,text:output}];
+      return [{...base,phase:'response',acknowledgement:ack,exit:match?Number(match[1]):undefined}];
     }
     return [];
   });
+  // Match within one turn and thread only. A start without an invocation is not a model request.
+  const calls=new Map<string,Observation[]>();
+  for(const e of observations){
+    if(!e.call)continue;
+    const key=JSON.stringify([e.thread,e.call]);
+    const group=calls.get(key)??[];
+    group.push(e);calls.set(key,group);
+  }
+  for(const group of calls.values()){
+    const starts=group.filter(e=>e.phase==='start'),ends=group.filter(e=>e.phase==='result');
+    const requests=group.filter(e=>e.phase==='request');
+    if(starts.length!==1||ends.length!==1||requests.length!==1)continue;
+    const [start]=starts,[end]=ends;
+    if(!start.directory||!start.command||Number(start.location)>=Number(end.location)||
+        requests.some(e=>e.name!=='exec_command'||e.command!==start.command||Number(e.location)>=Number(start.location))||
+        group.some(e=>e.exit!==undefined&&e.exit!==end.exit))continue;
+    const payload=row(events[Number(end.location)-offset-1].payload);
+    if(payload.type!=='exec_command_end'||typeof payload.stdout!=='string'||!Number.isSafeInteger(end.exit))continue;
+    // Only the lifecycle body printed at launch is versioned, never the whole current manifest.
+    const run=/^npm (?:run )?(test(?::[a-z0-9_-]+)?)$/.exec(start.command);
+    const banner=/^\r?\n?> ([^\s]{1,160}) (test(?::[a-z0-9_-]+)?)\r?\n> ([^\r\n]{1,512})\r?\n/.exec(payload.stdout);
+    if(!run||!banner||run[1]!==banner[2]||payload.cwd!==undefined&&payload.cwd!==start.directory)continue;
+    const body=banner[3];
+    const placeholder=body==='exit 1'||body==='echo "Error: no test specified" && exit 1';
+    if(!placeholder||end.exit!==1||!/@[0-9]+[.][0-9]+[.][0-9]+$/.test(banner[1]))continue;
+    end.anchor={asset:digest(JSON.stringify([start.directory,banner[1].split('@').slice(0,-1)])),
+      version:digest(body),location:'scripts.'+run[1],role:'used',layers:['T','V'],
+      mechanism:'Test entry exits without running tests'};
+  }
+  return observations;
 }
 function completed(rows:Row[],project:string,skip:(reason:string)=>void) {
   const header=row(rows[0].payload);

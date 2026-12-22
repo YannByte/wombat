@@ -194,7 +194,7 @@ export function trace(record:ExecutionRecord) {
   function span(e:Observation,field:string,value:string){
     // Only project a closed vocabulary. Never send raw history, paths or tool output.
     if(spans.length>=48||!value.trim()||value.length>256||
-      !/^(?:(?:the|a|all|required|run|execute|launch|start|check|verify|validate|suite|tests?|package|root|in|from|directory|failed|passed|npm|pnpm|pytest|before|after|build|project|should|must|was|is|at|use|using)\b|[ .,!-])+$/i.test(value))return;
+      !/^(?:请(?:运行|执行|跑一下)测试[。！]?|运行测试|(?:(?:the|a|all|required|run|execute|launch|start|check|verify|validate|suite|tests?|package|root|in|from|directory|failed|passed|npm|pnpm|pytest|before|after|build|project|should|must|was|is|at|use|using)\b|[ .,!-])+)$/i.test(value))return;
     const step=endpoints.get(e.location)!;
     spans.push({id:hash(step,e.location,field),step,field,location:e.location,start:0,end:value.length,
       text:value,thread:hash(e.thread)});
