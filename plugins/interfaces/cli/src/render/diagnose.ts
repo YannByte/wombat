@@ -1,46 +1,135 @@
 import {isAbsolute,relative} from 'node:path';
 import type {DiagnosisResult} from '@wombat/protocol';
-import {t} from '../copy/index.js';
-import {diagnosisCommands,issueCommands} from '../commands/hints.js';
+import {t,plural,label} from '../copy/index.js';
+import {diagnosisActions,issueCommands} from '../commands/hints.js';
 
-function label(code:string){
+type Issue=DiagnosisResult['issues'][number];
+type Detail=NonNullable<DiagnosisResult['details']>[number];
+
+// Only protocol codes with a known meaning have local labels.
+export function evidenceLabel(code:string){
   switch(code){
-    case 'not_requested':return t('cli.diagnosis.not_requested');
-    case 'completed':return t('cli.diagnosis.completed');
-    case 'observed':return t('cli.diagnosis.observed');
-    case 'partial':return t('cli.diagnosis.partial');
-    case 'empty':return t('cli.diagnosis.empty');
-    case 'unavailable':return t('cli.diagnosis.unavailable');
-    case 'aborted':return t('cli.diagnosis.aborted');
-    case 'unknown':return t('cli.diagnosis.unknown');
-    case 'high':return t('cli.diagnosis.high');
-    case 'medium':return t('cli.diagnosis.medium');
-    case 'low':return t('cli.diagnosis.low');
-    case 'GOAL_UNKNOWN':return t('cli.diagnosis.GOAL_UNKNOWN');
-    case 'ACTIVE':return t('cli.diagnosis.ACTIVE');
-    case 'OUTSIDE_WINDOW':return t('cli.diagnosis.OUTSIDE_WINDOW');
-    case 'UNVERIFIED_SOURCE_OR_PROJECT':return t('cli.diagnosis.UNVERIFIED_SOURCE_OR_PROJECT');
     case 'REQUEST_COVERAGE_UNKNOWN':return t('cli.diagnosis.REQUEST_COVERAGE_UNKNOWN');
     case 'ACCEPTANCE_UNKNOWN':return t('cli.diagnosis.ACCEPTANCE_UNKNOWN');
     case 'CAUSE_UNKNOWN':return t('cli.diagnosis.CAUSE_UNKNOWN');
     case 'RESULT_UNKNOWN':return t('cli.diagnosis.RESULT_UNKNOWN');
+    case 'DETAIL_LIMIT':return t('cli.diagnosis.DETAIL_LIMIT');
+    case 'UNRESOLVED_FAILURE':return t('cli.diagnosis.UNRESOLVED_FAILURE');
     case 'SOURCE_UNAVAILABLE':return t('cli.diagnosis.SOURCE_UNAVAILABLE');
+    case 'ORIGINAL_PROMPT':return t('cli.diagnosis.ORIGINAL_PROMPT');
     case 'FROZEN_MATERIALS':return t('cli.diagnosis.FROZEN_MATERIALS');
     case 'HISTORICAL_ENVIRONMENT':return t('cli.diagnosis.HISTORICAL_ENVIRONMENT');
     case 'INDEPENDENT_CRITERIA':return t('cli.diagnosis.INDEPENDENT_CRITERIA');
-    case 'ORIGINAL_PROMPT':return t('cli.diagnosis.ORIGINAL_PROMPT');
-    case 'DETAIL_LIMIT':return t('cli.diagnosis.DETAIL_LIMIT');
-    case 'UNRESOLVED_FAILURE':return t('cli.diagnosis.UNRESOLVED_FAILURE');
-    default:return code;
+    case 'NO_MODEL_INPUT':return t('cli.diagnosis.NO_MODEL_INPUT');
+    case 'ACTIVE':return t('cli.diagnosis.ACTIVE');
+    case 'OUTSIDE_WINDOW':return t('cli.diagnosis.OUTSIDE_WINDOW');
+    case 'UNVERIFIED_SOURCE_OR_PROJECT':return t('cli.diagnosis.UNVERIFIED_SOURCE_OR_PROJECT');
+    case 'TRIAL_OR_SUBAGENT':return t('cli.diagnosis.TRIAL_OR_SUBAGENT');
+    case 'GOAL_UNKNOWN':return t('cli.diagnosis.GOAL_UNKNOWN');
+    case 'BOUNDARIES_UNCONFIRMED':return t('cli.diagnosis.BOUNDARIES_UNCONFIRMED');
+    case 'INCOMPLETE':return t('cli.diagnosis.INCOMPLETE');
+    case 'AMBIGUOUS_VERSION':return t('cli.diagnosis.AMBIGUOUS_VERSION');
+    case 'UNREADABLE':return t('cli.diagnosis.UNREADABLE');
+    case 'DISCOVERY_LIMIT':return t('cli.diagnosis.DISCOVERY_LIMIT');
+    case 'DEPTH_LIMIT':return t('cli.diagnosis.DEPTH_LIMIT');
+    case 'TASK_LIMIT':return t('cli.diagnosis.TASK_LIMIT');
+    case 'NATIVE_COVERAGE_UNCONFIRMED':return t('cli.diagnosis.NATIVE_COVERAGE_UNCONFIRMED');
+    case 'STATIC_TRUNCATED':return t('cli.diagnosis.STATIC_TRUNCATED');
+    case 'TRACE_LIMIT':return t('cli.diagnosis.TRACE_LIMIT');
+    case 'MODEL_INCOMPLETE':return t('cli.diagnosis.MODEL_INCOMPLETE');
+    case 'MISSING_PARENT':return t('cli.diagnosis.MISSING_PARENT');
+    case 'AMBIGUOUS_CALL':return t('cli.diagnosis.AMBIGUOUS_CALL');
+    case 'ORPHAN_RESPONSE':return t('cli.diagnosis.ORPHAN_RESPONSE');
+    case 'CONFLICTING_LOCATION':return t('cli.diagnosis.CONFLICTING_LOCATION');
+    case 'CONCURRENT_WRITES':return t('cli.diagnosis.CONCURRENT_WRITES');
+    case 'END_UNKNOWN':return t('cli.diagnosis.END_UNKNOWN');
+    case 'DIRECTORY_UNCONFIRMED':return t('cli.diagnosis.DIRECTORY_UNCONFIRMED');
+    case 'ANCHOR_UNCONFIRMED':return t('cli.diagnosis.ANCHOR_UNCONFIRMED');
+    case 'BACKTRACK_LIMIT':return t('cli.diagnosis.BACKTRACK_LIMIT');
+    case 'LINK_LIMIT':return t('cli.diagnosis.LINK_LIMIT');
+    case 'CYCLE':return t('cli.diagnosis.CYCLE');
+    case 'SEMANTIC_COVERAGE_PARTIAL':return t('cli.diagnosis.SEMANTIC_COVERAGE_PARTIAL');
+    case 'SEMANTIC_LINKS_UNAVAILABLE':return t('cli.diagnosis.SEMANTIC_LINKS_UNAVAILABLE');
+    case 'SCOPE_CHANGED':return t('cli.diagnosis.SCOPE_CHANGED');
+    case 'ASSEMBLY_CHANGED':return t('cli.diagnosis.ASSEMBLY_CHANGED');
+    case 'EXPECTATION_UNCONFIRMED':return t('cli.diagnosis.EXPECTATION_UNCONFIRMED');
+    case 'completed':return t('cli.diagnosis.completed');
+    case 'aborted':return t('cli.diagnosis.aborted');
+    case 'unknown':return t('cli.diagnosis.unknownOutcome');
+    default:return code.startsWith('AGENT_VERSION_CHANGED/')?
+      t('cli.diagnosis.AGENT_VERSION_CHANGED',{agent:code.slice('AGENT_VERSION_CHANGED/'.length)}):code;
   }
 }
-export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:string){
-  const {history,analysis}=value;
-  const unconfirmed=history.tasks.reduce((n,task)=>n+task.unconfirmedFailures,0);
-  const summary=t('cli.diagnosis.summary',{id:value.diagnosisId,check:value.checkId,total:value.total,
-    history:label(history.status),tasks:history.completed,trials:history.trials??0,model:label(analysis.status),sessions:analysis.sessions})+(unconfirmed?' · '+t('cli.diagnosis.unknownFailures',{count:unconfirmed}):'');
-  const next=diagnosisCommands(value,project);
+function layer(code:string){
+  return code==='E'||code==='T'||code==='C'||code==='L'||code==='O'||code==='V'||code==='G'?
+    t(`cli.diagnosis.coverage.${code}`):code;
+}
 
+function headline(value:DiagnosisResult){
+  if(value.draft)return t('cli.diagnosis.preview');
+  if(value.details)return t('cli.diagnosis.summary.detail');
+  const {total,returned,partial,history}=value;
+  if(!total)return t(partial||history.status==='partial'||history.status==='unavailable'?
+    'cli.diagnosis.summary.partialEmpty':'cli.diagnosis.summary.none');
+  if(returned<total)return t(value.check?'cli.diagnosis.summary.first':'cli.diagnosis.summary.page',{total,returned});
+  const pending=value.issues.filter(i=>i.findingId&&i.severity==='unknown').length;
+  if(pending===total)return t('cli.diagnosis.summary.pending');
+  if(pending)return t('cli.diagnosis.summary.mixed',{confirmed:total-pending,pending});
+  return t(`cli.diagnosis.summary.${plural(total)}`,{count:total});
+}
+
+function context({history,analysis,scope}:DiagnosisResult){
+  const {status,completed,excerpts,trials,from,until,zone}=history;
+  const {sessions}=analysis;
+  const failures=history.tasks.reduce((n,task)=>n+task.unconfirmedFailures,0);
+  const agents=scope.map(s=>s.agent).join(', ');
+  const lines=[agents&&t('cli.diagnosis.scope',{agents})];
+  if(status==='not_requested'&&analysis.status==='not_requested')return [[...lines,t('cli.diagnosis.scope.static')].filter(Boolean).join(' · ')];
+  return [...lines,status==='partial'?t('cli.diagnosis.partialHistory'):
+    status==='observed'?'':t(`cli.diagnosis.history.${status}`),
+    from&&until&&zone&&t('cli.diagnosis.history.window',{from,until,zone}),
+    completed?t(`cli.diagnosis.history.${plural(completed)}`,{count:completed}):'',
+    excerpts?t(`cli.diagnosis.history.excerpt.${plural(excerpts)}`,{count:excerpts}):'',
+    trials?t(`cli.diagnosis.history.trials.${plural(trials)}`,{count:trials}):'',
+    failures?t(`cli.diagnosis.issue.unknown.${plural(failures)}`,{count:failures}):'',
+    ...history.outcomes.map(o=>evidenceLabel(o.outcome)+'  '+o.tasks),
+    analysis.status==='not_requested'?t('cli.diagnosis.analysis.none'):
+      [analysis.model,t(`cli.diagnosis.analysis.${analysis.status}`),sessions?
+        t(`cli.diagnosis.model.${plural(sessions)}`,{count:sessions}):t('cli.diagnosis.model.zero')].filter(Boolean).join(' · ')];
+}
+
+function impact(i:Issue){
+  const {affected:count,comparable:total,recovered,unresolved,retries,inconclusive}=i;
+  return [!total?t('cli.diagnosis.issue.noBase'):total===1&&count===1?t('cli.diagnosis.issue.affected.only',{count}):
+      t(`cli.diagnosis.issue.affected.${plural(total)}`,{count,total}),
+    recovered&&unresolved?t('cli.diagnosis.recovery',{recovered,unresolved}):
+      recovered?t(`cli.diagnosis.issue.recovered.${plural(recovered)}`,{count:recovered}):
+      unresolved?t(`cli.diagnosis.issue.unresolved.${plural(unresolved)}`,{count:unresolved}):'',
+    retries?t(`cli.diagnosis.issue.retry.${plural(retries)}`,{count:retries}):'',
+    inconclusive?t(`cli.diagnosis.issue.inconclusive.${plural(inconclusive)}`,{count:inconclusive}):'',
+    i.durationMs!==undefined?t('cli.diagnosis.issue.duration',{duration:i.durationMs}):'',
+    i.tokens!==undefined?t('cli.diagnosis.issue.tokens',{tokens:i.tokens}):''];
+}
+
+function evidence(d:Detail){
+  const ids=new Set([...d.evidence,...d.recovery,...d.responsible,...d.counterevidence]);
+  return [t('cli.diagnosis.example',{id:d.id}),t('cli.diagnosis.evidence.goal'),d.expectation,
+    t('cli.diagnosis.evidence.observed'),d.observation,[d.ended,evidenceLabel(d.outcome)].filter(Boolean).join(' · '),
+    ...d.steps.filter(s=>ids.has(s.id)).flatMap(s=>[
+      [t('cli.diagnosis.evidence.step',{action:s.action}),label(s.result),s.verdict&&label(s.verdict),
+        s.started,s.ended,s.locations.join(', '),s.id].filter(Boolean).join(' · '),
+      ...s.calls?.map(c=>['  '+c.action,label(c.result),c.exit===undefined?'':t('cli.diagnosis.evidence.exit',{exit:c.exit}),
+        c.transport,c.locations.join(', '),c.id].filter(Boolean).join(' · '))??[]]),
+    d.reason&&t('cli.diagnosis.evidence.reason'),d.reason,d.mechanism&&t('cli.diagnosis.evidence.mechanism'),d.mechanism,
+    ...d.responsibilities?.map(a=>[layer(a.layer),a.mechanism,a.reason,a.anchor,...a.steps].join(' · '))??[],
+    ...d.counterevidence.length?[t('cli.diagnosis.evidence.counterevidence'),...d.counterevidence]:[],
+    t('cli.diagnosis.evidence.test'),d.test,t('cli.diagnosis.evidence.source',{source:d.source,version:d.version})];
+}
+
+export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:string,sub='',references?:string[]){
+  const {history,draft,details,diagnosisId,checkId,additionalCritical}=value;
+  const summary=headline(value);
+  const actions=diagnosisActions(value,project);
   function location(source:string){
     if(!isAbsolute(source))return source;
     const path=relative(project,source);
@@ -48,28 +137,63 @@ export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:strin
   }
   const issues=value.issues.map(i=>({...i,next:issueCommands(value,i,project),
     location:i.location&&{...i.location,source:location(i.location.source)}}));
-  if(json)return ({outputVersion:1,status:'completed',summary,data:{...value,issues},
-    next:[...issues.flatMap(i=>i.next),...next]});
-  const lines=[summary,value.partial&&history.status!=='partial'?t('cli.diagnosis.partial'):'',analysis.model,
-    ...history.outcomes.map(o=>label(o.outcome)+' '+o.tasks),history.from&&[history.from,history.until,history.zone].join(' .. '),
-    t('cli.diagnosis.scope',{agents:value.scope.map(s=>s.agent).join(', ')}),...history.excluded.map(e=>label(e.reason)+' '+e.count),
-    t('cli.diagnosis.coverage',{version:value.taxonomy}),
-    ...value.coverage.filter(c=>c.staticRules.length||c.historySteps||c.attributed).map(c=>
-      [c.layer,c.staticRules.join(', '),history.status!=='not_requested'?
-        t('cli.diagnosis.counts',{steps:c.historySteps,attributed:c.attributed}):''].filter(Boolean).join('  ')),
-    ...issues.flatMap(i=>[value.diagnosisId+':'+i.id+'  '+label(i.severity)+'  '+(i.verificationAction?t('cli.diagnosis.verification',{action:i.verificationAction}):i.title),
-      i.location?[i.location.source,i.location.line].filter(Boolean).join(':'):'',
-      (i.diagnoses.length?t('cli.diagnosis.basis'):i.basis)+'  '+(i.comparable?i.affected+'/'+i.comparable:''),
-      ...i.diagnoses.length?[t('cli.diagnosis.impact',{retries:i.retries,unknown:i.inconclusive}),
-        i.affected?t('cli.diagnosis.recovery',{recovered:i.recovered,unresolved:i.unresolved}):'',
-        ...i.flaws.map(f=>value.diagnosisId+':'+f.id+'  '+f.mechanism+'  '+f.tasks+'  '+f.layers.join(', ')),
-        ...value.details?i.counterexamples.slice(0,3).map(id=>t('cli.diagnosis.counterexample',{id})):[]]:[],
-      ...i.next]),value.additionalCritical?t('cli.diagnosis.critical',{count:value.additionalCritical}):'',
-    ...value.details?.flatMap(d=>[t('cli.diagnosis.example',{id:d.id}),d.expectation,d.observation,d.reason,d.mechanism,d.test,d.source,d.version,d.ended,label(d.outcome),
-      ...d.responsibilities?.map(a=>[a.layer,a.mechanism,a.reason,a.anchor,...a.steps].join(' '))??[],
-      ...d.steps.filter(s=>d.evidence.includes(s.id)||d.recovery.includes(s.id)||d.responsible.includes(s.id)).flatMap(s=>[[s.id,s.action,s.result,s.verdict,s.started,s.ended,s.locations.join(',')].join(' '),
-        ...s.calls?.map(c=>[c.id,c.action,c.result,c.exit,c.transport,c.locations.join(',')].join(' '))??[]]),...d.gaps.filter(g=>!value.gaps.includes(g)).map(label)])??[],
-    ...value.draft?[t('cli.diagnosis.preview'),value.draft.prompt,...value.draft.criteria,...value.draft.missing.map(label),value.draft.missing.includes('SOURCE_UNAVAILABLE')?'':t('cli.diagnosis.prepare')]:[],
-    ...value.gaps.filter(g=>g!=='EXPECTATION_UNCONFIRMED'&&!history.excluded.some(e=>e.reason===g)).map(label),...next];
+  if(json)return {outputVersion:1,references,status:'completed',summary,data:{...value,issues},
+    next:[...issues.flatMap(i=>i.next),...actions.map(a=>a.command)]};
+
+  // Keep every continuation in JSON. In the terminal, choose one relevant action.
+  const first=value.issues[0];
+  function nextAction(){
+    if(draft&&draft.missing.includes('SOURCE_UNAVAILABLE'))return;
+    if(value.cursor||draft)return actions[0];
+    if(!first)return history.status==='unavailable'?actions[0]:undefined;
+    const operation=first.repairable?'improvement_start':details?'diagnosis_draft':'diagnosis_show';
+    const index=first.next.indexOf(operation);
+    if(index<0)return actions.find(a=>a.kind==='recheck');
+    return {label:t(operation==='improvement_start'?'cli.diagnosis.action.fix':
+      operation==='diagnosis_draft'?'cli.diagnosis.action.draft':'cli.diagnosis.action.show'),
+      command:issues[0].next[index]};
+  }
+  const next=nextAction();
+  if(next&&references){
+    if(first&&references[1]){
+      next.command=next.command.replace(diagnosisId+':'+first.id,references[1]);
+      if(first.findingId)next.command=next.command.replace(checkId+':'+first.findingId,references[1]);
+    }
+    if(!next.command.includes(diagnosisId+':'))next.command=next.command.replace(diagnosisId,references[0]);
+  }
+  const gaps=new Set([...value.gaps,...issues.flatMap(i=>i.gaps),...details?.flatMap(d=>d.gaps)??[]]);
+  for(const e of history.excluded)gaps.delete(e.reason);
+  if(value.analysis.status==='partial')gaps.delete('MODEL_INCOMPLETE');
+  const lines=[summary,(sub==='show'||sub==='issues')&&t('cli.diagnosis.summary.saved'),
+    value.partial&&value.total>0&&t('cli.diagnosis.partial'),...context(value),
+    additionalCritical?t(`cli.diagnosis.critical.${plural(additionalCritical)}`,{count:additionalCritical}):'',
+    ...issues.flatMap((i,issueIndex)=>{
+      const src=i.location?.source;
+      const rule=i.rule&&label(i.rule,'rule');
+      const title=rule&&rule!==i.rule?rule:undefined;
+      const where=src&&[src==='[external]'?t('cli.diagnosis.summary.external'):src,i.location?.line].filter(Boolean).join(':');
+      return [[references?.[issueIndex+1],where,'['+t(`cli.diagnosis.${i.severity}`)+'] '+(i.verificationAction?
+        t('cli.diagnosis.verification',{action:i.verificationAction}):title??i.title)].filter(Boolean).join('  '),
+        title&&t('cli.diagnosis.ruleEvidence',{message:i.title}),
+        ...i.diagnoses.length?[...impact(value.issues[issueIndex]),...i.flaws.map(f=>[diagnosisId+':'+f.id,f.mechanism,f.tasks,f.layers.map(layer).join(', ')].join(' · ')),
+          ...details?i.counterexamples.slice(0,3).map(id=>t('cli.diagnosis.counterexample',{id})):[]]:
+          [details&&i.basis,details&&i.findingId&&t('cli.diagnosis.summary.finding',{ref:checkId+':'+i.findingId})],
+        !references?.[issueIndex+1]&&(details||issues.length>1)&&t('cli.diagnosis.summary.ref',{ref:diagnosisId+':'+i.id})];
+    }),
+    ...draft?[t('cli.diagnosis.draft.goal'),draft.prompt,t('cli.diagnosis.draft.criteria'),...draft.criteria,
+      draft.missing.length?t('cli.diagnosis.draft.need'):'',...draft.missing.map(evidenceLabel)]:details?.flatMap(evidence)??[],
+    ...gaps.size||history.excluded.length?[t('cli.diagnosis.gaps'),
+      ...history.excluded.map(e=>evidenceLabel(e.reason)+'  × '+e.count),...[...gaps].map(evidenceLabel)]:[],
+    ...details&&value.issues[0]?.findingId?[t('cli.diagnosis.scope.version')]:[],
+    ...sub==='issues'?[t('cli.diagnosis.summary.id',{id:references?.[0]??diagnosisId}),t('cli.diagnosis.summary.check',{check:checkId})]:
+      !details&&issues.length<2&&(!first||first.repairable)?[t('cli.diagnosis.summary.id',{id:references?.[0]??diagnosisId})]:[]];
+  const coverage=value.coverage.filter(c=>c.staticRules.length||c.historySteps||c.attributed);
+  if(coverage.length&&!details){
+    if(sub==='issues')lines.push(t('cli.diagnosis.coverage',{version:value.taxonomy}),t('cli.diagnosis.coverage.note'),
+      ...coverage.map(c=>[layer(c.layer),c.staticRules.join(', '),c.historySteps||c.attributed?
+        t('cli.diagnosis.counts',{steps:c.historySteps,attributed:c.attributed}):''].filter(Boolean).join(' · ')));
+    else lines.push(t('cli.diagnosis.covered',{layers:coverage.map(c=>layer(c.layer)).join(' · ')}));
+  }
+  if(next)lines.push(next.label,next.command);
   return lines.filter(Boolean).join('\n');
 }

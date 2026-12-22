@@ -142,18 +142,18 @@ export function detailCommand(action:OperationInput['action']) {
 
 const task=['task','input','file'];
 const criteria=[...task,'requires','target','name','artifact','artifact-sha256','check','expect','preserve'];
-const run=['executor-agent','executor-model','reviewer-model','sessions','change','revision','repetitions','trial-timeout-ms'];
+const run=['agent','model','reviewer-model','sessions','change','revision','repetitions','trial-timeout-ms'];
 export const nativeCommands:Record<string,[number,string[],string[]?]>={
   'task list':[0,[]],'task import':[0,task],'task show':[1,[]],
   'case list':[0,['target']],'case show':[1,[]],'case save':[0,[...criteria,'from','run','from-task']],
-  compare:[0,[...criteria.filter(k=>k!=='target'),...run,'case','lesson','lesson-revision','task-key'],['apply-lesson']],
+  compare:[0,[...criteria.filter(k=>k!=='target'),...run,'case','suite','lesson','lesson-revision','task-key'],['apply-lesson']],
   'suite create':[1,['cases']],'suite run':[1,[...run,'timeout-ms']],'suite results':[1,[],['failed']],'suite diff':[2,[]],
   'lesson list':[0,[]],'lesson review':[1,['revision']],'lesson confirm':[1,['revision']],
   'lesson suggest':[0,['from','run','criterion','agent','source','task-key','topic','target','practice','invalid-when','counterexample']],
   'lesson test':[1,['revision','control','treatment']],
-  report:[1,['run'],['usage','summary']],
+  report:[1,['run'],['usage','summary','tasks','diff','evidence','details']],
 };
-const planning=['--case','--executor-agent','--executor-model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
+const planning=['--case','--agent','--model','--sessions','--executor-effort','--reviewer-agent','--reviewer-model','--reviewer-effort','--reviewer-speed'];
 export const taskValues={
   agents:[],models:['--agent'],
   eval:[...planning,'--trial-timeout-ms','--timeout-ms','--suite','--repetitions'],

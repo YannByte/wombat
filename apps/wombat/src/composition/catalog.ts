@@ -1,8 +1,10 @@
+import {preview,previewCases} from './preview.js';
+import {trialCost} from '@wombat/evaluation';
 import type {CatalogReply} from '@wombat/interface-cli';
 import path from 'node:path';
 import {CoreError,type EvaluationPlan,type AgentId,type OperationInput} from '@wombat/protocol';
 import {digest,scopedId} from '@wombat/runtime';
-import {definition,readMaterial,validateCriterion} from '@wombat/workspace';
+import {changeDiff,definition,readMaterial,validateCriterion} from '@wombat/workspace';
 import {localStorage} from '@wombat/storage';
 import {currentAgent,isAgent,layouts} from './agents.js';
 import {runHarness} from './harness.js';
@@ -29,22 +31,22 @@ export async function catalog(command:string,args:string[],values:Map<string,str
   if (file) {
     if (get('file')&&args.length) inputError('file');
     const fields=command==='task import'?taskFields:command==='compare'?[...caseFields,'change']:caseFields;
-    if ([...fields,'input','from','from-task','case','revision'].some(key=>get(key))) inputError('file');
+    if ([...fields,'input','from','from-task','case','suite','revision'].some(key=>get(key))) inputError('file');
     for (const [key,list] of definition(material(file)!,fields)) {
       if (!repeated.includes(key)&&list.length!==1) inputError(key);
       values.set(key,list);
     }
   }
   const agent=():AgentId=>{
-    const selected=get('executor-agent')??currentAgent()??'codex';
-    return isAgent(selected)?selected:inputError('executor-agent');
+    const selected=get('agent')??currentAgent()??inputError('agent');
+    return isAgent(selected)?selected:inputError('agent');
   };
   const execution=()=>{
     const maxSessions=Number(get('sessions')??0);
     if (get('sessions')&&(!Number.isSafeInteger(maxSessions)||maxSessions<1)) inputError('sessions');
     const trialTimeoutMs=get('trial-timeout-ms')===undefined?undefined:Number(get('trial-timeout-ms'));
     if (trialTimeoutMs!==undefined&&(!Number.isSafeInteger(trialTimeoutMs)||trialTimeoutMs<1000||trialTimeoutMs>300000)) inputError('trial-timeout-ms');
-    return {trialTimeoutMs,agent:agent(),model:requireField('executor-model'),reviewerModel:get('reviewer-model'),maxSessions:maxSessions||undefined};
+    return {trialTimeoutMs,agent:agent(),model:requireField('model'),reviewerModel:get('reviewer-model'),maxSessions:maxSessions||undefined};
   };
   const files=values.get('input')??[];
   const criteria=()=>{
@@ -100,22 +102,26 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       const settings=execution();
       const change=command==='compare'?requireField('change'):get('change');
       if (get('revision')&&(!change||!scopedId.test(change))) inputError('revision');
-      const caseId=get('case');
+      const caseId=get('case'),suiteId=get('suite')??id;
+      if(caseId&&suiteId)inputError('suite');
+      const dry=flags.has('dry-run');
       const applyLesson=flags.has('apply-lesson');
-      if (applyLesson && (caseId||!get('lesson')||!get('task-key')||scopedId.test(change!))) inputError('apply-lesson');
-      if (caseId&&[...caseFields,'input','lesson','lesson-revision','task-key'].some(key=>get(key))) inputError('case');
+      if (applyLesson && (caseId||suiteId||!get('lesson')||!get('task-key')||scopedId.test(change!))) inputError('apply-lesson');
+      if ((caseId||suiteId)&&[...caseFields,'input','lesson','lesson-revision','task-key'].some(key=>get(key))) inputError('case');
       const repetitions=get('repetitions')===undefined?undefined:Number(get('repetitions'));
       if (repetitions!==undefined&&repetitions!==1&&repetitions!==3&&repetitions!==5) return inputError('repetitions');
-      if (command==='suite run'||caseId) {
+      if (suiteId||caseId) {
         const review=change?await call({action:'change_review',project,changeId:change,revision:get('revision')}):undefined;
         if (review&&(review.kind!=='change'||review.project!==project||review.activeRevision!==review.revision)) return inputError('change');
+        if(dry)return previewCases(project,call,{...settings,timeoutMs:get('timeout-ms')?Number(get('timeout-ms')):undefined},
+          {caseId,suiteId,repetitions,change,diff:review?.diff});
         return action(await call({action:'suite_plan',project,mode:'regression',...settings,repetitions,
           timeoutMs:get('timeout-ms')===undefined?undefined:Number(get('timeout-ms')),
-          caseIds:caseId?[caseId]:undefined,suiteId:id,changeId:change,revision:review?.revision}));
+          caseIds:caseId?[caseId]:undefined,suiteId,changeId:change,revision:review?.revision}));
       }
       const prompt=requireField('task'),rules=criteria();
       const target=get('target')??layouts.find(l=>l.product===settings.agent)?.instructionTarget??inputError('change');
-      if (get('revision')||get('repetitions')) inputError('revision');
+      if (get('repetitions')) inputError('repetitions');
       for (const name of files) material(name);
       const lessonId=get('lesson');
       if (lessonId&&!get('lesson-revision')||!lessonId&&get('lesson-revision')) inputError('lesson-revision');
@@ -130,7 +136,14 @@ export async function catalog(command:string,args:string[],values:Map<string,str
         if (review.kind!=='lesson'||!review.candidateContent) return inputError('apply-lesson');
         content=review.candidateContent;
       }
-      const edit=registered?await call({action:'change_review',project,changeId:change!}):
+      if(dry){
+        const review=registered?await call({action:'change_review',project,changeId:change!,revision:get('revision')}):undefined;
+        if(review&&review.kind!=='change')return inputError('change');
+        return preview({...settings,change,target:review?.path??target,paths:files,criteria:rules.map(c=>c.id),
+          estimated:trialCost(2,rules.some(c=>c.kind==='content'),false).estimated,
+          diff:review?.diff??changeDiff(path.resolve(project,target),project,{before:original,after:content})});
+      }
+      const edit=registered?await call({action:'change_review',project,changeId:change!,revision:get('revision')}):
         await call({action:'propose',project,path:target,expectedSha256:original===null?null:digest(original),
         content,goal:get('name')??prompt.slice(0,200)});
       if (edit.kind!=='change') break;

@@ -1,8 +1,10 @@
 import type {DiagnosisResult} from '@wombat/protocol';
+import {t} from '../copy/index.js';
 import {projectCommand} from './command.js';
 export function historyHints(agent:string,window:boolean){
   const start='wombat diagnose --agent '+agent;
-  return [...window?[start+' --history 30d']:[],start+' --source-ref REF'];
+  return [...window?[{label:t('cli.diagnosis.action.history'),command:start+' --history 30d'}]:[],
+    {label:t('cli.diagnosis.action.select'),command:start+' --source-ref REF'}];
 }
 export function scopedHint(command:string,project:string){
   return projectCommand(project,...command.split(' ').slice(1));
@@ -20,22 +22,23 @@ export function issueCommands(result:DiagnosisResult,issue:DiagnosisResult['issu
   });
 }
 
-export function diagnosisCommands(value:DiagnosisResult,project:string){
+export function diagnosisActions(value:DiagnosisResult,project:string){
   const {history,diagnosisId,cursor}=value;
-  const next:string[]=[];
+  const next:{label:string;command:string;kind?:'recheck'}[]=[];
+  const add=(label:string,command:string)=>next.push({label,command});
   if(cursor){
     const args=value.details?['show',diagnosisId+':'+value.issues[0].id]:['issues',diagnosisId];
-    next.push(projectCommand(project,'diagnose',...args,'--cursor',cursor));
+    add(t('cli.diagnosis.action.more'),projectCommand(project,'diagnose',...args,'--cursor',cursor));
   }
   if(history.status==='not_requested'||history.status==='unavailable'){
     for(const scope of value.scope){
-      for(const hint of historyHints(scope.agent,scope.window&&history.status!=='unavailable'))
-        next.push(scopedHint(hint,project));
+      const window=scope.window&&history.status!=='unavailable';
+      for(const hint of historyHints(scope.agent,window))add(hint.label,scopedHint(hint.command,project));
     }
   }
-  if(value.check)next.push(projectCommand(project,'diagnose','recheck',diagnosisId));
+  if(value.check)next.push({kind:'recheck',label:t('cli.diagnosis.action.recheck'),command:projectCommand(project,'diagnose','recheck',diagnosisId)});
   if(value.draft&&history.agent&&!value.draft.missing.includes('SOURCE_UNAVAILABLE'))
-    next.push(projectCommand(project,'improve','GOAL','PATH','--from-issue',diagnosisId+':'+value.issues[0].id,
-      '--mode','suggest','--executor-agent',history.agent));
+    add(t('cli.diagnosis.action.suggest'),projectCommand(project,'improve','GOAL','PATH','--from-issue',diagnosisId+':'+value.issues[0].id,
+      '--mode','suggest','--agent',history.agent));
   return next;
 }

@@ -87,11 +87,11 @@ Pick work you can judge, such as reviewing a patch, fixing a bug, or writing a r
 
 ### 2. Try different approaches
 
-Use `wombat improve` to request a proposal. You can limit changes to one instruction file or let Wombat consider several components together. If you already have a revision, use `wombat compare` to preview a comparison with the original.
+Use `wombat improve` to request a proposal. You can limit changes to one instruction file or let Wombat consider several components together. If you already have a revision, use `wombat compare` to compare it with the original.
 
 ### 3. Test both versions on the same task
 
-Review the inputs, model, and budget. Replace `ID` with the ID from the comparison plan and run `wombat resume ID`. Wombat runs the original and candidate versions in separate sessions with the same model and inputs.
+Add `--dry-run` to inspect the inputs, model, and budget first. Wombat runs the original and candidate versions in separate sessions with the same model and inputs.
 
 | Question | Where to look |
 |---|---|

@@ -89,11 +89,11 @@ wombat diagnose --agent codex --history 30d
 
 ### 2. 尝试不同的改法
 
-用 `wombat improve` 让 Wombat 提出修改建议。你可以只改一份指令，也可以让它同时考虑多个组件。已有自己的方案时，用 `wombat compare` 预览对照计划。
+用 `wombat improve` 让 Wombat 提出修改建议。你可以只改一份指令，也可以让它同时考虑多个组件。已有自己的方案时，用 `wombat compare` 直接对比两个版本。
 
 ### 3. 用同一项任务检验效果
 
-核对输入材料、模型和预算后，将 `ID` 换成对照计划返回的标识，执行 `wombat resume ID`。Wombat 使用相同的模型和输入，在独立会话中分别试跑原版和候选版。
+需要先核对输入材料、模型和预算时，加上 `--dry-run`。Wombat 使用相同的模型和输入，在独立会话中分别试跑原版和候选版。
 
 | 你想知道什么 | 去哪里找答案 |
 |---|---|

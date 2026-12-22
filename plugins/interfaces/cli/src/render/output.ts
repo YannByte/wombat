@@ -2,7 +2,7 @@ import {commandText} from '../commands/command.js';
 import {terminal} from '../session.js';
 import {resolve} from 'node:path';
 import {CoreError} from '@wombat/protocol';
-import {t} from '../copy/index.js';
+import {label,t} from '../copy/index.js';
 import type {Result} from '@wombat/runtime';
 export const OUTPUT_BYTES = 2 * 1024 * 1024;
 
@@ -17,9 +17,51 @@ function project(data:unknown,fields?:Set<string>) {
   if (fields.has('id') && !('id' in row) && 'caseId' in data) row.id=data.caseId;
   return row;
 }
-function describe(row:unknown) {
+function fieldValue(key:string,value:unknown){
+  if(value===null)return t(key==='passRate'?'cli.native.rateUnknown':'cli.field.unknown');
+  if(key==='passRate'&&typeof value==='number')return Math.round(value*100)+'%';
+  if(typeof value==='boolean')return t(value?'cli.field.yes':'cli.field.no');
+  if(typeof value==='string'&&['state','status','execution','verdict','unit','side','outcome','caseType','kind','health'].includes(key))
+    return label(value);
+  return typeof value==='object'?JSON.stringify(value):value;
+}
+
+function describe(row:unknown,localized=false) {
   if (!row||typeof row!=='object') return String(row);
-  return Object.entries(row).filter(([,v])=>v!==undefined).map(([key,v])=>key+' '+(v===null?'N/A':typeof v==='object'?JSON.stringify(v):v)).join('  ');
+  return Object.entries(row).filter(([,v])=>v!==undefined).map(([key,v])=>localized?
+    label(key,'field')+' '+fieldValue(key,v):key+' '+(v===null?'N/A':typeof v==='object'?JSON.stringify(v):v)).join('  ');
+}
+
+function nested(value:unknown,indent:string):string{
+  if(value===null||typeof value!=='object')return String(fieldValue('',value));
+  if(Array.isArray(value))return value.map(row=>nested(row,indent)).join('\n');
+  const fields=Object.entries(value).filter(([,v])=>v!==undefined&&(!Array.isArray(v)||v.length));
+  const head=fields.filter(([,v])=>!v||typeof v!=='object').map(([k,v])=>label(k,'field')+' '+fieldValue(k,v));
+  const body=fields.filter(([,v])=>v&&typeof v==='object').map(([k,v])=>
+    indent+label(k,'field')+'\n'+nested(v,indent+'  '));
+  return [...head.length?[indent+head.join(' · ')]:[],...body].join('\n');
+}
+
+function humanRecord(row:unknown,compact:boolean){
+  if(!compact||!row||typeof row!=='object')return describe(row,true);
+  const entries=Object.entries(row).filter(([,v])=>v!==undefined);
+  const record:Record<string,unknown>=Object.fromEntries(entries);
+  const lines:string[]=[];
+  const isReport='passRate' in record&&'execution' in record;
+  const {verdict,planned,executed,unconfirmed}=record;
+  const hasCounts=isReport&&typeof verdict==='string'&&typeof planned==='number'&&
+    typeof executed==='number'&&typeof unconfirmed==='number';
+  if(hasCounts)lines.push(t('cli.native.reportDetail',{verdict:label(verdict),planned,executed,unknown:unconfirmed}));
+  for(const [key,value] of entries){
+    if(isReport&&['execution','passRate'].includes(key))continue;
+    if(hasCounts&&['verdict','planned','executed','unconfirmed'].includes(key))continue;
+    if(isReport&&key==='state'&&record.execution===value)continue;
+    if(Array.isArray(value)&&!value.length)continue;
+    if(key==='regressions')continue;
+    if(value&&typeof value==='object')lines.push(label(key,'field')+'\n'+nested(value,'  '));
+    else lines.push(label(key,'field')+'  '+fieldValue(key,value));
+  }
+  return lines.join('\n');
 }
 
 function nextStep(result:Result<unknown>,project?:string) {
@@ -34,7 +76,7 @@ function nextStep(result:Result<unknown>,project?:string) {
 
 export function printResult(result:Result<unknown>,json:boolean,fields?:Set<string>,jsonl=false,detail=true,selectedProject?:string) {
   const next=nextStep(result,selectedProject);
-  const header={outputVersion:1,status:result.status,summary:result.summary,next,...'budget' in result?{budget:result.budget}:{}};
+  const header={outputVersion:1,status:result.status,summary:result.summary,next,...'references' in result?{references:result.references}:{},...'budget' in result?{budget:result.budget}:{}};
   const more=next && (next.arguments.length||next.operation==='case.list')
     ?'\n'+commandText([next.action,...next.arguments]):'';
   const array=Array.isArray(result.data)?result.data:undefined;
@@ -54,7 +96,7 @@ export function printResult(result:Result<unknown>,json:boolean,fields?:Set<stri
   else if (json) output=JSON.stringify({...header,data:selected,...array?{meta}:{}});
   else {
     const rows=array?data:detail&&selected&&result.status!=='failed'?[selected]:[];
-    const lines=rows.map(row=>describe(row));
+    const lines=rows.map(row=>humanRecord(row,!array&&!fields));
     if (meta.omitted) lines.push(t('cli.native.omitted',{count:String(meta.omitted)}));
     output=clean([result.summary,...lines].join('\n')+more);
     if (output.length>8192) output=clean(output.slice(0,7900)+'…\n'+t('cli.native.more')+more);

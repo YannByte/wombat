@@ -1,3 +1,6 @@
+import {identify} from './references.js';
+import {usageLines} from './help.js';
+import {label,t} from '../copy/index.js';
 import {terminal} from '../session.js';
 import { randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
@@ -40,6 +43,14 @@ function display(result:HarnessResult,json:boolean,project?:string) {
     return;
   }
   switch (result.kind) {
+    case 'change': {
+      const summary=[t('cli.task.state',{state:label(result.status),id:result.changeId}),
+        t('cli.native.review',{revision:result.revision,activation:result.activationVersion}),
+        result.receiptId&&result.status==='applied'&&t('cli.receipt',{id:result.receiptId}),
+        result.unverifiedPaths?.length?t('cli.native.unverified',{paths:result.unverifiedPaths.join(', ')}):'',
+        ...result.diff&&result.status==='proposed'?[t('cli.native.viewDiff'),result.diff]:[]].filter(Boolean).join('\n');
+      return printResult(identify({status:'completed',summary,data:result},result.project,false),false,undefined,false,false);
+    }
     case 'check': return displayCheck(result,false,true);
     case 'evaluation': case 'improvement': case 'exploration': case 'suite':
       return printResult(present(result),false,undefined,false,false,project);
@@ -47,13 +58,36 @@ function display(result:HarnessResult,json:boolean,project?:string) {
       const records=result.kind==='lesson'?result.lessons:result.item?[result.item]:result.cases;
       const data=records.map(row=>Object.fromEntries(Object.entries(row).filter(
         ([key])=>['caseId','lessonId','revision','title','topic','status','health'].includes(key))));
-      return printResult({status:'completed',summary:result.kind+' '+data.length,data},false);
+      return printResult({status:'completed',summary:t(result.kind==='case'?'cli.native.casesCount':'cli.native.lessons',{count:data.length}),data},false);
     }
   }
   const record=result.kind==='assessment'?result.reference:result;
   const data=Object.fromEntries(Object.entries(record).filter(([k,v])=>
     /Id$|^(status|state|revision|activationVersion|reason|gap|reportPath|continueToken)$/.test(k)&&typeof v!=='object'));
-  printResult({status:'completed',summary:result.kind,data},false);
+  printResult({status:'completed',summary:t('cli.result',{kind:label(result.kind)}),data},false);
+}
+
+function description(name:keyof typeof routes){
+  switch(name){
+    case 'eval pause':
+    case 'explore pause':
+    case 'suite pause':return t('cli.task.help.pause');
+    case 'eval cancel':
+    case 'explore cancel':
+    case 'suite cancel':return t('cli.task.help.cancel');
+    case 'eval resume':
+    case 'improve resume':
+    case 'suite resume':return t('cli.route.resume');
+    case 'eval status':
+    case 'explore status':
+    case 'improve status':
+    case 'suite status':return t('cli.route.status');
+    case 'eval stop':
+    case 'explore stop':
+    case 'improve stop':
+    case 'suite stop':return t('cli.task.help.stop');
+    default:return t(`cli.route.${name}`);
+  }
 }
 
 export async function detailCli(name:keyof typeof routes, argv:string[]) {
@@ -63,7 +97,8 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
     keys.filter(k=>fieldKinds[k]==='boolean').map(flag),keys.filter(k=>fieldKinds[k]==='many').map(flag));
   if (options.help) {
     const format=(k:string)=>flag(k)+(fieldKinds[k]==='boolean'?'':fieldKinds[k]==='many'?' VALUE…':' VALUE');
-    const help=['wombat '+name,...required.map(format),...optional.map(k=>'['+format(k)+']'),'[--json]'].join(' ');
+    const usage=['wombat '+name,...required.map(format),...optional.map(k=>'['+format(k)+']'),'[--json]'].join(' ');
+    const help=[description(name),usageLines(usage),t('cli.fields')].join('\n');
     terminal().stdout.write((options.json?JSON.stringify({outputVersion:1,command:'wombat '+name,help,commands:[],examples:[],next:[]}):help)+'\n');
     return 0;
   }

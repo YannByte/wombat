@@ -1,9 +1,11 @@
 export const en = {
-  "cli.review.reviewer": "Who reviewed this trial?",
-  "cli.review.comment": "Enter an informed review comment. The blind result stays unchanged.",
-  "cli.review.status": "Enter pass or fail for this rubric, or press Enter to keep the original judgement.",
-  "cli.review.quote": "Quote a line or phrase from the selected file.",
-  "cli.review.reason": "Explain the judgement.",
-  "cli.review.save": "Type yes to save a separate assessment. Any other answer cancels.",
-  "cli.review.tty": "Review this operation in an interactive terminal."
+  "cli.review.reviewer": "Enter your name or reviewer ID.",
+  "cli.review.comment": "After seeing the versions, how do you assess the result? Your comment leaves the blind review unchanged.",
+  "cli.review.status": "Enter pass or fail. Press Enter to keep the original verdict.",
+  "cli.review.quote": "Quote a line or phrase from the selected file to support your verdict.",
+  "cli.review.reason": "How does this quote support your verdict?",
+  "cli.review.save": "Type yes to save a separate review. Any other response discards this review.",
+  "cli.review.tty": "Run wombat system review in an interactive terminal without --json or --no-input.",
+  "cli.review.saved": "Saved a separate review.",
+  "cli.review.discard": "Review discarded."
 } as const;

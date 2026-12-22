@@ -58,6 +58,9 @@ export function cliErrorOutput(
   if (code==='NO_MATCHING_CASES') message=t('cli.native.cases')+(Array.isArray(info.missing)?' '+info.missing.slice(0,64).map(safe).join(', '):'');
   if (code==='INVALID_DEFINITION') message=t('cli.native.field',{field:safe(info.field)});
   if (code==='POLICY_DENIED') message=t('cli.native.policy',{step:safe(info.operation)+' / '+safe(info.effect)});
+  if (code==='CHECK_NOT_FOUND') message=t('cli.diagnosis.error.check');
+  if (code==='FINDING_NOT_FOUND') message=t('cli.diagnosis.error.missingFinding');
+  if (code==='CHECK_CONFLICT') message=t('cli.diagnosis.error.changed');
   if (code==='HISTORY_REQUIRED') message=t('cli.diagnosis.historyRequired');
   if (code==='BEHAVIOR_REQUIRED') message=t('cli.diagnosis.behaviorRequired');
   if (code==='INVALID_RECORD') message=t('cli.native.record');

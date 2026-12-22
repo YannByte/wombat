@@ -23,3 +23,14 @@ export const t:Translator<typeof zh>=(key,...args)=>(languages.getStore()??fallb
 export function inLanguage<T>(language:Locale,run:()=>T) {
   return languages.run(new LocaleRuntime({zh,en},language),run);
 }
+
+const plurals={zh:new Intl.PluralRules('zh'),en:new Intl.PluralRules('en')};
+export function plural(count:number) {
+  return plurals[(languages.getStore()??fallback).getLocale()].select(count)==='one'?'one':'other';
+}
+
+/** Translate only known display labels. Protocol values and external text stay intact. */
+export function label(value:string,category:'label'|'field'|'rule'='label') {
+  const key=`cli.${category}.${value}` as Extract<MessageKey,`cli.${'label'|'field'|'rule'}.${string}`>;
+  return Object.hasOwn(zh,key)?t(key):value;
+}

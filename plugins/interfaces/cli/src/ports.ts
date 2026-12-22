@@ -4,7 +4,14 @@ import type {HumanReviewService} from '@wombat/evaluation';
 import type {MaintenanceRequest,MaintenanceResult} from '@wombat/maintenance';
 
 export type Command=keyof typeof import('./commands/routes.js').taskValues;
+export type Reference=
+  | {kind:'D';id:string;checkId:string;position?:number;issueId?:string;findingId?:string}
+  | {kind:'R';id:string;runId?:string}
+  | {kind:'C';id:string;revision:string;activationVersion:number;treeSha256?:string;verification?:Extract<HarnessResult,{kind:'change'}>['verification']}
+  | {kind:'U';id:string};
+export type Preview={kind:'preview';data:Record<string,unknown>};
 export type Options={
+  dryRun?:boolean;reviewedTreeSha256?:string;
   reuseBaseline?:Extract<HarnessResult,{kind:'exploration'}>['baseline'];mode?:string;direction?:string;reuse?:string;taskId?:string;correction?:string;preserve?:string;method?:string; issue?:{diagnosisId:string;issueId:string}; finding?:{checkId:string;findingId:string};
   project:string; value?:string; agent?:string; model?:string; caseId?:string; suite?:string; paths?:string[];
   improverAgent?:string;reviewerAgent?:string;improverSpeed?:string;reviewerSpeed?:string;
@@ -14,18 +21,22 @@ export type Options={
 };
 
 
-export type TaskReply =
+export type TaskReply = Preview
   | {kind:'result';value:HarnessResult;replay?:boolean}
-  | {kind:'waiting';reason:'model'|'roleModel'|'select'|'staticOnly';agent?:AgentId;data?:unknown}
+  | {kind:'waiting';reason:'agent'|'model'|'roleModel'|'select'|'staticOnly';agent?:AgentId;data?:unknown}
   | {kind:'repair';record:Extract<HarnessResult,{kind:'improvement'}>;findingId:string;review?:Extract<HarnessResult,{kind:'change'}>};
-export type CatalogReply =
+export type CatalogReply = Preview
   | {kind:'result';value:HarnessResult}
-  | {kind:'record';data:unknown;label:string|{state:string;count:number}|{left:string;right:string}|{execution:string;passRate:number|null};waiting?:boolean};
+  | {kind:'record';review?:Extract<HarnessResult,{kind:'change'}>;data:unknown;label:string|{state:string;count:number}|{left:string;right:string}|{execution:string;passRate:number|null};waiting?:boolean};
 type Query = Partial<Pick<RunContext,'progress'|'step'|'signal'>>;
 type Async<F> = F extends (...args:infer A)=>infer R ? (...args:A)=>Promise<Awaited<R>> : never;
 type Evaluation = typeof import('@wombat/evaluation');
 type Improvement = typeof import('@wombat/improvement');
 export interface Operations {
+  references?:{
+    remember(project:string,references:Reference[]):string[];
+    resolve(project:string,ref:string):Reference;
+  };
   request(input:OperationInput,options:Query):Promise<HarnessResult>;
   task(command:Command,options:Options,query:Query):Promise<TaskReply>;
   catalog(command:string,args:string[],fields:Map<string,string[]>,flags:Set<string>,signal:AbortSignal):Promise<CatalogReply>;

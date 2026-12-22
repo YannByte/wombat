@@ -299,7 +299,7 @@ function candidateOf(change: Change, revision = change.activeRevision): Candidat
   return candidate;
 }
 
-function diff(target: string, project: string, candidate:Pick<Candidate,'before'|'after'>): string {
+export function diff(target: string, project: string, candidate:Pick<Candidate,'before'|'after'>): string {
   const keepNewline = (s: string) => s.match(/[^\n]*\n|[^\n]+$/g) ?? [];
   const before = keepNewline(candidate.before ?? ''), after = keepNewline(candidate.after);
   let start = 0, end = 0;

@@ -1,3 +1,6 @@
+import {lookup} from './references.js';
+import {previewResult} from '../render/tasks.js';
+import {moreCommands,usageLines} from './help.js';
 import {historyHints,scopedHint} from './hints.js';
 import {renderDiagnosis} from '../render/diagnose.js';
 import {terminal} from '../session.js';
@@ -30,7 +33,7 @@ function recoveryHints(error:unknown,code:string,project:string){
   const details=error instanceof CoreError?error.details:undefined;
   if(details&&typeof details==='object'){
     if(code==='HISTORY_REQUIRED'&&'agent' in details&&typeof details.agent==='string'&&/^[a-z][a-z0-9-]*$/.test(details.agent))
-      return historyHints(details.agent,'window' in details&&details.window===true).map(cmd=>scopedHint(cmd,project));
+      return historyHints(details.agent,'window' in details&&details.window===true).map(({command})=>scopedHint(command,project));
     if(code==='BEHAVIOR_REQUIRED'&&'checkId' in details&&'findingId' in details&&
       typeof details.checkId==='string'&&typeof details.findingId==='string'&&
       /^[a-f0-9-]+$/.test(details.checkId)&&/^[a-f0-9]+$/.test(details.findingId)){
@@ -48,20 +51,36 @@ export async function diagnoseCli(argv:string[]){
   const keys=['project',...fields.split(' ').filter(Boolean)];
   const option=(key:string)=>key==='sourceRefs'?'--source-ref':flag(key);
   const many=(key:string)=>key==='sourceRefs'||fieldKinds[key]==='many';
-  const options=parseOptions(argv.slice(sub?1:0),keys.map(option),[],keys.filter(many).map(option));
+  const options=parseOptions(argv.slice(sub?1:0),keys.map(option),sub?[]:['--dry-run'],keys.filter(many).map(option));
   const {json,positionals,get}=options;
   if(options.help){
     const command='wombat diagnose'+(sub?' '+sub:'');
     const children=sub?[]:Object.keys(commands).slice(1).map(k=>'diagnose '+k);
-    const help=[command,position,...keys.map(k=>'['+option(k)+' VALUE'+(many(k)?'…':'')+']'),'[--json]'].filter(Boolean).join(' ')+
-      (sub?'':'\n'+t('cli.diagnosis.help')+'\n'+children.map(k=>'wombat '+k+' --help').join('\n'));
+    const topic=sub as Exclude<keyof typeof commands,'diagnose'>;
+    const usage=[command,position,...keys.map(k=>'['+option(k)+' VALUE'+(many(k)?'…':'')+']'),'[--json]'].filter(Boolean).join(' ');
+    const help=[topic?t(`cli.diagnosis.help.${topic}`):t('cli.diagnosis.help'),usageLines(usage),
+      '--project  '+t('cli.diagnosis.help.project'),
+      ...keys.includes('cursor')?['--cursor  '+t('cli.diagnosis.help.cursor')]:[],
+      ...sub?[]:['--dry-run  '+t('cli.preview'),'--cwd  '+t('cli.diagnosis.help.cwd'),'--agent  '+t('cli.diagnosis.help.agent'),
+        '--rule  '+t('cli.diagnosis.help.rule'),'--skill-root  '+t('cli.diagnosis.help.skill'),
+        '--history  '+t('cli.diagnosis.help.history'),'--source-ref  '+t('cli.diagnosis.help.source'),
+        '--model  '+t('cli.diagnosis.help.model'),'--sessions  '+t('cli.diagnosis.help.sessions')],
+      '--json  '+t('cli.diagnosis.help.json'),moreCommands(children)].filter(Boolean).join('\n');
     write(json?{outputVersion:1,command,help,commands:children,examples:[],next:[]}:help,json);
     return 0;
   }
   const project=resolve(get('--project')??process.cwd());
   const input:Record<string,unknown>={action,project};
+  if(positionals.length&&(get('--check-id')||get('--finding-id')))
+    throw new CoreError('INVALID_ARGUMENT',t('cli.diagnosis.error.mixed'));
+  if(sub==='show'||sub==='draft'){
+    if(positionals.length!==1||!positionals[0].includes(':'))
+      throw new CoreError('INVALID_ARGUMENT',t('cli.diagnosis.error.issue'));
+  }
+  const ref=lookup(project,positionals[0],'D');
+  if(ref)positionals[0]=ref.id+(ref.issueId?':'+ref.issueId:'');
   if(positionals.length){
-    if(!position||positionals.length!==1||get('--check-id')||get('--finding-id'))invalidInput('diagnose');
+    if(!position||positionals.length!==1)invalidInput('diagnose');
     const {checkId,findingId}=checkReference(positionals[0]);
     input.diagnosisId=checkId;
     if(findingId)input.issueId=findingId;
@@ -70,23 +89,57 @@ export async function diagnoseCli(argv:string[]){
   for(const key of keys.slice(1)){
     const name=option(key),value=get(name);
     if(value===undefined)continue;
-    if(key==='sessions')input.maxSessions=/^[1-9]\d*$/.test(value)?Number(value):invalidInput(name);
+    if(key==='sessions'){
+      if(!/^[1-9]\d*$/.test(value))throw new CoreError('INVALID_ARGUMENT',t('cli.diagnosis.error.sessionValue'));
+      input.maxSessions=Number(value);
+    }
     else input[key]=many(key)?options.all(name):fieldKinds[key]==='file'?readValue(value,name,false):value;
   }
   if(!validateCommand(input))invalidInput('diagnose --help');
   return withCancellation(async signal=>{
     try {
+      if(options.flags.has('--dry-run')&&input.action==='diagnose'){
+        const {history,sourceRefs,configurationAgents,model,maxSessions,rules}=input;
+        if(history&&sourceRefs||history&&!/^[1-9]\d*d$/.test(String(history))||
+          (history||sourceRefs)&&options.all('--agent').length!==1||model&&!history&&!sourceRefs||maxSessions&&!model)invalidInput('diagnose');
+        const result=previewResult({kind:'preview',data:{project,configurationAgents,rules,history,
+          sourceRefs:Array.isArray(sourceRefs)?sourceRefs.length:undefined,model,maxSessions:model?maxSessions:0}});
+        write(json?{outputVersion:1,...result}:result.summary,json);
+        return 0;
+      }
       const result=await requestHarness(input,{signal});
       if(signal.aborted)throw new CoreError('CANCELLED','Cancelled');
-      if(result.kind==='diagnosis')write(renderDiagnosis(result,json,project),json);
+      if(result.kind==='diagnosis'){
+        const base={kind:'D' as const,id:result.diagnosisId,checkId:result.checkId};
+        const offset=Number(get('--cursor')?.split('.')[0]??0);
+        const indexed=!sub||sub==='issues';
+        const ids=terminal().operations.references?.remember(project,[base,...indexed?result.issues.map((i,n)=>({
+          ...base,position:offset+n+1,issueId:i.id,findingId:i.findingId})):[]]);
+        if(ids&&ref?.position&&sub==='show')ids.push(ids[0]+':'+ref.position);
+        write(renderDiagnosis(result,json,project,sub,ids),json);
+      }
       else if(result.kind==='check')displayCheck(result,json,true);
       else throw new CoreError('PROTOCOL_ERROR','diagnose');
       return 0;
     } catch(error){
       const failure=cliErrorOutput(error,signal.aborted);
+      const code=failure.error.code;
+      const history=get('--history'),selected=get('--source-ref'),agents=options.all('--agent');
+      const message=code==='CHECK_NOT_FOUND'&&'diagnosisId' in input?t('cli.diagnosis.error.diagnosis'):
+        code==='FINDING_NOT_FOUND'&&'diagnosisId' in input?t('cli.diagnosis.error.missingIssue'):
+        code==='CAPABILITY_UNAVAILABLE'&&(history||selected)?t('cli.diagnosis.error.source'):
+        code!=='INVALID_ARGUMENT'?undefined:
+        history&&selected?t('cli.diagnosis.error.scope'):
+        history&&!/^[1-9]\d*d$/.test(history)?t('cli.diagnosis.error.days'):
+        (history||selected)&&!agents.length?t('cli.diagnosis.error.agent'):
+        (history||selected)&&agents.length>1?t('cli.diagnosis.error.multi'):
+        get('--model')&&!history&&!selected?t('cli.diagnosis.error.model'):
+        get('--sessions')&&!get('--model')?t('cli.diagnosis.error.sessions'):
+        get('--cursor')?t('cli.diagnosis.error.cursor'):selected?t('cli.diagnosis.error.ref'):undefined;
+      if(message)failure.summary=failure.error.message=message;
       const next=recoveryHints(error,failure.error.code,project);
       if(json)write({...failure,next},true);
-      else terminal().stderr.write(failure.summary+'\n'+next.join('\n')+'\n');
+      else terminal().stderr.write([failure.summary,...message?[]:next.slice(0,1)].join('\n')+'\n');
       return failure.error.code==='CANCELLED'?130:1;
     }
   });

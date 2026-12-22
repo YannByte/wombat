@@ -7,7 +7,7 @@ import metadata from '../package.json' with { type: 'json' };
 import {inLanguage} from './copy/index.js';
 import { parseLanguageArgs } from './locale.js';
 import { parseOptions } from './commands/human-input.js';
-import { writeHelp } from './commands/help.js';
+import { moreCommands,writeHelp } from './commands/help.js';
 
 export async function runCli(args: string[]): Promise<number> {
   try {
@@ -23,7 +23,9 @@ async function dispatch(argv:string[]){
     if (argv.length>=2 && routeName(name)) return await (await import('./commands/detail-cli.js')).detailCli(name,argv.slice(2));
     if(argv[0]==='diagnose')return await (await import('./commands/diagnose-cli.js')).diagnoseCli(argv.slice(1));
     if (['change','explore','reflection','skill'].includes(argv[0]) && (!argv[1]||argv.includes('--help')||argv.includes('-h'))) {
-      const commands=subcommands(argv[0]),help=commands.map(k=>'wombat '+k+' --help').join('\n');
+      const commands=subcommands(argv[0]);
+      const topic=argv[0] as 'change'|'explore'|'reflection'|'skill';
+      const help=[t(`cli.help.${topic}`),moreCommands(commands)].join('\n');
       terminal().stdout.write((argv.includes('--json')?JSON.stringify({outputVersion:1,command:'wombat '+argv[0],commands,help,examples:[],next:[]}):help)+'\n');
       return 0;
     }

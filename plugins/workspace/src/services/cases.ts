@@ -66,12 +66,12 @@ export function caseSnapshot(io:AssetFiles, project:string) {
   return io.lock(ws.root,()=>load(io, ws).items,true);
 }
 
-export function readSuiteDefinition(io:AssetFiles, project:string,id:string) {
+export function readSuiteDefinition(io:Pick<AssetFiles,'open'|'names'|'readRegular'>, project:string,id:string) {
   const found=findSuite(io,project,id);
   if (!found) throw new CoreError('SUITE_NOT_FOUND','Unknown Suite.');
   return found;
 }
-function findSuite(io:AssetFiles, project:string,id:string) {
+function findSuite(io:Pick<AssetFiles,'open'|'names'|'readRegular'>, project:string,id:string) {
   const {root}=io.open(project);
   const dir=path.join(root,'suites');
   let result:{id:string;revision:string;caseIds:string[];text:string}|undefined;

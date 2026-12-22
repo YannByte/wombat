@@ -27,3 +27,12 @@ export function evaluationBudget(result:SuiteResult|EvaluationResult) {
     !plan.probeOnly && plan.mode==='compare' && !!plan.blind);
   return sessionBudget(cost.minimum,cost.estimated,plan.maxSessions);
 }
+
+export function suiteLimits(r:{timeoutMs?:number;trialTimeoutMs?:number;maxSessions?:number}) {
+  const timeoutMs=r.timeoutMs??300000;
+  const trialTimeoutMs=r.trialTimeoutMs??Math.min(defaultTrialTimeoutMs,timeoutMs);
+  if (!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>1800000||
+      !Number.isInteger(trialTimeoutMs)||trialTimeoutMs<1000||trialTimeoutMs>Math.min(timeoutMs,300000))
+    throw new CoreError('INVALID_ARGUMENT','Choose a trial timeout within the suite budget.');
+  return {timeoutMs,trialTimeoutMs,maxSessions:r.maxSessions??100};
+}

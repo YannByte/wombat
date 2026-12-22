@@ -1,3 +1,4 @@
+import {preview,previewCases} from './preview.js';
 import {matchingCases} from '@wombat/workspace';
 import {localStorage} from '@wombat/storage';
 import {uuid} from '@wombat/evaluation';
@@ -53,6 +54,13 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
   };
   if (command==='improve' && options.method==='rules') {
     if (!options.finding) throw invalid();
+    if(options.dryRun){
+      const check=await call({action:'check_findings',project,...options.finding});
+      if(check.kind!=='check'||!check.findings.length)throw invalid();
+      const finding=check.findings.find(f=>f.id===options.finding?.findingId);
+      if(!finding?.repairable)throw invalid();
+      return preview({mode:'rules',target:finding.subject,rules:[finding.rule],...options.finding,maxSessions:0});
+    }
     const result=await call({action:'improvement_start',project,...options.finding});
     if (result.kind!=='improvement'||!('findingId' in result.source)) throw invalid();
     if (result.status!=='stopped') return action(result);
@@ -74,9 +82,13 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       ...(options.strategy && {strategy:options.strategy}),...(options.domain!==undefined && {domain:options.domain}),
       ...(options.category!==undefined && {category:options.category})};
     if (command==='improve' && options.mode==='suggest') {
-      if (!agent || !value?.trim()) throw invalid();
+      if (!value?.trim()) throw invalid();
+      if(!agent)return {kind:'waiting',reason:'agent'};
       const isolated=!!(improverAgent||options.improverModel||options.improverEffort||improverSpeed);
       if (isolated&&!options.improverModel) return {kind:'waiting',reason:'roleModel'};
+      if(options.dryRun)return preview({mode:'suggest',agent,paths:options.paths,
+        target:options.paths?undefined:providers[agent].layout.instructionTarget,improverAgent:isolated?improverAgent??agent:'current',
+        model:options.improverModel,maxSessions:options.sessions??(isolated?1:0),timeoutMs:300000});
       return action(await call({action:'improvement_start',project,proposal:{requestId:randomUUID(),agent,
         target:providers[agent].layout.instructionTarget,paths:options.paths,goal:value,preserve:options.preserve??'Preserve existing constraints and unrelated behavior',
         taskId:options.taskId,source:options.correction?{path:options.correction}:undefined,issue:options.issue,findings:options.finding?[options.finding]:undefined,
@@ -101,6 +113,10 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     const {speed,effort,reviewerEffort,improverEffort,reviewerModel,repetitions}=options;
     if (speed!==undefined && speed!=='fast') throw invalid();
     if (repetitions!==undefined && repetitions!==1 && repetitions!==3 && repetitions!==5) throw invalid();
+    if(options.dryRun)return previewCases(project,call,{agent,model,reviewerModel,maxSessions:options.sessions,
+      trialTimeoutMs:options.trialTimeoutMs,timeoutMs:options.timeoutMs},{suiteId:suite,caseId:selected?.caseId,repetitions,
+        mode:options.mode,steps:options.steps,paths:options.paths,improverModel:options.improverModel,
+        improverAgent:options.improverSource??improverAgent,reviewerAgent});
     if (command==='improve'&&selected&&value) {
       const improverSource=options.improverSource;
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
@@ -117,6 +133,10 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     const changeId=command==='undo'?value.split('.')[0]:value;
     const review=await call({action:'change_review',project,changeId,revision:options.revision});
     if (review.kind!=='change'||review.project!==project) throw invalid();
+    if(command==='undo'&&options.dryRun){
+      if(review.receiptId!==value||review.status!=='applied')throw invalid();
+      return preview({receiptId:value,paths:review.files.map(f=>f.path+' · '+f.afterHash+' → '+(f.beforeHash??'/dev/null'))});
+    }
     if (command==='undo') return action(await call({action:'change_undo',project,receiptId:value}));
     if (options.activationVersion===undefined)
       throw new CoreError('INVALID_DEFINITION','Pin the reviewed activation.',{field:'activation-version'});
@@ -124,7 +144,12 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       throw new CoreError('INVALID_DEFINITION','Pin the complete evidence reference.',{field:'evaluation'});
     const verification=options.evaluationId?(await evaluation(options.evaluationId)).run?.candidate:undefined;
     if (options.evaluationId&&!verification) throw invalid();
-    return action(await call({action:'change_apply',project,changeId,revision:review.revision,
+    if(options.dryRun){
+      if(review.activationVersion!==options.activationVersion||review.activeRevision!==review.revision)throw invalid();
+      return preview({changeId,revision:review.revision,activationVersion:review.activationVersion,
+        unverifiedPaths:review.unverifiedPaths,diff:review.diff});
+    }
+    return action(await call({action:'change_apply',project,changeId,revision:review.revision,reviewedTreeSha256:options.reviewedTreeSha256,
       activationVersion:options.activationVersion,verification:verification&&{
         ...verification,assessmentId:options.assessmentId??verification.assessmentId}}));
   }

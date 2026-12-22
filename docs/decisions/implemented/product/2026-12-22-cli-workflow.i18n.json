@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly": {
+      "zh": "604e02f783fe8d570264eab9500c9fef071c5a5a203e15663636f4ba4d529e84",
+      "en": "b0c3dc3948e62fa211f131a2aa36eade206a73e867dd65a69bd1bd00a20b802b"
+    },
+    "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/problem": {
+      "zh": "8825b6d45365eba419e7b3bbf738b9c09633621dd79869a8597d6ac4a459e823",
+      "en": "b25c3548bb1b3935936eb17bf5f20f2ced40bb717392f4ea2683d0c15a18bcce"
+    },
+    "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/decision": {
+      "zh": "af70de02d4b6500c44b32e9e72dcf80b3b8ce41f2d879cf85eef68393a557596",
+      "en": "76902631bb2f08a8aee5ac3e8581b4e0a210722d88efbf3f16d3771aeeae71bf"
+    },
+    "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/decision/start-with-the-goal": {
+      "zh": "2985aeea4763ef50a1a9b41ed50916d3343d7189b869c32a197d2bf7f853367e",
+      "en": "f4910b6de6294895d241c6cc770901349059c13f4d4be16a41ab61a3a53714b5"
+    },
+    "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/decision/terminal-and-machine-output": {
+      "zh": "baaf38cf99bdf9c1d619225bcd5690d0a7671852a738340940a9497f1a31d2c0",
+      "en": "54ca3d71af930833fc85a396b9f13dd015073bf9fe2bd539e45e12aeaa7e8e7a"
+    },
+    "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/alternatives-considered": {
+      "zh": "03b722544f7e75672f0870c4944e72eaedca1e4c01d16452aa684f9bd718b000",
+      "en": "8a60f55863941fa5dffdab4d31ade8ea504785adaaf77b2ea4a1d21d83a4fdb9"
+    },
+    "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/impact-and-verification": {
+      "zh": "683dac49f25df685c8ab46401b63b0aadbea09f6193fce8b1a1c150826652987",
+      "en": "eee37a9db477768ded0739f770725800aa9cbf4cad58aa64efb59a070fc9f7e3"
+    }
+  }
+}

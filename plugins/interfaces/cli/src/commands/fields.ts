@@ -16,7 +16,7 @@ const shapes:Record<string,string>={
   'suite create':'kind suite project workspace cases item draft attempts gap exportPath hint','suite run':suite,
   'suite results':'caseId title revision repetition status outcome failed reason environmentError trials criteria usage',
   'suite diff':'caseId repetition before after',compare:evaluation,apply:change,undo:change,
-  report:'id state reason lessons evaluationId runId unit side execution verdict planned executed passed failed conclusive unconfirmed passRate complete sessions elapsedMs usage attempts verification selection',
+  report:'tasks diff evidence gaps regressions candidates activationVersion changeId decision revision unverifiedPaths maxSessions models agent summary id state reason lessons evaluationId runId unit side execution verdict planned executed passed failed conclusive unconfirmed passRate complete sessions elapsedMs usage attempts verification selection',
   eval:suite+' '+cases,improve:improvement+' '+evaluation+' '+cases,
 };
 export function outputFields(command:string,fields?:string,brief=false) {

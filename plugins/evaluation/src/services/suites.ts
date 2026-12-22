@@ -3,7 +3,7 @@ import {requireEvaluator} from '../ports/evaluator.js';
 import type {EvaluationFiles} from '../storage.js';
 import {skillRowUsage,taskRowUsage,suiteUsage} from './trial-usage.js';
 import type {EvaluationStorage} from '../storage.js';
-import {defaultTrialTimeoutMs,evaluationBudget,requireBudget,trialCost} from '../session-budget.js';
+import {suiteLimits,evaluationBudget,requireBudget,trialCost} from '../session-budget.js';
 import {reviewer} from './model-settings.js';
 import {settings} from '@wombat/runtime';
 import { allocate, available, digest, heartbeat, requestControl, settle, watchCancellation } from '@wombat/runtime';
@@ -41,11 +41,7 @@ function binding(io:EvaluationFiles, s:SuiteResult,target:string,ports:Pick<Eval
 }
 function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_plan'}>,project:string,ports:SuitePorts) {
   const {agent,mode,model,changeId,revision}=r;
-  const timeoutMs=r.timeoutMs??300000;
-  const trialTimeoutMs=r.trialTimeoutMs??Math.min(defaultTrialTimeoutMs,timeoutMs);
-  if (!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>1800000||
-      !Number.isInteger(trialTimeoutMs)||trialTimeoutMs<1000||trialTimeoutMs>Math.min(timeoutMs,300000))
-    throw invalid('Choose a trial timeout within the suite budget.');
+  const {timeoutMs,trialTimeoutMs,maxSessions}=suiteLimits(r);
   const method=requireEvaluator(ports.evaluator);
   const {models,pairing,reduction}=suiteDesign(method,{mode,change:!!changeId,model,
     baselineModel:r.baselineModel,candidateModel:r.candidateModel});
@@ -71,7 +67,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   const review=reviewer({...r,model:models[0]});
   const s:SuiteResult={kind:'suite',needs:{task:false,skill:false,content:false,blind:false},methodSha256:ports.methodSha256,reduction,...settings(r),reviewerAgent:review.agent,reviewerEffort:review.effort,reviewerSpeed:review.speed,reviewerModel:review.model,assemblySha256:ports.assemblySha256,project,suiteRunId:randomUUID(),agent,mode,models,changeId,revision,effectiveScope,userFiles,
     suite:definition?{id:definition.id,revision:definition.revision}:undefined,
-    status:'planned',rows:[],estimatedSessions:0,maxSessions:r.maxSessions??100,sessions:0,timeoutMs,trialTimeoutMs,elapsedMs:0};
+    status:'planned',rows:[],estimatedSessions:0,maxSessions,sessions:0,timeoutMs,trialTimeoutMs,elapsedMs:0};
   for (const item of items) {
     const target=item.target==='*'?selected??(ports.staticAgent.instructionTarget(agent)):item.target;
     const {caseId,title,caseType}=item;

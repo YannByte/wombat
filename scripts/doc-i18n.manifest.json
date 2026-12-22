@@ -334,6 +334,11 @@
       "zh": "docs/development/decision-maintenance.md",
       "en": "docs/development/decision-maintenance.en.md",
       "record": "docs/development/decision-maintenance.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/implemented/product/2026-12-22-cli-workflow.md",
+      "en": "docs/decisions/implemented/product/2026-12-22-cli-workflow.en.md",
+      "record": "docs/decisions/implemented/product/2026-12-22-cli-workflow.i18n.json"
     }
   ],
   "excluded": [

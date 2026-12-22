@@ -895,7 +895,7 @@ test('short commands select one Case and execute without a terminal', t => {
     assert.equal(child.status,0,child.stdout+child.stderr);
     return JSON.parse(child.stdout);
   };
-  const models=['--executor-agent','codex','--executor-model','fixture'];
+  const models=['--save-plan','--agent','codex','--model','fixture'];
   const catalog=command('agents').data;
   assert.ok(validateHarnessResult(catalog) && catalog.kind==='agents');
   assert.equal(catalog.agents[0].version,'0.177.1');
@@ -1864,12 +1864,13 @@ test('static agents and unavailable DSH executables never start a task or silent
     assert.equal(suite.rows[0].status,'skipped');
     assert.equal(suite.rows[0].reason,'ISOLATED_EXECUTION_UNAVAILABLE');
     for (const command of ['eval','improve']) {
-      const child=spawnSync(process.execPath,[cli[0],command,'report','--executor-agent',agent,'--json'],
+      const child=spawnSync(process.execPath,[cli[0],command,'report',...command==='improve'?['--case',item.caseId]:[],
+        '--agent',agent,'--json'],
         {cwd:project,env,encoding:'utf8',timeout:10000});
       assert.equal(child.status,0,child.stdout+child.stderr);
       const result=JSON.parse(child.stdout);
       assert.equal(result.status,'waiting');
-      assert.ok(result.summary.includes('wombat diagnose --agent '+agent)&&result.summary.includes('--executor-agent codex'));
+      assert.ok(result.summary.includes('wombat diagnose --agent '+agent)&&result.summary.includes('--agent codex'));
       assert.equal(result.data,undefined);
     }
   }
@@ -2613,7 +2614,7 @@ test('native lesson application isolates the verified line and validates transfe
     assert.equal(child.status,code,child.stdout+child.stderr);
     return JSON.parse(child.stdout).data;
   };
-  const args=['compare','--executor-agent','codex','--executor-model','fixture','--task-key','monthly',
+  const args=['compare','--save-plan','--agent','codex','--model','fixture','--task-key','monthly',
     '--task','Prepare a report','--change','next.md','--input','ledger.txt','--artifact','report.txt','--artifact-sha256',
     createHash('sha256').update('Monthly figures\nSources ledger').digest('hex')];
   const start=(...extra:string[])=>{
@@ -2670,7 +2671,7 @@ test('native comparison freezes inputs, reports coverage and reuses a verified c
     assert.equal(child.status,code,child.stdout+child.stderr);
     return JSON.parse(child.stdout);
   };
-  const model=['--executor-agent','codex','--executor-model','fixture'];
+  const model=['--save-plan','--agent','codex','--model','fixture'];
   const original=readFileSync(path.join(project,'AGENTS.md'),'utf8');
   writeFileSync(path.join(project,'next.md'),original+'\nInclude sources.\n');
   writeFileSync(path.join(project,'comparison.yaml'),[
@@ -2721,7 +2722,7 @@ test('preview warns at seven versus six, blocks an impossible pair and never gra
   };
   const item=run(['case','save','--task','Write report.txt','--input','ledger.txt','--target','AGENTS.md',
     '--expect','Cite the ledger','--preserve','Keep totals']).data;
-  const model=['--executor-agent','codex','--executor-model','fixture'];
+  const model=['--save-plan','--agent','codex','--model','fixture'];
   const preview=run(['improve','Add sources','--case',item.caseId,...model,'--mode','full','--sessions','6']);
   assert.deepEqual(preview.budget,{minimum:1,estimated:7,allowed:6,warning:'INSUFFICIENT_BUDGET'});
   assert.match(preview.summary,/INSUFFICIENT_BUDGET/);
@@ -2749,8 +2750,48 @@ function taskCliFixture(t:TestContext) {
   };
   const command=(args:string[],status=0)=>invoke([...args,'--project',project],status);
   const follow=(next:{action:string;arguments:string[]},status=0)=>invoke([next.action,...next.arguments],status);
-  return {...fixture,command,invoke,follow,cwd,models:['--executor-agent','codex','--executor-model','fixture']};
+  return {...fixture,command,invoke,follow,cwd,models:['--save-plan','--agent','codex','--model','fixture']};
 }
+
+test('CLI previews locally, runs directly, and pins reports to their project',t=>{
+  const {command,project,events,spec,call}=taskCliFixture(t);
+  const settings=['--agent','codex','--model','fixture'];
+  const original=readFileSync(path.join(project,'AGENTS.md'),'utf8');
+  writeFileSync(path.join(project,'next.md'),original+'\nInclude sources.\n');
+  const compare=['compare','--change','next.md','--task','Prepare report.txt','--artifact','report.txt',...settings];
+  const item=call({action:'case_save',project,title:'Monthly report',prompt:spec.prompt,
+    criteria:spec.criteria,target:spec.target,files:['ledger.txt']}).item;
+  command(['suite','create','monthly','--cases',item.caseId]);
+  const evaluate=['eval','--case',item.caseId,...settings];
+  const quick=['improve','Include sources','--case',item.caseId,...settings];
+  for(const args of [compare,evaluate,quick,['suite','run','monthly',...settings],['improve','Include sources',...settings]]){
+    const preview=command([...args,'--dry-run']);
+    assert.equal(preview.data.dryRun,true);
+    assert.ok(!preview.next&&!preview.references);
+  }
+  command([...compare,'--dry-run','--save-plan'],1);
+  assert.deepEqual(events(),[]);
+  const paired=command(compare);
+  assert.equal(paired.data.run.status,'completed');
+  assert.equal(events().length,2);
+  const ref=paired.references[0];
+  for(const flag of ['tasks','diff','evidence','usage','details']){
+    const detail=command(['report',ref,'--'+flag]);
+    assert.ok(detail.data[flag==='details'?'diff':flag],flag);
+  }
+  command(['report',ref,'--diff','--tasks'],1);
+  assert.match(ref,/^R[a-f0-9]{10}$/);
+  assert.equal(command(['report',ref]).data.runId,paired.data.run.runId);
+  assert.equal(command(['status',ref]).data.run.runId,paired.data.run.runId);
+  for(const args of [evaluate,['suite','run','monthly',...settings],['compare','--suite','monthly','--change',paired.data.plan.changeId,...settings]]){
+    const run=command(args);
+    assert.equal(run.data.status,'completed');
+    assert.equal(command(['report',run.references[0]]).data.state,'completed');
+  }
+  const result=command(quick);
+  assert.notEqual(result.next?.operation,'resume');
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),original);
+});
 
 test('diagnosis evidence reaches Quick and Full proposers but never the independent Case executor',t=>{
   const {command,follow,project,env,models,spec,call,events,cwd}=taskCliFixture(t);
@@ -3085,7 +3126,7 @@ test('Full tree: Codex confirms private Hook and checker runs before verificatio
 
 test('Harness² modes: a single Suggest revision covers all eight components and compare resolves it by ID',t=>{
   const {spec,command,models,send,project,target,events}=taskCliFixture(t);
-  const args=['improve','Review monthly reports',...jointPaths.slice().reverse(),spec.target,'--mode','suggest','--executor-agent','codex'];
+  const args=['improve','Review monthly reports',...jointPaths.slice().reverse(),spec.target,'--mode','suggest','--save-plan','--agent','codex'];
   const ready=command(args).data;
   const components=ready.preview.editScope.files.flatMap((f:{components:string[]})=>f.components);
   assert.deepEqual(new Set(components),new Set(['system-prompt','guardrails','memory','tool-guidance','skill','script','hook','subagent']));
@@ -3185,7 +3226,7 @@ test('Suggest pins the script declared after numbered steps and reports the actu
   writeFileSync(path.join(project,skill),content);
   const file=path.join(project,script);
   writeFileSync(file,'exit 1');
-  const args=['improve','Check release',skill,'--mode','suggest','--executor-agent','codex'];
+  const args=['improve','Check release',skill,'--mode','suggest','--save-plan','--agent','codex'];
   const ready=command(args).data;
   const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
   const {handoff:{handoffId}}=send(resume);
@@ -3214,7 +3255,7 @@ test('Suggest isolates unrelated entry failures for Hook and Skill proposals but
   mkdirSync(path.dirname(path.join(project,hook)),{recursive:true});
   writeFileSync(path.join(project,hook),hooks('echo old'));
   for (const name of [hook,skill]) {
-    const ready=command(['improve','Check reports',name,'--mode','suggest','--executor-agent','codex']).data;
+    const ready=command(['improve','Check reports',name,'--mode','suggest','--save-plan','--agent','codex']).data;
     const scope=ready.preview.editScope;
     assert.deepEqual(scope.files.filter((file:{action:string})=>file.action!=='read').map((f:{path:string})=>f.path),[name]);
     assert.ok(scope.gaps.some((g:string)=>g.includes('guide.md:3') && g.includes('missing.md')));
@@ -3250,7 +3291,7 @@ test('Suggest keeps unrelated helper examples, empty entries and large context t
   mkdirSync(path.dirname(path.join(project,helper)));
   writeFileSync(path.join(project,helper),'# original');
   const oversized=Array.from({length:35},(_,i)=>'Read [guide](guide'+i+'.md)').join('\n');
-  const suggest=(name:string,exit=0)=>command(['improve','Check reports',name,'--mode','suggest','--executor-agent','codex'],exit);
+  const suggest=(name:string,exit=0)=>command(['improve','Check reports',name,'--mode','suggest','--save-plan','--agent','codex'],exit);
   for (const original of ['# Examples\n\nTry python scripts/other.py','',oversized]) {
     writeFileSync(target,original);
     const ready=suggest(helper).data;
@@ -3279,7 +3320,7 @@ test('Suggest keeps unrelated helper examples, empty entries and large context t
 test('Suggest locates required transitive dependencies and hides private paths',t=>{
   const {project,command,target,events,env}=taskCliFixture(t);
   const [skill,,,hook]=jointPaths;
-  const suggest=(...files:string[])=>command(['improve','Check reports',...files,'--mode','suggest','--executor-agent','codex'],1);
+  const suggest=(...files:string[])=>command(['improve','Check reports',...files,'--mode','suggest','--save-plan','--agent','codex'],1);
   mkdirSync(path.dirname(path.join(project,skill)),{recursive:true});
   writeFileSync(target,'加载 [guide](guide.md)');
   writeFileSync(path.join(project,skill),'---\nname: monthly\ndescription: Reports\n---\n加载 [guide](../../../guide.md)');
@@ -3319,9 +3360,9 @@ test('Harness² modes: discovered companion stays bounded through Suggest, Quick
   assert.deepEqual(scope.files.map((f:{action:string})=>f.action),['read','edit']);
   assert.deepEqual(scope.dependencies,['AGENTS.md']);
   writeFileSync(path.join(project,'scripts/extra.py'),'# unrelated');
-  const ambiguous=command(['improve','Simplify scripts','--mode','suggest','--executor-agent','codex'],1);
+  const ambiguous=command(['improve','Simplify scripts','--mode','suggest','--save-plan','--agent','codex'],1);
   assert.deepEqual(ambiguous.data.alternatives,[script,'scripts/extra.py']);
-  const hook=command(['improve','Add a hook','--mode','suggest','--executor-agent','codex']).data.preview.editScope;
+  const hook=command(['improve','Add a hook','--mode','suggest','--save-plan','--agent','codex']).data.preview.editScope;
   assert.equal(hook.files.find((f:{path:string})=>f.path==='.codex/hooks.json').action,'create');
   const resume={action:'improvement_resume' as const,project,explorationId:ready.explorationId,segmentId:ready.segmentId};
   const {handoff:{handoffId,inputPath}}=send(resume);
@@ -3388,7 +3429,7 @@ test('Harness² modes: read-only Skill and missing entry stay unchanged when cre
 test('Harness² modes: Suggest authorizes only a proposal and rechecks current-session inputs',t=>{
   const {project,events,target,send,cli,env}=setup(t);
   const preview=spawnSync(process.execPath,[...cli,'improve','Simplify instructions','--mode','suggest',
-    '--executor-agent','codex','--improver-agent','current','--correction','correction.md','--json'],{cwd:project,env,encoding:'utf8'});
+    '--save-plan','--agent','codex','--improver-agent','current','--correction','correction.md','--json'],{cwd:project,env,encoding:'utf8'});
   assert.equal(preview.status,0,preview.stdout+preview.stderr);
   const ready=JSON.parse(preview.stdout).data;
   assert.equal(ready.preview.direction,'invariant');
@@ -3426,7 +3467,7 @@ test('Harness² modes: Suggest pins cross-directory dependencies and reviews the
   writeFileSync(path.join(project,'.agents/skills/example/SKILL.md'),'Follow [instructions](../../AGENTS.md)');
   writeFileSync(instructions,'Read [plugins](../plugins/AGENTS.md)');
   const preview=spawnSync(process.execPath,[...cli,'improve','Simplify instructions','--mode','suggest',
-    '--executor-agent','codex',name,'--improver-agent','current','--json'],{cwd:project,env,encoding:'utf8'});
+    '--save-plan','--agent','codex',name,'--improver-agent','current','--json'],{cwd:project,env,encoding:'utf8'});
   assert.equal(preview.status,0,preview.stdout+preview.stderr);
   const {explorationId,segmentId}=JSON.parse(preview.stdout).data;
   const resume={action:'improvement_resume' as const,project,explorationId,segmentId};
@@ -3611,7 +3652,7 @@ test('Usage charges isolated retries, control trials and blind selection exactly
 
 test('Suggest shares only identical contracts and verifies the shared bytes on submit',t=>{
   const {command,follow,cwd,events}=taskCliFixture(t);
-  const suggest=(goal:string)=>follow(command(['improve',goal,'AGENTS.md','--mode','suggest','--executor-agent','codex']).next);
+  const suggest=(goal:string)=>follow(command(['improve',goal,'AGENTS.md','--mode','suggest','--save-plan','--agent','codex']).next);
   const one=suggest('Simplify instructions'),two=suggest('Simplify workflow'),three=suggest('Include sources');
   const a=one.data.handoff,b=two.data.handoff,c=three.data.handoff;
   assert.equal(a.contractPath,b.contractPath);
@@ -3642,7 +3683,7 @@ test('Harness² modes: Suggest indexes authorized task originals and reports una
   rmSync(path.join(project,'ledger.txt'));
   writeFileSync(path.join(project,'correction.md'),'unapproved replacement');
   const preview=spawnSync(process.execPath,[...cli,'improve','Cite sources','--mode','suggest',
-    '--executor-agent','codex','--task',task.taskId,'--json'],{cwd:project,env,encoding:'utf8'});
+    '--save-plan','--agent','codex','--task',task.taskId,'--json'],{cwd:project,env,encoding:'utf8'});
   assert.equal(preview.status,0,preview.stdout+preview.stderr);
   const {explorationId,segmentId}=JSON.parse(preview.stdout).data;
   const {handoff}=send({action:'improvement_resume',project,explorationId,segmentId});

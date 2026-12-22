@@ -98,7 +98,7 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   for(const flags of [['--history','0d'],['--history','1d','--source-ref','first.jsonl'],['--source-ref','other.jsonl'],['--sessions','2']])
     assert.equal(run(['diagnose',...args,...flags],1).error.code,'INVALID_ARGUMENT');
   assert.equal(run(['diagnose',...args,'--model','x','--history','1d'],1).error.code,'POLICY_DENIED');
-  const improve=['improve','Verify tests','AGENTS.md','--executor-agent','codex','--from-issue',ref];
+  const improve=['improve','Verify tests','AGENTS.md','--save-plan','--agent','codex','--from-issue',ref];
   assert.equal(run([...improve,'--mode','quick'],1).error.code,'INVALID_ARGUMENT');
   assert.equal(run([...improve,'--mode','suggest','--from',ref],1).error.code,'INVALID_ARGUMENT');
   const proposal=run([...improve,'--mode','suggest']);
@@ -156,4 +156,53 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
     assert.deepEqual(page.data.scope,[{agent:'claude-code',window:false}]);
     assert.deepEqual(page.next.filter((s:string)=>s.includes('--agent')),['wombat diagnose --agent claude-code --source-ref REF']);
   }
+});
+
+test('CLI binds short references to the diagnosis, reviewed change and receipt',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-short-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const project=path.join(root,'project'),other=path.join(root,'other');
+  mkdirSync(project);
+  mkdirSync(other);
+  const file=path.join(project,'AGENTS.md');
+  const before='# Release\n\n1. Run `pnpm run verify:installation`.\n';
+  writeFileSync(file,before);
+  writeFileSync(path.join(project,'package.json'),JSON.stringify({scripts:{'verify:install':'echo ok'}}));
+  const run=(args:string[],exit=0,cwd=project)=>{
+    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,'--json'],{cwd,
+      env:{...process.env,WOMBAT_DATA_HOME:path.join(root,'data'),WOMBAT_ALLOWED_EFFECTS:'read,asset,write'},
+      timeout:15000,encoding:'utf8'});
+    assert.ifError(child.error);
+    assert.equal(child.status,exit,child.stdout.slice(0,1500)+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const args=['diagnose','--agent','codex','--rule','workflow.entry'];
+  assert.equal(run([...args,'--dry-run']).data.maxSessions,0);
+  assert.ok(!readdirSync(root).includes('data'));
+  const diagnosis=run(args);
+  const [id,issue]=diagnosis.references;
+  assert.equal(issue,id+':1');
+  assert.equal(run(['diagnose','issues',id]).references[1],issue);
+  run(['diagnose','issues',id],1,other);
+  assert.equal(run(['improve','--from',issue,'--dry-run']).data.maxSessions,0);
+  const change=run(['improve','--from',issue]).references.find((r:string)=>r.startsWith('C'));
+  assert.match(change,/^C[a-f0-9]{10}$/);
+  run(['apply',change],1,other);
+  run(['apply',change,'--revision','invalid'],1);
+  const preview=run(['apply',change,'--dry-run']);
+  assert.match(preview.data.diff,/verify:install/);
+  assert.equal(readFileSync(file,'utf8'),before);
+  const [receipt]=run(['apply',change]).references;
+  assert.match(receipt,/^U[a-f0-9]{10}$/);
+  const after=readFileSync(file,'utf8');
+  assert.notEqual(after,before);
+  run(['undo',receipt,'--dry-run']);
+  assert.equal(readFileSync(file,'utf8'),after);
+  writeFileSync(file,after+'extra\n');
+  run(['undo',receipt],1);
+  assert.equal(readFileSync(file,'utf8'),after+'extra\n');
+  writeFileSync(file,after);
+  run(['undo',receipt]);
+  assert.equal(readFileSync(file,'utf8'),before);
+  run(['apply',change],1);
 });

@@ -1,3 +1,4 @@
+import {references} from './references.js';
 import {mount,runRequest} from '@wombat/runtime';
 import type {Operations,Terminal} from '@wombat/interface-cli';
 import {CoreError} from '@wombat/protocol';
@@ -7,6 +8,7 @@ import {improverProfile,improvementBudget} from '@wombat/improvement';
 import metadata from '../../package.json' with {type:'json'};
 
 export const operations:Operations={
+  references,
   request:async(...args)=>(await import('./harness.js')).runHarness(...args),
   task:async(...args)=>(await import('./entry.js')).workspaceCommand(...args),
   catalog:async(...args)=>(await import('./catalog.js')).catalog(...args),

@@ -2,24 +2,28 @@
   "version": 2,
   "sections": {
     "/wombat-cli-guide": {
-      "zh": "0e2c14e0f20e4023560b8fdc89a7c821bc7d818b2d2a0fb4e419810aa3d122ce",
-      "en": "fd8bdb07a87129de1d06a00f1d1dd8a60de96d6eec613efe3353f9c8cf0f2108"
+      "zh": "081c8239df3b45fe5653e47e21f4d61c4a205054ba005c1a787b0a31798fa1fd",
+      "en": "75a2733a6463af35aa747b582b32ad023da0f7833217faabc324178e743c7aec"
+    },
+    "/wombat-cli-guide/run-or-preview": {
+      "zh": "87670091bfbed3a3d2f8e1a9d3b3872fb4b05b7cc37b191bbd7855a9da745397",
+      "en": "1a0ff2d9c727369e2118af5f7864e5a31ff7a09cc609ed8c72cc3c97211df05a"
     },
     "/wombat-cli-guide/start-in-the-current-agent": {
       "zh": "a027036f0f7eb697e9f512b04194d13e40abec4328e248ef5f334d0cb2953d8e",
       "en": "d5134492585940d35ca1e478b0e268b37d89d4595f4953bff5615a2ea1ece6cc"
     },
     "/wombat-cli-guide/start-with-one-comparison": {
-      "zh": "51036740d3f0ebbb7936eb988fcfc996aa090b520ca63004d0bcc5833a3fdd77",
-      "en": "5833f0c4cb83b4c35e898f2a967b662c351f242ef016381eee419272829a1043"
+      "zh": "24c70f3fb7864a7969d35f47c2268e59ba7d46826fc16557b133939b018b7a33",
+      "en": "bedf72840b03f1b3ac506da27ce338efc4189e1e40bd298a52dd450d5cfee21d"
     },
     "/wombat-cli-guide/choose-an-improvement-mode": {
-      "zh": "606c5a8ebe237fbd27da45f715ae4914434e47e7f55184afa2f324c862103189",
-      "en": "88bc1a1c8127e5da4054ebc120a62847ccabf18615841ff8696a9cfd1a1f04a0"
+      "zh": "56012c1afe6bbb4a4d9d6353efcf2f9ffaf26a57b1a80fc5a8fa352a3001fa48",
+      "en": "9fb829e80cf61b6660d21f62dbb8be35c842e159bec15437d89af52dd4cbfd27"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
-      "zh": "f18c43c717fc331a95c45bb1c7fa93bfa678602dd18c9573f906c215c38a3a88",
-      "en": "8fe87a411cff8f4a30e8d060e03c0ebd51ae6bf5d51daa68711601a946c9e11f"
+      "zh": "f5145e5c372d8123a20e1145c67d865bfc0630aab87baf8ae12f88e69f5e844d",
+      "en": "36eb7a2ccbf568860332b56c7571ba1492129f5fe595556d46998075bad7c8a7"
     },
     "/wombat-cli-guide/check-a-workspace-locally": {
       "zh": "2db2c733fe3b09824ef11292c0e6b4deb28c8990537fba1556b8ec9b3c370819",

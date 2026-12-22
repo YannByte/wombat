@@ -33,8 +33,9 @@ export async function reviewCli(args:string[]) {
     display({reviewer,comment,scores});
     if (await ask(t('cli.review.save'))==='yes') {
       const result=await terminal().operations.saveHumanReview(input.project,input.reference,{reviewer,comment,scores});
+      terminal().stdout.write(t('cli.review.saved')+'\n');
       display(result.reference);
-    }
+    } else terminal().stdout.write(t('cli.review.discard')+'\n');
     return 0;
   } finally {rl.close();}
 }

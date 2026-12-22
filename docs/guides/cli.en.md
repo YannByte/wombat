@@ -8,10 +8,22 @@ Suppose the agent calculates the correct totals each month but often omits the s
 |---|---|---|
 | Check instructions, Skills, Hooks, and workflow references | `wombat diagnose` | No |
 | Describe a problem in your current Agent | Ask the Agent to run the Wombat CLI | Yes |
-| Review an existing result | `wombat report EVALUATION_ID --json` | No |
-| Save a task to repeat later | Save it with `wombat case save` and preview with `wombat suite run` | Only the trial needs a model |
+| Review an existing result | `wombat report ID` | No |
+| Repeat a task later | Save it with `wombat case save` and run it with `wombat suite run` | Only the run needs a model |
 
 Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `diagnose` or `view`, check which version your terminal uses. Run `wombat system doctor --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
+
+Wombat follows the [terminal and system language](../i18n/product.en.md). Use `wombat --lang en` or `wombat --lang zh` for one invocation. Set `WOMBAT_LANG` to keep a preferred language.
+
+## Run or preview
+
+`improve`, `eval`, `compare` and `suite run` execute by default and can consume model sessions. `--json` only changes the output format. Use `--agent` and `--model` in place of the former `--executor-agent` and `--executor-model`.
+
+- Add `--dry-run` to inspect known inputs, settings and budgets without calling models, running trials or saving a plan. Execution checks them again. Discovered dependencies and actual costs can vary.
+- For staged automation, use `--save-plan` and then `wombat resume ID`. When the current session needs to provide materials, follow the returned instructions to submit its response.
+- References are project specific. Inspect the first issue with `wombat diagnose show D_REF:1` and repair an eligible finding with `wombat improve --from D_REF:1`.
+- Review a run with `wombat report R_REF`. Add `--tasks`, `--diff`, `--evidence`, `--usage` or `--details` as needed. Test a revision with `wombat compare --suite NAME --change C_REF --agent codex --model MODEL`.
+- After reviewing the diff, use `wombat apply C_REF` to write the change and `wombat undo U_REF` to undo it. Both support `--dry-run`. Replace example references with the printed values. Scripts can read `references`.
 
 ## Start in the current Agent
 
@@ -31,17 +43,15 @@ If `hook.target` reports that a Codex Hook depends on `CLAUDE_PROJECT_DIR`, supp
 
 ## Start with one comparison
 
-Place the ledger `ledger.txt` and the full candidate instructions `next.md` at the project root. A file passed to `--change` replaces the Agent entry in the trial. For a registered revision, use `--change CHANGE_ID` to compare all its files. Replace `MODEL` with an available model. Both `compare` and `suite run` preview the plan. Use `resume` to execute it. Substitute the IDs returned at each step. The suite example needs a second saved case.
+Place the ledger `ledger.txt` and the full candidate instructions `next.md` at the project root. A file passed to `--change` replaces the Agent entry in the trial. For a registered revision, use `--change CHANGE_ID` to compare all its files. Replace `MODEL` with an available model. Substitute the IDs returned at each step. The suite example needs a second saved case.
 
 ```sh
-wombat compare --task "Write report.txt" --input ledger.txt --change next.md --expect "Cite the ledger" --preserve "Keep totals" --executor-model MODEL
-wombat resume EVALUATION_ID
+wombat compare --task "Write report.txt" --input ledger.txt --change next.md --expect "Cite the ledger" --preserve "Keep totals" --agent codex --model MODEL
 wombat report EVALUATION_ID --usage
 wombat case save --from EVALUATION_ID --name monthly
 wombat case list --fields id,title,status --jsonl
 wombat suite create reports --cases CASE_ID,OTHER_ID
-wombat suite run reports --executor-model MODEL --trial-timeout-ms 120000 --timeout-ms 600000
-wombat resume SUITE_RUN_ID
+wombat suite run reports --agent codex --model MODEL --trial-timeout-ms 120000 --timeout-ms 600000
 wombat suite results SUITE_RUN_ID --failed
 wombat suite diff FIRST_ID SECOND_ID
 ```
@@ -50,7 +60,7 @@ wombat suite diff FIRST_ID SECOND_ID
 
 A trial timeout returns `EVALUATION_TIMEOUT` and a nonzero exit code. If `next.operation` is `resume`, use `wombat resume ID` with the original ID. Wombat reuses completed trials with intact evidence. Plan again if the session, attempt or time budget is exhausted. `wombat report ID --usage --json` includes failures and retries. When counts are missing, the total is `unavailable` and `observedSubtotal` includes only reported counts.
 
-Alternatively, run `wombat compare --file monthly.yaml --executor-model MODEL`. JSON accepts the same fields. Paths are relative to the project root. Choose one input method per field. Natural-language criteria review `report.txt` by default. Use `--artifact` to select another deliverable. Omit text criteria to check existence alone or use `--check "make test"` for command evidence.
+Alternatively, run `wombat compare --file monthly.yaml --agent codex --model MODEL`. JSON accepts the same fields. Paths are relative to the project root. Choose one input method per field. Natural-language criteria review `report.txt` by default. Use `--artifact` to select another deliverable. Omit text criteria to check existence alone or use `--check "make test"` for command evidence.
 
 Use `--artifact FILE --artifact-sha256 HASH` to check exact file bytes. Command and artifact checks need no model review. A successful `cd app && npm test` proves both commands succeeded. A pipeline, an alternative with `||` or a command before a semicolon can leave a step unconfirmed. If a required command or artifact check fails, Wombat skips content and blind reviews for that candidate. Paired baselines retain content review.
 
@@ -82,8 +92,7 @@ The minimum suite budget covers one complete repetition of the first runnable ca
 Use Suggest to simplify instructions. It asks the current session for a proposal by default. It needs no Case or execution model. The Codex option below only selects the instruction layout. Use `--correction FILE` or `--task TASK_ID` to authorize a correction or task. For an isolated session, specify `--improver-model MODEL`.
 
 ```sh
-wombat improve "Simplify repeated instructions" AGENTS.md --mode suggest --executor-agent codex
-wombat resume ID --json
+wombat improve "Simplify repeated instructions" AGENTS.md --agent codex --json
 ```
 
 For a nested instruction file, run from the project root with `docs/AGENTS.md`. Relative links start in the directory of the referring file and can reach other directories in the project. If a required file changes before submission, start a new proposal.
@@ -97,32 +106,31 @@ With a repeatable Case, `wombat improve` defaults to Quick for one baseline and 
 Run `wombat report EXPLORATION_ID --usage --json` to inspect `data.usage.tokens` for this exploration. See `roles` for each role. Compare `total.uncached` and `total.cacheHitRate` for uncached input and the input-weighted hit rate. Missing counters omit the corresponding metrics. Zero input has no hit rate. Each actual retry counts once. Reused baselines and candidates incur no new calls. `currentSessionCalls` counts submissions from the current conversation separately. Host usage is unknown. Evaluation and Suite reports show execution and review usage under `data.usage.execution` and `data.usage.overhead` respectively.
 
 ```sh
-wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
-wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
-wombat improve "Cite sources" AGENTS.md .agents/skills/monthly/SKILL.md .agents/skills/monthly/scripts/check.py --mode full --case CASE_ID --executor-agent codex --executor-model MODEL
+wombat improve "Cite sources" --mode quick --case CASE_ID --agent codex --model MODEL
+wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --agent codex --model MODEL
+wombat improve "Cite sources" AGENTS.md .agents/skills/monthly/SKILL.md .agents/skills/monthly/scripts/check.py --mode full --case CASE_ID --agent codex --model MODEL
 ```
 
 Suggest, Quick and Full accept the same files in any order. List only the project-relative paths to edit or create after the goal. To change just the script, list only its path. The Case entry and dependencies stay read-only unless listed. The tree can contain up to eight files including its entry. A script in the trial directory does not prove that it ran.
 
-Omit the paths to let Wombat suggest files from the Agent layout. Check each action, reason, component, trial limit, read-only dependency and the budget before you resume. If the choice is ambiguous or the list needs changes, plan again with explicit paths. Resuming or changing modes keeps the original scope.
+Omit the paths to let Wombat suggest files from the Agent layout. Use `--save-plan` to check each action, reason, component, trial limit, read-only dependency and the budget before you resume. If the choice is ambiguous or the list needs changes, plan again with explicit paths. Resuming or changing modes keeps the original scope.
 
-Each command shows a preview. Use `wombat resume ID` to continue the same exploration. To change modes, start a linked exploration with `data.explorationId` from the completed run. Alternatively, use `--baseline-file FILE` with a JSON file containing the complete baseline reference. Wombat checks the conditions and originals and counts only new sessions. Omit reuse options for fresh execution.
+To change modes, start a linked exploration with `data.explorationId` from the completed run. Alternatively, use `--baseline-file FILE` with a JSON file containing the complete baseline reference. Wombat checks the conditions and originals and counts only new sessions. Omit reuse options for fresh execution.
 
 In Suggest and Quick, select `--direction invariant` for process changes or `--direction domain-specific` for domain practices. To test a Suggest revision directly, set `--preserve` to the same checks as the Case when proposing it. Keep the goal, direction, bindings and authorized materials unchanged. Changes to the evidence supplied to the proposer require a new proposal.
 
 ## Start from a saved task
 
-Try `wombat eval "Monthly report" --executor-agent codex --executor-model MODEL` with your execution model. Use `--case CASE_ID` to select a specific task or `--suite SUITE_ID` for a regression suite. If several tasks match, select one from the list. To improve a report, preview the goal, checks to preserve, target file and budget first.
+Try `wombat eval "Monthly report" --agent codex --model MODEL` with your execution model. Use `--case CASE_ID` to select a specific task or `--suite SUITE_ID` for a regression suite. If several tasks match, select one from the list.
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex --executor-model MODEL --domain office --category doc-ops --strategy sequential --steps 1
+wombat improve "Cite sources in the monthly report" --case CASE_ID --agent codex --model MODEL --domain office --category doc-ops --strategy sequential --steps 1
 wombat status ID
-wombat resume ID
 ```
 
 Harness² uses `general` by default. Choose a built-in domain with `--domain code|web|office` and optionally add a [category](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) such as `--category doc-ops`. Unknown domains cause an error. Unmatched categories use the domain base alone. Resuming keeps the original selection.
 
-Both planning commands stop at the preview. Choose separate proposal and review models with `--improver-model` and `--reviewer-model`. Use the plan ID to check progress or continue. Use `--json` for a structured summary and the next step.
+Choose separate proposal and review models with `--improver-model` and `--reviewer-model`. Use the run ID to check progress or continue. Use `--json` for a structured summary and the next step.
 
 **Choose an Agent and model for each role**
 
@@ -141,8 +149,8 @@ For `compare` and `case save`, repeat `--requires` for each required tool, for e
 On macOS, Local looks for the requested commands (`python`, `python3`, `pdftotext` or `pdfinfo`) in `/opt/homebrew/bin` and `/usr/local/bin`. For Python it also checks `~/.local/share/uv/python`. To override a path, set `WOMBAT_TOOLS` in the calling process, for example `{"python3":"/opt/homebrew/bin/python3.12"}`. This setting alone grants no access. An invalid override for a required tool blocks execution. Task commands run offline by default and can write only to the trial copy and its private temporary directory.
 
 ```sh
-wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID --executor-agent codex \
-  --executor-model EXECUTOR --executor-effort medium --executor-fast \
+wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID --agent codex \
+  --model EXECUTOR --executor-effort medium --executor-fast \
   --improver-agent codex --improver-model IMPROVER --improver-effort high --improver-fast \
   --reviewer-agent codex --reviewer-model REVIEWER --reviewer-effort medium
 ```
@@ -155,7 +163,7 @@ For the current session, follow the handoff references to the role instructions 
 
 Full returns the delivery after selection. The terminal lists the files and archive locations. Use `wombat status ID --json` to inspect `data.selection.artifacts`. Each `path` names the requested file. The `storedPath` points to its local archive copy.
 
-To check a suite, run `wombat eval --suite SUITE_ID --executor-agent codex --executor-model MODEL --repetitions 3` separately. Choose 1, 3 or 5 repetitions. The results leave the selected files unchanged.
+To check a suite, run `wombat eval --suite SUITE_ID --agent codex --model MODEL --repetitions 3` separately. Choose 1, 3 or 5 repetitions. The results leave the selected files unchanged.
 
 In another terminal, check the run with `wombat status ID` before choosing a command.
 
@@ -189,7 +197,7 @@ wombat diagnose --agent codex --source-ref 'session.jsonl#1'
 wombat diagnose issues DIAGNOSIS_ID
 wombat diagnose show DIAGNOSIS_ID:ISSUE_ID
 wombat diagnose draft DIAGNOSIS_ID:ISSUE_ID
-wombat improve "Verify changes" AGENTS.md --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --executor-agent codex
+wombat improve "Verify changes" AGENTS.md --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --agent codex
 wombat diagnose --project . --skill-root skills --agent codex --json
 wombat diagnose findings --check-id CHECK_ID --status issue --json
 wombat view CHECK_ID:FINDING_ID

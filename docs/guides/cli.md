@@ -8,10 +8,22 @@
 |---|---|---|
 | 检查指令、Skill、Hook 和工作流引用 | `wombat diagnose` | 不需要 |
 | 在当前 Agent 里描述问题 | 请 Agent 运行 Wombat CLI | 需要 |
-| 审阅已有结果 | `wombat report EVALUATION_ID --json` | 不需要 |
-| 把同一项任务留到下次复跑 | 先用 `wombat case save` 收藏，再用 `wombat suite run` 预览 | 收藏和预览不需要，试跑需要 |
+| 审阅已有结果 | `wombat report ID` | 不需要 |
+| 把任务留到下次复跑 | 用 `wombat case save` 收藏，用 `wombat suite run` 复跑 | 仅复跑需要 |
 
 在项目目录中打开终端，先运行 `wombat --version` 和 `wombat --help`。如果帮助中找不到 `diagnose` 或 `view`，请核对终端实际调用的版本。用 `wombat system doctor --json` 检查安装，或用 `wombat system update --check` 检查更新。安装和恢复步骤见[安装指南](installation.md)。
+
+Wombat 默认跟随[终端和系统语言](../i18n/product.md)。临时切换用 `wombat --lang en` 或 `wombat --lang zh`。设置 `WOMBAT_LANG` 可固定语言。
+
+## 直接执行或预览
+
+`improve`、`eval`、`compare` 和 `suite run` 默认执行，可能消耗模型会话。`--json` 只改变输出格式。用 `--agent` 和 `--model` 指定执行方与模型，替换旧的 `--executor-agent` 和 `--executor-model`。
+
+- 加 `--dry-run` 只查看已知范围、条件和预算。不会调用模型、试跑或保存执行计划。执行时重新核对，自动发现的依赖与实际费用可能变化。
+- 脚本需要分段执行时，加 `--save-plan` 保存计划，再用 `wombat resume ID` 启动。需要当前会话提供材料时，按返回的指令提交答复。
+- 短引用只在当前项目有效。用 `wombat diagnose show D_REF:1` 查看首个问题，用 `wombat improve --from D_REF:1` 修复可自动处理的问题。
+- 用 `wombat report R_REF` 查看运行结果，按需加 `--tasks`、`--diff`、`--evidence`、`--usage` 或 `--details`。用 `wombat compare --suite NAME --change C_REF --agent codex --model MODEL` 复测修订。
+- 核对差异后用 `wombat apply C_REF` 写回，用 `wombat undo U_REF` 撤销。两者均可加 `--dry-run` 预览。请将示例中的引用换成实际输出，脚本可从 `references` 读取。
 
 ## 在当前 Agent 中开始
 
@@ -31,17 +43,15 @@
 
 ## 从一次对照开始
 
-在项目根目录准备台账 `ledger.txt` 和候选指令全文 `next.md`。`--change` 接受文件时，用它在试跑中替换 Agent 入口。已有修订时，改用 `--change CHANGE_ID` 对照整份修订。把 `MODEL` 换成可用的模型。`compare` 和 `suite run` 返回预览，`resume` 才开始试跑。后续命令使用上一步的实际标识。回归示例需要第二个已保存用例。
+在项目根目录准备台账 `ledger.txt` 和候选指令全文 `next.md`。`--change` 接受文件时，用它在试跑中替换 Agent 入口。已有修订时，改用 `--change CHANGE_ID` 对照整份修订。把 `MODEL` 换成可用的模型。后续命令使用上一步的实际标识。回归示例需要第二个已保存用例。
 
 ```sh
-wombat compare --task "Write report.txt" --input ledger.txt --change next.md --expect "Cite the ledger" --preserve "Keep totals" --executor-model MODEL
-wombat resume EVALUATION_ID
+wombat compare --task "Write report.txt" --input ledger.txt --change next.md --expect "Cite the ledger" --preserve "Keep totals" --agent codex --model MODEL
 wombat report EVALUATION_ID --usage
 wombat case save --from EVALUATION_ID --name monthly
 wombat case list --fields id,title,status --jsonl
 wombat suite create reports --cases CASE_ID,OTHER_ID
-wombat suite run reports --executor-model MODEL --trial-timeout-ms 120000 --timeout-ms 600000
-wombat resume SUITE_RUN_ID
+wombat suite run reports --agent codex --model MODEL --trial-timeout-ms 120000 --timeout-ms 600000
 wombat suite results SUITE_RUN_ID --failed
 wombat suite diff FIRST_ID SECOND_ID
 ```
@@ -50,7 +60,7 @@ wombat suite diff FIRST_ID SECOND_ID
 
 单次超时返回 `EVALUATION_TIMEOUT` 和非零退出码。若有 `next.operation=resume`，用原 ID 执行 `wombat resume ID`。已完成且证据完好的试跑会复用。会话、重试或整轮时间耗尽时，请重新规划。`wombat report ID --usage --json` 包含失败和重试的用量。计数缺失时，总量标为 `unavailable`，`observedSubtotal` 只包含已上报的部分。
 
-也可运行 `wombat compare --file monthly.yaml --executor-model MODEL`。支持相同字段的 JSON 文件。材料路径相对项目根目录。单个字段只用一种输入方式。自然语言验收默认评阅 `report.txt`，可用 `--artifact` 更改。只检查产物存在时省略文字标准，核查命令证据可用 `--check "make test"`。
+也可运行 `wombat compare --file monthly.yaml --agent codex --model MODEL`。支持相同字段的 JSON 文件。材料路径相对项目根目录。单个字段只用一种输入方式。自然语言验收默认评阅 `report.txt`，可用 `--artifact` 更改。只检查产物存在时省略文字标准，核查命令证据可用 `--check "make test"`。
 
 用 `--artifact FILE --artifact-sha256 HASH` 按文件字节验收。命令和文件检查无需模型评审。`cd app && npm test` 成功可证明两条命令都成功。管道、`||` 或分号前的子命令没有独立退出码时，结果为未确认。必选的命令或文件检查失败后，跳过该候选的内容评审和盲评。对照中的基线仍保留内容评审。
 
@@ -82,8 +92,7 @@ preserve: Keep totals
 只想精简指令时，用 Suggest。它默认把提案交给当前对话，无需 Case 或执行模型。下面的 Codex 选项只指定工作区的指令布局。用 `--correction FILE` 或 `--task TASK_ID` 指定允许读取的纠正材料或任务。要用独立会话，指定 `--improver-model MODEL`。
 
 ```sh
-wombat improve "Simplify repeated instructions" AGENTS.md --mode suggest --executor-agent codex
-wombat resume ID --json
+wombat improve "Simplify repeated instructions" AGENTS.md --agent codex --json
 ```
 
 修改子目录指令时，从项目根目录运行，指定 `docs/AGENTS.md`。相对链接以引用它的文件所在目录为准，可以指向项目内的其他目录。提交前若必需的引用文件有变化，请重新提案。
@@ -97,32 +106,31 @@ wombat resume ID --json
 用 `wombat report EXPLORATION_ID --usage --json` 查看本次探索的 `data.usage.tokens`。按角色查看 `roles`，用 `total.uncached` 和 `total.cacheHitRate` 比较未缓存输入和命中率。命中率按输入 Token 加权。缺少计数时省略相应指标，输入为零时省略命中率。实际重试逐次计入，已复用的基线和候选不重复计入。`currentSessionCalls` 单列当前对话提交次数，宿主用量未知。评测和 Suite 报告在 `data.usage.execution` 和 `data.usage.overhead` 下分别列出执行与评阅用量。
 
 ```sh
-wombat improve "Cite sources" --mode quick --case CASE_ID --executor-agent codex --executor-model MODEL
-wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --executor-agent codex --executor-model MODEL
-wombat improve "Cite sources" AGENTS.md .agents/skills/monthly/SKILL.md .agents/skills/monthly/scripts/check.py --mode full --case CASE_ID --executor-agent codex --executor-model MODEL
+wombat improve "Cite sources" --mode quick --case CASE_ID --agent codex --model MODEL
+wombat improve "Cite sources" --mode full --reuse EXPLORATION_ID --case CASE_ID --agent codex --model MODEL
+wombat improve "Cite sources" AGENTS.md .agents/skills/monthly/SKILL.md .agents/skills/monthly/scripts/check.py --mode full --case CASE_ID --agent codex --model MODEL
 ```
 
 Suggest、Quick 和 Full 接受相同的文件，顺序不限。在目标后列出允许修改或新建的项目相对路径。只改脚本时，只列脚本的路径。未列出的 Case 入口和依赖保持只读。包含入口在内，一组最多八个文件。脚本出现在试跑目录中不能证明它执行过。
 
-省略路径时，Wombat 按 Agent 布局自主发现并建议文件。继续前，核对每个文件的操作、理由、组件、试跑限制，以及只读依赖和预算。若有歧义或想调整清单，列出明确路径重新规划。恢复和升级模式沿用原范围。
+省略路径时，Wombat 按 Agent 布局自主发现并建议文件。如需先核对完整计划，用 `--save-plan` 查看每个文件的操作、理由、组件、试跑限制，以及只读依赖和预算。若有歧义或想调整清单，列出明确路径重新规划。恢复和升级模式沿用原范围。
 
-每条命令先返回预览。用 `wombat resume ID` 继续原探索。升级模式时，用上一次完成后的 `data.explorationId` 新建关联探索。也可用 `--baseline-file FILE` 单独指定包含完整基线引用的 JSON 文件。Wombat 核验条件和原件，只计新增会话。省略复用参数会重新执行。
+升级模式时，用上一次完成后的 `data.explorationId` 新建关联探索。也可用 `--baseline-file FILE` 单独指定包含完整基线引用的 JSON 文件。Wombat 核验条件和原件，只计新增会话。省略复用参数会重新执行。
 
 Suggest 和 Quick 可用 `--direction invariant` 指定工作流程，或用 `--direction domain-specific` 指定领域做法。要直接试跑 Suggest 的修订，提案时用 `--preserve` 指定与 Case 一致的保留项，并保持目标、方向、绑定和授权材料一致。给提案方的证据变化时，Wombat 会重新提案。
 
 ## 从已保存的任务开始
 
-先试 `wombat eval 月报 --executor-agent codex --executor-model MODEL`，把 `MODEL` 换成执行模型。也可用 `--case CASE_ID` 精确选择任务，或用 `--suite SUITE_ID` 选择回归集。若任务名匹配多项，按提示选择。要改进月报，先预览目标、保留项、文件和预算。
+先试 `wombat eval 月报 --agent codex --model MODEL`，把 `MODEL` 换成执行模型。也可用 `--case CASE_ID` 精确选择任务，或用 `--suite SUITE_ID` 选择回归集。若任务名匹配多项，按提示选择。
 
 ```sh
-wombat improve "Cite sources in the monthly report" --case CASE_ID --executor-agent codex --executor-model MODEL --domain office --category doc-ops --strategy sequential --steps 1
+wombat improve "Cite sources in the monthly report" --case CASE_ID --agent codex --model MODEL --domain office --category doc-ops --strategy sequential --steps 1
 wombat status ID
-wombat resume ID
 ```
 
 Harness² 默认使用通用提示词（`general`）。用 `--domain code|web|office` 选择内置领域，可加 `--category doc-ops` 等[类别](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md)。未知领域会报错。类别未匹配时只用该领域的基础提示词。继续运行时沿用原计划。
 
-前两种计划命令只创建计划。可用 `--improver-model` 和 `--reviewer-model` 分别指定提案和评阅模型。用计划返回的 ID 查询或继续。加 `--json` 可查看结构化摘要和下一步。
+可用 `--improver-model` 和 `--reviewer-model` 分别指定提案和评阅模型。用运行 ID 查询进度。加 `--json` 可查看结构化摘要和下一步。
 
 **为执行方和改进方分别选择 Agent 与模型**
 
@@ -141,8 +149,8 @@ Antigravity 通过本机 `agy`（或 `WOMBAT_ANTIGRAVITY_BIN`）运行，支持 
 在 macOS 上，Local 从 `/opt/homebrew/bin` 和 `/usr/local/bin` 查找已声明的 `python`、`python3`、`pdftotext` 或 `pdfinfo`。查找 Python 时还会检查 `~/.local/share/uv/python`。如需指定路径，在启动 Wombat 的进程中设置 `WOMBAT_TOOLS`，例如 `{"python3":"/opt/homebrew/bin/python3.12"}`。仅设置路径不会授予使用权限。必需工具的路径覆盖无效时，执行会阻塞。任务命令默认断网，写入范围限于试跑副本和专用临时目录。
 
 ```sh
-wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID --executor-agent codex \
-  --executor-model EXECUTOR --executor-effort medium --executor-fast \
+wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID --agent codex \
+  --model EXECUTOR --executor-effort medium --executor-fast \
   --improver-agent codex --improver-model IMPROVER --improver-effort high --improver-fast \
   --reviewer-agent codex --reviewer-model REVIEWER --reviewer-effort medium
 ```
@@ -155,7 +163,7 @@ wombat improve "Cite sources in the monthly report" --mode full --case CASE_ID -
 
 Full 在回选后直接返回交付物。终端列出文件名和归档位置。用 `wombat status ID --json` 查看 `data.selection.artifacts`。其中 `path` 是任务要求的文件名，`storedPath` 是本地只读副本的位置。
 
-要检查回归集，单独运行 `wombat eval --suite SUITE_ID --executor-agent codex --executor-model MODEL --repetitions 3`。可选 1、3 或 5 次。回归结果不改变已交付的文件。
+要检查回归集，单独运行 `wombat eval --suite SUITE_ID --agent codex --model MODEL --repetitions 3`。可选 1、3 或 5 次。回归结果不改变已交付的文件。
 
 在另一个终端用 `wombat status ID` 核对运行，再按需要选择操作。
 
@@ -189,7 +197,7 @@ wombat diagnose --agent codex --source-ref 'session.jsonl#1'
 wombat diagnose issues DIAGNOSIS_ID
 wombat diagnose show DIAGNOSIS_ID:ISSUE_ID
 wombat diagnose draft DIAGNOSIS_ID:ISSUE_ID
-wombat improve "Verify changes" AGENTS.md --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --executor-agent codex
+wombat improve "Verify changes" AGENTS.md --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --agent codex
 wombat diagnose --project . --skill-root skills --agent codex --json
 wombat diagnose findings --check-id CHECK_ID --status issue --json
 wombat view CHECK_ID:FINDING_ID
