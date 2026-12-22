@@ -284,6 +284,20 @@ export interface RoleAttempt {
     total?: number;
   };
   role: string;
+  host?: {
+    actor: "current" | "subagent";
+    inheritance: "fresh" | "inherited" | "unknown";
+    delegation?: "authorized";
+    contractSha256: string;
+    /**
+     * @maxItems 64
+     */
+    evidence: string[];
+    /**
+     * @maxItems 32
+     */
+    gaps: string[];
+  };
   inputSha256: string;
   status: "accepted" | "rejected";
   reason?: string;
@@ -1328,6 +1342,20 @@ export interface ReflectionResult {
   kind: "reflection";
   outputVersion: 1;
   project: string;
+  hostReview?: {
+    handoffId: string;
+    outputSha256: string;
+    actor: "current" | "subagent";
+    inheritance: "fresh" | "inherited" | "unknown";
+    /**
+     * @maxItems 64
+     */
+    evidence: string[];
+    /**
+     * @maxItems 32
+     */
+    gaps: string[];
+  };
   reflectionId?: string;
   agent: AgentId;
   reflectorAgent?: AgentId;

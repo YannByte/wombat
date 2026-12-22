@@ -25,7 +25,9 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 ## Composition by task
 
-The [CLI plugin design](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) keeps the CLI as the only execution entry. Named commands select internal [operations](../decisions/proposed/architecture/2026-12-13-host-operations.en.md). The CLI connects steps by reference and produces text and structured summaries from the same result. Plugins declare effects. Runtime binds handlers and limits capabilities. Business modules check scope on each call. Apply and undo require explicit calls. The proposed lightweight Skill selects a topic. The caller retrieves the matching built-in guide from the installed CLI on demand before issuing business commands.
+The [user CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) and [Native](../decisions/proposed/architecture/2026-12-22-native-cli.en.md) run independently and share business capabilities and report calculations. The host Skill guides calls to `wombat-native`. Business plugins declare operation exposure and verify permissions and replies.
+
+Runtime enforces declared effects. Plugins verify scope and evidence references. Apply and undo require separate authorization.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
@@ -73,11 +75,13 @@ The standard Scorer package binds deterministic checks, content grading and blin
 
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) freezes the goal, edit scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness per exploration. Each Attempt links an approach to its revision and evidence.
 
-One Improver organizes attempts using its configuration, checkpoints and annotations. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin. On request, Improvement aggregates new usage by role.
+One Improver organizes attempts. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin. Improvement can aggregate usage by role.
 
-Harness² consults built-in operators using defect evidence. Rules keeps its unique deterministic repairs.
+Harness² selects built-in repair operators using evidence of defects.
 
-All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) modes support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. Mode determines exploration depth. The CLI ships role templates and domain prompts. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
+The host manages Native resources. Wombat budgets each independent run. Direct drafts and engine proposals share revision checks.
+
+All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) strategies support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. The Improver assembles professional instructions. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
 
 - **Suggest** uses authorized materials for a proposal in one direction (Propose). Workspace registers the candidate revision. No baseline is required. Behavior remains unverified.
 - **Quick** probes one revision in isolation against a baseline. Evaluation returns trial evidence and deterministic checks. Model grading is off by default.
@@ -113,4 +117,4 @@ Plugins define contracts and validate their records. The host validates requests
 
 Plugins use public interfaces. They cannot read another plugin’s storage directly.
 
-Only Runtime composition and plugin entries in `plugin.ts` can import Cordis. The CLI owns commands and copy. Maintenance checks and updates the installation. See the [delivery workflow](workflow.en.md) for checks.
+Only Runtime composition and plugin entries in `plugin.ts` can import Cordis. Each interface owns its commands and copy. Maintenance verifies installation ownership. See the [delivery workflow](workflow.en.md) for checks.

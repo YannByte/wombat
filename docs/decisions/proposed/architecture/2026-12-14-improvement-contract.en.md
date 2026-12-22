@@ -39,12 +39,18 @@ These domain operations describe collaboration. Public entry points follow the [
 
 | Contract | Data and meaning |
 |---|---|
-| `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, findings or trial evidence. `budget` limits usage. Configuration selects the method and roles with explicit overrides |
+| `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, findings or trial evidence. `budget` limits only independent Wombat runs. Configuration selects the method and roles with explicit overrides |
 | `improvement_start` | Start from authorized materials, a finding or a completed baseline as the frozen plan requires. A proposal alone needs no baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
 | `improvement_status`, `improvement_resume`, `improvement_stop` | Look up a run by project and exploration ID. Resume and stop also require a segment ID. Resume only unfinished operations and account for started operations on stop |
 | `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `selection` identifies the selected trial and its files. Only static rechecks use `verification`. `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
 
 Keep existing operations for suggestions from the current conversation, selection queries and reflection requests. Delivery selection grants no permission to change the active revision or write to the workspace.
+
+### Direct drafts and exploration handoffs
+
+Register existing candidates with [Workspace](2026-12-13-harness-assets.en.md). Existing revisions can go directly to Evaluation. Improvement starts an exploration only when a method must organize attempts. It freezes goals, protected behaviors and scope, selects a method, exposes the next role task, accepts validated results and links candidates to evidence. It can request verification, select a result or explain why none qualifies. Status queries, task retrieval and review of existing deliveries never advance exploration.
+
+[Role handoffs](2026-12-22-host-native.en.md) separate executor selection, permission for materials and actions, and the individual independent run budget. Bind executors by role. Never infer their source from a budget. Direct host collaboration creates no budget or reservations. Submitting an answer verifies only that task. Later model calls and trials require matching authorization. On resume check the original scope, revisions, execution conditions and committed results. Fill only gaps.
 
 ### Minimal method contract
 
@@ -98,3 +104,4 @@ The initial design includes two methods. [Rules](2026-12-14-rule-based-improveme
 2. Interrupt after trial commit and before the parent checkpoint update. Preserve exploration and attempt IDs on resume. Count the trial and usage once. A fresh test adds a trial. Reject unauthorized evidence access, excess dispatch and forged selections.
 3. Cover no viable change, a chosen delivery with failed verification, and no supported lesson. Explain each case without automatic writes.
 4. Check that lessons affect only later authorized explorations. Record use, changes to proposals or compositions and observed gains on held-out tasks separately.
+5. Test direct verification of existing candidates, host proposals without a budget and authorized independent exploration. After a pause, resubmit an accepted answer and verify no duplicate registration, extra session or budget reset.

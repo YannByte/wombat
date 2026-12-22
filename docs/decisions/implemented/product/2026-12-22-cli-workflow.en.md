@@ -10,12 +10,12 @@ Workspace maintainers and Skill authors want to diagnose problems, improve setti
 
 ## Decision
 
-Keep the [CLI entry](../../proposed/architecture/2026-12-17-cli-only.en.md) and [caller authorization](../../proposed/architecture/2026-12-18-noninteractive-execution.en.md). This decision replaces the separate confirmation before each trial in [single-run review](../../proposed/product/2026-12-20-run-review.en.md). Its review scope, evidence requirements and optional offline snapshot proposal still apply.
+The original decision assumed [CLI-only delivery](../../proposed/architecture/2026-12-17-cli-only.en.md). The [Host Native proposal](../../proposed/architecture/2026-12-22-host-native.en.md) and [product requirements](../../proposed/product/2026-12-22-goal-driven-improvement.en.md) supersede this restriction. The standalone CLI keeps the following workflow and [caller authorization](../../proposed/architecture/2026-12-18-noninteractive-execution.en.md). This decision replaces the separate confirmation before each trial in [single-run review](../../proposed/product/2026-12-20-run-review.en.md). Its review scope, evidence requirements and optional offline snapshot proposal still apply.
 
 ### Start with the goal
 
 - Diagnosis, improvement and candidate comparison have independent entry points. Diagnosis checks configuration locally by default. Select history and model analysis separately. Evaluation checks one version. Comparison checks two. Reports lead with adoption risks.
-- Use Rules for an explicit static repair, Suggest for a goal alone and Quick by default for a task case. Select Full explicitly. Stop if required verification is unavailable. Keep the requested standard.
+- The existing `improve` command uses Rules for explicit static repair, Suggest for a goal alone and Quick by default for a task case. Full requires explicit selection. The [goal-driven proposal](../../proposed/product/2026-12-22-goal-driven-improvement.en.md) supersedes the use of these defaults for user tiers or conversation routing. Stop when required verification is unavailable. Keep the requested standard.
 - With sufficient inputs, permissions and budget, one command plans and runs in isolation. Return missing choices, materials or current-session responses to the caller. Only a time slice yield allows automatic continuation. Pausing, canceling a call and stopping a run retain distinct recovery rules.
 - `--dry-run` previews known scope, conditions and budget without model calls, trials, project writes or resumable jobs. Recheck on execution. Callers that need a process boundary can explicitly save a plan.
 - Apply and undo each require an explicit command. A short reference identifies an object in one project. A revision reference also pins the revision, activation state and applicable verification. References grant no permission. Preserve later edits on conflict.

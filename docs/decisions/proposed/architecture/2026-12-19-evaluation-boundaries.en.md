@@ -20,7 +20,7 @@ This decision supersedes the separate Solver in [evaluation methods](2026-12-19-
 | `evaluators/standard/` | Designs sampling, pairing, repetitions, scoring and review conditions. Defines metrics, thresholds and aggregation rules. | Returns declarations and proposed conclusions to the framework. Has no session, storage or dispatch access. |
 | `scorers/standard/` | Uses deterministic checks, content grading or blind comparison to produce verdicts, preferences, reasons, evidence locations and gaps. | Returns individual results to the framework. Cannot start trials, order reviews, aggregate experiments or select a delivery. |
 
-Evaluation declares the capabilities an operation needs. The CLI maps these requirements to trusted implementations for Cordis to compose. Evaluation defines a narrow interface for each scoring capability. Each component declares its own dependencies, behavior revision and effective settings. Bind only the required components. Do not inject placeholder implementations. Deterministic checks require no model. Content grading and blind comparison use separate read-only sessions. Stop before dispatch if a required capability is missing.
+Evaluation declares the capabilities an operation needs. The application host maps these requirements to trusted implementations for Cordis to compose. Evaluation defines a narrow interface for each scoring capability. Each component declares its own dependencies, behavior revision and effective settings. Bind only the required components. Do not inject placeholder implementations. Deterministic checks require no model. For independent model scoring, content grading and blind comparison use separate read-only sessions. Stop before dispatch if a required capability is missing.
 
 ### Planning, execution and reuse
 
@@ -33,6 +33,12 @@ In [upstream Harness²](../../REFERENCES.md), a rollout calls `BenchmarkAdapter.
 ### Result verification
 
 The method declares reduction rules and computes proposed values. The framework checks results against frozen rules and verified samples. Agreement between the returned numbers alone is insufficient. Check case versions, repetition numbers, missing pairs and known regressions. Verify both values and the delta for each case. Then check the total delta against complete, comparable cases with the same purpose and metric. The standard method weights cases equally. Distinguish missing values from zero. Withhold conclusions that lack evidence.
+
+### Host review and evidence
+
+The host can suggest cases, criteria and revisions and query or interpret existing results. Evaluation exposes planning, execution, status, evidence queries and reassessment. The Evaluator supplies sampling, pairing, scoring and review conditions. For content grading or blind comparison, the Scorer prepares a limited material view, instructions and response constraints. It checks verdicts, citations and reasons. For [host handoffs](2026-12-22-host-native.en.md), Evaluation retains control of material authorization and verifies independence, anonymity and comparability. Deterministic checks run directly.
+
+Distinguish host observations, collaborative reviews, static checks, independent trials and comparable experiments. A reviewer who inherited corrections or answers can only offer a collaborative opinion. Exclude reviews with unverified anonymity from blind results. Record gaps when required independent evidence is missing. The trial runner retains responsibility for formal trials in the authorized environment. Reassessment of sealed material never reruns tasks.
 
 ## Alternatives considered
 
@@ -47,3 +53,4 @@ The method declares reduction rules and computes proposed values. The framework 
 3. Remove content grading and blind comparison separately. Unrelated operations and fingerprints stay unchanged. Deterministic checks open no review session. Never substitute for a missing required component.
 4. Use one complete case with baseline 1 and candidate 0. Accept a delta of −1 and reject a total of +1. Alter both case values to make the delta internally consistent. Reject it against the original samples. Missing pairs cannot hide known regressions.
 5. Verify that Harness² skips blind review for one eligible composition output and compares only anonymous deliveries for multiple outputs. Resuming an interrupted review must not repeat a trial.
+6. Submit reviews with inherited answers, unknown anonymity and fabricated citations. Exclude the first two from independent blind reviews and reject the third. Reassessment starts no new trials.

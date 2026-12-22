@@ -1103,8 +1103,8 @@ export type Command =
         improverModel?: string;
         improverEffort?: string;
         improverSpeed?: "fast";
-        timeoutMs: number;
-        maxSessions: number;
+        timeoutMs?: number;
+        maxSessions?: number;
         requestId: string;
       };
     }
@@ -1422,6 +1422,7 @@ export type Command =
        * @maxItems 15
        */
       attemptIds: string[];
+      handoff?: "current";
       suggestion?:
         | {
             cue: string;
@@ -1452,6 +1453,7 @@ export type Command =
     }
   | {
       action: "reflection";
+      handoff?: "current";
       suggestion?:
         | {
             cue: string;
@@ -1501,6 +1503,7 @@ export type Command =
     }
   | {
       action: "reflection";
+      handoff?: "current";
       suggestion?:
         | {
             cue: string;
@@ -1529,7 +1532,7 @@ export type Command =
         line?: number;
       };
       agent: "codex" | "claude-code" | "dsh" | "antigravity";
-      model: string;
+      model?: string;
       effort?: string;
       speed?: "fast";
     }

@@ -14,18 +14,18 @@ function improvementEffects(input:object):readonly Effect[] {
 }
 
 export const improvementOperations = {
-  improvement_status: operation('improvement.status','Read an exploration by ID','improvement_status','ImprovementResult','read'),
-  improvement_stop: operation('improvement.stop','End a selected exploration','improvement_stop','ImprovementResult','execute'),
-  improvement_plan: operation('improvement.plan','Freeze the goal and budget for an improvement','improvement_plan','EvaluationResult','read'),
-  improvement_start: {...operation('improvement.start', 'Start a scoped improvement', 'improvement_start', 'ImprovementResult', 'read', 'model', 'execute','asset'),effectsFor:improvementEffects},
-  exploration_submit: operation('exploration.submit','Submit advice for the pending role','exploration_submit','ExplorationResult','read','model','execute','asset'),
-  exploration_pause: operation('exploration.pause','Pause after the current step of the active exploration segment','exploration_pause','ExplorationResult','execute'),
-  exploration_cancel: operation('exploration.cancel','Cancel the active exploration segment','exploration_cancel','ExplorationResult','execute'),
-  exploration_stop: operation('exploration.stop','End the selected exploration segment','exploration_stop','ExplorationResult','execute'),
-  improvement_resume: {...operation('improvement.resume','Continue the selected paused segment','improvement_resume','ImprovementResult','read','model','execute','asset'),effectsFor:improvementEffects},
-  exploration_status: operation('exploration.status', 'Inspect an exploration', 'exploration_status', 'ExplorationResult', 'read'),
-  reflection: {...operation('reflection.create', 'Reflect on a comparison', 'reflection', 'ReflectionResult', 'read', 'model'),effectsFor:(input:object):readonly Effect[]=>'suggestion' in input?['read']:['read','model']},
-  reflection_review: operation('reflection.review', 'Review a saved reflection', 'reflection_review', 'ReflectionResult', 'read'),
+  improvement_status: operation('direct','improvement.status','Read an exploration by ID','improvement_status','ImprovementResult','read'),
+  improvement_stop: operation('confirm','improvement.stop','End a selected exploration','improvement_stop','ImprovementResult','execute'),
+  improvement_plan: operation('scoped','improvement.plan','Freeze the goal and budget for an improvement','improvement_plan','EvaluationResult','read'),
+  improvement_start: {...operation('scoped','improvement.start', 'Start a scoped improvement', 'improvement_start', 'ImprovementResult', 'read', 'model', 'execute','asset'),effectsFor:improvementEffects},
+  exploration_submit: operation('scoped','exploration.submit','Submit advice for the pending role','exploration_submit','ExplorationResult','read','model','execute','asset'),
+  exploration_pause: operation('confirm','exploration.pause','Pause after the current step of the active exploration segment','exploration_pause','ExplorationResult','execute'),
+  exploration_cancel: operation('confirm','exploration.cancel','Cancel the active exploration segment','exploration_cancel','ExplorationResult','execute'),
+  exploration_stop: operation('confirm','exploration.stop','End the selected exploration segment','exploration_stop','ExplorationResult','execute'),
+  improvement_resume: {...operation('scoped','improvement.resume','Continue the selected paused segment','improvement_resume','ImprovementResult','read','model','execute','asset'),effectsFor:improvementEffects},
+  exploration_status: operation('direct','exploration.status', 'Inspect an exploration', 'exploration_status', 'ExplorationResult', 'read'),
+  reflection: {...operation('scoped','reflection.create', 'Reflect on a comparison', 'reflection', 'ReflectionResult', 'read', 'model'),effectsFor:(input:object):readonly Effect[]=>'suggestion' in input||'handoff' in input?['read']:['read','model']},
+  reflection_review: operation('direct','reflection.review', 'Review a saved reflection', 'reflection_review', 'ReflectionResult', 'read'),
 };
 export type ImprovementCommand = Extract<Command, {action: keyof typeof improvementOperations}>;
 export type Proposal=Extract<Command,{action:'improvement_start';proposal:object}>['proposal'];
@@ -61,7 +61,7 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
   };
 }
 
-export function sessionNeeds(sessions:readonly NonNullable<ExplorationResult['handoff']>['role'][],request:Extract<ImprovementCommand,{action:'improvement_plan'}>|import('./services/improvement-plan.js').ImprovementPlan['budget']) {
+export function sessionNeeds(sessions:readonly NonNullable<ExplorationResult['handoff']>['role'][],request:Proposal|Extract<ImprovementCommand,{action:'improvement_plan'}>|import('./services/improvement-plan.js').ImprovementPlan['budget']) {
   const plan='exploration' in request?request.exploration:request;
   const sources=sessions.map(role=>sessionSource(plan,role));
   return {choice:{agent:plan.improverAgent,model:plan.improverModel,effort:plan.improverEffort,speed:plan.improverSpeed},isolated:sources.includes('isolated'),issue:plan.issue,findings:plan.findings,

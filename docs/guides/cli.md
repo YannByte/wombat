@@ -22,7 +22,7 @@ Wombat 默认跟随[终端和系统语言](../i18n/product.md)。临时切换用
 - 加 `--dry-run` 只查看已知范围、条件和预算。不会调用模型、试跑或保存执行计划。评估预览会列出跳过原因，已知要跳过的用例不计入预估会话数。执行时会重新核对，实际费用可能变化。
 - 脚本需要分段执行时，加 `--save-plan` 保存计划，再用 `wombat resume ID` 启动。需要当前会话提供材料时，按返回的指令提交答复。
 - 短引用只在当前项目有效。用 `wombat diagnose show D_REF:1` 查看首个问题，用 `wombat improve --from D_REF:1` 修复可自动处理的问题。
-- 用 `wombat report R_REF` 查看运行结果，按需加 `--tasks`、`--diff`、`--evidence`、`--usage` 或 `--details`。用 `wombat compare --suite NAME --change C_REF --agent codex --model MODEL` 复测修订。
+- 用 `wombat report R_REF` 查看运行结果，按需加 `--tasks`、`--diff`、`--evidence`、`--usage` 或 `--details`。若差异报告给出改动短引用，用 `wombat report C_REF --evidence` 返回对应轮次。用 `wombat compare --suite NAME --change C_REF --agent codex --model MODEL` 复测修订。
 - 核对差异后用 `wombat apply C_REF` 写回，用 `wombat undo U_REF` 撤销。两者均可加 `--dry-run` 预览。请将示例中的引用换成实际输出，脚本可从 `references` 读取。
 
 ## 在当前 Agent 中开始

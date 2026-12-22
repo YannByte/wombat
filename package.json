@@ -10,6 +10,9 @@
   "scripts": {
     "dev": "node --import tsx packages/wombat/src/index.ts",
     "build": "node scripts/build.ts",
+    "native:codex": "node scripts/build-codex-plugin.ts",
+    "native:install-test": "node --import tsx plugins/agents/codex/tests/native.install.ts",
+    "native:accept": "node --import tsx plugins/agents/codex/tests/native.live.ts",
     "bench:workbuddy": "python3 -B benchmarks/workbuddy/p0.py",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.json && node scripts/check-module-boundaries.mjs",
     "test": "pnpm run test:unit && pnpm run test:integration && pnpm run test:e2e",

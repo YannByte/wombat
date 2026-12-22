@@ -1,0 +1,3 @@
+## Method selection
+
+Use a scoped suggestion when one change is needed and no trial is requested. For a controlled exploration freeze a baseline, independent checks and preservation criteria. Use alternative directions when competing explanations remain. Compare each candidate against the same evidence. A probe guides search and cannot establish adoption. For composition request only the selected changes and their evidence. Verify the combined revision independently. A successful component does not establish a successful combination. If no revision qualifies, keep the original and report the rejected attempts. Do not re-propose a supplied candidate.

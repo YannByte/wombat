@@ -12,19 +12,21 @@ A user who asks “Monthly reports keep missing refunds. Can you fix that?” wa
 
 Under [CLI-only delivery](2026-12-17-cli-only.en.md), users, scripts and Agents call the CLI directly. The current Agent interprets natural language when the user delegates a task. This decision supersedes the [standalone Agent proposal](../../rejected/architecture/2026-12-12-wombat-agent-runtime.en.md). Defer a separate chat process, a second model call to interpret intent, and a Wombat session tree.
 
+[Host Native](2026-12-22-host-native.en.md) allows direct collaboration by the current Agent. The [separate CLI decision](2026-12-22-native-cli.en.md) limits the commands, help and output conventions below to the user CLI. The official Skill uses a separate executable with the same effect checks, authorization and recovery rules.
+
 ### Select commands by task
 
-Use native task commands as the sole public interface. JSON remains available for results and named inputs. An Agent must be able to complete common workflows with only command help and previous results. The following requirements describe the target behavior. See the [CLI guide](../../../guides/cli.en.md) for released commands. Plugins supply capabilities. Adding an improvement method requires no new top-level command.
+Expose named task commands in the user CLI. JSON remains available for results and named inputs. An Agent must be able to complete common workflows with only command help and previous results. The following requirements describe the target behavior. See the [CLI guide](../../../guides/cli.en.md) for released commands. Plugins supply capabilities. Adding an improvement method requires no new top-level command.
 
 | Request in the Agent | Direct CLI command | First result |
 |---|---|---|
 | Check this project | `wombat diagnose` | Issues, locations, coverage gaps and finding references. Read-only checks start no model or exploration |
-| Suggest a fix for this finding | `wombat improve --from <finding>` | Rules checks the finding against the current version and returns a minimal diff and recheck result, or explains why the fix is uncertain |
+| Suggest a fix for this finding | `wombat improve --from <finding>` | Diagnosis verifies the finding against the current version. Rules selects a unique repair. Return a minimal diff and recheck result or explain the uncertainty |
 | Include refunds in the monthly report | `wombat improve "Include refunds in the monthly report"` | Behaviors to improve and preserve, selected tasks, edit scope, and budget |
 | Check for omissions in the monthly report | `wombat eval monthly` | Evaluation plan for the current version, matching cases and gaps |
 | Did the Agent skip tests after we shortened the instructions? | `wombat compare --file validation.yaml` | Original and candidate versions, common task conditions, criteria and budget |
 
-Under the [Harness diagnosis proposal](../product/2026-12-21-harness-diagnosis.en.md), `diagnose` calls [Rules](2026-12-14-rule-based-improvement.en.md) for static checks by default. `diagnose show` reads stored evidence for an issue. `diagnose recheck` collects fresh static evidence and returns a new reference. A summary includes the next applicable command with its reference. Use `--agent` to select the target Agent. Checks reject model and execution options.
+Under the [Harness diagnosis proposal](../product/2026-12-21-harness-diagnosis.en.md), `diagnose` calls [Diagnosis](2026-12-21-diagnosis-plugin.en.md) for static checks by default. `diagnose show` reads stored evidence for an issue. `diagnose recheck` collects fresh static evidence and returns a new reference. A summary includes the next applicable command with its reference. Use `--agent` to select the target Agent. Static checks never call a model or execute a task.
 
 Improvement manages every `improve` request. A finding alone defaults to Rules. A task goal defaults to Harness². With both, the finding supplies evidence for the goal. Use `--method` to select an available method explicitly. Show the method, materials, permissions and budget before dispatch. Report unavailable methods, insufficient inputs and inapplicable options. Never switch methods, add trials or write changes implicitly. `eval` runs independently without starting an improvement.
 
@@ -79,7 +81,7 @@ Result<T>   { status, summary, data?: T, next? }
 status      completed | in_progress | waiting | failed
 ```
 
-The stable `name` identifies an operation such as `rules.check`, `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Each command selects its operation in code. Reject external dispatch keys. Use `--help` for discovery.
+The stable `name` identifies an operation such as `diagnosis.check`, `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Each command selects its operation in code. Reject external dispatch keys. Use `--help` for discovery.
 
 The `effects` list can combine reads, model calls, task execution, durable asset changes, real workspace writes, and exports. Reject missing, empty, or unknown effects at registration. Block undeclared effects at execution. Effects inform the preview. Apply the [core plugin scope rules](2026-12-13-core-plugins.en.md) to actual arguments, materials, and scope at each dispatch. Callers cannot override declarations or grant themselves permission.
 

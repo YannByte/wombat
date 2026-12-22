@@ -1,4 +1,4 @@
-# 决策记录：以三个核心插件组织 Wombat
+# 决策记录：核心插件的服务与依赖
 
 中文 | [English](2026-12-13-core-plugins.en.md)
 
@@ -14,24 +14,26 @@ Agent、改进方法和评测方法需要独立替换。若只有扩展能力可
 
 后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)新增第四个核心插件，扩展下文的依赖白名单。原有三个插件的职责和依赖保留。
 
-Wombat 保持本地 TypeScript 模块化单体。Workspace、Evaluation 和 Improvement 都通过 Cordis Core 注册为核心插件，按任务装配。核心插件拥有业务规则，能力插件提供可替换的实现。完整调用路径见[Wombat 架构](../../../development/architecture.md)。
+Wombat 保持本地 TypeScript 模块化单体。Workspace、Diagnosis、Evaluation 和 Improvement 都通过 Cordis Core 注册为核心插件，按任务装配。核心插件拥有业务规则，能力插件提供可替换的实现。完整调用路径见[Wombat 架构](../../../development/architecture.md)。
 
 ### 业务依赖与记录归属
 
-[Rules](2026-12-14-rule-based-improvement.md) 直接提供检查、查询与复查，也可作为改进方法。下图只列核心插件之间的依赖。
+Diagnosis 提供检查、查询与复查。[Rules](2026-12-14-rule-based-improvement.md) 通过 Improvement 请求核验和复查，按发现选择唯一修法。它不执行命令、Hook、模型或试跑。下图只列核心插件之间的依赖。
 
 箭头由服务消费方指向提供方。仅允许图中依赖。
 
 ```text
 Improvement → Evaluation → Workspace
 Improvement → Workspace
+Improvement → Diagnosis → Workspace
 ```
 
 | 核心插件 | 独占的状态和决定 | 可以调用的服务 |
 |---|---|---|
 | Workspace | Harness、Revision、Task、Case、Suite、Fixture、Lesson 等资产及其适用范围。管理修订、经验确认、写入和撤销。 | 使用 Agent 插件和 Storage，无需其他核心插件。 |
+| Diagnosis | 管理检查、发现、诊断记录与复查，核验分析答复。 | 通过 Workspace 获取获准事实与任务来源。 |
 | Evaluation | 按[评测模型](2026-12-13-evaluation-model.md)管理计划、试跑、评测结果与对照，负责证据核验和运行恢复。 | 从 Workspace 读取确定版本和已授权材料。单次评测和回归均可独立运行。 |
-| Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 及其 Attempt，冻结目标和改进 Harness，核验预算、授权与结果，负责恢复、停止、封存和交付。 | 注入 Improver。按需引用 Rules 发现，通过 Workspace 登记修订与经验草案，通过 Evaluation 试跑、评测与比较。 |
+| Improvement | 按[最小契约](2026-12-14-improvement-contract.md)管理 Exploration 及其 Attempt，冻结目标和改进 Harness，核验预算、授权与结果，负责恢复、停止、封存和交付。 | 注入 Improver。按需引用 Diagnosis 发现，通过 Workspace 登记修订与经验草案，通过 Evaluation 试跑、评测与比较。 |
 
 ### 对象身份与引用
 
@@ -45,7 +47,7 @@ Improvement → Workspace
 
 引用按对象类型区分。例如，`CaseRef` 指定用例及版本，`RevisionRef` 指定改动及修订，`TrialRef`、`AssessmentRef` 和 `ComparisonRef` 分别指向执行、判定和对照。每次解析都核对所属工作区。跨工作区传递须明确来源并另验授权。引用失效时报告缺口，禁止自动改用最新版。
 
-跨模块默认传递引用。Workspace 保管用户选定的真实任务材料，Rules 保管检查结果与发现，Evaluation 保管受控试跑的轨迹、交付物和判定，Improvement 保管探索、尝试及关联的提案、选择和反思。各自通过公开服务提供获准的只读访问。引用不授予权限。复现时读取快照，判断结论时核对[执行记录与证据](2026-12-11-harness-rsi-framework-design.md)。
+跨模块默认传递引用。Workspace 保管用户选定的真实任务材料，Diagnosis 保管检查结果、发现和诊断记录，Evaluation 保管受控试跑的轨迹、交付物和判定，Improvement 保管探索、尝试及关联的提案、选择和反思。各自通过公开服务提供获准的只读访问。引用不授予权限。复现时读取快照，判断结论时核对[执行记录与证据](2026-12-11-harness-rsi-framework-design.md)。
 
 ### 核心服务与可选检查接口
 
@@ -56,7 +58,7 @@ Improvement → Workspace
 | 服务 | 能力组与主要操作 | 交接结果 |
 |---|---|---|
 | Workspace | `tasks` resolve / read，`assets` resolve / snapshot，收藏和维护 Case、Suite、Fixture。`changes` propose / review / reselect / apply / undo。`lessons` query / propose / confirm。 | 返回真实任务及来源引用、资产版本、快照、修订引用、回执或经验版本。登记修订时校验起点、差异、依赖和编辑范围。 |
-| Rules | `rules` check / read / recheck。 | 返回 CheckResultRef 和 FindingRef。核验目标、范围、规则及事实。调用检查无需选择改进方法。 |
+| Diagnosis | `diagnosis` check / read / recheck，按需取证、交接和复查。 | 返回检查、发现、问题和诊断引用，核验目标、规则、范围和证据。无需选择改进方法。 |
 | Evaluation | `plans` create。`runs` run / resume / rerun / cancel / status。`assessments` assess / reassess / compare。`evidence` read / verify。 | 接收确切任务、被测版本与评测要求，返回计划、运行、试跑、判定和对照的引用及证据缺口。直接盲比可引用试跑。 |
 | Improvement | `explorations` start / resume / stop / status。`proposals` submit。`selections` read。`reflection` reflect。 | 接收当前会话或获准来源的提案。返回探索进度与候选，按需附上回选结果和交付物引用。封存后可起草经验。外部不能指定胜者或改写判定。 |
 
@@ -128,7 +130,7 @@ Runtime 是技术装配入口。它校验配置、解析能力和模型绑定、
 
 ### 取代范围
 
-本决策取代[按状态所有权划分模块](2026-12-13-module-boundaries.md)中的顶层模块划分和依赖图。原有单一写入方、授权隔离、恢复与冲突保护继续有效，落实在三个核心插件及其内部服务中。原先按目录分配的实现位置只作历史说明。
+本决策取代[按状态所有权划分模块](2026-12-13-module-boundaries.md)中的顶层模块划分和依赖图。原有单一写入方、授权隔离、恢复与冲突保护继续有效，落实在四个核心插件及其内部服务中。原先按目录分配的实现位置只作历史说明。
 
 [Harness² 改进循环](2026-12-13-harness-improvement-loop.md)定义该方法的策略、回选与预算需求。[Cordis 与 Agent 插件](2026-12-13-cordis-host-plugins.md)继续定义装配校验、行为版本和有界回收，适用范围扩展到核心插件。所有调用方共用 [CLI 操作契约](2026-12-13-host-operations.md)。请求结束可以释放服务，持久运行按自身检查点恢复。
 
@@ -141,10 +143,10 @@ Runtime 是技术装配入口。它校验配置、解析能力和模型绑定、
 
 ## 验收条件
 
-1. Workspace 无需其他核心插件即可解析资产。装配 Rules后，仅支持静态检查的 Agent 也能返回发现，缺少执行能力的请求在调用模型前停止，不会切换 Agent。
+1. Workspace 无需其他核心插件即可解析资产。装配 Diagnosis 后，仅支持静态检查的 Agent 也能返回发现，缺少执行能力的请求在调用模型前停止，不会切换 Agent。
 2. 装配 Workspace 与 Evaluation，在没有 Improvement 和对话 Agent 的进程中完成单次验证、模型对比与套件恢复。修改 Case 后，历史 SuiteRun 仍能定位原版本。
-3. 装配三个核心插件。直接验证、套件与改进对相同冻结条件和证据给出一致判定。更换策略不改变必选检查。基准裁判结果对提案隔离。
-4. 用边界检查拒绝核心反向依赖、插件实现互引和业务代码导入 Cordis。用替身端口在无 Cordis 环境测试三个核心服务，再通过真实注册入口验证缺失、重复和循环依赖。
+3. 装配四个核心插件。直接验证、套件与改进对相同冻结条件和证据给出一致判定。更换策略不改变必选检查。基准裁判结果对提案隔离。
+4. 用边界检查拒绝核心反向依赖、插件实现互引和业务代码导入 Cordis。用替身端口在无 Cordis 环境测试四个核心服务，再通过真实注册入口验证缺失、重复和循环依赖。
 5. 分别在评阅、回选和独立评测中断后恢复，不重复执行、扣减预算或提交选择。应用与撤销保护审阅后发生的编辑。取消一个请求不影响并发请求。
 6. 同一试跑先后获得两份判定。确认历史对照、审阅与经验能定位各自的确切依据。引用缺失、版本不符或跨工作区未授权时拒绝复用，不自动切换到最新结果。
 7. 通过公开服务完成收藏用例、采用修订和确认经验。禁止 Workspace 读取评测存储。仅提供试跑标识或伪造通过结论时，不能满足要求独立判定的写入条件。

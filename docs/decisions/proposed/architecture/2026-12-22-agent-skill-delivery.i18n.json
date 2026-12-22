@@ -10,28 +10,28 @@
       "en": "b1a222efac94d889a7184c9f640d7e2a7f7839516fed9181aea80841cf5bbf14"
     },
     "/decision-note-deliver-one-official-wombat-skill/proposal": {
-      "zh": "09f2f6f79dea2326bde7bcbbe0b45dcfb276f34ef27dd85825e0ce0d56884c12",
-      "en": "80365a61f735e1bceeed5c06f553f9fbcedd02d24a6979ee457aa5b5d391b4d6"
+      "zh": "1c1a3412760808947e6027c96831545c8cb57825e60e667f3d93e50c08678e4c",
+      "en": "5859cd3d693e145ca1b93ae18ff7626d7a5caf4c42510b98d9bd4be9c5c79a26"
     },
-    "/decision-note-deliver-one-official-wombat-skill/proposal/lightweight-entry-and-versioned-guidance": {
-      "zh": "0a60911b00b8e48aac2a5e8dcf6cecdaced1f08fc66f1ba4ce6c20d3fec091e4",
-      "en": "0ca7eb29164f4d6da0e4a0adc2753b4d5d3d6e36e204b98632249b6a2104553e"
+    "/decision-note-deliver-one-official-wombat-skill/proposal/guide-ownership": {
+      "zh": "7c9d14817afaad98839423893ac5760984102576c431bd69063cbaac596c010f",
+      "en": "8af9bc2c00fcc62bf0957a2f0786902285ac1ac15d73a7fad38988cc32fcfda4"
     },
     "/decision-note-deliver-one-official-wombat-skill/proposal/installation-and-updates": {
-      "zh": "93b739e9102e984103ae554cd4a6e2fc394935f2013926edb537927c2e63c5cc",
-      "en": "0f71cbbe00aa09b7e2f4a52ad5ecd1a07990a4201eedb9bf36cf754a6c6820b5"
+      "zh": "984ed1a2ae55e0c2da095841fb6f2ee4f08a1119bae538585dc70bb5be8f0be3",
+      "en": "aaee57dd186e10894c0344d764c0cf59d24f9de5313ea8b9f6db43641cc16633"
     },
     "/decision-note-deliver-one-official-wombat-skill/proposal/runtime-boundaries": {
-      "zh": "0377fabbc74556608166dde9f88fd63fd4c2336cfdbc614254ab32b5e2b446e2",
-      "en": "f882b04c2f76bd72b7969279f5a85ea2ff58dfbb7d6908d662942b9c8bb03e6f"
+      "zh": "4e7021b3c95a060eb4a2fa8ae21dbbeb3f13f222d38cb83817fbf60f543c66a0",
+      "en": "2d6b8f25aff686677d200e5b21727f93ce50c381429e202a45b035103bef8045"
     },
     "/decision-note-deliver-one-official-wombat-skill/alternatives-considered": {
-      "zh": "9a39f095b3e49f2af7ac89f805ae4d30fcf49eb27182c9a58f3e3d4f63821c12",
-      "en": "739a5690a5fe8cb6ddadc595ce0fd37bf1607f1b6144af3383fc95b493acd983"
+      "zh": "5270e22991f38bf7c187435a4ac83268a99f49f68d3f259bd6f025e813eaccf8",
+      "en": "cc771ce8b95788810917a8c68c57e99ca49c639bd35650ee2f620a8533e21e15"
     },
     "/decision-note-deliver-one-official-wombat-skill/acceptance-criteria": {
-      "zh": "9feb3fbb7942c10b4306970d30a04d7d1a93353c9b473ea309b5ae14e32e0c95",
-      "en": "4143ccf40cd8dc65adcc247d60f14db802e3fa6ce32ab0f1d8f45a8170d094b6"
+      "zh": "eb663f967e1969e673789733589e4210984765869c36e5c8189df99f3f5375c0",
+      "en": "4bd6183fbdf238ffca899b29877a7a58ef6d0f473fc6083677ab2679139bfb33"
     }
   }
 }

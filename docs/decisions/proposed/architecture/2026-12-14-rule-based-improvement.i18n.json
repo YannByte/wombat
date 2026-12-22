@@ -1,63 +1,63 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules": {
-      "zh": "91359964f8726631d0fda0f4828136b5f8c5f277fc4bacb1e1efbd083d86a565",
-      "en": "f2148d45493536863de202c8ecff027420c77bacdcf4a1195e34024142155f59"
+    "/decision-note-static-checks-and-rule-based-improvement": {
+      "zh": "2d7eadc2a1d0684fe1874f3ad0cce10136af1f8f996f60ee2dd263e456e8a084",
+      "en": "917f4888d37aea864d44851b7082fb8420282466d951bfd43440988444d5f8bc"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/problem": {
+    "/decision-note-static-checks-and-rule-based-improvement/problem": {
       "zh": "7ca8957a3f21991031d39e7dcfbc541f1495d52df4b3fdd4ca29d4d8678a0c39",
       "en": "14062c389e5212554d52d5651d963aec98b34163b37bba2cfda701be25ab7c71"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal": {
-      "zh": "c75c15413d8cd1d7ab5c91ff029996162a3d606eec8eadce5674d7626c4d05bd",
-      "en": "04a88177c2c692031c532d46981c4fd35be1c6d5db806c97b6da5ad57b38b26e"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal": {
+      "zh": "2f6c0117354e05b10fb6d50df39882f93a4abc213ee93c3410e92630afbeca2f",
+      "en": "1be078e32c97b5598b2f1be42d655e5101dac9dbe6b9e54abddcb1a4e64b065e"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal/how-callers-use-the-same-rules": {
-      "zh": "45e4776459c3ed4d245f48ef2c5cd0f90d16744fa0957319e0045e0fc4933eb8",
-      "en": "db00503229b14669d5a8a35427ac7f96290489a0823f1c601f32168197668729"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal/how-callers-use-the-same-rules": {
+      "zh": "df30bae43d04940f161ea63b587fd5609fea1c433f96ca14f373ac8fe7ca48ed",
+      "en": "e03f533743f50a5109b81e94f7b3f9c3d6540edfc5b5f85bfc9ef343596912e9"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal/subjects-and-evidence": {
-      "zh": "a25a34052cfa153ba82289c76d4e149489cba6b1d1e20ebd6ef59226820c6bd7",
-      "en": "e2507b8c625318c9b821d445cf9a11c7c7d3c558d560828e90900c3d9e5a595a"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal/subjects-and-evidence": {
+      "zh": "949094201df296054da79fbdc1bd5ce90f0fadf16050b4ec2d9351f6e59fbc6e",
+      "en": "83a82db81e8e7de0982c169561062affe74f7253599d7f0257e7566321972d50"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal/how-rules-organizes-checks": {
-      "zh": "ed8554051a12393fde12a0d13a1663ae733199a1eb8605835a4012b9d26fbd17",
-      "en": "f171024a685a06c52d7120d876ceaebbc80023dbd27a90fb4e45f76254fd5485"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal/how-diagnosis-organizes-checks": {
+      "zh": "0ab515d2752ab124def362523d5706d4daac591183ffcf55c2dd62e031852140",
+      "en": "f9f3d055538ad2e9d8517774260ab86aba84463a0bb1c844eabacd26112a68b6"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal/resolve-inspect-and-report": {
-      "zh": "bf59f9d18577f7f669d452fa9caa4e155bea94a3e96968aad4915c9307a18a3e",
-      "en": "21766869663946d6e1dbfedc217706ce84ea319f2a466c38778f6f2f9080e6fc"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal/resolve-inspect-and-report": {
+      "zh": "bd436497859361a5577fac8d21ee381ac29f32e45e85e762e5bc47591288a792",
+      "en": "c7ee7d095c21903e240e8493b8b0fbcfaa75134074f100acc55e44993bef918c"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal/queries-and-rechecks": {
-      "zh": "93899ae7d1aa3e44534141486771f0284400c26b54aa1901a675fa0df1352f3b",
-      "en": "dbc3ca77afc1713af65893dff2de9d3e2cd0ff36f9825e1d96ce30f5c57f3793"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal/queries-and-rechecks": {
+      "zh": "ed4e48368461e88ee56519927971d089aa3e156516a2933521e82eb296c8e251",
+      "en": "fb4cbd965d4815bd1bce35ed49a9db7dbec5e98660a60292a42870da976ae107"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal/from-a-finding-to-a-revision": {
-      "zh": "23ed7e9085ec8d601d4fd4e118a658bd4f12c40fa1d1897e4c4a4347fee83e4b",
-      "en": "36d425793f421045eb8264bf8eebf472063417213543bf7aa1e8d58b7083660d"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal/from-a-finding-to-a-revision": {
+      "zh": "c1c7ea20b6608889de0f0b43518d2789ffd9c503cd6acaa35bdcfb838d4f0df1",
+      "en": "2625d50dd578f14f4310a2ab30b4b98999a867b2c5192ab784329e53bb91661a"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/proposal/static-prerequisites-for-evaluation": {
-      "zh": "20f30908c36fe14a8da7f4361bda57f374356944d71bee88371aa0beda63077b",
-      "en": "b6444754cabd31a7193453b72dfcf141b027d1ad55c443a434a41d47e554d04a"
+    "/decision-note-static-checks-and-rule-based-improvement/proposal/static-prerequisites-for-evaluation": {
+      "zh": "2af8d7cfa9710f5d8a4f260e46df6c212737745be2d249f36692ffc646b7309d",
+      "en": "965b8dafb2de9cbaf0760043cc74662089e35439f9d328fab35744c459e50f47"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/alternatives-considered": {
-      "zh": "f2d52e6dc9efd99dac45024c2a710a67834731c106a2386b005f1114d57278a4",
-      "en": "f57e10b2d0f77c1b20a7859fd2390c05a07b538921313431226fbd82b5ae40ed"
+    "/decision-note-static-checks-and-rule-based-improvement/alternatives-considered": {
+      "zh": "08a38a45a0a1aeb2cc1d56126ada5c3db0723766968b3e5dd5f522b2afa7d2b9",
+      "en": "08f958f34b56940bfc9d4a300ecbf9a1dc5152cf51cad8e368ea8d493830939a"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/acceptance-criteria": {
+    "/decision-note-static-checks-and-rule-based-improvement/acceptance-criteria": {
       "zh": "1c7a9e56d0fd24fc2214dc0a69fb3cfe5fde6939ba1902df4fde470ee5a2e01c",
       "en": "26911898ffeba8bead0ae6853d0820117e7c96c4f4c1bca98297d533c9a4e0bc"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/acceptance-criteria/methods-and-authorization": {
-      "zh": "36213dfec004439188ba017bc4f2e9f45a44ae995fe75a5e799fb2cb074c5f76",
-      "en": "482e77cd2f6ccfc68d943876a2d6bf1c90fdee516e5c2e21843bf73013208bd6"
+    "/decision-note-static-checks-and-rule-based-improvement/acceptance-criteria/methods-and-authorization": {
+      "zh": "100e2fa0fdc1ef92c629d00cbd5b1828d71a5b1412a0febc43f2d9037ebce01a",
+      "en": "edb267b04cd03c7ed4b42f1a9471e149dcaa73eebf7cec17c5f3250efa22b9fa"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/acceptance-criteria/rules-and-prerequisites": {
-      "zh": "e9965bbd988e3b0149ba263b9d11750e55df34ff6772e41b8d5e5693cec15713",
-      "en": "90d58bd71c215d4177a1fcc23f95859263b7bbaa8d9dcab4707d8fe6626f6472"
+    "/decision-note-static-checks-and-rule-based-improvement/acceptance-criteria/rules-and-prerequisites": {
+      "zh": "c8b9c2136e23735ad7deb18d9db547774374c553068e583567e1cb3ee3610e52",
+      "en": "f033b8d251ac929b6f8d04630144acf04b6f19483c293522e949927ba7f730d6"
     },
-    "/decision-note-static-checks-and-rule-based-improvement-with-rules/acceptance-criteria/records-and-output": {
+    "/decision-note-static-checks-and-rule-based-improvement/acceptance-criteria/records-and-output": {
       "zh": "fee3799afe4058603fba9362324ca847d94924a7423aedac2a6ac358ad591ee1",
       "en": "2063ff33e5277fd03ed887286b8541e02bc75e45a0fac1a32b23e8cfe47d4187"
     }

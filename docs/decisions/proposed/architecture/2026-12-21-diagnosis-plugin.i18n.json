@@ -22,8 +22,12 @@
       "en": "92d8b0bd10f27ffe7bf0b6462a348a584191e8dccd30e444b041ede4e884e14c"
     },
     "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal/compose-each-request": {
-      "zh": "b382ae7aba32c8ca5292c29026bb5c426dd10a086b37ec5a7d5f3397da723465",
-      "en": "1fadbd89a86a10ee6baf51d3296337ed85aec45d0506eb6e2aad4985cb7ecf09"
+      "zh": "4bf546b0985f51d332a0641c2405755b3e082133fc3c30b1a2a89a929786fdec",
+      "en": "4e50770a739d6f5f1d79486806236d0c88d4e0184447d3537c14b7241d643830"
+    },
+    "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal/host-participation-in-analysis": {
+      "zh": "18785d95a5ab22a15f44f9300a22c0ec9cd54c4669a2c7ee73413403d3b1af87",
+      "en": "cd722c7be9b2a8e9545f0cfb9855f425150675511fe577531a86c9364dcaefd6"
     },
     "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/proposal/scope-of-supersession": {
       "zh": "acca8397a9113c3d5ec92ec650ea2402a7dba6d1ef6278bfc084004683d9fe7d",
@@ -34,8 +38,8 @@
       "en": "37af59c0a38bd0a2fcaf7ecead3bb0529c3f3087e3f8facb67eb2c7ec402b9c8"
     },
     "/decision-note-add-the-diagnosis-core-plugin-and-separate-checks-from-repairs-in-rules/acceptance-criteria": {
-      "zh": "9f0fa0b7d7466da6f62e8f4d3ff20359638ddb128c6fca1f3309adc948d44b74",
-      "en": "560d4786c07ecbde19f44867af7ae337cef9377803e910eb541b396e129fb7a4"
+      "zh": "34b15bd2147fe1bdb31cb871ec9297cdb6cb48f4256d974434f29d10905b3777",
+      "en": "83cb8614fc77d48702ff20b1446fd9570f1cecbe8d1a132162b216f84fc84939"
     }
   }
 }

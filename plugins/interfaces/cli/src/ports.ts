@@ -7,7 +7,7 @@ export type Command=keyof typeof import('./commands/routes.js').taskValues;
 export type Reference=
   | {kind:'D';id:string;checkId:string;position?:number;issueId?:string;findingId?:string}
   | {kind:'R';id:string;runId?:string}
-  | {kind:'C';id:string;revision:string;activationVersion:number;treeSha256?:string;verification?:Extract<HarnessResult,{kind:'change'}>['verification']}
+  | {kind:'C';id:string;revision:string;activationVersion:number;report?:{id:string;runId?:string};treeSha256?:string;verification?:Extract<HarnessResult,{kind:'change'}>['verification']}
   | {kind:'U';id:string};
 export type Preview={kind:'preview';data:Record<string,unknown>};
 export type Options={
@@ -27,7 +27,7 @@ export type TaskReply = Preview
   | {kind:'repair';record:Extract<HarnessResult,{kind:'improvement'}>;findingId:string;review?:Extract<HarnessResult,{kind:'change'}>};
 export type CatalogReply = Preview
   | {kind:'result';value:HarnessResult}
-  | {kind:'record';review?:Extract<HarnessResult,{kind:'change'}>;data:unknown;label:string|{state:string;count:number}|{left:string;right:string}|{execution:string;passRate:number|null};waiting?:boolean};
+  | {kind:'record';subject?:{changeId:string;revision:string;id:string;runId?:string};review?:Extract<HarnessResult,{kind:'change'}>;data:unknown;label:string|{state:string;count:number}|{left:string;right:string}|{execution:string;passRate:number|null};waiting?:boolean};
 export type Query = Partial<Pick<RunContext,'progress'|'step'|'signal'>>;
 type Async<F> = F extends (...args:infer A)=>infer R ? (...args:A)=>Promise<Awaited<R>> : never;
 export type Result<T> = {
@@ -64,7 +64,9 @@ export interface Operations {
   reviewInput:Async<HumanReviewService['reviewInput']>;
   saveHumanReview:Async<HumanReviewService['saveHumanReview']>;
   maintenance(request:MaintenanceRequest,signal:AbortSignal):Promise<MaintenanceResult>;
-  facts:Pick<Evaluation,'uuid'|'suiteDiff'|'suiteRows'|'evaluationUsage'|'executionStatus'|'reviewer'|'evaluationBudget'|'outcomes'> & Pick<Workspace,'matchingCases'|'changeDiff'|'definition'|'validateCriterion'> & Pick<typeof import('@wombat/runtime'),'digest'|'scopedId'> & Pick<Improvement,'improverProfile'|'improvementBudget'|'proposalBudget'>;
+  report(input:{project:string;id:string;runId?:string;sections?:readonly string[]},
+    call:(request:OperationInput)=>Promise<HarnessResult>):Promise<Omit<Extract<CatalogReply,{kind:'record'}>,'kind'>>;
+  facts:Pick<Evaluation,'uuid'|'suiteDiff'|'suiteRows'|'executionStatus'|'reviewer'|'evaluationBudget'|'outcomes'> & Pick<Workspace,'matchingCases'|'changeDiff'|'definition'|'validateCriterion'> & Pick<typeof import('@wombat/runtime'),'digest'|'scopedId'> & Pick<Improvement,'improverProfile'|'improvementBudget'|'proposalBudget'>;
 }
 export interface Terminal {
   stdin: NodeJS.ReadStream;

@@ -128,6 +128,7 @@ export interface ImprovementPlan {
 }
 export interface ImprovementResult {
   kind: "improvement";
+  hostReview?: RoleAttempt;
   tokenUsage?: {
     total: {
       sessions: number;
@@ -299,6 +300,47 @@ export interface ImprovementResult {
   }[];
   selection?: DeliverySelection;
 }
+export interface RoleAttempt {
+  elapsedMs?: number;
+  ownerAttemptId?: string;
+  /**
+   * @maxItems 128
+   */
+  evidenceReads?: string[];
+  agent?: AgentId;
+  model?: string;
+  effort?: string;
+  speed?: "fast";
+  source?: "current" | "isolated";
+  outputSha256?: string;
+  attemptId: string;
+  usage?: {
+    status: "observed" | "unavailable";
+    input?: number;
+    cached?: number;
+    output?: number;
+    reasoning?: number;
+    total?: number;
+  };
+  role: string;
+  host?: {
+    actor: "current" | "subagent";
+    inheritance: "fresh" | "inherited" | "unknown";
+    delegation?: "authorized";
+    contractSha256: string;
+    /**
+     * @maxItems 64
+     */
+    evidence: string[];
+    /**
+     * @maxItems 32
+     */
+    gaps: string[];
+  };
+  inputSha256: string;
+  status: "accepted" | "rejected";
+  reason?: string;
+}
 export interface RunState {
   id: string;
   parent?: {
@@ -371,33 +413,6 @@ export interface EvaluationArtifact {
   sha256?: string;
   bytes?: number;
   storedPath?: string;
-}
-export interface RoleAttempt {
-  elapsedMs?: number;
-  ownerAttemptId?: string;
-  /**
-   * @maxItems 128
-   */
-  evidenceReads?: string[];
-  agent?: AgentId;
-  model?: string;
-  effort?: string;
-  speed?: "fast";
-  source?: "current" | "isolated";
-  outputSha256?: string;
-  attemptId: string;
-  usage?: {
-    status: "observed" | "unavailable";
-    input?: number;
-    cached?: number;
-    output?: number;
-    reasoning?: number;
-    total?: number;
-  };
-  role: string;
-  inputSha256: string;
-  status: "accepted" | "rejected";
-  reason?: string;
 }
 export interface ExplorationResult {
   runState?: RunState;
@@ -756,6 +771,20 @@ export interface ReflectionResult {
   kind: "reflection";
   outputVersion: 1;
   project: string;
+  hostReview?: {
+    handoffId: string;
+    outputSha256: string;
+    actor: "current" | "subagent";
+    inheritance: "fresh" | "inherited" | "unknown";
+    /**
+     * @maxItems 64
+     */
+    evidence: string[];
+    /**
+     * @maxItems 32
+     */
+    gaps: string[];
+  };
   reflectionId?: string;
   agent: AgentId;
   reflectorAgent?: AgentId;

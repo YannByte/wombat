@@ -47,7 +47,7 @@ export const actions = [
   shape({action:property('improvement_start'),project:text,proposal:shape({
     agent,target:note,paths:editPaths,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,issue:issueRef,options:methodData,
     improverSource:adviceSource,improverAgent:optional(agent),improverModel:optional(note),improverEffort:effort,
-    improverSpeed:generation.speed,timeoutMs:explorationTimeout,maxSessions:count,requestId:note})}),
+    improverSpeed:generation.speed,timeoutMs:optional(explorationTimeout),maxSessions:optional(count),requestId:note})}),
   shape({action:property('improvement_start'),stepBudgetMs,timeoutMs:optional(explorationTimeout),project:text,checkId:note,findingId:digest}),
   shape({action:property('improvement_resume'),project:text,explorationId:digest,segmentId:digest,stepBudgetMs,continueToken,handoffId:optional(digest),result:optional({type:'object',maxProperties:32,additionalProperties:true})}),
   shape({ action: property('improvement_plan'), mode: property('baseline'), project: text, target: note,
@@ -65,13 +65,13 @@ export const actions = [
   shape({ action: property('exploration_stop'),planId:optional(text), baseline: evaluationRef, segmentId:digest }),
   shape({ action: property('exploration_status'),planId:optional(text), baseline: evaluationRef }),
   shape({action:property('reflection'),planId:optional(text),baseline:evaluationRef,attemptIds:{...list(note,15),minItems:1,uniqueItems:true},
-    suggestion:optional(reflectionAdvice),feedback:optional(note),reflectorAgent:optional(agent),
+    handoff:optional(property("current")),suggestion:optional(reflectionAdvice),feedback:optional(note),reflectorAgent:optional(agent),
     reflectorModel:optional(note),reflectorEffort:effort,reflectorSpeed:generation.speed}),
-  shape({ action: property('reflection'), suggestion:optional(reflectionAdvice), verification: evaluationRef,
+  shape({ action: property('reflection'), handoff:optional(property("current")),suggestion:optional(reflectionAdvice), verification: evaluationRef,
     reflectorAgent:optional(agent),reflectorModel:optional(note),reflectorEffort:effort,reflectorSpeed:generation.speed,
     feedback: optional(note), alternatives: optional(list(evaluationRef, 14)) }),
   shape({ action: property('reflection_review'), reflectionId: note }),
-  shape({ action: property('reflection'), suggestion:optional(reflectionAdvice), project: text, source, agent, model: note, ...generation }),
+  shape({ action: property('reflection'), handoff:optional(property("current")),suggestion:optional(reflectionAdvice), project: text, source, agent, model: optional(note), ...generation }),
 ];
 
 const parentLabels={...list(note,100),uniqueItems:true};
@@ -81,7 +81,7 @@ export const definitions = {
       reuseBaseline:optional(evaluationRef),reuseProposal:optional(digest),preview:methodPreview,
       estimate:shape({sessions:count}),verification:enumOf('behavioral','static','proposal'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest}),
   ImprovementResult:shape({
-    kind:property('improvement'),tokenUsage:optional(tokenUsage),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
+    kind:property('improvement'),hostReview:optional(ref('RoleAttempt')),tokenUsage:optional(tokenUsage),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
     verification:optional(verification),gaps:list(note,256),lessons:list(lessonRef,4),decision:optional(enumOf('no_change','review','verify','select')),
     source:{oneOf:[shape({baseline:evaluationRef,planId:optional(text)}),shape({checkId:note,findingId:digest}),shape({proposalId:digest})]},
     preview:methodPreview,
@@ -118,6 +118,8 @@ export const definitions = {
         components:list(shape({line:integer,sha256:digest}),64)}),15)})),
     origin:optional(adviceSource),
     kind: property('reflection'), outputVersion: { const: 1, type: 'integer' }, project: text,
+    hostReview:optional(shape({handoffId:digest,outputSha256:digest,actor:enumOf('current','subagent'),
+      inheritance:enumOf('fresh','inherited','unknown'),evidence:list(text,64),gaps:list(text,32)})),
     reflectionId: optional(note), agent, reflectorAgent:optional(agent), alternatives: optional(list(ref('Attribution'), 14)),
     attribution: optional(ref('Attribution')), verification: optional(evaluationRef), source: optional(shape({ path: text, line: optional(integer), sha256: digest })),
     attempts: list(ref('RoleAttempt'), 2), gap: optional(text),

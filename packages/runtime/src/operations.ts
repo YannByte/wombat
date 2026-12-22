@@ -4,7 +4,10 @@ const invalid = (reason: string) => new CoreError('INVALID_ARGUMENT', reason);
 
 const effects = ['read','model','execute','asset','write','export'] as const;
 export type Effect = typeof effects[number];
+// A projection uses another public operation for the same business outcome.
+export type Exposure='direct'|'confirm'|'scoped'|Readonly<{via:string;reason:string}>;
 export interface Operation {
+  exposure:Exposure;
   name: string;
   description: string;
   input: string;
@@ -65,15 +68,24 @@ export function checkEffects(operation:Operation, name:string, effects:readonly 
     throw invalid('The requested effect is outside this operation.');
 }
 
-export function operation(name: string, description: string, input: string, output: string, ...effects: [Effect,...Effect[]]): Operation {
-  return { name, description, input, output, effects };
+export function operation(exposure:Exposure,name: string, description: string, input: string, output: string, ...effects: [Effect,...Effect[]]): Operation {
+  return { exposure, name, description, input, output, effects };
 }
 
 export function validateCatalog<A extends string>(catalog: Catalog<A>) {
   const names = new Set<string>();
   const allowed = new Set<Effect>(effects);
   for (const [action, definition] of Object.entries<Operation>(catalog)) {
-    const {name,input,output,description,effects} = definition;
+    const {name,input,output,description,effects,exposure} = definition;
+    if(typeof exposure==='object'&&exposure){
+      const target=Object.hasOwn(catalog,exposure.via)?(catalog as Catalog)[exposure.via]:undefined;
+      if(!target||typeof target.exposure!=='string'||typeof exposure.reason!=='string'||!exposure.reason.trim()||
+          effects?.some(effect=>effect!=='read'||!target.effects.includes(effect)))
+        throw invalid('Invalid operation projection: '+action);
+      Object.freeze(exposure);
+    }else if(!['direct','confirm','scoped'].includes(exposure)||
+      exposure==='direct'&&effects?.some(e=>['model','execute','write','export'].includes(e)))
+      throw invalid('Missing or unsafe operation exposure: '+action);
     if (names.has(name) || !name || action !== input || !description || !output || !effects?.length ||
         effects.some(effect => !allowed.has(effect)) || new Set(effects).size !== effects.length)
       throw invalid('Invalid operation registration: ' + action);

@@ -22,7 +22,7 @@ Wombat follows the [terminal and system language](../i18n/product.en.md). Use `w
 - Add `--dry-run` to inspect known inputs, settings and budgets without calling models, running trials or saving a plan. Evaluation previews show why cases will be skipped and exclude them from the session estimate. Execution checks the inputs again. Actual costs can vary.
 - For staged automation, use `--save-plan` and then `wombat resume ID`. When the current session needs to provide materials, follow the returned instructions to submit its response.
 - References are project specific. Inspect the first issue with `wombat diagnose show D_REF:1` and repair an eligible finding with `wombat improve --from D_REF:1`.
-- Review a run with `wombat report R_REF`. Add `--tasks`, `--diff`, `--evidence`, `--usage` or `--details` as needed. Test a revision with `wombat compare --suite NAME --change C_REF --agent codex --model MODEL`.
+- Review a run with `wombat report R_REF`. Add `--tasks`, `--diff`, `--evidence`, `--usage` or `--details` as needed. If the diff report gives a short change reference, use `wombat report C_REF --evidence` to return to the associated run. Test a revision with `wombat compare --suite NAME --change C_REF --agent codex --model MODEL`.
 - After reviewing the diff, use `wombat apply C_REF` to write the change and `wombat undo U_REF` to undo it. Both support `--dry-run`. Replace example references with the printed values. Scripts can read `references`.
 
 ## Start in the current Agent

@@ -276,14 +276,39 @@
       "record": "docs/decisions/proposed/product/2026-12-21-harness-diagnosis.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-22-host-native.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-22-host-native.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-22-host-native.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-22-native-cli.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-22-native-cli.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-22-native-cli.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-22-native-distribution.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-22-native-distribution.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-22-native-distribution.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-22-agent-skill-delivery.md",
       "en": "docs/decisions/proposed/architecture/2026-12-22-agent-skill-delivery.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-22-agent-skill-delivery.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-22-skill-references.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-22-skill-references.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-22-skill-references.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/product/2026-12-22-agent-conversation.md",
       "en": "docs/decisions/proposed/product/2026-12-22-agent-conversation.en.md",
       "record": "docs/decisions/proposed/product/2026-12-22-agent-conversation.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/product/2026-12-22-goal-driven-improvement.md",
+      "en": "docs/decisions/proposed/product/2026-12-22-goal-driven-improvement.en.md",
+      "record": "docs/decisions/proposed/product/2026-12-22-goal-driven-improvement.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-model.md",
@@ -359,6 +384,19 @@
     "licenses/THIRD_PARTY_NOTICES.md",
     "packages/AGENTS.md",
     "plugins/AGENTS.md",
+    "plugins/agents/codex/native/skill.md",
+    "plugins/improvers/harness2/native/improve.md",
+    "plugins/improvers/rules/native/improve.md",
+    "plugins/evaluators/standard/native/compare.md",
+    "plugins/scorers/standard/native/compare.md",
+    "plugins/improvement/native/lesson.md",
+    "plugins/interfaces/native/skill/SKILL.md",
+    "plugins/agents/codex/native/guidance.md",
+    "plugins/diagnosis/native/diagnose.md",
+    "plugins/improvement/native/improve.md",
+    "plugins/evaluation/native/compare.md",
+    "plugins/evaluation/native/skill.md",
+    "plugins/workspace/native/lesson.md",
     "docs/AGENTS.md",
     "docs/i18n/terminology.md",
     ".github/pull_request_template.md"

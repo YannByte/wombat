@@ -12,19 +12,21 @@ Status: proposed
 
 按[只交付 CLI 的决策](2026-12-17-cli-only.md)，用户、脚本和 Agent 都直接调用 CLI。用户委托当前 Agent 时，由它理解自然语言请求。本决定取代[独立 Agent 方案](../../rejected/architecture/2026-12-12-wombat-agent-runtime.md)。当前阶段不增加对话进程、第二次意图推理或 Wombat 会话树。
 
+[宿主 Native](2026-12-22-host-native.md)允许当前 Agent 直接协作。[双 CLI 决策](2026-12-22-native-cli.md)将下文的命令、帮助和输出约定限定于用户 CLI。官方 Skill 通过独立程序调用所需操作，沿用影响核验、授权和恢复规则。
+
 ### 从用户目标选择命令
 
-原生任务命令是唯一公开入口。JSON 用于结果输出和具名数据输入。Agent 只读命令帮助和上一步结果，就应能完成常用流程。下文规定目标行为，已发布用法见 [CLI 指南](../../../guides/cli.md)。插件按能力装配，增加一种改进方法无需新增顶层命令。
+用户 CLI 公开具名任务命令。JSON 用于结果输出和具名数据输入。Agent 只读命令帮助和上一步结果，就应能完成常用流程。下文规定目标行为，已发布用法见 [CLI 指南](../../../guides/cli.md)。插件按能力装配，增加一种改进方法无需新增顶层命令。
 
 | 用户在 Agent 中说 | 直接使用 CLI | 首先看到什么 |
 |---|---|---|
 | 检查这个项目 | `wombat diagnose` | 问题、位置、覆盖缺口和发现引用。只读检查，不启动模型或探索 |
-| 针对这条发现提出修复 | `wombat improve --from <finding>` | Rules 核验发现与当前版本，给出最小差异与复查结果，或说明无法确定修法的原因 |
+| 针对这条发现提出修复 | `wombat improve --from <finding>` | Diagnosis 核验发现与当前版本，Rules 选择唯一修法。返回最小差异与复查结果，或说明修法不确定的原因 |
 | 改进月报，别漏退款 | `wombat improve "月报别漏退款"` | 要改善和保留的行为、选用的任务、允许改动的范围及预算 |
 | 验证月报是否还会漏项 | `wombat eval 月报` | 当前版本的评测计划、匹配的用例及缺口 |
 | 精简指令后是否漏跑测试 | `wombat compare --file validation.yaml` | 原版与候选版、相同的任务条件、验收项和预算 |
 
-按 [Harness 诊断提案](../product/2026-12-21-harness-diagnosis.md)，`diagnose` 默认调用 [Rules](2026-12-14-rule-based-improvement.md) 做静态检查。`diagnose show` 读取诊断问题的原始证据，`diagnose recheck` 重新收集静态证据并返回新引用。摘要给出可用的下一条命令和引用。用 `--agent` 指定要检查的 Agent，检查不接受模型或执行参数。
+按 [Harness 诊断提案](../product/2026-12-21-harness-diagnosis.md)，`diagnose` 默认调用 [Diagnosis](2026-12-21-diagnosis-plugin.md) 做静态检查。`diagnose show` 读取诊断问题的原始证据，`diagnose recheck` 重新收集静态证据并返回新引用。摘要给出可用的下一条命令和引用。用 `--agent` 指定要检查的 Agent，静态检查不调用模型或执行任务。
 
 `improve` 始终由 Improvement 管理。只给发现时默认用 Rules，给出任务目标时默认用 Harness²。两者同时给出时，发现是任务的证据。可用 `--method` 明确选择可用方法。入口在派发前展示方法、材料、授权和预算。所选方法不可用、输入不足或参数不适用时说明缺口，禁止自动换方法、增加试跑或写回。`eval` 独立评测，不创建改进。
 
@@ -79,7 +81,7 @@ Result<T>   { status, summary, data?: T, next? }
 status      completed | in_progress | waiting | failed
 ```
 
-`name` 是稳定操作名，如 `rules.check`、`evaluation.run`、`change.apply`。名称区别于一次调用的操作标识。`description` 说明用途，`input` 和 `output` 约束参数与返回数据。每条命令在代码中绑定内部操作，拒绝外部传入分发键。调用方通过 `--help` 查看用法。
+`name` 是稳定操作名，如 `diagnosis.check`、`evaluation.run`、`change.apply`。名称区别于一次调用的操作标识。`description` 说明用途，`input` 和 `output` 约束参数与返回数据。每条命令在代码中绑定内部操作，拒绝外部传入分发键。调用方通过 `--help` 查看用法。
 
 `effects` 列出操作可能涉及的读取、模型调用、任务执行、长期资产变更、真实工作区写入和导出，可组合。缺失、为空或未知时拒绝注册，执行时拒绝未声明的影响。影响用于预览，授权以[核心插件的范围规则](2026-12-13-core-plugins.md)为准。每次派发均核验实际参数、材料与范围。调用方不能覆盖声明或自行授予权限。
 

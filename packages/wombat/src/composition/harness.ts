@@ -29,8 +29,8 @@ import { agentFor } from './agent-plugin.js';
 
 const operations = validateCatalog<Request['action']>({
   ...workspaceOperations, ...diagnosisOperations, ...evaluationOperations, ...improvementOperations,
-  agent_list:operation('agent.list','List Agent availability and capabilities','agent_list','AgentList','read'),
-  model_list:operation('model.list','List models for one Agent','model_list','ModelList','read'),
+  agent_list:operation('direct','agent.list','List Agent availability and capabilities','agent_list','AgentList','read'),
+  model_list:operation('direct','model.list','List models for one Agent','model_list','ModelList','read'),
 });
 export const registeredOperations = Object.freeze(Object.values(operations));
 
@@ -259,6 +259,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         if (reader) for (const {checkId} of findings??[])
           for (const a of reader.scope(request.project,checkId).configurationAgents??products) agents.add(a);
         await mount(ctx,workspaceAgents([...agents]));
+        if(proposal.issue&&options.disallowHistory)throw new CoreError('AUTHORIZATION_REQUIRED','Reauthorize the original history scope.');
         const issue=proposal.issue?await (await diagnosisReader()).service.evidence(request.project,agent,
           proposal.issue,history):undefined;
         if (isolated&&!agents.has(id)) await mount(ctx,[providers[id]]);
@@ -330,10 +331,11 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           const parent=assemblyFingerprint([improvementStore,improvementEvidencePlugin],evidenceId);
           const baseline='baseline' in request?request.baseline:request.suggestion || !('verification' in request)?undefined:
             service.reflectionBaseline(assets.service.archivedRevision,request.verification)?.baseline;
-          const fingerprint=request.suggestion?parent:await mount(ctx,[providers[id],readSessionsFor(id,'reflection'),callPlugin,
+          if(!!options.reflection!==!!request.handoff)throw new CoreError('INVALID_ARGUMENT','Missing reflection port.');
+          const fingerprint=request.suggestion?parent:await mount(ctx,[...request.handoff?[handoffPlugin]:[providers[id],readSessionsFor(id,'reflection'),callPlugin],
             baseline?harness2Binding(service.binding('planId' in request && request.planId?request.planId:baseline.evaluationId)).method:harness2Plugin(false)],parent);
-          return service.reflect(request,{assets:assets.service.assets,archivedRevision:assets.service.archivedRevision,readAgent:request.suggestion?undefined:ctx.readAgent,
-            authorize:scopeFor(operations.reflection,fingerprint),call:request.suggestion?undefined:ctx.structuredCall},bridge.attribution,
+          return service.reflect(request,{host:options.reflection?{files:ctx.handoffFiles,...options.reflection}:undefined,assets:assets.service.assets,archivedRevision:assets.service.archivedRevision,readAgent:request.suggestion||request.handoff?undefined:ctx.readAgent,
+            authorize:scopeFor(operations.reflection,fingerprint),call:request.suggestion||request.handoff?undefined:ctx.structuredCall},bridge.attribution,
             request.suggestion?undefined:ctx.improver,ctx.requestSignal);
         }
       }
@@ -359,6 +361,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           binding=harness2Binding(ctx.improvementEvidence.binding(task.planId??task.baseline.evaluationId));
         }
         if(binding.issue){
+          if(options.disallowHistory)throw new CoreError('AUTHORIZATION_REQUIRED','Reauthorize the original history scope.');
           if(binding.findings||task.action==='improvement_plan'&&('mode' in task||!task.paths?.length||!task.model))
             throw new CoreError('INVALID_ARGUMENT','Select a Case and explicit edit scope.');
           const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.planId??task.baseline.evaluationId);
@@ -443,6 +446,11 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         if (!ctx.get('improvementHistory')) await mount(ctx,[improvementHistoryPlugin]);
       }
       const resolved=request.action==='improvement_resume'?ctx.improvementHistory.resolve(request):request;
+      // Check persisted ownership before resolving evidence or mounting execution providers.
+      if (request.action==='improvement_resume' && options.currentProposalAgent &&
+          (!('proposal' in resolved) || resolved.proposal.improverSource!=='current' ||
+           resolved.proposal.agent!==options.currentProposalAgent))
+        throw new CoreError('CHANGE_CONFLICT','Expected a current-session proposal.');
       checkPolicy(operations[resolved.action],resolved);
       let response=await dispatch(resolved,query);
       if (response.kind==='evaluation' && response.plan.contextSha256) {

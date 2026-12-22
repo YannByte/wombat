@@ -54,8 +54,12 @@ An Agent is a product that Wombat integrates with, such as Codex, Claude Code or
 | Harness | Interpret native instructions, Skills, Hooks, permissions, configuration layers and precedence. Declare native Skill discovery and read observation separately. |
 | Trace | Read approved native execution records through TaskSource. Report the source, coverage and gaps. |
 | Session | Declare access modes and isolation. Open, use, cancel and close sessions within those permissions. |
+| Native | Supply host guidance with the Skill for context use, delegation, material limits, inheritance, result collection and cancellation. The current Agent uses the tools available in that session. |
+| Installation | Under the [host distribution decision](2026-12-22-native-distribution.en.md), provide the Plugin manifest, layout and discovery rules or the permitted standalone Skill location. Declare versions and compatibility. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles only managed components. |
 
 Check installation, model availability and session isolation separately. Static checks need only the relevant Harness capability. Read-only sessions can support improvement or review. Task execution also requires the isolation and write access in the plan. If a requirement is missing or unverified, explain which step is blocked and retain the candidate. Never silently switch products, models or settings. Reading stored results requires no Agent probe.
+
+Declare, check and test [host collaboration](2026-12-22-host-native.en.md), TaskSource and Session independently. Reading history does not establish session support. Direct host drafting remains available without independent sessions. Guidance cannot prove delegation rights or subagent isolation in a particular conversation. The host retains its native scheduling authority.
 
 [Runtime contracts](../../implemented/architecture/2026-12-22-package-ownership.en.md) define AgentId and RoleAttempt. Runtime provides StructuredCall. CallContext supplies an authorized read-only session, materials, time limit and budget. Runtime matches each response to its call, records attempts and handles cancellation and bounded retries. The caller supplies inputs, output constraints, a validator and a retry scope. Blind comparison passes only anonymous material and counts retries by role. Cancellation consumes a call but does not count as invalid output.
 
@@ -112,3 +116,4 @@ Sharing one Agent and one set of options simplifies configuration. It also chang
 7. With a 30-minute allowance, run two overlapping four-minute branches from the same start, pause overnight, then resume with 26 minutes left. The parent clock continues while one branch is paused and the other runs. Verify that yielding, call timeout, cross-process cancellation, and crash takeover never reset the run limit.
 8. Bind two different products. Change the improver and verify that the execution binding, target layout and review binding stay fixed. A read-only adapter can propose changes but cannot acquire an execution port.
 9. Simulate an unavailable model, unsupported effort, unverified Fast support and a model withdrawn before resume. Block only operations that need the affected binding. Prevent downgrade and replay. Changes to unrelated models must not block recovery.
+10. Use an adapter with Native and TaskSource but no Session. Verify evidence retrieval and direct drafting. Report the missing capability for an independent trial. Remove TaskSource and verify that static checks still work without switching Agents.

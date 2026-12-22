@@ -10,8 +10,8 @@
       "en": "0db377486f48b181d5c87b3cf61986794e6682efec88d59234ad00e96b2bb093"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal": {
-      "zh": "211a5b134cb6c441cf1b3cde0b33601cd7878d6934b289c05ca363c3ad819833",
-      "en": "aaef5077737a4b55890b58ec0155a8897fe5f8506329316a77e76d8db9051238"
+      "zh": "8520d6524818ca8dd5d376e7979eae34e7829b36028939581e5e93055e099d50",
+      "en": "a4ac09c3677f1c3477c2175f84790499b8c38bd05e053f4158ac4ffd148e5ad0"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/three-domain-objects": {
       "zh": "fef0b7caa9695c615182659c00b5b6e7408ec16ad43c7e58e550efcd999e7161",
@@ -22,8 +22,8 @@
       "en": "fd5a33882ca729d1bb113225eec1099cb18f04b58a155012bf170f440634609a"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/execution-harness-and-improvement-harness": {
-      "zh": "18581c1f4f598b1d88a507b2aebad8e2e292c1bbd99eebe7f999bb4a82650bae",
-      "en": "5bfeb1ba3b9e37e01f4e06d2c3932aaa22870c5b127f9872b9c3a1a6075cff56"
+      "zh": "c5f37581d093a0679a2831bf2d01269f232bf59aae495bf251f0227e1c4049bd",
+      "en": "b7aaf8baaaf5ed8acfc181719e142d5f8e22a7c815ea29fe178d30544e24fb6c"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/applicability-and-activation": {
       "zh": "ecd498cf621db89ef280014715c5f9fc9f953cdda12127a246faf9cbd9f0e72e",
@@ -38,16 +38,16 @@
       "en": "4acdd102f3575fdca915b18a009645edbbae543cf79c645a4feef95fdde1dc5c"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/proposal/improve-one-revision-at-a-time": {
-      "zh": "ddebf53ee60ccba1cf1465bd581f1751a6f3ce29764325c9d9a6a9a781add62f",
-      "en": "e0e0ace942d82a79fdb2da6b4d15e00fea48aa86d60a9fc3e6e6b937d0e223fe"
+      "zh": "64db9303bf89ca266575810b8006eefc61a040036197f969834ada9b8c1de14f",
+      "en": "a43aaa381883ff601f6acb101eaf2e28fdf5b25abec0c01a65bec17a9d465786"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/alternatives-considered": {
       "zh": "6da4e39b21ab4de67a1942a0b3fbf11b35bc2ce5f39f02cb9df8e4b12ee519df",
       "en": "1c1079bfbf80f29eb2b14f8ef185cbff28af925babd17839ca14ef83aea80259"
     },
     "/decision-record-resolve-harness-assets-by-agent-and-manage-changes-as-complete-revisions/acceptance-criteria": {
-      "zh": "de1d42cfa94f68acbda21985c22d0aaa78b90bf825f75423c98cd1d4a10ccf02",
-      "en": "d53086d78fd4e36137ee84f77d53f94b81986badae03018938a68e3ffec9eb66"
+      "zh": "324d33ec6b8e4c5008e033dc59bfff5cc9e7409fdb80001fc291c523c4a34a64",
+      "en": "e5153493f6e066e1b2c3355cbf2d93d7acee0481ace194578c711a72c17d3a6c"
     }
   }
 }

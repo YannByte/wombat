@@ -12,13 +12,26 @@ After an Agent change, shared code can still apply old layout rules. If reading 
 
 The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) transfers static checks, queries and rechecks from Rules to Diagnosis. Rules remains an Improver. The split criteria still apply.
 
-Keep the dependencies and record ownership of the [three core plugins](2026-12-13-core-plugins.en.md). Follow the composition and lifetime rules for [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md). This decision originally separated Executor from the Agent. The [trial lifecycle decision](2026-12-19-evaluation-trial-lifecycle.en.md) supersedes that registration. Isolation, authorization and evidence requirements still apply.
+Keep the dependencies and record ownership of the [core plugins](2026-12-13-core-plugins.en.md). Follow the composition and lifetime rules for [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md). This decision originally separated Executor from the Agent. The [trial lifecycle decision](2026-12-19-evaluation-trial-lifecycle.en.md) supersedes that registration. Isolation, authorization and evidence requirements still apply.
 
 ### When to split
 
 Require four conditions for a separate package. It owns a distinct responsibility. It has a concrete replacement need or a separate dependency boundary. It can evolve independently. Unrelated operations survive its removal. Identify the consumer, minimum interface, replacement procedure and surviving operations before the split.
 
 Interfaces limit access. Capabilities that need separate activation, injection or disposal can use distinct Cordis components in one [plugin package](2026-12-19-plugin-packages.en.md). Keep algorithm steps and helpers inside their owner. Consumers declare dependencies. The trusted entry selects implementations. Use native Cordis registration, injection and disposal. Do not add a registry, dependency resolver or lifecycle manager.
+
+### Supply capabilities on demand
+
+Follow the [five principles for separate CLIs](2026-12-22-native-cli.en.md). Business plugins choose the applicable mechanisms below. They receive goals, materials, permissions and execution conditions. Business rules do not branch on frontend names.
+
+| Capability | Mechanism | Consumer |
+|---|---|---|
+| Business operations | The owner declares [named operations](2026-12-13-host-operations.en.md), inputs, outputs and effects in TypeScript. Inject narrow interfaces on demand | Each frontend maps its own operations. Internal services stay private by default |
+| Professional guidance | Business plugins maintain Markdown. The build assembles [scenario guides](2026-12-22-skill-references.en.md) | The Skill loads guides on demand |
+| Role tasks | Plugins derive instructions and material views from frozen inputs for independent calls or [host handoffs](2026-12-22-host-native.en.md) | Authorized role executors |
+| Result verification | Plugins use the same type checks, evidence rules and deterministic calculations for both paths | The record owner decides whether to accept and commit |
+
+Plugins need only the applicable capabilities. Rules and deterministic scoring need no role tasks. Direct host collaboration needs no Environment binding. Agent Support retains general utilities. Runtime manages calls, scopes and cancellation. No separate prompt plugin, subagent scheduler or workflow registry is required.
 
 ### Core and capability plugins
 
@@ -37,7 +50,7 @@ Interfaces limit access. Capabilities that need separate activation, injection o
 
 ### Capabilities that stay with their owners
 
-The [CLI](../../implemented/architecture/2026-12-22-cli-plugin.en.md) owns interaction. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles installation maintenance. Keep the following capabilities with their existing owners until the stated need arises and the split criteria are met. Do not add placeholder directories, registries or interfaces.
+The [user CLI](../../implemented/architecture/2026-12-22-cli-plugin.en.md) and Native each own their interaction rules. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles installation maintenance. Keep the following capabilities with their existing owners until the stated need arises and the split criteria are met. Do not add placeholder directories, registries or interfaces.
 
 | Capability | Owner and limits | When to reconsider |
 |---|---|---|

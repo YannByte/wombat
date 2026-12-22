@@ -10,12 +10,12 @@ Status: implemented
 
 ## 决定
 
-保留 [CLI 唯一入口](../../proposed/architecture/2026-12-17-cli-only.md)和[调用方授权](../../proposed/architecture/2026-12-18-noninteractive-execution.md)。本决定替换[单次运行审阅](../../proposed/product/2026-12-20-run-review.md)中每次试跑前必须单独确认计划的步骤。审阅范围、证据要求及可选离线快照提案不变。
+原决定沿用[只交付 CLI](../../proposed/architecture/2026-12-17-cli-only.md)的入口限制。[宿主 Native 提案](../../proposed/architecture/2026-12-22-host-native.md)与[产品规格](../../proposed/product/2026-12-22-goal-driven-improvement.md)取代该限制。下文继续规定独立 CLI 的执行流程，保留[调用方授权](../../proposed/architecture/2026-12-18-noninteractive-execution.md)。本决定替换[单次运行审阅](../../proposed/product/2026-12-20-run-review.md)中每次试跑前必须单独确认计划的步骤。审阅范围、证据要求及可选离线快照提案不变。
 
 ### 从目标直接开始
 
 - 诊断、主动改进和比较已有候选均可独立开始。诊断默认只在本地检查配置，历史与模型分别选择。评估检查当前版本，对比检查两版差异。报告直接呈现采用风险。
-- 明确的静态修复使用 Rules。只给改进目标时请求 Suggest。指定任务用例时默认 Quick。Full 由用户显式选择。缺少要求的验证条件时停止，不降低验证标准。
+- 现有 `improve` 命令按输入选择策略。明确的静态修复使用 Rules，只有目标时用 Suggest，指定任务用例时默认 Quick，Full 需显式选择。[按目标改进的提案](../../proposed/product/2026-12-22-goal-driven-improvement.md)取消把这些命令默认值用作用户选档或对话分流的规则。保留条件不足时停止和不得降低验证标准的要求。
 - 输入、权限和预算满足时，一次命令完成规划与隔离执行。缺少选择、材料或当前会话答复时返回所需输入。只有时间片让出才自动续接。暂停、取消调用和终止运行保留各自的恢复语义。
 - `--dry-run` 仅预览可确定的范围、条件和预算，不启动模型、试跑、写回或创建可恢复的执行任务。实际执行重新核验。需要跨进程交接的调用方可显式保存计划。
 - 应用与撤销各需独立命令。短引用在项目内绑定具体对象，修订还须绑定确切版本、激活状态和适用的验证引用。引用不授予权限。冲突时保留后续编辑。

@@ -18,3 +18,4 @@ export {sumUsage,cacheMetrics,evaluationUsage,type Usage} from './services/trial
 export {type EvaluationClient, type EvaluateTask} from './client.js';
 export {probeObservations} from './services/judgement.js';
 export {runStatus,requestControl,stopRequested,watchCancellation} from './services/run-control.js';
+export {hostComparison} from './services/blind-review.js';

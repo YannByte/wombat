@@ -35,7 +35,7 @@ export function explorationById(storage:ImprovementStorage,requested:string,id:s
   const report=saved.report;
   if (isImprovementResult(report) && 'proposalId' in report.source) {
     const saved=readProposal(storage,project,id,stopSegment);
-    return includeUsage?{...saved.report,tokenUsage:tokenUsage(saved.report.runState?.usage.sessions??0,saved.calls)}:saved.report;
+    return includeUsage&&saved.report.runState?{...saved.report,tokenUsage:tokenUsage(saved.report.runState?.usage.sessions??0,saved.calls)}:saved.report;
   }
   if (isExplorationResult(report)) {
     if (report.status==='stopped' && saved.seal!==fingerprint(report) || report.explorationId!==id || explorationId(project,{baseline:report.baseline,planId:report.planId})!==id ||

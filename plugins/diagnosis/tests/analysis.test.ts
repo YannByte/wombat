@@ -4,7 +4,11 @@ import {trace,hash,facets,backtrack,contextMatches,semanticInput,semanticLinks} 
 import {attribute,verifyGrouping,modelInput} from '../src/domain/attribution.js';
 import {observe} from '../src/domain/behavior.js';
 import {consolidate} from '../src/domain/consolidate.js';
-import type {Observation} from '@wombat/workspace';
+import {attributionHandoff,type Stage} from '../src/services/attribution-handoff.js';
+import type {DiagnosisStorage} from '../src/storage.js';
+import type {DiagnosisResult} from '../src/contracts.js';
+import type {RecordStore} from '@wombat/runtime';
+import type {Observation,HistorySource,ExecutionRecord} from '@wombat/workspace';
 
 function fixture(id:string,events:Observation[],goal='Run tests'){
   return trace({id,version:hash(id),reference:'native.jsonl',goal,ended:1000,outcome:'completed',events,gaps:[]});
@@ -285,4 +289,55 @@ test('a launch acknowledgement is not a result and concurrent writes do not prov
   assert.ok(writes.gaps.includes('CONCURRENT_WRITES'));
   assert.ok(writes.steps.every(s=>s.effect==='unknown'));
   assert.deepEqual(writes.steps.map(s=>s.result),['success','success','unknown']);
+});
+
+test('verified host trace and grouping consume only approved tasks and preserve the original coverage',async()=>{
+  const records:ExecutionRecord[]=['one','two'].map(id=>({id,version:hash(id),reference:'native.jsonl',
+    goal:'Run tests',ended:1000,outcome:'completed',gaps:[],events:[...attempts(1,true),
+      {location:'5',phase:'context',text:'Run all required tests'},
+      {location:'6',phase:'model',request:{summary:'Execute the test suite'}}]}));
+  const source:HistorySource={supportsWindow:false,selected:async()=>({records,excluded:{}}),window:async()=>assert.fail()};
+  const tasks=records.map(r=>({execution:hash(r.id),version:r.version,source:hash(r.reference),ended:r.ended}));
+  const run={diagnosisId:'saved',history:{agent:'codex',tasks,completed:2}} as unknown as DiagnosisResult;
+  const saved={project:'/fixture',run,sources:['native.jsonl']};
+  const entries=new Map<string,{version:number;value:unknown}>();
+  const db:RecordStore={ids:()=>[],read:(kind,id)=>entries.get(kind+id),save(kind,id,value){
+    assert(!entries.has(kind+id));entries.set(kind+id,{version:1,value});return 1;
+  }};
+  const storage=Object.assign((_:unknown,fn:(d:RecordStore)=>unknown)=>fn(db),{files:{open:()=>({})}}) as unknown as DiagnosisStorage;
+  const files={handoff:()=>({inputPath:'input',baselinePath:'baseline',contractPath:'contract'})};
+  const call=(execution:string,stage:Stage,reply?:unknown)=>
+    attributionHandoff(storage,new AbortController().signal,saved,source,files,execution,stage,reply);
+  async function answer(id:string,stage:Stage,result:unknown){
+    const {handoff}=await call(id,stage);
+    assert(handoff);
+    const {handoffId,inputSha256,contractSha256,role,evidence}=handoff;
+    const reply={handoffId,inputSha256,contractSha256,role,evidence,result,actor:'current',inheritance:'unknown',gaps:[]};
+    const {review}=await call(id,stage,reply);
+    assert(review);
+    assert.deepEqual((await call(id,stage,reply)).review,review);
+    return review;
+  }
+  const group:Stage={role:'consolidator',layer:'C',others:[tasks[1].execution]};
+  await assert.rejects(call(tasks[0].execution,group));
+  const details=[];
+  for(const record of records){
+    const view=trace(record),id=view.steps[0].id;
+    const {from,to,source,target}=semanticInput(view)!.pairs[0];
+    const link={from,to,family:'data-and-context-flow',relation:'summary',evidence:[source,target]};
+    await answer(view.execution,{role:'trace'},{links:[link],gaps:[]});
+    const row={failure_manifestation:'Tests failed before recovery.',evidence:[id],candidate_responsible_steps:[id],
+      responsible_steps:[id],failure_reason:'Wrong working directory.',agent_design_issue:'Wrong directory',
+      affected_component:id,defect_class:'context',implicated_harness_layers:['C'],counterevidence:[],
+      severity:'medium',confidence:'high',gaps:[]};
+    const review=await answer(view.execution,{role:'diagnoser'},{diagnoses:[row],gaps:[]});
+    assert('details' in review);
+    assert(review.details[0].links.some(link=>link.from===from&&link.to===to&&link.family==='data-and-context-flow'));
+    details.push(review.details[0]);
+  }
+  const flaw={common_root_cause:'Wrong directory',diagnosis_ids:details.map(d=>d.id),evidence:details.map(d=>d.evidence[0])};
+  const accepted=await answer(tasks[0].execution,group,{flaws:[flaw],unmerged:[]});
+  assert('groups' in accepted&&accepted.groups.length===1&&!accepted.independent);
+  assert.equal(entries.size,5);
+  assert.equal(run.history.completed,2);
 });

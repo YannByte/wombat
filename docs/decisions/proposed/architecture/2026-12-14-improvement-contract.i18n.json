@@ -18,8 +18,12 @@
       "en": "5a9a9fdf652b62d12d5e9ab5af967588ac198c8a1e622fae87fd99de27ba1d6d"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/minimal-core-service-contract": {
-      "zh": "027ac6bcf26358f02b28ac7f392458217ed7495bb4be46592b4a73f5e54d0389",
-      "en": "f78fd6936aa40b67a55548aaf33eaf1053d274ae008f3b1678e0b51f67638a00"
+      "zh": "067f8ef1f333a387b0fe1c21c58526dff7b9ad8f0b090904a2d7e05429a2e2c5",
+      "en": "2916664de222fb7e1453952b400770487a351aa95454e8585e1b9f5233104b33"
+    },
+    "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/direct-drafts-and-exploration-handoffs": {
+      "zh": "2184e6a52ba8ea00cf7540bddc8e38b9468d1a8f9381d2a96dfd142606ba4f5c",
+      "en": "febea31250399c16466aab6f06469431ffbd434084b730a9d31d0a443bbc8b69"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/minimal-method-contract": {
       "zh": "e2b261526418a01637dcd1015b64817d8690cd5f3481dfa8f8c1f3c06bd18443",
@@ -34,8 +38,8 @@
       "en": "710f02db88c20dea45b0118d5a6a9e7f8fa49e5345e9ce17ee61e75bbf116d7d"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/acceptance-criteria": {
-      "zh": "09369623bdb067e1486be20dd5c6fd88a4661f5b66c55a2f96c36ad7bb8f0559",
-      "en": "3196bc4fcfc150061f6b993be02b2b988ca0864058ca9b6667e5f64cff95d163"
+      "zh": "68cb1babb8b7054c35cd9b1b61e629a80b1fb9788650b037b6c78d4eb2becb0f",
+      "en": "28f1f8a8b34ecf2c5e4c940c9d65d6520f5da6300f6579374bfb4393c5b2d57c"
     }
   }
 }

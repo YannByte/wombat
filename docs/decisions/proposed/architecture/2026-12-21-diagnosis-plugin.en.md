@@ -37,9 +37,15 @@ Storage gives Diagnosis its own record namespace. Use only checks and repair evi
 - By default, bind only static analysis, the required Workspace facts and storage. Recheck the original check scope with fresh evidence. Do not inherit authorization to read history.
 - For selected references, honor the source bounds of TaskSource. Time windows require a separate read-only Workspace history capability. Agent plugins project both using the [source evidence contract](2026-12-21-trace-modeling.en.md). Never scan unselected sources or count one turn as a complete task.
 - Queries and pagination read saved results only. A Case draft preview verifies the selected sources again without saving a Case, calling a model or starting a trial.
-- Reuse Runtime composition through Cordis, scopes, cancellation, deadlines and session budgets. Analyze the requested scope afresh per run without a diagnosis queue, incremental index or separate checkpoints. No Runtime change is required.
+- Reuse Runtime composition, scopes, cancellation and deadlines. Check session budgets separately for independent model runs. Analyze each new diagnosis within its requested scope. Persist only the input references, digests and state needed to verify pending tasks and answers. No separate queue, incremental index or general scheduler is required.
 
 When the caller explicitly selects a model under the [product decision](../product/2026-12-21-harness-diagnosis.en.md), bind the existing read-only Agent capability to `Diagnoser`. Diagnosis limits the input and the caller checks permission and budget. The role cannot expand access, execute historical commands or write to the project. One call can return observations and attribution. Consolidation reuses that capability without a new plugin or Agent process type.
+
+### Host participation in analysis
+
+Diagnosis exposes static checks, authorized evidence retrieval, issue and evidence queries, verification drafts and rechecks through named operations. For judgments, use the [analysis method](2026-12-21-diagnosis-analysis.en.md) to prepare inputs, instructions and response checks for trace links (`trace`), attribution (`diagnoser`) and grouping across tasks (`consolidator`). Dispatch only necessary roles. Independent calls and [host handoffs](2026-12-22-host-native.en.md) share this logic. Reading a task starts no model.
+
+The current Agent can submit sourced observations or ask an authorized subagent to inspect instructions or find counterevidence. Diagnosis checks step links, causes and counterevidence. It decides grouping and computes denominators, retries, recoveries and coverage gaps from eligible records. Host opinions cannot add historical samples, prove past loading or replace missing evidence. Without a usable response, retain deterministic findings and mark unanalyzed scope.
 
 ### Scope of supersession
 
@@ -56,3 +62,4 @@ Keeping a separate Rules check plugin would reduce migration work but spread sta
 3. Reject old Rules references for queries, rechecks and repairs. Verify that a new diagnosis creates independent records and leaves old data unchanged. Reject stale or out-of-scope repairs after changes to facts, rule versions or workspace. Reject unknown storage versions without data loss.
 4. Request the same check through Rules and Harness². Verify matching verdicts and a static repair without history or model access. Produce no candidate when no unique repair exists. A passing static check cannot close a behavioral issue.
 5. Reject reverse dependencies and direct access to another plugin's storage in boundary checks. Test default requests, selected sources, scope violations and missing capabilities. Verify that default diagnosis, result queries and draft previews start no models or trials and apply no changes.
+6. Submit identical answers through the host and independent calls for the same frozen traces. Check matching issues, denominators, retries and counterevidence. For fabricated step references or missing attribution retain observations and gaps without an extra model call.

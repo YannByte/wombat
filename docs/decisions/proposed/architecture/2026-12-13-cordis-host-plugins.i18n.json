@@ -26,8 +26,8 @@
       "en": "cadab1df79c7ecf659e0c6680ead78e8861f82ad8d408a7e2ae1df4e05f88a07"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/agent-plugins-and-native-capabilities": {
-      "zh": "c5bfe9320edaeadaa5db3fe3e1873b38081a90ae13b1e56310589349c7cbdc9d",
-      "en": "5881636ab70b1321964692a5a668a1c985e18da458bbe9b25959e7d4c7499cd3"
+      "zh": "21e64416c3917bbdc2d5d4e58c7fdb236a0c94b9f31e1a6aa6f3df64dc1703dc",
+      "en": "9fbb9626178f8cd5eb32480e04dff9cfa8716783a926401c5d3e81c6e1db6406"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/resolve-agentselection-by-role": {
       "zh": "7a159ffcc1b23bc937c39dc9deba591d9bf31dd657a549409fb5827309d7bf1c",
@@ -46,8 +46,8 @@
       "en": "f463f7889bec9fc42f89f2c303d6fb84e03375df43520eceea39b301016abc83"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/acceptance-criteria": {
-      "zh": "bff452031c743b807996c1e20aa8ba209ec083183aacf726296a0c1702960e51",
-      "en": "e8e83b654aac5a13a78721b42446034dc35101c13605ae59a547aa36f8503fb7"
+      "zh": "bd0bbefbeb7e03c4a1000721e5fab028383c35b3ac24ef49017b338de7fd28ce",
+      "en": "ed6da258d5be9248a5d70dc48a8f81f1093c95b291e9722346f3f78934917462"
     }
   }
 }

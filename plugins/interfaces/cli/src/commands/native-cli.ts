@@ -47,12 +47,14 @@ function reportView(result:Result<unknown>,id:string,flags:Set<string>){
     const kind=check.kind==='static'?t('cli.report.static'):t('cli.report.behavior');
     headline=kind+' · '+display(String(check.status));
   }
+  if(typeof data.criticalRegressions==='number'&&data.criticalRegressions>0)
+    headline=t('cli.field.criticalRegressions')+' '+data.criticalRegressions+' · '+headline;
   if(typeof data.regressions==='number'&&data.regressions>0)
     headline+=' · '+t('cli.field.regressions')+' '+data.regressions;
   const summary=id+'  '+headline;
   if(flags.has('--details'))return {...result,summary};
   const focus=flags.has('--tasks')?['tasks']:flags.has('--diff')?['unverifiedPaths','diff']:
-    flags.has('--usage')?['sessions','elapsedMs','usage']:flags.has('--evidence')?['verification','gaps','evidence']:undefined;
+    flags.has('--usage')?['sessions','elapsedMs','usage']:flags.has('--evidence')?['changeId','revision','verification','gaps','evidence']:undefined;
   if(focus)return {...result,summary,data:Object.fromEntries(focus.map(key=>[key,data[key]]))};
   const hidden=['id','evaluationId','runId','state','selection','verification'];
   if(data.reason==='RECHECK_PASSED')hidden.push('reason');
@@ -88,9 +90,12 @@ export async function nativeCli(argv:string[]) {
   if (flags.filter(k=>options.flags.has('--'+k)).length>1) invalidInput(root);
   return withCancellation(async signal=>{
     try {
+      // Only a change reference created by a report carries the original run.
+      const origin=command==='report'?lookup(project,requestedId,'C'):undefined;
+      if(origin&&(!origin.report||options.get('--run')))invalidInput('report');
       if(['report','suite results','suite diff'].includes(command)){
         for(const [i,id] of options.positionals.entries()){
-          const run=lookup(project,id,'R');
+          const run=origin?.report??lookup(project,id,'R');
           if(!run)continue;
           if(run.runId&&(command!=='report'||options.get('--run')))invalidInput('--run');
           options.positionals[i]=run.id;
@@ -107,13 +112,16 @@ export async function nativeCli(argv:string[]) {
       const reply=await catalog(command,options.positionals,
         new Map([...options.values].filter(([key])=>key!=='--fields').map(([key,values])=>[key.slice(2),values])),
         new Set([...flags.filter(key=>options.flags.has('--'+key)),...dryRun?['dry-run']:[]]),signal);
+      if(origin&&(reply.kind!=='record'||reply.subject?.changeId!==origin.id||
+        reply.subject.revision!==origin.revision||reply.subject.id!==origin.report?.id||
+        reply.subject.runId!==origin.report.runId))invalidInput('report');
       let result:Result<unknown>=reply.kind==='preview'?previewResult(reply):reply.kind==='result'?action(reply.value):{status:reply.waiting?'waiting' as const:'completed' as const,summary:summary(command,reply.label),data:reply.data};
       if(planning&&!dryRun){
         if(!save)result=await execute(result,{project},signal,options.json,true);
         result=identify(result,project,options.json);
       }
       if(command==='report'&&!options.json&&!fields)result=reportView(result,requestedId,options.flags);
-      if(reply.kind==='record'&&reply.review)result=identify(result,project,options.json,reply.review);
+      if(reply.kind==='record'&&reply.review)result=identify(result,project,options.json,reply.review,reply.subject);
       printResult(summarize(result),options.json,fields,jsonl,!planning&&!(command==='report'&&options.flags.has('--summary')&&!options.json),options.get('--project'));
       return executionExit(result.status);
     } catch (error) {

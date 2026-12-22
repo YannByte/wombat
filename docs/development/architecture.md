@@ -25,7 +25,9 @@ Improvement → Workspace
 
 ## 按任务装配
 
-[CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 是唯一执行入口，具名命令调用[操作](../decisions/proposed/architecture/2026-12-13-host-operations.md)。步骤传引用，文本和结构化摘要同源。插件声明影响，Runtime 绑定处理器并限制能力。业务模块逐次核验范围，写回和撤销须显式调用。拟议的轻量 Skill 只选主题。调用方按需从 CLI 读取同版内置指引，再调用业务命令。
+[用户 CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 与 [Native](../decisions/proposed/architecture/2026-12-22-native-cli.md) 独立运行，共用业务能力和报告计算。宿主 Skill 引导调用 `wombat-native`。业务插件声明开放方式，核验授权和答复。
+
+Runtime 按声明限制影响。插件核验范围与证据引用。写回与撤销分别授权。
 
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|
@@ -73,11 +75,13 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 冻结目标、编辑范围、保留项、反馈、验证要求、预算和改进 Harness 标识与指纹。Attempt 关联改法、修订与证据。
 
-单个 Improver 按配置、检查点及注解组织尝试。本服务分记尝试与调用，核验归属、预算和验证条件。查询无需方法插件，可按角色汇总新增用量。
+Improver 组织尝试。Improvement 分记尝试与角色调用，核验归属、预算和验证条件。查询无需方法插件，可按角色汇总用量。
 
-Harness² 按缺陷证据参考内置修复算子，Rules 沿用唯一修法。
+Harness² 按证据选用内置修复算子。
 
-[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种模式均可联合改进八种组件。未指定路径时，Workspace 只读发现，Harness² 建议范围，调用方确认后冻结。内置角色模板与领域提示词随 CLI 发布，执行方不可见。
+宿主管理 Native 资源。Wombat 只管理单次运行预算。直接拟稿与引擎提案共用修订核验。
+
+[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种策略支持八类组件。未指定路径时，Workspace 只读发现，Harness² 建议范围，调用方确认后冻结。Improver 组装专业指令，试跑方不可见。
 
 - **Suggest** 依据获准材料单方向提案（Propose），Workspace 登记修订。无需基线，行为未验证。
 - **Quick** 隔离试跑（Probe）一份修订，对照基线，默认只做确定性检查。
@@ -113,4 +117,4 @@ plugins/
 
 跨插件只用公开接口，禁止直读存储。
 
-仅 Runtime 装配层和插件 `plugin.ts` 用 Cordis。CLI 管命令和文案，Maintenance 管安装检查与更新。见[交付流程](workflow.md)。
+仅 Runtime 装配层和插件 `plugin.ts` 用 Cordis。各前端管命令和文案，Maintenance 核对安装归属。见[交付流程](workflow.md)。

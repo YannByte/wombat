@@ -1,6 +1,6 @@
 import {materialInstructions} from './instructions.js';
 import {revisions,archivedEdit} from './batch-context.js';
-import {materialIndex} from '@wombat/runtime';
+import {hostTask,roleView,type HandoffFiles,materialIndex} from '@wombat/runtime';
 import {assessmentView} from './history.js';
 import {selectAgent} from '@wombat/runtime';
 import {bindReadSession,type ReadAgent} from '@wombat/runtime';
@@ -22,7 +22,7 @@ import path from 'node:path';
 
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 
-type ReflectionPorts=Pick<import('./plan-exploration.js').ImprovementPorts,'assets'|'authorize'|'archivedRevision'> & {readAgent?:ReadAgent;call?:import('@wombat/runtime').StructuredCall};
+type ReflectionPorts=Pick<import('./plan-exploration.js').ImprovementPorts,'assets'|'authorize'|'archivedRevision'> & {host?:{files:HandoffFiles;reply?:unknown};readAgent?:ReadAgent;call?:import('@wombat/runtime').StructuredCall};
 type Request = Extract<Command, { action: 'reflection' }>;
 
 const size = 1024 * 1024;
@@ -47,7 +47,12 @@ export function reflectionBaseline(evaluation:EvaluationEvidence,read:Reflection
   return {baseline,changeId,revision};
 }
 
+export class ReflectionHandoff extends Error{
+  constructor(readonly handoff:object){super('Review the frozen observations.');}
+}
+
 export async function reflect(transaction: ImprovementStorage, evaluation: EvaluationEvidence, request: Request, ports: ReflectionPorts, attribute: Attribute, method:Pick<Improver,'id'|'revision'|'reflection'>|undefined, outer?: AbortSignal) {
+  if(!!ports.host!==!!request.handoff||ports.host&&request.suggestion)throw invalid('Select one reflection source.');
   if ('verification' in request) {
     for (const ref of [request.verification,...request.alternatives??[]]) {
       const origin=reflectionBaseline(evaluation,ports.archivedRevision,ref);
@@ -62,12 +67,26 @@ export async function reflect(transaction: ImprovementStorage, evaluation: Evalu
     }
   }
   const value = await analyze(transaction, evaluation, request, ports, attribute, method, outer);
+  if(ports.host&&!value.hostReview)return value;
   outsideProject(transaction.files, value.project);
   value.reflectionId = transaction.files.workspaceRecordId(value.project);
   const json=JSON.stringify(value);
   if (Buffer.byteLength(json) > size) throw new CoreError('RESOURCE_LIMIT', 'The reflection exceeds its storage limit.');
-  transaction(transaction.files.open(value.project),db=>db.save('reflection',value.reflectionId!,value,0));
-  return value;
+  return transaction(transaction.files.open(value.project),db=>{
+    const key=value.hostReview?.handoffId;
+    if(key){
+      const prior=db.read('review-reflection',key);
+      if(prior){
+        const saved=typeof prior.value==='string'&&db.read('reflection',prior.value)?.value;
+        if(!isReflectionResult(saved)||saved.hostReview?.outputSha256!==value.hostReview?.outputSha256)
+          throw new CoreError('CHANGE_CONFLICT','The saved reflection changed.');
+        return saved;
+      }
+      db.save('review-reflection',key,value.reflectionId!,0);
+    }
+    db.save('reflection',value.reflectionId!,value,0);
+    return value;
+  });
 }
 
 async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvidence, request: Request, ports: ReflectionPorts, attribute: Attribute, method:Pick<Improver,'id'|'revision'|'reflection'>|undefined, outer?: AbortSignal): Promise<ReflectionResult> {
@@ -112,11 +131,13 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
       .map(c=>({id:ref.attemptId+'/'+c.criterionId,observation:JSON.stringify(c)})));
     evidence.push({id:'selection',observation:selection.reason});
     feedback=request.feedback;
-    if (!request.suggestion) {
+    if (!request.suggestion&&!ports.host) {
       const profile=selectAgent(plan,{agent:request.reflectorAgent,model:request.reflectorModel,effort:request.reflectorEffort,speed:request.reflectorSpeed});
       const verified=await bindReadSession(io.probe,ports.readAgent?.(profile.agent),profile,signal);
       context={...verified,...profile,timeoutMs:plan.trialTimeoutMs,signal};
-      const view=assessmentView(evaluation,context.session.bundleReview);
+    }
+    if(context||ports.host){
+      const view=assessmentView(evaluation,context?.session.bundleReview);
       const items=approved.map(({source,ref},n)=>view.add('trial'+n,ref.trial,source.trial));
       const base=primary.source.base;
       if (base) items.push(view.add('baseline',baseline,base));
@@ -145,7 +166,7 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
       result.gap=attribution.reason;
       if (attribution.reason!=='NO_ISOLATED_EFFECT' || !attribution.components.length) return result;
     }
-    if (!request.suggestion) {
+    if (!request.suggestion&&!ports.host) {
       const profile=selectAgent(plan,{agent:request.reflectorAgent,model:request.reflectorModel,effort:request.reflectorEffort,speed:request.reflectorSpeed});
       if (!note(profile.model)) throw invalid('Select a reflector model.');
       const reader=ports.readAgent?.(request.reflectorAgent??plan.agent);
@@ -155,8 +176,8 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
     evidence = trial.criteria.filter(item => item.status !== 'unconfirmed').map(item => ({
       id: item.criterionId, observation: JSON.stringify({ result: item, outcome: run.comparisons.find(row => row.criterionId === item.criterionId)?.outcome }),
     }));
-    if (context) {
-      const view=assessmentView(evaluation,context.session.bundleReview);
+    if (context||ports.host) {
+      const view=assessmentView(evaluation,context?.session.bundleReview);
       const selected=view.add('trial',verification,trial);
       // Do not publish other branches unless the request names them explicitly.
       const others=request.alternatives?.map((ref,i)=>view.add('alternative'+i,ref,evaluation.trialEvidence(ref).trial));
@@ -174,17 +195,17 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
     feedback = request.feedback;
 
   } else {
-    if (!path.isAbsolute(request.project) || !note(request.model)) throw invalid('Select an absolute workspace and a model.');
+    if (!path.isAbsolute(request.project) || !ports.host&&!note(request.model)) throw invalid('Select an absolute workspace and a model.');
     const project = io.projectRoot(request.project);
     outsideProject(io, project);
     const source = ports.assets.sourceIdentity(request, project)!;
     evidence = [{ id: 'correction', observation: ports.assets.correctionText(project, source) }];
     result = { kind: 'reflection', outputVersion: 1, agent: request.agent, project, source, attempts: [] };
-    if (!request.suggestion) {
+    if (!request.suggestion&&!ports.host) {
       const agent = ports.readAgent?.(request.agent);
       if (!agent) return { ...result, gap: 'ISOLATED_EXECUTION_UNAVAILABLE' };
-      const verified=await bindReadSession(io.probe,agent,request,signal);
-      context={...verified,model:request.model,...settings(request),timeoutMs:30000,signal};
+      const verified=await bindReadSession(io.probe,agent,{...request,model:request.model!},signal);
+      context={...verified,model:request.model!,...settings(request),timeoutMs:30000,signal};
     }
   }
   if (!evidence.length) return { ...result, gap: 'NO_CONFIRMED_OBSERVATION' };
@@ -221,6 +242,26 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
     return {...result,origin:'current',...('noEntry' in proposal ? proposal : {proposal})};
   }
   const reflector=method?.reflection;
+  if (execution) Object.assign(execution.files,materialIndex('observations',{evidence,attribution:result.attribution,alternatives:result.alternatives}));
+  const input:Parameters<Reflector>[0]={
+    evidence:execution?evidence.map(({id})=>({id,observation:'evidence/observations-index.json'})):evidence,edits:execution?.edits,trace:execution?.trace,assessments:execution?.assessments,feedback,exploration:result.exploration,attribution:execution?undefined:result.attribution,alternatives:execution?undefined:result.alternatives,
+  };
+  if(ports.host&&reflector){
+    const {materials,files}=roleView(execution?.files??{});
+    const identity={request,source:result.source,method:method?.id,revision:method?.revision,materials};
+    ports.authorize?.({effects:['read'],operation:'reflection.create',project:result.project,details:identity});
+    const outcome=hostTask(transaction,ports.host.files,result.project,{
+      role:'reflector',data:{...input,materials},identity,materials:files,evidence:evidence.map(item=>item.id),
+      contract:reflector(structuredClone({...input,attribution:result.attribution})),accept:value=>{
+        const advice=accept(value);
+        return advice?{advice}:undefined;
+      }
+    },ports.host.reply);
+    if(!outcome.review)throw new ReflectionHandoff(outcome.handoff!);
+    const {advice,actor,inheritance,handoffId,outputSha256,evidence:refs,gaps}=outcome.review;
+    return {...result,origin:'current',hostReview:{actor,inheritance,handoffId,outputSha256,evidence:refs,gaps},
+      ...'noEntry' in advice?advice:{proposal:advice}};
+  }
   if (!context || !reflector || !ports.call) throw invalid('Select a reflection source.');
   result.origin='isolated';
   result.reflectorAgent='verification' in request || 'baseline' in request?request.reflectorAgent??result.agent:request.agent;
@@ -229,10 +270,6 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
     request,agent:result.reflectorAgent,role:'reflector',model:context.model,...settings(context),isolation:context.binding.isolation,agentVersion:context.binding.version,
     timeoutMs:90000,sessions:2,evidence,materials:execution?digest(JSON.stringify(execution)):undefined,
   }});
-  if (execution) Object.assign(execution.files,materialIndex('observations',{evidence,attribution:result.attribution,alternatives:result.alternatives}));
-  const input:Parameters<Reflector>[0]={
-    evidence:execution?evidence.map(({id})=>({id,observation:'evidence/observations-index.json'})):evidence,edits:execution?.edits,trace:execution?.trace,assessments:execution?.assessments,feedback,exploration:result.exploration,attribution:execution?undefined:result.attribution,alternatives:execution?undefined:result.alternatives,
-  };
   const suggestion=await ports.call({...context,maxAttempts:2,materialInstructions,materials:execution?.files},result.attempts,'reflector',
     input,reflector(structuredClone({...input,attribution:result.attribution})),accept);
   const accepted=accept(suggestion);

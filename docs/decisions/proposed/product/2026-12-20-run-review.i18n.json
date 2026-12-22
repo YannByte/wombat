@@ -1,45 +1,49 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report": {
-      "zh": "2027ce4cb69d5358b33f2db9dcf29b62651c7d05dad287781b132bbc9d1683cf",
-      "en": "ad352214834da0780c1c103d52adab1a4e9f2835d1f9190b2e7e8734a51714c1"
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report": {
+      "zh": "f7c92ec637e328af1256d8708ad90e8128bc20b5318261f22f9df96f8d65945e",
+      "en": "6c3f72851b4544c339a4ceedd551dbc11b01a8973c9673fa0404ad880b27a6e0"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/problem": {
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/problem": {
       "zh": "4cc1faccdcf33e125065817495731422d15aeefe5dbecc1e024bd4a6c40cd3a7",
       "en": "f591d6d8902f00c1432dcec39fdf9ad9ed73fd9a0ff32c4c670fd12b29b2596b"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal": {
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/proposal": {
       "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
       "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/entry-and-scope": {
-      "zh": "aa064e429554d678d705853ed80295cb3aa99e92ee7ad3f10d07d2d8443c0e80",
-      "en": "4810ba37c68285c33bdceb22aaf62a36291ae658924566528c9e4919f041bd4e"
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/proposal/what-the-user-sees-first": {
+      "zh": "9d505c47791009620def654d46c119bee2af32583d9dbbdb19c4819673548857",
+      "en": "cbe3e58a00f380da5cb754d7748ef9d60ef1e49616faa3e12a5ab4c114c0dde6"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/from-plan-to-decision": {
-      "zh": "b6e8d93b01fbf66019902e9f0958f3389782aca99bd7189ca81c27329d50786f",
-      "en": "4c1db82be0f0ac11f39eefa95b72dfb025cd3b4be6ca6f4f598b2db74564b57b"
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/proposal/entry-and-scope": {
+      "zh": "7b4908320a5648567b52b9c9968e5a94541ba6afe0544b481e3b369d9576571e",
+      "en": "d55108acc62c627bbd3d04b26c27884b70b5455161036f52d57a5a375457785f"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/reading-order": {
-      "zh": "06312076dafc2c3b4b1cf87a1c357c52d1be119cb4f1875b14d1b7b7d0fc4ced",
-      "en": "d1e1d5585564de4fd940444ceb7682837b63b695fd282434239191f7e449f57c"
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/proposal/example-comparison": {
+      "zh": "459712604976c7ac7afbad1d6fcd3c83e1192de784181f17519012e7fde6f07e",
+      "en": "2c2533196e1a6696e8e33f86904e7f711fa4df4d625437b56de0fabe3efc72ad"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/evidence-for-each-scenario": {
-      "zh": "5215d84113ba0e9e0db1e99085e1fb12398e202afdd8c2f6a1593de6463b699c",
-      "en": "272d0da54c62c8b24290a32730b63c1256e5cc410d87e4b9a2f634079e231e0a"
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/proposal/reading-order": {
+      "zh": "9e11c2af9b955d6306bcf7df07aa79a7d222cd81d53a45ee866d1fa9bc1d5fdf",
+      "en": "768f5795fbfb2ab45ca1333cbba50e429c3a1ad362d109fc6715393a2dcbd8c2"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/proposal/offline-snapshot-limits": {
-      "zh": "b2dbb0f6a7b6b4dc896b5a7cda70f08dc15fc50f9227977f0f9b8c52b86bfefb",
-      "en": "91606583de1e05f86ecc8add49046a501fbb07918a0406834073fabe8c073806"
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/proposal/evidence-for-each-scenario": {
+      "zh": "43a8fc6437bc93729cbf72d22115d441c1c58dcd5dd5207450d80597fb2f7c88",
+      "en": "89c3f54224452f6e4ede9ff8c0d0bf1719534c09315d5a83932e024e3e80ade5"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/alternatives-considered": {
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/proposal/offline-snapshot-limits": {
+      "zh": "573a845b854bed9a08c21b984d5aea8ab8694b04e6fed9e241266e3193270e8f",
+      "en": "f4c9da7aa2fc281bdc854abd25cc71ca518abe5ee11ef683e6c244c955081ea5"
+    },
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/alternatives-considered": {
       "zh": "e7b85ef39b393d4fb0060e9b511b70e965ac96210de8cf11017cfd75e19496d5",
       "en": "01e5a607276059c286e5a82c18ce2c15c0285d1476cddd7a392bc04116967038"
     },
-    "/decision-note-review-a-run-in-the-cli-and-an-offline-report/acceptance-criteria": {
-      "zh": "2331e2643a0d1f1d86d6b387c044fd3fc27ea8b97e3c0b0731c409d6ac9703dc",
-      "en": "a5b14e55cb9dcdb08b57fab7b8f63a494df9510209e10a19217bca4e2f601310"
+    "/decision-note-review-a-run-across-interfaces-and-in-an-offline-report/acceptance-criteria": {
+      "zh": "cff2776d86165482028159cc3bb3aaff3d5d4831c9253ccbd826d30fcff91037",
+      "en": "6967734e2c6ab5bc80f9e0d46c8226d64b540832c868a02caa905762088f1c18"
     }
   }
 }

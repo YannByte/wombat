@@ -34,10 +34,10 @@ export const routes = {
   'explore status': route('exploration_status', 'baseline','planId'),
   'explore stop': route('exploration_stop', 'baseline segmentId','planId'),
   'explore submit': route('exploration_submit', 'baseline handoffId role result', 'project stepBudgetMs planId'),
-  'improve plan': route('improvement_plan', 'agent model', 'mode project target companions staticCheck operationId effectiveScope userFiles taskKey lessons effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel prompt files requires criteria source blind trialTimeoutMs runTimeoutMs maxSessions maxAttempts exploration caseId revision findings goal improverAgent improverEffort improverSpeed improverSource improverModel options currentRoles steps timeoutMs reuse reuseBaseline'),
+  'improve plan': route('improvement_plan', 'agent model', 'mode project target companions staticCheck operationId effectiveScope userFiles taskKey lessons effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel prompt files requires criteria source blind trialTimeoutMs runTimeoutMs maxSessions maxAttempts exploration caseId revision paths issue findings goal improverAgent improverEffort improverSpeed improverSource improverModel options currentRoles steps timeoutMs reuse reuseBaseline'),
   'improve resume': route('improvement_resume', 'explorationId segmentId', 'project stepBudgetMs continueToken handoffId result'),
   'improve start': route('improvement_start', '', 'stepBudgetMs timeoutMs project checkId findingId baseline requestId proposal planId'),
-  'improve status': route('improvement_status', 'explorationId', 'project'),
+  'improve status': route('improvement_status', 'explorationId', 'project includeUsage'),
   'improve stop': route('improvement_stop', 'explorationId segmentId', 'project'),
   'lesson holdout': route('lesson_holdout', 'lesson control treatment', 'project'),
   'lesson propose': route('lesson_propose', 'agent target taskKey practice counterexample invalidWhen topic', 'operationId project reflectionId dependencies criterion previous source verification criterionId'),
@@ -106,6 +106,9 @@ export const fieldKinds:Readonly<Record<string,string>> = {
   reuseBaseline: 'file',
   proposal: 'file',
   exploration: 'file',
+  paths: 'many',
+  issue: 'file',
+  includeUsage: 'boolean',
   findings: 'file',
   options: 'file',
   currentRoles: 'many',
@@ -125,7 +128,7 @@ export function routeName(key:string):key is keyof typeof routes {
 }
 
 const singular:Record<string,string> = {
-  companions:'companion', files:'input', rules:'rule', tags:'tag', configurationAgents:'agent', sourceSkillRoots:'skill-root',
+  paths:'path', companions:'companion', files:'input', rules:'rule', tags:'tag', configurationAgents:'agent', sourceSkillRoots:'skill-root',
   requiredInstructions:'instruction', generatedTargets:'generated-target', caseIds:'case', userFiles:'user-file',
   neighbors:'neighbor', dependencies:'dependency', currentRoles:'current-role', attemptIds:'attempt',
 };

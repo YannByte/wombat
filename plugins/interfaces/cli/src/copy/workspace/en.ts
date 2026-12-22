@@ -69,6 +69,7 @@ export const en = {
   "cli.field.diff": "File diff",
   "cli.field.evidence": "Evidence",
   "cli.field.gaps": "Evidence gaps",
+  "cli.field.criticalRegressions": "Critical regressions",
   "cli.field.regressions": "Regressions",
   "cli.field.regression": "Regression",
   "cli.field.estimated": "Estimated sessions",

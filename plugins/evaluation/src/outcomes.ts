@@ -75,7 +75,10 @@ export function outcomes(result:SuiteResult|EvaluationResult) {
       result.rows.every(r=>r.caseType==='skill_trigger')?'probe':'criterion_or_probe';
     const stats=counts(planned,executed,passed,failed);
     const rows=result.rows.map(rowOutcome);
-    return {unit,execution,...stats,verdict:verdict(rows.includes('fail'),stats.complete && !rows.includes('unconfirmed'))};
+    // Count each affected round once, including Skill trigger comparisons without criteria.
+    const criticalRegressions=result.rows.filter(row=>row.pair?.regression||
+      row.comparisons?.some(c=>c.mandatory!==false&&c.outcome==='regressed')).length;
+    return {unit,execution,...stats,criticalRegressions,verdict:verdict(rows.includes('fail'),stats.complete && !rows.includes('unconfirmed'))};
   }
   const {plan,run}=result;
   const side=plan.mode==='baseline'?'baseline':'candidate';
@@ -86,7 +89,8 @@ export function outcomes(result:SuiteResult|EvaluationResult) {
   const comparisons=run?.comparisons.filter(c=>c.mandatory!==false)??[];
   const failed=stats.failed>0 || comparisons.some(c=>c.outcome==='regressed'||c.outcome==='criterion_failed');
   const complete=stats.complete && !comparisons.some(c=>c.outcome==='unconfirmed') && !run?.blind?.gap;
-  return {unit:'criterion',side,execution,...stats,passRate:execution==='completed'?stats.passRate:null,verdict:verdict(failed,complete)};
+  const criticalRegressions=run?comparisons.filter(c=>c.outcome==='regressed').length:undefined;
+  return {unit:'criterion',side,execution,...stats,criticalRegressions,passRate:execution==='completed'?stats.passRate:null,verdict:verdict(failed,complete)};
 }
 
 export function suiteRows(suite:SuiteResult,failedOnly:boolean) {

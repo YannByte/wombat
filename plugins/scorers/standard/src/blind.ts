@@ -24,13 +24,9 @@ export function reviewPool(advise:StructuredCall,context:CallContext,task:string
       ? {label:value.label,reason:value.reason,alternative:value.alternative,quote:value.quote,alternativeQuote:value.alternativeQuote}:undefined);
 }
 
-export async function blindReview(advise:StructuredCall,context:CallContext,input:BlindInput,
-  previous:readonly RoleAttempt[]) {
-  const attempts=structuredClone([...previous]);
-  const {dimensions,A,B}=input;
-  const compare=()=>advise({...context,maxAttempts:2,materials:undefined,retryScope:'role'}, attempts, 'comparator', input,
-    'Return an array in dimensions order. Each item must contain only dimension, preference (A, B or tie), reason, quoteA and quoteB (exact single-line excerpts of A and B respectively). Strings up to 512 characters.',
-    value => {
+export function comparatorTask({dimensions,A,B}:BlindInput){
+  const contract='Return an array in dimensions order. Each item must contain only dimension, preference (A, B or tie), reason, quoteA and quoteB (exact single-line excerpts of A and B respectively). Strings up to 512 characters.';
+  const accept=(value:unknown) => {
       if (!Array.isArray(value) || value.length !== dimensions.length) return;
       const rows: BlindJudgment[] = [];
       for (const [index, dimension] of dimensions.entries()) {
@@ -41,7 +37,17 @@ export async function blindReview(advise:StructuredCall,context:CallContext,inpu
         rows.push({ dimension, preference: item.preference, reason: item.reason, quoteA: item.quoteA, quoteB: item.quoteB });
       }
       return rows;
-    });
+
+  };
+  return {contract,accept};
+}
+
+export async function blindReview(advise:StructuredCall,context:CallContext,input:BlindInput,
+  previous:readonly RoleAttempt[]) {
+  const attempts=structuredClone([...previous]);
+  const {contract,accept}=comparatorTask(input);
+  const compare=()=>advise({...context,maxAttempts:2,materials:undefined,retryScope:'role'}, attempts, 'comparator', input,
+    contract,accept);
   try {
     const judgments=await compare();
     return {judgments,attempts:attempts.slice(previous.length)};

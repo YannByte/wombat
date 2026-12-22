@@ -65,8 +65,9 @@ test('all help topics have local bilingual guidance with identical command ident
 test('report display distinguishes a missing pass rate from zero without changing data',async()=>{
   for(const passRate of [null,0]){
     const data={state:'completed',passRate,verdict:'inconclusive',id:'ready'};
-    const ops={projectRoot:(root:string)=>root,facts:{uuid:/^$/,outcomes:()=>({...data,execution:'completed'})},
-      request:async()=>({kind:'evaluation',plan:{project:process.cwd()},run:{status:'completed',comparisons:[],trials:[]}})} as unknown as Operations;
+    const ops={projectRoot:(root:string)=>root,facts:{},
+      report:async()=>({label:{execution:'completed',passRate},data:{
+        ...data,execution:'completed',regressions:0,criticalRegressions:0,sessions:0,elapsedMs:null}})} as unknown as Operations;
     for(const lang of ['zh','en']){
       const args=['report','ready','--lang',lang];
       const output=await invoke(args,ops);
@@ -74,7 +75,7 @@ test('report display distinguishes a missing pass rate from zero without changin
       assert.match(output,/ready/);
       assert.match(output,/证据不足|Inconclusive/);
       assert.deepEqual(JSON.parse(await invoke([...args,'--json'],ops)).data,
-        {...data,execution:'completed',regressions:0,sessions:0,elapsedMs:null});
+        {...data,execution:'completed',regressions:0,criticalRegressions:0,sessions:0,elapsedMs:null});
     }
   }
 });
@@ -130,10 +131,11 @@ test('one primary action in text retains every command and project in JSON',()=>
 test('reports lead with the verification outcome and isolate the requested evidence',async()=>{
   const data={id:'full-id',state:'stopped',reason:'RECHECK_PASSED',diff:'- old\n+ new',
     verification:{kind:'static',status:'passed',recheckId:'proof-id'}};
-  const ops={projectRoot:(root:string)=>root,facts:{uuid:/^$/},
-    request:async(input:{action:string;project:string})=>input.action==='change_review'?
-      {kind:'change',project:input.project,changeId:'edit',revision:'rev',diff:data.diff}:
-      {...data,kind:'improvement',status:'stopped',candidates:[{changeId:'edit',revision:'rev'}],attempts:[]}} as unknown as Operations;
+  const ops={projectRoot:(root:string)=>root,facts:{},
+    report:async({id,sections}:{id:string;sections:string[]})=>{
+      const {diff,...summary}=data;
+      return {label:data.state,data:{...summary,id,attempts:0,...sections.includes('diff')?{diff,changeId:'edit',revision:'rev'}:{}}};
+    }} as unknown as Operations;
   for(const lang of ['zh','en']){
     const args=['report','a'.repeat(64),'--lang',lang];
     const output=await invoke([...args,'--diff'],ops);

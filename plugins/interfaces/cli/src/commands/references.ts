@@ -21,7 +21,7 @@ export function changeRef(review:Change,verification=review.verification):Refere
     treeSha256:review.unverifiedPaths?.length?review.treeSha256:undefined,verification};
 }
 
-export function identify(result:Result<unknown>,project:string,json:boolean,review?:Change){
+export function identify(result:Result<unknown>,project:string,json:boolean,review?:Change,report?:{id:string;runId?:string}){
   const service=terminal().operations.references;
   const data=result.data as HarnessResult|undefined;
   if(!service||!data||typeof data!=='object')return result;
@@ -31,7 +31,7 @@ export function identify(result:Result<unknown>,project:string,json:boolean,revi
   if(data.kind==='improvement'||data.kind==='exploration')refs.push({kind:'R',id:data.explorationId});
   const change=review??(data.kind==='change'?data:undefined);
   const candidate=change&&changeRef(change);
-  if(candidate)refs.push(candidate);
+  if(candidate)refs.push(candidate.kind==='C'&&report?{...candidate,report:{id:report.id,runId:report.runId}}:candidate);
   if(!refs.length)return result;
   const ids=service.remember(project,refs);
   if(json)return {...result,references:ids};

@@ -12,7 +12,7 @@ Users and Agents can edit a monthly report case directly. If SQLite also holds t
 
 ## Proposal
 
-The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) takes over the check storage port and historical records assigned to Rules below. Storage isolation and version safeguards still apply.
+The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) takes over the check storage port and historical records previously assigned to Rules. Storage isolation and version safeguards still apply.
 
 Each [project workspace](2026-12-12-wombat-workspace.en.md) uses one SQLite database and local files. Read current definitions from asset files, past execution inputs from frozen snapshots, and run state and scope records from the database. This decision supersedes the storage layout and compatibility requirements of the project workspace decision. Initialize a fresh store. Do not read, convert, or migrate legacy formats. Preserve user data.
 
@@ -58,12 +58,12 @@ For example, a user edits the amount check after plan A freezes a monthly report
 
 ### One database with separate record owners
 
-Runtime uses Cordis to load the Local Storage plugin. It supplies the [three core plugins](2026-12-13-core-plugins.en.md), Rules and the interactive entry point with the ports they need. They share the SQLite and file access implementation. Modules cannot query one another's tables or bypass public services to read materials.
+Runtime uses Cordis to load the Local Storage plugin. It supplies the [core plugins](2026-12-13-core-plugins.en.md) and the trusted application host with the ports they need. They share the SQLite and file access implementation. Modules cannot query one another's tables or bypass public services to read materials.
 
 | Owner | Database records |
 |---|---|
 | Workspace | Workspace identity, real task execution records and corrections, source and material references, changes and revision references, write intents, receipts, lesson approvals, and reasons for invalidation. |
-| [Rules](2026-12-14-rule-based-improvement.en.md) | Immutable results with targets, rules, fact fingerprints, coverage, findings and recheck references. |
+| [Diagnosis](2026-12-21-diagnosis-plugin.en.md) | Diagnosis records and immutable check results with targets, rules, fact fingerprints, coverage, findings and recheck references. |
 | Evaluation | Plans, evaluation and suite runs, allocations, usage and checkpoints, trials, assessments, comparisons, and execution material references. |
 | Improvement | Explorations, attempts, budgets and method checkpoints, with related proposals, composition decisions, optional selections and reflections. Keep only references to revisions and trials. |
 | Operation records | Under [noninteractive execution](2026-12-18-noninteractive-execution.en.md), each owner stores the operation ID, scope, input digest and result reference. Remove the separate approval queue. Agents manage conversations. Runtime keeps no separate business history. |
@@ -81,6 +81,8 @@ Update reservations, allocations, and settlements in short transactions with the
 ### Publication, recovery, and retention
 
 For immutable materials that must persist, write and validate files in `tmp/`. Publish them to a distinct final location on the same file system. Then commit the business record and material references in a SQLite transaction. The transaction covers database updates only. Writes to the real project and undo follow the separate [revision and receipt flow](2026-12-13-harness-assets.en.md).
+
+[Role handoffs](2026-12-22-host-native.en.md) reuse snapshots, digests and transactions. Storage isolates instructions, inputs, evidence and answer references by project and owner. It exposes publication, verification and read ports as needed. Business plugins own pending state and answer acceptance. Across processes, verify committed records by original ID. Stop affected work if materials are missing or replaced. Neither interface can bypass the owner to read handoff directories.
 
 | Interruption | Recovery |
 |---|---|

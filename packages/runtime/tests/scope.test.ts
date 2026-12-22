@@ -9,7 +9,7 @@ test('scope checks actual effects before dispatch',()=>{
     consumed.push(true);
     return id??'ok';
   });
-  const op=operation('draft.create','Draft','draft','Result','read','model');
+  const op=operation('confirm','draft.create','Draft','draft','Result','read','model');
   const authorize=provide(op,'frozen');
   const scope={project:'/test',operation:op.name,details:{}};
   assert.throws(()=>authorize({...scope,effects:[]}));
@@ -22,8 +22,8 @@ test('scope checks actual effects before dispatch',()=>{
 });
 
 test('continuation requires an original scope and effects allowed on both operations',()=>{
-  const run=operation('run','Start','run','Result','model','read');
-  const resume=operation('resume','Continue','resume','Result','model','execute');
+  const run=operation('confirm','run','Start','run','Result','model','read');
+  const resume=operation('confirm','resume','Continue','resume','Result','model','execute');
   const provide=scopeProvider((scope,id)=>{
     assert.equal(scope.operation,'run');
     return id!;
@@ -38,7 +38,7 @@ test('continuation requires an original scope and effects allowed on both operat
 });
 
 test('resolved effects stay inside the declaration and the current host limits apply to frozen bindings',()=>{
-  const op=operation('task','Task','task','Result','read','model');
+  const op=operation('confirm','task','Task','task','Result','read','model');
   const limits={effects:['read'],models:['fixed'],maxSessions:2};
   checkOperation(limits,{...op,effectsFor:()=>['read']},{},{});
   assert.throws(()=>checkOperation(limits,op,{},{}));

@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-ship-separate-user-and-host-native-clis": {
+      "zh": "d956eee1c99aeffe7ee26c328ebdbcee61ff018b057b3f5479823db46afa3c97",
+      "en": "b3936469023602cee32ef78090e07be66368b8c37bcd99705073b6cbb322e489"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/problem": {
+      "zh": "0273a8208205818df964342f6fdb9aee5d5fbf9c54c9a58bed2c0ecbefa30e60",
+      "en": "a370dc8b6837ee774333fcaf1482dffcdf7d9fb5da88abbbc1fd6c851cc1630e"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/proposal": {
+      "zh": "59caae2a2a2b902e8cc593e195dcc95026c98fd62d4d69c5ea918ead76aa52ca",
+      "en": "00df66c1ac5c26ab56030c66917dcb0086aa5bdcc83b6d80baf25e15ec9c42fb"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/proposal/five-principles": {
+      "zh": "5a5e027299efdbb961ed4bbfda1e5a7f4d50da6822d34572e11e0243c4be80ce",
+      "en": "36fea9fd6d43675fdf0f6007f0089d8a47e68b904c13f383b546285c63ada0cb"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/proposal/two-executables": {
+      "zh": "977cd59a0de4e999b637b7a4170e126fe6e05ac6ed16112f458f3446fa924637",
+      "en": "b0818e35821d9783a4311db46852362973c4bb17799f26034a91fdd9a4e38bb0"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/proposal/business-capability-parity": {
+      "zh": "54aa6a73b04a36250ab23c4b5c6ceddf7474ca9de8a7a7b4cd641d186716729f",
+      "en": "c17d6fd6a77e9754948c3de73631605e8736e8fd043b65324d1897af72f76b67"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/proposal/prompts-and-execution": {
+      "zh": "9d11e2b090a86cea265b1b301211f484fb446362e197b356ec569a546a5384c7",
+      "en": "fe0ec2f04bf91a4152563714078cc5e0f8c2978322ec98cba8624a943ed7b813"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/proposal/installation-and-recovery": {
+      "zh": "b3a37c6229c42a1f169b5b2a15a445470bc4e5908a7c8386ac230f4f5b98aaa6",
+      "en": "5c6de50667b709292ecaa2818133158dab8b3230ab134fd6502dff9421402fc3"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/alternatives-considered": {
+      "zh": "465022b52b22d2eb5fe7de0da37a8ce31ea5d6da6fe766dd66a5a6f99f0ad2fc",
+      "en": "962db96db020278e3ed22b83be5e318299d3fd76ffaade3386401a8aa88f2819"
+    },
+    "/decision-note-ship-separate-user-and-host-native-clis/acceptance-criteria": {
+      "zh": "84912ae83b044ea6f835602d85d6135efeb17f2b0f428acb4ac894fd09673630",
+      "en": "e0f7fd1da194c0bffe8941e38f88697750e1b6136e7684dac14b31cd8a86f443"
+    }
+  }
+}

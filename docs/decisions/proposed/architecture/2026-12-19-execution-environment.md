@@ -10,7 +10,9 @@ Status: proposed
 
 ## 方案
 
-采用简化后的方案 C。复用已获准的本机工具，隔离每次执行，只记录影响对照的关键条件。Environment 是独立的[能力插件](2026-12-13-plugin-responsibilities.md)，首期只提供 Local。[三个核心插件](2026-12-13-core-plugins.md)及依赖方向不变。
+采用简化后的方案 C。复用已获准的本机工具，隔离每次执行，只记录影响对照的关键条件。Environment 是独立的[能力插件](2026-12-13-plugin-responsibilities.md)，首期只提供 Local。[核心插件](2026-12-13-core-plugins.md)及依赖方向不变。
+
+[宿主 Native](2026-12-22-host-native.md) 直接解释、拟稿或委派时由宿主管理工具和取消，不准备试跑环境。请求正式试跑时，Evaluation 通过同一环境端口预检、准备和释放隔离副本。宿主可用某项工具不能证明隔离环境也可用。
 
 ### 用户配置与资产归属
 

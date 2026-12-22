@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-improve-the-harness-within-user-goals-and-authority": {
+      "zh": "7a1224f68152d04bc05b35d0029083e4c998db2144627fc0234120ad2f617cc8",
+      "en": "3b669528a7b2d8a4db783e8b0a59798906390696f035f86039f97761f2f4c442"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/problem": {
+      "zh": "78d3d3ac6b4cd6bb2a798e694b3ca70fe907a9d4e773a758939ec0a1365a1e49",
+      "en": "3dafc5d46befd9f89b030cec219c2721044f33720795137b7385299b291399a9"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal": {
+      "zh": "ca3c6ce1507837a154c09b70b14259885675a0874184d7f89af504b43940a368",
+      "en": "49d12620ef0d2c333d41b6cc761c672cd4514b4a13ae9f3ddc62d59a200cb27f"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/user-journey": {
+      "zh": "e57f6490a2419ee3884adfa0967add22411d2714691605b98c99d66415ae0204",
+      "en": "78bae74761cb7b5b1be05324592a6a28e2dbd187703c55fe7df76c7504425141"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/example": {
+      "zh": "88dc913a66655bc0f75035c7573a3c95a424a056a163575efb30f3c646dc0b36",
+      "en": "51470662bc51261508dd81608044404f0611c74844ad5127413967b967bb1359"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/g1-start-with-the-behavior-the-user-wants-to-change": {
+      "zh": "128fdafc9111d6278c10bb58f4a532cb27d17e9866c8e454b0c0edfe79d50ceb",
+      "en": "fd5ebb3f31878de8444d616d2871c3d5758705eb2e0e7e8a76ac8f8af7396701"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/g2-choose-the-interface-and-executor-separately": {
+      "zh": "c469dfeec8ae87ef68ffd0db9cc031a76e2b474f66e790b6b920abada14c66fb",
+      "en": "01a48f33160ce146986d52e25d80f2bfb356a33813f30739a73a65fe31f98727"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/g2-choose-the-interface-and-executor-separately/revisions-and-handoff": {
+      "zh": "d00bf789139197a4effd23654ed877c7e629106895d566da55d5d3ae9eaa3217",
+      "en": "83aab8e95e7f8b0cc6852ee27d815593d64627160a6f1805a3eb7c46020b36e9"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/g3-let-evidence-gaps-determine-the-experiment": {
+      "zh": "9e3e9de7d50ac80d7734035e3365c09953e508c68da996f9ccb460a6431d6c44",
+      "en": "c1632c5322d5c3090a842bfbcd8ac1e85bcbd4678a52b58217729aa95e9b5d4c"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/g4-establish-scope-and-authorization": {
+      "zh": "c4b9ffb67d4d6c0515d940fc41d1ece35c5dea102455adb121bc9b49a563fed4",
+      "en": "7eca390784b0c289c3b9cf1400a40d28836ab3e1a7d1fac35afdb4893137fd81"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/g5-give-users-control-of-execution-and-adoption": {
+      "zh": "1fab5d683440409e7994eb5f40f35dc47688d641fb696658045bb3df7a09cf99",
+      "en": "269c6341929c1f6c8661206d4b6b40889298bf14ca1b8013fcb52af5675e1209"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/scope-of-supersession": {
+      "zh": "bc63cb39784d1a54dc24c4ec7d5ba93f0780f213577f49b28741703eb5bc4609",
+      "en": "8426116f1927f00d36fa3e0991d1a4f2bfa44112eb1183121d2514e9c716d61c"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/alternatives-considered": {
+      "zh": "e726e63420f6359abef11b9967525213dca71ad4b33a5f387933b69b797017b3",
+      "en": "d376268a4a37fddfa0fa217c67a42d3e64c08e5395e4c0c9bc266e6b1563ead2"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/acceptance-criteria": {
+      "zh": "81efe7ed6b30c80f87f9180c5e7ee3285999b0a9760f14c317c8ea33124c10af",
+      "en": "d430c0e243807a05a3a4d8a7e695c01c28430f9c150764b32a4782722c7f1723"
+    }
+  }
+}

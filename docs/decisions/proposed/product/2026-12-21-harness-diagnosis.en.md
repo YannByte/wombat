@@ -12,13 +12,15 @@ Before developers spend time on an improvement, Wombat should help them answer t
 
 ## Proposal
 
-Use `wombat diagnose` as the only entry point for Harness diagnosis. By default, it runs [static checks](2026-12-09-workspace-harness-checks.en.md) on instructions, Skills, Hooks and workflow references in the current workspace. It runs locally without network access, session history or model calls.
+Under the [Host Native decision](../architecture/2026-12-22-host-native.en.md) and [goal-driven requirements](2026-12-22-goal-driven-improvement.en.md), diagnosis no longer requires a command first. The current Agent can explain visible facts and label inferences and unknowns. For formal diagnosis, use `wombat-native` to obtain missing evidence under the [separate CLI decision](../architecture/2026-12-22-native-cli.en.md). Diagnosis supplies attribution requirements and checks sources, proposed causes and counterevidence from the host. When the current Agent can perform the authorized analysis, no additional model session is needed. Subagent opinions cannot add to historical task counts or prove past instruction loading.
+
+The following commands and options apply only to the user CLI. `wombat diagnose` is its only diagnosis command. By default, it runs [static checks](2026-12-09-workspace-harness-checks.en.md) on instructions, Skills, Hooks and workflow references in the current workspace. It runs locally without network access, session history or model calls.
 
 With a selected history scope, reconstruct steps and outcomes locally by default. Show directly verifiable deviations. Explicit model selection enables open-ended symptom identification, attribution and consolidation on that evidence. Keep static findings on both paths. Without usable history, actual impact remains unknown. See the [domain model](../architecture/2026-12-21-diagnosis-model.en.md).
 
 This proposal partially supersedes the [Harness improvement plan](2026-11-20-harness-improvement.en.md). It extends manual selection of history excerpts to include discovery and aggregation of tasks relevant to the current Harness. Keep manual selection available. General project audits, cross-project history reports, and billing reconciliation remain out of scope.
 
-### CLI requirements for the first diagnosis release
+### CLI diagnosis requirements
 
 Developers who encounter repeated failures, teams that maintain workflows and Skill authors can start without a Case or a target file. The first diagnosis should show which problems still occur, where the evidence comes from and whether to collect more material or run a comparison. Users with a known goal can start improvement or evaluation directly.
 
@@ -108,7 +110,7 @@ For rechecks, show comparable tasks, versions and evidence gaps. A passing confi
 
 Prefer a representative task that shows failure and recovery. Keep essential steps and available counterexamples. For each repairable static finding, show `wombat improve --from CHECK_ID:FINDING_ID`. Give separate references when an issue has several findings. To assess behavior, users select an issue and preview a [Case draft](2026-12-12-evaluation-cases.en.md).
 
-Proposed handoff of a behavioral issue to Harness² uses `wombat improve "GOAL" PATH --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --executor-agent codex`. The new option excludes static `--from` and is invalid for Rules. The caller chooses the goal and edit scope. The issue supplies evidence only. For a separate Quick or Full request, supply a reproducible `--case CASE_ID` and an execution model. See [handoff and operator selection](../architecture/2026-12-21-repair-operators.en.md).
+The [goal-driven requirements](2026-12-22-goal-driven-improvement.en.md) allow the current Agent to draft directly from authorized evidence. When delegating a behavioral issue to Harness², `--from-issue` supplies diagnosis evidence only. It excludes static `--from` and is invalid for Rules. The user chooses the goal and edit scope. For comparison, select an independent case and execution model. See [handoff and operator selection](../architecture/2026-12-21-repair-operators.en.md).
 
 For a verification detour, retain the original task goal, minimal materials, versions, environment and available tools. The improvement criterion requires verification through a working entry point. Preservation criteria require the same tests and accurate failure reporting. Assess independent test results. Do not reveal the recovery command in the task prompt. List missing inputs, historical versions or independent criteria. Identify the changed scope if current materials replace historical ones.
 
@@ -116,7 +118,7 @@ Users separately choose to save a Case, generate a candidate or run a comparison
 
 ### Gains and recurrence
 
-After comparisons confirm that quality and verification coverage did not regress, estimate net savings in time and tokens separately for the same period. Multiply the expected number of affected tasks by measured savings per task in matched trials. Subtract all additional costs of diagnosis, proposals and evaluation. State frequency assumptions and missing measurements. After adoption, report recurrence rates and costs for comparable tasks by actual Harness version. Separate estimates from observations.
+After comparisons confirm that quality and verification coverage did not regress, estimate net savings in time and tokens separately for the same period. Multiply the expected number of affected tasks by measured savings per task in matched trials. Subtract all additional costs of diagnosis, proposals and evaluation. State frequency assumptions and missing measurements. Wombat does not collect usage from Native conversations or host subagents. If required costs are missing, report only verified differences. Partial savings cannot establish a net gain for the whole task. After adoption, report recurrence rates and costs for comparable tasks by actual Harness version. Separate estimates from observations.
 
 The first release delivers local Case previews and issue references for improvement. Model analysis is opt-in. Improvement, trials and writes are separate requests. Assess net gains and post-adoption tracking later.
 
@@ -128,7 +130,7 @@ More static checks can expose potential problems but give little evidence about 
 
 ## Acceptance criteria
 
-1. Verify root help, subcommands and next actions in text and JSON. Only `wombat diagnose` starts diagnosis. Reject the old commands. Default diagnosis uses no network, history or model. With the same workspace, Agent and rules, adding authorized history does not change static results. Test unavailable history and an absence of static findings separately.
+1. Verify root help, subcommands and next actions in text and JSON. Keep `wombat diagnose` as the only diagnosis command in the CLI. Reject the old commands. The default command uses no network, history or model. With the same workspace, Agent and rules, adding authorized history does not change static results. Test unavailable history and an absence of static findings separately.
 2. Verify scope with mixed projects, completed and active turns in one session, trials, and incomplete records. Repeat the diagnosis without duplicate counts.
 3. Test a deviation absent from the prompt examples. Trace the report to the task goal, observed result and source steps. Remove key evidence and verify that the report identifies gaps without guessing behavior or cause from a failure status.
 4. Create a repeatable Case from a task that took extra steps to find a working verification command. Compare success rate, verification coverage, retries, time, and tokens for the baseline and candidate. Keep the finding unverified if the baseline does not reproduce the problem or materials are insufficient.
@@ -138,3 +140,5 @@ More static checks can expose potential problems but give little evidence about 
 8. Test redaction and permissions with synthetic sensitive text, forged instructions, expired references and changed materials. After draft preview, verify that source records and project files are unchanged. Verify that no Case was saved and no model call or trial started.
 9. Use a broken Hook to verify filtering across Agents, reading stored findings, requesting a repair by reference and rechecking. Verify the scope for a full diagnosis and a single issue. Read the original and new records separately. A recheck must not read history or mark a behavior-only issue as resolved.
 10. Compare local and model requests over the same evidence. Verify session limits, denied transmission, incomplete outputs and cancellation. Hand an issue to Suggest without a trial. Reject mixed references and require an independent Case for comparison.
+11. Authorize five historical tasks. Three have complete records and one has a confirmed omission. First authorize only local reads. Verify no delegation or material transfer. Then authorize delegation and necessary redacted material transfer separately. Have two subagents review the same omission. Report one omission among three assessable tasks and two unknowns. Without loading evidence, do not attribute the omission to an instruction conflict.
+12. With Native alone, ask “Why did you skip that test?” and then “What about the last five tasks?” Answer the first from this turn. After authorization, check the denominator and gaps from item 11 for the second. Retrieve the same saved result with a separately installed user CLI. Verify matching evidence without repeating analysis. Without authorization, read no history and send no material.

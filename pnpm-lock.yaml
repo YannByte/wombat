@@ -124,6 +124,9 @@ importers:
       '@wombat/interface-cli':
         specifier: workspace:*
         version: link:../../plugins/interfaces/cli
+      '@wombat/interface-native':
+        specifier: workspace:*
+        version: link:../../plugins/interfaces/native
       '@wombat/maintenance':
         specifier: workspace:*
         version: link:../../plugins/maintenance
@@ -360,6 +363,22 @@ importers:
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../../workspace
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.4
+        version: 22.20.4
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  plugins/interfaces/native:
+    dependencies:
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15

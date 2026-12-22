@@ -10,8 +10,8 @@
       "en": "6c7f1320611ddeea5460a1da33895ce329a3311e034b58a7a5e1cf18edae0d9e"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal": {
-      "zh": "6b5256c816d2e9c668539234e9938c0e1e1a7a5f3012e2d4aa266b915ba3be7d",
-      "en": "396e2d4cb302db2256b49cb1d461fefc54182a0abb5b8332d34f065c0b5a4d71"
+      "zh": "3120ddfd331ed7b295275afdc48718782039ca1e6ebec2dd82fbe11f8416716e",
+      "en": "8f8aed34027d90b84b4c19ba99594aaffabd723679651d30a9ba03beccf08843"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/data-ownership": {
       "zh": "c92c917ce104bf8a5fbf3ccccb519534ca9fb9d8adbada3bc433e096cf17685d",
@@ -22,16 +22,16 @@
       "en": "c67d206c552b09a8e7da640582e6736a8b1645173f2ff2cdc9c33499037fc60b"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/one-database-with-separate-record-owners": {
-      "zh": "6ceab1ef2b6884940b3c516cf221abf51110be6f80b8f109737d5d0e522d8a9a",
-      "en": "cb0e506b9da5f09fc7dedf78c62299c94b42cfd597fd081bccf934f306aafcc0"
+      "zh": "c81475b815327b858cdba3105219cfa226aa5b2db620862752922358b66422d3",
+      "en": "239030d7763bf828b1bd2edd2b53f54ef8dd947e8fbe05404c084602cf246650"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/run-leases-and-concurrent-updates": {
       "zh": "3567eeeb1e7da4f1da89fe7eee0c6db1ae16e8d9110953dadaef0d6c7e503269",
       "en": "02fa9b3015ce1f231c754429ae35ccfb198b0267ba3344fd5a687a33d1e44cbf"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/proposal/publication-recovery-and-retention": {
-      "zh": "cd22400dda35dd1da50f1986fb708b655d102039fe00c96167180aac70f7e809",
-      "en": "e958dd46e617590849a09a4a44d0875cdaac5bf6bce4e6f7af610a4237489de8"
+      "zh": "48240fa75706474575d846b7728bdf48b7e7b81573acdcf028846addb7ed93af",
+      "en": "8186e23042116a33ee87def63aef1c94b86f9ac70bb6dfbc036a890650b820f1"
     },
     "/decision-note-workspace-asset-files-immutable-snapshots-and-sqlite/alternatives-considered": {
       "zh": "398eb88f6b2e928b2f0d53adaa1896ac0f74c76c6e0a8226cbe10e245665669c",

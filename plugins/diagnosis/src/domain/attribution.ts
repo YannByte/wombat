@@ -82,6 +82,10 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
 }
 
 export type Grouping={layer:string;mechanism:string;anchor:string;ids:string[];evidence:string[]};
+export function groupingInput(layer:string,group:DiagnosisDetail[]){
+  return {layer,items:group.map(({id,responsibilities,counterevidence,evidence})=>
+    ({id,responsibilities:responsibilities?.filter(a=>a.layer===layer),counterevidence,evidence}))};
+}
 export function verifyGrouping(items:DiagnosisDetail[],response:unknown,layer:string,accepted:Grouping[]){
   if(!object(response)||!Array.isArray(response.flaws)||!Array.isArray(response.unmerged))return;
   const ids=items.map(d=>d.id);

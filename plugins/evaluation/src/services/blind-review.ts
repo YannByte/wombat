@@ -1,3 +1,8 @@
+import {hostTask,type HandoffFiles} from '@wombat/runtime';
+import {readEvaluation,selectRun} from './records.js';
+import {referencedBaseline} from './task-plan.js';
+import {reviewMaterials} from './review-input.js';
+import type {BlindInput} from '../ports/scorer.js';
 import {requireScorer} from '../ports/scorer.js';
 import {randomInt} from 'node:crypto';
 import {InputPending,digest,fingerprint,object,type RecordStore} from '@wombat/runtime';
@@ -61,4 +66,37 @@ export async function reviewPair(storage:EvaluationStorage,scorer:Partial<BlindS
     if (!db.read('blind',seal)) db.save('blind',seal,sealed,0);
   });
   return {seal,results:reveal(judgments,swap)};
+}
+
+// A host can inspect approved artifacts but cannot establish a blind, independent run.
+export function hostComparison(storage:EvaluationStorage,files:HandoffFiles,project:string,evaluationId:string,runId:string,
+  comparator:(input:BlindInput)=>{contract:string;accept:(value:unknown)=>BlindJudgment[]|undefined},reply?:unknown){
+  const record=readEvaluation(storage,evaluationId),{plan}=record;
+  const run=selectRun(record,runId);
+  if(plan.project!==storage.files.projectRoot(project)||!plan.blind||plan.mode!=='compare'||run?.status!=='completed')
+    throw new CoreError('CHANGE_CONFLICT','Select the authorized completed comparison.');
+  const latest=(id:string)=>{
+    const trial=run.trials.findLast(t=>t.specId===id);
+    return trial?.status==='completed'?trial:undefined;
+  };
+  const base=plan.baseline?referencedBaseline(storage,plan):latest('baseline');
+  const candidate=latest('candidate');
+  if(!base||!candidate)throw new CoreError('CHANGE_UNVERIFIED','The pair is incomplete.');
+  const materials=reviewMaterials(storage.files,record,candidate,base);
+  const {path,dimensions}=plan.blind;
+  const A=materials.reviewText(base.trialId,base.artifacts,path);
+  const B=materials.reviewText(candidate.trialId,candidate.artifacts,path);
+  if(!A||!B)throw new CoreError('CHANGE_UNVERIFIED','Review text is unavailable.');
+  const task=record.request.prompt;
+  const limitations=['HOST_INDEPENDENCE_UNVERIFIED','NON_BLIND_ADVISORY_REVIEW'];
+  if(![A,B,task,...dimensions].every(text=>anonymous(text,materials)))limitations.push('ANONYMITY_UNAVAILABLE');
+  const data={task,A,B,dimensions:[...dimensions]};
+  const {contract,accept}=comparator(data);
+  const identity={evaluationId,runId,revision:plan.revision,trials:[base.trialId,candidate.trialId]};
+  const result=hostTask(storage,files,plan.project,{role:'comparator',contract,data,identity,evidence:['A','B'],
+    accept:value=>{
+      const judgments=accept(value);
+      if(judgments)return {...identity,judgments,limitations};
+    }},reply);
+  return {...result,limitations};
 }

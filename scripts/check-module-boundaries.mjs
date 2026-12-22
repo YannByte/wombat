@@ -24,6 +24,7 @@ const publicDependencies = {
   'plugins/improvers/harness2': ['@wombat/runtime', '@wombat/improvement'],
   'plugins/improvers/rules': ['@wombat/improvement', '@wombat/runtime'],
   'plugins/maintenance': ['@wombat/runtime'],
+  'plugins/interfaces/native': [],
   'plugins/interfaces/cli': ['@wombat/workspace','@wombat/runtime','@wombat/maintenance','@wombat/evaluation','@wombat/improvement'],
   'packages/wombat': [
     '@wombat/maintenance/installation',
@@ -52,7 +53,7 @@ const isScorerPackage = owner => owner.startsWith('plugins/scorers/');
 function checkImport(owner, file, specifier, typeOnly=false) {
   const report = reason => issues.push(file + ': ' + reason + ' ' + specifier);
   if (owner==='plugins/interfaces/cli' && !typeOnly && /^@wombat\/(workspace|evaluation|improvement|runtime|maintenance)$/.test(specifier)) return report('CLI must use public operations');
-  if (owner==='plugins/interfaces/cli' && /^(?:node:)?(?:child_process|net|http|https|worker_threads|cluster)(?:\/|$)/.test(specifier))
+  if (owner.startsWith('plugins/interfaces/') && /^(?:node:)?(?:child_process|net|http|https|worker_threads|cluster)(?:\/|$)/.test(specifier))
     return report('CLI must use public operations');
   if ((isMethod(owner) || isScorerPackage(owner)) && /^(?:node:)?(?:fs|os|child_process|worker_threads|cluster|net|http|https)(?:\/|$)/.test(specifier))
     return report('use an injected capability');

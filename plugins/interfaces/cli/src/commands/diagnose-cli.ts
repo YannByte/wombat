@@ -16,14 +16,14 @@ import {cliErrorOutput} from '../render/cli-error.js';
 import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 import {flag,fieldKinds} from './routes.js';
 
-const commands={
+export const diagnosisCommands={
   diagnose:['diagnose','','cwd configurationAgents agentVersions requiredInstructions generatedTargets sourceSkillRoots rules evidenceFile task candidate history sourceRefs model sessions'],
   findings:['check_findings','','checkId findingId path rule status'],
   recheck:['recheck','[DIAGNOSIS_ID[:ISSUE_ID]]','checkId findingId'],
   show:['diagnosis_show','DIAGNOSIS_ID:ISSUE_ID','cursor'],
   issues:['diagnosis_issues','DIAGNOSIS_ID','cursor'],
   draft:['diagnosis_draft','DIAGNOSIS_ID:ISSUE_ID',''],
-};
+} as const;
 function write(value:unknown,json:boolean){
   const output=(json?JSON.stringify(value):String(value).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,''))+'\n';
   if(Buffer.byteLength(output)>OUTPUT_BYTES)throw new CoreError('OUTPUT_LIMIT','Output too large.');
@@ -46,8 +46,8 @@ function recoveryHints(error:unknown,code:string,project:string){
 }
 export async function diagnoseCli(argv:string[]){
   const sub=argv[0]&&!argv[0].startsWith('-')?argv[0]:'';
-  if(sub&&(!Object.hasOwn(commands,sub)||sub==='diagnose'))invalidInput('diagnose');
-  const [action,position,fields]=commands[(sub||'diagnose') as keyof typeof commands];
+  if(sub&&(!Object.hasOwn(diagnosisCommands,sub)||sub==='diagnose'))invalidInput('diagnose');
+  const [action,position,fields]=diagnosisCommands[(sub||'diagnose') as keyof typeof diagnosisCommands];
   const keys=['project',...fields.split(' ').filter(Boolean)];
   const option=(key:string)=>key==='sourceRefs'?'--source-ref':flag(key);
   const many=(key:string)=>key==='sourceRefs'||fieldKinds[key]==='many';
@@ -55,8 +55,8 @@ export async function diagnoseCli(argv:string[]){
   const {json,positionals,get}=options;
   if(options.help){
     const command='wombat diagnose'+(sub?' '+sub:'');
-    const children=sub?[]:Object.keys(commands).slice(1).map(k=>'diagnose '+k);
-    const topic=sub as Exclude<keyof typeof commands,'diagnose'>;
+    const children=sub?[]:Object.keys(diagnosisCommands).slice(1).map(k=>'diagnose '+k);
+    const topic=sub as Exclude<keyof typeof diagnosisCommands,'diagnose'>;
     const usage=[command,position,...keys.map(k=>'['+option(k)+' VALUE'+(many(k)?'…':'')+']'),'[--json]'].filter(Boolean).join(' ');
     const help=[topic?t(`cli.diagnosis.help.${topic}`):t('cli.diagnosis.help'),usageLines(usage),
       '--project  '+t('cli.diagnosis.help.project'),

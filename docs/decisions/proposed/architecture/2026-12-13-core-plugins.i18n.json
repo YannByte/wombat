@@ -1,65 +1,65 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-organize-wombat-around-three-core-plugins": {
-      "zh": "6aa03f8e0c01a4f3fe650f5ce93b83d9996cc0b06d2944339914564da8ac399c",
-      "en": "a74714828294ca6c0c3ad7eddabcf0e0281cb187727dc71fbf384996a4bb75e6"
+    "/decision-note-core-plugin-services-and-dependencies": {
+      "zh": "806f4224870c5890f2d0fc6dd2fe9c7b1332824d07fcefa5f125343030247a11",
+      "en": "67a50c03d17cfe2a780a920840dd5c84ce8ab47a16778b1ee2331cf30674dc27"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/problem": {
+    "/decision-note-core-plugin-services-and-dependencies/problem": {
       "zh": "80e26ec420a657a2f27e84254a347da82528eb0bee3bfc60b1a063e3ac63e803",
       "en": "b29ea6645314a4b860b3bfb9680372fe20b7d820d53b3a6f827f1e4575227543"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal": {
-      "zh": "3681188420ec5e37437d27be159e1d58ec3e3d7a0be261c2a03cce544985d175",
-      "en": "e25e28391d39e226a0239944b6a1b895cf53e976ac307f7c473cfd2b42e76ca1"
+    "/decision-note-core-plugin-services-and-dependencies/proposal": {
+      "zh": "ae532b9a7b7bbd7c276a194af1eda60b253c1f8ef76bfdae3f088176194a4935",
+      "en": "bf42e6fe0113f74fe53f586842b445629ec81553c6f43ce818ea038de280b76c"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/business-dependencies-and-record-ownership": {
-      "zh": "f8f1dea38f68ac679862021e23f88ec6c557b50a988722f7a4af613da4a25520",
-      "en": "be732b25521e79270b661bfa9c3c0104d4d16776c12257ed9781ced111aae036"
+    "/decision-note-core-plugin-services-and-dependencies/proposal/business-dependencies-and-record-ownership": {
+      "zh": "47bbefb8b6af070b9aa6760447b698e50cb8b626e825855374ba8aed9e3b5fd9",
+      "en": "3f531aa84d3a20ac3bfd6683663a896d400f79df822c17eb2193562445ea8449"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/object-identity-and-references": {
-      "zh": "c5c880daa848aa555c6a9c4fffdb327d245b345d46627d46938884380477ae0d",
-      "en": "d2509fa96f69424d57da4d6299b6929f66573a71d4ac35a1182c222243ad99d9"
+    "/decision-note-core-plugin-services-and-dependencies/proposal/object-identity-and-references": {
+      "zh": "00bdae73f21ae2b04a1fe26730c7073db430bee8000302438c6c65774d9dd29f",
+      "en": "8b1c91a556d2ad59da81a416f06e5aff1af09d60897075fbb9416f605b68fc59"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/core-services-and-the-optional-rules-operations": {
-      "zh": "bf1ad525ede9fdb5123bd351ec5dd7ef3300087d9c7238be68e524c86edb7aa1",
-      "en": "2224dc2e708971e228ba6cbb70319fbc9c83e2b96b2aaec61dbe4d98bd75db8e"
+    "/decision-note-core-plugin-services-and-dependencies/proposal/core-services-and-the-optional-rules-operations": {
+      "zh": "6d5913fdb9fd33aa0aec5ec3412594cf6a0c75dd6a702042690d2c1f5918c6c9",
+      "en": "8c4146266f69d7c754e2bc85559b3aacbaf07133a2467a9590fae1e50adf0e91"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/how-evidence-reaches-workspace": {
+    "/decision-note-core-plugin-services-and-dependencies/proposal/how-evidence-reaches-workspace": {
       "zh": "655534d1c1a447241af8b4cd6e9add2b6a7634a85a35e4666260198697f8b174",
       "en": "7b418d047d3b865ccf9545546f5a1322fdce4ec32998d0ab87add916f3ae85f1"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/operation-scope-and-execution-policy": {
+    "/decision-note-core-plugin-services-and-dependencies/proposal/operation-scope-and-execution-policy": {
       "zh": "f0110ef5fa0afd2bfc303f9f59e40e0d34af2b853767f8a7a93aa422e2a92e49",
       "en": "2eccbda0dc096d9b34fd20731929a87ce5adb96905d7f668c4894bd058aa47c1"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/persistent-runs-and-checkpoints": {
+    "/decision-note-core-plugin-services-and-dependencies/proposal/persistent-runs-and-checkpoints": {
       "zh": "5b03598fba21c7b1b0979c17bf05f91a55f3829daeb690d30fd4023bc9133bae",
       "en": "d8361822f8245251372dc7efa5a7a2dc468bfee9cd68b26ffe34d8fefdecf173"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/allocate-budget-on-demand": {
+    "/decision-note-core-plugin-services-and-dependencies/proposal/allocate-budget-on-demand": {
       "zh": "42926b41fff7f7b39a19e250cd8be07e7d7c97f5beea95172da0be44b9044312",
       "en": "3a8e6ed8c3443f73822ddae3494af0dba0f310ecb5e2e8e044902c5b901e60fa"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/commit-and-retry": {
+    "/decision-note-core-plugin-services-and-dependencies/proposal/commit-and-retry": {
       "zh": "9228293fc3f982d84a9d7711760c16d31f24a86a34c2809526b26583982845a4",
       "en": "7baaa595006c9a4cd1e4c5f8e63d7ffdca503aa1d777fe53ecd634f0cd05c6a8"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/plugin-registration-and-source-dependencies": {
+    "/decision-note-core-plugin-services-and-dependencies/proposal/plugin-registration-and-source-dependencies": {
       "zh": "09951784fcddb93de03ddf1140423adfa92ca0a4dc471b073a9985e6009a4e27",
       "en": "976ae3461ad87e64695c99bad6ec3714c8883f9165a9a1c427cfc5376da3a7fe"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/proposal/scope-of-supersession": {
-      "zh": "19128f6ecdff98df85eb564b58a912ae3b6ea14e37801f5cef6fa30d055adad6",
-      "en": "c1d15e37637ae97b85805cd5597d40581f1f3283efcf678264272a695722e14d"
+    "/decision-note-core-plugin-services-and-dependencies/proposal/scope-of-supersession": {
+      "zh": "254bda876422af3524b19b6faa73df9451ff9b071908128a2bd60b96e391f5fe",
+      "en": "e3474cd6d9e9ec70692963b1d8a916903a3eee16ef103d49c482123aad9ad208"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/alternatives-considered": {
+    "/decision-note-core-plugin-services-and-dependencies/alternatives-considered": {
       "zh": "19a03e7f2996377564f1c0454af6636638fdfeb4ac4aee16eb5e09aaee271fc8",
       "en": "43e69e43eedcf28aeba33e1e924b847c6c2e6e912a76480719914c76a8206a83"
     },
-    "/decision-note-organize-wombat-around-three-core-plugins/acceptance-criteria": {
-      "zh": "15e38f6fecd0ca4f9eba89889cc08659deed0b1624fd5d104b2521207f036b8d",
-      "en": "dfa9dbbe8d93fccc458bcdc541fbd6b89b8c6e22bc005664ea5b868e03b02700"
+    "/decision-note-core-plugin-services-and-dependencies/acceptance-criteria": {
+      "zh": "272407bd4d234f8b5a98684a3102c16ea654a9dbc9b6e2b25eff5778dcb8a933",
+      "en": "278220ee85abe371014598d37da9216c1dcbe52b372271413ab7e0d499c4baaa"
     }
   }
 }

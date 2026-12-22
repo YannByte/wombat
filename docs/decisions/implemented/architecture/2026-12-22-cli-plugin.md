@@ -12,7 +12,7 @@ Status: implemented
 
 保留[只交付 CLI](../../proposed/architecture/2026-12-17-cli-only.md)的决定。用户、脚本和 Agent 仍调用 `wombat`。内部已拆成应用宿主和内置前端插件。两者随同一版本构建和安装。移除旧入口和转发路径。本次不增加 TUI、Web、远程接口、插件市场或动态加载。
 
-后续[官方 Skill 提案](../../proposed/architecture/2026-12-22-agent-skill-delivery.md)只调整分发范围，保留这里的 CLI 执行边界。
+后续[官方 Skill 提案](../../proposed/architecture/2026-12-22-agent-skill-delivery.md)调整分发范围。[宿主 Native](../../proposed/architecture/2026-12-22-host-native.md)和[双 CLI 提案](../../proposed/architecture/2026-12-22-native-cli.md)为宿主增加独立入口，保留本插件对用户 CLI 的职责。
 
 ### 谁启动，谁执行
 

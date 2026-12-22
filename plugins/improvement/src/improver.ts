@@ -27,7 +27,7 @@ export interface ImprovementRequest {
   readonly feedback:readonly FeedbackRef[];
   readonly lessons:readonly ImprovementResult['lessons'][number][];
   readonly verification:ImprovementPlan['verification'];
-  readonly budget:{maxSessions:number;timeoutMs:number;steps?:number};
+  readonly budget:{maxSessions?:number;timeoutMs?:number;steps?:number};
 }
 
 export interface ImprovementRequirements<Options=MethodOptions> {

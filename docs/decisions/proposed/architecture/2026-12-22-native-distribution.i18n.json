@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-choose-native-distribution-by-host": {
+      "zh": "f6f5cbcdd0646e06b8526aac7b7130a77a852deb0cc0a860ebd9f3cc7c3e12ec",
+      "en": "f1e9554818539c081c1e9dbd1fbacb24dab014ae348c49e26528b7d844dcc742"
+    },
+    "/decision-note-choose-native-distribution-by-host/problem": {
+      "zh": "48983c3577297bae5ec87c8c1989a71cb3b7a5d2fdb10ac6d0b3750d79e43837",
+      "en": "d3ce15b36cab819753d837d7cb416f78e95a14d4379125a7040d80f3f24c73ee"
+    },
+    "/decision-note-choose-native-distribution-by-host/proposal": {
+      "zh": "0162faca83c984bbb40924d6c3cab6f77cfbe16fc4366777f64fdb3d8d88c149",
+      "en": "3f74aec03ae835064721ed5a6c28f45c9a18e6576596f6e3ebb46b3519fa57b9"
+    },
+    "/decision-note-choose-native-distribution-by-host/proposal/host-adaptation": {
+      "zh": "b3d332236cc81796e5b212a3d1cba40c01bab077d87015dd9e09ca45d659a92e",
+      "en": "52ae75a8093c310007b03a4a6cfd5146238a2e655b257a21d01bfddc2b649072"
+    },
+    "/decision-note-choose-native-distribution-by-host/proposal/installation-and-availability": {
+      "zh": "d610bba5954e37a0a5268552b1df52260b9371f23a4e46247ff47795121c4680",
+      "en": "4b332a7850096aa542a555be7e34a375f8bc41c8f520be109c96a59bf96db504"
+    },
+    "/decision-note-choose-native-distribution-by-host/proposal/entry-count": {
+      "zh": "98a211f4f6e11a6bec4f5e4514bc1a043f68442503ba884d92d5f3509b4a9e19",
+      "en": "c1eb7a99819e36c9827f5ebceeb58d081f91312db05959a5c2c43fdb657ee267"
+    },
+    "/decision-note-choose-native-distribution-by-host/alternatives-considered": {
+      "zh": "85d87f6fb50b44ff6133bfa212905a93512dd14b474041d310d0fd1166f2bbae",
+      "en": "003806f0c184b0c0b0244a75b27ae56fce5356c1c24f72229f3b7001215ee86a"
+    },
+    "/decision-note-choose-native-distribution-by-host/acceptance-criteria": {
+      "zh": "4607d951d4a6b2e4f58332e430fd72dda3613d11f2fb6e81c984ace4c14cf760",
+      "en": "b054e62b4123b53555ddf0e190fa00b0af8a817a16751f08755596d603ea6384"
+    }
+  }
+}

@@ -69,6 +69,7 @@ export const zh = {
   "cli.field.diff": "文件差异",
   "cli.field.evidence": "证据",
   "cli.field.gaps": "证据缺口",
+  "cli.field.criticalRegressions": "关键退化",
   "cli.field.regressions": "退化项",
   "cli.field.regression": "退化",
   "cli.field.estimated": "预计会话数",

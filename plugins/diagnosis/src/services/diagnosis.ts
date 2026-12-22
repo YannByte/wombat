@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {attributionHandoff,type AttributionFiles,type Stage} from './attribution-handoff.js';
 import {CoreError,type Command,type DiagnosisResult,type DiagnosisDetail,type CheckResult,type AgentId} from '../contracts.js';
 import {isDiagnosisResult} from '../generated/validate-records.js';
 import {object,type StructuredCall,type CallContext} from '@wombat/runtime';
@@ -6,7 +7,7 @@ import type {HistorySource,ExecutionRecord} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
 import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContract,type ExecutionTrace} from '../domain/trace.js';
 import {observe} from '../domain/behavior.js';
-import {attribute,modelInput,contract,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
+import {attribute,modelInput,contract,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
 import {consolidate} from '../domain/consolidate.js';
 import {readCheck,checkFindings} from './records.js';
 
@@ -129,8 +130,7 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
       for(const layer of layers){
         const group=observations.flat().filter(d=>d.layers.includes(layer)&&!analysis.uncovered.includes(d.execution));
         if(group.length<2)continue;
-        const data={layer,items:group.map(({id,responsibilities,counterevidence,evidence})=>
-          ({id,responsibilities:responsibilities?.filter(a=>a.layer===layer),counterevidence,evidence}))};
+        const data=groupingInput(layer,group);
         if(analysis.sessions>=cap||analysis.attempts.length>=cap||deadline.aborted||!await call(ctx,analysis.attempts,'consolidator',data,groupingContract,
           value=>verifyGrouping(group,value,layer,groups)||undefined))analysis.status='partial';
       }
@@ -156,6 +156,12 @@ function page(run:DiagnosisResult,start:number,limit:number,check?:CheckResult):
 
 export class DiagnosisService {
   constructor(private storage:DiagnosisStorage,private signal:AbortSignal){}
+  async attribution(project:string,diagnosisId:string,execution:string,agent:AgentId,source:HistorySource,
+    files:AttributionFiles,stage:Stage,reply?:unknown){
+    const saved=this.load({action:'diagnosis_issues',project,diagnosisId});
+    if(saved.run.history.agent!==agent)throw conflict();
+    return attributionHandoff(this.storage,this.signal,saved,source,files,execution,stage,reply);
+  }
   async run(request:Request,scan:(q:ReturnType<typeof scope>['check'])=>CheckResult,read:Read,bind:Bind,program:string){
     const until=Date.now();
     const {check,agent,from,cap}=scope(request,until);

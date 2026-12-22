@@ -12,3 +12,4 @@ export { improverProfile, type BaselineRequest } from './services/plan-explorati
 export {type ImprovementPlan} from './services/improvement-plan.js';
 export {staticImprovementPlugin,improvementHistoryPlugin} from './plugin.js';
 export type * from './improver.js';
+export {ReflectionHandoff} from './services/reflection.js';

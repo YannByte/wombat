@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-cli-and-host-native-share-business-plugins": {
+      "zh": "903103c2c14c0c9e0d1cd79cfc354c190bb741b32f8a4e26cc1929313356bfce",
+      "en": "77f6b453b14fa4a672286743919860355384d1b5478d368b6cbee1e43ca61010"
+    },
+    "/decision-note-cli-and-host-native-share-business-plugins/problem": {
+      "zh": "e3554cfaca6e7b906bb7ac5cd13e84e1144cc6795ef339775bc30ca2f93b6a85",
+      "en": "4f58b953ca765de10d053091512a267efd8dcb2618c9082331edc82850e9ea22"
+    },
+    "/decision-note-cli-and-host-native-share-business-plugins/proposal": {
+      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
+      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    },
+    "/decision-note-cli-and-host-native-share-business-plugins/proposal/choose-the-interaction-mode-and-the-executor-separately": {
+      "zh": "bcf39b1bb643c1642571850beb8b2927e520c17d212e38ea0725086f29d8f5e2",
+      "en": "f386d031d62279ab6ee875ccba1c466cea1289436a13b44a7206597e41ee07a3"
+    },
+    "/decision-note-cli-and-host-native-share-business-plugins/proposal/plugin-responsibilities": {
+      "zh": "a5c75df8c2cae1d2f0a185023b0ca2759f4c786cc93dc0b6c2d0dcee8ab3a14d",
+      "en": "6a853c84abbd692c1662c0ad9ba1b9b585d4aa1a17a905198183e072fd7a3d74"
+    },
+    "/decision-note-cli-and-host-native-share-business-plugins/proposal/handoffs-evidence-and-resources": {
+      "zh": "d43a1da2f07fd248e731d050e2611eec527fbde21957146f9594e5943ed03632",
+      "en": "6396a8eb71ed404dcf1dec5927f2d773493f09d76da5ad0c4c432b839ea44bfb"
+    },
+    "/decision-note-cli-and-host-native-share-business-plugins/alternatives-considered": {
+      "zh": "3f93a9f971729cba48ec00495ee59a57ecc09a374409c4e88f3ab53640553b66",
+      "en": "b8d155beaf18dd38bfc260f2b1085a90b8dcd484c3ed7cf36511e71f27af1815"
+    },
+    "/decision-note-cli-and-host-native-share-business-plugins/acceptance-criteria": {
+      "zh": "294686133864de0f2af413442dede41ec7809ba0204f04537c853d4bfe0cefa4",
+      "en": "4ed55b96cd42536e9e95df2001917ebda38d7bd0754c4378051aa4208db90e21"
+    }
+  }
+}

@@ -10,20 +10,24 @@
       "en": "0e5ca7446fd9ee203ef6a3c9f3c25ed79fcf1301af7a19ce303fa4bcf4859e2a"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal": {
-      "zh": "962533db6d3f0b2b42603cddd0692115b4843aea68bb11ab47609e70728c41e3",
-      "en": "866b4b17e468ddbfdead07380652c054dbdbec86b72f20379e2343e0e5439c66"
+      "zh": "33c794e2cd078e2fb2f8dc56a84dbee841e50276b290340c0b693a8a3f15c171",
+      "en": "be31f62776ca99b7051c509ea316c883e24df1686032e76bae00f47c280047dd"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/when-to-split": {
       "zh": "139298ee4ba533e7de99edf0b88ea03ccc72f94ca911da66e9af114539a5651a",
       "en": "5468fff0acd63df127beb63745fae173dc2299cd2705dd7564dfcd5210f2b745"
+    },
+    "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/supply-capabilities-on-demand": {
+      "zh": "c1d2e44290741a0ec77f89059909050bd6e98a67dd05d8bd00380e18e49dd065",
+      "en": "de154c88e1ad2246e8109f5b44b842d6a3500dd2ad66b209669b24a94364d841"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/core-and-capability-plugins": {
       "zh": "202aa976fe34a94695173fad6c3d26550c2094167184f56750ba0e9bc80e05cc",
       "en": "f044187caf930101cde71040621ea89c378fe1cfb78254724e6ac39e50219d28"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/capabilities-that-stay-with-their-owners": {
-      "zh": "4d24b414d242624d989a78620c1048da59d712f0a05c6774aa9d267fb613c106",
-      "en": "0ea5c00ba771ee7ec002e460d62a8e34dfba6a2295446ee1ccc9caf2715147e0"
+      "zh": "4067d23d49f6d22c397379ddbbefd5c258eaf73a61d6a42e3c4367e0450ee1ad",
+      "en": "1841ffe3a2470febdbf4cbb3a1ab846099a12d1aab101e80a96eb6e5342c7bb8"
     },
     "/decision-note-plugin-responsibilities-and-composition-by-operation/proposal/target-agent-and-role-selection": {
       "zh": "47a92a5fbdb7dae629d88a778b2906e05ccf431185b57bc5f3c18dd146686035",

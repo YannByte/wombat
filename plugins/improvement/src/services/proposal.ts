@@ -58,14 +58,24 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   const project=storage.files.projectRoot(request.project);
   outsideProject(storage.files,project);
   const {proposal}=request;
-  const {agent,goal,preserve,timeoutMs,maxSessions,taskId}=proposal;
+  const {agent,goal,preserve,taskId}=proposal;
+  const current=proposal.improverSource==='current';
+  const hosted=current&&proposal.timeoutMs===undefined&&proposal.maxSessions===undefined;
+  if(!hosted&&(proposal.timeoutMs===undefined||proposal.maxSessions===undefined))
+    throw new CoreError('INVALID_ARGUMENT','An independent proposal requires execution limits.');
+  const {timeoutMs=0,maxSessions=0}=proposal;
   const proposalId=fingerprint(proposal),source={proposalId};
   const id=explorationId(project,source);
   const old=storage(storage.files.open(project),db=>db.read('exploration',id)) && readProposal(storage,project,id);
   if (request.action==='improvement_resume' && (!old || request.explorationId!==id || request.segmentId!==old.report.segmentId)) throw conflict();
-  if (old && (request.action==='improvement_start'||old.report.status==='stopped')) return old.report;
-  proposalBudget(proposal.improverSource,maxSessions);
-  const current=proposal.improverSource==='current';
+  if (old && (request.action==='improvement_start'||old.report.status==='stopped')) {
+    if(request.action==='improvement_resume'&&(request.handoffId||request.result)){
+      const prior=old.calls.find(call=>call.source==='current'&&call.attemptId===request.handoffId);
+      if(!prior||!request.result||prior.outputSha256!==fingerprint(request.result))throw conflict();
+    }
+    return old.report;
+  }
+  if(!hosted)proposalBudget(proposal.improverSource,maxSessions);
   const correction=workspace.assets.sourceIdentity(proposal,project);
   const findings=proposalFindings({findingForProposal,issueEvidence},project,agent,proposal);
   const task=taskId?await workspace.taskAction({action:'task_read',project,taskId},authorize,outer):undefined;
@@ -81,7 +91,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
 
   const feedback:import('../improver.js').FeedbackRef[]=(proposal.findings??[]).map(ref=>({kind:'finding',ref}));
   const input:ImprovementRequest={workspace:project,target,goal:{description:goal,preserve},scope:{editable:allowed},
-    verification:'proposal',lessons:[],budget:{timeoutMs,maxSessions},costs:{pair:0,currentRoles:[],currentByDefault:current},
+    verification:'proposal',lessons:[],budget:hosted?{}:{timeoutMs,maxSessions},costs:{pair:0,currentRoles:[],currentByDefault:current},
     feedback};
   if (correction) feedback.push({kind:'correction',ref:correction});
   if (taskId) feedback.push({kind:'execution',ref:{taskId}});
@@ -97,7 +107,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
     profile:current?undefined:improverProfile(profile),version:layout.surface(agent),method:method.id,revision:method.revision});
   const conditions={input,policy,asset,correction,findings,proposalId,task:task&&fingerprint(task),binding:role?.fingerprint,revision:method.revision};
   const scope=authorize({operation:'improvement.start',project,effects:current?['read','asset']:['read','asset','model'],
-    bindings:{sessions:maxSessions,models:[proposal.improverModel]},details:conditions},old?.scope);
+    bindings:hosted?{}:{sessions:maxSessions,models:[proposal.improverModel]},details:conditions},old?.scope);
   const report:ImprovementResult=old?.report??{kind:'improvement',project,source,method:method.id,methodRevision:method.revision,
     assemblySha256,explorationId:id,segmentId:digest(id+'/1'),preview:policy.preview,status:'ready',
     lessons:[],gaps:[],candidates:[],attempts:[],verification:{kind:'behavioral',status:'unverified',reason:'NO_TRIAL'}};
@@ -105,9 +115,9 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   const usage={runState:report.runState,sessions:report.runState?.usage.sessions??0,elapsedMs:report.runState?.usage.elapsedMs??0};
   let version=old?.version??0;
   const checkpoint=()=>{
-    stampRun(usage,report.status==='stopped'?{status:'completed',reason:report.decision==='review'?'goal_reached':'no_progress'}:
-      {status:'paused',reason:report.status},id,conditions,input.budget,[]);
-    report.runState=usage.runState;
+    if(!hosted)stampRun(usage,report.status==='stopped'?{status:'completed',reason:report.decision==='review'?'goal_reached':'no_progress'}:
+      {status:'paused',reason:report.status},id,conditions,{timeoutMs,maxSessions},[]);
+    if(!hosted)report.runState=usage.runState;
     version=save(storage,{report,scope,proposal,calls,evidenceSha256},version);
   };
   if (request.action==='improvement_start') {checkpoint();return report;}
@@ -121,12 +131,13 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
 
   const pending=report.handoff;
   if (request.handoffId!==pending?.handoffId || !!request.result!==!!pending) throw conflict();
+  if(hosted&&request.result&&!(object(request.result)&&object(request.result.hostReply)))throw conflict();
   const submit=pending && request.result && {...pending,result:request.result};
   const invoke=methodAdvice(advice,method)(project,{proposalId,budget:proposal},submit);
   const started=performance.now();
   const remaining=timeoutMs-usage.elapsedMs;
-  if (remaining<=0) throw new CoreError('EVALUATION_TIMEOUT','Proposal budget exhausted.');
-  const signal=AbortSignal.any([outer,AbortSignal.timeout(remaining)]);
+  if (!hosted && remaining<=0) throw new CoreError('EVALUATION_TIMEOUT','Proposal budget exhausted.');
+  const signal=hosted?outer:AbortSignal.any([outer,AbortSignal.timeout(remaining)]);
   const attemptId=digest(id+'/attempt');
   const initial=tree?.flatMap(f=>f.before===null?[]:[{path:f.path,content:f.before}])??[];
   const files:ReviewFiles={};
@@ -183,6 +194,8 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
           metadata:{...item.metadata,...decision.metadata,evidence}});
       }},
     });
+    const accepted=calls.find(c=>c.host&&c.status==='accepted');
+    if(accepted)report.hostReview=accepted;
     report.reason=outcome.reason;
     report.decision=outcome.decision.kind;
     report.gaps.push(...outcome.gaps);
@@ -203,7 +216,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
       report.status='awaiting_proposal';
     }
   }
-  usage.elapsedMs+=Math.ceil(performance.now()-started);
+  if(!hosted)usage.elapsedMs+=Math.ceil(performance.now()-started);
   checkpoint();
   return report;
 }

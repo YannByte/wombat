@@ -4,6 +4,8 @@ import {
 } from '../../scripts/schema-fields.ts';
 
 const roleAttempt = shape({ elapsedMs:optional(count),ownerAttemptId:optional(note),evidenceReads:optional(list(note,128)),agent:optional(agent),model:optional(note),...generation,source:optional(adviceSource),outputSha256:optional(digest),attemptId: text, usage:optional(usage),role,
+  host:optional(shape({actor:enumOf('current','subagent'),inheritance:enumOf('fresh','inherited','unknown'),
+    delegation:optional(enumOf('authorized')),contractSha256:digest,evidence:list(digest,64),gaps:list(text,32)})),
   inputSha256: digest, status: enumOf('accepted','rejected'), reason: optional(text) });
 
 export const actions = [];

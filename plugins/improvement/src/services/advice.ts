@@ -1,7 +1,7 @@
 import {materialInstructions} from './instructions.js';
 import { CoreError, type RoleAttempt,type Command, type ExplorationResult } from '../contracts.js';
 import {fingerprint as hash} from '@wombat/runtime';
-import {digest,roleView,type StructuredCall,type CallContext} from '@wombat/runtime';
+import {checkReply,object,digest,roleView,type StructuredCall,type CallContext} from '@wombat/runtime';
 
 type Submission=Extract<Command,{action:'exploration_submit'}>;
 type Handoff=NonNullable<ExplorationResult['handoff']>;
@@ -51,18 +51,23 @@ export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,{instructions,in
     }
     const {files,materials}=roleView(context.materials??{});
     const contractSha256=digest(contract);
-    const input=JSON.stringify({role,contract:{sha256:contractSha256,path:'../'+contractSha256+'/contract.md'},data,baseline:report.baseline,proposalId:report.proposalId,planId:report.planId,batch,materials});
+    const input=JSON.stringify({role,projectSha256:digest(project),contract:{sha256:contractSha256,path:'../'+contractSha256+'/contract.md'},data,baseline:report.baseline,proposalId:report.proposalId,planId:report.planId,batch,materials});
     const handoffId=digest(input);
     if (pending && (pending.role!==role||pending.handoffId!==handoffId)) throw conflict();
     if (!io) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing current-session handoff.');
     const paths=io.handoff(project,handoffId,input,JSON.stringify(report.baseline??{proposalId:report.proposalId}),files,!!pending,contract);
     const handoff={handoffId,role,contractSha256,...paths} as const;
     if (!pending) throw new AwaitingAdvice(handoff);
-    const result=accept(pending.result);
+    const checked=object(pending.result)&&Object.hasOwn(pending.result,'hostReply')?
+      checkReply(pending.result.hostReply,role,handoffId,contractSha256,[handoffId]):undefined;
+    const result=accept(checked?checked.result:pending.result);
     if (result===undefined) throw new AwaitingAdvice(handoff,true);
     attempts.push({role,ownerAttemptId:context.ownerAttemptId,attemptId:handoffId,inputSha256:handoffId,outputSha256:hash(pending.result),
-      source:'current',status:'accepted'});
+      source:'current',status:'accepted',...checked?{host:hostSource(checked.provenance)}:{}});
     pending=undefined;
     return result;
   };
 };
+function hostSource({actor,inheritance,delegation,contractSha256,evidence,gaps}:ReturnType<typeof checkReply>['provenance']){
+  return {actor,inheritance,delegation,contractSha256,evidence,gaps};
+}

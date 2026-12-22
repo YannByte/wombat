@@ -10,7 +10,9 @@ A monthly report Skill can use Python to recalculate amounts and `pdftotext` to 
 
 ## Proposal
 
-Adopt the simplified option C. Reuse approved local tools, isolate each execution and record only key conditions that affect comparison. Environment is an independent [capability plugin](2026-12-13-plugin-responsibilities.en.md). Start with Local only. Keep the [three core plugins](2026-12-13-core-plugins.en.md) and their dependency direction.
+Adopt the simplified option C. Reuse approved local tools, isolate each execution and record only key conditions that affect comparison. Environment is an independent [capability plugin](2026-12-13-plugin-responsibilities.en.md). Start with Local only. Keep the [core plugins](2026-12-13-core-plugins.en.md) and their dependency direction.
+
+For [Host Native](2026-12-22-host-native.en.md) explanations, drafts and delegation, the host manages tools and cancellation without preparing a trial environment. For a formal trial, Evaluation uses the same environment port to check, prepare and release an isolated copy. Tool availability in the host cannot establish availability in isolation.
 
 ### User configuration and asset ownership
 

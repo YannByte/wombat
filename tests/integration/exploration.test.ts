@@ -21,6 +21,7 @@ if (process.argv[2] === '--version') {
   console.log('codex-cli 0.177.1'); process.exit(0); }
 if(mode==='repeat') fs.appendFileSync(path.join(root,'servers'),'1');
 const cwd = process.cwd();
+if (fs.existsSync(path.join(process.env.CODEX_HOME,'skills/wombat/SKILL.md'))) process.exit(81);
 const read = fs.readFileSync(path.join(process.env.CODEX_HOME,'config.toml'),'utf8').includes('wombat_advice_read');
 const send = value => console.log(JSON.stringify(value));
 const scope = { threadId:'t', turnId:'r' };
@@ -371,7 +372,26 @@ test('diagnosis limits model sessions, redacts local sources and keeps evidence 
     {cwd:project,env,timeout:10000,encoding:'utf8'});
   assert.equal(query.status,0);
   assert.deepEqual(JSON.parse(query.stdout).data.issues,run.issues);
+  const native=await nativeClient({...env,CODEX_HOME:env.HOME},project);
+  const scope={configurationAgents:['codex'],sourceRefs:['first.jsonl#1','second.jsonl#1'],model:'fixture',maxSessions:1};
+  native('diagnosis analyze',{...scope,authorize:'diagnosis.analyze'},'AUTHORIZATION_REQUIRED');
+  native('diagnosis analyze',{...scope,authorizeHistory:'history.read'},'AUTHORIZATION_REQUIRED');
+  native('diagnosis collect',scope,'INVALID_ARGUMENT');
+  assert.equal(native('diagnosis preview',scope).kind,'preview');
   assert.equal(events().length,3);
+  mode('normal');
+  const analyzed=native('diagnosis analyze',{...scope,authorize:'diagnosis.analyze',authorizeHistory:'history.read'});
+  assert.equal(analyzed.analysis.sessions,run.analysis.sessions);
+  assert.deepEqual(analyzed.analysis.uncovered,run.analysis.uncovered);
+  assert.doesNotMatch(JSON.stringify(analyzed),/PRIVATE_MARKER/);
+  const selected={agent:'codex',sourceRef:scope.sourceRefs[0],materials:[]};
+  native('task resolve',selected,'INVALID_ARGUMENT');
+  native('task import',selected,'AUTHORIZATION_REQUIRED');
+  const imported=native('task import',{...selected,authorize:'history.read'});
+  assert.equal(imported.origin,'agent');
+  assert.equal(native('task read',{taskId:imported.taskId}).sourceRef,selected.sourceRef);
+  assert(native('task list',{}).tasks.some((item:{taskId:string})=>item.taskId===imported.taskId));
+  assert.equal(events().length,4);
 });
 
 test('Local blocks missing requirements and ignores unrelated overrides even after planning',t=>{
@@ -1688,8 +1708,9 @@ test('monthly Skill component flows into a separate holdout, stays out of unrela
   assert.equal(call({action:'lesson_review',project,lesson:promoted}).lessons[0].status,'suspended');
 });
 
-test('direct plans track exact practice and component use, including a holdout after application', t => {
-  const {call,spec,project,mode} = setup(t);
+test('direct plans track exact practice and component use, including a holdout after application', async t => {
+  const {call,spec,project,mode,env} = setup(t);
+  const native=await nativeClient(env,project);
   mode('monthly');
   const target = '.agents/skills/monthly/SKILL.md';
   const original = '---\nname: monthly\ndescription: Monthly reports\n---\nKeep figures.\n';
@@ -1724,10 +1745,15 @@ test('direct plans track exact practice and component use, including a holdout a
   const {receiptId} = call({action:'change_apply',changeId,revision,activationVersion,verification:treatment.verification});
   const query = {action:'lesson_query' as const,...scope};
   assert.equal(call({...query,basis:'observation'}).lessons.length,1);
-  const report = call({action:'lesson_holdout',project,lesson,control:control.verification,treatment:treatment.verification});
+  const held={lesson,control:control.verification,treatment:treatment.verification};
+  native('lesson holdout',held,'AUTHORIZATION_REQUIRED');
+  const report=native('lesson holdout',{...held,authorize:'lesson.holdout'});
   assert.equal(report.impact,'improved');
   const promoted = confirm(report.lessons[0]);
   assert.equal(call({...query,basis:'holdout'}).lessons.length,1);
+  assert.deepEqual(native('lesson query',{...scope,basis:'holdout'}).lessons,call({...query,basis:'holdout'}).lessons);
+  native('lesson suspend',{lesson:practice,reason:'Retire this practice',authorize:'lesson.suspend'});
+  assert.equal(call({action:'lesson_review',project,lesson:practice}).lessons[0].status,'suspended');
   call({action:'change_undo',receiptId});
   assert.equal(call({action:'lesson_review',project,lesson:promoted}).lessons[0].status,'suspended');
 });
@@ -1896,8 +1922,9 @@ test('static agents and unavailable DSH executables never start a task or silent
   assert.deepEqual(events(),[]);
 });
 
-test('project Cases bind canonical identity, snapshots, stale paths, revisions and damaged metadata',t=>{
-  const {call,project,data,spec,observe,events}=setup(t);
+test('project Cases bind canonical identity, snapshots, stale paths, revisions and damaged metadata',async t=>{
+  const {call,project,data,spec,observe,events,env}=setup(t);
+  const native=await nativeClient(env,project);
   const before=readdirSync(project);
   spec.exploration!.options={directions:['invariant']};
   const run=observe();
@@ -1937,7 +1964,9 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   call(draft,'CHANGE_CONFLICT');
   assert.equal(events().length,calls);
   writeFileSync(trace,originalTrace);
-  assert.equal(call(draft).draft.title,'Report');
+  const {action:_,...draftInput}=draft;
+  native('case draft',draftInput,'AUTHORIZATION_REQUIRED');
+  assert.equal(native('case draft',{...draftInput,authorize:'case.draft'}).draft.title,'Report');
   const drafter=events().at(-1);
   assert.equal(drafter.role,'drafter');
   assert.deepEqual(drafter.data.evidence,{prompt:spec.prompt,failures:run.trials[0].criteria.filter(c=>c.status==='fail')});
@@ -1952,6 +1981,12 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   assert.equal(batch.rows[1].caseId,frozen.caseId);
   assert.equal(batch.rows[1].status,'completed',JSON.stringify(batch));
   assert.equal(batch.rows[0].comparisons,undefined);
+  const count=events().length;
+  const {suiteRunId}=preview;
+  assert.equal(native('suite results',{suiteRunId}).rows.length,batch.rows.length);
+  assert.equal(native('suite preview',{caseIds:[frozen.caseId],model:'fixture',agent:'codex'}).kind,'preview');
+  assert.equal(native('report show',{id:suiteRunId}).state,batch.status);
+  assert.equal(events().length,count);
   const key={project,caseId:item.caseId,revision:item.revision};
   const destination=path.join(path.dirname(project),'public.json');
   const redacted={caseType:'task' as const,title:'Example',target:'AGENTS.md',prompt:item.prompt,criteria:spec.criteria};
@@ -1959,13 +1994,15 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   call(send,'INVALID_ARGUMENT');
   call({...send,destination:path.join(path.dirname(project),'absent','test.json'),redacted:{...redacted,prompt:'Sample'}},'INVALID_ARGUMENT');
   assert.equal(existsSync(destination),false);
-  call({...send,redacted:{...redacted,prompt:'Generate a sample.'}});
+  const exported={...key,destination,redacted:{...redacted,prompt:'Generate a sample.'}};
+  native('case export',exported,'AUTHORIZATION_REQUIRED');
+  native('case export',{...exported,authorize:'case.export'});
   assert.ok(!readFileSync(destination,'utf8').includes(item.prompt));
-  const fresh=call({action:'case_refresh',...key});
+  const fresh=native('case refresh',{authorize:'case.refresh',...key});
   assert.equal(fresh.cases[0].health,'ready');
   call({action:'case_archive',...key},'CHANGE_CONFLICT');
-  const edit=call({action:'case_update',...key,revision:fresh.item.revision,tags:['monthly']});
-  call({action:'case_archive',...key,revision:edit.item.revision});
+  const edit=native('case update',{authorize:'case.update',...key,revision:fresh.item.revision,tags:['monthly']});
+  native('case archive',{authorize:'case.archive',...key,revision:edit.item.revision});
   assert.equal(call({action:'case_get',project,caseId:item.caseId}).item.status,'archived');
   assert.deepEqual(readdirSync(project),before);
   const dir=path.join(workspace,'cases');
@@ -2111,6 +2148,9 @@ test('project trials isolate personal files and require a new plan after overlay
   mkdirSync(dir,{recursive:true});
   const file=path.join(dir,'AGENTS.md');
   writeFileSync(file,'Personal only');
+  mkdirSync(path.join(dir,'skills/wombat'),{recursive:true});
+  writeFileSync(path.join(dir,'skills/wombat/SKILL.md'),'---\nname: wombat\ndescription: Host-only guidance.\n---\nNever inject this into a trial.');
+  Object.assign(env,{CODEX_HOME:dir});
   mode('no-usage');
   assert.equal(observe().usage?.execution.status,'unavailable');
   assert.equal(events()[0].personal,undefined);
@@ -2141,7 +2181,7 @@ test('project Skill Cases require exact probe evidence and keep raw prompts out 
 });
 
 test('project pruning compares one revision under the same model and flags the regression',t=>{
-  const {call,project,mode,spec}=setup(t);
+  const {call,project,mode,spec,cli,env}=setup(t);
   mode('monthly');
   const target='.agents/skills/monthly/SKILL.md';
   const content='---\nname: monthly\ndescription: Prepare reports\n---\nMonthly report\n';
@@ -2153,6 +2193,15 @@ test('project pruning compares one revision under the same model and flags the r
   const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',model:'fixture',mode:'harness_pruning',changeId,revision});
   const {rows}=call({action:'suite_run',project,suiteRunId,requestId:'compare'});
   assert.equal(rows[0].comparisons?.[0].outcome,'regressed',JSON.stringify(rows));
+  for(const language of ['zh','en']){
+    const report=spawnSync(process.execPath,[cli[0],'report',suiteRunId,'--evidence','--json','--lang',language],
+      {cwd:project,env,encoding:'utf8',timeout:20000,maxBuffer:2*1024*1024});
+    assert.equal(report.status,0,report.stderr+report.stdout);
+    const {data}=JSON.parse(report.stdout);
+    assert.equal(data.criticalRegressions,1);
+    assert.equal(data.revision,revision);
+    assert.equal(data.evidence[0].comparisons[0].candidate.trialId,rows[0].trials[1].trialId);
+  }
   assert.equal(readFileSync(path.join(project,target),'utf8'),before);
   assert.match(call({action:'change_review',project,changeId,revision}).diff,/Check sources/);
   writeFileSync(path.join(project,target),content);
@@ -2662,8 +2711,9 @@ test('a required command failure skips content and blind calls on a rejected can
   assert.deepEqual(events().map(e=>e.role),['executor','grader','executor']);
 });
 
-test('native comparison freezes inputs, reports coverage and reuses a verified case',t=>{
+test('Native and CLI comparison freezes inputs, reports coverage and reuses a verified case',async t=>{
   const {cli,env,project,events}=setup(t);
+  const native=await nativeClient(env,project);
   const execute=(args:string[],code=0,effects?:string)=>{
     const child=spawnSync(process.execPath,[cli[0],...args,'--json'],{cwd:project,
       env:{...env,WOMBAT_ALLOWED_EFFECTS:effects},encoding:'utf8',timeout:20000});
@@ -2696,6 +2746,14 @@ test('native comparison freezes inputs, reports coverage and reuses a verified c
   assert.equal(completed.data.run.status,'completed');
   assert.equal(events().length,2);
   assert.equal(execute(['report',evaluationId,'--usage']).data.passRate,1);
+  const audited=execute(['report',evaluationId,'--evidence']).data;
+  assert.equal(audited.changeId,changeId);
+  const stored=execute(['eval','status','--evaluation-id',evaluationId]);
+  assert.equal(audited.revision,stored.plan.revision);
+  assert.equal(audited.criticalRegressions,0);
+  assert.equal(audited.evidence.trials.length,2);
+  assert.equal(audited.evidence.trials[1].trialId,stored.run.trials[1].trialId);
+  assert.equal(audited.evidence.promptSha256,stored.plan.promptSha256);
   const item=execute(['case','save','--from',evaluationId,'--name','Report']).data;
   const again=execute(['compare','--case',item.caseId,'--change',changeId,...model]);
   assert.equal(again.data.changeId,changeId);
@@ -2708,7 +2766,16 @@ test('native comparison freezes inputs, reports coverage and reuses a verified c
   const suite=planned.suiteRunId;
   assert.equal(execute(['resume',suite]).data.status,'completed');
   assert.equal(execute(['suite','results',suite,'--failed']).data.length,0);
-  assert.equal(execute(['suite','diff',suite,suite]).data[0].before,'pass');
+  const row=execute(['report',suite,'--evidence']).data.evidence[0];
+  assert.equal(row.caseRevision,item.revision);
+  assert.equal(row.repetition,1);
+  assert.equal(row.caseId,item.caseId);
+  assert.ok(row.trials[0].trialId);
+  const diff=execute(['suite','diff',suite,suite]).data;
+  assert.equal(diff[0].before,'pass');
+  assert.deepEqual(native('suite diff',{suiteRunId:suite,otherSuiteRunId:suite}).diff,diff);
+  assert.deepEqual(native('suite results',{suiteRunId:suite,failed:true}).rows,[]);
+  assert.deepEqual(native('report show',{id:suite,sections:['evidence']}).evidence[0],row);
   assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),original);
 });
 
@@ -2799,6 +2866,13 @@ test('CLI previews locally, runs directly, and pins reports to their project',t=
     const detail=command(['report',ref,'--'+flag]);
     assert.ok(detail.data[flag==='details'?'diff':flag],flag);
   }
+  const fromDiff=command(['report',ref,'--diff']).references[0];
+  assert.match(fromDiff,/^C[a-f0-9]{10}$/);
+  const traced=command(['report',fromDiff,'--evidence']).data;
+  assert.equal(traced.runId,paired.data.run.runId);
+  assert.equal(traced.revision,paired.data.plan.revision);
+  command(['report',fromDiff,'--run',paired.data.run.runId],1);
+  command(['report',fromDiff,'--project',path.dirname(project)],1);
   command(['report',ref,'--diff','--tasks'],1);
   assert.match(ref,/^R[a-f0-9]{10}$/);
   assert.equal(command(['report',ref]).data.runId,paired.data.run.runId);
@@ -3693,13 +3767,19 @@ test('Suggest shares only identical contracts and verifies the shared bytes on s
   assert.equal(events().length,0);
 });
 
-test('Harness² modes: Suggest indexes authorized task originals and reports unavailable references without a trial',t=>{
+test('Harness² modes: Suggest indexes authorized task originals and reports unavailable references without a trial',async t=>{
   const {project,spec,send,events,cli,env}=setup(t);
+  const native=await nativeClient(env,project);
   const materials=['ledger.txt','correction.md'].map((name,index)=>({
     path:name,role:'input' as const,retain:index===0,
     sha256:createHash('sha256').update(readFileSync(path.join(project,name))).digest('hex'),
   }));
-  const task=send({action:'task_resolve',project,prompt:spec.prompt,materials});
+  const task=native('task resolve',{prompt:spec.prompt,materials});
+  assert.equal(send({action:'task_read',project,taskId:task.taskId}).taskId,task.taskId);
+  const prepared=native('improvement prepare',{taskId:task.taskId,target:spec.target,goal:'Cite sources',
+    preserve:'Keep body',options:{directions:['invariant']},requestId:'native-task'});
+  assert.equal(prepared.handoff.role,'proposer');
+  assert.equal(events().length,0);
   rmSync(path.join(project,'ledger.txt'));
   writeFileSync(path.join(project,'correction.md'),'unapproved replacement');
   const preview=spawnSync(process.execPath,[...cli,'improve','Cite sources','--mode','suggest',
@@ -3739,4 +3819,92 @@ test('diagnosis reads only a matching sealed trial and never counts it as task h
   read(reference,'claude-code',project,1);
   read(reference,'codex',env.HOME,1);
   assert.equal(events().length,before);
+});
+
+async function nativeClient(env:NodeJS.ProcessEnv,project:string){
+  const program=path.join(env.HOME!,'native.mjs');
+  const {buildNativeProgram}=await import('../../scripts/build-codex-plugin.ts');
+  await buildNativeProgram(program);
+  return (name:string,body:object,error?:string)=>{
+    const child=spawnSync(process.execPath,[program,...name.split(' '),'--stdin'],{
+      cwd:project,env,timeout:40000,encoding:'utf8',input:JSON.stringify(body)});
+    assert.ifError(child.error);
+    assert.equal(child.status,error?1:0,child.stdout.slice(0,600)+child.stderr.slice(-500));
+    const response=JSON.parse(child.stdout);
+    assert.equal(response.error?.code,error);
+    return response.data;
+  };
+}
+
+test('Native requires separate execution grants for isolated advice and reuses the saved proposal',async t=>{
+  const {env,project,events,spec,call}=setup(t);
+  const native=await nativeClient(env,project);
+  const proposal={goal:'Simplify instructions',preserve:'Keep requirements',target:spec.target,agent:spec.agent,
+    improverModel:spec.model,requestId:'isolated',options:{mode:'suggest'},maxSessions:1,timeoutMs:30000};
+  const source={source:spec.source,model:spec.model,agent:spec.agent};
+  native('improvement suggest',proposal,'AUTHORIZATION_REQUIRED');
+  native('reflection create',source,'AUTHORIZATION_REQUIRED');
+  assert.equal(native('reflection record',{...source,suggestion:{noEntry:'One correction only'}}).noEntry,'One correction only');
+  assert.deepEqual(events(),[]);
+  const request={...proposal,authorize:'improvement.suggest'};
+  const advice=native('improvement suggest',request);
+  assert.equal(advice.decision,'review');
+  assert.deepEqual(native('improvement suggest',request).candidates,advice.candidates);
+  const saved=call({action:'improvement_status',project,explorationId:advice.explorationId});
+  assert.deepEqual(saved.candidates,advice.candidates);
+  assert.deepEqual(events().map(e=>e.role),['proposer']);
+  const reflection=native('reflection create',{...source,authorize:'reflection.create'});
+  assert.equal(reflection.proposal.evidence,'correction');
+  assert.deepEqual(events().map(e=>e.role),['proposer','reflector']);
+});
+
+test('Native host comparison preserves anonymity gaps and cannot change independent results',async t=>{
+  const {call,mode,project,spec,env,events}=setup(t);
+  const native=await nativeClient(env,project);
+  mode('identity');
+  const {changeId,revision}=call({action:'propose',project,path:spec.target,content:'invariant',goal:'Cite sources',
+    expectedSha256:createHash('sha256').update('original').digest('hex')});
+  const {prompt,model,agent,files,blind,criteria,source}=spec;
+  const {plan:{evaluationId}}=call({action:'evaluation_plan',prompt,model,agent,files,blind,criteria,source,changeId,revision});
+  const {run}=call({action:'evaluation_run',evaluationId,requestId:'host-review'});
+  const before=events().length;
+  const selection={evaluationId,runId:run.runId};
+  const pending=native('evaluation prepare',selection);
+  assert.ok(pending.limitations.includes('ANONYMITY_UNAVAILABLE'));
+  assert.deepEqual(native('evaluation prepare',selection),pending);
+  const {handoffId,inputSha256,contractSha256,role,evidence}=pending.handoff;
+  const item={dimension:'Clarity',preference:'tie',reason:'Same headline',quoteA:'Monthly figures',quoteB:'Monthly figures'};
+  const reply={handoffId,inputSha256,contractSha256,role,evidence,actor:'subagent',inheritance:'inherited',
+    delegation:'authorized',gaps:[],result:[item]};
+  native('evaluation submit',{...selection,reply:{...reply,result:[{...item,quoteA:'fabricated'}]}},'INVALID_ARGUMENT');
+  const accepted=native('evaluation submit',{...selection,reply});
+  assert.equal(accepted.review.independent,false);
+  assert.deepEqual(native('evaluation submit',{...selection,reply}),accepted);
+  assert.deepEqual(native('evaluation status',selection).run,run);
+  assert.equal(events().length,before);
+});
+
+test('Native resumes a CLI composer handoff against the same trials and original budget',async t=>{
+  const {call,observe,spec,events,env,project}=setup(t);
+  const native=await nativeClient(env,project);
+  spec.exploration!.currentRoles=['composer'];
+  const baseline=observe().baseline!;
+  const waiting=call({action:'improvement_start',baseline,requestId:'handoff'});
+  const status=native('exploration status',{baseline});
+  assert.equal(status.explorationId,waiting.explorationId);
+  const {handoffId,role,inputSha256,contractSha256,evidence}=status.handoff;
+  const reply={handoffId,role,inputSha256,contractSha256,evidence,actor:'current',inheritance:'unknown',gaps:[],
+    result:{action:'merge',parents:['r1c1','r1c2'],reason:'Test both',
+      notes:['kept -> citation -> r1c1 included ledger'],proposal:{content:'combined',evidence:'appendix',
+        scope:'Monthly reports',counterexample:'Formatting',hypothesis:'Cover both'}}};
+  native('exploration submit',{baseline,reply},'AUTHORIZATION_REQUIRED');
+  const body={baseline,reply,authorize:'exploration.run'};
+  native('exploration submit',body);
+  const done=call({action:'exploration_status',baseline});
+  assert.deepEqual(done.budget,waiting.budget);
+  assert.equal(done.batches[1].calls[0].host.actor,'current');
+  assert.equal(done.sessions,events().length);
+  assert.equal(events().filter(e=>e.role==='composer').length,0);
+  native('exploration submit',body);
+  assert.equal(events().length,done.sessions);
 });

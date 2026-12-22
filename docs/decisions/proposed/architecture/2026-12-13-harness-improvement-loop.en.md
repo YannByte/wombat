@@ -67,7 +67,9 @@ Model calls use controlled ports. Built-in plugins are trusted code. An in-proce
 
 ### Domain prompts and role assembly
 
-The Harness² Improver keeps role templates in `roles/` and domain prompts in `domains/` under `plugins/improvers/harness2/src/prompts/`. Both ship with the CLI. The method assembles them by role and stage. Improvement manages [frozen role assets](2026-12-13-harness-assets.en.md) and permissions. Other Improvers need no support for these fields. Users specify goals and constraints through `goal` and `preserve`. This requires no goal taxonomy or separate layer of improvement guidance.
+The Harness² Improver keeps role templates in `roles/` and domain prompts in `domains/` under `plugins/improvers/harness2/src/prompts/`. The method assembles them by role and stage. Improvement manages [frozen role assets](2026-12-13-harness-assets.en.md) and permissions. Other Improvers need no support for these fields. Users specify goals and constraints through `goal` and `preserve`. This requires no goal taxonomy or separate layer of improvement guidance.
+
+Through the Improver interface, Harness² supplies Improvement with scope suggestions, exploration directions, proposal, composition and reflection requirements and matching response checks. Generate one professional contract per role and input for independent calls or [host handoffs](2026-12-22-host-native.en.md). The host may delegate separate directions to authorized subagents and return their respective sources and evidence. The method checks replies. Improvement verifies eligibility and records attempts. A composed revision still requires independent verification.
 
 Domain prompts contain data only. Use `work` to describe the job. Use `domainWord` and `deliverableWord` to name the field and its output. Each role gets the work description and applicable `domainGuidance`. Use the names where the template needs them.
 

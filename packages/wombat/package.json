@@ -46,6 +46,7 @@
     "@wombat/improver-rules": "workspace:*",
     "@wombat/diagnosis": "workspace:*",
     "@wombat/interface-cli": "workspace:*",
+    "@wombat/interface-native": "workspace:*",
     "@wombat/maintenance": "workspace:*"
   },
   "devDependencies": {

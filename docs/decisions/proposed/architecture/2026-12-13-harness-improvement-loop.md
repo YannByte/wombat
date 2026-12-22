@@ -67,7 +67,9 @@ Harness² 安排批次与起点。Improvement 核验范围和预算后派发。P
 
 ### 领域提示词与角色装配
 
-Harness² Improver 在 `plugins/improvers/harness2/src/prompts/` 内维护 `roles/` 角色模板和 `domains/` 领域提示词，随 CLI 发布。方法按角色和阶段装配。Improvement 管理[冻结的角色资产](2026-12-13-harness-assets.md)与授权，其他 Improver 无需支持这些字段。用户通过 `goal` 和 `preserve` 表达改进目标和保留项，不新增目标分类或独立的改进指导层。
+Harness² Improver 在 `plugins/improvers/harness2/src/prompts/` 内维护 `roles/` 角色模板和 `domains/` 领域提示词。方法按角色和阶段装配。Improvement 管理[冻结的角色资产](2026-12-13-harness-assets.md)与授权，其他 Improver 无需支持这些字段。用户通过 `goal` 和 `preserve` 表达改进目标和保留项，不新增目标分类或独立的改进指导层。
+
+Harness² 通过 Improver 接口向 Improvement 提供范围建议、探索方向、提案、组合与复盘要求及对应答复校验。对同一角色和输入只生成一份专业契约，供独立调用或[宿主交接](2026-12-22-host-native.md)使用。宿主可按授权将不同方向交给子 Agent，返回各自来源与证据。方法核对答复，Improvement 核验资格并登记尝试，组合后的修订仍须独立验证。
 
 领域提示词是纯数据。用 `work` 描述工作，`domainWord` 和 `deliverableWord` 分别指明领域和交付物的称谓。各角色共用工作描述和适用的 `domainGuidance`，只在模板需要时使用相应称谓。
 

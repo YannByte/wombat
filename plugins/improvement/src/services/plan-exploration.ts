@@ -13,7 +13,7 @@ import {type EvaluateTask,type EvaluationOptions} from '@wombat/evaluation';
 import {note} from '@wombat/runtime';
 import {CoreError, type Command, type EvaluationPlan,type ExplorationResult} from '../contracts.js';
 
-type Plan=Pick<EvaluationPlan,'agent'|'model'|'effort'|'speed'> & {exploration:ImprovementPlan['budget']};
+type Plan=Pick<EvaluationPlan,'agent'|'model'|'effort'|'speed'> & {exploration:Pick<ImprovementPlan['budget'],'improverAgent'|'improverModel'|'improverSpeed'|'improverEffort'>};
 export type BaselineRequest=Extract<Command,{action:'improvement_plan';mode:'baseline'}>;
 
 export type ImprovementPorts={
@@ -35,7 +35,7 @@ export type ImprovementPorts={
   issueEvidence?:{id:string;subject:string;observation:string};
   findingForProposal?:(project:string,agent:EvaluationPlan['agent'],ref:{checkId:string;findingId:string})=>{id:string;rule:string;revision:string;subject:string;observation:string};
 };
-export function proposalFindings(ports:Pick<ImprovementPorts,'findingForProposal'|'issueEvidence'>,project:string,agent:EvaluationPlan['agent'],budget:ImprovementPlan['budget']) {
+export function proposalFindings(ports:Pick<ImprovementPorts,'findingForProposal'|'issueEvidence'>,project:string,agent:EvaluationPlan['agent'],budget:Pick<ImprovementPlan['budget'],'findings'|'issue'>) {
   if(budget.issue){
     const {diagnosisId,issueId}=budget.issue;
     if(budget.findings||ports.issueEvidence?.id!=='issue/'+diagnosisId+'/'+issueId)

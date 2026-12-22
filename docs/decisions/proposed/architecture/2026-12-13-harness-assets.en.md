@@ -12,7 +12,7 @@ One instruction file can contain procedures, constraints, and tool guidance. An 
 
 ## Proposal
 
-Keep the responsibilities of the [three core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, Agent resolution, and runtime evidence. This design draws on complete revisions in Harness² and resource loading in Pi. See the [decision references](../../REFERENCES.md) for the implementations.
+Keep the responsibilities of the [core plugins](2026-12-13-core-plugins.en.md). Separate asset definitions, Agent resolution, and runtime evidence. This design draws on complete revisions in Harness² and resource loading in Pi. See the [decision references](../../REFERENCES.md) for the implementations.
 
 ### Three domain objects
 
@@ -56,7 +56,7 @@ The Execution Harness determines how an Agent performs a task. The Improvement H
 
 Workspace holds workspace assets and lessons. Runtime resolves bindings. Improvement stores references and fingerprints in Exploration. Source plugins retain original traces and deliverables. A reference grants no permissions. Verify original versions and dependencies on resume. Never substitute the latest version. Check current task facts and paths before reusing a component. Register a new revision to include it in the target.
 
-**The [Harness² plugin](2026-12-13-harness-improvement-loop.en.md) includes the role templates and domain prompts.** Both ship with the CLI. Workspace does not manage these prompts. Callers can only select a built-in domain and an applicable category. Workspace files, external parameters and benchmark adapters cannot supply or override prompt text. Tasks, user goals and lessons retain their own access limits.
+**The [Harness² plugin](2026-12-13-harness-improvement-loop.en.md) includes the role templates and domain prompts.** Both interfaces use the same plugin revision. Workspace does not manage these prompts. Callers can only select a built-in domain and an applicable category. Workspace files, external parameters and benchmark adapters cannot supply or override prompt text. Tasks, user goals and lessons retain their own access limits.
 
 **Freeze the selection.** Harness² resolves built-in identifiers and computes a fingerprint from the role templates, domain base and category guidance in use. Improvement records the method version, effective identifiers and fingerprint in the existing snapshot. It need not interpret domain fields or keep an editable copy of the prompts. Changes to unused domains leave this prompt fingerprint unchanged.
 
@@ -102,6 +102,10 @@ When a provider changes, follow `provides` to find affected capabilities. Trace 
 
 ### Improve one revision at a time
 
+Workspace exposes authorized assets, origins, versions, scope, dependencies and affected paths through read operations. Distinguish declarations, potential applicability and actual load evidence. Read authorized tasks by source. Save host-designed cases, suites and lessons through their asset operations. Bind lesson confirmation to an exact version.
+
+[A direct host draft](2026-12-22-host-native.en.md) can stay in the conversation. For registration, `change.propose` accepts the project, goal, supported target paths, expected original digests or absence conditions and candidate content. Workspace checks authorization, starting state and dependencies and returns change and revision references. Registration leaves target files untouched. Review or evaluate an existing revision directly without exploration or a new proposal.
+
 1. **Propose.** Improvement proposes edits in an isolated copy and specifies the task, target behavior, and behavior to preserve. Workspace checks the entire diff and its dependencies. Unchanged content comes from the parent. Include automatic trigger edits in the review. Omission does not authorize deletion.
 2. **Execute and evaluate.** Evaluation installs each complete version in the native Agent layout. When a revision changes instructions, a Skill, a script, and a Hook together, the comparison applies to the set. Attribution to one edit requires a separate controlled comparison. Selection advances only the current version in the improvement loop.
 3. **Apply and undo.** The diff from a parent to a revision explains that round's change. Workspace computes the cumulative diff from the original snapshot to the complete revision for user review and approval. Include inherited and merged edits even when the parents were never applied. Before the first write, check all targets, expected absent paths, and dependency versions. Stop the entire operation on conflict. Record progress and the states before and after each write. Verify the approved targets against the revision's result fingerprints after writing. After interruption, resume only verifiable operations. Undo checks all actual writes against the original receipt and preserves subsequent edits. Report partial completion explicitly.
@@ -123,3 +127,4 @@ This decision details the multi-file design reserved by the [revision framework]
 6. Simulate dependency drift, an occupied new path, interrupted writes, and user edits after application. Verify that a conflict detected during preflight prevents all writes. Partial progress is verifiable. Recovery avoids duplicate writes. Undo preserves subsequent edits.
 7. Change instructions in the first round. Inherit that version and edit a Skill in the next round. Leave parents unapplied. Test both successive revisions and a merge with multiple parents. Verify that review and application match the complete evaluated content and that undo covers both actual writes.
 8. With no prompt files, start explorations with the default domain, an explicit domain and a domain with a category. Verify the same selection on retry and resume. Check fingerprint stability after changes to an unused domain. Change selected content, remove the original version or revoke access. Verify that affected operations stop and history remains available.
+9. Register a host draft without Improvement and review that exact revision. Verify unchanged project files. Reject registration after source edits or creation of a file expected to be absent.
