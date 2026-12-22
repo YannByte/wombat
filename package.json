@@ -72,7 +72,7 @@
     }
   },
   "license": "MIT",
-  "description": "Improve the workspace Harness. Check configuration, review candidate revisions, and apply or undo approved changes.",
+  "description": "Make your agent work better. Wombat is an open-source tool for improving your Agent Harness. Find problems, compare changes on real tasks, and reuse what works.",
   "keywords": [
     "codex",
     "openai-codex",

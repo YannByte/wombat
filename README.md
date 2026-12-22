@@ -9,37 +9,11 @@
 
 English | [中文](README.zh-CN.md)
 
-Wombat is an open-source CLI for improving your Agent Harness. It helps you find problems, revise workflows, and test changes on real tasks.
+Wombat is an open-source tool for improving your **Agent Harness** — the instructions, Skills, Hooks, and tool settings that guide your agent in a project.
 
-Whether you’re editing one Skill or rethinking your whole workspace, you can try different approaches on the same task. Compare what your agent actually did, decide what to keep, and reuse what worked.
+Start with one Skill or an entire workflow. Ask Wombat to find problems and suggest changes, or bring your own revision. Compare both versions on the same real task, decide what to keep, and reuse what works.
 
-[Quick start](#quick-start) · [CLI guide](docs/guides/cli.en.md) · [Downloads](https://github.com/YannByte/wombat/releases) · [Feedback](https://github.com/YannByte/wombat/issues)
-
-<a id="see-it-in-action"></a>
-
-## What can you do with Wombat?
-
-### Write better Skills
-
-You wrote a Skill for code review. Your agent sometimes skips it when you ask for a patch review. When you only want an explanation of a function, it launches into a full review.
-
-Use Wombat to check the Skill definition and file references. Pick a few requests that should trigger the Skill and a few that shouldn’t. After you edit the description, try the same requests again and compare when the Skill triggers. For the review tasks, check whether the agent caught the problems in the patch.
-
-### Improve an agent workflow
-
-The instructions, Skills, Hooks, scripts, and tool settings in your workspace form your **Agent Harness**. When several parts need to work together, start with a specific goal.
-
-> My agent often misses how an API change affects existing callers. Improve the review workflow and keep the current security checks and testing requirements.
-
-Wombat can revise the review instructions, Skill, and supporting scripts together. Try both workflows on a patch that breaks an existing caller. Did the agent identify the affected code? Did it still run the required checks?
-
-### Spend less time repeating yourself
-
-If you give your agent the same reminder every time it writes release notes, turn that reminder into a requirement you can check again.
-
-> For each breaking change, tell users what will stop working and show them how to update their code.
-
-Save the task and the requirement. After you revise the release workflow, try a different set of changes. Include a fully compatible release to see whether the agent adds unnecessary migration instructions.
+[Quick start](#quick-start) · [Examples](#see-it-in-action) · [CLI guide](docs/guides/cli.en.md) · [Downloads](https://github.com/YannByte/wombat/releases) · [Feedback](https://github.com/YannByte/wombat/issues)
 
 ## Quick start
 
@@ -53,35 +27,55 @@ Packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.7
 ```
 
-### Check your workspace
+### Ask your agent to improve a workflow
 
-Open a new terminal. Go to a project where you often use an agent and run this command.
+If your agent can run shell commands, tell it what you want to improve and what must still work.
+
+> Use Wombat to improve my code review workflow. When an API changes, flag the affected callers and keep the existing security checks. Show me the proposed changes and how you would compare both workflows on the same patch. Wait for my approval before running trials. Leave the project files unchanged.
+
+### Use the terminal
+
+Open a new terminal in your project directory. Choose a starting point.
+
+| Your goal | Start here |
+|---|---|
+| Find problems in the current configuration | `wombat diagnose` |
+| See how to get a proposal for a specific goal | `wombat improve --help` |
+| See how to compare your revision with the original | `wombat compare --help` |
+
+By default, `wombat diagnose` runs local static checks. It lists what it checked and which issues to address first. You do not need an agent or an API key. It does not read session history, call a model, or run project Hooks or scripts.
+
+If your shell cannot find `wombat`, check your PATH in the [installation guide](docs/guides/installation.en.md). If a command is missing, run `wombat --help` to see which commands your installation supports.
+
+<a id="see-it-in-action"></a>
+
+## What can you do with Wombat?
+
+### Find recurring problems
+
+Your agent tries the wrong test command, then succeeds with a different one. To see how often this happened, analyze Codex tasks that ended in this project in the last 30 days.
 
 ```sh
-wombat diagnose
+wombat diagnose --agent codex --history 30d
 ```
 
-The static check runs locally. You don’t need an agent or an API key. The check makes no model calls and runs no project Hooks or scripts.
+Check which tasks Wombat included and excluded, then inspect the failures and retries. The current configuration cannot tell you which instructions the agent loaded at the time. This command runs locally without a model. Wombat sends filtered steps and results to a model only if you specify `--model`.
 
-The terminal lists issues and anything Wombat could not confirm. Copy the `wombat view` command from the output to inspect the evidence. If your terminal cannot find `wombat`, check your PATH with the [installation guide](docs/guides/installation.en.md).
+### Check when a Skill triggers
 
-### Ask your agent for help
+Your agent skips a code review Skill when you ask for a patch review. It runs the Skill when you only want an explanation of a function.
 
-Even if the static check finds no issues, you can start with a behavior you often have to correct. Give this request to an agent with shell access.
+Check the Skill definition and file references. Revise the description, then try both requests with each version. Check when the Skill triggered and whether the review caught the bug.
 
-> Use the Wombat CLI to check the Agent Harness in this workspace. Rank potential improvements by impact. Explain the evidence and expected benefit for each. Leave the files unchanged and wait before starting any trials.
+### Check that a change preserves required behavior
 
-If you have a specific goal, describe it directly.
+Give both review workflows a patch that breaks an existing caller. If the new workflow finds more affected callers but skips a security check, keep the original and revise the proposal.
 
-> Use the Wombat CLI to improve my code review Skill. I want it to catch compatibility problems and make fewer irrelevant suggestions. Show me the proposed changes, how you’ll test them, and the estimated session budget. Wait for my approval before starting trials.
+### Turn a reminder into a test
 
-Prefer the terminal? These commands list the available commands, local agent capabilities, and options for improving your Harness.
+> For each breaking change, tell users what will stop working and show them how to update their code.
 
-```sh
-wombat --help
-wombat agents
-wombat improve --help
-```
+Save this requirement with a release notes task. After you revise the workflow, try a release with a breaking change and one without. Check for missing migration steps and unnecessary warnings.
 
 <a id="how-it-works"></a>
 
@@ -128,13 +122,13 @@ Wombat writes a revision to your project only when you explicitly apply it. If a
 | Antigravity | ✓ | ✓ |
 | Claude Code | ✓ | — |
 
-Wombat can also read Claude Code traces that you select. Run `wombat agents` to check local capabilities.
+For Claude Code, select history records manually. Run `wombat agents` to check local capabilities.
 
 ## Privacy and data
 
 Wombat saves check results, execution records, reports, and change receipts locally.
 
-Trials and model reviews can send selected materials to your model provider and incur charges. Remove credentials and unrelated private information first. Check the model and budget. See [Privacy and local data](docs/reference/privacy.en.md).
+Model-assisted diagnosis, trials, and model reviews can send selected materials to your model provider and incur charges. Remove credentials and unrelated private information first. Check the model and budget. See [Privacy and local data](docs/reference/privacy.en.md).
 
 ## Update
 
