@@ -1,4 +1,4 @@
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import type { ModelSettings } from '@wombat/runtime';
 
 export const ANTIGRAVITY_EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'] as const;

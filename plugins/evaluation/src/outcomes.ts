@@ -1,4 +1,4 @@
-import {CoreError,type SuiteResult,type SuiteRow,type EvaluationResult} from '@wombat/protocol/contracts';
+import {CoreError,type SuiteResult,type SuiteRow,type EvaluationResult} from './contracts.js';
 import {fingerprint} from '@wombat/runtime';
 
 function counts(planned:number,executed:number,passed:number,failed:number) {

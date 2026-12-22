@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
-import { CoreError, type ModelList } from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
+import type {ModelList} from '@wombat/workspace/contracts';
 import { object, type SessionEvent } from '@wombat/runtime';
 import { NativeDiagnostics, stopProcess } from '@wombat/agent-support';
 import { ANTIGRAVITY_EFFORTS, type AntigravityEffort } from './model.js';

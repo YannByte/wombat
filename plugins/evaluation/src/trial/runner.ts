@@ -2,7 +2,7 @@ import type {EnvironmentProvider,TrialEnvironment} from '@wombat/runtime';
 import type {ExecutionSpec,TrialRunner} from './types.js';
 import {safeFile,snapshotPath} from '@wombat/workspace';
 import {digest,fingerprint,type ExecutionScope,type SessionProvider,type SessionTurn} from '@wombat/runtime';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 
 function assemble(spec:ExecutionSpec,environment:TrialEnvironment,signal:AbortSignal) {
   const {task:{inputs},harness:{target,text}}=spec;

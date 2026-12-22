@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
-import { validateHarnessResult } from '@wombat/protocol';
-import type { ChangeResult, EvaluationResult, EvaluationRun } from '@wombat/protocol';
+import { validateHarnessResult } from '@wombat/host/contracts';
+import type { ChangeResult, EvaluationResult, EvaluationRun } from '@wombat/host/contracts';
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 const bundle = 'synthetic release artifact';

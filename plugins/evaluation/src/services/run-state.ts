@@ -1,5 +1,6 @@
-import {runStatus,stampRun} from '@wombat/runtime';
-import type {EvaluationPlan,EvaluationRun,SuiteResult} from '@wombat/protocol/contracts';
+import {runStatus} from './run-control.js';
+import {stampRun} from '@wombat/runtime';
+import type {EvaluationPlan,EvaluationRun,SuiteResult} from '../contracts.js';
 
 const limits=['TIME_LIMIT','SESSION_LIMIT','EVALUATION_TIMEOUT'];
 export function stampEvaluation(plan:EvaluationPlan,run:EvaluationRun) {

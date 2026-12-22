@@ -1,6 +1,6 @@
 import {originals,revisions,type Choice} from './services/batch-context.js';
-import type {ExplorationResult} from '@wombat/protocol/contracts';
-import {CoreError} from '@wombat/protocol/contracts';
+import type {ExplorationResult} from './contracts.js';
+import {CoreError} from '@wombat/runtime/contracts';
 import {allocate,available,settle,type Allocation} from '@wombat/runtime';
 
 const budget=(report:ExplorationResult)=>({sessions:report.sessions,maxSessions:report.budget.maxSessions});

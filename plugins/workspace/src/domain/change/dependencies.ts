@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { CoreError } from '@wombat/protocol/contracts';
+import { CoreError } from '@wombat/runtime/contracts';
 import { type Inventory } from '@wombat/runtime';
 import {commandDirectory,literalCommand} from '../command.js';
 import {documentsFrom,resolveImports} from '../documents.js';

@@ -1,4 +1,4 @@
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import type { ModelSettings } from '@wombat/runtime';
 
 export interface DshModelRoute {

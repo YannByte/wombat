@@ -1,6 +1,6 @@
 import path from 'node:path';
 import {JSON_SCHEMA,load} from 'js-yaml';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import {digest} from '@wombat/runtime';
 import {scanDocument} from '../domain/markdown.js';
 import {commandDirectory} from '../domain/command.js';

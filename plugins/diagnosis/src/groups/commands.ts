@@ -7,6 +7,9 @@ export function commandSubject(file:Source,fact:CommandFact,
     rule:'workflow.entry'|'hook.target',guards:Source[]=[]):Subject {
   const {identity,state,evidence,detail:message,target}=fact;
   const subject:Subject={rule,identity,state,evidence,message};
+  if (target || fact.makeTarget) {
+    subject.observation={target:target?.kind??'make',name:(target?.name??fact.makeTarget)?.slice(0,400)};
+  }
   if (state!=='missing'||!target) return subject;
   const {source,name,offset:start}=target;
   const end=start+name.length;

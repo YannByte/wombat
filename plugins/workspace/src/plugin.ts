@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {workspaceLayout,type Layout} from './domain/workspace-target.js';
 import {defineComponent} from 'cordis';
 import type {ScopeProvider} from '@wombat/runtime';

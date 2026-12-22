@@ -1,11 +1,12 @@
-import type {Result} from '@wombat/runtime';
+import {catalog} from './catalog.js';
+import type {Result} from '../ports.js';
 import {resolve} from 'node:path';
 import {identify,lookup} from './references.js';
 import {execute} from './execution.js';
 import {moreCommands,usageLines} from './help.js';
 import type {CatalogReply} from '../ports.js';
 import {subcommands,nativeCommands as commands} from './routes.js';
-import {CoreError} from '@wombat/protocol';
+import {CoreError} from '@wombat/runtime/contracts';
 import {label as display,t} from '../copy/index.js';
 import {action,previewResult,summarize} from '../render/tasks.js';
 import {terminal} from '../session.js';
@@ -103,7 +104,7 @@ export async function nativeCli(argv:string[]) {
         options.values.set('--revision',[pin.revision]);
       }
       const fields=outputFields(command==='compare'&&(options.get('--case')||options.get('--suite'))?'suite run':command,options.get('--fields'));
-      const reply=await terminal().operations.catalog(command,options.positionals,
+      const reply=await catalog(command,options.positionals,
         new Map([...options.values].filter(([key])=>key!=='--fields').map(([key,values])=>[key.slice(2),values])),
         new Set([...flags.filter(key=>options.flags.has('--'+key)),...dryRun?['dry-run']:[]]),signal);
       let result:Result<unknown>=reply.kind==='preview'?previewResult(reply):reply.kind==='result'?action(reply.value):{status:reply.waiting?'waiting' as const:'completed' as const,summary:summary(command,reply.label),data:reply.data};

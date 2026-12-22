@@ -12,9 +12,9 @@ const english = { 'state.complete': 'Completed', 'state.failed': 'Failed', 'stat
 function fixture(run: (root: string) => void): void {
   const root = mkdtempSync(path.join(tmpdir(), 'wombat-i18n-check-'));
   try {
-    for (const dir of ['protocol/src/locale', 'plugins/interfaces/cli/src/copy/common']) mkdirSync(path.join(root, dir), { recursive: true });
+    for (const dir of ['plugins/interfaces/cli/src/copy/common']) mkdirSync(path.join(root, dir), { recursive: true });
     writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
-    writeFileSync(path.join(root, 'protocol/src/locale/index.ts'), `import {zh} from '../../../plugins/interfaces/cli/src/copy/common/zh.js';
+    writeFileSync(path.join(root, 'plugins/interfaces/cli/src/language.ts'), `import {zh} from './copy/common/zh.js';
 export type MessageKey = keyof typeof zh;
 export type Translate = <K extends MessageKey>(key: K) => string;
 export declare const t: Translate;
@@ -44,7 +44,7 @@ test('native result keys resolve without built artifacts and fail for missing or
   mkdirSync(path.join(root,'plugins/workspace/src'),{recursive:true});
   const native=path.join(root,'plugins/workspace/src/index.ts'),source=path.join(root,'plugins/interfaces/cli/src/render.ts');
   writeFileSync(native,"export declare function createClient():{query():Promise<{status:'complete'|'failed'}>};");
-  writeFileSync(source,"import {createClient} from '@wombat/workspace';import {t} from '@wombat/protocol/locale';export async function render(){const result=await createClient().query();return t(`state.${result.status}`);}");
+  writeFileSync(source,"import {createClient} from '@wombat/workspace';import {t} from './language.js';export async function render(){const result=await createClient().query();return t(`state.${result.status}`);}");
   assert.deepEqual(checkProject(root),[]);
   writeFileSync(native,"export declare function createClient():{query():Promise<{status:'missing'}>};");
   assert.ok(checkProject(root).some(e=>e.includes('state.missing')));
@@ -54,16 +54,16 @@ test('native result keys resolve without built artifacts and fail for missing or
 test('CLI translation keys follow the source contract without dist',()=>fixture(root=>{
   const dir=path.join(root,'plugins/interfaces/cli/src');
   mkdirSync(dir,{recursive:true});
-  const contract=path.join(root,'protocol/src/contracts.ts');
+  const contract=path.join(root,'plugins/interfaces/cli/src/contracts.ts');
   writeFileSync(contract,"export type Report={status:'complete'|'failed'};");
-  writeFileSync(path.join(dir,'report.ts'),"import type {Report} from '@wombat/protocol/contracts';import {t} from '@wombat/protocol/locale';export function render(report:Report){return t(`state.${report.status}`);}");
+  writeFileSync(path.join(dir,'report.ts'),"import type {Report} from './contracts.js';import {t} from './language.js';export function render(report:Report){return t(`state.${report.status}`);}");
   assert.deepEqual(checkProject(root),[]);
   writeFileSync(contract,"export type Report={status:'missing'};");
   assert.ok(checkProject(root).some(error=>error.includes('state.missing')));
 }));
 test('executed CLI copy check rejects untranslated copy with a nonzero exit',()=>fixture(root=>{
   const source=path.join(root,'plugins/interfaces/cli/src/render.ts');
-  writeFileSync(source,"import {t} from '@wombat/protocol/locale';export function render(){return {message:t('state.running')};}");
+  writeFileSync(source,"import {t} from './language.js';export function render(){return {message:t('state.running')};}");
   const run=()=>spawnSync(process.execPath,[script,root],{encoding:'utf8',timeout:15000,maxBuffer:1024*1024});
   assert.equal(run().status,0);
   writeFileSync(source,'export const notice={message:"Please retry"};');

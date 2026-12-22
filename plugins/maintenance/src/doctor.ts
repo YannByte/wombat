@@ -1,6 +1,6 @@
 import {accessSync,constants,existsSync,statSync} from 'node:fs';
 import path from 'node:path';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {installation} from './installation.js';
 
 export interface DoctorFacts {

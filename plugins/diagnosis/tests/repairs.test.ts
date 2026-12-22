@@ -3,7 +3,7 @@ import test from 'node:test';
 import {randomUUID} from 'node:crypto';
 import {supportsRepair} from '../src/services/repair.js';
 import type {RecordStore} from '@wombat/runtime';
-import type {CheckResult} from '@wombat/protocol/contracts';
+import type {CheckResult} from '../src/contracts.js';
 import type {DiagnosisStorage} from '../src/storage.js';
 import {checkFindings,readCheck,saveCheck} from '../src/services/records.js';
 

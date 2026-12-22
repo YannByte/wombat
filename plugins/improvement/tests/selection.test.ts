@@ -1,5 +1,5 @@
 import {eligibility} from '@wombat/improvement';
-import type {EvaluationRun} from '@wombat/protocol';
+import type {EvaluationRun} from '../src/contracts.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 test('an optional result can neither qualify nor veto a candidate',()=>{

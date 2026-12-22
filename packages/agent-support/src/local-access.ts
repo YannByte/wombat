@@ -1,5 +1,5 @@
 import { StringDecoder } from 'node:string_decoder';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 
 /** Recognize local OS denials without returning native diagnostic text or paths. */
 export function isLocalAccessDenied(error: unknown): boolean {

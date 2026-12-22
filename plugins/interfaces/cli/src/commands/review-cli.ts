@@ -1,5 +1,5 @@
 import {createInterface} from 'node:readline/promises';
-import {CoreError} from '@wombat/protocol';
+import {CoreError} from '@wombat/runtime/contracts';
 import {t} from '../copy/index.js';
 import type {HumanReview} from '@wombat/evaluation';
 import {terminal} from '../session.js';

@@ -1,5 +1,5 @@
 import {operation} from '@wombat/runtime';
-import type {Command} from '@wombat/protocol/contracts';
+import type {Command} from './contracts.js';
 
 export const diagnosisOperations={
   diagnose:{...operation('diagnosis.run','Inspect workspace and selected evidence','diagnose','DiagnosisResult','read','model'),

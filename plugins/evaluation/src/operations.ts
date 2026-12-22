@@ -6,7 +6,7 @@ import {createEvaluationService,type EvaluationEvidence} from './service.js';
 import type {ScoringPorts} from './ports/scorer.js';
 import type {EvaluationStorage} from './storage.js';
 import { operation, type ScopeProvider, type RunContext } from '@wombat/runtime';
-import { CoreError, type SkillEvaluation, type SuiteResult, type EvaluationResult, type Command } from '@wombat/protocol/contracts';
+import { CoreError, type SkillEvaluation, type SuiteResult, type EvaluationResult, type Command } from './contracts.js';
 
 export const evaluationOperations = {
   skill_evaluate: operation('skill.evaluate', 'Verify discovery and activation', 'skill_evaluate', 'SkillEvaluation', 'read', 'model', 'execute'),

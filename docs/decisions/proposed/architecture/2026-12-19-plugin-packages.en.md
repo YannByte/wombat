@@ -4,6 +4,8 @@
 
 Status: proposed
 
+The [package ownership decision](../../implemented/architecture/2026-12-22-package-ownership.en.md) specifies the host and Runtime boundaries.
+
 ## Problem
 
 Agent adapters once shared dependencies and build entries. Relative imports bypassed package checks, making it hard to verify DSH and Codex dependencies in isolation. Giving each independently activated component a package increases build and composition costs.

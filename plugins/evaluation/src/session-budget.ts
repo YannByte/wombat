@@ -1,4 +1,4 @@
-import {CoreError,type EvaluationResult,type SuiteResult} from '@wombat/protocol/contracts';
+import {CoreError,type EvaluationResult,type SuiteResult} from './contracts.js';
 
 export const defaultTrialTimeoutMs=120000;
 

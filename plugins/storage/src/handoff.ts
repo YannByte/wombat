@@ -1,7 +1,7 @@
 import path from 'node:path';
 import {digest} from '@wombat/runtime';
 import { lstatSync } from 'node:fs';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { privateDirectory, publishImmutable, readRegularBytes } from './files.js';
 import { wombatWorkspace } from './workspace.js';
 

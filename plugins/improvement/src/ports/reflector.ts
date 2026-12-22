@@ -1,4 +1,4 @@
-import type {ReflectionResult} from '@wombat/protocol/contracts';
+import type {ReflectionResult} from '../contracts.js';
 
 export type ReflectionAdvice=NonNullable<ReflectionResult['proposal']>|{noEntry:string;edits?:ReflectionResult['edits']};
 export type Reflector=(input:{

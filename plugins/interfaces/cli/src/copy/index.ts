@@ -1,5 +1,5 @@
 import {AsyncLocalStorage} from 'node:async_hooks';
-import {LocaleRuntime,type Locale,type Translate as Translator} from '@wombat/protocol/locale';
+import {LocaleRuntime,type Locale,type Translate as Translator} from '../language.js';
 import {zh as zh_workspace} from './workspace/zh.js';
 import {zh as zh_common} from './common/zh.js';
 import {zh as zh_maintenance} from './maintenance/zh.js';

@@ -3,7 +3,7 @@ import type {Improver} from '@wombat/improvement';
 import type {createPrompts} from './prompts/index.js';
 import {policy,settingsFor,type Direction} from './policy.js';
 import {proposals,compositions,type Schedule} from './attempts.js';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 
 type Batch = {
   goal:string;

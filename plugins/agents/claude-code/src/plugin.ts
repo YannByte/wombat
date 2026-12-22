@@ -1,5 +1,5 @@
 import { defineComponent } from 'cordis';
-import type { AgentCapabilities } from '@wombat/agent-support';
+import type {AgentCapabilities} from '@wombat/workspace';
 import { claudeSource } from './source.js';
 import { claudeStaticAdapter, nativeImports } from './static.js';
 

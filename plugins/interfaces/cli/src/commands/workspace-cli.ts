@@ -1,9 +1,9 @@
-import {terminal} from '../session.js';
+import {terminal,validateCommand} from '../session.js';
 import {checkReference} from './finding.js';
 import { isAbsolute,relative,resolve } from 'node:path';
 import { requestHarness } from '../session.js';
-import { CoreError, validateCommand, type CheckResult } from '@wombat/protocol';
-import {evidenceLabel} from '../render/diagnose.js';
+import { CoreError, type CheckResult } from '../contracts.js';
+import {evidenceLabel,findingText} from '../render/diagnose.js';
 import { label,t } from '../copy/index.js';
 import { cliErrorOutput } from '../render/cli-error.js';
 import { invalidInput, parseOptions, withCancellation } from './human-input.js';
@@ -34,7 +34,7 @@ export function displayCheck(value: CheckResult, json: boolean, focused=false) {
       const message=f.correspondence==='removed'?t('cli.diagnosis.recheck.removed'):
         f.correspondence==='unmatched'?t('cli.diagnosis.recheck.unmatched'):
         f.correspondence==='revision_changed'?t('cli.diagnosis.recheck.changed'):
-        f.correspondence==='scope_changed'?t('cli.diagnosis.incomparable'):f.message;
+        f.correspondence==='scope_changed'?t('cli.diagnosis.incomparable'):f.fact?findingText(f.fact,f.rule):f.message;
       const rule=label(f.rule,'rule');
       return [[t(`cli.diagnosis.status.${f.status}`),rule,location].join('  '),message].join('\n');
     });

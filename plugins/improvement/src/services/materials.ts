@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import {digest,materialIndex,object,type ReviewFiles} from '@wombat/runtime';
 
 // The lookup table lives exactly as long as one authorized role view. Never

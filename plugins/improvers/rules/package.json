@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
-    "@wombat/protocol": "workspace:*",
-    "@wombat/improvement": "workspace:*"
+    "@wombat/improvement": "workspace:*",
+    "@wombat/runtime": "workspace:*"
   },
   "license": "MIT",
   "devDependencies": {

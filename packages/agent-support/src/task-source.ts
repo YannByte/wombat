@@ -3,8 +3,8 @@ import {open,opendir} from 'node:fs/promises';
 import path from 'node:path';
 import {homedir} from 'node:os';
 import {isUtf8} from 'node:buffer';
-import {object,within,digest} from '@wombat/runtime';
-import {CoreError} from '@wombat/protocol/shared';
+import {object,within,digest} from '@wombat/runtime/utilities';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {Agent,TaskSource,HistorySource,ExecutionRecord,Observation} from '@wombat/workspace';
 
 export type Row=Record<string,unknown>;

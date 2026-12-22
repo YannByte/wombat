@@ -4,7 +4,7 @@ import {listModels} from './models.js';
 import {nativeUsage} from './usage.js';
 import type {SessionUsage as Usage} from '@wombat/runtime';
 import type { ModelSettings } from '@wombat/runtime';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { object } from '@wombat/workspace';
 import { digest, within } from '@wombat/runtime';
 import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';

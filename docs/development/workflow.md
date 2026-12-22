@@ -2,7 +2,7 @@
 
 中文 | [English](workflow.en.md)
 
-职责见[架构](architecture.md)，字段见[契约](../../protocol/README.zh-CN.md)，规则见 [AGENTS.md](../../AGENTS.md)。
+职责见[架构](architecture.md)，字段见[契约](../../scripts/operation-schemas.ts)，规则见 [AGENTS.md](../../AGENTS.md)。
 
 ## 代码规范
 

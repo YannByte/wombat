@@ -1,10 +1,11 @@
-import { isSuiteResult } from '@wombat/protocol/records';
+import { isSuiteResult } from '../generated/validate-records.js';
 import {verifySummary} from './summary.js';
 import {suiteUsage,taskRowUsage} from './trial-usage.js';
 import {stampSuite} from './run-state.js';
 import type {EvaluationStorage} from '../storage.js';
-import { digest, elapsed, interruptedElapsed, renew, settle, stopRequested, storageError, type Lease, type RecordStore, validLease } from '@wombat/runtime';
-import { CoreError, type SuiteResult } from '@wombat/protocol/contracts';
+import {stopRequested} from './run-control.js';
+import {digest, elapsed, interruptedElapsed, renew, settle, storageError, type Lease, type RecordStore, validLease} from '@wombat/runtime';
+import { CoreError, type SuiteResult } from '../contracts.js';
 import { object } from '@wombat/workspace';
 import { conflict, decodeEvaluation, invalid, uuid } from './records.js';
 

@@ -24,3 +24,5 @@ export type {TaskSource,Observation,ExecutionRecord,HistorySource} from './ports
 export type {LessonResolver} from './domain/lesson/index.js';
 
 export {definition,readMaterial} from './services/definition.js';
+export {lookup,remember} from './services/receipt.js';
+export type {AgentCapabilities} from './ports/agent-capabilities.js';

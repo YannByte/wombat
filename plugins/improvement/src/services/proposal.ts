@@ -1,5 +1,5 @@
-import {CoreError,type Command,type ImprovementResult,type RoleAttempt} from '@wombat/protocol/contracts';
-import {isImprovementResult} from '@wombat/protocol/records';
+import {CoreError,type Command,type ImprovementResult,type RoleAttempt} from '../contracts.js';
+import {isImprovementResult} from '../generated/validate-records.js';
 import {digest,fingerprint,materialIndex,object,stampRun,type Authorize,type ReadAgent,type ReviewFiles} from '@wombat/runtime';
 import {editable,resolveScope,treeAccess,verifyEdit} from './edit-scope.js';
 import {treeEdit,outsideProject,type WorkspaceService,type StaticWorkspaceAgent} from '@wombat/workspace';
@@ -44,6 +44,13 @@ export function readProposal(storage:ImprovementStorage,project:string,id:string
   return {...state,version:row.version};
 }
 
+export function proposalBudget(source:'current'|'isolated',sessions?:number) {
+  const maxSessions=sessions??(source==='isolated'?1:0);
+  if(!Number.isSafeInteger(maxSessions)||maxSessions<0||maxSessions>100)
+    throw new CoreError('INVALID_ARGUMENT','Invalid proposal session budget.');
+  return {maxSessions,timeoutMs:300000};
+}
+
 // No synthetic evaluation, trial, or execution authority for a proposal.
 export async function proposalExploration(storage:ImprovementStorage,request:Request,workspace:WorkspaceService,
     layout:StaticWorkspaceAgent,method:Improver,assemblySha256:string,authorize:Authorize,outer:AbortSignal,
@@ -57,6 +64,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   const old=storage(storage.files.open(project),db=>db.read('exploration',id)) && readProposal(storage,project,id);
   if (request.action==='improvement_resume' && (!old || request.explorationId!==id || request.segmentId!==old.report.segmentId)) throw conflict();
   if (old && (request.action==='improvement_start'||old.report.status==='stopped')) return old.report;
+  proposalBudget(proposal.improverSource,maxSessions);
   const current=proposal.improverSource==='current';
   const correction=workspace.assets.sourceIdentity(proposal,project);
   const findings=proposalFindings({findingForProposal,issueEvidence},project,agent,proposal);
@@ -67,7 +75,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   const {target,tree,asset,editScope,companions}=resolve();
   const allowed=editable(editScope);
   const entry=workspace.assets.layout.editEntry(target);
-  if (!entry || !layout.matchesLayout(agent,entry) || !goal.trim() || !preserve.trim() || maxSessions>100 ||
+  if (!entry || !layout.matchesLayout(agent,entry) || !goal.trim() || !preserve.trim() ||
       current && (proposal.improverModel||proposal.improverAgent||proposal.improverSpeed||proposal.improverEffort) ||
       !current && !proposal.improverModel?.trim()) throw new CoreError('INVALID_ARGUMENT','Check the proposal target and model.');
 

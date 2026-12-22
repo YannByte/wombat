@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { digest, within } from '@wombat/runtime';
 import type { EnvironmentPreview } from '@wombat/runtime';
 import type { AntigravityLauncherBinding } from './launcher.js';

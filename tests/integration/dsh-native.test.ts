@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { digest } from '../../runtime/src/index.js';
+import { digest } from '../../packages/runtime/src/index.js';
 import { dshModels, dshSessions } from '../../plugins/agents/dsh/src/index.js';
 import {localEnvironment} from '../../plugins/environments/local/src/index.js';
 

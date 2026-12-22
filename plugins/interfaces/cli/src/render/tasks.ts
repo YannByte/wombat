@@ -1,8 +1,9 @@
+import {workspaceCommand as dispatchTask} from '../commands/entry.js';
 import {identify} from '../commands/references.js';
 import {commandText,projectCommand} from '../commands/command.js';
 import {detailCommand,flag} from '../commands/routes.js';
-import {CoreError,type AgentId,type HarnessResult} from '@wombat/protocol';
-import type {Result} from '@wombat/runtime';
+import {CoreError,type AgentId,type HarnessResult} from '../contracts.js';
+import type {Result} from '../ports.js';
 import {label,t} from '../copy/index.js';
 import {terminal} from '../session.js';
 import type {Command,Options,TaskReply,Preview} from '../ports.js';
@@ -168,7 +169,7 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
 
 
 export async function workspaceCommand(command:Command,options:Options,query:{signal:AbortSignal},json=false):Promise<Result<unknown>> {
-  const reply=await terminal().operations.task(command,options,query);
+  const reply=await dispatchTask(command,options,query);
   if(reply.kind==='preview')return previewResult(reply);
   if(reply.kind==='waiting'){
     const {reason,agent,data}=reply;
@@ -208,6 +209,7 @@ function repair({record:result,review,findingId}:Extract<TaskReply,{kind:'repair
 
 export function previewResult(reply:Preview):Result<unknown>{
   const display=(key:string,value:unknown)=>{
+    if(key==='skipped'&&Array.isArray(value))return value.map(reason=>label(String(reason))).join(', ');
     if(key==='mode')return label(String(value));
     if(key==='improverAgent'&&value==='current')return t('cli.task.current');
     return Array.isArray(value)?value.join(', '):String(value);

@@ -1,5 +1,5 @@
 import {writeHelp,systemHelp} from './help.js';
-import {CoreError} from '@wombat/protocol';
+import {CoreError} from '@wombat/runtime/contracts';
 export async function runSystemCli(argv:string[]):Promise<number>{
   if (argv[0]==='review'&&(argv.includes('--help')||argv.includes('-h'))){writeHelp('system',argv);return 0;}
   if (argv[0]==='review') return (await import('./review-cli.js')).reviewCli(argv.slice(1));

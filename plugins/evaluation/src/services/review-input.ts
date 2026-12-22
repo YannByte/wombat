@@ -1,4 +1,4 @@
-import {CoreError,type EvaluationTrial} from '@wombat/protocol/contracts';
+import {CoreError,type EvaluationTrial} from '../contracts.js';
 import type {EvaluationFiles} from '../storage.js';
 import type {EvaluationRecord} from './records.js';
 import {priorOutputs,reviewEvidence} from './review-files.js';

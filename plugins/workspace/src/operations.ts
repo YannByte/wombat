@@ -7,7 +7,7 @@ import type {LessonEvidence} from './domain/lesson/index.js';
 import {caseAction} from './services/cases.js';
 import type { WorkspaceStorage } from './domain/workspace-target.js';
 import { operation, type ScopeProvider } from '@wombat/runtime';
-import { CoreError, type TaskResult, type TaskList, type CaseResult, type ChangeResult, type LessonResult, type Command } from '@wombat/protocol/contracts';
+import { CoreError, type TaskResult, type TaskList, type CaseResult, type ChangeResult, type LessonResult, type Command } from './contracts.js';
 
 export const workspaceOperations = {
   propose: operation('change.propose', 'Prepare a revision', 'propose', 'ChangeResult', 'read','asset'),

@@ -44,6 +44,8 @@ function instructionEntries({required,observed,instructions,dependencies,uncerta
             omitted ? (reason ?? 'The required entry exceeds the agent byte budget and is omitted.') :
               (reason ?? 'The required instruction entry is shadowed or empty.');
     const result = definition('instruction.entry', file, state, message, entry);
+    if (state!=='present') result.observation={
+      constraint:!candidate?'outside':truncated?'truncated':omitted?'omitted':undefined};
     if (other) result.evidence.push(evidence(other));
     subjects.push(result);
   }

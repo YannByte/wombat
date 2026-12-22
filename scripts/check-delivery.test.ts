@@ -18,8 +18,15 @@ test('CLI-only delivery rejects additional product entry points', () => {
     writeFileSync(path.join(root,'plugins/workspace/package.json'),JSON.stringify({exports:{'./http':'./http.js'}}));
     assert.match(deliveryErrors(root).join('\n'),/removed host dependency/);
     writeFileSync(path.join(root,'plugins/workspace/package.json'),'{}');
+    for (const dir of ['apps/wombat','runtime','protocol']) {
+      mkdirSync(path.join(root,dir),{recursive:true});
+      const manifest=path.join(root,dir,'package.json');
+      writeFileSync(manifest,'{}');
+      assert.deepEqual(deliveryErrors(root),['Removed delivery surface: '+dir+'/package.json']);
+      rmSync(manifest);
+    }
     for (const entry of ['plugin', 'apps/codex-plugin']) {
-      mkdirSync(path.join(root, entry));
+      mkdirSync(path.join(root, entry),{recursive:true});
       assert.ok(deliveryErrors(root).includes('Removed delivery surface: ' + entry));
       rmSync(path.join(root, entry), {recursive:true});
     }

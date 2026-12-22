@@ -1,6 +1,6 @@
 import {resolve} from 'node:path';
-import type {HarnessResult} from '@wombat/protocol';
-import type {Result} from '@wombat/runtime';
+import type {HarnessResult} from '../contracts.js';
+import type {Result} from '../ports.js';
 import type {Reference} from '../ports.js';
 import {terminal} from '../session.js';
 import {invalidInput} from './human-input.js';

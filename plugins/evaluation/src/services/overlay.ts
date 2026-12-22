@@ -28,7 +28,7 @@ export function verifiedOverlay(io:EvaluationFiles, surface:StaticWorkspaceAgent
 
 // Historical evidence checks need only the exact files admitted at planning.
 // New executions still resolve the native layout through verifiedOverlay.
-export function verifyRecordedFiles(io:EvaluationFiles,plan:Pick<import('@wombat/protocol/contracts').EvaluationPlan,
+export function verifyRecordedFiles(io:EvaluationFiles,plan:Pick<import('../contracts.js').EvaluationPlan,
     'effectiveScope'|'userFiles'>,requested:string[] = []) {
   const expected=plan.userFiles??[];
   if ((plan.effectiveScope??'workspace')==='workspace' && !expected.length && !requested.length) return;

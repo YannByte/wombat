@@ -1,5 +1,5 @@
 import {requireScorer} from '../ports/scorer.js';
-import {CoreError,type RoleAttempt} from '@wombat/protocol/contracts';
+import {CoreError,type RoleAttempt} from '../contracts.js';
 import {digest,fingerprint,materialIndex,type ReviewFiles,type SessionDocument} from '@wombat/runtime';
 import type {EvaluationStorage} from '../storage.js';
 import {isUtf8} from 'node:buffer';

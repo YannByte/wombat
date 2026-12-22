@@ -1,5 +1,5 @@
 import {requireScorer} from '../ports/scorer.js';
-import {CoreError,type RoleAttempt,type EvaluationTrial,type EvaluationCriterionResult as Row} from '@wombat/protocol/contracts';
+import {CoreError,type RoleAttempt,type EvaluationTrial,type EvaluationCriterionResult as Row} from '../contracts.js';
 import {digest,type CallContext} from '@wombat/runtime';
 import type {ContentVerdict,DeterministicScorer,ContentScorer,ReviewSample} from '../ports/scorer.js';
 import type {reviewMaterials} from './review-input.js';
@@ -60,7 +60,7 @@ export function judgeTrial(scorer:Partial<DeterministicScorer>,...args:Parameter
 }
 
 // Keep the paired baseline complete so that a repaired candidate can be compared.
-export function failedGate(plan:import('@wombat/protocol/contracts').EvaluationPlan,trial:EvaluationTrial) {
+export function failedGate(plan:import('../contracts.js').EvaluationPlan,trial:EvaluationTrial) {
   return !(plan.mode==='compare' && trial.specId==='baseline') &&
     plan.criteria.some(c=>c.mandatory!==false && c.kind!=='content' &&
       trial.criteria.some(row=>row.criterionId===c.id && row.status==='fail'));

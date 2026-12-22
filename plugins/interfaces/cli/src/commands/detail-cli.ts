@@ -1,11 +1,11 @@
 import {identify} from './references.js';
 import {usageLines} from './help.js';
 import {label,t} from '../copy/index.js';
-import {terminal} from '../session.js';
+import {terminal,validateCommand} from '../session.js';
 import { randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CoreError, validateCommand, type HarnessResult } from '@wombat/protocol';
+import { CoreError, type HarnessResult } from '../contracts.js';
 import { displayCheck } from './workspace-cli.js';
 import {present} from '../render/tasks.js';
 import {requestHarness} from '../session.js';

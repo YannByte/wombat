@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import {executionCandidate} from '../src/services/prerequisite.js';
 import {archivedContent} from '../src/services/batch-context.js';
 

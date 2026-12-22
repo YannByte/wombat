@@ -1,10 +1,10 @@
-import { isEvaluationCase, isCaseResult } from '@wombat/protocol/records';
+import { isEvaluationCase, isCaseResult } from '../generated/validate-records.js';
 import type { AssetFiles,WorkspaceLayout } from '../domain/workspace-target.js';
 import { digest, storageError, type Authorize, workspaceSlug } from '@wombat/runtime';
 import {
   CoreError, type Command, type CaseResult, type EvaluationCase, type EvaluationPlan,
   type SkillEvaluation,
-} from '@wombat/protocol/contracts';
+} from '../contracts.js';
 import { dump, JSON_SCHEMA, load as yaml } from 'js-yaml';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';

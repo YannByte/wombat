@@ -1,5 +1,5 @@
 import {cacheMetrics,sumUsage,type Usage} from '@wombat/evaluation';
-import type {ExplorationResult,ImprovementResult} from '@wombat/protocol/contracts';
+import type {ExplorationResult,ImprovementResult} from '../contracts.js';
 import type {EvaluationEvidence} from '../service.js';
 import {originals,revisions} from './batch-context.js';
 

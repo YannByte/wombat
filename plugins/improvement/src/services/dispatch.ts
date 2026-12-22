@@ -3,7 +3,7 @@ import {originals,revisions,assessed,archivedContent,parentOf,type Choice,type B
 import {indexedObservations} from './materials.js';
 import {explorationView} from './history.js';
 import path from 'node:path';
-import {CoreError, type ExplorationBatch} from '@wombat/protocol/contracts';
+import {CoreError, type ExplorationBatch} from '../contracts.js';
 import {sameAssessment} from '@wombat/evaluation';
 import {materialIndex,note,fingerprint,type CallContext} from '@wombat/runtime';
 import {editable,treeAccess,verifyEdit} from './edit-scope.js';
@@ -14,7 +14,7 @@ import type {RevisionIntent,AdviceJournal} from './exploration-record.js';
 
 interface DispatchContext extends BatchContext {
   reusable:Choice[];
-  pinned?:import('@wombat/protocol/contracts').ImprovementResult['attempts'][number];
+  pinned?:import('../contracts.js').ImprovementResult['attempts'][number];
   binding?:string;
   correctionAllowed:boolean;
   findings:ReturnType<typeof import('./plan-exploration.js').proposalFindings>;

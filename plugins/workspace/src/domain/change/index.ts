@@ -1,7 +1,8 @@
 import type { AssetFiles } from '../workspace-target.js';
 import type { WorkspaceStorage } from '../workspace-target.js';
-import { digest, isMissing, lookup, recordOperation as operation, remember, scopedId, type Authorize, type RecordOperation as Operation, within } from '@wombat/runtime';
-import { CoreError, type Command, type ChangeResult } from '@wombat/protocol/contracts';
+import {lookup,remember} from '../../services/receipt.js';
+import {digest, isMissing, recordOperation as operation, scopedId, type Authorize, type RecordOperation as Operation, within} from '@wombat/runtime';
+import { CoreError, type Command, type ChangeResult } from '../../contracts.js';
 import { treeFingerprint } from '../../harness.js';
 import type { WorkspaceLayout } from '../workspace-target.js';
 import { randomUUID } from 'node:crypto';
@@ -21,7 +22,7 @@ type TrialReference = NonNullable<ApplyRequest['verification']>;
 type Lineage = { companions?:string[]; unverifiedPaths?:string[]; lessonUses?: ChangeResult['lessonUses']; baseline: TrialReference; parents: NonNullable<ChangeResult['parents']> };
 type WriteRequest=Extract<ChangeAction,{action:'change_apply'|'change_reselect'}>;
 export type ChangeEvidence = ChangeRequirement & {
-  verified: Pick<import('@wombat/protocol/contracts').EvaluationPlan,'project'|'changeId'|'revision'|'evaluationId'|'activationVersion'>;
+  verified: Pick<import('../../contracts.js').EvaluationPlan,'project'|'changeId'|'revision'|'evaluationId'|'activationVersion'>;
 };
 type ChangeRequirement = {
   action:WriteRequest['action']; reference:TrialReference; changeId:string; project:string;

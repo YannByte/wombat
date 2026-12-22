@@ -1,4 +1,9 @@
 export const en = {
+  "cli.field.skipped": "Reasons for skipping",
+  "cli.label.CASE_STALE": "Case inputs changed",
+  "cli.label.AGENT_LAYOUT_MISMATCH": "The target does not match the agent layout",
+  "cli.label.ISOLATED_EXECUTION_UNAVAILABLE": "Isolated execution unavailable",
+  "cli.label.OVERLAY_UNAVAILABLE": "User configuration unavailable",
   "cli.task.check": "Check project settings or look for recurring problems in task history.",
   "cli.task.eval": "Plan an evaluation for the monthly report case",
   "cli.task.improve": "Set a goal to include refunds in the report",

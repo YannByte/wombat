@@ -1,13 +1,14 @@
 import {originals,revisions,type Choice} from './batch-context.js';
 import {explorationId} from './identity.js';
 import {selectDelivery,trialRef} from './selection.js';
-import { isExplorationResult } from '@wombat/protocol/records';
+import { isExplorationResult } from '../generated/validate-records.js';
 import {readImprovement} from './improvement-plan.js';
 import {stampExploration} from './run-state.js';
 import type {ImprovementStorage} from '../storage.js';
 import type { EvaluationEvidence } from '../service.js';
-import { note, fingerprint, digest, elapsed, interruptedElapsed, renew, stopRequested, type Lease, type RecordStore, validLease } from '@wombat/runtime';
-import { CoreError, type ExplorationResult, type ExplorationBatch } from '@wombat/protocol/contracts';
+import {stopRequested} from '@wombat/evaluation';
+import {note, fingerprint, digest, elapsed, interruptedElapsed, renew, type Lease, type RecordStore, validLease} from '@wombat/runtime';
+import { CoreError, type ExplorationResult, type ExplorationBatch } from '../contracts.js';
 import { object } from '@wombat/workspace';
 import { sameAssessment } from '@wombat/evaluation';
 import { allocations, settleBranch } from '../batch.js';

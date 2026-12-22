@@ -22,7 +22,7 @@ Status: proposed
 | 绑定 Binding | 本次由谁为哪个消费方提供能力？ | Runtime 把消费方的端口与选定插件、行为修订号及有效配置关联起来。按需记录角色、Agent、模型、推理强度和速度。 |
 | 作用域 Scope | 哪些调用共享服务，资源何时释放？ | Runtime 用 Cordis 的 Context 和 Fiber 管理实例，规定请求与并行执行的隔离、取消和清理边界。作用域只在进程内有效。 |
 
-遵循[核心插件决策](2026-12-13-core-plugins.md)。只有 Runtime 装配代码和各插件的 `plugin.ts` 注册入口可以导入 Cordis。核心插件按允许的依赖方向调用注入的公开服务。能力插件实现消费方定义的端口。领域逻辑、[CLI 插件](../../implemented/architecture/2026-12-22-cli-plugin.md)的命令与展示代码、`protocol/`、Agent 协议实现和持久化记录都独立于 Cordis。禁止通过全局服务查找或事件总线绕过依赖方向。
+遵循[核心插件决策](2026-12-13-core-plugins.md)。只有 Runtime 装配代码和各插件的 `plugin.ts` 注册入口可以导入 Cordis。核心插件按允许的依赖方向调用注入的公开服务。能力插件实现消费方定义的端口。领域逻辑、[CLI 插件](../../implemented/architecture/2026-12-22-cli-plugin.md)的命令与展示代码、插件契约、Agent 协议实现和持久化记录都独立于 Cordis。禁止通过全局服务查找或事件总线绕过依赖方向。
 
 ### 如何确定绑定
 
@@ -57,7 +57,7 @@ Agent 指 Wombat 接入的产品，如 Codex、Claude Code 或 DSH。每个产�
 
 产品已安装、模型可用、会话具备所需隔离能力是三项独立事实。静态检查只需要相应的 Harness 能力。只读会话可用于改进或评阅，执行任务还要满足冻结的隔离和写入要求。能力缺失或无法确认时说明受阻步骤，保留候选，禁止静默切换产品、模型或参数。查询历史结果无需探测 Agent。
 
-协议单独定义产品标识（AgentId）和角色调用记录（RoleAttempt）。Runtime 提供结构化调用（StructuredCall），用 CallContext 传递已授权的只读会话、材料、时限与预算。它核对响应与调用的对应关系，记录尝试，处理取消与有限重试。调用方提供输入、输出约束和验收函数，选择重试范围。盲评只交付匿名材料，按角色累计重试。取消计入调用消耗，独立于无效输出次数。
+[Runtime 契约](../../implemented/architecture/2026-12-22-package-ownership.md)定义产品标识（AgentId）和角色调用记录（RoleAttempt）。Runtime 提供结构化调用（StructuredCall），用 CallContext 传递已授权的只读会话、材料、时限与预算。它核对响应与调用的对应关系，记录尝试，处理取消与有限重试。调用方提供输入、输出约束和验收函数，选择重试范围。盲评只交付匿名材料，按角色累计重试。取消计入调用消耗，独立于无效输出次数。
 
 Runtime 定义共享的 Session 和 SessionProvider 接口。Agent 插件实现原生会话，按获准的目录、模型和权限打开 Session，处理消息、事件、取消和关闭。SessionTurn 只描述一次交互中观察到的事实。由 Runtime 持有这组接口，Agent 插件就能独立于 Evaluation 编译，改进方和执行方也能分别取得所需能力。代价是不同 Agent 必须共用一套最小会话契约。任务规格、评分规则和提案策略由各自的消费方定义。
 

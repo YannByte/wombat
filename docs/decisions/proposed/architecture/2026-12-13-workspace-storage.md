@@ -4,6 +4,8 @@
 
 Status: proposed
 
+[基础包决策](../../implemented/architecture/2026-12-22-package-ownership.md)明确宿主和 Runtime 的边界。
+
 ## 问题
 
 用户和 Agent 可以直接修改月报用例。若 SQLite 也保存一份当前定义，两份内容发生冲突时，下一次评测该读哪份？若恢复时重新读当前文件，又会把修改后的用例混入已经开始的对照。经验内容也可以编辑，但用户只批准了当时看到的版本。

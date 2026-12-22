@@ -1,6 +1,6 @@
 import {digest,object} from '@wombat/runtime';
 import type {ExecutionRecord,Observation} from '@wombat/workspace';
-import type {DiagnosisDetail} from '@wombat/protocol/contracts';
+import type {DiagnosisDetail} from '../contracts.js';
 
 export const layers=['E','T','C','L','O','V','G'];
 export const staticLayers=(rule:string)=>({

@@ -1,4 +1,5 @@
-import { CoreError, type RoleAttempt,type Command, type ExplorationResult } from '@wombat/protocol/contracts';
+import {materialInstructions} from './instructions.js';
+import { CoreError, type RoleAttempt,type Command, type ExplorationResult } from '../contracts.js';
 import {fingerprint as hash} from '@wombat/runtime';
 import {digest,roleView,type StructuredCall,type CallContext} from '@wombat/runtime';
 
@@ -46,7 +47,7 @@ export const methodAdvice=({handoff:io,call:advise}:AdvicePorts,{instructions,in
     if (source!=='current') {
       if (!advise || !('agent' in context)) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing isolated proposal session.');
       const prefix=instructionPrefixes?.find(text=>contract.startsWith(text+'\n\n'));
-      return advise({...context,instructionPrefix:prefix},attempts,role,data,contract,accept);
+      return advise({...context,maxAttempts:2,instructionPrefix:prefix,materialInstructions,retryAfterTimeout:!!context.ownerAttemptId,recordReads:!!context.ownerAttemptId},attempts,role,data,contract,accept);
     }
     const {files,materials}=roleView(context.materials??{});
     const contractSha256=digest(contract);

@@ -1,5 +1,5 @@
 import childProcess from 'node:child_process';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 
 const parser = `import sys
 try:

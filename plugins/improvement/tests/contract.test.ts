@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateCommand} from '@wombat/protocol';
+import {validate as validateCommand} from '../src/generated/validate-command.js';
 import {trialRequest} from '../src/services/plan-exploration.js';
 import {planMethod,runImprover,validateOutcome} from '../src/engine.js';
 import type {ImprovementContext,ImprovementRequest,Improver,Attempt,ImprovementOutcome} from '../src/improver.js';

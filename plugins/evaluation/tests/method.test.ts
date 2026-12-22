@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type {EvaluationPlan,SuiteRow} from '@wombat/protocol/contracts';
+import type {EvaluationPlan,SuiteRow} from '../src/contracts.js';
 import {caseDesign,suiteDesign,taskDesign} from '../src/services/design.js';
 import type {Evaluator} from '../src/ports/evaluator.js';
 import {baselineKey} from '../src/services/task-plan.js';

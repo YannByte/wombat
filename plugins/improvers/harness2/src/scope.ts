@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {Improver} from '@wombat/improvement';
 
 // A suggestion is a bounded choice among discovered assets. Free text

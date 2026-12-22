@@ -1,7 +1,8 @@
 import { EventEmitter, on } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { CoreError, type ModelList } from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
+import type {ModelList} from '@wombat/workspace/contracts';
 import { readSessions, type EnvironmentPreview, type ModelSettings, type SessionEvent, type SessionProvider } from '@wombat/runtime';
 import { inspectAntigravityLauncher, resolveAntigravityExecutable } from './launcher.js';
 import { validateAntigravityModel, validateAntigravityModelSettings } from './model.js';

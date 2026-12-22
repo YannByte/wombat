@@ -1,4 +1,4 @@
-import {CoreError,type ExplorationResult} from '@wombat/protocol/contracts';
+import {CoreError,type ExplorationResult} from '../contracts.js';
 import {fingerprint,settings} from '@wombat/runtime';
 import type {ExecutionContext} from './batch-context.js';
 import {reservePair,settleBranch} from '../batch.js';

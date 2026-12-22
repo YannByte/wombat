@@ -2,13 +2,13 @@ import {requireScorer} from '../ports/scorer.js';
 import {randomInt} from 'node:crypto';
 import {InputPending,digest,fingerprint,object,type RecordStore} from '@wombat/runtime';
 import {type EvaluationStorage} from '../storage.js';
-import type {EvaluationPlan,EvaluationRun,EvaluationTrial} from '@wombat/protocol/contracts';
+import type {EvaluationPlan,EvaluationRun,EvaluationTrial} from '../contracts.js';
 import type {BlindJudgment,BlindScorer} from '../ports/scorer.js';
 import type {CallContext} from '@wombat/runtime';
 
 type BlindReview=NonNullable<EvaluationRun['blind']>;
 import {appendAttempts} from './verdict.js';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 type Materials=ReturnType<typeof import('./review-input.js').reviewMaterials> & {otherPlan?:EvaluationPlan};
 
 // Only plain, unlabeled text is eligible. Do not try to scrub a document with known identifying material.

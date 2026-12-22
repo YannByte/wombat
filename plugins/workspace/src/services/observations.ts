@@ -1,5 +1,5 @@
 import path from 'node:path';
-import {CoreError,type Command} from '@wombat/protocol/contracts';
+import {CoreError,type Command} from '../contracts.js';
 import {within} from '@wombat/runtime';
 import type {StaticWorkspaceAgent} from '../ports/agent.js';
 import type {WorkspaceStorage} from '../domain/workspace-target.js';

@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-test('package exports, portable protocol and independent plugin packages enforce import boundaries', () => {
+test('package exports, portable contracts and independent plugin packages enforce import boundaries', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-module-boundaries-'));
   try {
     const write = (relative: string, contents: string) => {
@@ -25,9 +25,10 @@ test('package exports, portable protocol and independent plugin packages enforce
       if (plugin) write(owner + '/src/plugin.ts', "import {defineComponent} from 'cordis';");
       write(owner + '/src/index.ts', '');
     }
-    write('apps/wombat/src/index.ts', "import { run } from './composition/index.js';");
-    write('apps/wombat/src/composition/index.ts', "import '@wombat/agent-dsh'; export { run } from '@wombat/workspace';");
+    write('packages/wombat/src/index.ts', "import { run } from './composition/index.js';");
+    write('packages/wombat/src/composition/index.ts', "import '@wombat/agent-dsh'; export { run } from '@wombat/workspace';");
     write('plugins/agents/dsh/src/session.ts', "import type {SessionProvider} from '@wombat/runtime'; import type {StaticAgentAdapter} from '@wombat/workspace';");
+    write('packages/agent-support/src/helpers.ts', "import {object} from '@wombat/runtime/utilities'; import type {HistorySource} from '@wombat/workspace';");
     write('plugins/storage/src/index.ts', "import {DatabaseSync} from 'node:sqlite';");
     write('plugins/workspace/src/domain/check.ts', "import type {StoragePort} from '@wombat/runtime';");
     write('plugins/improvers/harness2/src/proposals/call.ts', "import type {StructuredCall} from '@wombat/runtime';");
@@ -36,7 +37,7 @@ test('package exports, portable protocol and independent plugin packages enforce
     write('plugins/diagnosis/src/groups/hooks.ts', "const id='hook.activation';");
     write('plugins/improvement/src/client.ts', "import type {EvaluationClient} from '@wombat/evaluation';");
     write('plugins/improvers/harness2/src/strategy.ts', "const parallelCompose=['merge','adopt','keep'];");
-    write('protocol/contracts/workspace.ts', 'type Options=Record<string,string|string[]>;');
+    write('plugins/improvement/contracts.ts', 'type Options=Record<string,string|string[]>;');
     write('plugins/improvement/src/decision.ts', "type Decision='edit'|'reuse'|'original'|'skip';");
     const script = fileURLToPath(new URL('./check-module-boundaries.mjs', import.meta.url));
     const run = () => spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8', timeout: 10000, maxBuffer: 1024 * 1024 });
@@ -57,11 +58,16 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/agents/dsh/src/deep.ts', "import '@wombat/agent-codex/src/session';", /non-public package import/],
       ['plugins/scorers/standard/src/deterministic.ts', "import './blind.js';", /independent scorer components/],
       ['plugins/scorers/standard/src/check.ts', "const plugin={name:'scorer.deterministic',inject:['structuredCall']};", /unexpected evaluation capability/],
-      ['runtime/src/concrete.ts', "import '@wombat/agent-dsh';", /non-public package import/],
+      ['packages/runtime/src/concrete.ts', "import '@wombat/agent-dsh';", /non-public package import/],
+      ['packages/agent-support/src/runtime.ts', "import {object} from '@wombat/runtime';", /portable helpers/],
+      ['packages/agent-support/src/workspace.ts', "import '@wombat/workspace';", /portable helpers/],
       ['packages/agent-support/src/leak.ts', "import '@wombat/agent-codex';", /non-public package import/],
       ['packages/agent-support/src/cordis.ts', "import 'cordis';", /Cordis outside composition/],
-      ['protocol/contracts/workspace.ts', "const strategy='parallel';", /Harness² scheduling/],
-      ['runtime/src/storage.ts', 'interface EvaluationFiles {}', /domain contracts/],
+      ['plugins/workspace/contracts.ts', "import '../evaluation/contract-fields.ts';", /only import declared schema fields/],
+      ['plugins/improvement/contracts.ts', "const strategy='parallel';", /Harness² scheduling/],
+      ['packages/runtime/src/roles.ts', "const role='diagnoser';", /select business roles/],
+      ['plugins/interfaces/cli/src/private.ts', "import {matchingCases} from '@wombat/workspace';", /CLI must use public operations/],
+      ['packages/runtime/src/storage.ts', 'interface EvaluationFiles {}', /domain contracts/],
       ['plugins/improvement/src/leak.ts', "type Ports=Omit<EvaluationPorts,'execute'>;", /evaluation client/],
       ['plugins/improvement/src/backdoor.ts', "import '@wombat/improver-harness2';", /non-public package import/],
       ['plugins/improvement/src/options.ts', "const labels=budget.options.directions;", /Harness² scheduling/],
@@ -84,23 +90,23 @@ test('package exports, portable protocol and independent plugin packages enforce
       ['plugins/evaluation/src/reverse.ts', "import '@wombat/improver-rules';", /non-public package import/],
       ['plugins/agents/codex/src/plugin.ts', "import type {Context} from 'cordis';", /register services directly/],
       ['plugins/storage/src/nested/plugin.ts', "import 'cordis';", /Cordis outside composition/],
-      ['runtime/src/command.ts', "import type {OperationInput} from '@wombat/protocol';", /public transport belongs at the entry/],
-      ['plugins/evaluation/src/record.ts', "import {validateHarnessResult} from '@wombat/protocol';", /public transport belongs at the entry/],
-      ['runtime/src/files.ts', "import 'node:fs/promises';", /use an injected capability/],
-      ['runtime/src/provider.ts', "import '@wombat/storage';", /non-public package import/],
+      ['packages/runtime/src/command.ts', "import type {OperationInput} from '@wombat/protocol';", /non-public package import/],
+      ['plugins/evaluation/src/record.ts', "import {validateHarnessResult} from '@wombat/protocol';", /non-public package import/],
+      ['packages/runtime/src/files.ts', "import 'node:fs/promises';", /use an injected capability/],
+      ['packages/runtime/src/provider.ts', "import '@wombat/storage';", /non-public package import/],
       ['plugins/workspace/src/service.ts', "import '@wombat/evaluation';", /non-public package import/],
       ['plugins/evaluation/src/service.ts', "import '@wombat/improvement';", /non-public package import/],
       ['plugins/improvement/src/domain.ts', "import 'cordis';", /Cordis outside composition/],
-      ['runtime/src/process.ts', "import '@wombat/workspace';", /non-public package import/],
-      ['protocol/src/internal.ts', "export type Info = import('node:fs').Stats;", /portable and dependency-free/],
-      ['apps/wombat/src/internal.ts', "import '@wombat/workspace/src/service';", /non-public package import/],
-      ['apps/wombat/src/relative.ts', "import '../../../plugins/workspace/src/index.js';", /cross-package relative import/],
-      ['apps/wombat/src/absolute.ts', "import 'file:///outside/index.js';", /absolute source import/],
+      ['packages/runtime/src/process.ts', "import '@wombat/workspace';", /non-public package import/],
+      ['packages/runtime/src/contracts.ts', "export type Info = import('node:fs').Stats;", /portable and dependency-free/],
+      ['packages/wombat/src/internal.ts', "import '@wombat/workspace/src/service';", /non-public package import/],
+      ['packages/wombat/src/relative.ts', "import '../../../plugins/workspace/src/index.js';", /cross-package relative import/],
+      ['packages/wombat/src/absolute.ts', "import 'file:///outside/index.js';", /absolute source import/],
       ['plugins/interfaces/cli/src/bypass.ts', "import '@wombat/storage';", /non-public package import/],
       ['plugins/interfaces/cli/src/maintenance.ts', "import '@wombat/maintenance';", /CLI must use public operations/],
       ['plugins/maintenance/src/bypass.ts', "import '@wombat/evaluation';", /non-public package import/],
-      ['apps/wombat/src/bypass.ts', "import '@wombat/improvement';", /CLI must use public operations/],
-      ['apps/wombat/src/direct.ts', "import './composition/approval.js';", /CLI must use public operations/],
+      ['packages/wombat/src/bypass.ts', "import '@wombat/improvement';", /CLI must use public operations/],
+      ['packages/wombat/src/direct.ts', "import './composition/approval.js';", /CLI must use public operations/],
       ['plugins/evaluation/src/agent.ts', "const load = () => import('@wombat/agent-dsh');", /non-public package import/],
       ['plugins/evaluation/src/db.ts', "import 'node:sqlite';", /use an injected capability/],
       ['plugins/workspace/src/db.ts', "export * from '@wombat/runtime/database';", /non-public package import/],
@@ -114,7 +120,7 @@ test('package exports, portable protocol and independent plugin packages enforce
     write('plugins/undeclared/package.json', '{}');
     write('plugins/agents/package.json', '{}');
     write('plugins/scorers/src/index.ts', '');
-    write('protocol/package.json', '{"name":"@wombat/protocol","dependencies":{"runtime-library":"1.0.0"}}');
+    write('packages/runtime/package.json', '{"name":"@wombat/runtime","dependencies":{"runtime-library":"1.0.0"}}');
     rmSync(path.join(root, 'plugins/evaluators/standard/src/plugin.ts'));
     write('plugins/evaluators/standard/package.json', '{"name":"@wombat/evaluator-standard"}');
     const failed = run();
@@ -128,7 +134,7 @@ test('package exports, portable protocol and independent plugin packages enforce
       assert.ok(diagnostics.some(line => line.startsWith(file + ':') && message.test(line)), file + '\n' + failed.stderr);
     }
     assert.match(failed.stderr, /plugins\/undeclared: package is missing/);
-    assert.match(failed.stderr, /protocol\/package\.json: unexpected dependencies dependency runtime-library/);
+    assert.match(failed.stderr, /packages\/runtime\/package\.json: unexpected dependencies dependency runtime-library/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

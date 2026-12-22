@@ -1,7 +1,7 @@
 import {
   CoreError, type Attribution, type EvaluationPlan, type EvaluationRun, type EvaluationTrial,
   type LessonRevision,
-} from '@wombat/protocol/contracts';
+} from '../../contracts.js';
 import { digest } from '@wombat/runtime';
 export type Trial = Attribution['candidate'];
 export type Evidence = {

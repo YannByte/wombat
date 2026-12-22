@@ -1,4 +1,4 @@
-import type {DiagnosisResult} from '@wombat/protocol';
+import type {DiagnosisResult} from '../contracts.js';
 import {t} from '../copy/index.js';
 import {projectCommand} from './command.js';
 export function historyHints(agent:string,window:boolean){

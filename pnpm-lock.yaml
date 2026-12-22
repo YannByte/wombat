@@ -22,10 +22,7 @@ importers:
         version: 8.18.2
       '@wombat/host':
         specifier: workspace:*
-        version: link:apps/wombat
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:protocol
+        version: link:packages/wombat
       ajv:
         specifier: 8.18.0
         version: 8.18.0
@@ -57,7 +54,39 @@ importers:
         specifier: 8.23.0
         version: 8.23.0
 
-  apps/wombat:
+  packages/agent-support:
+    dependencies:
+      '@wombat/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      '@wombat/workspace':
+        specifier: workspace:*
+        version: link:../../plugins/workspace
+      js-yaml:
+        specifier: 4.3.2
+        version: 4.3.2
+      smol-toml:
+        specifier: 1.9.0
+        version: 1.9.0
+    devDependencies:
+      '@types/js-yaml':
+        specifier: 4.0.9
+        version: 4.0.9
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  packages/runtime:
+    dependencies:
+      cordis:
+        specifier: 4.0.0-rc.15
+        version: 4.0.0-rc.15
+    devDependencies:
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  packages/wombat:
     dependencies:
       '@wombat/agent-antigravity':
         specifier: workspace:*
@@ -71,9 +100,6 @@ importers:
       '@wombat/agent-dsh':
         specifier: workspace:*
         version: link:../../plugins/agents/dsh
-      '@wombat/agent-support':
-        specifier: workspace:*
-        version: link:../../packages/agent-support
       '@wombat/diagnosis':
         specifier: workspace:*
         version: link:../../plugins/diagnosis
@@ -101,12 +127,9 @@ importers:
       '@wombat/maintenance':
         specifier: workspace:*
         version: link:../../plugins/maintenance
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../runtime
       '@wombat/scorer-standard':
         specifier: workspace:*
         version: link:../../plugins/scorers/standard
@@ -127,42 +150,14 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/agent-support:
-    dependencies:
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../protocol
-      '@wombat/runtime':
-        specifier: workspace:*
-        version: link:../../runtime
-      '@wombat/workspace':
-        specifier: workspace:*
-        version: link:../../plugins/workspace
-      js-yaml:
-        specifier: 4.3.2
-        version: 4.3.2
-      smol-toml:
-        specifier: 1.9.0
-        version: 1.9.0
-    devDependencies:
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
-      tsx:
-        specifier: 4.23.15
-        version: 4.23.15
-
   plugins/agents/antigravity:
     dependencies:
       '@wombat/agent-support':
         specifier: workspace:*
         version: link:../../../packages/agent-support
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../../workspace
@@ -179,12 +174,9 @@ importers:
       '@wombat/agent-support':
         specifier: workspace:*
         version: link:../../../packages/agent-support
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../../workspace
@@ -201,12 +193,9 @@ importers:
       '@wombat/agent-support':
         specifier: workspace:*
         version: link:../../../packages/agent-support
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../../workspace
@@ -223,12 +212,9 @@ importers:
       '@wombat/agent-support':
         specifier: workspace:*
         version: link:../../../packages/agent-support
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../../workspace
@@ -242,12 +228,9 @@ importers:
 
   plugins/diagnosis:
     dependencies:
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../packages/runtime
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../workspace
@@ -264,12 +247,9 @@ importers:
       '@wombat/agent-support':
         specifier: workspace:*
         version: link:../../../packages/agent-support
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -280,12 +260,9 @@ importers:
 
   plugins/evaluation:
     dependencies:
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../packages/runtime
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../workspace
@@ -308,9 +285,9 @@ importers:
       '@wombat/evaluation':
         specifier: workspace:*
         version: link:../../evaluation
-      '@wombat/protocol':
+      '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../protocol
+        version: link:../../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -324,12 +301,9 @@ importers:
       '@wombat/evaluation':
         specifier: workspace:*
         version: link:../evaluation
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../packages/runtime
       '@wombat/workspace':
         specifier: workspace:*
         version: link:../workspace
@@ -346,12 +320,9 @@ importers:
       '@wombat/improvement':
         specifier: workspace:*
         version: link:../../improvement
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -361,9 +332,9 @@ importers:
       '@wombat/improvement':
         specifier: workspace:*
         version: link:../../improvement
-      '@wombat/protocol':
+      '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../protocol
+        version: link:../../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -383,12 +354,12 @@ importers:
       '@wombat/maintenance':
         specifier: workspace:*
         version: link:../../maintenance
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
+      '@wombat/workspace':
+        specifier: workspace:*
+        version: link:../../workspace
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -405,9 +376,9 @@ importers:
 
   plugins/maintenance:
     dependencies:
-      '@wombat/protocol':
+      '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../protocol
+        version: link:../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -427,12 +398,9 @@ importers:
       '@wombat/evaluation':
         specifier: workspace:*
         version: link:../../evaluation
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../../runtime
+        version: link:../../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -443,12 +411,9 @@ importers:
 
   plugins/storage:
     dependencies:
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -462,12 +427,9 @@ importers:
 
   plugins/workspace:
     dependencies:
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../../protocol
       '@wombat/runtime':
         specifier: workspace:*
-        version: link:../../runtime
+        version: link:../../packages/runtime
       cordis:
         specifier: 4.0.0-rc.15
         version: 4.0.0-rc.15
@@ -481,25 +443,6 @@ importers:
       '@types/js-yaml':
         specifier: 4.0.9
         version: 4.0.9
-      tsx:
-        specifier: 4.23.15
-        version: 4.23.15
-
-  protocol:
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  runtime:
-    dependencies:
-      '@wombat/protocol':
-        specifier: workspace:*
-        version: link:../protocol
-      cordis:
-        specifier: 4.0.0-rc.15
-        version: 4.0.0-rc.15
-    devDependencies:
       tsx:
         specifier: 4.23.15
         version: 4.23.15

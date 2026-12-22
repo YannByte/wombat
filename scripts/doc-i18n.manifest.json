@@ -91,6 +91,11 @@
       "record": "docs/decisions/implemented/architecture/2026-12-22-cli-plugin.i18n.json"
     },
     {
+      "zh": "docs/decisions/implemented/architecture/2026-12-22-package-ownership.md",
+      "en": "docs/decisions/implemented/architecture/2026-12-22-package-ownership.en.md",
+      "record": "docs/decisions/implemented/architecture/2026-12-22-package-ownership.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-17-cli-only.md",
       "en": "docs/decisions/proposed/architecture/2026-12-17-cli-only.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-17-cli-only.i18n.json"
@@ -179,11 +184,6 @@
       "zh": "plugins/interfaces/cli/README.zh-CN.md",
       "en": "plugins/interfaces/cli/README.md",
       "record": "plugins/interfaces/cli/README.i18n.json"
-    },
-    {
-      "zh": "protocol/README.zh-CN.md",
-      "en": "protocol/README.md",
-      "record": "protocol/README.i18n.json"
     },
     {
       "zh": "plugins/workspace/README.zh-CN.md",
@@ -347,11 +347,8 @@
     ".agents/AGENTS.md",
     "scripts/AGENTS.md",
     "licenses/THIRD_PARTY_NOTICES.md",
-    "apps/AGENTS.md",
-    "runtime/AGENTS.md",
     "packages/AGENTS.md",
     "plugins/AGENTS.md",
-    "protocol/AGENTS.md",
     "docs/AGENTS.md",
     "docs/i18n/terminology.md",
     ".github/pull_request_template.md"

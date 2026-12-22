@@ -1,6 +1,6 @@
 import type {checkLinks} from './check-links.js';
 import type { Inventory, WorkspaceFiles } from '@wombat/runtime';
-import { CoreError, type Evidence, type AgentId } from '@wombat/protocol/contracts';
+import { CoreError, type Evidence, type AgentId } from '../contracts.js';
 import { digest, isMissing, within } from '@wombat/runtime';
 export {object} from '@wombat/runtime';
 import path from 'node:path';

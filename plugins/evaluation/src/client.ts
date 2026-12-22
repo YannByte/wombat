@@ -1,4 +1,4 @@
-import type {ExplorationResult} from '@wombat/protocol/contracts';
+import type {ExplorationResult} from './contracts.js';
 import type { EvaluationService } from './service.js';
 import type {EvaluationOptions,EvaluationPorts} from './services/task-plan.js';
 

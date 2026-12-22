@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { CoreError, type Harness, type HarnessAsset } from '@wombat/protocol/contracts';
+import { CoreError, type Harness, type HarnessAsset } from './contracts.js';
 
 type Asset = Omit<HarnessAsset,'id'>;
 type Relation = Harness['relations'][number];

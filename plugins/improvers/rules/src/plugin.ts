@@ -1,6 +1,6 @@
 import {defineComponent} from 'cordis';
 import {type Improver} from '@wombat/improvement';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 
 export const rulesMethodPlugin=defineComponent({
   name:'rules.method',revision:1,

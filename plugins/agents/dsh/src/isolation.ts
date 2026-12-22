@@ -4,7 +4,7 @@ import {accountHost,accountClient} from './account-plugins.js';
 import { runnerConfig } from './shell.js';
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { digest, within } from '@wombat/runtime';
 import type { DshModelRoute } from './model.js';
 import type { DshLauncherBinding } from './launcher.js';

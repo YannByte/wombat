@@ -1,4 +1,5 @@
-import type {EvaluationCriterionResult} from '@wombat/protocol/contracts';
+import {materialInstructions} from './instructions.js';
+import type {EvaluationCriterionResult} from '@wombat/evaluation/contracts';
 import {type ReviewSample,type ContentVerdict,type ReviewInput} from '@wombat/evaluation';
 import {InputPending,type StructuredCall,exact,note,type CallContext} from '@wombat/runtime';
 
@@ -72,7 +73,7 @@ async function reviewContent(advise:StructuredCall,context:CallContext,
       'Cite the corresponding current file in quote. For numeric cells cite the full address=value listing. A failure needs a changed excerpt absent from the prior file. Explain the linked record and comparison. ' : '';
     let citationHint='';
     let sourceAttempt:number|undefined;
-    const valid=await advise({...context,materials:files,retryHint:()=>
+    const valid=await advise({...context,maxAttempts:2,materialInstructions,materials:files,retryHint:()=>
       'The previous response did not validate. '+citationHint+'Check every field and use one verbatim quote per check. Open the indexed current output or its extracted text. Copy an exact line or substring, including original spacing, from that source. A command you ran as reviewer is not in the execution trace and cannot be quoted. Put your computations only in reason. '},attempts,'grader',
       {task:prompt,checks:pending,trace:materials?.trace,retry,
         ...(conflict ? {conflict:true,locations} : {})},

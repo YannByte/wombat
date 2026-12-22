@@ -1,4 +1,4 @@
-import type { EvaluationComparison, EvaluationTrial } from '@wombat/protocol/contracts';
+import type { EvaluationComparison, EvaluationTrial } from '../contracts.js';
 import type { Criterion, TrialReference } from './records.js';
 
 export function comparableProfiles(a:EvaluationTrial['actual'],b:EvaluationTrial['actual'],varyModel=false) {

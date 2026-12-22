@@ -1,10 +1,25 @@
 import {isAbsolute,relative} from 'node:path';
-import type {DiagnosisResult} from '@wombat/protocol';
+import type {DiagnosisResult,StaticObservation} from '../contracts.js';
 import {t,plural,label} from '../copy/index.js';
 import {diagnosisActions,issueCommands} from '../commands/hints.js';
 
 type Issue=DiagnosisResult['issues'][number];
 type Detail=NonNullable<DiagnosisResult['details']>[number];
+
+// Never parse stored evidence or a model response as copy.
+export function findingText(fact:StaticObservation,rule?:string) {
+  const {state,target,name,provider,host,constraint}=fact;
+  if (constraint) return t(`cli.diagnosis.fact.${constraint}`);
+  if (target==='variable' && name && provider && host)
+    return t('cli.diagnosis.fact.variable',{name,provider,host});
+  if (target==='package' && name && state==='invalid') return t('cli.diagnosis.fact.emptyScript',{name});
+  if (target && target!=='variable' && name && state==='missing')
+    return t(`cli.diagnosis.fact.missing.${target}`,{name});
+  if (fact.approval) return t('cli.diagnosis.fact.approval');
+  if (rule==='instruction.entry' && state==='missing') return t('cli.diagnosis.fact.entry');
+  if (rule==='hook.definition' && state==='invalid') return t('cli.diagnosis.fact.hook');
+  return t(`cli.diagnosis.fact.${state}`);
+}
 
 // Only protocol codes with a known meaning have local labels.
 export function evidenceLabel(code:string){
@@ -174,7 +189,8 @@ export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:strin
       const where=src&&[src==='[external]'?t('cli.diagnosis.summary.external'):src,i.location?.line].filter(Boolean).join(':');
       return [[references?.[issueIndex+1],where,'['+t(`cli.diagnosis.${i.severity}`)+'] '+(i.verificationAction?
         t('cli.diagnosis.verification',{action:i.verificationAction}):title??i.title)].filter(Boolean).join('  '),
-        title&&t('cli.diagnosis.ruleEvidence',{message:i.title}),
+        i.fact?findingText(i.fact,i.rule):title&&t('cli.diagnosis.ruleEvidence',{message:i.title}),
+        details&&i.fact&&!i.fact.target&&t('cli.diagnosis.ruleEvidence',{message:i.title}),
         ...i.diagnoses.length?[...impact(value.issues[issueIndex]),...i.flaws.map(f=>[diagnosisId+':'+f.id,f.mechanism,f.tasks,f.layers.map(layer).join(', ')].join(' · ')),
           ...details?i.counterexamples.slice(0,3).map(id=>t('cli.diagnosis.counterexample',{id})):[]]:
           [details&&i.basis,details&&i.findingId&&t('cli.diagnosis.summary.finding',{ref:checkId+':'+i.findingId})],

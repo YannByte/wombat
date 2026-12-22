@@ -1,5 +1,5 @@
 import path from 'node:path';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import {fingerprint} from '@wombat/runtime';
 import {normalizeTree,type WorkspaceService} from '@wombat/workspace';
 import type {Improver} from '../improver.js';

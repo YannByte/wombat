@@ -7,8 +7,8 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathS
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import type { CheckResult, ImprovementResult, ChangeResult } from '@wombat/protocol';
-import { validateHarnessResult as validate } from '@wombat/protocol';
+import type { CheckResult, ImprovementResult, ChangeResult } from '@wombat/host/contracts';
+import { validateHarnessResult as validate } from '@wombat/host/contracts';
 
 function changeRecord(data:string,id:string) {
   const base=path.join(data,'workspaces');

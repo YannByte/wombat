@@ -13,7 +13,7 @@ import { verifiedCaseSource } from './services/case-source.js';
 import { suiteAction } from './services/suites.js';
 
 // Only calls owned by this run. Referenced baseline trials live in their own run.
-function runUsage(run?:import('@wombat/protocol/contracts').EvaluationRun) {
+function runUsage(run?:import('./contracts.js').EvaluationRun) {
   const calls=run?.trials.map(({usage})=>({role:'executor',usage}))??[];
   const reviews=[...run?.trials.flatMap(t=>t.attempts??[])??[],...run?.attempts??[]];
   for (const {role,usage,source} of reviews) if (source!=='current') calls.push({role,usage});

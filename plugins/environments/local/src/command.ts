@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';
 import {realpathSync,mkdtempSync,rmSync} from 'node:fs';
 import path from 'node:path';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {within,type CommandExecution} from '@wombat/runtime';
 import {launcherDigest,stopProcess} from '@wombat/agent-support';
 import {checks,mountTools,type Tool} from './tools.js';

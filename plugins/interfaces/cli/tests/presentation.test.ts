@@ -65,14 +65,16 @@ test('all help topics have local bilingual guidance with identical command ident
 test('report display distinguishes a missing pass rate from zero without changing data',async()=>{
   for(const passRate of [null,0]){
     const data={state:'completed',passRate,verdict:'inconclusive',id:'ready'};
-    const ops:Partial<Operations>={async catalog(){return {kind:'record',label:{execution:'completed',passRate},data};}};
+    const ops={projectRoot:(root:string)=>root,facts:{uuid:/^$/,outcomes:()=>({...data,execution:'completed'})},
+      request:async()=>({kind:'evaluation',plan:{project:process.cwd()},run:{status:'completed',comparisons:[],trials:[]}})} as unknown as Operations;
     for(const lang of ['zh','en']){
       const args=['report','ready','--lang',lang];
       const output=await invoke(args,ops);
       assert.match(output,passRate===null?/无法计算|Unavailable/:/0%/);
       assert.match(output,/ready/);
       assert.match(output,/证据不足|Inconclusive/);
-      assert.deepEqual(JSON.parse(await invoke([...args,'--json'],ops)).data,data);
+      assert.deepEqual(JSON.parse(await invoke([...args,'--json'],ops)).data,
+        {...data,execution:'completed',regressions:0,sessions:0,elapsedMs:null});
     }
   }
 });
@@ -128,15 +130,22 @@ test('one primary action in text retains every command and project in JSON',()=>
 test('reports lead with the verification outcome and isolate the requested evidence',async()=>{
   const data={id:'full-id',state:'stopped',reason:'RECHECK_PASSED',diff:'- old\n+ new',
     verification:{kind:'static',status:'passed',recheckId:'proof-id'}};
-  const ops:Partial<Operations>={async catalog(){return {kind:'record',label:'stopped',data};}};
+  const ops={projectRoot:(root:string)=>root,facts:{uuid:/^$/},
+    request:async(input:{action:string;project:string})=>input.action==='change_review'?
+      {kind:'change',project:input.project,changeId:'edit',revision:'rev',diff:data.diff}:
+      {...data,kind:'improvement',status:'stopped',candidates:[{changeId:'edit',revision:'rev'}],attempts:[]}} as unknown as Operations;
   for(const lang of ['zh','en']){
-    const args=['report','entry','--lang',lang];
+    const args=['report','a'.repeat(64),'--lang',lang];
     const output=await invoke([...args,'--diff'],ops);
     assert.match(output,/静态复查 · 通过|Static recheck · Passed/);
     assert.match(output,/\+ new/);
     assert.doesNotMatch(output,/proof-id|full-id|RECHECK_PASSED|已停止|Stopped/);
     assert.match(await invoke([...args,'--evidence'],ops),/proof-id/);
-    assert.deepEqual(JSON.parse(await invoke([...args,'--json'],ops)).data,data);
+    const {diff,...summary}=data;
+    const expected={...summary,id:args[1],attempts:0};
+    assert.deepEqual(JSON.parse(await invoke([...args,'--json'],ops)).data,expected);
+    assert.deepEqual(JSON.parse(await invoke([...args,'--diff','--json'],ops)).data,
+      {...expected,diff,changeId:'edit',revision:'rev'});
   }
 });
 

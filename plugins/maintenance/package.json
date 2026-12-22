@@ -22,8 +22,8 @@
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@wombat/protocol": "workspace:*",
-    "cordis": "4.0.0-rc.15"
+    "cordis": "4.0.0-rc.15",
+    "@wombat/runtime": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.4",

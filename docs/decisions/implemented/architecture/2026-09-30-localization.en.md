@@ -10,7 +10,7 @@ Chinese CLI/TUI copy was spread across presentation functions, and some interact
 
 ## Decision
 
-The CLI uses `@wombat/protocol/locale` for Chinese and English messages with typed parameters. Each invocation manages its own display language. Switching languages preserves action identifiers, argument values and error codes.
+The CLI uses `plugins/interfaces/cli/src/language.ts` for Chinese and English messages with typed parameters. Each invocation manages its own display language. Switching languages preserves action identifiers, argument values and error codes.
 
 The [CLI plugin decision](2026-12-22-cli-plugin.en.md) assigns dictionary ownership to each interface. Shared language services and document pairing rules remain in place.
 

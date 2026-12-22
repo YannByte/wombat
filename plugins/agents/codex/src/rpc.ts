@@ -2,7 +2,7 @@ import {object} from '@wombat/runtime';
 import {bootstrap} from './login.js';
 import { StringDecoder } from 'node:string_decoder';
 import packageMetadata from '../package.json' with { type: 'json' };
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 type QueryOptions={signal?:AbortSignal};
 import { spawnCodex, type CodexOptions } from './process.js';
 import { stopProcess, NativeDiagnostics } from '@wombat/agent-support';

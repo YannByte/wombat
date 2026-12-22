@@ -1,7 +1,7 @@
 import {evaluationBudget,sessionBudget} from '@wombat/evaluation';
 import {outsideProject} from '@wombat/workspace';
-import { isImprovementPlan } from '@wombat/protocol/records';
-import {CoreError, type EvaluationPlan, type EvaluationResult} from '@wombat/protocol/contracts';
+import { isImprovementPlan } from '../generated/validate-records.js';
+import {CoreError, type EvaluationPlan, type EvaluationResult} from '../contracts.js';
 import {fingerprint} from '@wombat/runtime';
 import {type ImprovementStorage} from '../storage.js';
 

@@ -1,5 +1,5 @@
-import {CoreError} from '@wombat/protocol/shared';
-import type { RoleAttempt, EvaluationArtifact, EvaluationCriterionResult, EvaluationPlan, EvaluationRun, EvaluationTrial } from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
+import type { RoleAttempt, EvaluationArtifact, EvaluationCriterionResult, EvaluationPlan, EvaluationRun, EvaluationTrial } from '../contracts.js';
 import type {CallContext} from '@wombat/runtime';
 import type { TaskExecution } from './execution.js';
 

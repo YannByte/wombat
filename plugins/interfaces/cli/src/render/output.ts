@@ -1,9 +1,9 @@
 import {commandText} from '../commands/command.js';
 import {terminal} from '../session.js';
 import {resolve} from 'node:path';
-import {CoreError} from '@wombat/protocol';
+import {CoreError} from '@wombat/runtime/contracts';
 import {label,t} from '../copy/index.js';
-import type {Result} from '@wombat/runtime';
+import type {Result} from '../ports.js';
 export const OUTPUT_BYTES = 2 * 1024 * 1024;
 
 const clean=(text:string)=>text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'');

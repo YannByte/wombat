@@ -1,4 +1,5 @@
-import {CoreError,type ModelList} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
+import type {ModelList} from '@wombat/workspace/contracts';
 import {note,object} from '@wombat/runtime';
 import type {connectCodex} from './rpc.js';
 

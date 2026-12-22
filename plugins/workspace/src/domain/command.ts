@@ -4,6 +4,7 @@ import type {Reference} from './markdown.js';
 import {makeTarget} from './make.js';
 
 export type CommandFact=NativeFact & {
+  makeTarget?:string;
   target?:{source:Source;name:string;offset:number} & ({kind:'package';scripts:string[]}|{kind:'script';alternatives?:Source[]});
 };
 

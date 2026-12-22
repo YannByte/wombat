@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { createServer, type Socket } from 'node:net';
 import path from 'node:path';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { object, within } from '@wombat/runtime';
 import type { CommandExecution } from '@wombat/runtime';
 import { launcherDigest } from '@wombat/agent-support';

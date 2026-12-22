@@ -25,9 +25,9 @@ function workflows({manifest,scripts,commands,guards}:RuleFacts['workflows']) {
   if (manifest && scripts && Object.hasOwn(scripts, 'check')) {
     const valid = typeof scripts.check === 'string' && Boolean(scripts.check.trim());
     const offset = manifest.text?.search(/"check"\s*:/) ?? -1;
-    findings.push(definition('workflow.entry', manifest, valid ? 'present' : 'invalid',
+    findings.push({...definition('workflow.entry', manifest, valid ? 'present' : 'invalid',
       valid ? 'Package script "check" is declared.' : 'Package script "check" must be a nonempty command.',
-      'scripts.check', offset >= 0 ? lineAt(manifest.text ?? '', offset) : undefined));
+      'scripts.check', offset >= 0 ? lineAt(manifest.text ?? '', offset) : undefined),observation:{target:'package',name:'check'}});
   }
   for (const {file,fact,ancestors} of commands)
     findings.push(commandSubject(file,fact,'workflow.entry',[...ancestors,...guards]));
@@ -44,6 +44,8 @@ function references(links:RuleFacts['references']) {
             state === 'present' ? observed?.directory ? 'The local Skill reference points to a directory.' : 'The local Skill reference exists.' :
               link.conditional && observed?.state === 'missing' ? 'The reference is conditional and its target is absent.' : 'The Skill reference is unconfirmed.',
       link.locator, lineAt(file.text ?? '', link.offset));
+    item.observation={target:'reference',name:value.slice(0,400)||undefined,
+      constraint:generatedTarget?'generated':link.conditional && observed?.state==='missing'?'conditional':undefined};
     if (observed) item.evidence.push(evidence(observed));
     item.evidence.push(...ancestors.map(ancestor => ({ ...evidence(ancestor), detail: 'Ancestor in the Markdown reference chain.' })));
     findings.push(item);

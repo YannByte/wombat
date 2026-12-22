@@ -7,16 +7,19 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts.d.ts",
+      "import": "./dist/contracts.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../../scripts/copy-validators.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
-    "@wombat/protocol": "workspace:*",
     "@wombat/runtime": "workspace:*",
     "js-yaml": "4.3.2",
     "mdast-util-from-markdown": "2.0.2"

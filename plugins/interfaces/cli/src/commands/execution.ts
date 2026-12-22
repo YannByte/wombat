@@ -1,4 +1,4 @@
-import type {Result} from '@wombat/runtime';
+import type {Result} from '../ports.js';
 import type {Options} from '../ports.js';
 import {workspaceCommand} from '../render/tasks.js';
 

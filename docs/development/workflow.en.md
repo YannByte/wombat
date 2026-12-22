@@ -2,7 +2,7 @@
 
 [中文](workflow.md) | English
 
-Module responsibilities belong in [architecture](architecture.en.md), product fields in [contracts](../../protocol/README.md), and repository constraints in [AGENTS.md](../../AGENTS.md).
+Module responsibilities belong in [architecture](architecture.en.md), product fields in [contracts](../../scripts/operation-schemas.ts), and repository constraints in [AGENTS.md](../../AGENTS.md).
 
 ## Code conventions
 

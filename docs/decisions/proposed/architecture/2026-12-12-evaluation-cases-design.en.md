@@ -73,7 +73,7 @@ Comparison modes freeze case purposes, repetitions, and aggregation rules under 
 
 ## Acceptance criteria
 
-1. Generated schemas, types, validators in `protocol/`, and `node scripts/check-module-boundaries.mjs` pass; `skill_evaluate` accepts up to 24 probes and summarizes `development` and `holdout` splits separately.
+1. Generated schemas, types, validators in the owning plugins, and `node scripts/check-module-boundaries.mjs` pass; `skill_evaluate` accepts up to 24 probes and summarizes `development` and `holdout` splits separately.
 2. Unit and integration tests cover workspace `cases/` CRUD, saving from a completed `evaluationId`, rejecting invalid `criterion` or escaping paths, lock concurrency, and refusing damaged journals without deleting files, while confirming raw prompts never enter project Git. Verify isolation under the [dedicated per-project Wombat workspace](2026-12-12-wombat-workspace.en.md) decision. Use a monthly report with missing details to verify that the faulty output and correction text stay out of trial inputs and that editing the Case leaves its source unchanged.
 3. Drift tests mutate a `workspace_ref` input and verify `case_list` and `suite_plan` report `stale` with exact `stalePaths`, `suite_run` skips it instead of reporting `regressed`, and `case_refresh` or `frozen_fixture` restores runnable state.
 4. End-to-end integration tests with synthetic hosts verify `suite_plan` budget preview and upfront capability gaps, both `model_upgrade` and `harness_pruning` comparison matrices, and PID-leased `suite_resume` recovery after `SIGKILL`. When a required case is skipped or some repetitions are interrupted, verify that completed results remain visible and the summary makes no claim of overall improvement.

@@ -1,8 +1,8 @@
-import { isAssessmentResult } from '@wombat/protocol/records';
+import { isAssessmentResult } from '../generated/validate-records.js';
 import type {EvaluationStorage} from '../storage.js';
 import {
   CoreError, type AssessmentResult, type EvaluationPlan, type EvaluationRun, type EvaluationTrial,
-} from '@wombat/protocol/contracts';
+} from '../contracts.js';
 import { digest, storageError } from '@wombat/runtime';
 import { artifactsIntact } from './task-files.js';
 import { conflict, type TrialReference } from './records.js';

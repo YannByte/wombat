@@ -1,6 +1,6 @@
 import {materialCatalog,changedLines} from './materials.js';
 import {revisions,archivedEdit,type Entry,type Choice,type BatchContext} from './batch-context.js';
-import {CoreError,type EvaluationTrial,type ExplorationResult,type ExplorationBatch} from '@wombat/protocol/contracts';
+import {CoreError,type EvaluationTrial,type ExplorationResult,type ExplorationBatch} from '../contracts.js';
 import {sameTrial} from './selection.js';
 import {fingerprint,materialIndex,type ReviewFiles} from '@wombat/runtime';
 import {sameAssessment} from '@wombat/evaluation';

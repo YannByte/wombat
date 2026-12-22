@@ -1,4 +1,4 @@
-import type {EvaluationRun} from '@wombat/protocol/contracts';
+import type {EvaluationRun} from './contracts.js';
 
 export function eligibility(run?:EvaluationRun) {
   if (run?.status!=='completed'||!run.candidate) return run?.reason??'EXECUTION_INCOMPLETE';

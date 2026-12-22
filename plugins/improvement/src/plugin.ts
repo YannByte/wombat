@@ -4,7 +4,7 @@ import {staticExploration,repairEvidence,type StaticRequest,type StaticChecks} f
 import {defineComponent} from 'cordis';
 import type {ScopeProvider} from '@wombat/runtime';
 import type {ImprovementStorage} from './storage.js';
-import {type EvaluationResult} from '@wombat/protocol/contracts';
+import {type EvaluationResult} from './contracts.js';
 import type {Improver} from './improver.js';
 import {describeEvaluation} from './services/improvement-plan.js';
 import {createImprovementService,improvementEvidence,type ImprovementService} from './service.js';

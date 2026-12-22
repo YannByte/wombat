@@ -1,6 +1,6 @@
 import type {ImprovementPorts} from './plan-exploration.js';
 import type {EvaluateTask} from '@wombat/evaluation';
-import {CoreError,type ExplorationBatch,type ExplorationResult} from '@wombat/protocol/contracts';
+import {CoreError,type ExplorationBatch,type ExplorationResult} from '../contracts.js';
 import type {EvaluationReader} from '../service.js';
 
 export type Entry=ExplorationBatch['attempts'][number];

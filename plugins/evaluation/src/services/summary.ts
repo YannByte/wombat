@@ -1,4 +1,4 @@
-import {CoreError,type SuiteResult} from '@wombat/protocol/contracts';
+import {CoreError,type SuiteResult} from '../contracts.js';
 import type {Evaluator,Sample} from '../ports/evaluator.js';
 
 type Summary=NonNullable<SuiteResult['summary']>;

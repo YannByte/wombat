@@ -1,6 +1,6 @@
 import {defaultTrialTimeoutMs} from '../session-budget.js';
 import {digest,type ExecutionScope,type SkillSessions} from '@wombat/runtime';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {SkillProbeFactory} from './skill-port.js';
 
 export const openSkill=(providers:SkillSessions,execute:ExecutionScope):SkillProbeFactory=>(create,id,reserve,trialTimeoutMs=defaultTrialTimeoutMs)=>{

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {validateDoctorResult} from '@wombat/protocol';
+import {validateDoctorResult} from '../src/contracts.js';
 import {doctorResult,parseDoctorArgs} from '../src/commands/doctor-cli.js';
 import packageMetadata from '../package.json' with {type: 'json'};
 

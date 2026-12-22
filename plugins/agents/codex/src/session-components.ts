@@ -1,7 +1,7 @@
 import path from 'node:path';
 import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {digest,object,type SessionComponent,type SessionEnvironment,type SessionTurn} from '@wombat/runtime';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {agentRole,commandHooks} from './components.js';
 import type {connectCodex} from './rpc.js';
 

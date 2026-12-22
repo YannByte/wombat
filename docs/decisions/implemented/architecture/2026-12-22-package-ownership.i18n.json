@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-ownership-across-the-host-runtime-and-plugins": {
+      "zh": "c8d6722ba27fd6de7d2b011a00763bd382bde487801c9cf510b4212810e2dfe4",
+      "en": "755d16c47bc495aa6ebca0a7e43507ebe7b99ef86e07b8eebf73c6dc5cfe601b"
+    },
+    "/decision-note-ownership-across-the-host-runtime-and-plugins/problem": {
+      "zh": "719430a2bfae51b88bd0692da3aff83479e7fcc49d1467a9f92d00e73a01ea26",
+      "en": "d4df6643c64b93e874d4eba3f3ae727b4d5d6a47c72c19d1bf911463d471f998"
+    },
+    "/decision-note-ownership-across-the-host-runtime-and-plugins/decision": {
+      "zh": "ff261e3705c47ff09ee7e00d3fa2c1278e32d1bbec219feecbb9a55cc3298826",
+      "en": "a15c7c13f167e5ac9204c02acb3f22d9fffdadf996618ee0e068a4b27e4c1511"
+    },
+    "/decision-note-ownership-across-the-host-runtime-and-plugins/decision/five-principles": {
+      "zh": "b35165672d3d9db9eea3ea25d02c6a0783aefaf3f26b42af5b4d3a684d926460",
+      "en": "5105c8d499e573070600abb8a853b0afd4420f89765ccd9ea5866392927b200c"
+    },
+    "/decision-note-ownership-across-the-host-runtime-and-plugins/decision/ownership-and-dependencies": {
+      "zh": "33bb0e2960aa69b7541f14ec3bccd4dbd4fbafe6caf273882b02167ecc8db1b6",
+      "en": "00fb5f476feaa7fafd562a9db63acf7b145209bd4f785a3ed280e0471b05007c"
+    },
+    "/decision-note-ownership-across-the-host-runtime-and-plugins/alternatives-considered": {
+      "zh": "6781f32fb2b41e6f2cac988fad4bc029208c6b18edee47f7bc39fc5526d1d367",
+      "en": "cd31d4e4e5b7aea739e621bfd448ab2735fd9bbc520cd1d42eee267174c473e6"
+    },
+    "/decision-note-ownership-across-the-host-runtime-and-plugins/consequences-and-verification": {
+      "zh": "f932c8070538e46502488e1164b8b359c5cb793a708fd7a43cfa69245073c934",
+      "en": "cbf8d99665f386721c50ed3207ff59e9a7668d10c6f095e759341c5e6f36a409"
+    }
+  }
+}

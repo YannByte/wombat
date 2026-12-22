@@ -1,4 +1,5 @@
-import type {RoleAttempt} from '@wombat/protocol/contracts';
+import {materialInstructions} from './instructions.js';
+import type {RoleAttempt} from '@wombat/runtime/contracts';
 import {type BlindInput,type BlindJudgment} from '@wombat/evaluation';
 import {InputPending,type StructuredCall,exact,note,type CallContext} from '@wombat/runtime';
 
@@ -14,7 +15,7 @@ Prefer verified substance to polish or verbosity. Do not reward unsupported clai
 const responseContract=`Return label, alternative (the closest other label), quote and alternativeQuote (verbatim single-line excerpts of their respective outputs), and reason. Explain the decisive difference and the nearest alternative’s shortfall. Each field is at most 512 characters.`;
 
 export function reviewPool(advise:StructuredCall,context:CallContext,task:string,labels:readonly string[],attempts:RoleAttempt[],checks?:string,instructions?:string) {
-  return advise(context,attempts,'comparator',{task,labels,checks},
+  return advise({...context,maxAttempts:2,materialInstructions},attempts,'comparator',{task,labels,checks},
     [instructions??deliverySelection,responseContract].join('\n\n'),
     value=>exact(value,['label','alternative','quote','alternativeQuote','reason']) &&
       note(value.label) && labels.includes(value.label) && note(value.reason) &&
@@ -27,7 +28,7 @@ export async function blindReview(advise:StructuredCall,context:CallContext,inpu
   previous:readonly RoleAttempt[]) {
   const attempts=structuredClone([...previous]);
   const {dimensions,A,B}=input;
-  const compare=()=>advise({...context,materials:undefined,retryScope:'role'}, attempts, 'comparator', input,
+  const compare=()=>advise({...context,maxAttempts:2,materials:undefined,retryScope:'role'}, attempts, 'comparator', input,
     'Return an array in dimensions order. Each item must contain only dimension, preference (A, B or tie), reason, quoteA and quoteB (exact single-line excerpts of A and B respectively). Strings up to 512 characters.',
     value => {
       if (!Array.isArray(value) || value.length !== dimensions.length) return;

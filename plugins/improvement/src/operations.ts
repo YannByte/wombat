@@ -4,7 +4,7 @@ import type {ImprovementService} from './service.js';
 import type {WorkspaceService,LessonResolver,StaticWorkspaceAgent} from '@wombat/workspace';
 import type {EvaluationClient} from '@wombat/evaluation';
 import { operation, type Effect, type ReadAgent,type ScopeProvider, type RunContext } from '@wombat/runtime';
-import { type ImprovementResult, type EvaluationResult, type ExplorationResult, type Command } from '@wombat/protocol/contracts';
+import { type ImprovementResult, type EvaluationResult, type ExplorationResult, type Command } from './contracts.js';
 import type {Improver} from './improver.js';
 
 export const repairEffects = ['read','asset'] as const;

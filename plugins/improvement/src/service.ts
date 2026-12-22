@@ -2,12 +2,12 @@ import type {ImprovementStorage} from './storage.js';
 import {readImprovement} from './services/improvement-plan.js';
 import {planImprovement} from './services/planning.js';
 import { explore, explorationState } from './services/exploration.js';
-import { CoreError } from '@wombat/protocol/contracts';
+import { CoreError } from '@wombat/runtime/contracts';
 import {reflectionReader} from './services/lesson-evidence.js';
 import { reflect, reflectionBaseline, reviewReflection } from './services/reflection.js';
 import { openExploration } from './services/exploration-record.js';
 import type {ImprovementPorts} from './services/plan-exploration.js';
-import type {Command, EvaluationResult} from '@wombat/protocol/contracts';
+import type {Command, EvaluationResult} from './contracts.js';
 import type { EvaluationClient } from '@wombat/evaluation';
 
 export type EvaluationReader=Pick<EvaluationClient,

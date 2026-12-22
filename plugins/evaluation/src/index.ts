@@ -1,8 +1,9 @@
+export {previewSuite,type SuitePreviewInput} from './services/suites.js';
 export {executionStatus,outcomes,suiteDiff,suiteRows} from './outcomes.js';
 export {suiteLimits,defaultTrialTimeoutMs,evaluationBudget,sessionBudget,requireBudget,trialCost} from './session-budget.js';
 export {caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin,humanReviewPlugin,evaluationNeeds,evaluationPlugin,type EvaluationNeeds,type EvaluationLookup,type HumanReviewService} from './plugin.js';
 export {evaluationOperations,type EvaluationRequest} from './operations.js';
-export { type EvaluationOptions } from './services/task-plan.js';
+export { previewComparison,type EvaluationOptions } from './services/task-plan.js';
 export { type HumanReview } from './services/human-review.js';
 export { sameAssessment } from './services/assessment.js';
 export { uuid } from './services/records.js';
@@ -16,3 +17,4 @@ export {trialPlugin,skillProbePlugin,summaryPlugin} from './plugin.js';
 export {sumUsage,cacheMetrics,evaluationUsage,type Usage} from './services/trial-usage.js';
 export {type EvaluationClient, type EvaluateTask} from './client.js';
 export {probeObservations} from './services/judgement.js';
+export {runStatus,requestControl,stopRequested,watchCancellation} from './services/run-control.js';

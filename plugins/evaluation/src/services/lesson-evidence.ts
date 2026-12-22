@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import {fingerprint} from '@wombat/runtime';
 import type {WorkspaceService} from '@wombat/workspace';
 import type {EvaluationStorage} from '../storage.js';

@@ -1,6 +1,6 @@
 import {parseOptions} from './human-input.js';
 import {writeHelp} from './help.js';
-import {CoreError,type DoctorResult} from '@wombat/protocol';
+import {CoreError,type DoctorResult} from '../contracts.js';
 import {t} from '../copy/index.js';
 import type {DoctorFacts} from '@wombat/maintenance';
 import {terminal} from '../session.js';

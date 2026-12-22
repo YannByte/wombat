@@ -1,6 +1,6 @@
 import {existsSync,lstatSync,readFileSync} from 'node:fs';
 import path from 'node:path';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 
 export interface ReleaseMetadata {
   format: number;

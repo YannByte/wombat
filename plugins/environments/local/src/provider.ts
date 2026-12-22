@@ -1,6 +1,6 @@
 import {lstatSync,rmSync,mkdirSync,readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {fingerprint,isMissing,within,type EnvironmentBinding,type EnvironmentProvider,type TrialEnvironment} from '@wombat/runtime';
 import {discover,mountTools,pdfViews} from './tools.js';
 import {probeTool,sandbox} from './command.js';

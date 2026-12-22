@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol';
+import {CoreError} from '@wombat/runtime/contracts';
 import {t} from '../copy/index.js';
 
 // Only expose workspace-relative locations from a dependency failure.

@@ -1,5 +1,5 @@
 import {originals,revisions} from './batch-context.js';
-import {CoreError,type ExplorationResult,type DeliverySelection} from '@wombat/protocol/contracts';
+import {CoreError,type ExplorationResult,type DeliverySelection} from '../contracts.js';
 import {fingerprint} from '@wombat/runtime';
 import type {EvaluationEvidence} from '../service.js';
 

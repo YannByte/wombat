@@ -11,7 +11,7 @@ import {fingerprint,selectAgent,bindingGap,bindReadSession,type ReadAgent} from 
 import {type ImprovementStorage} from '../storage.js';
 import {type EvaluateTask,type EvaluationOptions} from '@wombat/evaluation';
 import {note} from '@wombat/runtime';
-import {CoreError, type Command, type EvaluationPlan,type ExplorationResult} from '@wombat/protocol/contracts';
+import {CoreError, type Command, type EvaluationPlan,type ExplorationResult} from '../contracts.js';
 
 type Plan=Pick<EvaluationPlan,'agent'|'model'|'effort'|'speed'> & {exploration:ImprovementPlan['budget']};
 export type BaselineRequest=Extract<Command,{action:'improvement_plan';mode:'baseline'}>;

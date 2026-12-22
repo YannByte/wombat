@@ -1,5 +1,5 @@
 import {operatorInput} from './operators.js';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {Direction} from './policy.js';
 import type {AttemptBatch,AttemptDecision,AttemptRequest,BatchView} from '@wombat/improvement';
 import {exact,materialIndex,note} from '@wombat/runtime';

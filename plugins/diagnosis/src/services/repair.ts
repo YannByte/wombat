@@ -1,6 +1,7 @@
-import {lookup,recordOperation} from '@wombat/runtime';
+import {lookup} from '@wombat/workspace';
+import {recordOperation} from '@wombat/runtime';
 type Source={project:string;checkId:string;findingId:string};
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {Repair} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
 import {readCheck,saveCheck} from './records.js';

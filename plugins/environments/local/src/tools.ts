@@ -2,7 +2,7 @@ import {homedir} from 'node:os';
 import {readdirSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import {isUtf8} from 'node:buffer';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {object,within} from '@wombat/runtime';
 import {accessSync,constants,existsSync,mkdirSync,realpathSync,statSync,symlinkSync} from 'node:fs';
 import path from 'node:path';

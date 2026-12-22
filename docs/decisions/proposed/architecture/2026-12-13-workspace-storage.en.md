@@ -4,6 +4,8 @@
 
 Status: proposed
 
+The [package ownership decision](../../implemented/architecture/2026-12-22-package-ownership.en.md) specifies the host and Runtime boundaries.
+
 ## Problem
 
 Users and Agents can edit a monthly report case directly. If SQLite also holds the current definition, which copy should the next evaluation use when they disagree? Reading the current file on resume could introduce a changed case into an ongoing comparison. Users can also edit lessons, but approval applies only to the version reviewed.

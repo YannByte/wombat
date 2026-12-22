@@ -1,4 +1,4 @@
-import type { EvaluationPlan } from '@wombat/protocol/contracts';
+import type { EvaluationPlan } from '../contracts.js';
 import { selectAgent, type AgentSelection } from '@wombat/runtime';
 
 type Plan=AgentSelection & Pick<EvaluationPlan,'reviewerAgent'|'reviewerModel'|'reviewerEffort'|'reviewerSpeed'>;

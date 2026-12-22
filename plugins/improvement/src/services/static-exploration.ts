@@ -1,9 +1,10 @@
 import {repairEffects} from '../operations.js';
 import type {Authorize} from '@wombat/runtime';
 import type {Repair,WorkspaceService} from '@wombat/workspace';
-import {CoreError,type Command,type ImprovementResult} from '@wombat/protocol/contracts';
-import {isImprovementResult} from '@wombat/protocol/records';
-import {digest,fingerprint,stampRun,runStatus,elapsed,renew,note,object,type StepWindow} from '@wombat/runtime';
+import {CoreError,type Command,type ImprovementResult} from '../contracts.js';
+import {isImprovementResult} from '../generated/validate-records.js';
+import {runStatus} from '@wombat/evaluation';
+import {digest, fingerprint, stampRun, elapsed, renew, note, object, type StepWindow} from '@wombat/runtime';
 import type {ImprovementStorage} from '../storage.js';
 import type {Improver,ImprovementRequest,ImprovementRequirements,MethodState,FindingRef,RevisionRef} from '../improver.js';
 import {planMethod,runImprover} from '../engine.js';

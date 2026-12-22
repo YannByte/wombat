@@ -13,17 +13,17 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../../scripts/copy-validators.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@wombat/protocol": "workspace:*",
     "cordis": "4.0.0-rc.15",
     "@wombat/runtime": "workspace:*",
     "@wombat/evaluation": "workspace:*",
     "@wombat/improvement": "workspace:*",
-    "@wombat/maintenance": "workspace:*"
+    "@wombat/maintenance": "workspace:*",
+    "@wombat/workspace": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.4",

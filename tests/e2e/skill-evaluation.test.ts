@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import type { ChangeResult, SkillEvaluation } from '@wombat/protocol';
-import { validateHarnessResult as validate } from '@wombat/protocol';
+import type { ChangeResult, SkillEvaluation } from '@wombat/host/contracts';
+import { validateHarnessResult as validate } from '@wombat/host/contracts';
 
 const target = '.agents/skills/monthly-report/SKILL.md';
 const original = '---\nname: monthly-report\ndescription: Summarize last month.\n---\n\nUse [sources](references/source.md).\n';
@@ -94,14 +94,14 @@ test('a timed-out Skill probe keeps its cursor and counts both attempts',t=>{
     probes:[{kind:'positive',prompt:'Monthly task',id:'first',split:'development'},
       {kind:'negative',prompt:'Timed probe',id:'second',split:'holdout'}]});
   const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model',
-    trialTimeoutMs:1800,maxSessions:3}) as import('@wombat/protocol').SuiteResult;
+    trialTimeoutMs:1800,maxSessions:3}) as import('@wombat/host/contracts').SuiteResult;
   const flag=path.join(directory,'pause');
   writeFileSync(flag,'');
-  const paused=call({action:'suite_run',project,suiteRunId,requestId:'one'},1) as import('@wombat/protocol').SuiteResult;
+  const paused=call({action:'suite_run',project,suiteRunId,requestId:'one'},1) as import('@wombat/host/contracts').SuiteResult;
   assert.equal(paused.status,'interrupted');
   assert.equal(paused.usage?.execution.total,22);
   rmSync(flag);
-  const done=call({action:'suite_resume',project,suiteRunId,requestId:'two'}) as import('@wombat/protocol').SuiteResult;
+  const done=call({action:'suite_resume',project,suiteRunId,requestId:'two'}) as import('@wombat/host/contracts').SuiteResult;
   assert.equal(done.status,'completed');
   assert.equal(done.sessions,3);
   assert.equal(done.usage?.execution.total,33);
@@ -117,7 +117,7 @@ test('a paused Skill suite resumes at the first unfinished probe within its orig
     probes:[{kind:'positive',prompt:'Monthly task',id:'first',split:'development'},
       {kind:'negative',prompt:'Wait for interruption',id:'second',split:'holdout'}]});
   const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model',
-    maxSessions:3}) as import('@wombat/protocol').SuiteResult;
+    maxSessions:3}) as import('@wombat/host/contracts').SuiteResult;
   const key={project,suiteRunId};
   const cli=[path.resolve('dist/wombat.js')];
   const home=path.join(directory,'data');
@@ -135,15 +135,15 @@ test('a paused Skill suite resumes at the first unfinished probe within its orig
     assert.ok(Date.now()<deadline,'Timed out waiting for the second probe');
     await pause(25);
   }
-  const active=call({action:'suite_status',...key}) as import('@wombat/protocol').SuiteResult;
+  const active=call({action:'suite_status',...key}) as import('@wombat/host/contracts').SuiteResult;
   call({action:'suite_cancel',...key,segmentId:active.segmentId!});
   assert.equal(await done,0);
   rmSync(flag);
-  const interrupted=call({action:'suite_status',...key}) as import('@wombat/protocol').SuiteResult;
+  const interrupted=call({action:'suite_status',...key}) as import('@wombat/host/contracts').SuiteResult;
   assert.equal(interrupted.status,'interrupted');
   assert.equal(interrupted.sessions,2);
   const resume={action:'suite_resume' as const,...key,requestId:'continue'};
-  const result=call(resume) as import('@wombat/protocol').SuiteResult;
+  const result=call(resume) as import('@wombat/host/contracts').SuiteResult;
   assert.equal(result.rows[0].status,'completed',JSON.stringify(result));
   assert.equal(result.sessions,3);
   assert.deepEqual(call(resume),result);
@@ -158,8 +158,8 @@ test('Skill-only Suite reports holdout triggers, actual agent and zero grading c
   const prompt='Monthly task private text';
   call({action:'case_save',project,target,title:'Activation',caseType:'skill_trigger',files:[source],
     probes:[{kind:'positive',prompt,id:'monthly',split:'holdout'}]});
-  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model'}) as import('@wombat/protocol').SuiteResult;
-  const suite=call({action:'suite_run',project,suiteRunId,requestId:'activate'}) as import('@wombat/protocol').SuiteResult;
+  const {suiteRunId}=call({action:'suite_plan',project,agent:'codex',mode:'regression',model:'test-model'}) as import('@wombat/host/contracts').SuiteResult;
+  const suite=call({action:'suite_run',project,suiteRunId,requestId:'activate'}) as import('@wombat/host/contracts').SuiteResult;
   assert.equal(suite.rows[0].status,'completed',JSON.stringify(suite));
   assert.equal(suite.usage?.overhead.total,0);
   assert.equal(suite.agent,'codex');
@@ -168,7 +168,7 @@ test('Skill-only Suite reports holdout triggers, actual agent and zero grading c
   const change=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(improved).digest('hex'),
     content:improved.replace('Prepare a monthly report with a','Monthly'),goal:'Shorten description'}) as ChangeResult;
   const pruning=call({action:'suite_plan',project,agent:'codex',mode:'harness_pruning',model:'test-model',
-    changeId:change.changeId,revision:change.revision}) as import('@wombat/protocol').SuiteResult;
+    changeId:change.changeId,revision:change.revision}) as import('@wombat/host/contracts').SuiteResult;
   const key={project,suiteRunId:pruning.suiteRunId};
   const completed=call({action:'suite_run',...key,requestId:'compare'});
   write(source,'Revised source');

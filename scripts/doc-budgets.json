@@ -1,12 +1,9 @@
 {
   "AGENTS.md": 4500,
   ".agents/AGENTS.md": 700,
-  "apps/AGENTS.md": 850,
   "docs/AGENTS.md": 2900,
-  "packages/AGENTS.md": 700,
+  "packages/AGENTS.md": 3450,
   "plugins/AGENTS.md": 6500,
-  "protocol/AGENTS.md": 950,
-  "runtime/AGENTS.md": 950,
   "scripts/AGENTS.md": 1250,
   "docs/development/architecture.md": 4500,
   "docs/development/workflow.md": 1800

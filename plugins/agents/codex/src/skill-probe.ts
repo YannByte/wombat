@@ -1,4 +1,4 @@
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { object } from '@wombat/workspace';
 import type { NativeSkill, SkillDiscovery } from '@wombat/runtime';
 import path from 'node:path';

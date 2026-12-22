@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import type {Command,EvaluationPlan} from '@wombat/protocol/contracts';
+import type {Command,EvaluationPlan} from '../contracts.js';
 import type {EvaluationStorage} from '../storage.js';
 import {baselineKey,type EvaluationPorts} from './task-plan.js';
 import {assessmentFor} from './assessment.js';

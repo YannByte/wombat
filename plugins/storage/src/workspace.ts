@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {assertDataOutside,dataRoot,privateDirectory,projectRoot} from './files.js';
 import {digest,scopedId,storageError,within,workspaceSlug} from '@wombat/runtime';
 import {lstatSync,readdirSync,realpathSync} from 'node:fs';

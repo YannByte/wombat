@@ -9,7 +9,7 @@ import {
 } from './files.js';
 import {wombatWorkspace,locateWorkspace,withWorkspaceLock} from './workspace.js';
 import {acquire,live,release} from './leases.js';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { type StoragePort, type RecordStore } from '@wombat/runtime';
 import { connect, checksum, changed, damaged } from './database.js';
 

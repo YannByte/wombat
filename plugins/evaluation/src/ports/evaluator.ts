@@ -1,5 +1,5 @@
-import {CoreError} from '@wombat/protocol/shared';
-import type {EvaluationPlan,SuiteResult,SuiteRow} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
+import type {EvaluationPlan,SuiteResult,SuiteRow} from '../contracts.js';
 
 export type CasePurpose='improve'|'preserve'|'observe';
 export type CaseOutcome='improved'|'regressed'|'unchanged'|'incomparable'|'unconfirmed';

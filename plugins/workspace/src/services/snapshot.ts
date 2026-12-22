@@ -1,5 +1,5 @@
 import type { WorkspaceFiles, WorkspaceAccess } from '@wombat/runtime';
-import { CoreError, type EvaluationPlan } from '@wombat/protocol/contracts';
+import { CoreError, type EvaluationPlan } from '../contracts.js';
 import { digest } from '@wombat/runtime';
 import path from 'node:path';
 import { dependencyError, revisionDependencies } from '../domain/change/dependencies.js';

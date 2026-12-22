@@ -1,0 +1,500 @@
+/* Generated from TypeScript contracts. Run pnpm contracts:generate. */
+
+export type Model =
+  StaticObservation | Finding | DiagnosisResult | DiagnosisIssue | DiagnosisDetail | CheckResult | Evidence | AgentId;
+export type AgentId = "codex" | "claude-code" | "dsh" | "antigravity";
+
+export interface StaticObservation {
+  state: "present" | "missing" | "unknown" | "invalid" | "irrelevant" | "blocked" | "shadowed";
+  target?: "package" | "script" | "make" | "reference" | "variable";
+  name?: string;
+  provider?: string;
+  host?: string;
+  approval?: boolean;
+  constraint?: "outside" | "truncated" | "omitted" | "generated" | "conditional";
+}
+export interface Finding {
+  id: string;
+  subject: string;
+  rule: string;
+  revision: string;
+  agent: AgentId;
+  agentVersion?: string;
+  cwd: string;
+  status: "passed" | "issue" | "unconfirmed" | "not_applicable";
+  effect: "defect" | "advice" | "policy";
+  severity: "info" | "warning" | "error";
+  maturity: "static" | "documented" | "observed";
+  scope: "workspace" | "task";
+  fact?: StaticObservation;
+  message: string;
+  /**
+   * @maxItems 12
+   */
+  evidence: Evidence[];
+  repairable?: boolean;
+  approval?: boolean;
+  causedBy?: string;
+  evidenceOmitted?: number;
+  previousStatus?: "passed" | "issue" | "unconfirmed" | "not_applicable";
+  correspondence?: "matched" | "removed" | "new" | "unmatched" | "revision_changed" | "scope_changed";
+}
+export interface Evidence {
+  source: string;
+  basis: "static" | "agent_observation" | "execution";
+  fingerprint?: string;
+  detail: string;
+  line?: number;
+  column?: number;
+}
+export interface DiagnosisResult {
+  kind: "diagnosis";
+  diagnosisId: string;
+  checkId: string;
+  check?: CheckResult;
+  /**
+   * @maxItems 64
+   */
+  scope: {
+    agent: AgentId;
+    window: boolean;
+  }[];
+  taxonomy: string;
+  program: string;
+  partial: boolean;
+  /**
+   * @maxItems 256
+   */
+  gaps: string[];
+  total: number;
+  returned: number;
+  truncated: boolean;
+  cursor?: string;
+  additionalCritical: number;
+  affectedTasks: number;
+  /**
+   * @maxItems 7
+   */
+  coverage: {
+    layer: string;
+    /**
+     * @maxItems 64
+     */
+    staticRules: string[];
+    historySteps: number;
+    attributed: number;
+  }[];
+  history: {
+    status: "not_requested" | "unavailable" | "empty" | "partial" | "observed";
+    agent?: AgentId;
+    from?: string;
+    until?: string;
+    zone?: string;
+    completed: number;
+    excerpts: number;
+    trials?: number;
+    /**
+     * @maxItems 2048
+     */
+    tasks: {
+      execution: string;
+      source: string;
+      version: string;
+      ended?: string;
+      outcome: string;
+      steps: number;
+      unconfirmedFailures: number;
+      trial?: boolean;
+      task?: string;
+      /**
+       * @maxItems 64
+       */
+      gaps: string[];
+    }[];
+    /**
+     * @maxItems 64
+     */
+    outcomes: {
+      outcome: string;
+      tasks: number;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    excluded: {
+      reason: string;
+      count: number;
+    }[];
+  };
+  analysis: {
+    model?: string;
+    sessions: number;
+    status: "not_requested" | "partial" | "completed";
+    /**
+     * @maxItems 100
+     */
+    attempts: RoleAttempt[];
+    /**
+     * @maxItems 2048
+     */
+    uncovered: string[];
+  };
+  /**
+   * @maxItems 100000
+   */
+  issues: DiagnosisIssue[];
+  /**
+   * @maxItems 2048
+   */
+  details?: DiagnosisDetail[];
+  draft?: {
+    prompt?: string;
+    representative: string;
+    /**
+     * @maxItems 64
+     */
+    materials: string[];
+    /**
+     * @maxItems 64
+     */
+    criteria: string[];
+    /**
+     * @maxItems 2048
+     */
+    counterexamples: string[];
+    /**
+     * @maxItems 64
+     */
+    missing: string[];
+    verified: boolean;
+  };
+}
+export interface CheckResult {
+  candidate?: {
+    changeId: string;
+    revision: string;
+  };
+  assemblySha256: string;
+  factsSha256: string;
+  /**
+   * @maxItems 8
+   */
+  harnesses?: Harness[];
+  outputVersion: 2;
+  kind: "check";
+  checkId: string;
+  project: string;
+  cwd: string;
+  /**
+   * @maxItems 8
+   */
+  configurationAgents: AgentId[];
+  agentVersions: {
+    codex?: string;
+    "claude-code"?: string;
+    dsh?: string;
+    antigravity?: string;
+  };
+  /**
+   * @maxItems 8
+   */
+  capabilities: {
+    agent: AgentId;
+    discovery: boolean;
+    loadObservation: boolean;
+    isolatedExecution: boolean;
+  }[];
+  coverage?: {
+    skillRoots: {
+      agent: AgentId;
+      path: string;
+      origin: "agent" | "source";
+      status: "scanned" | "absent" | "partial" | "unconfirmed";
+    }[];
+    readFiles: string[];
+    documents: string[];
+    excluded: {
+      path: string;
+      reason: string;
+    }[];
+    /**
+     * @maxItems 16
+     */
+    limits: string[];
+  };
+  findings: Finding[];
+  truncated: boolean;
+  previousCheckId?: string;
+  /**
+   * @maxItems 64
+   */
+  incomparable?: string[];
+  changes?: {
+    new: number;
+    resolved: number;
+    removed: number;
+    open: number;
+    unmatched: number;
+  };
+  summary?: {
+    reportPath: string;
+    totals: {
+      passed: number;
+      issue: number;
+      unconfirmed: number;
+      not_applicable: number;
+    };
+    matched: number;
+    returned: number;
+    coverage: {
+      skillRoots: number;
+      readFiles: number;
+      documents: number;
+      excluded: number;
+    };
+  };
+}
+export interface Harness {
+  agent: AgentId;
+  surface: string;
+  fingerprint: string;
+  assets: HarnessAsset[];
+  relations: {
+    from: string;
+    to?: string;
+    path?: string;
+    condition?: string;
+    kind: "contains" | "provides" | "references" | "requires" | "triggers" | "overrides";
+    state: "present" | "missing" | "unknown" | "blocked";
+    fingerprint?: string;
+  }[];
+  gaps: string[];
+}
+export interface HarnessAsset {
+  id: string;
+  kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
+  name: string;
+  provider: string;
+  layer: "workspace" | "user" | "managed" | "builtin" | "extension" | "runtime";
+  path?: string;
+  nativeId?: string;
+  fingerprint?: string;
+  activation: "always" | "on_demand" | "explicit" | "event" | "conditional";
+  availability: "expected" | "shadowed" | "unconfirmed" | "blocked";
+  reason?: string;
+}
+export interface RoleAttempt {
+  elapsedMs?: number;
+  ownerAttemptId?: string;
+  /**
+   * @maxItems 128
+   */
+  evidenceReads?: string[];
+  agent?: AgentId;
+  model?: string;
+  effort?: string;
+  speed?: "fast";
+  source?: "current" | "isolated";
+  outputSha256?: string;
+  attemptId: string;
+  usage?: {
+    status: "observed" | "unavailable";
+    input?: number;
+    cached?: number;
+    output?: number;
+    reasoning?: number;
+    total?: number;
+  };
+  role: string;
+  inputSha256: string;
+  status: "accepted" | "rejected";
+  reason?: string;
+}
+export interface DiagnosisIssue {
+  id: string;
+  title: string;
+  fact?: StaticObservation;
+  verificationAction?: string;
+  location?: {
+    source: string;
+    line?: number;
+  };
+  recovered: number;
+  unresolved: number;
+  severity: "unknown" | "low" | "medium" | "high";
+  basis: string;
+  findingId?: string;
+  rule?: string;
+  repairable?: boolean;
+  /**
+   * @maxItems 2048
+   */
+  diagnoses: string[];
+  /**
+   * @maxItems 2048
+   */
+  flaws: {
+    id: string;
+    mechanism: string;
+    /**
+     * @maxItems 2048
+     */
+    diagnoses: string[];
+    /**
+     * @maxItems 64
+     */
+    layers: string[];
+    tasks: number;
+    /**
+     * @maxItems 2048
+     */
+    evidence: string[];
+  }[];
+  affected: number;
+  retries: number;
+  comparable?: number;
+  inconclusive: number;
+  /**
+   * @maxItems 2048
+   */
+  counterexamples: string[];
+  /**
+   * @maxItems 64
+   */
+  gaps: string[];
+  /**
+   * @maxItems 64
+   */
+  next: ("diagnosis_show" | "diagnosis_draft" | "improvement_start")[];
+  durationMs?: number;
+  tokens?: number;
+}
+export interface DiagnosisDetail {
+  id: string;
+  execution: string;
+  source: string;
+  version: string;
+  ended?: string;
+  outcome: string;
+  expectation: string;
+  observation: string;
+  /**
+   * @maxItems 512
+   */
+  evidence: string[];
+  /**
+   * @maxItems 512
+   */
+  recovery: string[];
+  /**
+   * @maxItems 64
+   */
+  gaps: string[];
+  /**
+   * @maxItems 512
+   */
+  candidates: string[];
+  /**
+   * @maxItems 512
+   */
+  responsible: string[];
+  /**
+   * @maxItems 512
+   */
+  counterevidence: string[];
+  test: string;
+  /**
+   * @maxItems 224
+   */
+  responsibilities?: {
+    layer: string;
+    anchor: string;
+    /**
+     * @maxItems 512
+     */
+    steps: string[];
+    mechanism: string;
+    reason: string;
+    defect?: string;
+  }[];
+  reason?: string;
+  mechanism?: string;
+  anchor?: string;
+  defect?: string;
+  confidence?: string;
+  /**
+   * @maxItems 64
+   */
+  layers: string[];
+  /**
+   * @maxItems 512
+   */
+  steps: {
+    id: string;
+    action: string;
+    verdict?: string;
+    criterion?: string;
+    callCount?: number;
+    usageRef?: string;
+    /**
+     * @maxItems 512
+     */
+    calls?: {
+      id: string;
+      action: string;
+      /**
+       * @maxItems 512
+       */
+      locations: string[];
+      result: string;
+      transport?: string;
+      acknowledgement: boolean;
+      exit?: number;
+    }[];
+    /**
+     * @maxItems 512
+     */
+    anchors?: {
+      asset: string;
+      version: string;
+      location: string;
+      role: string;
+    }[];
+    /**
+     * @maxItems 512
+     */
+    locations: string[];
+    status: string;
+    started?: string;
+    ended?: string;
+    directory?: string;
+    transport?: string;
+    /**
+     * @maxItems 512
+     */
+    effects?: {
+      target: string;
+      before?: string;
+      after?: string;
+      status: string;
+      scope: string;
+    }[];
+    result: string;
+    effect: string;
+    /**
+     * @maxItems 64
+     */
+    candidates: string[];
+    durationMs?: number;
+    tokens?: number;
+  }[];
+  /**
+   * @maxItems 4096
+   */
+  links: {
+    from: string;
+    to: string;
+    family: string;
+    basis: string;
+  }[];
+}

@@ -1,4 +1,4 @@
-import type { HarnessAsset } from '@wombat/protocol/contracts';
+import type { HarnessAsset } from '../contracts.js';
 import { within } from '@wombat/runtime';
 import path from 'node:path';
 import { resolveHarness } from '../harness.js';

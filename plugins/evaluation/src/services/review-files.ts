@@ -1,5 +1,5 @@
 import type {EvaluationFiles} from '../storage.js';
-import type { EvaluationTrial } from '@wombat/protocol/contracts';
+import type { EvaluationTrial } from '../contracts.js';
 import { digest, materialIndex } from '@wombat/runtime';
 import { isUtf8 } from 'node:buffer';
 import type { ReviewFiles, SessionDocument } from '@wombat/runtime';

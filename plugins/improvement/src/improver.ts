@@ -1,4 +1,4 @@
-import type {ExplorationBatch, ExplorationResult, ImprovementResult} from '@wombat/protocol/contracts';
+import type {ExplorationBatch, ExplorationResult, ImprovementResult} from './contracts.js';
 import type {AttemptBatch} from './attempt.js';
 import type {ImprovementPlan} from './services/improvement-plan.js';
 import type {Reflector} from './ports/reflector.js';

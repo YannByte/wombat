@@ -1,4 +1,4 @@
-import type {DiagnosisResult} from '@wombat/protocol';
+import type {DiagnosisResult} from '../src/contracts.js';
 
 export const scenarios=['empty','partial','recovered','unresolved','mixed'] as const;
 export type Scenario=typeof scenarios[number];

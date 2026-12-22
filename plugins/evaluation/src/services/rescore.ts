@@ -1,12 +1,12 @@
 import {commandEvidence} from './command-evidence.js';
-import {isAssessmentResult} from '@wombat/protocol/records';
+import {isAssessmentResult} from '../generated/validate-records.js';
 import {InputPending} from '@wombat/runtime';
 import {gradeTrial,judgeTrial} from './verdict.js';
 import {reviewMaterials} from './review-input.js';
 import type {EvaluationStorage} from '../storage.js';
 import { reviewer as reviewProfile } from './model-settings.js';
 import { digest, heartbeat, renew, validLease, type Lease } from '@wombat/runtime';
-import { CoreError, type Command, type AssessmentResult } from '@wombat/protocol/contracts';
+import { CoreError, type Command, type AssessmentResult } from '../contracts.js';
 import { assessmentFor, sealAssessment, sameAssessment } from './assessment.js';
 import { compare } from './judgement.js';
 import { conflict, invalid, readEvaluation } from './records.js';

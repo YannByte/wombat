@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {Improver,MethodOptions} from '@wombat/improvement';
 import {resolveDomain} from './prompts/domains/index.js';
 

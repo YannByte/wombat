@@ -1,12 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "paths": {
-      "@wombat/protocol/locale": [
-        "../../../protocol/src/locale/index.ts"
-      ]
-    }
-  },
   "include": [
     "preview.ts"
   ]

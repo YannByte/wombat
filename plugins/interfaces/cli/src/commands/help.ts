@@ -1,5 +1,5 @@
 import {terminal} from '../session.js';
-import type { CliHelp } from '@wombat/protocol';
+import type { CliHelp } from '../contracts.js';
 import { t } from '../copy/index.js';
 
 export function systemHelp(){

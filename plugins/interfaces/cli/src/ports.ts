@@ -1,4 +1,4 @@
-import type {AgentId,HarnessResult,OperationInput} from '@wombat/protocol';
+import type {AgentId,HarnessResult,OperationInput} from './contracts.js';
 import type {RunContext} from '@wombat/runtime';
 import type {HumanReviewService} from '@wombat/evaluation';
 import type {MaintenanceRequest,MaintenanceResult} from '@wombat/maintenance';
@@ -28,8 +28,15 @@ export type TaskReply = Preview
 export type CatalogReply = Preview
   | {kind:'result';value:HarnessResult}
   | {kind:'record';review?:Extract<HarnessResult,{kind:'change'}>;data:unknown;label:string|{state:string;count:number}|{left:string;right:string}|{execution:string;passRate:number|null};waiting?:boolean};
-type Query = Partial<Pick<RunContext,'progress'|'step'|'signal'>>;
+export type Query = Partial<Pick<RunContext,'progress'|'step'|'signal'>>;
 type Async<F> = F extends (...args:infer A)=>infer R ? (...args:A)=>Promise<Awaited<R>> : never;
+export type Result<T> = {
+  status: 'completed' | 'in_progress' | 'waiting' | 'failed' | 'blocked' | 'partial';
+  summary: string;
+  data?: T;
+  next?: { operation: string; id?:string; continueToken?: string; runId?:string; arguments?:string[]; requiredInputs?:string[] };
+};
+type Workspace = typeof import('@wombat/workspace');
 type Evaluation = typeof import('@wombat/evaluation');
 type Improvement = typeof import('@wombat/improvement');
 export interface Operations {
@@ -37,13 +44,27 @@ export interface Operations {
     remember(project:string,references:Reference[]):string[];
     resolve(project:string,ref:string):Reference;
   };
+  validateRequest(input:unknown):input is OperationInput;
   request(input:OperationInput,options:Query):Promise<HarnessResult>;
-  task(command:Command,options:Options,query:Query):Promise<TaskReply>;
-  catalog(command:string,args:string[],fields:Map<string,string[]>,flags:Set<string>,signal:AbortSignal):Promise<CatalogReply>;
+  withRequests<T>(query:Query,invoke:(scope:{
+    call(input:OperationInput):Promise<HarnessResult>;
+    lookupPlan(id:string):Promise<{project:string}>;
+  })=>Promise<T>):Promise<T>;
+  projectRoot(project:string):string;
+  material(project:string,path:string,optional?:boolean):string|null;
+  suiteCases(project:string,id:string):string[];
+  previewDiagnosis(input:Extract<OperationInput,{action:'diagnose'}>):Record<string,unknown>;
+  previewComparison(criteria:Parameters<Evaluation['previewComparison']>[0],signal:AbortSignal):Promise<number>;
+  previewSuite(input:import('@wombat/evaluation').SuitePreviewInput,signal:AbortSignal):Promise<ReturnType<Evaluation['previewSuite']>>;
+  checkPreview():void;
+  currentAgent():AgentId|undefined;
+  isAgent(id:string):id is AgentId;
+  supportsTaskExecution(id:AgentId):boolean;
+  instructionTarget(id:AgentId):string;
   reviewInput:Async<HumanReviewService['reviewInput']>;
   saveHumanReview:Async<HumanReviewService['saveHumanReview']>;
   maintenance(request:MaintenanceRequest,signal:AbortSignal):Promise<MaintenanceResult>;
-  facts:Pick<Evaluation,'executionStatus'|'reviewer'|'evaluationBudget'|'outcomes'> & Pick<Improvement,'improverProfile'|'improvementBudget'>;
+  facts:Pick<Evaluation,'uuid'|'suiteDiff'|'suiteRows'|'evaluationUsage'|'executionStatus'|'reviewer'|'evaluationBudget'|'outcomes'> & Pick<Workspace,'matchingCases'|'changeDiff'|'definition'|'validateCriterion'> & Pick<typeof import('@wombat/runtime'),'digest'|'scopedId'> & Pick<Improvement,'improverProfile'|'improvementBudget'|'proposalBudget'>;
 }
 export interface Terminal {
   stdin: NodeJS.ReadStream;

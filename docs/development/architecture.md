@@ -97,21 +97,20 @@ EvaluationRun、SuiteRun、Exploration 各存 RunState。父运行分阶段预�
 
 ## 源码组织与依赖
 
-Runtime 经接口访问外部能力。Storage 管文件、事务与租约。
+Storage 管文件、事务与租约。
 
 ```text
-runtime/
-protocol/
 packages/
+  wombat/
+  runtime/
   agent-support/
 plugins/
-apps/wombat/
 ```
 
-`packages/` 存内部库。工作区 Skill 可改进。
+[基础包](../decisions/implemented/architecture/2026-12-22-package-ownership.md)分宿主、运行机制和工具。
 
-`protocol/` 定义可移植契约。入口校验请求与结果，插件校验参数、对象与存储记录。Runtime 只用通用错误和运行状态。Improvement 管改进预算，Evaluation 管独立评测范围。基线计划只存关联指纹，入口核验后附改进计划。
+插件定义契约并校验记录，宿主校验请求与结果。Improvement 管改进预算，Evaluation 管独立评测范围。基线计划只存关联指纹，入口核验后附改进计划。
 
-核心插件经 `index.ts` 公开契约，服务经端口调用能力。跨插件禁止导入实现或直读存储。
+跨插件只用公开接口，禁止直读存储。
 
-仅 Runtime 装配层和插件 `plugin.ts` 用 Cordis。宿主选实现，CLI 管命令和文案，Maintenance 管安装检查与更新。领域、协议和记录均独立于 Cordis。见[交付流程](workflow.md)。
+仅 Runtime 装配层和插件 `plugin.ts` 用 Cordis。CLI 管命令和文案，Maintenance 管安装检查与更新。见[交付流程](workflow.md)。

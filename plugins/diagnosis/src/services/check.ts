@@ -1,6 +1,6 @@
 import {scopedPath,type Agent,type Repair,type WorkspaceFactReader} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
-import { CoreError, type Command, type CheckResult, type Finding } from '@wombat/protocol/contracts';
+import { CoreError, type Command, type CheckResult, type Finding } from '../contracts.js';
 import { digest } from '@wombat/runtime';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';

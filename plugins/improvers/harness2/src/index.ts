@@ -1,1 +1,1 @@
-export {harness2Plugin,harness2Binding} from './plugin.js';
+export {harness2Plugin,harness2Binding,proposalBinding} from './plugin.js';

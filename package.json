@@ -8,7 +8,7 @@
     "node": ">=26.4.0"
   },
   "scripts": {
-    "dev": "node --import tsx apps/wombat/src/index.ts",
+    "dev": "node --import tsx packages/wombat/src/index.ts",
     "build": "node scripts/build.ts",
     "bench:workbuddy": "python3 -B benchmarks/workbuddy/p0.py",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.json && node scripts/check-module-boundaries.mjs",
@@ -54,7 +54,6 @@
     "@types/node": "26.0.0",
     "@types/ws": "8.18.2",
     "@wombat/host": "workspace:*",
-    "@wombat/protocol": "workspace:*",
     "ajv": "8.18.0",
     "cross-spawn": "7.1.1",
     "esbuild": "^0.25.0",

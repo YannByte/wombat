@@ -1,6 +1,7 @@
 import { defineComponent } from 'cordis';
 import type { ComponentFile } from '@wombat/workspace';
-import { pythonSyntax, type AgentCapabilities } from '@wombat/agent-support';
+import {pythonSyntax} from '@wombat/agent-support';
+import type {AgentCapabilities} from '@wombat/workspace';
 import { antigravitySource } from './source.js';
 import { antigravityRuleImports, antigravityStaticAdapter } from './static.js';
 import {

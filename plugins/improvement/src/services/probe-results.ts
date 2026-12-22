@@ -1,5 +1,5 @@
 import {revisions,type Choice,type ExecutionContext} from './batch-context.js';
-import {type EvaluationRun,type ExplorationBatch} from '@wombat/protocol/contracts';
+import {type EvaluationRun,type ExplorationBatch} from '../contracts.js';
 import {InputPending} from '@wombat/runtime';
 import {eligibility} from '../selection.js';
 import {settleBranch} from '../batch.js';

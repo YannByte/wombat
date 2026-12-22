@@ -1,10 +1,11 @@
-import { isEvaluationPlan, isPlanRequest, isEvaluationRun } from '@wombat/protocol/records';
+import { isEvaluationPlan, isPlanRequest, isEvaluationRun } from '../generated/validate-records.js';
 import {stampEvaluation} from './run-state.js';
 import type {EvaluationStorage} from '../storage.js';
-import { digest, fingerprint, lookup, remember, scopedId, type Lease, type RecordOperation as Operation, validLease } from '@wombat/runtime';
+import {lookup,remember} from '@wombat/workspace';
+import {digest, fingerprint, scopedId, type Lease, type RecordOperation as Operation, validLease} from '@wombat/runtime';
 import {
   CoreError, type Command, type EvaluationPlan, type EvaluationResult, type EvaluationRun,
-} from '@wombat/protocol/contracts';
+} from '../contracts.js';
 import { object } from '@wombat/workspace';
 export type {CandidateSnapshot} from '@wombat/workspace';
 

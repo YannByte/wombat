@@ -1,5 +1,5 @@
 import type {CallContext} from '@wombat/runtime';
-import type {ExplorationResult} from '@wombat/protocol/contracts';
+import type {ExplorationResult} from './contracts.js';
 
 type Session=NonNullable<ExplorationResult['handoff']>['role'];
 import type {Choice} from './services/batch-context.js';

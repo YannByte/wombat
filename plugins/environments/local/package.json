@@ -17,8 +17,7 @@
   "dependencies": {
     "cordis": "4.0.0-rc.15",
     "@wombat/runtime": "workspace:*",
-    "@wombat/agent-support": "workspace:*",
-    "@wombat/protocol": "workspace:*"
+    "@wombat/agent-support": "workspace:*"
   },
   "devDependencies": {
     "tsx": "4.23.15"

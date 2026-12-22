@@ -6,7 +6,7 @@ import type {EvaluationStorage} from '../storage.js';
 import { type WorkspaceService, type StaticWorkspaceAgent, validateCriterion } from '@wombat/workspace';
 import { reviewer } from './model-settings.js';
 import { digest, recordOperation as operation, type Authorize, type StepWindow } from '@wombat/runtime';
-import { CoreError, type EvaluationPlan, type EvaluationTrial } from '@wombat/protocol/contracts';
+import { CoreError, type EvaluationPlan, type EvaluationTrial } from '../contracts.js';
 import { assessedTrial } from './assessment.js';
 import {bindingGap,bindReadSession,settings,type SessionBinder,type SessionBinding,type ReadProvider} from '@wombat/runtime';
 import { artifactsIntact, collectInputs, entryText, inputIdentities, outsideProject, safeCandidate, safeFile, snapshotDigest } from './task-files.js';
@@ -101,6 +101,12 @@ function snapshot(request: PlanRequest, ports: EvaluationPorts) {
   const companions=prior?.companions??request.companions;
   return companions?ports.assets.treeSnapshot({project,target,agent:request.agent,companions},prior)
     :prior??ports.assets.baselineSnapshot(project,target);
+}
+
+export function previewComparison(criteria:EvaluationPlan['criteria'],method:import('../ports/evaluator.js').Evaluator) {
+  const design=taskDesign(method,{mode:'compare',reuseBaseline:false,probe:false,
+    content:criteria.some(rule=>rule.kind==='content'),blind:false});
+  return trialCost(design.variants.length,design.content,design.blind).estimated;
 }
 
 export function baselineKey(plan: EvaluationPlan, includeLessons = true,scoring=plan.scoringSha256): string {

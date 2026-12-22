@@ -3,9 +3,9 @@ import {previewResult} from '../render/tasks.js';
 import {moreCommands,usageLines} from './help.js';
 import {historyHints,scopedHint} from './hints.js';
 import {renderDiagnosis} from '../render/diagnose.js';
-import {terminal} from '../session.js';
+import {terminal,validateCommand} from '../session.js';
 import {resolve} from 'node:path';
-import {CoreError,validateCommand} from '@wombat/protocol';
+import {CoreError} from '../contracts.js';
 import {t} from '../copy/index.js';
 import {requestHarness} from '../session.js';
 import {displayCheck} from './workspace-cli.js';
@@ -99,11 +99,8 @@ export async function diagnoseCli(argv:string[]){
   return withCancellation(async signal=>{
     try {
       if(options.flags.has('--dry-run')&&input.action==='diagnose'){
-        const {history,sourceRefs,configurationAgents,model,maxSessions,rules}=input;
-        if(history&&sourceRefs||history&&!/^[1-9]\d*d$/.test(String(history))||
-          (history||sourceRefs)&&options.all('--agent').length!==1||model&&!history&&!sourceRefs||maxSessions&&!model)invalidInput('diagnose');
-        const result=previewResult({kind:'preview',data:{project,configurationAgents,rules,history,
-          sourceRefs:Array.isArray(sourceRefs)?sourceRefs.length:undefined,model,maxSessions:model?maxSessions:0}});
+        const data=terminal().operations.previewDiagnosis(input);
+        const result=previewResult({kind:'preview',data});
         write(json?{outputVersion:1,...result}:result.summary,json);
         return 0;
       }

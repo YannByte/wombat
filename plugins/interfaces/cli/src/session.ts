@@ -11,3 +11,7 @@ export function terminal() {
   return current;
 }
 export const requestHarness:Terminal['operations']['request']=(input,query)=>terminal().operations.request(input,query);
+
+export function validateCommand(input:unknown):input is import('./contracts.js').OperationInput {
+  return terminal().operations.validateRequest(input);
+}

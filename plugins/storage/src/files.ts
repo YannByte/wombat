@@ -1,4 +1,4 @@
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { randomUUID } from 'node:crypto';
 import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, mkdtempSync,
   openSync, readSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';

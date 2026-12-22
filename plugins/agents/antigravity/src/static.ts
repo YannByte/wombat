@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Evidence } from '@wombat/protocol/contracts';
+import type { Evidence } from '@wombat/workspace/contracts';
 import {
   ancestors, evidence, nativeFact, object, documentPath, scopedPath, skillTarget,
   type AgentConfiguration, type AgentTask, type Files, type Hook, type ImportFact,

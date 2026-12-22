@@ -1,5 +1,5 @@
 import {codexBinary,desktopCodex} from './login.js';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import {spawn, type ChildProcessWithoutNullStreams} from 'node:child_process';
 type QueryOptions={signal?:AbortSignal};
 import { stopProcess, NativeDiagnostics } from '@wombat/agent-support';

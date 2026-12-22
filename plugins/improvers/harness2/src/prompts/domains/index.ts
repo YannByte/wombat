@@ -3,7 +3,7 @@
 // Adapted from google-research/harness2@6868817518876de8fd170c6a8354daca273b6191
 // harness2/benchmarks/workbuddy.py for Wombat's versioned assets and structured replies.
 
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {MethodOptions} from '@wombat/improvement';
 import {general} from './general.js';
 import {code} from './code.js';

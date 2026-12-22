@@ -19,6 +19,6 @@ Consult [Wombat architecture](../../../docs/development/architecture.en.md) to l
 
 - For improvement runs, consult [core plugin instructions](../../../plugins/AGENTS.md#core-plugins). Trace authorization, budget, evidence and recovery with a replaceable method. Check how a run ends without a Selection.
 - For checks, deterministic repairs and Harness² proposal/composition policy, follow [Improver instructions](../../../plugins/AGENTS.md#improvers). Follow [Evaluation instructions](../../../plugins/AGENTS.md#core-plugins) for trial and assessment behavior.
-- For session changes, consult [Agent capabilities](../../../plugins/AGENTS.md#capability-owners) and follow [Runtime lifetimes](../../../runtime/AGENTS.md). Trace a supported request and a missing capability through the same entry. Identify the resources released and operations still available.
+- For session changes, consult [Agent capabilities](../../../plugins/AGENTS.md#capability-owners) and follow [Runtime lifetimes](../../../packages/AGENTS.md#runtime). Trace a supported request and a missing capability through the same entry. Identify the resources released and operations still available.
 
 Use [wombat-verify](../wombat-verify/SKILL.md) for the actual diff. Report observed behavior and outstanding acceptance separately.

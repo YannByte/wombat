@@ -19,7 +19,7 @@ Wombat 默认跟随[终端和系统语言](../i18n/product.md)。临时切换用
 
 `improve`、`eval`、`compare` 和 `suite run` 默认执行，可能消耗模型会话。`--json` 只改变输出格式。用 `--agent` 和 `--model` 指定执行方与模型，替换旧的 `--executor-agent` 和 `--executor-model`。
 
-- 加 `--dry-run` 只查看已知范围、条件和预算。不会调用模型、试跑或保存执行计划。执行时重新核对，自动发现的依赖与实际费用可能变化。
+- 加 `--dry-run` 只查看已知范围、条件和预算。不会调用模型、试跑或保存执行计划。评估预览会列出跳过原因，已知要跳过的用例不计入预估会话数。执行时会重新核对，实际费用可能变化。
 - 脚本需要分段执行时，加 `--save-plan` 保存计划，再用 `wombat resume ID` 启动。需要当前会话提供材料时，按返回的指令提交答复。
 - 短引用只在当前项目有效。用 `wombat diagnose show D_REF:1` 查看首个问题，用 `wombat improve --from D_REF:1` 修复可自动处理的问题。
 - 用 `wombat report R_REF` 查看运行结果，按需加 `--tasks`、`--diff`、`--evidence`、`--usage` 或 `--details`。用 `wombat compare --suite NAME --change C_REF --agent codex --model MODEL` 复测修订。
@@ -183,7 +183,7 @@ Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --js
 
 默认只做静态检查。`data.check` 保留静态检查结果，`data.diagnosisId` 定位本次报告。按严重性和受影响任务数查看前三个问题。用 `diagnose issues` 和返回的 `--cursor` 继续查询。详情只读取保存的证据。 旧 Rules 插件的检查 ID 已失效。查询或修复前，请重新运行诊断。
 
-查看历史时，选择一个 Agent。用 `--history 30d` 读取过去 30 天内结束的任务，或重复指定 `--source-ref` 选择该 Agent 记录目录下的文件。两者互斥。`#1` 只选择第一个片段。Claude Code 片段及缺少可靠结束时间的 DSH 记录不计入完整任务。先核对排除项和证据缺口。只有显式指定 `--model MODEL` 才会向只读会话发送筛选后的步骤和结果。默认最多一次会话，可用 `--sessions` 限制次数。
+查看历史时，选择一个 Agent。用 `--history 30d` 读取过去 30 天内结束的任务，或重复指定 `--source-ref` 选择该 Agent 记录目录下的文件。两者互斥。`#1` 只选择第一个片段。Claude Code 片段及缺少可靠结束时间的 DSH 记录不计入完整任务。先核对排除项和证据缺口。只有显式指定 `--model MODEL` 才会向只读会话发送筛选后的步骤和结果。默认只允许 1 次会话。用 `--sessions` 设置上限，最多允许 100 次会话。用 `--dry-run` 查看上限，无需读取历史。
 
 Claude Code 只支持手选记录。同一会话中，时间窗只统计边界明确的已结束任务。`EXPECTATION_UNCONFIRMED` 表示有调用失败，但无法确认它与用户要求的关系。先看 `data.history.tasks` 中的 `unconfirmedFailures` 和 `data.history.excluded`，再判断覆盖范围。
 

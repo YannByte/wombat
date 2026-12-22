@@ -1,6 +1,6 @@
-import { isAssessmentResult } from '@wombat/protocol/records';
+import { isAssessmentResult } from '../generated/validate-records.js';
 import type {EvaluationStorage} from '../storage.js';
-import { type EvaluationCriterionResult } from '@wombat/protocol/contracts';
+import { type EvaluationCriterionResult } from '../contracts.js';
 import { digest } from '@wombat/runtime';
 import {isUtf8} from 'node:buffer';
 import { assessmentFor, sealAssessment } from './assessment.js';

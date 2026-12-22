@@ -1,4 +1,4 @@
-import type { OperationInput } from '@wombat/protocol';
+import type { OperationInput } from '../contracts.js';
 
 // Only the listed flags are accepted. Required fields precede optional ones.
 function route(action: OperationInput['action'], required: string, optional = '') {

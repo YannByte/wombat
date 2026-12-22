@@ -1,4 +1,9 @@
 export const zh = {
+  "cli.field.skipped": "跳过原因",
+  "cli.label.CASE_STALE": "用例输入已变化",
+  "cli.label.AGENT_LAYOUT_MISMATCH": "目标与 Agent 的目录结构不匹配",
+  "cli.label.ISOLATED_EXECUTION_UNAVAILABLE": "无法隔离运行",
+  "cli.label.OVERLAY_UNAVAILABLE": "无法加载用户配置",
   "cli.task.check": "检查项目配置，或从任务记录中查找反复出现的问题。",
   "cli.task.eval": "为月报用例生成评估计划",
   "cli.task.improve": "以纳入退款为目标改进月报用例",

@@ -1,5 +1,5 @@
 import {terminal} from '../session.js';
-import {CoreError} from '@wombat/protocol';
+import {CoreError} from '@wombat/runtime/contracts';
 import {t} from '../copy/index.js';
 
 export function invalidInput(value: string): never {

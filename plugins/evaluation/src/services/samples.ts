@@ -1,6 +1,6 @@
 import {compare,comparableProfiles} from './judgement.js';
 import {skillStats} from './skill.js';
-import type {EvaluationRun,EvaluationTrial,EvaluationPlan,SuiteResult,SuiteRow,SkillEvaluation} from '@wombat/protocol/contracts';
+import type {EvaluationRun,EvaluationTrial,EvaluationPlan,SuiteResult,SuiteRow,SkillEvaluation} from '../contracts.js';
 
 export function taskScore(trial:EvaluationTrial) {
   const required=trial.criteria.filter(c=>c.mandatory!==false);

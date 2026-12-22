@@ -1,4 +1,4 @@
-import { CoreError } from '@wombat/protocol/contracts';
+import { CoreError } from '@wombat/runtime/contracts';
 const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
 export function isSafeFile(name: string, directories:readonly string[]=[], entries?:ReadonlySet<string>): boolean {

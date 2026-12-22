@@ -1,9 +1,10 @@
-import { isCheckResult, isCheckQuery } from '@wombat/protocol/records';
+import { isCheckResult, isCheckQuery } from '../generated/validate-records.js';
 import type {DiagnosisStorage} from '../storage.js';
-import { within,remember,type RecordOperation } from '@wombat/runtime';
+import {remember} from '@wombat/workspace';
+import {within, type RecordOperation} from '@wombat/runtime';
 import {
   CoreError, type Command, type CheckResult, type Finding, type AgentId,
-} from '@wombat/protocol/contracts';
+} from '../contracts.js';
 import path from 'node:path';
 import { object, scopedPath } from '@wombat/workspace';
 

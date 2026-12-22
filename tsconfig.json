@@ -19,7 +19,6 @@
     "packages/*/tests",
     "plugins/*/tests",
     "plugins/*/*/tests",
-    "runtime/tests",
     "scripts/*.ts",
     ".agents/skills/*/scripts/*.ts"
   ]

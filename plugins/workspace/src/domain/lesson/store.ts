@@ -1,7 +1,8 @@
-import { isLessonRevision } from '@wombat/protocol/records';
+import { isLessonRevision } from '../../generated/validate-records.js';
 import type {WorkspacePersistence} from '../../storage.js';
-import { digest, lookup, remember, type RecordOperation as Operation } from '@wombat/runtime';
-import { CoreError, type LessonResult, type LessonRevision } from '@wombat/protocol/contracts';
+import {lookup,remember} from '../../services/receipt.js';
+import {digest, type RecordOperation as Operation} from '@wombat/runtime';
+import { CoreError, type LessonResult, type LessonRevision } from '../../contracts.js';
 import { randomUUID } from 'node:crypto';
 import { dump, JSON_SCHEMA, load } from 'js-yaml';
 import path from 'node:path';

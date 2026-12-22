@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 
 export async function launcherDigest(binary: string, signal: AbortSignal): Promise<string> {
   // The launcher may be a large native binary or a script selected by the caller.

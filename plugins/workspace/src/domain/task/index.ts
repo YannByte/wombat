@@ -1,9 +1,9 @@
-import { isTaskResult } from '@wombat/protocol/records';
+import { isTaskResult } from '../../generated/validate-records.js';
 import type {TaskSource} from '../../ports/task-source.js';
 import type { AssetFiles } from '../workspace-target.js';
 import type { WorkspaceStorage } from '../workspace-target.js';
 import { digest, storageError, type Authorize } from '@wombat/runtime';
-import { CoreError, type Command, type TaskResult, type TaskList } from '@wombat/protocol/contracts';
+import { CoreError, type Command, type TaskResult, type TaskList } from '../../contracts.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { safeFile } from '../material-path.js';

@@ -1,13 +1,14 @@
-import { isSkillEvaluation } from '@wombat/protocol/records';
+import { isSkillEvaluation } from '../generated/validate-records.js';
 import type {EvaluationFiles} from '../storage.js';
 import type {EvaluationStorage} from '../storage.js';
 import {settings} from '@wombat/runtime';
-import { digest, fingerprint, lookup, recordOperation as operation, remember, type Authorize, within } from '@wombat/runtime';
+import {lookup,remember} from '@wombat/workspace';
+import {digest, fingerprint, recordOperation as operation, type Authorize, within} from '@wombat/runtime';
 import { collectFiles, safeFile, object, scanDocument, scopedPath, type StaticWorkspaceAgent } from '@wombat/workspace';
 import {
   CoreError, type Command, type EvaluationCase, type SkillCaseResult,
   type SkillDiscoveryResult, type SkillEvaluation,
-} from '@wombat/protocol/contracts';
+} from '../contracts.js';
 import path from 'node:path';
 import { JSON_SCHEMA, load } from 'js-yaml';
 import type {NativeSkill} from '@wombat/runtime';

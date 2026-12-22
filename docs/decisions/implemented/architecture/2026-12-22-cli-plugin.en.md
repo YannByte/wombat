@@ -16,7 +16,7 @@ Keep [CLI-only distribution](../../proposed/architecture/2026-12-17-cli-only.en.
 
 | Owner | Responsibility |
 |---|---|
-| Application host `apps/wombat/` | Own the trusted list of built-in plugins. Start the CLI with arguments, I/O streams, a cancellation signal and an interface to invoke operations. Select implementations for each operation and let Runtime compose them. Release the scope on exit and set the process exit code. |
+| Application host `packages/wombat/` | Own the trusted list of built-in plugins. Start the CLI with arguments, I/O streams, a cancellation signal and an interface to invoke operations. Select implementations for each operation and let Runtime compose them. Release the scope on exit and set the process exit code. |
 | Interface plugin `plugins/interfaces/cli/` | Register named commands, parse arguments, show local help and map requests to the [operation contract](../../proposed/architecture/2026-12-13-host-operations.en.md). Produce text or structured output from the same result. Write progress to stderr and return an exit code. |
 | Runtime and business plugins | Runtime checks bindings and manages calls, cancellation and cleanup. Business plugins check scope, permissions and versions. They store evidence and return facts, references, available actions and unmet conditions. |
 
@@ -34,7 +34,9 @@ The CLI’s `src/render/` controls order, detail and layout. Its `src/commands/`
 
 For example, when a recheck needs renewed permission to read history, the operation returns `HISTORY_REQUIRED`, the project, the Agent and supported evidence sources. The CLI explains why permission is necessary. It retains `--project` and `--agent` in the suggested command. If the Agent supports only specific records, the CLI prompts for `--source-ref`. Showing the suggestion reads no history. Text and JSON next steps have the same scope.
 
-This decision replaces only dictionary ownership in the [shared language decision](2026-09-30-localization.en.md). Keep language selection, typed interpolation and switching independent of the dictionary in `@wombat/protocol/locale`. Each interface supplies its dictionary and uses the shared [terminology](../../../i18n/terminology.md) and bilingual checks. Document pairing stays unchanged. Future interfaces choose their own wording and interactions.
+This decision replaces only dictionary ownership in the [shared language decision](2026-09-30-localization.en.md). Keep language selection, typed interpolation and switching independent of the dictionary in `plugins/interfaces/cli/src/language.ts`. Each interface supplies its dictionary and uses the shared [terminology](../../../i18n/terminology.md) and bilingual checks. Document pairing stays unchanged. Future interfaces choose their own wording and interactions.
+
+See [package ownership](2026-12-22-package-ownership.en.md) for the host path and the local language module.
 
 ## Alternatives considered
 
@@ -43,7 +45,7 @@ This decision replaces only dictionary ownership in the [shared language decisio
 
 ## Impact and verification
 
-[Host tests](../../../../apps/wombat/tests/frontend.test.ts) substitute another interface and compare read-only references. They check missing capabilities, dispatch and cleanup after interruption. The installed CLI still accepts named commands only. Apply and undo require separate authorization.
+[Host tests](../../../../packages/wombat/tests/frontend.test.ts) substitute another interface and compare read-only references. They check missing capabilities, dispatch and cleanup after interruption. The installed CLI still accepts named commands only. Apply and undo require separate authorization.
 
 [Presentation tests](../../../../plugins/interfaces/cli/tests/presentation.test.ts) compare the evidence and next actions in both languages. The [copy workflow](../../../i18n/product.en.md) checks keys and parameters and previews synthetic results. Changing a template must preserve operation identifiers, error codes, business fingerprints and resume eligibility.
 

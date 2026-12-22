@@ -112,7 +112,7 @@ User corrections establish requirements. A file establishes its contents at the 
 | Check or evaluation → lesson → later task | A lesson revision cites check findings, trial evidence, or user corrections; a later candidate or plan pins the lesson revision and records which practice or criterion it changed. |
 | Change → recheck or post-application observation | The receipt identifies the applied revision and file fingerprint; a recheck reads the current workspace and produces a new observation record. |
 
-The application service reads evidence and invokes aggregates following these relationships. Durable write intent enables recovery across workspace file updates and change records, and references are returned only after their records are readable on disk. TypeScript contracts in `protocol/` generate public types, JSON Schema, and validators; the CLI returns byte-bounded summaries and evidence references following the [Rules decision](2026-12-14-rule-based-improvement.en.md).
+The application service reads evidence and invokes aggregates following these relationships. Durable write intent enables recovery across workspace file updates and change records, and references are returned only after their records are readable on disk. Plugin TypeScript contracts generate public types, JSON Schema, and validators; the CLI returns byte-bounded summaries and evidence references following the [Rules decision](2026-12-14-rule-based-improvement.en.md).
 
 ### Candidate lifecycle and application
 

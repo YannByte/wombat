@@ -31,7 +31,7 @@ WOMBAT_LANG=en wombat --help
 
 ## 模块边界
 
-- `@wombat/protocol/locale` 提供语言选择和类型化插值。CLI 每次调用都向 `LocaleRuntime` 提供自己的字典。
+- `plugins/interfaces/cli/src/language.ts` 提供语言选择和类型化插值。CLI 每次调用都向 `LocaleRuntime` 提供自己的字典。
 - 在 `plugins/interfaces/cli/src/copy/<feature>/` 同时编辑 `zh.ts` 和 `en.ts`。诊断用 `diagnose/`，通用提示用 `common/`。保留键名和具名参数。每条模板写完整消息，参数值仅作为数据插入一次。
 - 运行 `corepack pnpm copy:preview diagnose --lang zh --scenario mixed`，再换成 `--lang en`。场景可选 `empty`、`partial`、`recovered`、`unresolved` 或 `mixed`。省略 `--scenario` 可查看全部五组合成示例。预览不读取历史，也不调用模型。
 - CLI 负责解析语言参数和环境变量。模块级标签使用延迟读取，避免启动时捕获旧语言。界面操作使用稳定标识，不能根据翻译后的文字判断业务动作。
@@ -40,6 +40,6 @@ WOMBAT_LANG=en wombat --help
 
 ## 验证与限制
 
-`corepack pnpm i18n:check` 检查中英文静态字典的缺失、重复及空条目、插值参数一致性和混用语言，也会检查 CLI 中选定展示位置的硬编码文案。源码检查会校验有限的翻译键和 `@wombat/protocol/locale` 绑定，并跟踪同一文件内的常量、无参 helper 返回值及受限条件拼接。检查使用 TypeScript 语法树并跳过注释，不是通用跨文件数据流分析。动态跨文件拼接可能漏检；检查通过不能证明译文质量或完整运行时覆盖，仍须按上述规则人工审阅实际界面和语言切换。
+`corepack pnpm i18n:check` 检查中英文静态字典的缺失、重复及空条目、插值参数一致性和混用语言，也会检查 CLI 中选定展示位置的硬编码文案。源码检查会校验有限的翻译键和 `plugins/interfaces/cli/src/language.ts` 绑定，并跟踪同一文件内的常量、无参 helper 返回值及受限条件拼接。检查使用 TypeScript 语法树并跳过注释，不是通用跨文件数据流分析。动态跨文件拼接可能漏检；检查通过不能证明译文质量或完整运行时覆盖，仍须按上述规则人工审阅实际界面和语言切换。
 
 `corepack pnpm test:repo` 验证检查器的故障样本；模块测试覆盖语言优先级、运行时切换、展示格式化；构建后的端到端测试确认语言不改变共享内核数据。范围为中英 CLI 展示，未增加任意语言插件、通用语法表达式语言、从右到左布局、文档网站或内核诊断全文翻译。

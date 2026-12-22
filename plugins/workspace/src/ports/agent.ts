@@ -1,4 +1,4 @@
-import type { CheckResult } from '@wombat/protocol/contracts';
+import type { CheckResult } from '../contracts.js';
 import type { Files, Agent, Scope, Source, NativeFact } from '../domain/workspace-inventory.js';
 
 export type AgentConfiguration = { value: Record<string, unknown>; source: Source; invalid?: string };
@@ -7,7 +7,7 @@ export type Hook = { source: Source; name: string; offset: number; command?: str
   target:{command:string;knownCwd:boolean;cwd:string}; valid: boolean; supported: boolean };
 export type SkillRoot = NonNullable<CheckResult['coverage']>['skillRoots'][number];
 
-export type TaskObservation = {evidence:import('@wombat/protocol/contracts').Evidence[]} & (
+export type TaskObservation = {evidence:import('../contracts.js').Evidence[]} & (
   | {kind:'hook'; name:string; declared:boolean; status?:'active'|'unregistered'|'disabled'|'untrusted'}
   | {kind:'policy'; operation:string; decision?:'allow'|'deny'|'ask'}
 );

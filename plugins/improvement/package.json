@@ -10,13 +10,12 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../../scripts/copy-validators.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
-    "@wombat/protocol": "workspace:*",
     "@wombat/runtime": "workspace:*",
     "@wombat/workspace": "workspace:*",
     "@wombat/evaluation": "workspace:*"

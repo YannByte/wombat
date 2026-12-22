@@ -31,7 +31,7 @@ Use these rules to write and review pages, dialogs, forms, notices, CLI help, an
 
 ## Module boundaries
 
-- `@wombat/protocol/locale` provides language selection and typed interpolation. The CLI supplies dictionaries to `LocaleRuntime` for each invocation.
+- `plugins/interfaces/cli/src/language.ts` provides language selection and typed interpolation. The CLI supplies dictionaries to `LocaleRuntime` for each invocation.
 - Edit `zh.ts` and `en.ts` together in `plugins/interfaces/cli/src/copy/<feature>/`. Use `diagnose/` for diagnosis and `common/` for shared prompts. Keep keys and named parameters stable. Each template contains a complete message. Values are inserted once as data.
 - Run `corepack pnpm copy:preview diagnose --lang zh --scenario mixed` and repeat with `--lang en`. Choose `empty`, `partial`, `recovered`, `unresolved` or `mixed`. Omit `--scenario` to review all five synthetic examples. The preview reads no history and starts no model.
 - The CLI interprets language arguments and environment variables. Module-level labels resolve lazily to avoid capturing an old language at startup. UI operations use stable identifiers and must not infer business actions from translated text.
@@ -40,6 +40,6 @@ Use these rules to write and review pages, dialogs, forms, notices, CLI help, an
 
 ## Verification and limits
 
-`corepack pnpm i18n:check` checks static Chinese and English dictionaries for missing, duplicate, and empty entries, interpolation-parameter parity, and mixed-language values. It also checks hard-coded copy in selected CLI presentation sinks. Source checks validate finite translation keys and `@wombat/protocol/locale` bindings. They follow same-file constants, no-argument helper returns, and limited conditional composition. The check uses the TypeScript syntax tree and ignores comments; it is not general cross-file data-flow analysis. Dynamic cross-file composition may be missed. Passing checks do not establish translation quality or complete runtime coverage; review the actual interface and language switching under the rules above.
+`corepack pnpm i18n:check` checks static Chinese and English dictionaries for missing, duplicate, and empty entries, interpolation-parameter parity, and mixed-language values. It also checks hard-coded copy in selected CLI presentation sinks. Source checks validate finite translation keys and `plugins/interfaces/cli/src/language.ts` bindings. They follow same-file constants, no-argument helper returns, and limited conditional composition. The check uses the TypeScript syntax tree and ignores comments; it is not general cross-file data-flow analysis. Dynamic cross-file composition may be missed. Passing checks do not establish translation quality or complete runtime coverage; review the actual interface and language switching under the rules above.
 
 `corepack pnpm test:repo` exercises checker failure cases; module tests cover language precedence, runtime switching, presentation formatting; end-to-end tests after a build confirm that language does not alter shared core data. This delivery covers Chinese and English CLI presentation. It does not add arbitrary language plugins, a general grammar expression language, right-to-left layout, a documentation website, or full translation of core diagnostics.

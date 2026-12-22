@@ -4,6 +4,8 @@
 
 Status: proposed
 
+[基础包决策](../../implemented/architecture/2026-12-22-package-ownership.md)明确宿主和 Runtime 的边界。
+
 ## 问题
 
 Agent 适配器曾共用依赖和编译入口。包内相对导入会绕过跨包检查，难以独立核验 DSH 和 Codex 的依赖。反过来，把每个可单独启停的组件都拆成包会增加构建和装配成本。

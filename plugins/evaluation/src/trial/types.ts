@@ -1,5 +1,5 @@
 import type {SnapshotInput,Agent} from '@wombat/workspace';
-import type {EvaluationArtifact,EvaluationTrial} from '@wombat/protocol/contracts';
+import type {EvaluationArtifact,EvaluationTrial} from '../contracts.js';
 import type {TaskExecution} from '../ports/execution.js';
 import type {RunContext,ModelSettings,SessionBinding,SessionTurn,SessionComponent} from '@wombat/runtime';
 

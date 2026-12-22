@@ -182,10 +182,10 @@ export function translationKeyErrors(program: ts.Program, dictionary: Record<str
     const ownedCall = (call: ts.CallExpression) => {
       let root: ts.Expression = call.expression;
       while (ts.isPropertyAccessExpression(root)) root = root.expression;
-      return ts.isIdentifier(root) && ['@wombat/protocol/locale','./copy/index.js','../copy/index.js'].some(module=>importedFrom(checker.getSymbolAtLocation(root),module));
+      return ts.isIdentifier(root) && ['./language.js','../language.js','./copy/index.js','../copy/index.js'].some(module=>importedFrom(checker.getSymbolAtLocation(root),module));
     };
     for (const statement of source.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !['@wombat/protocol/locale','./copy/index.js','../copy/index.js'].includes(statement.moduleSpecifier.text)) continue;
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !['./language.js','../language.js','./copy/index.js','../copy/index.js'].includes(statement.moduleSpecifier.text)) continue;
       const module = checker.getSymbolAtLocation(statement.moduleSpecifier);
       if (!module) { errors.push(`${location(source, statement)}: locale module could not be resolved`); continue; }
       const exports = new Set(checker.getExportsOfModule(module).map(symbol => symbol.name));
@@ -227,10 +227,10 @@ export function translationKeyErrors(program: ts.Program, dictionary: Record<str
   return errors;
 }
 export function checkProject(root: string): string[] {
-  const localeFile = path.join(root, 'protocol/src/locale/index.ts');
+  const localeFile = path.join(root, 'plugins/interfaces/cli/src/language.ts');
   const cli=path.join(root,'plugins/interfaces/cli/src');
   const copy=path.join(cli,'copy');
-  const sourceFiles = [...files(cli).filter(file=>!file.startsWith(copy+path.sep)), localeFile];
+  const sourceFiles = [...files(cli).filter(file=>!file.startsWith(copy+path.sep))];
   const errors:string[]=[];
   const combined:Record<string,string>=Object.create(null);
   const folders=readdirSync(copy,{withFileTypes:true}).filter(item=>item.isDirectory());
@@ -253,12 +253,8 @@ export function checkProject(root: string): string[] {
     target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
     strict: true, skipLibCheck: true, noEmit: true,
     paths: {
-      '@wombat/protocol': [path.join(root, 'protocol/src/index.ts')],
-      '@wombat/protocol/contracts': [path.join(root, 'protocol/src/contracts.ts')],
-      '@wombat/protocol/shared': [path.join(root, 'protocol/src/shared.ts')],
-      '@wombat/protocol/records': [path.join(root, 'protocol/src/generated/validate-records.d.ts')],
-      '@wombat/protocol/locale': [localeFile],
-      ...Object.fromEntries(workspacePackages.filter(name=>name!=='protocol'&&name!=='plugins/interfaces/cli')
+      '@wombat/runtime/contracts': [path.join(root, 'packages/runtime/src/contracts.ts')],
+      ...Object.fromEntries(workspacePackages.filter(name=>name!=='plugins/interfaces/cli')
         .map(name=>[workspacePackageNames[name],[path.join(root,name,'src/index.ts')]])),
     },
   });

@@ -1,5 +1,5 @@
 import {digest} from '@wombat/runtime';
-import type {ImprovementResult} from '@wombat/protocol/contracts';
+import type {ImprovementResult} from '../contracts.js';
 
 type Source=ImprovementResult['source'];
 export function explorationId(project:string,source:Source) {

@@ -1,7 +1,7 @@
-import { isSkillEvaluation } from '@wombat/protocol/records';
+import { isSkillEvaluation } from '../generated/validate-records.js';
 import type {EvaluationStorage} from '../storage.js';
 import type { CaseSource } from '@wombat/workspace';
-import { type Command, type EvaluationPlan, type SkillEvaluation } from '@wombat/protocol/contracts';
+import { type Command, type EvaluationPlan, type SkillEvaluation } from '../contracts.js';
 import { digest, storageError } from '@wombat/runtime';
 import path from 'node:path';
 import { assessmentFor } from './assessment.js';

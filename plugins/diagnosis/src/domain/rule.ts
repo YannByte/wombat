@@ -1,5 +1,5 @@
 import {evidence,type Source,type FactState,type WorkspaceFacts} from '@wombat/workspace';
-import { CoreError, type Evidence,type Finding } from '@wombat/protocol/contracts';
+import { CoreError, type Evidence,type Finding,type StaticObservation } from '../contracts.js';
 
 export type Fact = Readonly<{
   state:FactState;
@@ -24,6 +24,7 @@ export function inspectRule<K extends keyof RuleFacts>(rule:Rule<K>,inputs:RuleF
 
 export type Subject = {
   rule: string; identity: string; state: FactState; message: string; evidence: Evidence[];
+  observation?:Omit<StaticObservation,'state'>;
   edit?: { file: Source; start: number; end: number; replacement: string; guards: Source[]; alternative?:{missing:string;replacement:string} };
   cause?: string; approval?: boolean;
 };

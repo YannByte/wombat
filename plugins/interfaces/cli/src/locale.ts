@@ -1,6 +1,6 @@
 import {t,inLanguage} from './copy/index.js';
-import { CoreError } from '@wombat/protocol';
-import { matchLocale, resolveLocale, type Locale } from '@wombat/protocol/locale';
+import { CoreError } from '@wombat/runtime/contracts';
+import { matchLocale, resolveLocale, type Locale } from './language.js';
 function systemLanguage(env:NodeJS.ProcessEnv){
   const system=[env.LC_ALL,env.LC_MESSAGES,env.LANG].find(value=>value?.trim())?.trim();
   if(!system)return Intl.DateTimeFormat().resolvedOptions().locale;

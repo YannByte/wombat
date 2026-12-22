@@ -1,4 +1,4 @@
-import type {DiagnosisIssue,DiagnosisDetail,Finding} from '@wombat/protocol/contracts';
+import type {DiagnosisIssue,DiagnosisDetail,Finding} from '../contracts.js';
 import {hash,type ExecutionTrace} from './trace.js';
 import {retryCount} from './behavior.js';
 import type {Grouping} from './attribution.js';
@@ -7,7 +7,7 @@ import {actionable} from '../services/records.js';
 const base=()=>({diagnoses:[],flaws:[],affected:0,recovered:0,unresolved:0,retries:0,inconclusive:0,counterexamples:[],gaps:[]});
 export function consolidate(id:string,findings:Finding[],views:ExecutionTrace[],details:DiagnosisDetail[],accepted:Grouping[]=[],uncovered:string[]=[]){
   const issues:DiagnosisIssue[]=findings.filter(actionable).map(f=>({
-    ...base(),id:f.id,title:f.message.slice(0,400),severity:f.status==='unconfirmed'?'unknown':f.severity==='error'?'high':'medium',
+    ...base(),id:f.id,fact:f.fact,title:f.message.slice(0,400),severity:f.status==='unconfirmed'?'unknown':f.severity==='error'?'high':'medium',
     location:f.evidence[0]?{source:f.evidence[0].source,line:f.evidence[0].line}:undefined,
     findingId:f.id,rule:f.rule,repairable:f.repairable,basis:f.rule+'@'+f.revision,
     next:f.repairable?['diagnosis_show','improvement_start']:['diagnosis_show'],

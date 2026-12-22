@@ -45,9 +45,10 @@ function targetsForHooks({config,targets}:RuleFacts['hookTargets']) {
         cause: hook.source.source + '#' + hook.name });
     } else if (hook.foreignProjectVariable) {
       const {name,provider,host}=hook.foreignProjectVariable;
-      findings.push(definition('hook.target',hook.source,'invalid',
+      findings.push({...definition('hook.target',hook.source,'invalid',
         host+' does not guarantee '+provider+"'s "+name+'. The hook may resolve the wrong path. '+
-        'Supply the project root explicitly or use git rev-parse --show-toplevel inside a Git worktree.',hook.name,line));
+        'Supply the project root explicitly or use git rev-parse --show-toplevel inside a Git worktree.',hook.name,line),
+        observation:{target:'variable',name,provider,host}});
     } else if (hook.command) {
       const fact=targets[index];
       if (fact) findings.push(commandSubject(hook.source,fact,'hook.target'));

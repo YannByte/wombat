@@ -23,7 +23,7 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 
 const repository = 'YannByte/wombat';
 const maximumArchiveBytes = 400 * 1024 * 1024;

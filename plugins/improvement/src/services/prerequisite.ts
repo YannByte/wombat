@@ -1,5 +1,5 @@
-import type {EvaluationPlan} from '@wombat/protocol/contracts';
-import {CoreError} from '@wombat/protocol/shared';
+import type {EvaluationPlan} from '../contracts.js';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {ImprovementPorts} from './plan-exploration.js';
 import type {Choice} from './batch-context.js';
 

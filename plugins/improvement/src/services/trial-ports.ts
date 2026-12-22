@@ -1,4 +1,4 @@
-import {CoreError,type Command,type ExplorationBatch} from '@wombat/protocol/contracts';
+import {CoreError,type Command,type ExplorationBatch} from '../contracts.js';
 import {fingerprint,note} from '@wombat/runtime';
 import type {WorkspaceService} from '@wombat/workspace';
 import type {ImprovementStorage} from '../storage.js';

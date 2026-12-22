@@ -1,4 +1,4 @@
-import type { EvaluationTrial,EvaluationRun,SuiteResult,SkillEvaluation } from '@wombat/protocol/contracts';
+import type { EvaluationTrial,EvaluationRun,SuiteResult,SkillEvaluation } from '../contracts.js';
 
 export type Usage = NonNullable<EvaluationTrial['usage']>;
 const keys = ['input','cached','output','reasoning','total'] as const;
@@ -20,7 +20,7 @@ export function cacheMetrics({input,cached}:Usage) {
   return {uncached:input-cached,...input>0?{cacheHitRate:cached/input}:{}};
 }
 
-export function evaluationUsage(usage:NonNullable<import('@wombat/protocol/contracts').EvaluationRun['usage']>) {
+export function evaluationUsage(usage:NonNullable<import('../contracts.js').EvaluationRun['usage']>) {
   return Object.fromEntries(Object.entries(usage).map(([key,value])=>[key,{...value,...cacheMetrics(value)}]));
 }
 

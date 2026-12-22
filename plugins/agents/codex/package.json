@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
-    "@wombat/protocol": "workspace:*",
     "@wombat/runtime": "workspace:*",
     "@wombat/workspace": "workspace:*",
     "@wombat/agent-support": "workspace:*"

@@ -1,8 +1,5 @@
 packages:
-  - protocol
-  - runtime
   - 'packages/*'
-  - 'apps/*'
   - 'plugins/workspace'
   - 'plugins/diagnosis'
   - 'plugins/evaluation'

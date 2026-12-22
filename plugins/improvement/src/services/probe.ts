@@ -1,6 +1,6 @@
 import {revisions,parentOf,type Choice,type ExecutionContext} from './batch-context.js';
 import {candidateEvidence,executionCandidate} from './prerequisite.js';
-import {CoreError, type EvaluationRun, type ExplorationBatch} from '@wombat/protocol/contracts';
+import {CoreError, type EvaluationRun, type ExplorationBatch} from '../contracts.js';
 import {sameAssessment} from '@wombat/evaluation';
 import {InputPending,settings} from '@wombat/runtime';
 import {reserveBatch,settleBranch} from '../batch.js';

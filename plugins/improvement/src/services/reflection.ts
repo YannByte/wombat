@@ -1,9 +1,10 @@
+import {materialInstructions} from './instructions.js';
 import {revisions,archivedEdit} from './batch-context.js';
 import {materialIndex} from '@wombat/runtime';
 import {assessmentView} from './history.js';
 import {selectAgent} from '@wombat/runtime';
 import {bindReadSession,type ReadAgent} from '@wombat/runtime';
-import { isReflectionResult } from '@wombat/protocol/records';
+import { isReflectionResult } from '../generated/validate-records.js';
 import {revisionDelta} from '@wombat/workspace';
 import type {Improver} from '../improver.js';
 import {sameTrial} from './selection.js';
@@ -13,7 +14,7 @@ import type {ImprovementStorage} from '../storage.js';
 import type { EvaluationEvidence } from '../service.js';
 import {settings} from '@wombat/runtime';
 import { digest } from '@wombat/runtime';
-import { CoreError, type Command, type Attribution, type ReflectionResult } from '@wombat/protocol/contracts';
+import { CoreError, type Command, type Attribution, type ReflectionResult } from '../contracts.js';
 import {sameAssessment} from '@wombat/evaluation';
 import {exact,note,type CallContext} from '@wombat/runtime';
 import { outsideProject } from '@wombat/workspace';
@@ -232,7 +233,7 @@ async function analyze(transaction:ImprovementStorage, evaluation: EvaluationEvi
   const input:Parameters<Reflector>[0]={
     evidence:execution?evidence.map(({id})=>({id,observation:'evidence/observations-index.json'})):evidence,edits:execution?.edits,trace:execution?.trace,assessments:execution?.assessments,feedback,exploration:result.exploration,attribution:execution?undefined:result.attribution,alternatives:execution?undefined:result.alternatives,
   };
-  const suggestion=await ports.call({...context,materials:execution?.files},result.attempts,'reflector',
+  const suggestion=await ports.call({...context,maxAttempts:2,materialInstructions,materials:execution?.files},result.attempts,'reflector',
     input,reflector(structuredClone({...input,attribution:result.attribution})),accept);
   const accepted=accept(suggestion);
   if (accepted && 'noEntry' in accepted) return {...result,...accepted};

@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {CaseOutcome,Evaluator,Sample} from '@wombat/evaluation';
 
 const mean=(values:number[])=>values.reduce((sum,value)=>sum+value,0)/values.length;

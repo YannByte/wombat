@@ -2,7 +2,7 @@ import path from 'node:path';
 import {evidence,type Files,type NativeFact} from './workspace-inventory.js';
 
 export function makeTarget(files: Files, subject: Pick<NativeFact,'identity'|'evidence'>,
-  base: string, statement: string, generated: ReadonlySet<string>, ambiguousCwd: boolean): NativeFact {
+  base: string, statement: string, generated: ReadonlySet<string>, ambiguousCwd: boolean): NativeFact & {makeTarget?:string} {
   const unknown = (detail: string): NativeFact => ({ ...subject, state: 'unknown', detail });
   const name = /^(?:g?make)\s+([a-zA-Z0-9_.-]+)$/.exec(statement)?.[1];
   if (!name || name.startsWith('-')) return unknown('Only a single literal Make target with no options can be checked.');
@@ -34,7 +34,7 @@ export function makeTarget(files: Files, subject: Pick<NativeFact,'identity'|'ev
     }
     if (dynamic || generated.has(name)) return unknown('The Make target may depend on includes, patterns, generated targets or conditional rules.');
     if (ambiguousCwd) return unknown('The Make target is absent from the selected working directory. The command working directory is unconfirmed.');
-    return { ...subject, state: 'missing', detail: `Make target "${name}" is absent from the Makefile.` };
+    return { ...subject, state: 'missing', makeTarget:name, detail: `Make target "${name}" is absent from the Makefile.` };
   }
   return unknown('No Makefile was found in the selected working directory.');
 }

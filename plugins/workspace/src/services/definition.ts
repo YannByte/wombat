@@ -2,7 +2,7 @@ import path from 'node:path';
 import type {Inventory} from '@wombat/runtime';
 import {safeFile} from '../domain/material-path.js';
 import {JSON_SCHEMA,load} from 'js-yaml';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 
 // A definition has one level of scalar fields and lists of strings. Never
 // deserialize a request envelope, aliases, custom tags or executable objects.

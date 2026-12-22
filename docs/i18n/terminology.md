@@ -1,8 +1,8 @@
 # Wombat 术语库 / Wombat glossary
 
-本页统一 Wombat 的中英文概念，供阅读产品说明、设计方案和审阅改动时查用。表中大写名称也用于目标架构。实际可用操作见 [CLI 指南](../guides/cli.md)，字段与枚举以[协议契约](../../protocol/contracts/workspace.ts)为准。
+本页统一 Wombat 的中英文概念，供阅读产品说明、设计方案和审阅改动时查用。表中大写名称也用于目标架构。实际可用操作见 [CLI 指南](../guides/cli.md)，字段与枚举以[协议契约](../../scripts/operation-schemas.ts)为准。
 
-Use this glossary when reading Wombat documentation, designing features, or reviewing changes. Capitalized names also describe the target architecture. Check the [CLI guide](../guides/cli.en.md) for available operations and the [protocol contracts](../../protocol/contracts/workspace.ts) for fields and values.
+Use this glossary when reading Wombat documentation, designing features, or reviewing changes. Capitalized names also describe the target architecture. Check the [CLI guide](../guides/cli.en.md) for available operations and the [protocol contracts](../../scripts/operation-schemas.ts) for fields and values.
 
 [工作区与资产 / Assets](#assets) · [Harness 资产与范围 / Harness](#harness) · [检查与生效 / Checks](#checks) · [评测 / Evaluation](#evaluation) · [改进 / Improvement](#improvement) · [写回与经验 / Changes and lessons](#changes) · [插件与角色 / Plugins and roles](#plugins) · [用词约定 / Usage](#usage)
 

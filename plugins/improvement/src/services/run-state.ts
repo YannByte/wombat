@@ -1,6 +1,7 @@
 import {allocations} from '../batch.js';
-import {runStatus,stampRun} from '@wombat/runtime';
-import type {EvaluationPlan,ExplorationResult} from '@wombat/protocol/contracts';
+import {runStatus} from '@wombat/evaluation';
+import {stampRun} from '@wombat/runtime';
+import type {EvaluationPlan,ExplorationResult} from '../contracts.js';
 
 const limits=['TIME_LIMIT','EXPLORATION_EXPIRED','SESSION_LIMIT','EVALUATION_TIMEOUT'];
 const stalled=['NO_CANDIDATE','NO_DELIVERY','RETAIN_BASELINE','INSUFFICIENT_EVIDENCE','REVIEW_UNAVAILABLE'];

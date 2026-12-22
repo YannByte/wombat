@@ -1,6 +1,6 @@
 import type {ImprovementStorage} from '../storage.js';
 import type { EvaluateTask } from '@wombat/evaluation';
-import { CoreError, type Command } from '@wombat/protocol/contracts';
+import { CoreError, type Command } from '../contracts.js';
 import {settings} from '@wombat/runtime';
 import { validateCriterion } from '@wombat/workspace';
 import { planExploration, type ImprovementPorts } from './plan-exploration.js';

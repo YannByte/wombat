@@ -1,5 +1,5 @@
 import path from 'node:path';
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import type {AssetFiles} from '../domain/workspace-target.js';
 
 // Expand only patterns supplied by a registered layout. Never follow a link

@@ -73,7 +73,7 @@ Status: proposed
 
 ## 验收条件
 
-1. `protocol/` 生成的 Schema、类型与校验器以及 `node scripts/check-module-boundaries.mjs` 全部通过；`skill_evaluate` 支持最多 24 条用例并分集汇总 `development` 与 `holdout`。
+1. 插件契约 生成的 Schema、类型与校验器以及 `node scripts/check-module-boundaries.mjs` 全部通过；`skill_evaluate` 支持最多 24 条用例并分集汇总 `development` 与 `holdout`。
 2. 单元测试与集成测试覆盖工作区 `cases/` 增删改查、从已完成 `evaluationId` 收藏、校验非法 `criterion`/越界路径、并发锁与损坏记录拒绝（不删原文件），并验证原始 prompt 不写入业务仓库或 Git。工作区隔离按[项目专属 Wombat 工作区](2026-12-12-wombat-workspace.md)验收。 用缺少明细的月报验证错误产物和纠正原文未混入执行输入，编辑 Case 不改变来源记录。
 3. 漂移测试修改 `workspace_ref` 依赖文件后，`case_list` 与 `suite_plan` 准确标记 `stale` 及 `stalePaths`，`suite_run` 默认跳过而不报 `regressed`；执行 `case_refresh` 或使用 `frozen_fixture` 后可恢复正常执行。
 4. 端到端集成测试用合成宿主验证 `suite_plan` 预算预览与能力缺口提前拦截、`model_upgrade` 与 `harness_pruning` 两种对比矩阵、以及 `SIGKILL` 中断后基于 PID 租约的 `suite_resume` 续跑。 验证跳过必需用例或中断部分重复时，已完成项仍可见，汇总不误报整体改善。

@@ -1,4 +1,4 @@
-import type {DiagnosisDetail} from '@wombat/protocol/contracts';
+import type {DiagnosisDetail} from '../contracts.js';
 import {object,note} from '@wombat/runtime';
 import {hash,layers,backtrack,type ExecutionTrace} from './trace.js';
 

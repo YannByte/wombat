@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {object} from '@wombat/workspace';
 import {digest} from '@wombat/runtime';
 import type {NativeCommand,SessionTurn} from '@wombat/runtime';

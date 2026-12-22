@@ -1,4 +1,4 @@
-import {CoreError,type ReflectionResult} from '@wombat/protocol/contracts';
+import {CoreError,type ReflectionResult} from '../contracts.js';
 import type {ImprovementStorage} from '../storage.js';
 import {reviewReflection} from './reflection.js';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {appendAttempts,judgeTrial} from '../src/services/verdict.js';
-import type {RoleAttempt} from '@wombat/protocol/contracts';
+import type {RoleAttempt} from '@wombat/runtime/contracts';
 import type {EvaluationClient,EvaluationOptions,ReviewInput,ReviewSample} from '@wombat/evaluation';
 
 type HasNone<T,K extends PropertyKey>=Extract<keyof T,K> extends never?true:false;

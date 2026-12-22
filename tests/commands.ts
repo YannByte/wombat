@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { OperationInput as Request } from '@wombat/protocol';
+import type { OperationInput as Request } from '@wombat/host/contracts';
 
 // CLI callers may omit --project. The parser must supply the working directory.
 type CliInput<T> = T extends {project:string;action:'propose'|'exploration_submit'|`change_${string}`} ? Omit<T,'project'> & {project?:string} : T;

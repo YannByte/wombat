@@ -2,7 +2,7 @@ import {installComponents,type Installation} from './session-components.js';
 import {codexBinary,loginMode} from './login.js';
 import {EventEmitter,on} from 'node:events';
 import {transcript} from './transcript.js';
-import { CoreError } from '@wombat/protocol/shared';
+import { CoreError } from '@wombat/runtime/contracts';
 import { digest } from '@wombat/runtime';
 import type { SessionEvent, SessionProvider } from '@wombat/runtime';
 import { launcherDigest } from '@wombat/agent-support';

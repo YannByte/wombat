@@ -2,7 +2,7 @@ import {existsSync,lstatSync,readlinkSync,realpathSync,symlinkSync,unlinkSync} f
 import {homedir} from 'node:os';
 import path from 'node:path';
 import {within} from '@wombat/runtime';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {verifyNative} from '@wombat/agent-support';
 import type {CodexOptions} from './process.js';
 

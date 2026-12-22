@@ -14,8 +14,8 @@
       "en": "ff793dffe742d27ff3521eca0b7a7992be268b6b2e2270be9701dda7176fb82e"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/three-core-concepts": {
-      "zh": "8ad7792972dc155dd87b88f965179574ad462cb8fe24c26b42a43fa70017f28e",
-      "en": "4ebcbf83c713d03db0a206156e3e5fbf242c6346862f28bf4c848231ec1c240b"
+      "zh": "5bd277642397dbdb164faa15f1e784eb664e2eefb22be84799c89734c96dd911",
+      "en": "586d2a0393669d02d5936ba20759ea379fbedf08a4568808a57957f4d2aa3c84"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/how-runtime-resolves-bindings": {
       "zh": "a22542677226b6f0b05b6ba51df9c8baedabf9a83c748ca67be4eeb1fd98bd71",
@@ -26,8 +26,8 @@
       "en": "cadab1df79c7ecf659e0c6680ead78e8861f82ad8d408a7e2ae1df4e05f88a07"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/agent-plugins-and-native-capabilities": {
-      "zh": "038e293f99f5074e2a1dd2feb2c531a075358430023a944be088168b0513c9af",
-      "en": "3f18cacbdeb78e99c2079f51f8444068e1df37bc1c0873da94e5deb0ddd97f97"
+      "zh": "c5bfe9320edaeadaa5db3fe3e1873b38081a90ae13b1e56310589349c7cbdc9d",
+      "en": "5881636ab70b1321964692a5a668a1c985e18da458bbe9b25959e7d4c7499cd3"
     },
     "/decision-note-runtime-plugins-bindings-and-scopes/proposal/resolve-agentselection-by-role": {
       "zh": "7a159ffcc1b23bc937c39dc9deba591d9bf31dd657a549409fb5827309d7bf1c",

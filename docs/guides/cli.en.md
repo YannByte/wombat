@@ -19,7 +19,7 @@ Wombat follows the [terminal and system language](../i18n/product.en.md). Use `w
 
 `improve`, `eval`, `compare` and `suite run` execute by default and can consume model sessions. `--json` only changes the output format. Use `--agent` and `--model` in place of the former `--executor-agent` and `--executor-model`.
 
-- Add `--dry-run` to inspect known inputs, settings and budgets without calling models, running trials or saving a plan. Execution checks them again. Discovered dependencies and actual costs can vary.
+- Add `--dry-run` to inspect known inputs, settings and budgets without calling models, running trials or saving a plan. Evaluation previews show why cases will be skipped and exclude them from the session estimate. Execution checks the inputs again. Actual costs can vary.
 - For staged automation, use `--save-plan` and then `wombat resume ID`. When the current session needs to provide materials, follow the returned instructions to submit its response.
 - References are project specific. Inspect the first issue with `wombat diagnose show D_REF:1` and repair an eligible finding with `wombat improve --from D_REF:1`.
 - Review a run with `wombat report R_REF`. Add `--tasks`, `--diff`, `--evidence`, `--usage` or `--details` as needed. Test a revision with `wombat compare --suite NAME --change C_REF --agent codex --model MODEL`.
@@ -183,7 +183,7 @@ For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms
 
 The default scan is local. Run a new diagnosis before you query or repair a finding from the former Rules plugin. Its check IDs are invalid in Diagnosis. Find the static result in `data.check` and the report ID in `data.diagnosisId`. Review up to three issues in order of severity and affected task count. Use `diagnose issues` with the returned `--cursor` to continue. Details use saved evidence only.
 
-Select one Agent for history. Use `--history 30d` for tasks that ended in the last 30 days. Alternatively, repeat `--source-ref` for files under the Agent session directory. Append `#1` to select only the first excerpt. Claude Code excerpts and DSH records without a reliable end time do not count as complete tasks. Check exclusions and gaps. Only `--model MODEL` sends filtered steps and results to read-only sessions. The default limit is one session. Use `--sessions` to set the limit.
+Select one Agent for history. Use `--history 30d` for tasks that ended in the last 30 days. Alternatively, repeat `--source-ref` for files under the Agent session directory. Append `#1` to select only the first excerpt. Claude Code excerpts and DSH records without a reliable end time do not count as complete tasks. Check exclusions and gaps. Only `--model MODEL` sends filtered steps and results to read-only sessions. The default limit is one session. Set the limit with `--sessions`. Even if you specify a higher value, Wombat uses at most 100 sessions. Use `--dry-run` to check the limit without reading history.
 
 For Claude Code, select records explicitly. Within a session, a time window counts only ended tasks with clear boundaries. `EXPECTATION_UNCONFIRMED` means a call failed but its relation to the request is unclear. Check `unconfirmedFailures` in `data.history.tasks` and inspect `data.history.excluded` before assessing coverage.
 

@@ -1,5 +1,5 @@
 import {defineComponent} from 'cordis';
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {inspect,type DoctorFacts} from './doctor.js';
 import type {UpdateResult} from './update.js';
 

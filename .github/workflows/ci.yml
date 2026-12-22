@@ -139,7 +139,7 @@ jobs:
           compression-level: 1
       - name: Retain the tested macOS arm64 build for archive assembly
         if: matrix.target == 'darwin-arm64'
-        run: tar -czf tested-build.tar.gz dist/build.json dist/modules-build.json dist/wombat* protocol/dist runtime/dist packages/*/dist plugins/*/dist plugins/*/*/dist apps/wombat/dist licenses docs/dependency-licenses.json
+        run: tar -czf tested-build.tar.gz dist/build.json dist/modules-build.json dist/wombat* packages/*/dist plugins/*/dist plugins/*/*/dist licenses docs/dependency-licenses.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: matrix.target == 'darwin-arm64'
         with:

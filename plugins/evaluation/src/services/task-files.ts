@@ -1,6 +1,6 @@
 import type {EvaluationFiles} from '../storage.js';
 import { snapshotPath,safeCandidate, safeFile, type SnapshotInput as Input } from '@wombat/workspace';
-import { CoreError, type EvaluationArtifact, type EvaluationPlan, type EvaluationTrial } from '@wombat/protocol/contracts';
+import { CoreError, type EvaluationArtifact, type EvaluationPlan, type EvaluationTrial } from '../contracts.js';
 import { digest, storageError } from '@wombat/runtime';
 export {safeFile,safeCandidate,collectInputs,inputIdentities,outsideProject} from '@wombat/workspace';
 

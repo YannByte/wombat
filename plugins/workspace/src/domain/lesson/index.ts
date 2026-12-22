@@ -6,7 +6,7 @@ import { fingerprint, digest, recordOperation as operation, type Authorize } fro
 import {
   CoreError, type Command, type EvaluationComparison, type EvaluationPlan, type LessonResult,
   type LessonRevision, type LessonUse, type ReflectionResult,
-} from '@wombat/protocol/contracts';
+} from '../../contracts.js';
 import path from 'node:path';
 import { delta, supportedComponent, type Evidence, type Trial } from './attribution.js';
 import { append, find, invalid, journal, result, unavailable, type Draft, type Reference } from './store.js';

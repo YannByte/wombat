@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol';
+import {CoreError} from '@wombat/runtime/contracts';
 
 // Validate before dispatch. Empty lists have no row to inspect and writes cannot be retried safely.
 const cases='caseId revision title tags caseType target status health stalePaths';

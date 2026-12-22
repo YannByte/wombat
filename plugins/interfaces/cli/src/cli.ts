@@ -1,7 +1,7 @@
 import {terminal} from './session.js';
 import {routeName,subcommands} from './commands/routes.js';
 import {cliErrorOutput} from './render/cli-error.js';
-import { CoreError } from '@wombat/protocol';
+import { CoreError } from '@wombat/runtime/contracts';
 import { t } from './copy/index.js';
 import metadata from '../package.json' with { type: 'json' };
 import {inLanguage} from './copy/index.js';

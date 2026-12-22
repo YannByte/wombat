@@ -32,9 +32,9 @@ test('a separately injected read-only Agent can propose without access to the ex
     const readonly = { readOnly: readSessions(adapter) };
     await mount(ctx, [
       { name: 'agent.dsh', revision: 1, apply(scope: typeof ctx) { scope.provide('agent.dsh', readonly); } },
-      sessionsFor('codex', { models: ['task'] }),
-      readSessionsFor('dsh', 'proposal', { models: ['writer'] }),
-      readSessionsFor('codex', 'review', { models: ['grader'] }),
+      sessionsFor('evaluation','codex', { models: ['task'] }),
+      readSessionsFor('dsh', {consumer:'improvement',role:'proposal',port:'readAgent'}, { models: ['writer'] }),
+      readSessionsFor('codex', {consumer:'evaluation',role:'review',port:'reviewAgent'}, { models: ['grader'] }),
     ]);
     assert.equal(ctx.readAgent('codex'), undefined);
     assert.equal(ctx.reviewAgent('dsh'), undefined);

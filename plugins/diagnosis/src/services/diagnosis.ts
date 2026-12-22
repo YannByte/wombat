@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
-import {CoreError,type Command,type DiagnosisResult,type DiagnosisDetail,type CheckResult,type AgentId} from '@wombat/protocol/contracts';
-import {isDiagnosisResult} from '@wombat/protocol/records';
+import {CoreError,type Command,type DiagnosisResult,type DiagnosisDetail,type CheckResult,type AgentId} from '../contracts.js';
+import {isDiagnosisResult} from '../generated/validate-records.js';
 import {object,type StructuredCall,type CallContext} from '@wombat/runtime';
 import type {HistorySource,ExecutionRecord} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
@@ -13,7 +13,7 @@ import {readCheck,checkFindings} from './records.js';
 type Request=Extract<Command,{action:'diagnose'}>;
 type Query=Extract<Command,{action:'diagnosis_show'|'diagnosis_issues'|'diagnosis_draft'|'diagnosis_recheck'}>;
 type Read=(agent:AgentId)=>HistorySource|undefined;
-type Bind=(agent:AgentId,model:string,signal:AbortSignal)=>Promise<{call:StructuredCall;context:CallContext}>;
+type Bind=(agent:AgentId,model:string,signal:AbortSignal,cap:number)=>Promise<{call:StructuredCall;context:CallContext}>;
 const invalid=()=>new CoreError('INVALID_ARGUMENT','Invalid diagnosis scope or reference.');
 const conflict=()=>new CoreError('CHECK_CONFLICT','The original evidence is unavailable or changed.');
 function guard(signal:AbortSignal){
@@ -28,7 +28,13 @@ export function scope(request:Request,now:number){
     maxSessions!==undefined&&!model)throw invalid();
   const from=history?now-Number(history.slice(0,-1))*86400000:undefined;
   if(from!==undefined&&(!Number.isSafeInteger(from)||!Number.isFinite(new Date(from).getTime())))throw invalid();
-  return {check:{...rest,action:'check' as const},agent,from};
+  return {check:{...rest,action:'check' as const},agent,from,cap:model?Math.min(maxSessions??1,100):0};
+}
+
+export function previewDiagnosis(request:Request) {
+  const {cap}=scope(request,Date.now());
+  const {project,configurationAgents,rules,history,sourceRefs,model}=request;
+  return {project,configurationAgents,rules,history,sourceRefs:sourceRefs?.length,model,maxSessions:cap};
 }
 async function collect(project:string,source:HistorySource|undefined,agent:AgentId|undefined,from:number|undefined,
     until:number,refs:string[]|undefined,signal:AbortSignal){
@@ -82,17 +88,16 @@ async function collect(project:string,source:HistorySource|undefined,agent:Agent
   return {history,records};
 }
 
-async function analyze(views:ExecutionTrace[],request:Request,bind:Bind,signal:AbortSignal){
+async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bind,signal:AbortSignal){
   const analysis:DiagnosisResult['analysis']={status:'not_requested',sessions:0,attempts:[],uncovered:[]};
   const observations=views.map(observe),groups:Grouping[]=[];
   const {model,configurationAgents}=request;
   if(!model)return {analysis,details:observations.flat(),groups};
-  const cap=Math.min(request.maxSessions??1,100);
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(90000)]);
   analysis.model=model;analysis.status=views.length?'completed':'partial';
   let session:Awaited<ReturnType<Bind>>|undefined;
   try {
-    if(views.length)session=await bind(configurationAgents![0],model,deadline);
+    if(views.length)session=await bind(configurationAgents![0],model,deadline,cap);
     if(session){
       const {call,context}=session;
       const ctx={...context,maxAttempts:1 as const,reserveSession(){
@@ -153,14 +158,14 @@ export class DiagnosisService {
   constructor(private storage:DiagnosisStorage,private signal:AbortSignal){}
   async run(request:Request,scan:(q:ReturnType<typeof scope>['check'])=>CheckResult,read:Read,bind:Bind,program:string){
     const until=Date.now();
-    const {check,agent,from}=scope(request,until);
+    const {check,agent,from,cap}=scope(request,until);
     guard(this.signal);
     const summary=scan(check),{project,checkId}=summary;
     const {result}=readCheck(this.storage,project,checkId);
     const {history,records}=await collect(project,agent&&(request.history||request.sourceRefs)?read(agent):undefined,
       agent,from,until,request.sourceRefs,this.signal);
     const views=records.map(record=>{guard(this.signal);return trace(record);});
-    const {analysis,details,groups}=await analyze(views,request,bind,this.signal);
+    const {analysis,details,groups}=await analyze(views,request,cap,bind,this.signal);
     guard(this.signal);
     history.tasks=views.map(({execution,source,version,ended,outcome,steps,gaps,task,trial,unconfirmedFailures})=>({unconfirmedFailures,execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps}));
     const diagnosisId=randomUUID();

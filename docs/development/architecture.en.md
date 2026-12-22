@@ -97,21 +97,20 @@ Record the operation ID and input fingerprint before cross-module calls. The own
 
 ## Source layout and dependencies
 
-`runtime/` accesses external capabilities through interfaces. Storage implements file access, transactions and leases. The plugin packages decision above lists the contents of `plugins/`.
+Storage implements file access, transactions and leases.
 
 ```text
-runtime/
-protocol/
 packages/
+  wombat/
+  runtime/
   agent-support/
 plugins/
-apps/wombat/
 ```
 
-`packages/` holds internal libraries. Wombat can improve workspace Skills.
+The [three packages](../decisions/implemented/architecture/2026-12-22-package-ownership.en.md) provide the host, execution mechanisms and shared tools.
 
-`protocol/` defines portable contracts. The entry validates complete requests and responses. Plugins validate parameters, objects and stored records. Runtime imports only common errors and run state. Evaluation owns the scope of independent evaluations. Improvement owns its budget. The baseline plan stores only the improvement plan fingerprint. The entry checks it before attaching the improvement plan.
+Plugins define contracts and validate their records. The host validates requests and results. Evaluation owns the scope of independent evaluations. Improvement owns its budget. The baseline plan stores only the improvement plan fingerprint. The entry checks it before attaching the improvement plan.
 
-Each core plugin exposes public interfaces through `index.ts`. Code in `services/` calls rules in `domain/` and uses narrow interfaces in `ports/`. Capability plugins implement these ports. Plugins use public contracts and cannot import each other’s implementations or read each other’s storage directly.
+Plugins use public interfaces. They cannot read another plugin’s storage directly.
 
-Only Runtime composition code and each plugin’s `plugin.ts` can import Cordis. The application host selects built-in implementations for each operation. The CLI plugin owns commands and copy. Maintenance checks and updates the installation. Domain models, services, public contracts and persisted records stay independent of Cordis. See the [delivery workflow](workflow.en.md) for checks.
+Only Runtime composition and plugin entries in `plugin.ts` can import Cordis. The CLI owns commands and copy. Maintenance checks and updates the installation. See the [delivery workflow](workflow.en.md) for checks.

@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/contracts';
+import {CoreError} from '@wombat/runtime/contracts';
 import {note} from '@wombat/runtime';
 import type {Improver,ImprovementContext,ImprovementRequest,ImprovementRequirements,
   ImprovementOutcome,MethodOptions,Attempt,TrialRef} from './improver.js';

@@ -28,6 +28,12 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
     assert.ok(diagnoseHelp(cmd));
   function diagnoseHelp(cmd:string){return run(['diagnose',...cmd?[cmd]:[],'--help']).help;}
   assert.ok(!readdirSync(root).includes('data'));
+  const preview=[...args,'--source-ref','unread.jsonl','--model','fixture','--dry-run'];
+  assert.equal(diagnose(...preview).maxSessions,1);
+  assert.equal(diagnose(...preview,'--sessions','200').maxSessions,100);
+  assert.equal(diagnose(...preview,'--sessions','7').maxSessions,7);
+  assert.equal(run(['diagnose',...args,'--history','999999999d','--dry-run'],1).error.code,'INVALID_ARGUMENT');
+  assert.ok(!readdirSync(root).includes('data'));
   const base=diagnose(...args);
   assert.equal(base.history.status,'not_requested');
   assert.equal(base.analysis.sessions,0);
@@ -136,6 +142,18 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   writeFileSync(path.join(project,'AGENTS.md'),'Run `pnpm run verify:installation`.\n');
   writeFileSync(path.join(project,'package.json'),'{"scripts":{"verify:install":"echo ok"}}');
   const broken=diagnose(...args);
+  assert.deepEqual(broken.issues[0].fact,{state:'missing',target:'package',name:'verify:installation'});
+  for (const lang of ['zh','en']) {
+    for (const cmd of [args,['issues',broken.diagnosisId],['show',broken.diagnosisId+':'+broken.issues[0].id],
+      ['recheck','--check-id',broken.checkId],['findings','--check-id',broken.checkId]]) {
+      const result=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'--lang',lang,'diagnose',...cmd],{
+        cwd:project,env:{...process.env,WOMBAT_DATA_HOME:data,CODEX_HOME:home,WOMBAT_ALLOWED_EFFECTS:'read'},
+        timeout:15000,encoding:'utf8'});
+      assert.equal(result.status,0,result.stderr);
+      assert.match(result.stdout,lang==='zh'?/没有定义脚本“verify:installation”/:/Package script "verify:installation" is absent/);
+      if(lang==='zh')assert.doesNotMatch(result.stdout,/Package script/);
+    }
+  }
   const repair=run(['diagnose','draft',broken.diagnosisId+':'+broken.issues[0].id],1);
   const review=run(['diagnose',...args,'--project',project],0,{},other);
   assert.deepEqual(review.data.issues[0].next,review.next.slice(0,2));

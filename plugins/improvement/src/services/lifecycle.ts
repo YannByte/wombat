@@ -1,5 +1,5 @@
-import {CoreError,type Command,type ExplorationResult,type ImprovementResult} from '@wombat/protocol/contracts';
-import {isImprovementResult,isExplorationResult} from '@wombat/protocol/records';
+import {CoreError,type Command,type ExplorationResult,type ImprovementResult} from '../contracts.js';
+import {isImprovementResult,isExplorationResult} from '../generated/validate-records.js';
 import {digest,object,validLease,fingerprint,interruptedElapsed} from '@wombat/runtime';
 import type {ImprovementStorage} from '../storage.js';
 import {attemptsOf} from './exploration-record.js';

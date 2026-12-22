@@ -10,7 +10,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { validateHarnessResult, type ExplorationResult, type EvaluationResult } from '@wombat/protocol';
+import { validateHarnessResult, type ExplorationResult, type EvaluationResult } from '@wombat/host/contracts';
 
 const agentScript = String.raw`const fs = require('node:fs');
 const path = require('node:path');
@@ -2752,6 +2752,26 @@ function taskCliFixture(t:TestContext) {
   const follow=(next:{action:string;arguments:string[]},status=0)=>invoke([next.action,...next.arguments],status);
   return {...fixture,command,invoke,follow,cwd,models:['--save-plan','--agent','codex','--model','fixture']};
 }
+
+test('read-only previews and saved suites use the same case health and budget',t=>{
+  const {command,project,events}=taskCliFixture(t);
+  const item=command(['case','save','--task','Write report.txt','--input','ledger.txt',
+    '--target','AGENTS.md','--expect','Cite the ledger']).data;
+  command(['suite','create','reports','--cases',item.caseId]);
+  const options=['--agent','codex','--model','fixture','--repetitions','3'];
+  for (const stale of [false,true]) {
+    if (stale) writeFileSync(path.join(project,'ledger.txt'),'changed source');
+    for (const args of [['eval','--case',item.caseId],['suite','run','reports']]) {
+      const preview=command([...args,...options,'--dry-run']).data;
+      const plan=command([...args,...options,'--save-plan']).data;
+      assert.equal(preview.estimated,stale?0:9);
+      assert.equal(preview.estimated,plan.estimatedSessions);
+      assert.equal(preview.skipped?.[0],plan.rows[0].reason);
+      if (stale) assert.deepEqual(preview.skipped,['CASE_STALE']);
+    }
+  }
+  assert.deepEqual(events(),[]);
+});
 
 test('CLI previews locally, runs directly, and pins reports to their project',t=>{
   const {command,project,events,spec,call}=taskCliFixture(t);

@@ -1,8 +1,8 @@
-import { isCaseResult } from '@wombat/protocol/records';
+import { isCaseResult } from '../generated/validate-records.js';
 import type {EvaluationFiles} from '../storage.js';
 import {settings} from '@wombat/runtime';
 import { object, validateDraft } from '@wombat/workspace';
-import { CoreError, type Command, type CaseResult } from '@wombat/protocol/contracts';
+import { CoreError, type Command, type CaseResult } from '../contracts.js';
 import path from 'node:path';
 import type { verifiedFailures } from './case-source.js';
 import { invalid } from './records.js';
@@ -35,10 +35,11 @@ export async function draftCase(io:EvaluationFiles, r:Extract<Command,{action:'c
   } else throw invalid('Choose a correction or failed evaluation.');
   const result:CaseResult={kind:'case',project,cases:[],attempts:[]};
   const {binding,session:reader}=await bindReadSession(io.probe,agent,r,signal);
+  const maxAttempts=2;
   ports.authorize?.({effects:['model'],project,operation:'case.draft',
-    bindings:{models:[r.model],sessions:2},details:{request:r,references:verified?.references,evidence,role:'drafter',sessions:2,
+    bindings:{models:[r.model],sessions:maxAttempts},details:{request:r,references:verified?.references,evidence,role:'drafter',sessions:maxAttempts,
     timeoutMs:90000,isolation:binding.isolation,agentVersion:binding.version}});
-  result.draft=await ports.advise({agent:r.agent,session:reader,binding,signal,model:r.model,...settings(r),timeoutMs:30000},result.attempts!,'drafter',
+  result.draft=await ports.advise({maxAttempts,agent:r.agent,session:reader,binding,signal,model:r.model,...settings(r),timeoutMs:30000},result.attempts!,'drafter',
     {target:r.target,evidence},skill?
     'Return title and probes [{id,prompt,kind,split}]. Include positive, negative and explicit examples with development and holdout splits.':
     'Return title, prompt, files (relative inputs only), criteria [{id,purpose,kind,path}]. Include improve and preserve artifact checks.',

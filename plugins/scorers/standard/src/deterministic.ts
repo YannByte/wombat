@@ -1,4 +1,4 @@
-import type { EvaluationArtifact, EvaluationCriterionResult, EvaluationPlan } from '@wombat/protocol/contracts';
+import type { EvaluationArtifact, EvaluationCriterionResult, EvaluationPlan } from '@wombat/evaluation/contracts';
 import type { TaskExecution } from '@wombat/evaluation';
 import { digest } from '@wombat/runtime';
 

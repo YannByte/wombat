@@ -1,4 +1,4 @@
-import {CoreError} from '@wombat/protocol/shared';
+import {CoreError} from '@wombat/runtime/contracts';
 import {digest,object,type SessionComponent} from '@wombat/runtime';
 import {extractYamlFrontmatter,parseJsonStrict} from '@wombat/agent-support';
 import type {ComponentFile} from '@wombat/workspace';
