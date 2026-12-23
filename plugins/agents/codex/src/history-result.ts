@@ -1,4 +1,4 @@
-import {row} from '@wombat/agent-support';
+import {parseJsonStrict,row} from '@wombat/agent-support';
 import {digest} from '@wombat/runtime';
 import type {Observation} from '@wombat/workspace';
 
@@ -28,9 +28,27 @@ function terminal(value:unknown){
   if(value==='cancelled'||value==='canceled')return 'cancelled';
   if(value==='blocked')return 'blocked';
 }
+// A multipart receipt must have exactly one unambiguous payload. A JSON-looking
+// string anywhere inside an output or a batch is not a call/result association.
+export function receipt(value:unknown):unknown{
+  if(!Array.isArray(value)||!value.some(v=>row(v).type==='input_text'))return value;
+  if(value.length>8||value.some(v=>row(v).type!=='input_text'||typeof row(v).text!=='string'))return;
+  const blocks=value.map(v=>String(row(v).text).trim()).filter(Boolean);
+  if(blocks.length===0||blocks.some(s=>s.length>131072))return;
+  const result=blocks.pop()!;
+  if(blocks.length&&!/^Script completed(?:\r?\nWall time: \d+(?:\.\d+)? seconds?)?(?:\r?\nOutput:)?$/.test(blocks.join('\n')))return;
+  const parsed=parseJsonStrict(result);
+  if(!parsed.ok)return;
+  const data=row(parsed.value);
+  if(!Object.hasOwn(data,'output')||typeof data.output!=='string'||data.session_id!=null&&data.exit_code!=null||
+     !Number.isSafeInteger(data.exit_code)&&!Number.isSafeInteger(data.session_id))return;
+  return data;
+}
 function envelope(value:unknown,depth:number,display=false):Result {
   if(depth>5)return {};
   if(Array.isArray(value)){
+    const payload=receipt(value);
+    if(payload!==value)return envelope(payload,depth+1,true);
     if(value.length===1)return envelope(value[0],depth+1,display);
     return {};
   }
@@ -38,7 +56,8 @@ function envelope(value:unknown,depth:number,display=false):Result {
     const s=value.slice(0,131072).trimStart();
     if(/^[{\[]/.test(s)){
       if(value.length>131072)return {};
-      try{return envelope(JSON.parse(s),depth+1,display);}catch{return {};}
+      const parsed=parseJsonStrict(s);
+      return parsed.ok?envelope(parsed.value,depth+1,display):{};
     }
     const explicit=/^exit_code\s*[=:]\s*(-?\d+)(?=\s|$)/.exec(s);
     if(explicit)return {exit:number(Number(explicit[1])),diagnostic:diagnostic(text(s))};
@@ -66,7 +85,7 @@ function envelope(value:unknown,depth:number,display=false):Result {
   if(p.isError===true||p.success===false)result.transport='failure';
   if(p.isError===false||p.success===true)result.transport='success';
   // A command can print arbitrary strings. Only unwrap a structured result, not printed log lines.
-  if(typeof child==='string'&&p.type==='exec_command_end'&&!/^\s*[\[{]/.test(child))return result;
+  if(typeof child==='string'&&(p.type==='exec_command_end'||p.exit_code!==undefined&&child===p.output))return result;
   return combine(result,display?undefined:child,depth);
 }
 function combine(outer:Result,child:unknown,depth:number):Result{

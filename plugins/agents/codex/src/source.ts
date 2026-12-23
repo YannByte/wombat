@@ -1,8 +1,8 @@
-import {historyResult} from './history-result.js';
+import {historyResult,receipt} from './history-result.js';
 import {digest} from '@wombat/runtime';
 import type {Observation,ExecutionRecord} from '@wombat/workspace';
 import {historySource,type Row} from '@wombat/agent-support';
-import {invalid,requireProject,row,sessionRoot,taskSource,turns} from '@wombat/agent-support';
+import {parseJsonStrict,invalid,requireProject,row,sessionRoot,taskSource,turns} from '@wombat/agent-support';
 
 function userText(p:Row){
   if(p.role!=='user'||p.type!=='message'||!Array.isArray(p.content))return;
@@ -71,11 +71,27 @@ function parse(rows:Row[],project:string){
 }
 const str=(value:unknown)=>typeof value==='string'?value:undefined;
 
+// Recognize a single, literal delegation. Never evaluate historical JavaScript,
+// computed arguments, extra statements, batches or a saved response printed by text().
+function delegated(input:unknown) {
+  if(typeof input!=='string'||input.length>32768)return;
+  const literal=/^\s*(?:\/\/ @exec: [^\r\n]*\r?\n)?\s*text\(\s*await\s+tools\.(exec_command|write_stdin)\(\s*(\{[\s\S]*\})\s*\)\s*\)\s*;?\s*$/.exec(input);
+  if(!literal)return;
+  const parsed=parseJsonStrict(literal[2]);
+  if(!parsed.ok)return;
+  const args=row(parsed.value);
+  if(literal[1]==='exec_command'&&typeof args.cmd==='string'&&args.cmd.trim()&&
+      (args.workdir===undefined||typeof args.workdir==='string'))return {name:literal[1],args};
+  if(literal[1]==='write_stdin'&&Number.isSafeInteger(args.session_id)&&(!args.chars||args.chars===''))return {name:literal[1],args};
+}
+
 function projectTurn(events:Row[],offset=0):Observation[] {
   const ignored=duplicates(events);
   // A poll is a continuation only when the native session identifier has a unique owner.
   const running=new Map<string,string|null>(),polls=new Map<string,{owner:string;key:string}>();
   const commands=new Map<string,string>();
+  const opaque=new Set<string>();
+  const multipart=new Map<string,string>();
   function decode(thread:string|undefined,call:string|undefined,value:unknown){
     // A file reader may be displaying a saved tool response. Its stdout is not a new invocation.
     const command=commands.get(JSON.stringify([thread,call]));
@@ -112,29 +128,38 @@ function projectTurn(events:Row[],offset=0):Observation[] {
     if(goal)return [{...base,phase:'context',text:goal}];
     if(kind==='message'&&p.role==='assistant'&&p.phase==='final_answer')return [{...base,phase:'submission'}];
     if(kind==='function_call'||kind==='custom_tool_call') {
-      let args=row(p.arguments);
-      if(typeof p.arguments==='string') try {args=row(JSON.parse(p.arguments));} catch { /* Incomplete arguments stay unknown. */ }
-      if(p.name==='write_stdin'&&base.call&&Number.isSafeInteger(args.session_id)){
+      const wrapper=kind==='custom_tool_call'&&p.name==='exec';
+      const inner=wrapper?delegated(p.input):undefined;
+      const name=inner?.name??str(p.name);
+      const keyId=JSON.stringify([base.thread,base.call]);
+      if(wrapper&&!inner||multipart.has(keyId))opaque.add(keyId);
+      let args=inner?.args??row(p.arguments);
+      if(!wrapper&&typeof p.arguments==='string') try {args=row(JSON.parse(p.arguments));} catch { /* Incomplete arguments stay unknown. */ }
+      if(name==='write_stdin'&&base.call&&Number.isSafeInteger(args.session_id)&&(!args.chars||args.chars==='')){
         const key=JSON.stringify([base.thread,String(args.session_id)]);
         const owner=running.get(key);
         if(owner){
+          multipart.set(keyId,wrapper?'custom_tool_call_output':'function_call_output');
           polls.set(JSON.stringify([base.thread,base.call]),{owner,key});
           return [{...base,call:owner,phase:'update'}];
         }
       }
       const command=str(args.cmd??args.command);
+      if(name==='exec_command'&&command&&base.call)multipart.set(keyId,wrapper?'custom_tool_call_output':'function_call_output');
       if(command&&base.call)commands.set(JSON.stringify([base.thread,base.call]),command);
       // The actual tool request is observable. The model's hidden input is not.
-      const message=p.name==='exec_command'?command:p.name==='send_input'?str(args.message):undefined;
-      return [{...base,phase:'request',eventType:'ToolCallEvent',name:str(p.name),command,directory:str(args.workdir),
+      const message=name==='exec_command'?command:name==='send_input'?str(args.message):undefined;
+      return [{...base,phase:'request',eventType:'ToolCallEvent',name,command,directory:str(args.workdir),
         ...message&&message.length<=8000?{request:{message}}:{}}];
     }
     if(kind==='function_call_output'||kind==='custom_tool_call_output'){
       const poll=polls.get(JSON.stringify([base.thread,base.call]));
       const call=poll?.owner??base.call;
+      const keyId=JSON.stringify([base.thread,base.call]);
+      if(opaque.has(keyId)||Array.isArray(p.output)&&p.output.some(v=>row(v).type==='input_text')&&multipart.get(keyId)!==kind)return [{...base,phase:'response'}];
       const result=decode(base.thread,call,p.output);
       if(call&&result.acknowledgement){
-        const session=str(p.output)?.match(/Process running with session ID (\d+)/)?.[1]??row(p.output).session_id;
+        const session=str(p.output)?.match(/Process running with session ID (\d+)/)?.[1]??row(receipt(p.output)).session_id;
         if(session!=null&&/^\d+$/.test(String(session))){
           const key=JSON.stringify([base.thread,String(session)]);
           running.set(key,running.has(key)&&running.get(key)!==call?null:call);
@@ -180,10 +205,14 @@ function projectTurn(events:Row[],offset=0):Observation[] {
   }
   return observations;
 }
+function isDelegated(header:Row){
+  const source=row(header.source);
+  return !!(header.wombat_trial||header.trial_id||header.source==='wombat'||source.subagent||source.subAgent);
+}
 function completed(rows:Row[],project:string,skip:(reason:string)=>void) {
   const header=row(rows[0].payload);
   const records:Omit<ExecutionRecord,'version'|'reference'>[]=[];
-  if(header.wombat_trial||header.trial_id||header.source==='wombat'||row(header.source).subagent) {
+  if(isDelegated(header)) {
     skip('TRIAL_OR_SUBAGENT');return records;
   }
   if(typeof header.id!=='string') invalid();
@@ -230,7 +259,7 @@ export const codexSource={
   ...taskSource('codex',root,parse),
   history:historySource(root,(rows,project)=>{
     const header=row(rows[0]?.payload);
-    if(header.wombat_trial||header.trial_id||header.source==='wombat'||row(header.source).subagent)return [];
+    if(isDelegated(header))return [];
     return parse(rows,project);
   },projectTurn,rows=>row(rows[0].payload).id,completed),
 };

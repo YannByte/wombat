@@ -144,12 +144,20 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
       if(!complete)return {records,excluded:{BOUNDARIES_UNCONFIRMED:1},unavailable:true};
       let remaining=20000,bytes=0;
       const deadline=performance.now()+60000;
+      function limit(reason:string){
+        excluded.DISCOVERY_LIMIT=1;
+        excluded[reason]=1;
+      }
       async function walk(directory:string,depth:number) {
         if(depth>12){skip('DEPTH_LIMIT');return;}
         const stream=await opendir(directory);
         for await(const entry of stream) {
           signal.throwIfAborted();
-          if(--remaining<0 || records.length>=2048 || bytes>=512*1024*1024 || performance.now()>=deadline){skip('DISCOVERY_LIMIT');return;}
+          if(excluded.DISCOVERY_LIMIT)return;
+          if(--remaining<0)return limit('ENTRY_LIMIT');
+          if(records.length>=2048)return limit('TASK_LIMIT');
+          if(bytes>=512*1024*1024)return limit('BYTE_LIMIT');
+          if(performance.now()>=deadline)return limit('TIME_LIMIT');
           const file=path.join(directory,entry.name);
           if(discover&&!discover(path.relative(realpathSync(root()),file).split(path.sep).join('/'),entry.isDirectory()))continue;
           if(entry.isSymbolicLink()){skip('LINK');continue;}
@@ -159,11 +167,11 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
           } else if(entry.isFile() && /\.jsonl(?:\.zstd)?$/.test(entry.name)) {
             try {
               bytes+=statSync(file).size;
-              if(bytes>512*1024*1024){skip('DISCOVERY_LIMIT');return;}
+              if(bytes>512*1024*1024)return limit('BYTE_LIMIT');
               for(const item of await read(project,file,signal,skip,true)) {
                 if(item.ended===undefined) skip('END_UNKNOWN');
                 else if(item.ended<from||item.ended>=until) skip('OUTSIDE_WINDOW');
-                else if(records.length>=2048) skip('DISCOVERY_LIMIT');
+                else if(records.length>=2048)return limit('TASK_LIMIT');
                 else records.push(item);
               }
             } catch {signal.throwIfAborted();skip('UNVERIFIED_SOURCE_OR_PROJECT');}

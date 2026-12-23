@@ -31,7 +31,39 @@ test('modern turns, duplicate user channels, command responses and unclosed boun
   assert.deepEqual(records.map(r=>r.events.filter(e=>e.phase==='context').length),[1,1]);
   assert.equal(records[0].events.find(e=>e.phase==='response')?.exit,1);
   assert.equal(excluded.ACTIVE,1);
+  const child=[{type:'session_meta',payload:{id:'child',cwd:home,source:{subAgent:{}}}},...rows.slice(1)];
+  writeFileSync(path.join(dir,'child.jsonl'),child.map(r=>JSON.stringify(r)).join('\n'));
+  const batch=await codexSource.history.window(home,0,3000,signal);
+  assert.equal(batch.excluded.TRIAL_OR_SUBAGENT,1);
+  assert.equal(batch.records.length,2);
   assert.equal((await codexSource.history.selected(home,'one.jsonl#1',signal)).records[0].goal,'Run tests');
+});
+
+test('history limits describe coverage once and a narrower window or selection can recover later records',async t=>{
+  const home=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-history-limit-')));
+  const env=process.env;
+  process.env={...env,CODEX_HOME:home};
+  t.after(()=>{process.env=env;rmSync(home,{recursive:true,force:true});});
+  const dir=path.join(home,'sessions');
+  mkdirSync(dir);
+  const history=codexSource.history,signal=new AbortController().signal;
+  const rows:object[]=[{type:'session_meta',payload:{id:'session',cwd:home}}];
+  for(let n=0;n<2050;n++){
+    const turn_id=String(n);
+    rows.push({type:'event_msg',payload:{type:'task_started',turn_id}},
+      {type:'event_msg',payload:{type:'user_message',message:'Run tests '+n}},
+      {type:'event_msg',timestamp:new Date(n+1000).toISOString(),payload:{type:'task_complete',turn_id}});
+  }
+  writeFileSync(path.join(dir,'large.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
+  const full=await history.window(home,0,4000,signal);
+  assert.equal(full.records.length,2048);
+  assert.deepEqual(full.excluded,{DISCOVERY_LIMIT:1,TASK_LIMIT:1});
+  const later=await history.window(home,3048,4000,signal);
+  assert.equal(later.records.length,2);
+  assert.equal(later.excluded.DISCOVERY_LIMIT,undefined);
+  assert.equal(new Set([...full.records,...later.records].map(r=>r.id)).size,2050);
+  const selected=await history.selected(home,'large.jsonl#2050',signal);
+  assert.equal(selected.records[0].goal,later.records[1].goal);
 });
 
 test('Codex correlates asynchronous completion only within the originating session and thread',async t=>{
@@ -55,4 +87,21 @@ test('Codex correlates asynchronous completion only within the originating sessi
   const {records:[record]}=await codexSource.history.selected(home,'async.jsonl#1',new AbortController().signal);
   assert.deepEqual(record.events.filter(e=>e.phase==='response').map(e=>[e.call,e.exit]),[['a',undefined],['b',0],['a',1]]);
   assert.equal(record.events.at(-1)?.diagnostic?.summary,'ENOENT');
+  const block=(value:object)=>({type:'input_text',text:JSON.stringify(value)});
+  const wrapper=(id:string,input:string,...output:object[])=>[
+    item('custom_tool_call',id,{name:'exec',input}),
+    item('custom_tool_call_output',id,{output:[{type:'input_text',text:'Script completed\n'},...output]})];
+  const run='text(await tools.exec_command({"cmd":"npm test"}))';
+  const failure=block({exit_code:1,output:'Error'});
+  const cases=[...rows.slice(0,2),
+    ...wrapper('start',run,block({session_id:10,output:''})),
+    ...wrapper('poll','text(await tools.write_stdin({"session_id":10,"chars":""}))',failure),
+    ...wrapper('batch',run+';'+run,failure),
+    ...wrapper('ambiguous',run,failure,failure),
+    ...wrapper('unbound','text(previous)',failure),
+    ...wrapper('printed',run,block({exit_code:0,output:failure.text}))];
+  writeFileSync(path.join(home,'sessions','wrapped.jsonl'),cases.map(r=>JSON.stringify(r)).join('\n'));
+  const {records:[wrapped]}=await codexSource.history.selected(home,'wrapped.jsonl#1',new AbortController().signal);
+  assert.deepEqual(wrapped.events.filter(e=>e.phase==='response').map(e=>[e.call,e.exit]),
+    [['start',undefined],['start',1],['batch',undefined],['ambiguous',undefined],['unbound',undefined],['printed',0]]);
 });

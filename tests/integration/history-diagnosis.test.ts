@@ -37,8 +37,40 @@ function fixture(t:TestContext){
     {type:'response_item',payload:{type:'function_call',name:'exec_command',arguments:JSON.stringify({cmd,workdir:cwd}),call_id}},
     {type:'response_item',payload:{type:'function_call_output',call_id,output}}];
   const history=(...sourceRefs:string[])=>run('history',{authorize:'history.read',sourceRefs,rules:['workflow.entry']});
-  return {run,record,msg,call,history,cwd,program};
+  return {run,record,msg,call,history,cwd,program,dir};
 }
+
+test('Codex direct and delegated calls have identical coverage and recovery with single and multipart receipts',async t=>{
+  const {msg,history,cwd,program,dir}=fixture(t);
+  await buildNativeProgram(program);
+  for(const wrapped of [false,true])for(const parts of [false,true]){
+    const id=String(wrapped)+'-'+parts;
+    const rows:object[]=[{type:'session_meta',payload:{id,cwd}}];
+    for(let n=0;n<100;n++){
+      const turn_id='test-'+n;
+      rows.push(msg('task_started',{turn_id}),msg('user_message',{message:'Run npm test'}));
+      for(const exit_code of n%5?[0]:[1,0]){
+        const call_id=turn_id+'-'+exit_code;
+        const args=JSON.stringify({cmd:'npm test'});
+        const data=JSON.stringify({chunk_id:'test',exit_code,output:exit_code?'Error: fixture':'ok'});
+        rows.push({type:'response_item',payload:wrapped?
+          {type:'custom_tool_call',call_id,name:'exec',input:'text(await tools.exec_command('+args+'))'}:
+          {type:'function_call',call_id,name:'exec_command',arguments:args}},
+          {type:'response_item',payload:{type:wrapped?'custom_tool_call_output':'function_call_output',call_id,
+            output:parts?[{type:'input_text',text:'Script completed'},{type:'input_text',text:data}]:data}});
+      }
+      rows.push(msg('task_complete',{turn_id}));
+    }
+    const ref=id+'.jsonl';
+    writeFileSync(join(dir,ref),rows.map(r=>JSON.stringify(r)).join('\n'));
+    const d=history(ref,ref);
+    assert.deepEqual([d.history.completed,d.affectedTasks,d.total,d.issues[0]?.recovered,d.analysis.sessions],[100,20,1,20,0]);
+    assert.equal(d.history.tasks.reduce((sum:number,t:{knownResults:number})=>sum+t.knownResults,0),120);
+    assert.equal(d.issues[0].comparable,100);
+    assert.equal(d.issues[0].counterexamples.length,80);
+    assert.equal(d.issues[0].retries,20);
+  }
+});
 
 test('Native skips unusable evidence before binding and preserves inner failures without leaking output',async t=>{
   const {run,record,call,history,program}=fixture(t);

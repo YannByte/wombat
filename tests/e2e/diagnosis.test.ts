@@ -65,6 +65,15 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   assert.equal(window.history.completed,2);
   assert.equal(window.affectedTasks,1);
   assert.equal(window.issues[0].comparable,2);
+  const unknown=record('unknown',project,false,false).replace('"exit_code":0','"output":"No completion"');
+  writeFileSync(path.join(sessions,'unknown.jsonl'),unknown);
+  for(const lang of ['zh','en']){
+    const result=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'--lang',lang,'diagnose',...args,'--source-ref','unknown.jsonl'],{
+      cwd:project,env:{...process.env,WOMBAT_DATA_HOME:data,CODEX_HOME:home,WOMBAT_ALLOWED_EFFECTS:'read,asset'},
+      timeout:15000,encoding:'utf8'});
+    assert.equal(result.status,0,result.stderr);
+    assert.match(result.stdout,lang==='zh'?/静态检查未发现问题。历史调用结果已确认 0\/1/:/Static checks found no issues.*0\/1/);
+  }
   const selected=diagnose(...args,'--source-ref','first.jsonl','--source-ref','first.jsonl');
   assert.equal(selected.history.completed,1);
   assert.equal(selected.issues[0].retries,1);

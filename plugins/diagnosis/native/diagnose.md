@@ -4,7 +4,7 @@ Explain visible facts in the current conversation. Scope the investigation, coor
 
 Use diagnosis preview to check scope. Select configurationAgents if the target differs from Codex. Use diagnosis collect for local checks. Use diagnosis findings and diagnosis static-recheck with checkId for static checks. Use diagnosis recheck for saved issues.
 
-For authorized history start with diagnosis history. Limit project, host, dates and records to the user's selection. Inspect diagnosis issues and diagnosis show. Separate calls, knownResults, eligible and attributed. Stop on INSUFFICIENT_EVIDENCE. Include successful tasks even without local findings. Never retry absent evidence with another model.
+For authorized history start with diagnosis history. Limit project, host, dates and records to the user's selection. Inspect diagnosis issues and diagnosis show. Separate calls, knownResults, eligible and attributed. If calls are present but none have a confirmed result, lead with the static outcome and the exact known/total ratio. Explain that repeated behavior cannot be assessed yet. Report the actual task count, dates, and limit type. A discovery limit is a stop signal, never a count of skipped tasks. Offer a shorter authorized window or selected source references, deduplicating repeated executions. Group symptoms without implying shared causation. Show a representative failure, recoveries, counterexamples, and one minimal check. Stop on INSUFFICIENT_EVIDENCE. Include successful tasks even without local findings. Never retry absent evidence with another model.
 
 For formal analysis use diagnosis prepare with the original diagnosisId, history authorization and an eligible completed execution. Keep that ID for every submission. Use these roles:
 

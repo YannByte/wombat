@@ -46,6 +46,9 @@ export function evidenceLabel(code:string){
     case 'INCOMPLETE':return t('cli.diagnosis.INCOMPLETE');
     case 'AMBIGUOUS_VERSION':return t('cli.diagnosis.AMBIGUOUS_VERSION');
     case 'UNREADABLE':return t('cli.diagnosis.UNREADABLE');
+    case 'ENTRY_LIMIT':return t('cli.diagnosis.entryLimit');
+    case 'TIME_LIMIT':return t('cli.diagnosis.timeLimit');
+    case 'BYTE_LIMIT':return t('cli.diagnosis.byteLimit');
     case 'DISCOVERY_LIMIT':return t('cli.diagnosis.DISCOVERY_LIMIT');
     case 'DEPTH_LIMIT':return t('cli.diagnosis.DEPTH_LIMIT');
     case 'TASK_LIMIT':return t('cli.diagnosis.TASK_LIMIT');
@@ -85,6 +88,11 @@ function headline(value:DiagnosisResult){
   if(value.draft)return t('cli.diagnosis.preview');
   if(value.details)return t('cli.diagnosis.summary.detail');
   const {total,returned,partial,history}=value;
+  if(!total&&value.check&&history.completed){
+    const calls=history.tasks.reduce((n,s)=>n+(s.calls??0),0);
+    const known=history.tasks.reduce((n,s)=>n+(s.knownResults??0),0);
+    if(calls&&!known)return t('cli.diagnosis.noResults',{calls});
+  }
   if(!total)return t(partial||history.status==='partial'||history.status==='unavailable'?
     'cli.diagnosis.summary.partialEmpty':'cli.diagnosis.summary.none');
   if(returned<total)return t(value.check?'cli.diagnosis.summary.first':'cli.diagnosis.summary.page',{total,returned});
@@ -216,7 +224,7 @@ export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:strin
     ...draft?[t('cli.diagnosis.draft.goal'),draft.prompt,t('cli.diagnosis.draft.criteria'),...draft.criteria,
       draft.missing.length?t('cli.diagnosis.draft.need'):'',...draft.missing.map(evidenceLabel)]:details?.flatMap(evidence)??[],
     ...gaps.size||history.excluded.length?[t('cli.diagnosis.gaps'),
-      ...history.excluded.map(e=>evidenceLabel(e.reason)+'  × '+e.count),...[...gaps].map(evidenceLabel)]:[],
+      ...history.excluded.map(e=>evidenceLabel(e.reason)+(e.reason.endsWith('_LIMIT')?'':'  × '+e.count)),...[...gaps].map(evidenceLabel)]:[],
     ...details&&value.issues[0]?.findingId?[t('cli.diagnosis.scope.version')]:[],
     ...sub==='issues'?[t('cli.diagnosis.summary.id',{id:references?.[0]??diagnosisId}),t('cli.diagnosis.summary.check',{check:checkId})]:
       !details&&issues.length<2&&(!first||first.repairable)?[t('cli.diagnosis.summary.id',{id:references?.[0]??diagnosisId})]:[]];
