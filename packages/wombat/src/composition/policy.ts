@@ -10,8 +10,8 @@ function limits():Limits {
     maxSessions:cap===undefined?undefined:/^[1-9][0-9]*$/.test(cap)&&Number.isSafeInteger(Number(cap))?Number(cap):0,
   };
 }
-export function enforce(name:string,effects:readonly Effect[]) {
-  enforceLimits(limits(),name,effects);
+export function enforce(name:string,effects:readonly Effect[],bindings?:Parameters<typeof enforceLimits>[3]) {
+  enforceLimits(limits(),name,effects,bindings);
 }
 
 export function checkPolicy(operation:Operation,request:OperationInput) {

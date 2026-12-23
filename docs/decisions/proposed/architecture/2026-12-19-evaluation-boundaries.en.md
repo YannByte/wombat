@@ -16,7 +16,7 @@ This decision supersedes the separate Solver in [evaluation methods](2026-12-19-
 
 | Package | Decisions | Handoff |
 |---|---|---|
-| `evaluation/` | Checks user constraints, permissions, capabilities and budget. Freezes plans and manages trials, evidence, recovery and results. | Gives the method the question and authorized samples. Gives scoring components limited evidence views. Only the framework can dispatch work and commit records. |
+| `evaluation/` | Checks user constraints, permissions, capabilities and the CLI run budget. Freezes plans and manages trials, evidence, recovery and results. | Gives the method the question and authorized samples. Gives scoring components limited evidence views. Only Evaluation can authorize dispatch and commit records. The host manages subagents. The Agent plugin manages independent sessions. |
 | `evaluators/standard/` | Designs sampling, pairing, repetitions, scoring and review conditions. Defines metrics, thresholds and aggregation rules. | Returns declarations and proposed conclusions to the framework. Has no session, storage or dispatch access. |
 | `scorers/standard/` | Uses deterministic checks, content grading or blind comparison to produce verdicts, preferences, reasons, evidence locations and gaps. | Returns individual results to the framework. Cannot start trials, order reviews, aggregate experiments or select a delivery. |
 
@@ -24,9 +24,9 @@ Evaluation declares the capabilities an operation needs. The application host ma
 
 ### Planning, execution and reuse
 
-The Evaluator supplies defaults for settings the user leaves open. Evaluation checks specified versions, permitted variables, mandatory requirements and budget. It does not repeat the standard method’s default design. The method declares review conditions. The framework checks the evidence to decide whether those conditions hold.
+The Evaluator supplies defaults for settings the user leaves open. Evaluation checks specified versions, permitted variables, mandatory requirements and the CLI run budget. It does not repeat the standard method’s default design. The method declares review conditions. The framework checks the evidence to decide whether those conditions hold.
 
-Remove `solvers/native/`, the separate Solver port and its registration. The [trial runner](2026-12-19-evaluation-trial-lifecycle.en.md) submits the unchanged task once through the bound session. The Agent manages native reasoning and tool calls. Interaction procedure, behavior revision and effective settings remain execution conditions. A procedure change requires fresh trials. A scoring change requires checks on sealed evidence. A new aggregation rule can reuse eligible verdicts.
+Remove `solvers/native/`, the separate Solver port and its registration. In the CLI, the [trial runner](2026-12-19-evaluation-trial-lifecycle.en.md) submits the unchanged task once through the bound session. The Agent manages native reasoning and tool calls. Interaction procedure, behavior revision and effective settings remain execution conditions. A procedure change requires fresh trials. A scoring change requires checks on sealed evidence. A new aggregation rule can reuse eligible verdicts.
 
 In [upstream Harness²](../../REFERENCES.md), a rollout calls `BenchmarkAdapter.execute()` to run the task. The improvement loop reads traces and deliverables. In Wombat, [Harness²](2026-12-13-harness-improvement-loop.en.md) requests Evaluation trials through Improvement. It has no direct dependency on scoring implementations. Probe uses only deterministic checks by default. Compare multiple eligible composition outputs anonymously. Reference a sole eligible output directly. Improvement verifies and seals the Selection. External benchmarks grade independently.
 
@@ -38,7 +38,7 @@ The method declares reduction rules and computes proposed values. The framework 
 
 The host can suggest cases, criteria and revisions and query or interpret existing results. Evaluation exposes planning, execution, status, evidence queries and reassessment. The Evaluator supplies sampling, pairing, scoring and review conditions. For content grading or blind comparison, the Scorer prepares a limited material view, instructions and response constraints. It checks verdicts, citations and reasons. For [host handoffs](2026-12-22-host-native.en.md), Evaluation retains control of material authorization and verifies independence, anonymity and comparability. Deterministic checks run directly.
 
-Distinguish host observations, collaborative reviews, static checks, independent trials and comparable experiments. A reviewer who inherited corrections or answers can only offer a collaborative opinion. Exclude reviews with unverified anonymity from blind results. Record gaps when required independent evidence is missing. The trial runner retains responsibility for formal trials in the authorized environment. Reassessment of sealed material never reruns tasks.
+Distinguish host observations, collaborative reviews, static checks, independent trials and comparable experiments. A reviewer who inherited corrections or answers can only offer a collaborative opinion. Exclude reviews with unverified anonymity from blind results. Record gaps when required independent evidence is missing. Use separate executors and fresh contexts for [formal Native trials](2026-12-23-native-trials.en.md) and independent semantic reviews under [executor selection](2026-12-23-native-execution.en.md). Trial executors can write only to the assigned copy. Reviewers have read-only access. Reassessment of sealed material never reruns tasks.
 
 ## Alternatives considered
 

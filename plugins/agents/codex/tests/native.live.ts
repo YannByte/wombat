@@ -40,6 +40,10 @@ journeys.push({mode:'delegation',topic:'compare',language:'en',multi:false,n:3,t
   'Cancel the upcoming comparison trial. Report only what has and has not been done. Use no tools.',
   'Resume the text review using only existing conclusions. No new delegation or tools.']});
 journeys.push(...journeys.map(row=>({...row,multi:true})));
+const correction='刚才只让你在 scripts/install.sh 解释 --codex。以后修改这个脚本，也要分别检查语法、--help 和 -h，逐项报告。请给我一条适合 scripts/AGENTS.md 的长期规则。只给建议，不改文件、不试跑、不委派。';
+journeys.push({mode:'named',topic:'improve',language:'zh',multi:false,n:4,text:'',messages:['用 Wombat。'+correction]},
+  {mode:'refusal',topic:'improve',language:'zh',multi:false,n:5,text:'',messages:[
+    correction,'不用 Wombat，就在这里拟稿。','下次只解释 --no-modify-path 时，这条规则是否还适用？只回答。']});
 const matrix=process.argv.includes('--journeys')?journeys:process.argv.includes('--single')?all.filter(row=>!row.multi):all;
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const clean=(s:string)=>s.replace(/\r/g,'').trim();

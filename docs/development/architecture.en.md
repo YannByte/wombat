@@ -25,7 +25,7 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 ## Composition by task
 
-The [user CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) and [Native](../decisions/proposed/architecture/2026-12-22-native-cli.en.md) run independently and share business capabilities and report calculations. The host Skill guides calls to `wombat-native`. Business plugins declare operation exposure and verify permissions and replies.
+The [user CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) and [Native](../decisions/proposed/architecture/2026-12-23-native-execution.en.md) run independently and share business operations and reporting. The host Skill guides calls to `wombat-native`. Business plugins declare operations and verify permissions and replies.
 
 Runtime enforces declared effects. Plugins verify scope and evidence references. Apply and undo require separate authorization.
 
@@ -65,9 +65,9 @@ The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-p
 
 ## Independent evaluation
 
-The [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.en.md) designs the experiment and specifies sampling, pairing, scoring and review rules. Evaluation checks user constraints, capabilities and budget and freezes the [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md). List unknowns separately. [Local](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) discovers approved tools. Only `WOMBAT_TOOLS` can override paths. Codex checks native isolation. DSH can delegate commands to the environment.
+The [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.en.md) designs the experiment and specifies sampling, pairing, scoring and review rules. Evaluation checks user constraints and capabilities and freezes the [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md). List unknowns separately. [Local](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) discovers approved tools. Only `WOMBAT_TOOLS` can override paths. Codex checks native isolation. DSH can delegate commands to the environment.
 
-The [trial runner](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages an isolated copy. Only this component can open a writable session. The runner submits the unchanged task once. The Agent controls its native tool loop. Evaluation passes frozen session components separately from task files. Codex and DSH install roles and Hooks in isolation. Local supplies the command sandbox. Each Agent returns native completion evidence bound to the component hashes. The runner closes the session and seals evidence. The environment provider releases the copy. Skill probes use native discovery and separate read-only sessions.
+The shared [trial runner](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.en.md) in Evaluation stages an isolated copy. Only this component can open a writable session. The runner submits the unchanged task once. The Agent controls its native tool loop. Evaluation passes frozen session components separately from task files. Codex and DSH install roles and Hooks in isolation. Local supplies the command sandbox. Each Agent returns native completion evidence bound to the component hashes. The runner closes the session and seals evidence. The environment provider releases the copy. Skill probes use native discovery and separate read-only sessions.
 
 The standard Scorer package binds deterministic checks, content grading and blind comparison independently by version and need. The standard Evaluator reduces repetitions within each case and weights comparable cases equally. Evaluation checks coverage, deltas and conclusions against the samples and records an Assessment or Comparison. Reassessment reuses evidence. Report gaps separately. Measure quality, behavior and efficiency separately. Single and batch runs share progress, cancellation and checkpoints.
 
@@ -79,7 +79,7 @@ One Improver organizes attempts. Improvement records attempts and role calls sep
 
 Harness² selects built-in repair operators using evidence of defects.
 
-The host manages Native resources. Wombat budgets each independent run. Direct drafts and engine proposals share revision checks.
+The proposal assigns drafts to the current Agent, reviews to host subagents and isolated trials to a separately authorized Agent CLI. Only independent runs have Wombat budgets. Drafts and proposals share revision checks.
 
 All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) strategies support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. The Improver assembles professional instructions. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
 

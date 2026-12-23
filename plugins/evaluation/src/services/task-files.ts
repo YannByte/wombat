@@ -44,7 +44,7 @@ export function outputs(plan:EvaluationPlan) {
   return [...new Set(plan.criteria.flatMap(item=>item.kind==='command'?[]:[item.path]))];
 }
 
-export function captureArtifact(io:EvaluationFiles,plan:EvaluationPlan,trialId:string,name:string,partial:boolean):EvaluationArtifact {
+export function captureArtifact(io:EvaluationFiles,plan:Pick<EvaluationPlan,'inputs'>,trialId:string,name:string,partial:boolean):EvaluationArtifact {
   const {workspace}=sandbox(io,trialId);
   const known=new Map(plan.inputs.map(input=>[input.path,input.sha256]));
   const file = path.join(workspace, safeFile(name));

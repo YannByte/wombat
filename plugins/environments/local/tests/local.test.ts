@@ -31,6 +31,26 @@ function fixture(t:TestContext) {
   return {project,root,probe,signal,location};
 }
 
+test('Node test permissions are probed and carried into the same offline trial',{skip:process.platform!=='darwin'},async t=>{
+  const {root,project,signal,probe,location}=fixture(t);
+  const requirements=[{name:'node',source:'Task'}];
+  process.env.WOMBAT_TOOLS=JSON.stringify({node:path.join(root,'missing','bin','node')});
+  await assert.rejects(localEnvironment.bind({...probe('absent'),requirements}),{code:'ENVIRONMENT_UNAVAILABLE'});
+  delete process.env.WOMBAT_TOOLS;
+  const {binding}=await localEnvironment.bind({...probe('node'),requirements});
+  assert.match(binding.tools[0].version,/^\d+\./);
+  const trial=await localEnvironment.prepare(binding,{location:location('trial'),project,signal});
+  try{
+    trial.write('test.mjs',"import test from 'node:test'; test('sandbox',()=>{});",'input');
+    const {exec,cwd}=trial.session;
+    assert.ok(exec);
+    let output='';
+    const status=await exec(cwd,'node --test test.mjs',signal,(_channel,b)=>output+=Buffer.from(b).toString());
+    assert.equal(status,0,output.slice(-400));
+    assert.match(output,/sandbox/);
+  }finally{trial.release();}
+});
+
 test('invalid overrides never fall back or run project code',async t=>{
   const {project,signal}=fixture(t);
   const bin=path.join(project,'bin');

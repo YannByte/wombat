@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-evidence-for-native-trials-and-independent-reviews": {
+      "zh": "cd77227ed4123f4be09b72602d5dbb51d5a0c1c6f57e885ceed209d614c77e2f",
+      "en": "cc7a5076d13895f229746fda44ab81af9a4b7ae2a5b343b1ee67feaa50b0aa69"
+    },
+    "/decision-note-evidence-for-native-trials-and-independent-reviews/problem": {
+      "zh": "d44629956fd91e387dbffe986212e9c8b1a2cd689379f91aa605675afa8ce5aa",
+      "en": "e5f5ff3e470e9a996530726a57af7fc862cad7e31a309bf83813938070be749c"
+    },
+    "/decision-note-evidence-for-native-trials-and-independent-reviews/proposal": {
+      "zh": "7655566f0b9e338d0a17cf979d25e325518104b487a8d2ef24396eeb7e590079",
+      "en": "95b89a7d3cae352d6f0758c692973688ff422b89690e102e4c7c0d4d6b342cf4"
+    },
+    "/decision-note-evidence-for-native-trials-and-independent-reviews/proposal/from-conversation-to-adoption": {
+      "zh": "d6e80f77d8c84e21a833db5a65d1fd2bab7a7f4cce9aac228a2fe0db8465c4bb",
+      "en": "ab1410819304bd32a39cf7c6cef52da6877848ab5924b11bcc75dec8abb4db95"
+    },
+    "/decision-note-evidence-for-native-trials-and-independent-reviews/proposal/plugin-boundaries": {
+      "zh": "8ba2370fc7385f469a4734525635a9a2cbf6e2c048ee2e6b2991e99285a975a1",
+      "en": "840615585c67da356be6069a3fb26bbae465373e5b1319ce85a08fb1d9ed2be6"
+    },
+    "/decision-note-evidence-for-native-trials-and-independent-reviews/proposal/interruption-and-missing-evidence": {
+      "zh": "8031137951cb73df9e6e0944fa2fa1c39eaaa0a956bdf627b0db003f10983595",
+      "en": "58532790ed69046f8bdc448620c4162f3f68514610b9db9ba6a90e007e47b5d7"
+    },
+    "/decision-note-evidence-for-native-trials-and-independent-reviews/alternatives-considered": {
+      "zh": "f31bf4752a54d73b6c5ed5ed952ed414a928ab0160f1fd9c5c8de470415da012",
+      "en": "c1a2b47c90a689eb468a997ff4e9020bf81c55dc6e2508d1df514ca0c2a06db1"
+    },
+    "/decision-note-evidence-for-native-trials-and-independent-reviews/acceptance-criteria": {
+      "zh": "e650306dd35ccd3a9101dcbb50c7ec38acc52e6dfc1cc46cf80c41f37d41255c",
+      "en": "9301cb555587e599a2b7212287fcac2ee456a5028a1cc57b816963cb7e8e2152"
+    }
+  }
+}

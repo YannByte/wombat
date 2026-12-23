@@ -40,20 +40,20 @@ export async function reviewComparison(result:Result,load?:Load,diff?:string,inc
     return links.get(command);
   }
   const stats=outcomes(result);
-  const rows=result.kind==='suite'?result.rows.map(r=>({caseId:r.caseId,revision:r.revision,round:r.repetition,
+  const rows=result.kind==='suite'?result.rows.map(r=>({caseId:r.caseId,title:r.title,revision:r.revision,round:r.repetition,
     comparisons:r.status==='completed'&&!r.pair?.incomparable?r.comparisons:undefined})):
-    [{caseId:result.plan.fixture?.caseId,revision:result.plan.fixture?.revision,round:1,comparisons:result.run?.comparisons}];
-  type Group=Count&{caseId?:string;revision?:string;criterion:string;regressions:number[]};
+    [{caseId:result.plan.fixture?.caseId,title:undefined,revision:result.plan.fixture?.revision,round:1,comparisons:result.run?.comparisons}];
+  type Group=Count&{caseId?:string;title?:string;revision?:string;criterion:string;regressions:number[];omissions:number[]};
   const groups=new Map<string,Group>();
   const total=zero();
   const rounds=[];
   let incomplete=false;
-  for(const {caseId,revision,round,comparisons} of rows){
+  for(const {caseId,title,revision,round,comparisons} of rows){
     for(const comparison of comparisons??[]){
       if(comparison.mandatory===false)continue;
       const {criterionId:criterion,outcome,baseline,candidate}=comparison;
       const key=JSON.stringify([caseId,revision,criterion]);
-      const group=groups.get(key)??{...zero(),caseId,revision,criterion,regressions:[] as number[]};
+      const group:Group=groups.get(key)??{...zero(),caseId,title,revision,criterion,regressions:[],omissions:[]};
       groups.set(key,group);
       if(outcome==='regressed')group.regressions.push(round);
       for(const count of [total,group]){
@@ -65,6 +65,7 @@ export async function reviewComparison(result:Result,load?:Load,diff?:string,inc
       if(load){
         const before=proof(await load(baseline),baseline,criterion);
         const after=proof(await load(candidate),candidate,criterion);
+        if(outcome==='regressed'&&after?.omitted&&after.complete)group.omissions.push(round);
         if(!before||!after)incomplete=true;
         rounds.push({caseId,revision,criterion,round,outcome,baseline,candidate,before,after,change:link(after?.command)});
       }
@@ -77,7 +78,7 @@ export async function reviewComparison(result:Result,load?:Load,diff?:string,inc
       ? !row.pair||row.pair.before===undefined||row.pair.after===undefined
       : !row.comparisons?.length)).length:Number(!result.run?.comparisons.length);
   const probes=result.kind==='suite'?result.rows.flatMap(row=>row.caseType==='skill_trigger'?[{
-    caseId:row.caseId,revision:row.revision,round:row.repetition,status:row.status,stats:row.stats,
+    caseId:row.caseId,title:row.title,revision:row.revision,round:row.repetition,status:row.status,stats:row.stats,
     pair:row.pair,evaluations:row.skillEvaluationIds,quality:'unassessed' as const}]:[]):[];
   const gain=total.candidate>total.baseline;
   const gaps=stats.execution!=='completed'||!stats.complete||unpaired||incomplete||total.unknown;

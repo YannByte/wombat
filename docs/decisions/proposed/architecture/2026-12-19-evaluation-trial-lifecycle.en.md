@@ -10,11 +10,11 @@ The [plugin responsibilities decision](2026-12-13-plugin-responsibilities.en.md)
 
 ## Proposal
 
-Remove the separate Executor plugin. Evaluation manages each trial from identity allocation to record commit. This decision supersedes only the separate registration, the [package entry](2026-12-19-plugin-packages.en.md) and ownership of the execution port. Keep the [evaluation model](2026-12-13-evaluation-model.en.md) rules for identity, authorization, isolation and evidence. Users still select the executing Agent. They can select an Agent and model separately for execution, improvement and review.
+Remove the separate Executor plugin. Evaluation manages each trial from identity allocation to record commit. This decision supersedes only the separate registration, the [package entry](2026-12-19-plugin-packages.en.md) and ownership of the execution port. Keep the [evaluation model](2026-12-13-evaluation-model.en.md) rules for identity, authorization, isolation and evidence. CLI users still select the executing Agent. They can select an Agent and model separately for execution, improvement and review.
 
-Evaluation controls when a trial starts and ends. Under the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md), the runner submits the task and a Scorer assesses the evidence separately. Runtime supplies session and environment contracts, Cordis scopes, cancellation, deadlines and budget controls. Improvement requests trials or comparisons through public Evaluation services.
+Evaluation controls trial identity, authorization and commit. Under the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md), Scorer assesses evidence separately. Improvement requests trials through public Evaluation services. The session and budget procedure below applies to authorized Agent CLI trials from either interface. [Native executor selection](2026-12-23-native-execution.en.md) excludes host collaboration from this budget. [Native trials](2026-12-23-native-trials.en.md) retain the same input and evidence requirements.
 
-### One task trial
+### CLI task trial
 
 1. Evaluation checks the interaction procedure, Agent and environment against the design and freezes conditions in the Plan. Single tasks, Suites and Probes share an internal trial runner. Before dispatch, Evaluation checks authorization, reserves budget and assigns a Trial ID. The internal ExecutionSpec contains only the task, frozen inputs and Harness, execution bindings and output paths.
 2. The trial runner requests an isolated environment in a child scope, verifies its fingerprint and stages the snapshots. Only this component can open a writable trial session. The Agent uses a restricted SessionEnvironment. Exclude grading rules, reference answers, candidate identity, proposal rationale and records from the other side.
@@ -37,5 +37,5 @@ During implementation, remove `plugins/executors/`, `@wombat/executor-isolated`,
 
 1. After package removal, replace the Agent and the environment provider separately. Verify that single tasks, Suites and Probes share one trial procedure. Execution model settings must leave improvement settings unchanged. Report missing capabilities before opening a session.
 2. Probe Skills with only native discovery and read-only session access. Remove the trial runner and verify that queries, reports and reassessment of complete evidence still work. Verify that read-only components cannot request writable sessions.
-3. Run two isolated trials. Interrupt one during staging, during the session and during sealing in separate tests. Check available evidence, session closure, instance release and budget settlement. The other trial must continue.
+3. Run two isolated CLI trials. Interrupt one during staging, during the session and during sealing in separate tests. Check available evidence, session closure, instance release and budget settlement. The other trial must continue.
 4. After an interrupted review, reuse the committed Trial and finish only pending assessments. If execution must repeat, assign a new Trial ID and keep the original record. Error retries do not increase the planned sample count. Reassessment consumes no execution slots.

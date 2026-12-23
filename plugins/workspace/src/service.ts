@@ -3,7 +3,7 @@ import { caseHealth, caseSnapshot, freezeCases, frozenCase, readSuiteDefinition,
 import {discoverComponents} from './services/discovery.js';
 import { componentTree, treeSnapshot } from './services/component-tree.js';
 import { baselineSnapshot, sourceIdentity, correctionText } from './services/snapshot.js';
-import { archivedRevision, candidateForEvaluation, changeAction, repairForWrite, evidenceForWrite, proposeChange, proposeSuggestion, proposeExploration, proposeWorkspaceEdit } from './domain/change/index.js';
+import { revisionState, archivedRevision, candidateForEvaluation, changeAction, repairForWrite, evidenceForWrite, proposeChange, proposeSuggestion, proposeExploration, proposeWorkspaceEdit } from './domain/change/index.js';
 import { caseInputs, taskAction } from './domain/task/index.js';
 import { confirmedLessons, lessonRequirements, lessonAction, prepareLessons } from './domain/lesson/index.js';
 import type {StaticWorkspaceAgent} from './ports/agent.js';
@@ -35,6 +35,7 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
       authorize:Parameters<typeof caseAction>[3], source:Parameters<typeof caseAction>[4]) {
       return caseAction(transaction.files,request,caseInputs.bind(null,transaction),authorize,source);
     },
+    revisionState: revisionState.bind(null, transaction),
     archivedRevision: archivedRevision.bind(null, transaction),
     facts:Object.freeze({
       canonical:transaction.files.canonical,

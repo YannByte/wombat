@@ -4,5 +4,6 @@ export interface QueryOptions extends Pick<RunContext,'progress'|'step'> {
   signal?: AbortSignal;
   reflection?:{reply?:unknown};
   disallowHistory?:boolean;
+  localScoringOnly?:boolean;
   currentProposalAgent?: Agent;
 }

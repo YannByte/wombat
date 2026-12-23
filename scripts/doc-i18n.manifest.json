@@ -331,6 +331,16 @@
       "record": "docs/decisions/proposed/architecture/2026-12-23-diagnosis-agents.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-23-native-execution.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-23-native-execution.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-23-native-execution.i18n.json"
+    },
+    {
+      "zh": "docs/decisions/proposed/architecture/2026-12-23-native-trials.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-23-native-trials.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-23-native-trials.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.md",
       "en": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.i18n.json"

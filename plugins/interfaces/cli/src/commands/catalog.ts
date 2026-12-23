@@ -105,7 +105,7 @@ export async function catalog(command:string,args:string[],values:Map<string,str
         const review=change?await call({action:'change_review',project,changeId:change,revision:get('revision')}):undefined;
         if (review&&(review.kind!=='change'||review.project!==project||review.activeRevision!==review.revision)) return inputError('change');
         if(dry)return previewCases(project,call,{...settings,timeoutMs:get('timeout-ms')?Number(get('timeout-ms')):undefined},
-          {caseId,suiteId,repetitions,change,changeTarget:review?.path.replaceAll('\\','/'),diff:review?.diff});
+          {caseId,suiteId,repetitions,change,candidate:review,revision:review?.revision,diff:review?.diff});
         return action(await call({action:'suite_plan',project,mode:'regression',...settings,repetitions,
           timeoutMs:get('timeout-ms')===undefined?undefined:Number(get('timeout-ms')),
           caseIds:caseId?[caseId]:undefined,suiteId,changeId:change,revision:review?.revision}));

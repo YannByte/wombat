@@ -77,6 +77,8 @@ preserve: Keep totals
 
 `wombat task import` 接受只含 `task` 和 `inputs` 的文件。`task list` 和 `task show ID` 查看记录。`case save --file` 使用上面的定义并去掉 `change`。用 `case show ID` 查看修订。它和 `case list` 都显示 `health` 和 `stalePaths`。用 `compare --case CASE_ID --change CHANGE_ID` 和执行模型对照已有候选。
 
+仅对照已保存的用例或回归集时，可以用 `--repetitions` 选择 1、3 或 5 轮。例如，执行 `wombat compare --suite api-checks --change CHANGE_ID --agent codex --model MODEL --repetitions 3 --dry-run` 预览范围。单个用例可将 `--suite api-checks` 换成 `--case CASE_ID`。确认后去掉 `--dry-run` 执行。
+
 用 `lesson suggest --from EVALUATION_ID` 提交有证据的做法，按 `--help` 补充主题、做法、反例和失效条件。也可以用 `--source FILE --target AGENTS.md` 记录约定。用 `lesson list` 和 `lesson review ID` 查看后，执行 `lesson confirm ID --revision HASH`。验证时用独立材料分别对照，保持 `--task-key` 相同，仅处理组指定 `--lesson ID --lesson-revision HASH`。运行 `lesson test ID --revision HASH --control CONTROL --treatment TREATMENT` 核对两份评测证据。确认本身不能证明迁移有效。
 
 两组可以使用同一份 `--change next.md`。处理组在 `compare` 命令里加上 `--lesson ID --lesson-revision HASH --apply-lesson`，将确认过的一行指令追加到试跑候选。工作区和输入文件保持原样。已注册的修订不支持此选项。用 `report EVALUATION_ID --json` 查看 `lessons[].application`。`reference` 表示仅引用，`criterion` 表示新增验收标准，`candidate` 表示候选中有新增指令。只有经过独立材料验证的组件才能证明迁移收益。`lesson test` 返回 `improved` 时，新版本仍需确认。

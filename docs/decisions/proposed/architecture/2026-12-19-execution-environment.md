@@ -12,7 +12,7 @@ Status: proposed
 
 采用简化后的方案 C。复用已获准的本机工具，隔离每次执行，只记录影响对照的关键条件。Environment 是独立的[能力插件](2026-12-13-plugin-responsibilities.md)，首期只提供 Local。[核心插件](2026-12-13-core-plugins.md)及依赖方向不变。
 
-[宿主 Native](2026-12-22-host-native.md) 直接解释、拟稿或委派时由宿主管理工具和取消，不准备试跑环境。请求正式试跑时，Evaluation 通过同一环境端口预检、准备和释放隔离副本。宿主可用某项工具不能证明隔离环境也可用。
+[宿主 Native](2026-12-22-host-native.md) 直接解释、拟稿或委派辅助分析时由宿主管理工具和取消，不准备试跑环境。请求正式试跑时，Evaluation 通过同一环境端口预检、准备和释放隔离副本。宿主可用某项工具不能证明隔离环境也可用。
 
 ### 用户配置与资产归属
 
@@ -39,8 +39,9 @@ Workspace 保管 Case 和 [Harness 资产依赖](2026-12-13-harness-assets.md)�
 | 计划 | Evaluation 通过预检端口调用 `EnvironmentProvider.bind()`，核对返回的 EnvironmentBinding、明确要求和 Agent 会话绑定。预检不能启动任务或写回工作区。Evaluation 将绑定冻结在 [Plan](2026-12-13-evaluation-model.md) 中，供[包内试跑组件](2026-12-19-evaluation-trial-lifecycle.md)通过 ExecutionSpec 使用。 |
 | 准备 | Evaluation 的试跑组件为每个新任务 Trial 调用 `prepare(binding, context)`。Local 复核授权和指纹，准备独立副本、私有主目录和临时目录，只读开放获准工具和必要运行库。 |
 | 装配 | Environment 只提供受限的 `read`、`write` 和 `exec`。试跑组件核对快照，装配输入和原生布局的 Harness。Storage 管理归档。 |
-| 会话 | 试跑组件经 `SessionProvider.open` 传入会话绑定、模型设置、取消信号和 SessionEnvironment。试跑组件通过已绑定的会话原样提交任务。Agent 只获得本次目录、获准工具、有效权限与可选的命令执行能力，不能扩大授权或释放环境。 |
-| 结束 | Agent 返回 SessionTurn。试跑组件关闭会话，采集交付物与必要的现场证据，通过 Storage 封存并生成 ExecutionResult。Environment 负责释放实例。试跑组件用 Cordis 子作用域确保中断或封存失败时也只释放一次。Evaluation 核验实际条件与证据后另行判定。 |
+| 会话 | CLI 试跑组件经 `SessionProvider.open` 传入会话绑定、模型设置、取消信号和 SessionEnvironment。试跑组件通过已绑定的会话原样提交任务。Agent 只获得本次目录、获准工具、有效权限与可选的命令执行能力，不能扩大授权或释放环境。 |
+| CLI 结束 | Agent 返回 SessionTurn。试跑组件关闭会话，采集交付物与必要的现场证据，通过 Storage 封存并生成 ExecutionResult。Environment 负责释放实例。试跑组件用 Cordis 子作用域确保中断或封存失败时也只释放一次。Evaluation 核验实际条件与证据后另行判定。 |
+| [Native 试跑](2026-12-23-native-trials.md) | Environment 将独立副本及权限绑定到试跑，跨调用保留到执行终止。派发前核实 Agent CLI 与环境可共同落实限制。Evaluation 核实终止并采集证据后，由 Environment 释放一次。 |
 
 任务工具默认断网，只能写试跑副本和专用临时目录。不得继承完整 PATH 或个人凭据。模型连接单独授权。Codex 可核验原生沙箱。[DSH](2026-12-19-dsh-execution.md) 保留原生 Bash，校验 `runnerCommand` 的策略和参数后委托 Local 执行。隔离无法核实时拒绝运行。
 

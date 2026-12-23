@@ -1,5 +1,5 @@
 import metadata from '../../package.json' with {type:'json'};
-import {bindReadSession} from '@wombat/runtime';
+import {fingerprint,bindReadSession} from '@wombat/runtime';
 import {harness2Plugin,harness2Binding,proposalBinding} from '@wombat/improver-harness2';
 import {callPlugin,selectAgent} from '@wombat/runtime';
 import {localEnvironmentPlugin} from '@wombat/environment-local';
@@ -21,6 +21,7 @@ import {
 import {
   reviewer,caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
 } from '@wombat/evaluation';
+import {nativeProof} from '@wombat/evaluation';
 import {scopeFor,checkPolicy,enforce} from './policy.js';
 import type { QueryOptions } from './query-options.js';
 import { lessonBridge } from './lessons.js';
@@ -194,6 +195,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         case 'evaluation_rescore': {
           const reader=await lookup();
           const plan=reader.plan(request.reference.evaluationId);
+          if(query.localScoringOnly&&plan.content)throw new CoreError('AUTHORIZATION_REQUIRED','Independent review requires permission for Agent CLI execution and material transfer.');
           const selection=reviewer({...plan,model:plan.models[0]});
           const assessment=assessmentComponents(selection.agent,{
             models:[selection.model],effort:selection.effort,speed:selection.speed,
@@ -289,6 +291,21 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         const rules=await diagnosisFor(scope);
         if (!proof || !rules.supportsRepair(proof))
           throw new CoreError('CHANGE_UNVERIFIED','The selected repair no longer has verified check evidence.');
+      }
+      if(request.action==='change_apply'){
+        const proof=nativeProof(storage.evaluation,storage.entry.files.projectRoot(request.project),
+          request.changeId,request.revision,request.activationVersion);
+        if(proof){
+          if(request.verification&&fingerprint(request.verification)!==fingerprint(proof.reference))
+            throw new CoreError('CHANGE_CONFLICT','Use the reviewed revision without conflicting evidence.');
+          const apply={...request,verification:proof.reference};
+          const requirement=ctx.workspace.service.evidenceForWrite(apply);
+          if(requirement){
+            if(requirement.baseline)throw new CoreError('CHANGE_UNVERIFIED','Recheck the original exploration and lessons.');
+            proof.checkInputs(ctx.workspace.service);
+          }
+          return ctx.workspace.invoke(apply,{repair,...requirement?{proof:{...requirement,verified:proof.verified}}:{}});
+        }
       }
       if (belongs<WorkspaceRequest>(request,workspaceOperations) && !isLesson(request) &&
           request.action!=='case_draft' &&

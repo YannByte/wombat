@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type {EnvironmentProvider,TrialEnvironment} from '@wombat/runtime';
 import type {ExecutionSpec,TrialRunner} from './types.js';
 import {safeFile,snapshotPath} from '@wombat/workspace';
@@ -36,16 +37,24 @@ export const trialRevision=3;
 export const interactionSha256=fingerprint({procedure:'native',revision:trialRevision,settings:{submissions:1}});
 
 async function run(sessions:Pick<SessionProvider,'open'|'delegatesCommands'>,trial:TrialEnvironment,
-    spec:ExecutionSpec,signal:AbortSignal):Promise<SessionTurn> {
+    spec:ExecutionSpec,signal:AbortSignal):Promise<SessionTurn & {submittedSha256?:string}> {
   const {exec,...paths}=trial.session;
+  // The runner created each directory from verified snapshot paths. Start there
+  // so the Agent discovers nested instructions before it receives the task.
+  const dir=spec.task.directory;
+  if (dir) paths.cwd=path.join(paths.cwd,safeFile(dir));
   const environment=sessions.delegatesCommands?{...paths,exec}:paths;
   const session=await sessions.open({access:'workspace-write',environment,components:spec.harness.components,
     model:spec.model,binding:spec.binding,settings:spec.settings,signal});
   let turn:SessionTurn|undefined;
   try {
     signal.throwIfAborted();
-    turn=await session.send({text:spec.task.prompt});
-    return turn;
+    const message={text:spec.task.prompt};
+    turn=await session.send(message);
+    if(dir && turn.instructionSources)turn.instructionSources=turn.instructionSources.map(source=>({
+      ...source,path:path.posix.join(dir,source.path),
+    }));
+    return Object.assign(turn,{submittedSha256:digest(message.text)});
   } finally {
     try { await session.close(); }
     catch (error) {
@@ -63,7 +72,7 @@ export function createTrialRunner(sessions:Sessions,scope:ExecutionScope,provide
     const started=performance.now();
     const deadline=Math.min(context.deadline,started+spec.environment.timeoutMs);
     return scope({signal:context.signal,deadline,step:context.step},async ({signal})=>{
-      let turn:SessionTurn,environmentSha256:string|undefined,inputViews:ReadonlyMap<string,string>|undefined;
+      let turn:SessionTurn & {submittedSha256?:string},environmentSha256:string|undefined,inputViews:ReadonlyMap<string,string>|undefined;
       try {
         const agent=sessions(spec.agent);
         if (!agent) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing execution agent.');
@@ -84,7 +93,7 @@ export function createTrialRunner(sessions:Sessions,scope:ExecutionScope,provide
       const {status,threadId,turnId,usage,response,commands,traceComplete,reason}=turn;
       const artifacts=spec.task.outputs.map(name=>context.capture(name,status!=='completed'));
       const trace=context.seal(turn,environmentSha256,inputViews);
-      return {status,actual:turn.actual,threadId,turnId,usage,response,commands,traceComplete,reason,artifacts,trace,
+      return {status,submittedSha256:turn.submittedSha256,actual:turn.actual,threadId,turnId,usage,response,commands,traceComplete,reason,artifacts,trace,
         durationMs:Math.ceil(performance.now()-started)};
     },()=>instance?.release());
   };

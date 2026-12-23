@@ -25,7 +25,7 @@ Improvement → Workspace
 
 ## 按任务装配
 
-[用户 CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 与 [Native](../decisions/proposed/architecture/2026-12-22-native-cli.md) 独立运行，共用业务能力和报告计算。宿主 Skill 引导调用 `wombat-native`。业务插件声明开放方式，核验授权和答复。
+[用户 CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 与 [Native](../decisions/proposed/architecture/2026-12-23-native-execution.md) 独立，共用业务与报告。Skill 引导调用 `wombat-native`。业务插件声明操作，核验授权与答复。
 
 Runtime 按声明限制影响。插件核验范围与证据引用。写回与撤销分别授权。
 
@@ -61,13 +61,13 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 请求唯一修法和候选复查。Evaluation 核验静态前提。
 
-[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 的获准证据。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示与校验。Native 委派新上下文子 Agent 正式复核，CLI 在预算内复用单条调查的只读线程。复核另存报告，重读历史须授权。
+[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 的获准证据。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示与校验。Native 由新上下文子 Agent 复核，CLI 在预算内按调查复用只读线程。复核另存报告，重读历史须授权。
 
 ## 独立评测
 
-[Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md) 规定采样、配对、评分和复核。Evaluation 核验约束、能力和预算，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 自动发现获准工具，仅 `WOMBAT_TOOLS` 可覆盖路径。Codex 核验原生隔离，DSH 可委托环境执行命令。
+[Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md) 规定采样、配对、评分、复核。Evaluation 核验约束、能力，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 发现获准工具，路径仅由 `WOMBAT_TOOLS` 覆盖。Codex 核验原生隔离，DSH 可委托环境执行命令。
 
-[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)独占可写会话，原样提交一次任务，分传冻结组件与任务文件。Agent 管理工具循环。Codex 和 DSH 隔离装配角色与 Hook，用 Local 沙箱，按组件哈希回传完成证据。关闭后封存证据、释放副本。Skill 探测用原生发现与只读会话。
+共用[试跑组件](../decisions/proposed/architecture/2026-12-19-evaluation-trial-lifecycle.md)独占可写会话，原样提交任务一次，分传冻结组件与任务文件。Agent 管理工具循环。Codex 和 DSH 隔离角色与 Hook，用 Local 沙箱，按组件哈希回传完成证据。关闭后封存证据、释放副本。Skill 探测用原生发现与只读会话。
 
 标准 Scorer 按需绑定确定性检查、内容评分和盲比版本。标准 Evaluator 归约用例内重复，等权汇总可比用例。Evaluation 按样本核验覆盖、差值和结论，保存 Assessment 或 Comparison。重评复用证据。缺口单列，质量、行为、效率分计。单次与批量共用进度、取消和检查点。
 
@@ -79,7 +79,7 @@ Improver 组织尝试。Improvement 分记尝试与角色调用，核验归属�
 
 Harness² 按证据选用内置修复算子。
 
-宿主管理 Native 资源。Wombat 只管理单次运行预算。直接拟稿与引擎提案共用修订核验。
+拟由当前 Agent 起草、子 Agent 复核，获准的 Agent CLI 隔离试跑。仅独立运行计预算。拟稿、提案共用修订核验。
 
 [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种策略支持八类组件。未指定路径时，Workspace 只读发现，Harness² 建议范围，调用方确认后冻结。Improver 组装专业指令，试跑方不可见。
 

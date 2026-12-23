@@ -18,6 +18,7 @@ import {
 import {blindOutcome,taskPair,skillPair} from './samples.js';
 import {summarizeSuite} from './summary.js';
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 
 import { baselineKey, type EvaluationPorts } from './task-plan.js';
 import { artifactsIntact } from './task-files.js';
@@ -66,12 +67,17 @@ function caseEstimate(item:EvaluationCase,stalePaths:readonly string[],facts:Cas
 
 export type SuitePreviewInput=Pick<Extract<Request,{action:'suite_plan'}>,
   'agent'|'model'|'maxSessions'|'timeoutMs'|'trialTimeoutMs'|'repetitions'> & {
-  cases:import('../contracts.js').CaseResult[];changeTarget?:string;
+  cases:import('../contracts.js').CaseResult[];candidate?:{project:string;path:string};
 };
+
+function matchesTarget(item:EvaluationCase,selected?:string) {
+  return item.status==='active' && (!selected || item.target==='*' || item.target===selected);
+}
 
 // All facts come from read operations. No snapshot, session or plan is created.
 export function previewSuite(input:SuitePreviewInput,method:import('../ports/evaluator.js').Evaluator,facts:CaseFacts) {
-  const {cases,model,changeTarget}=input;
+  const {cases,model,candidate}=input;
+  const changeTarget=candidate?path.relative(candidate.project,candidate.path).split(path.sep).join('/'):undefined;
   const mode='regression';
   const change=changeTarget!==undefined;
   const {pairing}=suiteDesign(method,{mode,change,model});
@@ -79,12 +85,12 @@ export function previewSuite(input:SuitePreviewInput,method:import('../ports/eva
   const rows=cases.map(result=>{
     const item=result.item;
     const health=result.cases.find(row=>row.caseId===item?.caseId);
-    if(!item || !health || item.status!=='active' || change && item.target!=='*' && item.target!==changeTarget)
-      throw new CoreError('NO_MATCHING_CASES','Select active Cases for the target.');
+    if(!item || !health || !matchesTarget(item,changeTarget))
+      throw new CoreError('NO_MATCHING_CASES','Select active Cases for the target.',{missing:item?[item.caseId]:[],target:changeTarget});
     const {target,reason,sessions}=caseEstimate(item,health.stalePaths,facts,{pairing,selected:changeTarget});
     const {repetitions}=caseDesign(method,{mode,caseType:item.caseType,repetitions:input.repetitions});
     if(!reason) estimated+=sessions*repetitions;
-    return {title:item.title,target,reason};
+    return {caseId:item.caseId,revision:item.revision,title:item.title,target,repetitions,reason};
   });
   return {rows,estimated,...suiteLimits(input)};
 }
@@ -104,8 +110,8 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   if (r.suiteId && (r.caseIds || r.tags)) throw invalid('Select a saved Suite or a Case filter.');
   const definition=r.suiteId?ports.assets.readSuiteDefinition(project,r.suiteId):undefined;
   const caseIds=definition?.caseIds??r.caseIds;
-  const items=ports.assets.caseSnapshot(project).filter(item=>item.status==='active' && (!caseIds || caseIds.includes(item.caseId)) &&
-    (!selected || item.target==='*' || item.target===selected) && r.tags?.every(tag=>item.tags.includes(tag))!==false);
+  const items=ports.assets.caseSnapshot(project).filter(item=>matchesTarget(item,selected) &&
+    (!caseIds || caseIds.includes(item.caseId)) && r.tags?.every(tag=>item.tags.includes(tag))!==false);
   if (!items.length || (caseIds && items.length!==caseIds.length)) throw new CoreError('NO_MATCHING_CASES','Select active Cases for the target.',{missing:caseIds?.filter(id=>!items.some(i=>i.caseId===id)),target:r.target});
   if (caseIds) items.sort((a,b)=>caseIds.indexOf(a.caseId)-caseIds.indexOf(b.caseId));
   const overrides=new Map(r.caseSettings?.map(option=>[option.caseId,option]));

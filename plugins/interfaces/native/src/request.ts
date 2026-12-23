@@ -61,6 +61,9 @@ export async function respond(args:string[],input:AsyncIterable<Uint8Array>,host
   if(authorization)delete body.authorize;
   if(inputs.every(s=>s.required.includes('authorizeHistory'))&&body.authorizeHistory!=='history.read')
     return failure('AUTHORIZATION_REQUIRED','Obtain separate history permission before submitting.');
+  if(inputs.every(s=>s.required.includes('authorizeAgentCli'))&&
+      (body.authorizeAgentCli!=='agent-cli'||!body.authorizeTransfer))
+    return failure('AUTHORIZATION_REQUIRED','Check --help. Obtain separate approval for Agent CLI execution and the selected materials.');
   const blocked=host.unavailable?.get(name);
   if(blocked)return failure(blocked,'The host policy does not allow this operation. Do not change permissions or switch programs.');
   if(!inputs.some(s=>s.required.every(k=>Object.hasOwn(body,k))&&Object.keys(body).every(k=>Object.hasOwn(s.properties,k))))
@@ -72,6 +75,12 @@ export async function respond(args:string[],input:AsyncIterable<Uint8Array>,host
     return result(data,pending?'awaiting_input':data.partial===true||data.gap?'partial':'completed');
   }catch(error){
     const code=host.failure(error);
+    if(code==='AUTHORIZATION_REQUIRED')return failure(code,'Check --help. Obtain separate approval for Agent CLI execution and the selected materials.');
+    if(['CODEX_UNAVAILABLE','AGENT_UNAVAILABLE','LOGIN_REQUIRED','ISOLATION_UNCONFIRMED'].includes(code))
+      return failure(code,'Keep the draft. Check the target Agent CLI, login and isolation before repeating preview. Never substitute a host subagent.');
+    if(code==='ENVIRONMENT_UNAVAILABLE')return failure(code,'Check the required tool and WOMBAT_TOOLS outside the project. Restore a supported executable and repeat preview.');
+    if(code==='CHANGE_UNVERIFIED')return failure(code,'Check the revision dependencies and required comparisons. Preserve the files and inspect the missing evidence.');
+    if(code==='CHANGE_CONFLICT')return failure(code,'Review the current revision and its linked evidence. Do not combine conflicting references.');
     return code==='INVALID_ARGUMENT'?invalid():failure(code,'Check the project, evidence and current revision or run status. Do not retry automatically.');
   }
 }

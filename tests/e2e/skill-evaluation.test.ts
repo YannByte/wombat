@@ -85,6 +85,29 @@ function fixture(t: TestContext) {
   return { project, write, call, directory, agent };
 }
 
+test('Native Skill probes require independent authorization and use the shared read-only Agent CLI',async t=>{
+  const {project,write,call,directory,agent}=fixture(t);
+  const bin=path.join(directory,'native.mjs');
+  await (await import('../../scripts/build-codex-plugin.ts')).buildNativeProgram(bin);
+  const source='.agents/skills/monthly-report/references/source.md';
+  write(source,'Synthetic source only.');
+  const {changeId,revision}=call({action:'propose',project,path:target,expectedSha256:null,
+    content:improved,goal:'Verify Skill activation.'}) as ChangeResult;
+  const probe=(extra:object,exit:number)=>{
+    const child=spawnSync(process.execPath,[bin,'skill','evaluate','--stdin'],{cwd:project,encoding:'utf8',timeout:30000,
+      env:{...process.env,WOMBAT_DATA_HOME:path.join(directory,'data'),WOMBAT_CODEX_BIN:agent},
+      input:JSON.stringify({changeId,revision,agent:'codex',model:'test-model',files:[source],authorize:'skill.evaluate',
+        cases:[{id:'hit',kind:'positive',prompt:'Monthly task with a source appendix.'}],...extra})});
+    assert.equal(child.status,exit,child.stdout+child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  assert.equal(probe({},1).error.code,'AUTHORIZATION_REQUIRED');
+  assert(!existsSync(path.join(directory,'probes')));
+  const result=probe({authorizeAgentCli:'agent-cli',authorizeTransfer:'experiment.materials'},0);
+  assert.equal(result.data.candidate.native,'present');
+  assert.equal(result.data.agentVersion,'0.177.0');
+});
+
 test('a timed-out Skill probe keeps its cursor and counts both attempts',t=>{
   const {project,write,call,directory}=fixture(t);
   const source='.agents/skills/monthly-report/references/source.md';

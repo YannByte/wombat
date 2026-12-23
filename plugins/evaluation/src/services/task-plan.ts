@@ -135,7 +135,7 @@ export function referencedBaseline(transaction: EvaluationStorage, plan: Evaluat
   return assessedTrial(transaction, previous.plan,run,trial,ref,plan.scoringSha256);
 }
 
-async function bind(ports:Pick<EvaluationPorts,'probe'|'environment'>,agent:SessionBinder,
+export async function bind(ports:Pick<EvaluationPorts,'probe'|'environment'>,agent:SessionBinder,
     plan:Pick<EvaluationPlan,'model'|'effort'|'speed'|'project'|'requires'|'fixture'|'parentRun'>,signal?:AbortSignal) {
   const check=ports.environment;
   if (!check) throw new CoreError('CAPABILITY_UNAVAILABLE','Missing environment check.');

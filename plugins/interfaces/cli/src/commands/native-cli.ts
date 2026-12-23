@@ -32,7 +32,7 @@ function summary(command:string,label:Extract<CatalogReply,{kind:'record'}>['lab
 const help={
   task:'wombat task import TASK.yaml | --task TEXT [--input FILE]\nwombat task list\nwombat task show ID',
   case:'wombat case save --from EVALUATION [--run RUN] [--name NAME]\nwombat case save --file CASE.yaml | --task TEXT --target PATH --check COMMAND [--requires TOOL] [--artifact FILE --artifact-sha256 HASH]\nwombat case save --from-task ID --target PATH --expect TEXT [--artifact PATH]\nwombat case list\nwombat case show ID',
-  compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] [--artifact-sha256 HASH] --agent AGENT --model MODEL [--requires TOOL] [--sessions N] [--trial-timeout-ms MS] [--task-key KEY] [--lesson ID --lesson-revision HASH [--apply-lesson]]\nwombat compare --file TASK.yaml --agent AGENT --model MODEL\nwombat compare (--case ID | --suite NAME) --change ID [--revision HASH] --agent AGENT --model MODEL',
+  compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] [--artifact-sha256 HASH] --agent AGENT --model MODEL [--requires TOOL] [--sessions N] [--trial-timeout-ms MS] [--task-key KEY] [--lesson ID --lesson-revision HASH [--apply-lesson]]\nwombat compare --file TASK.yaml --agent AGENT --model MODEL\nwombat compare (--case ID | --suite NAME) --change ID [--revision HASH] --agent AGENT --model MODEL [--repetitions 1|3|5]',
   suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --agent AGENT --model MODEL [--repetitions 1|3|5] [--trial-timeout-ms MS] [--timeout-ms MS]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
   lesson:'wombat lesson suggest (--from EVALUATION [--run RUN] [--criterion ID] | --source FILE --target PATH) --topic TEXT --practice TEXT --invalid-when TEXT --counterexample TEXT\nwombat lesson list\nwombat lesson review ID\nwombat lesson confirm ID --revision HASH\nwombat lesson test ID --revision HASH --control EVALUATION[:RUN] --treatment EVALUATION[:RUN]',
   report:'wombat report ID [--run RUN] [--summary | --tasks | --diff | --evidence | --usage | --details | --html]',
@@ -53,14 +53,16 @@ function reportView(result:Result<unknown>,id:string,flags:Set<string>){
   if(typeof data.regressions==='number'&&data.regressions>0)
     headline+=' · '+t('cli.field.regressions')+' '+data.regressions;
   const detailed=flags.has('--details')||flags.has('--evidence');
-  const reference=!detailed&&/^[a-f0-9]{64}$/.test(id)?id.slice(0,12)+'…':id;
-  const summary=[...reviewLines(data,detailed),reference+'  '+headline].join('\n');
+  const reference=!detailed&&/^[a-f0-9-]{36,64}$/i.test(id)?id.slice(0,12)+'…':id;
+  const lines=reviewLines(data,detailed);
+  const summary=[...lines,lines.length&&data.stage?reference:reference+'  '+headline].join('\n');
   delete data.comparison;
   if(flags.has('--details'))return {...result,summary};
   const focus=flags.has('--tasks')?['tasks']:flags.has('--diff')?['unverifiedPaths','diff']:
     flags.has('--usage')?['sessions','elapsedMs','usage']:flags.has('--evidence')?['changeId','revision','verification','gaps','evidence']:undefined;
   if(focus)return {...result,summary,data:Object.fromEntries(focus.map(key=>[key,data[key]]))};
-  const hidden=['id','evaluationId','runId','state','selection','verification'];
+  const hidden=['id','evaluationId','runId','state','selection','verification','trial','stage'];
+  if(data.stage&&lines.length)hidden.push('reason');
   if(data.reason==='RECHECK_PASSED')hidden.push('reason');
   return {...result,summary,data:Object.fromEntries(Object.entries(data).filter(([key])=>!hidden.includes(key)))};
 }
@@ -74,10 +76,11 @@ export async function nativeCli(argv:string[]) {
     const leaf=group&&Object.hasOwn(commands,command);
     const usage=help[root].split('\n').filter(line=>!leaf||line.startsWith('wombat '+command+' ')||line==='wombat '+command);
     const list=group&&(!leaf||['task list','case list','lesson list','suite results','suite diff'].includes(command));
-    const text=[leaf?'':t(`cli.native.help.${root}`),...usage.map(usageLines),...planning||!leaf&&root==='suite'?[t('cli.runOptions')]:[],t('cli.native.help'),
+    const examples=root==='compare'?['wombat compare --suite api-checks --change ID --agent codex --model MODEL --repetitions 3 --dry-run']:[];
+    const text=[leaf?'':t(`cli.native.help.${root}`),...usage.map(usageLines),...planning||!leaf&&root==='suite'?[t('cli.runOptions')]:[],...examples,t('cli.native.help'),
       list&&t('cli.native.lists'),!leaf&&moreCommands(subcommands(root))].filter(Boolean).join('\n');
     terminal().stdout.write((argv.includes('--json')?JSON.stringify({outputVersion:1,command:'wombat '+root,help:text,
-      commands:[...Object.keys(commands).filter(k=>k.startsWith(root+' ')),...subcommands(root)],examples:[],next:[]}):text)+'\n');
+      commands:[...Object.keys(commands).filter(k=>k.startsWith(root+' ')),...subcommands(root)],examples,next:[]}):text)+'\n');
     return 0;
   }
   if (!Object.hasOwn(commands,command)) invalidInput(root);
@@ -136,6 +139,10 @@ export async function nativeCli(argv:string[]) {
           throw new CoreError('INVALID_ARGUMENT',t('cli.report.offline'));
         }
       }else if(command==='report'&&!options.json&&!fields)result=reportView(result,requestedId,options.flags);
+      else if(command==='report'&&result.data&&typeof result.data==='object'&&'stage' in result.data){
+        const lead=reviewLines(result.data,false);
+        if(lead.length)result={...result,summary:lead.join('\n')};
+      }
       if(reply.kind==='record'&&reply.review&&!options.flags.has('--html'))result=identify(result,project,options.json,reply.review,reply.subject);
       printResult(summarize(result),options.json,fields,jsonl,!planning&&!(command==='report'&&options.flags.has('--summary')&&!options.json),options.get('--project'));
       return executionExit(result.status);

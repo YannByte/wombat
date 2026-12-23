@@ -12,6 +12,19 @@ import {scriptAlternatives} from '../command.js';
 import { dependencyError, revisionDependencies, revisionView } from './dependencies.js';
 import { collectFiles, object } from '../workspace-inventory.js';
 
+export function revisionState(transaction: WorkspaceStorage,project:string,changeId:string,revision:string){
+  const change=readChange(transaction,changeStore(transaction.files,changeId),changeId);
+  if(project!==change.project)throw missing();
+  const candidate=candidateOf(change,revision);
+  const receipt=change.applications.filter(a=>a.revision===revision).at(-1);
+  let current:'baseline'|'candidate'|'changed'|'unknown'='unknown';
+  try{
+    verifyLocation(transaction.files,project);
+    const text=readTarget(transaction.files,change)?.text??null;
+    current=text===candidate.before?'baseline':text===candidate.after?'candidate':'changed';
+  }catch{ /* Keep the historical result available if the current path cannot be read safely. */ }
+  return {current,activeRevision:change.activeRevision,receipt:receipt?.receiptId,phase:receipt?.phase};
+}
 type Action = Command;
 type Propose = Extract<Action, { action: 'propose' }>;
 type ChangeAction = Extract<Action, { action: 'change_review' | 'change_reselect' | 'change_apply' | 'change_undo' | 'change_recheck' }>;

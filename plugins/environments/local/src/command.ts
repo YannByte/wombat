@@ -69,7 +69,7 @@ export async function probeTool(home:string,tool:Tool,signal:AbortSignal) {
     const code=await execute(box,dir,checks[tool.name],deadline,(_,chunk)=>{
       if (version.length<512) version+=chunk.toString('utf8',0,512);
     });
-    if (code) return false;
+    if (code || tool.name==='node'&&!/^v\d+\.\d+\.\d+\s*$/.test(version)) return false;
     tool.version=version.match(/\b\d+\.\d+(?:\.\d+)?\b/)?.[0]??'unknown';
     return true;
   } catch (error) {

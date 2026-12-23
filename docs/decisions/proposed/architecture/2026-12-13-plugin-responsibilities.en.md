@@ -31,7 +31,7 @@ Follow the [five principles for separate CLIs](2026-12-22-native-cli.en.md). Bus
 | Role tasks | Plugins derive instructions and material views from frozen inputs for independent calls or [host handoffs](2026-12-22-host-native.en.md) | Authorized role executors |
 | Result verification | Plugins use the same type checks, evidence rules and deterministic calculations for both paths | The record owner decides whether to accept and commit |
 
-Plugins need only the applicable capabilities. Rules and deterministic scoring need no role tasks. Direct host collaboration needs no Environment binding. Agent Support retains general utilities. Runtime manages calls, scopes and cancellation. No separate prompt plugin, subagent scheduler or workflow registry is required.
+Plugins need only the applicable capabilities. Rules and deterministic scoring need no role tasks. Direct drafting by the host needs no Environment binding. Agent Support retains general utilities. Runtime manages calls, scopes and cancellation. No separate prompt plugin, subagent scheduler or workflow registry is required.
 
 ### Core and capability plugins
 
@@ -40,7 +40,7 @@ Plugins need only the applicable capabilities. Rules and deterministic scoring n
 | Workspace | Manages Harness assets, Tasks, Cases, Suites, Lessons and revisions. Provides read-only facts and enforces authorization for writes and undo. |
 | Diagnosis | Owns static checks, history analysis, evidence queries and rechecks. No improvement run is required. |
 | Evaluation | Freezes plans under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md). Manages runs and trials, dispatches execution and scoring, checks evidence and comparability, and commits assessments and comparisons. Can run independently. |
-| Improvement | Manage Exploration and Attempt under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal, check access and budget, dispatch work, stop, resume, seal and return results. |
+| Improvement | Manage Exploration and Attempt under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal, check access and the CLI run budget, dispatch work, stop, resume, seal and return results. |
 | Agents | Register one adapter per Agent product. Expose availability, model discovery, Harness interpretation, trace access and sessions under the [Runtime contract](2026-12-13-cordis-host-plugins.en.md). |
 | Environments | The [execution environment](2026-12-19-execution-environment.en.md) provider discovers and reuses approved local tools, isolates each trial according to its binding and supplies scoped file and command operations. |
 | Evaluator | Designs experiments, specifies scoring and review conditions, summarizes verified results and proposes conclusions. Cannot dispatch work. |
@@ -73,7 +73,7 @@ The target Agent is the product whose performance the user wants to improve. Its
 
 For each role, use explicit choices first, then its configured defaults. If the execution product is unspecified, use the explicit target or, in its absence, the verified current Agent. An unspecified role can use the execution settings on the same product. When switching products, select a model and settings from the new product. When switching models, verify effort and speed again. Ask the user to resolve ambiguity. Preview the effective settings for each role. Neither improvement nor review can change execution conditions. If an explicit target differs from the executing Agent, request a correction before the trial.
 
-Agent plugins implement native protocols and tool restrictions. Runtime enforces cancellation, deadlines and call limits. Each role defines its prompts, inputs and output checks. Implementations can share parsing and retry logic. Authorization and budget limits apply to every retry. Proposers, composers and reflectors require no trial or grading privileges.
+Agent plugins implement native protocols and tool restrictions. Runtime enforces cancellation, deadlines and call limits. Each role defines its prompts, inputs and output checks. Implementations can share parsing and retry logic. Each retry needs authorization. The run budget also limits CLI retries. Proposers, composers and reflectors require no trial or grading privileges.
 
 ### Session isolation for improvement and execution
 
@@ -83,7 +83,7 @@ Cordis injects Agent capabilities separately into Improvement and the trial runn
 
 Evaluation checks and freezes the repetitions, variants, pairs and assessment rules specified by the Evaluator. It creates one internal ExecutionSpec per execution with the task, frozen inputs and Harness, Agent and model bindings, EnvironmentBinding and output paths to collect. The execution context supplies the remaining time, cancellation signal and scoped storage access. Keep grading rules, candidate identity, prior answers and proposed improvements out of the execution session.
 
-Evaluation binds task execution and Skill probes separately. Only the trial runner can open a writable execution session. The runner submits the frozen task through this session. Skill probes use native discovery and separate read-only sessions. Improvement and review sessions do not require the runner. See [execution environments](2026-12-19-execution-environment.en.md) for instance and evidence handling.
+Evaluation binds task execution and Skill probes separately. Both interfaces share the trial runner. Only this runner can open writable trial sessions through the Agent plugin and submit frozen tasks in assigned copies. [Native](2026-12-23-native-execution.en.md) checks Agent CLI permission separately. Skill probes use native discovery and separate read-only sessions. Improvement and review sessions do not require the runner. See [execution environments](2026-12-19-execution-environment.en.md) for instance and evidence handling.
 
 ### Improvement methods and roles
 

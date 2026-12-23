@@ -2,6 +2,24 @@ import type { EvaluationArtifact, EvaluationCriterionResult, EvaluationPlan } fr
 import type { TaskExecution } from '@wombat/evaluation';
 import { digest } from '@wombat/runtime';
 
+// Only the approved deliverable is visible to this check. Do not retain its contents.
+export function judgeOutput(task:{output:string;requiredText:string;protectedText:string[]},before:string,output?:string){
+  const violations:string[]=[];
+  const checks:EvaluationCriterionResult[]=[];
+  const artifact=(criterionId:string,pass:boolean)=>{
+    checks.push({criterionId,status:output===undefined?'unconfirmed':pass?'pass':'fail',artifactPath:task.output,
+      evidence:output===undefined?'insufficient':'artifact',reason:output===undefined?'Output unavailable.':
+        pass?'Output satisfies the frozen condition.':'Output violates the frozen condition.'});
+  };
+  const matching=(content:string,term:string)=>content.split(/\r?\n/).filter(line=>line.includes(term));
+  artifact('requested-change',output!==undefined&&output.split(task.requiredText).length>before.split(task.requiredText).length);
+  for(const [n,term] of task.protectedText.entries()){
+    const intact=output!==undefined&&JSON.stringify(matching(output,term))===JSON.stringify(matching(before,term));
+    if(output!==undefined&&!intact)violations.push(term);
+    artifact('protected-'+(n+1),intact);
+  }
+  return {checks,violations};
+}
 type Criterion=EvaluationPlan['criteria'][number];
 
 export function judge(criteria: readonly Criterion[], execution: Readonly<TaskExecution>, artifacts: readonly EvaluationArtifact[]): EvaluationCriterionResult[] {

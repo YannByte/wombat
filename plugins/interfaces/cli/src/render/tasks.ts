@@ -102,8 +102,8 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
   if (value.kind==='suite') {
     const {rows,...settings}=value;
     return {...result,data:{...settings,outcomes:terminal().operations.facts.outcomes(value),rows:rows.slice(0,20).map(
-      ({caseId,title,revision,status,reason,environmentError,repetition,repetitions})=>
-        ({caseId,title,revision,status,reason,environmentError,repetition,repetitions})),
+      ({caseId,title,target,revision,status,reason,environmentError,repetition,repetitions})=>
+        ({caseId,title,target,revision,status,reason,environmentError,repetition,repetitions})),
       omitted:Math.max(0,rows.length-20)}};
   }
   if (value.kind==='exploration') {
@@ -219,7 +219,7 @@ export function previewResult(reply:Preview):Result<unknown>{
     return Array.isArray(value)?value.join(', '):String(value);
   };
   const lines=Object.entries(reply.data).flatMap(([key,v])=>{
-    if(v===undefined)return [];
+    if(v===undefined||key==='rows'&&reply.data.tasks)return [];
     if(key==='budget'&&v&&typeof v==='object')return Object.entries(v)
       .filter(([name,value])=>value!==undefined&&(name!=='sessions'||reply.data.maxSessions===undefined))
       .map(([name,value])=>label(name,'field')+'  '+display(name,value));

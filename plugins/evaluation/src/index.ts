@@ -1,3 +1,4 @@
+export {nativeTrial,nativeReport,trialSearch,nativeProof,type NativeSummary} from './services/native-trials.js';
 export {editSummary} from './review-edits.js';
 export {reviewComparison,type ComparisonReview} from './review.js';
 export {previewSuite,type SuitePreviewInput} from './services/suites.js';

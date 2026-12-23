@@ -78,7 +78,7 @@ test('Native skips unusable evidence before binding and preserves inner failures
   // A complete turn also has a start, a goal and an end. Exercise 809 steps in 22 synthetic turns.
   const sourceRefs=Array.from({length:22},(_,i)=>record('empty'+i,'Investigate',
     Array.from({length:i<17?34:33},(_,j)=>call('call'+j,'tool','unknown')).flat()));
-  const empty=run('analyze',{authorize:'diagnosis.analyze',authorizeHistory:'history.read',sourceRefs,model:'fixture',maxSessions:22});
+  const empty=run('analyze',{authorize:'diagnosis.analyze',authorizeAgentCli:'agent-cli',authorizeTransfer:'experiment.materials',authorizeHistory:'history.read',sourceRefs,model:'fixture',maxSessions:22});
   assert.equal(empty.history.tasks.reduce((sum:number,t:{steps:number})=>sum+t.steps,0),809);
   assert.equal(empty.analysis.sessions,0);
   assert.equal(empty.analysis.attempts.length,0);

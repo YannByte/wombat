@@ -96,7 +96,10 @@ export function revisionDependencies(io:Inventory & {layout:import('../workspace
     for (const ref of commands) {
       if (!ref.knownCwd || /[\x00-\x1f`$;&|<>*?{}\\]/.test(ref.command)) continue;
       const {script,pkg}=literalCommand(ref.command);
-      const cwd=commandDirectory(project,project,ref);
+      // A scoped instruction runs in its directory. Explicit project-relative references retain the root.
+      const nested=io.layout.editEntry(relative(file.source))&&path.dirname(file.source)!==project;
+      const rootRelative=script?.[1]?.replace(/^\.\//,'').startsWith(relative(path.dirname(file.source))+'/');
+      const cwd=commandDirectory(project,nested&&!ref.fromProject&&!rootRelative?path.dirname(file.source):project,ref);
       if (script || pkg) requireFile(file.source,cwd && scopedPath(project,cwd,script?.[1]??'package.json'),
         ()=>lineAt(file.text??'',ref.offset));
     }

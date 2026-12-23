@@ -8,7 +8,7 @@ export type ExecutionSpec=Readonly<{
   model:string;
   settings:ModelSettings;
   binding:SessionBinding;
-  task:{prompt:string;inputs:readonly SnapshotInput[];outputs:readonly string[]};
+  task:{directory?:string;prompt:string;inputs:readonly SnapshotInput[];outputs:readonly string[]};
   harness:{target:string;text:string|null;components?:readonly SessionComponent[]};
   environment:{binding:import('@wombat/runtime').EnvironmentBinding;project:string;reviewInputs:boolean;overlay:readonly {path:string;target:string;text:string;sha256:string}[];timeoutMs:number};
 }>;
@@ -21,6 +21,7 @@ export interface ExecutionContext extends RunContext {
 }
 
 export type ExecutionResult=TaskExecution & {
+  submittedSha256?:string;
   response?:string;
   trace:NonNullable<EvaluationTrial['trace']>;
   artifacts:EvaluationArtifact[];

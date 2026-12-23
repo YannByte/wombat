@@ -1,4 +1,5 @@
-import {uuid,outcomes,suiteRows,editSummary,reviewComparison,evaluationUsage} from '@wombat/evaluation';
+import {localStorage} from '@wombat/storage';
+import {nativeReport,uuid,outcomes,suiteRows,editSummary,reviewComparison,evaluationUsage} from '@wombat/evaluation';
 import {CoreError,type OperationInput,type HarnessResult} from '../contracts.js';
 
 const invalid=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Check the required field.',{field});};
@@ -42,7 +43,18 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
       proof.reference.trialId===attempt.evidence.trialId&&proof.reference.runId===attempt.evidence.runId&&
       proof.reference.evaluationId===attempt.evidence.evaluationId?'behavioral':undefined;
     const subject=candidate&&{id,changeId:candidate.changeId,revision:candidate.revision};
+    const observations=history.observations??[];
+    const stage=history.reason==='CANCELLED'||history.reason==='STOPPED'?'cancelled':
+      history.runState?.status==='failed'?'failed':
+      history.reason==='TRIAL_READY'&&history.status==='stopped'?'trial_ready':history.status;
+    const trial=stage==='trial_ready'?{
+      preserved:observations.filter(o=>o.outcome==='preserved').length,
+      unconfirmed:observations.filter(o=>o.outcome==='unconfirmed').length,
+      observed:observations.length,
+      recommendation:observations.some(o=>o.outcome==='regressed')?'keep_original':'verify_independently',
+    }:undefined;
     return {review,subject,label:history.status,data:{id,state:history.status,reason:history.reason,
+      stage,trial,
       regressions:history.observations?.filter(o=>o.outcome==='regressed').length,
       ...changes(review),...show('tasks')?{tasks:history.observations?.length?history.observations:null}:{},
       ...show('evidence')?{gaps:history.gaps,evidence:history.attempts.map(({attemptId,reason,evidence,recheckId,revision})=>
@@ -51,6 +63,12 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
         elapsedMs:history.runState?.usage.elapsedMs,sessions:history.runState?.usage.sessions??history.tokenUsage?.total.sessions}:{},
       attempts:history.attempts.length,verification:history.verification,selection:history.selection,
       ...show('usage')?{usage:history.runState||history.tokenUsage?{...history.runState?.usage,tokens:history.tokenUsage}:null}:{}}};
+  }
+  const native=nativeReport(localStorage().evaluation,project,id);
+  if(native){
+    if(runId&&runId!==id.slice(13))return invalid('run');
+    const review=await revision(native.changeId,native.revision);
+    return {review,label:{execution:native.execution,passRate:null},data:{...native,...changes(review),nativeTrial:true}};
   }
   const s=uuid.test(id)?await suite(id):await evaluation();
   const source=s.kind==='suite'?s:s.run;
@@ -61,7 +79,7 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
   const cache=new Map<string,Extract<HarnessResult,{kind:'evaluation'}>>();
   const overview=show('evidence')?undefined:await reviewComparison(s);
   // Do not recommend adoption based on a rollup if the underlying assessments are missing.
-  const detailed=overview&&overview.recommendation!=='adopt'?overview:await reviewComparison(s,async ref=>{
+  const detailed=overview&&overview.recommendation!=='adopt'&&!overview.criteria.some(r=>r.regressions.length)?overview:await reviewComparison(s,async ref=>{
     const {evaluationId,runId}=ref;
     if(s.kind==='evaluation'&&s.plan.evaluationId===evaluationId&&s.run?.runId===runId)return s;
     const key=JSON.stringify([evaluationId,runId]);

@@ -7,7 +7,7 @@ import {probeTool,sandbox} from './command.js';
 
 const unsafe=()=>new CoreError('ISOLATION_UNCONFIRMED','Local requires an isolated trial directory.');
 const drift=()=>new CoreError('CHANGE_CONFLICT','Local tools or permissions changed. Create a new plan and baseline.');
-export const revision=4;
+export const revision=5;
 
 async function inspect({home,cwd,project,signal,requirements}:Parameters<EnvironmentProvider['bind']>[0],
     expected?:EnvironmentBinding) {

@@ -12,7 +12,7 @@ test('higher total cannot hide missing checks and stale evidence never proves om
     const after=[i%2?'pass':'fail','pass','pass'];
     const comparisons=criteria.map((criterionId,j)=>({criterionId,baseline:refs(i,'baseline'),candidate:refs(i,'candidate'),
       outcome:after[j]==='fail'?'regressed':before[j]==='fail'?'improved':'preserved'}));
-    return {caseId:'api',revision:'rev',caseType:'task',status:'completed',repetition:i+1,plannedChecks:3,comparisons,
+    return {caseId:'api',title:'Public API',revision:'rev',caseType:'task',status:'completed',repetition:i+1,plannedChecks:3,comparisons,
       criteria:after.map((status,j)=>({status,criterionId:criteria[j]}))};
   });
   const suite={kind:'suite',status:'completed',rows} as unknown as SuiteResult;
@@ -35,6 +35,8 @@ test('higher total cannot hide missing checks and stale evidence never proves om
   const [check]=result.criteria;
   assert.deepEqual([check.criterion,check.baseline,check.candidate],['typecheck',5,2]);
   assert.deepEqual(check.regressions,[1,3,5]);
+  assert.equal(check.title,'Public API');
+  assert.deepEqual(check.omissions,[1,3,5]);
   assert.deepEqual(result.rounds?.filter(r=>r.after?.omitted).map(r=>r.round),[1,3,5]);
   const stale=await reviewComparison(suite,async ref=>{
     const child=await load(ref);
@@ -42,6 +44,7 @@ test('higher total cannot hide missing checks and stale evidence never proves om
     return child;
   });
   assert.equal(stale.missingEvidence,true);
+  assert.deepEqual(stale.criteria[0].omissions,[]);
   assert.equal(stale.rounds?.some(r=>r.after?.omitted),false);
   const conflicting=await reviewComparison(suite,async ref=>{
     const child=await load(ref);

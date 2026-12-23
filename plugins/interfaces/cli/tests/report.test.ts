@@ -80,3 +80,29 @@ test('a partial subtotal is never reported as a total or split between versions'
     assert.doesNotMatch(page,/Token · 0/);
   });
 });
+
+test('task titles distinguish duplicate cases and the headline explains only proven omissions',()=>{
+  const id='f3e8482e-07bd-48c9-b06c-7a05833f6f03';
+  const total={paired:5,baseline:5,candidate:2,unknown:0};
+  const comparison={recommendation:'keep_original',total,criteria:[id,id.slice(0,-1)+'4'].map((caseId,i)=>({
+    ...total,caseId,title:'Public API',criterion:'typecheck',regressions:[1,3,5],omissions:i?[]:[1,3,5]}))};
+  const data={comparison,execution:'completed',verdict:'failed'};
+  for(const lang of ['zh','en'] as const)inLanguage(lang,()=>{
+    const page=offlineReport(data,'project');
+    const visible=page.replace(/<details>.*?<\/details>/gs,'');
+    assert(page.includes(id));
+    for(const view of [visible,reviewLines(data,false).join('\n')]){
+      assert(!view.includes(id));
+      assert(view.includes('Public API #1')&&view.includes('Public API #2'));
+      assert.match(view,/执行状态 · 已完成|Execution · Completed/);
+      assert.match(view,/验收结论 · 未通过|Verdict · Not passed/);
+      assert.match(view,/第 1、3、5 轮漏跑了 typecheck|skipped typecheck in rounds 1, 3, 5/);
+    }
+    const interrupted=offlineReport({comparison:{...comparison,criteria:[],recommendation:'need_evidence'},
+      execution:'failed',verdict:'inconclusive'},'project');
+    assert.match(interrupted,/运行未完成|Execution is incomplete/);
+    assert.doesNotMatch(interrupted,/漏跑了|skipped typecheck/);
+    assert.match(offlineReport({attempts:1,stage:'failed'},'project'),/改进执行失败|Improvement failed/);
+    assert.match(offlineReport({attempts:1,stage:'cancelled'},'project'),/已取消|cancelled/);
+  });
+});

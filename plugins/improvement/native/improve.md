@@ -2,11 +2,15 @@
 
 Identify the target behavior, protected requirements, authorized files and evidence. Use visible facts to draft a minimal change. Keep existing candidates. Show the diff, risks and unverified behavior. For advice only, stop there.
 
+Before drafting a lasting rule, ask whether it still holds for the next task with a different option or deliverable. Keep the trigger, repeatable behavior, protected scope and exceptions. Leave the one-time option explanation, sample and output in this task. Show the original sentence, suggested wording, scope, and that the project is unchanged. Never turn a single requested edit into a permanent requirement. For an implicit correction, offer verification at most once. Wait for consent before invoking Wombat.
+
+For a saved improvement, use report show. Lead with its stage and trial recommendation. For trial_ready, give the preserved and unconfirmed counts and recommend independent verification unless the report recommends keeping the original. Distinguish cancellation from failure. Cite only recorded edits. A trial does not prove a gain or authorize application.
+
 To register a draft use change propose with original SHA-256 or null for a new file, content, path and goal. Use change review for the exact revision. Registration does not write project files. Only request engine exploration when needed and authorized. For validation use the comparison guide. Never infer permission to apply from registration.
 
 If the user requests a method-guided proposal and no candidate exists, use improvement prepare with a stable requestId, target, goal and preserve. Read the returned contractPath as instructions and inputPath as data. Work within the frozen scope. Submit the result through improvement submit with the same explorationId, segmentId and handoffId. On interruption inspect improvement status and reuse the pending handoff or accepted candidate. Never invent evidence IDs.
 
-For separately approved experiments inspect exploration plan, start and status. State the independent execution limits before starting. Choose current roles when the host should provide proposals or compositions. Reuse the pending role via exploration submit. Submitting can resume independent trials and needs execution permission. Pause, stop or cancel by the recorded reference. Never start an experiment just to obtain a draft.
+Use the comparison guide for formal trials. A conversation-only request requires no experiment. For a past decision use trial find by goal or target. Resolve multiple matches by task and date. Show the historical conclusion and current file state separately. Use exploration start, submit or resume only for an explicitly authorized independent experiment. Supply the operation authorization, authorizeAgentCli set to agent-cli and authorizeTransfer set to experiment.materials. Preserve the experiment's own session limit. Never transfer its budget to host work.
 
 For a saved behavioral issue, add its diagnosisId and issueId under issue and list the approved edit paths in paths. Only with explicit permission to recheck that evidence, include authorizeHistory set to history.read at preparation and again when continuing. This is separate from permission to execute any experiment. Without renewed access stick to visible evidence and stop before reading history.
 

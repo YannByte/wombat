@@ -9,6 +9,7 @@ import path from 'node:path';
 import {launcherDigest} from '@wombat/agent-support';
 
 export const checks:Record<string,string>={
+  node:'node --version',
   python:"python -I -c 'import json, pathlib, platform; print(platform.python_version())'",
   python3:"python3 -I -c 'import json, pathlib, platform; print(platform.python_version())'",
   pdftotext:'pdftotext -v',pdfinfo:'pdfinfo -v',
@@ -18,6 +19,8 @@ export const invalid=(name='mapping')=>new CoreError('ENVIRONMENT_UNAVAILABLE',
 export type Tool={name:string;binary:string;sha256:string;read:string[];version:string};
 
 function installed(name:string) {
+  if (name==='node' && path.basename(process.execPath)==='node' && path.basename(path.dirname(process.execPath))==='bin'
+      && !existsSync(path.join(path.dirname(process.execPath),'wombat-native'))) return process.execPath;
   // The macOS system Python launcher can prompt for installation.
   for (const dir of ['/opt/homebrew/bin','/usr/local/bin']) {
     const file=path.join(dir,name);
@@ -61,6 +64,8 @@ export async function discover(project:string,signal:AbortSignal,names:readonly 
       accessSync(binary,constants.X_OK);
       const prefix=path.dirname(path.dirname(binary));
       const read=[binary];
+      if (name==='node' && process.platform==='darwin' && existsSync('/System/Library/OpenSSL/openssl.cnf'))
+        read.push('/System/Library/OpenSSL/openssl.cnf');
       for (const part of ['lib','share','Python']) {
         const item=path.join(prefix,part);
         if (existsSync(item) && realpathSync(item)===item && prefix.split(path.sep).length>=5) read.push(item);

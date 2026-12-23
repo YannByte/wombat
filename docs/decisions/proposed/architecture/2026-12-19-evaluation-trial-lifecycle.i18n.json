@@ -10,12 +10,12 @@
       "en": "2163e04b9d3d5c35d95e1230d4943967d526b3637674473a032ec7a8d3f0414b"
     },
     "/decision-note-evaluation-manages-each-trial/proposal": {
-      "zh": "0c02e9d43a55110c33c49307cf7fe8a0beef882e0d50fe1077aea520441fee0c",
-      "en": "ac0ceabd2dff0d1a094120f76aa13454dcc711fd461fa816fd03919e8a75c483"
+      "zh": "2d2acb8f3db17330f234b448eedb84d80763dbfa53b8a2b2709fc7da0ab36a8e",
+      "en": "e567df50489db234d03a0b2b23428cd42267874d0f674e27e96f6c0baec5ce3e"
     },
-    "/decision-note-evaluation-manages-each-trial/proposal/one-task-trial": {
-      "zh": "d0a57d5892e0ee7f4f805172ae2a47e0810c5ffeb44fb040bb6281f6e4355c2d",
-      "en": "8ebfc0c7be5079b0234703bef572064f460c2d8a6c8ce4d544b228436f71cd44"
+    "/decision-note-evaluation-manages-each-trial/proposal/cli-task-trial": {
+      "zh": "f40dfa90a37c1b490abe22b435328f7cec96ea1077a5edfca72fd6c42110ecd4",
+      "en": "40f4f416f06668167f39abe39d7b56356e12850fedbc94478a1553d94b638af0"
     },
     "/decision-note-evaluation-manages-each-trial/proposal/grant-capabilities-by-operation": {
       "zh": "a76782f8d6db3756745d122a3188ca519e193a2b9b46de7937a991a89871d404",
@@ -26,8 +26,8 @@
       "en": "e7430bc2032728655fb20867cde46281260c4671a9c2d44a95b7e0878234edce"
     },
     "/decision-note-evaluation-manages-each-trial/acceptance-criteria": {
-      "zh": "e8ce221ab2d1d92e367d9cfe461eed64dbe8cc347b0f3b236d0dec5bb5b03d62",
-      "en": "20c10df058c102c8846e03ff2d0d3c729ca47c00f3a62a561a9877c62ff35fd1"
+      "zh": "087af93710312b7f58597fb4dd80c16cdceee93b7a9aabb3e41e250283546b92",
+      "en": "c8d03219d2d584a2f1d64b61be2b4a2671c4a85605e2132b6f80995b0e0a63f1"
     }
   }
 }
