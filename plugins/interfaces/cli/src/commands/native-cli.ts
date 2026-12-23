@@ -52,7 +52,9 @@ function reportView(result:Result<unknown>,id:string,flags:Set<string>){
     headline=t('cli.field.criticalRegressions')+' '+data.criticalRegressions+' · '+headline;
   if(typeof data.regressions==='number'&&data.regressions>0)
     headline+=' · '+t('cli.field.regressions')+' '+data.regressions;
-  const summary=[...reviewLines(data,flags.has('--details')||flags.has('--evidence')),id+'  '+headline].join('\n');
+  const detailed=flags.has('--details')||flags.has('--evidence');
+  const reference=!detailed&&/^[a-f0-9]{64}$/.test(id)?id.slice(0,12)+'…':id;
+  const summary=[...reviewLines(data,detailed),reference+'  '+headline].join('\n');
   delete data.comparison;
   if(flags.has('--details'))return {...result,summary};
   const focus=flags.has('--tasks')?['tasks']:flags.has('--diff')?['unverifiedPaths','diff']:

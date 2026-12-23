@@ -151,7 +151,7 @@ test('a paused Skill suite resumes at the first unfinished probe within its orig
 });
 
 test('Skill-only Suite reports holdout triggers, actual agent and zero grading calls',t=>{
-  const {project,write,call}=fixture(t);
+  const {project,write,call,directory,agent}=fixture(t);
   const source='.agents/skills/monthly-report/references/source.md';
   write(source,'Synthetic source only.');
   write(target,improved);
@@ -165,6 +165,17 @@ test('Skill-only Suite reports holdout triggers, actual agent and zero grading c
   assert.equal(suite.agent,'codex');
   assert.equal(suite.rows[0].stats?.find(item=>item.split==='holdout'&&item.side==='baseline')?.hits,1);
   assert.ok(!JSON.stringify(suite.rows).includes(prompt));
+  for(const lang of ['zh','en']){
+    const snapshot=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'report',suiteRunId,'--html','--json','--lang',lang],
+      {cwd:project,env:{...process.env,WOMBAT_DATA_HOME:path.join(directory,'data'),WOMBAT_CODEX_BIN:agent},timeout:25000,encoding:'utf8'});
+    assert.equal(snapshot.status,0,snapshot.stdout+snapshot.stderr);
+    const html=readFileSync(JSON.parse(snapshot.stdout).data.snapshot,'utf8');
+    assert.match(html,/正例命中 1\/1|Positive hits 1\/1|Hits 1\/1/);
+    assert.match(html,/产物质量未评测|quality unassessed/);
+    assert.match(html,/Token · 0/);
+    assert(!html.includes(prompt)&&!html.includes(project));
+    assert.doesNotMatch(html,/No comparable pairs|没有可比较的成对结果/);
+  }
   const change=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(improved).digest('hex'),
     content:improved.replace('Prepare a monthly report with a','Monthly'),goal:'Shorten description'}) as ChangeResult;
   const pruning=call({action:'suite_plan',project,agent:'codex',mode:'harness_pruning',model:'test-model',

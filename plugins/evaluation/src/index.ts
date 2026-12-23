@@ -1,3 +1,4 @@
+export {editSummary} from './review-edits.js';
 export {reviewComparison,type ComparisonReview} from './review.js';
 export {previewSuite,type SuitePreviewInput} from './services/suites.js';
 export {executionStatus,outcomes,suiteDiff,suiteRows} from './outcomes.js';

@@ -1,4 +1,4 @@
-import {uuid,outcomes,suiteRows,reviewComparison,evaluationUsage} from '@wombat/evaluation';
+import {uuid,outcomes,suiteRows,editSummary,reviewComparison,evaluationUsage} from '@wombat/evaluation';
 import {CoreError,type OperationInput,type HarnessResult} from '../contracts.js';
 
 const invalid=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Check the required field.',{field});};
@@ -24,7 +24,7 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
   }
   function changes(review?:Extract<HarnessResult,{kind:'change'}>){
     if(!show('diff'))return {};
-    return {diff:review?.diff??null,changeId:review?.changeId,revision:review?.revision,
+    return {diff:review?.diff??null,...review?.diff?{edits:editSummary(review.diff)}:{},changeId:review?.changeId,revision:review?.revision,
       activationVersion:review?.activationVersion,unverifiedPaths:review?.unverifiedPaths};
   }
   if (runId&&(uuid.test(id)||/^[a-f0-9]{64}$/.test(id))) invalid('run');
@@ -34,15 +34,23 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
     const candidate=history.selection?.revision??(history.candidates.length===1?history.candidates[0]:undefined);
     const review=await revision(candidate?.changeId,candidate?.revision,
       history.verification?.status==='passed'?history.verification.reference:undefined);
+    const proof=history.verification;
+    const attempt=proof?.status==='passed'&&candidate&&history.attempts.find(a=>a.attemptId===proof.attemptId&&
+      a.revision?.changeId===candidate.changeId&&a.revision.revision===candidate.revision);
+    const verifiedRevision=attempt&&proof.kind==='static'&&proof.recheckId&&proof.recheckId===attempt.recheckId?'static':
+      attempt&&proof.kind==='behavioral'&&proof.reference&&attempt.evidence&&
+      proof.reference.trialId===attempt.evidence.trialId&&proof.reference.runId===attempt.evidence.runId&&
+      proof.reference.evaluationId===attempt.evidence.evaluationId?'behavioral':undefined;
     const subject=candidate&&{id,changeId:candidate.changeId,revision:candidate.revision};
     return {review,subject,label:history.status,data:{id,state:history.status,reason:history.reason,
       regressions:history.observations?.filter(o=>o.outcome==='regressed').length,
       ...changes(review),...show('tasks')?{tasks:history.observations?.length?history.observations:null}:{},
       ...show('evidence')?{gaps:history.gaps,evidence:history.attempts.map(({attemptId,reason,evidence,recheckId,revision})=>
         ({attemptId,reason,evidence,recheckId,revision}))}: {},
-      ...show('details')?{candidates:history.candidates,decision:history.decision}:{},
+      ...show('details')?{candidates:history.candidates,decision:history.decision,assemblySha256:history.assemblySha256,verifiedRevision,
+        elapsedMs:history.runState?.usage.elapsedMs,sessions:history.runState?.usage.sessions??history.tokenUsage?.total.sessions}:{},
       attempts:history.attempts.length,verification:history.verification,selection:history.selection,
-      ...show('usage')?{usage:history.runState?{...history.runState.usage,tokens:history.tokenUsage}:null}:{}}};
+      ...show('usage')?{usage:history.runState||history.tokenUsage?{...history.runState?.usage,tokens:history.tokenUsage}:null}:{}}};
   }
   const s=uuid.test(id)?await suite(id):await evaluation();
   const source=s.kind==='suite'?s:s.run;
@@ -71,7 +79,7 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
       }
     }
     return cache.get(key);
-  },review?.diff);
+  },review?.diff,show('diff'));
   const comparison=show('evidence')?detailed:{...detailed,rounds:undefined};
   const lessons=s.kind==='evaluation'?s.plan.lessons?.map(ref=>{
     const uses=s.plan.lessonUses?.filter(use=>use.lessonId===ref.lessonId && use.revision===ref.revision)??[];

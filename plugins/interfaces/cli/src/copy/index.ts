@@ -32,6 +32,9 @@ export function plural(count:number) {
 
 /** Translate only known display labels. Protocol values and external text stay intact. */
 export function label(value:string,category:'label'|'field'|'rule'='label') {
+  return knownLabel(value,category)??value;
+}
+export function knownLabel(value:string,category:'label'|'field'|'rule'='label') {
   const key=`cli.${category}.${value}` as Extract<MessageKey,`cli.${'label'|'field'|'rule'}.${string}`>;
-  return Object.hasOwn(zh,key)?t(key):value;
+  return Object.hasOwn(zh,key)?t(key):undefined;
 }

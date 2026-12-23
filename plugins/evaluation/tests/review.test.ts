@@ -26,7 +26,10 @@ test('higher total cannot hide missing checks and stale evidence never proves om
         })
       }))}} as unknown as EvaluationResult;
   };
-  const result=await reviewComparison(suite,load);
+  const diff='--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -4,1 +4,1 @@\n-Always run pnpm typecheck.\n+Optionally run pnpm typecheck.\n';
+  const result=await reviewComparison(suite,load,diff);
+  assert.deepEqual(result.rounds?.filter(r=>r.outcome==='regressed').map(r=>r.change?.original),
+    Array(3).fill('Always run pnpm typecheck.'));
   assert.equal(result.recommendation,'keep_original');
   assert.deepEqual(result.total,{baseline:11,candidate:12,paired:15,unknown:0});
   const [check]=result.criteria;
@@ -53,7 +56,16 @@ test('higher total cannot hide missing checks and stale evidence never proves om
 
 test('a command reference identifies only unique changed lines',()=>{
   const diff='--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -4,1 +4,2 @@\n-Always run pnpm typecheck.\n+Run tests.\n+Optionally run pnpm typecheck.\n';
-  assert.deepEqual(commandEdit(diff,'pnpm typecheck'),{file:'AGENTS.md',before:4,after:5,basis:'command_reference'});
+  assert.deepEqual(commandEdit(diff,'pnpm typecheck'),{file:'AGENTS.md',before:4,after:5,basis:'command_reference',
+    original:'Always run pnpm typecheck.',replacement:'Optionally run pnpm typecheck.'});
+  assert.equal(commandEdit(diff,'pnpm typecheck',false)?.original,undefined);
+  for(const secret of ['Bearer token ', '/private/home ', '<script>', 'ghp_secret ', 'private notes ']){
+    const edit=commandEdit(diff.replace('Always run',secret+'run'),'pnpm typecheck');
+    assert.equal(edit?.before,4);
+    assert.equal(edit?.original,undefined);
+    assert.equal(edit?.replacement,undefined);
+  }
+  assert.equal(commandEdit(diff.replace('Always run','务必运行').replace('Optionally run','可以执行'),'pnpm typecheck')?.original,'务必运行 pnpm typecheck.');
   assert.equal(commandEdit(diff+diff,'pnpm typecheck'),undefined);
   assert.equal(commandEdit(diff,'pnpm test'),undefined);
   assert.equal(commandEdit(diff.replace('typecheck.', 'typecheck:ci'),'pnpm typecheck'),undefined);

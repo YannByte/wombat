@@ -3703,6 +3703,25 @@ test('Harness² modes: CLI follows linked plans and refuses to downgrade a short
   const first=usage(quick.explorationId);
   assert.deepEqual(first.total,{sessions:3,observed:3,input:69,cached:33,uncached:36,cacheHitRate:33/69,output:12,total:81});
   assert.equal(first.unattributedSessions,0);
+  const reportId=quick.explorationId;
+  const detail=command(['report',reportId,'--details']).data;
+  assert.equal(detail.tasks.length,3);
+  assert.equal(detail.evidence.length,1);
+  assert.deepEqual(detail.usage.tokens.roles.map((role:{total:number})=>role.total),[54,27]);
+  for(const lang of ['zh','en']){
+    const page=readFileSync(command(['report',reportId,'--lang',lang,'--html']).data.snapshot,'utf8');
+    assert(page.includes('<html lang="'+lang+'">'));
+    assert.match(page,/会话数 3|Sessions 3/);
+    for(const n of [81,54,27])assert(page.includes('Token · '+n));
+    for(const task of detail.tasks)assert(page.includes(task.criterionId));
+    assert(page.includes(detail.evidence[0].attemptId));
+    assert(page.includes(detail.revision));
+    assert(page.includes('AGENTS.md'));
+    assert.doesNotMatch(page,/No comparable pairs|没有可比较的成对结果|TRIAL_READY/);
+    assert(!page.includes(project));
+    assert(!page.includes(detail.diff));
+  }
+  assert.equal(events().length,3,'Reading or exporting a report must not dispatch a trial');
   assert.equal(command(['report',quick.explorationId]).data.usage,undefined);
   const upgrade=command([...args,'--mode','full','--reuse',quick.explorationId,'--sessions','4']);
   assert.equal(upgrade.budget.estimated,4);

@@ -1,3 +1,4 @@
+import {commandEdit} from './review-edits.js';
 import {digest} from '@wombat/runtime';
 import type {EvaluationComparison,EvaluationResult,SuiteResult} from './contracts.js';
 import {sameAssessment} from './services/assessment.js';
@@ -30,42 +31,12 @@ function proof(source:EvaluationResult|undefined,ref:Ref,key:string) {
       (missing||score.itemIds?.includes(e.itemId))).map(({itemId,commandSha256,exitCode})=>({itemId,commandSha256,exitCode}))};
 }
 
-// Only link exact command mentions in the versioned change. Do not infer intent
-// from adjacent lines or use the current working tree to fill historical gaps.
-export function commandEdit(diff:string,command:string) {
-  const lines=diff.split('\n');
-  const matches:{file:string;before:number;after:number}[]=[];
-  if(!/^[a-z]+(?: [a-z]+){1,2}$/.test(command))return;
-  const token=new RegExp('(?:^|[\\s`"\\x27(])'+command+'(?=$|[\\s`"\\x27),.。])');
-  for(let i=0;i<lines.length-1;){
-    const old=lines[i++],next=lines[i++];
-    const header=/^@@ -(\d+),(\d+) \+(\d+),(\d+) @@$/.exec(lines[i++]);
-    if(!header||!next.startsWith('+++ b/')||!old.startsWith('--- '))return;
-    const file=next.slice(6);
-    const read=(prefix:string,count:number)=>{
-      const body:string[]=[];
-      while(body.length<count&&lines[i]?.startsWith(prefix)){
-        body.push(lines[i++].slice(1));
-        if(lines[i]==='\\ No newline at end of file')i++;
-      }
-      return body;
-    };
-    const before=read('-',Number(header[2])),after=read('+',Number(header[4]));
-    if(before.length!==Number(header[2])||after.length!==Number(header[4]))return;
-    const positions=(body:string[])=>body.flatMap((line,index)=>token.test(line)?[index]:[]);
-    const a=positions(before),b=positions(after);
-    if(!a.length&&!b.length)continue;
-    if(a.length!==1||b.length!==1||before[a[0]]===after[b[0]])return;
-    matches.push({file,before:Number(header[1])+a[0],after:Number(header[3])+b[0]});
-  }
-  return matches.length===1?{...matches[0],basis:'command_reference' as const}:undefined;
-}
-
-export async function reviewComparison(result:Result,load?:Load,diff?:string){
+export {commandEdit} from './review-edits.js';
+export async function reviewComparison(result:Result,load?:Load,diff?:string,includeText=true){
   const links=new Map<string,ReturnType<typeof commandEdit>>();
   function link(command?:string){
     if(!command||!diff)return;
-    if(!links.has(command))links.set(command,commandEdit(diff,command));
+    if(!links.has(command))links.set(command,commandEdit(diff,command,includeText));
     return links.get(command);
   }
   const stats=outcomes(result);

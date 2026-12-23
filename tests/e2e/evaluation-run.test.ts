@@ -169,6 +169,17 @@ test('Native registers a revision, CLI verifies it once and Native reads the sam
   assert.equal(statSync(output).mode&0o077,0);
   const html=readFileSync(output,'utf8');
   assert(html.includes(revision)&&html.includes(run.runId));
+  for(const lang of ['zh','en']){
+    const localized:typeof snapshot=spawnSync(process.execPath,[cli,'report',evaluationId,'--run',run.runId,'--html','--json','--lang',lang],
+      {cwd:project,env,timeout:25000,encoding:'utf8'});
+    assert.equal(localized.status,0,localized.stdout+localized.stderr);
+    const page=readFileSync(JSON.parse(localized.stdout).data.snapshot,'utf8');
+    assert(page.includes('<html lang="'+lang+'">'));
+    assert(page.includes(revision)&&page.includes(run.runId));
+    assert(!page.includes(project));
+    assert.match(page,/href="#proof0"/);
+    assert.doesNotMatch(page,/探索过程|Exploration/);
+  }
   assert(!html.includes(project));
   const score=native('evaluation rescore',{authorize:'evaluation.rescore',reference:run.candidate,requestId:'second-score'});
   assert.equal(score.comparisons[0].outcome,run.comparisons[0].outcome);

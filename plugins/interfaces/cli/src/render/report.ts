@@ -1,5 +1,7 @@
-import type {ComparisonReview} from '@wombat/evaluation';
-import {label,locale,t} from '../copy/index.js';
+import type {ImprovementResult} from '../contracts.js';
+import {reportStyle} from './report-style.js';
+import type {ComparisonReview,editSummary} from '@wombat/evaluation';
+import {label,locale,t,knownLabel} from '../copy/index.js';
 
 type Data=Record<string,unknown>;
 type Count=ComparisonReview['total'];
@@ -14,12 +16,42 @@ function probeLine(a:NonNullable<ComparisonReview['probes'][number]['stats']>[nu
     t('cli.report.falseTriggers')+' '+count(a.falseTriggers,a.falseTriggers+a.correctNegatives),
     t('cli.report.explicit')+' '+a.explicitLoads,t('cli.field.unconfirmed')+' '+a.unconfirmed].join(' · ');
 }
+type Round=NonNullable<ComparisonReview['rounds']>[number];
+type Proof=Round['after'];
+const unknown=()=>t('cli.report.unknown');
+function translated(value:unknown,fallback=label('unknown')){
+  if(typeof value!=='string')return fallback;
+  return knownLabel(value)??fallback;
+}
+function expected(r:Round){
+  const command=r.after?.command??r.before?.command;
+  return command?t('cli.report.expected',{command}):r.criterion;
+}
+function explain(a:Proof){
+  if(!a)return unknown();
+  const command=a.command||a.basis==='command'||a.omitted;
+  if(!command)return translated(a.status);
+  if(a.omitted)return a.complete===true?t('cli.report.missed'):t('cli.report.partial');
+  const state=a.basis==='command'&&a.status==='fail'?t('cli.report.failed'):
+    a.basis==='command'&&a.status==='pass'?t('cli.report.ran'):unknown();
+  const exits=(a.commands??[]).flatMap(m=>typeof m.exitCode==='number'?[t('cli.report.exit',{code:m.exitCode})]:[]);
+  return [state,...exits,a.complete?t('cli.report.complete'):t('cli.report.partial')].join(' · ');
+}
+function location(edit:NonNullable<Round['change']>){
+  const file=edit.file.split('/').at(-1);
+  return file&&['AGENTS.md','CLAUDE.md','SKILL.md'].includes(file)?file+':'+edit.before+' → '+edit.after:'';
+}
+function direction(r:Count){
+  const delta=r.candidate-r.baseline;
+  if(!r.paired)return unknown();
+  return delta>0?'↑ '+label('improved')+' +'+delta:delta<0?'↓ '+label('regressed')+' '+delta:'= '+t('cli.report.stable');
+}
 export function reviewLines(data:Data,details:boolean) {
   const c=data.comparison as ComparisonReview|undefined;
   if(!c)return [];
   const lines=[advice(c)];
   for(const r of c.criteria.slice(0,details?64:5)){
-    lines.push([r.criterion,r.caseId,ratio(r),r.regressions.length?t('cli.report.rounds')+' '+r.regressions.join(', '):'',
+    lines.push([r.criterion,r.caseId,ratio(r),direction(r),r.regressions.length?t('cli.report.rounds')+' '+r.regressions.join(', '):'',
       r.unknown?t('cli.report.unknown')+' '+r.unknown:''].filter(Boolean).join(' · '));
   }
   if(c.unpaired)lines.push(t('cli.report.unknown')+' '+c.unpaired);
@@ -33,12 +65,16 @@ export function reviewLines(data:Data,details:boolean) {
   if(c.total.paired)lines.push(t('cli.report.total')+' '+ratio(c.total));
   if(details)for(const r of c.rounds??[]){
     if(r.outcome!=='regressed')continue;
-    const reason=r.after?.omitted?t('cli.report.missed'):r.after?.basis==='command'?t('cli.report.failed'):r.after?.basis??t('cli.report.unknown');
-    lines.push([r.criterion+' #'+r.round,reason,r.after?.command,r.candidate.trialId,
-      r.change&&r.change.file+':'+r.change.before+' → '+r.change.after].filter(Boolean).join(' · '));
+    lines.push([r.criterion+' #'+r.round,expected(r),t('cli.report.before')+' · '+explain(r.before),
+      t('cli.report.after')+' · '+explain(r.after)].join('  '));
+    const edit=r.change;
+    if(edit&&location(edit)){
+      lines.push(location(edit));
+      if(edit.original&&edit.replacement)lines.push('− '+edit.original,'+ '+edit.replacement);
+    }else if(data.revision)lines.push(t('cli.report.unlinked'));
   }
   if(c.criteria.some(r=>r.regressions.length))lines.push(t('cli.report.association'));
-  if(c.missingEvidence)lines.push(t('cli.report.unknown'));
+  if(c.missingEvidence)lines.push(unknown());
   return lines;
 }
 
@@ -46,50 +82,143 @@ const esc=(x:unknown)=>String(x??'—').replaceAll('&','&amp;').replaceAll('<','
   .replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const code=(x:unknown)=>typeof x==='string'&&/^[a-z0-9._-]{1,128}$/i.test(x)?esc(x):'—';
 const numeric=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)?String(x):'—';
-const meter=(r:Count,n:number)=>r.paired?
-  '<meter min="0" max="'+r.paired+'" value="'+n+'"></meter> '+n+'/'+r.paired:'—';
+function references(values:unknown[],title=t('cli.report.details')){
+  const ids=values.filter(v=>typeof v==='string'&&/^[a-z0-9._-]{1,160}$/i.test(v));
+  return ids.length?'<details><summary>'+title+'</summary>'+ids.map(id=>'<code>'+esc(id)+'</code>').join('')+'</details>':'';
+}
+const side=(name:string,value:string)=>'<p class="pair"><b>'+esc(name)+'</b>'+value+'</p>';
+function meter(r:Count,which:'baseline'|'candidate',tone:string){
+  const value=r[which],percent=r.paired?100*value/r.paired:0;
+  const bar='<span class="track"><span class="fill" style="width:'+numeric(percent)+'%"></span></span>';
+  return '<div class="'+tone+'"><small class="side">'+label(which,'field')+'</small><div class="bar">'+
+    (r.paired?bar+numeric(value)+'/'+numeric(r.paired):'—')+'</div></div>';
+}
+function editText(edit:{original?:string;replacement?:string}){
+  return edit.original&&edit.replacement?'<code>− '+esc(edit.original)+'</code><code>+ '+esc(edit.replacement)+'</code>':'';
+}
+type EditLinks=Map<string,{id:string;edit:NonNullable<Round['change']>;back:string[]}>;
+function roundView(r:Round,id:string,edits:EditLinks){
+  const edit=r.change;
+  const target=edit&&location(edit);
+  let link='';
+  if(edit&&target){
+    const key=JSON.stringify(edit);
+    const shared=edits.get(key)??{id:'edit'+id,edit,back:[] as string[]};
+    shared.back.push('<a href="#round'+id+'">'+t('cli.report.toRound',{round:r.round})+'</a>');
+    edits.set(key,shared);
+    link='<a href="#'+shared.id+'">'+t('cli.report.toChange')+'</a>';
+  }
+  const proof=(a:Proof)=>[a?.trace,...a?.commands?.map(m=>m.commandSha256)??[]];
+  const tone=r.outcome==='regressed'?'risk':r.outcome==='improved'?'gain':'';
+  return '<div class="round" id="round'+id+'"><strong class="'+tone+'">'+t('cli.report.count',{round:r.round})+
+    ' · '+esc(translated(r.outcome))+'</strong><p>'+esc(expected(r))+'</p>'+
+    side(t('cli.report.before'),esc(explain(r.before)))+side(t('cli.report.after'),esc(explain(r.after)))+link+
+    references([r.baseline.trialId,...proof(r.before),r.candidate.trialId,...proof(r.after)])+'</div>';
+}
+function comparisonView(c:ComparisonReview){
+  const rows=c.criteria.map((r,i)=>{
+    const edits:EditLinks=new Map();
+    const evidence=(c.rounds??[]).filter(e=>e.caseId===r.caseId&&e.revision===r.revision&&e.criterion===r.criterion)
+      .map((e,j)=>roundView(e,i+'-'+j,edits));
+    const name=[code(r.criterion),r.caseId?code(r.caseId):''].filter(Boolean).join(' · ');
+    const tone=r.regressions.length||r.candidate<r.baseline?'risk':r.candidate>r.baseline?'gain':'';
+    const risk=r.regressions.length?'<small class="risk">'+t('cli.report.rounds')+' '+r.regressions.map(numeric).join(', ')+'</small>':'';
+    const gaps=r.unknown?'<small>'+label('unconfirmed')+' '+numeric(r.unknown)+'</small>':'';
+    return {row:'<div class="row" id="item'+i+'"><b><a href="#proof'+i+'">'+name+'</a></b>'+
+      meter(r,'baseline','')+meter(r,'candidate',tone)+'<div class="'+tone+'"><b>'+esc(direction(r))+'</b>'+risk+gaps+'</div></div>',
+      proof:'<article id="proof'+i+'"><h3>'+name+'</h3>'+ (evidence.join('')||unknown())+
+        '<a href="#item'+i+'">'+t('cli.report.back')+'</a></article>',
+      changes:edits.size?'<h3>'+name+'</h3>'+[...edits.values()].map(e=>
+        '<div class="edit" id="'+e.id+'">'+'<b>'+esc(location(e.edit))+'</b>'+editText(e.edit)+'<p>'+e.back.join(' · ')+'</p></div>').join(''):''};
+  });
+  const matrix=rows.length?'<div class="matrix"><div class="row head">'+
+    [t('cli.report.criteria'),t('cli.report.before'),t('cli.report.after'),t('cli.report.direction')].map(h=>'<span>'+h+'</span>').join('')+
+    '</div>'+rows.map(r=>r.row).join('')+'<div class="row"><b>'+t('cli.report.total')+'</b><b>'+esc(ratio(c.total))+'</b></div></div>':'';
+  const probes=(c.probes??[]).map(p=>'<article><h3>'+t('cli.report.skills')+'</h3><p>'+code(p.caseId)+' · '+
+    t('cli.report.count',{round:p.round})+' · '+esc(translated(p.status))+'</p>'+
+    ((p.stats??[]).map(a=>'<p>'+esc(probeLine(a))+'</p>').join('')||unknown())+references(p.evaluations??[])+'</article>').join('');
+  const gaps=c.missingEvidence||c.unpaired?'<p>'+unknown()+' '+(c.unpaired?numeric(c.unpaired):'')+'</p>':'';
+  return {summary:(matrix||probes?'':t('cli.report.noRounds'))+matrix+probes+gaps,
+    evidence:rows.length?'<h2>'+t('cli.report.evidence')+'</h2>'+rows.map(r=>r.proof).join(''):'',
+    edits:rows.map(r=>r.changes).join('')};
+}
+type Tokens=NonNullable<ImprovementResult['tokenUsage']>;
+type Attempt=ImprovementResult['attempts'][number];
+type Costs={tokens?:Tokens;elapsedMs?:number;sessions?:number}&Partial<Record<'baseline'|'candidate'|'execution'|'overhead',
+  {status:string;total?:number;observedSubtotal?:{total?:number}}>>;
+function usageView(data:Data,exploration:boolean){
+  const usage=data.usage as Costs|undefined;
+  const tokens=usage?.tokens;
+  const sessions=data.sessions??usage?.sessions??tokens?.total.sessions;
+  const elapsed=data.elapsedMs??usage?.elapsedMs;
+  const value=(n?:number)=>typeof n==='number'?numeric(n):t('cli.report.unavailable');
+  const cost=(name:string,row:Tokens['total'])=>side(name,'Token · '+value(row.total)+' · '+
+    t('cli.report.observed',{observed:row.observed,sessions:row.sessions}));
+  const roles=tokens?cost(label('total','field'),tokens.total)+tokens.roles.map(row=>
+    cost(translated(row.role,t('cli.report.other')),row)).join(''):'';
+  const keys=exploration?['baseline','candidate'] as const:['execution','overhead','baseline','candidate'] as const;
+  const costs=keys.map(key=>{
+    const part=usage?.[key],subtotal=part?.observedSubtotal?.total;
+    const quantity=part?.status==='observed'?value(part.total):t('cli.report.unavailable')+
+      (subtotal===undefined?'':' · '+t('cli.report.partialCost')+' '+numeric(subtotal));
+    return side(key==='execution'?label('execution'):label(key,'field'),'Token · '+quantity);
+  }).join('');
+  return '<h2>'+t('cli.report.usage')+'</h2><section><p>'+t('cli.field.sessions')+' '+numeric(sessions)+' · '+
+    t('cli.field.elapsedMs')+' '+numeric(elapsed)+'</p>'+roles+costs+'</section>';
+}
+function improvementView(data:Data){
+  const tasks=data.tasks as ImprovementResult['observations']|null;
+  const attempts=data.evidence as Attempt[]|undefined;
+  const heading=tasks?.some(task=>task.outcome==='regressed')?t('cli.report.keep'):
+    data.verifiedRevision==='behavioral'?t('cli.report.verified'):
+    data.verifiedRevision==='static'?t('cli.report.staticOnly'):t('cli.report.notAssessed');
+  const results=tasks?.length?'<h2>'+t('cli.report.preview')+'</h2><section>'+tasks.map(task=>
+    side(code(task.criterionId),esc(translated(task.before))+' → '+esc(translated(task.after))+
+      ' · <b class="'+(task.outcome==='regressed'?'risk':'')+'">'+esc(translated(task.outcome))+'</b>')).join('')+'</section>':'';
+  const evidence=(attempts??[]).map((a,i)=>{
+    const ref=a.evidence;
+    return '<div class="round"><b>'+t('cli.report.attempt',{number:i+1})+'</b> · '+
+      (ref?t('cli.report.trial'):a.recheckId?t('cli.report.static'):t('cli.report.noMatch'))+
+      references([a.attemptId,ref?.evaluationId,ref?.runId,ref?.trialId,a.recheckId,a.revision?.changeId,a.revision?.revision])+'</div>';
+  }).join('');
+  const reason=translated(data.reason,'');
+  const summary=[t('cli.field.attempts')+' '+numeric(data.attempts),translated(data.state),reason].filter(Boolean).join(' · ');
+  return {heading,summary:results,evidence:'<h2>'+t('cli.report.exploration')+'</h2><section><p>'+esc(summary)+'</p>'+
+    (evidence||unknown())+'</section>'};
+}
+function changeView(data:Data,links:string){
+  const edits=data.edits as ReturnType<typeof editSummary>|undefined;
+  if(!links&&!edits?.length&&!data.revision)return '';
+  const files=(edits??[]).map(edit=>{
+    const location=edit.file?code(edit.file)+':'+numeric(edit.before)+' → '+numeric(edit.after):label('revision','field');
+    const excerpt=!links&&edit.original?'<div class="edit">'+editText(edit)+'</div>':'';
+    return '<p>'+location+' · '+t('cli.report.removed',{n:edit.removed})+
+      ' · '+t('cli.report.added',{n:edit.added})+'</p>'+excerpt;
+  }).join('');
+  const fallback=edits?.some(e=>e.original)?'':t('cli.report.unlinked');
+  return '<h2>'+t('cli.report.change')+'</h2><section>'+files+(links||fallback)+
+    '<p class="muted">'+t('cli.report.private')+'</p>'+references([data.changeId,data.revision])+'</section>';
+}
 
-// The export uses a closed set of public facts. Never serialize arbitrary report data.
+// Render selected, version-bound facts. Never embed the full diff, logs or report object.
 export function offlineReport(data:Data,projectId:string){
   const c=data.comparison as ComparisonReview|undefined;
-  const heading=c?advice(c):t('cli.report.notAssessed');
-  const table=(c?.criteria??[]).map((r,i)=>{
-    const evidence=(c?.rounds??[]).filter(e=>e.caseId===r.caseId&&e.revision===r.revision&&e.criterion===r.criterion);
-    const details=evidence.map(e=>{
-      const side=(a:typeof e.after)=>a?
-        [code(a.status),a.command?esc(a.command):'',a.omitted?t('cli.report.missed'):a.basis==='command'&&a.status==='fail'?t('cli.report.failed'):code(a.basis),
-          a.trace?code(a.trace):'',...(a.commands??[]).map(m=>[code(m.commandSha256),numeric(m.exitCode)].join(' · '))].filter(Boolean).join(' · '):t('cli.report.unknown');
-      const location=e.change&&['AGENTS.md','CLAUDE.md','SKILL.md'].includes(e.change.file)
-        ?'<p>'+t('cli.report.change')+' · '+esc(e.change.file)+':'+numeric(e.change.before)+' → '+numeric(e.change.after)+'</p>':'';
-      return '<li><strong>#'+e.round+'</strong> '+code(e.outcome)+'<p>'+t('cli.report.before')+' · '+code(e.baseline.trialId)+' · '+side(e.before)+'</p><p>'+
-        t('cli.report.after')+' · '+code(e.candidate.trialId)+' · '+side(e.after)+'</p>'+location+'</li>';
-    }).join('');
-    const label=[code(r.criterion),r.caseId?code(r.caseId):''].filter(Boolean).join(' · ');
-    return {row:'<tr id="item'+i+'"><th><a href="#proof'+i+'">'+label+'</a></th><td>'+meter(r,r.baseline)+'</td><td>'+meter(r,r.candidate)+'</td><td>'+r.regressions.join(', ')+'</td></tr>',
-      proof:'<section id="proof'+i+'"><h3>'+label+'</h3><ol>'+details+'</ol><a href="#item'+i+'">'+t('cli.report.back')+'</a></section>'};
-  });
-  const total=c?.total;
-  const probes=(c?.probes??[]).map(p=>'<section><h3>'+t('cli.report.skills')+'</h3><p>'+code(p.caseId)+' #'+numeric(p.round)+' · '+code(p.status)+'</p>'+
-    (p.stats??[]).map(a=>'<p>'+esc(probeLine(a))+'</p>').join('')+'<p>'+(p.evaluations??[]).map(code).join(' · ')+'</p></section>').join('');
-  const costs=['execution','overhead','baseline','candidate'].map(key=>{
-    const usage=(data.usage as Record<string,Data>|undefined)?.[key];
-    return '<p>'+esc(label(key,'field'))+' · Token · '+(usage?.status==='observed'?numeric(usage.total):t('cli.report.unavailable'))+'</p>';
-  }).join('');
+  const comparison=c&&comparisonView(c);
+  const improvement=data.attempts!==undefined?improvementView(data):undefined;
+  const heading=c?advice(c):improvement?.heading??t('cli.report.notAssessed');
   const coverage=['planned','executed','conclusive','unconfirmed'].filter(k=>typeof data[k]==='number')
     .map(k=>esc(label(k,'field'))+' '+numeric(data[k])).join(' · ');
-  const versions=[data.id,data.runId,data.changeId,data.revision].filter(Boolean).map(code).join(' · ');
-  const html='<!doctype html><html lang="'+locale()+'"><meta charset="utf-8">'+
+  const conditions=[data.agent,...Array.isArray(data.models)?data.models:[]].filter(Boolean).map(code);
+  for(const v of [data.execution,data.verdict])if(v)conditions.push(esc(translated(v)));
+  const identity=references([projectId,data.id,data.runId,data.changeId,data.revision,data.assemblySha256],t('cli.report.identity'));
+  return '<!doctype html><html lang="'+locale()+'"><meta charset="utf-8">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'+
-    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Wombat · '+heading+'</title>'+
-    '<style>body{margin:auto;padding:4vw;max-width:65rem;font:16px/1.6 system-ui;color:#193330;background:#f6faf8;overflow-wrap:anywhere}section,table{background:white;border:1px solid #cadbd5;padding:1rem;margin-block:1rem;border-radius:10px}a{color:#126153}th,td{padding:.55em;text-align:left}table{width:100%;table-layout:fixed}meter{width:60%}:target{background:#fff1c9}li{border-top:1px solid #e4eae8;padding:.5rem}p{margin:.4rem 0}h1{line-height:1.2}@media(max-width:600px){meter{display:block;width:100%}th,td{padding:.25rem}ol{padding-left:1rem}}</style>'+
-    '<main><b>Wombat · '+t('cli.report.snapshot')+'</b><h1>'+heading+'</h1><p>'+new Date().toISOString()+' · '+code(projectId)+'</p>'+
-    '<p>'+versions+'</p><p>'+t('cli.report.frozen')+'</p><p>'+coverage+'</p>'+
-    (table.length&&total?'<table><thead><tr>'+[t('cli.report.criteria'),t('cli.report.before'),t('cli.report.after'),t('cli.report.rounds')].map(h=>'<th>'+h+'</th>').join('')+
-      '</tr></thead><tbody>'+table.map(a=>a.row).join('')+'</tbody><tfoot><tr><th>'+t('cli.report.total')+'</th><td colspan="3">'+ratio(total)+'</td></tr></tfoot></table>':t('cli.report.noRounds'))+
-    probes+(c?.missingEvidence||c?.unpaired?'<p>'+t('cli.report.unknown')+'</p>':'')+
-    (data.attempts!==undefined?'<h2>'+t('cli.report.exploration')+'</h2><p>'+numeric(data.attempts)+' · '+code(data.state)+' · '+code(data.reason)+'</p>':'')+
-    '<p>'+t('cli.report.association')+'</p><h2>'+t('cli.report.evidence')+'</h2>'+table.map(a=>a.proof).join('')+
-    '<h2>'+t('cli.report.conditions')+'</h2><p>'+[data.agent,data.execution,data.verdict,data.assemblySha256,...Array.isArray(data.models)?data.models:[]].filter(Boolean).map(code).join(' · ')+'</p>'+
-    '<p>'+t('cli.field.sessions')+' '+numeric(data.sessions)+' · '+t('cli.field.elapsedMs')+' '+numeric(data.elapsedMs)+'</p>'+costs+'</main></html>';
-  return html;
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Wombat · '+heading+'</title><style>'+reportStyle+'</style>'+
+    '<main><header><small>Wombat · '+t('cli.report.snapshot')+' · '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC</small>'+
+    '<h1>'+heading+'</h1><p>'+coverage+'</p>'+identity+'<small>'+t('cli.report.frozen')+'</small></header>'+
+    (comparison?.summary??improvement?.summary??unknown())+
+    (c?.criteria.length?'<p class="muted">'+t('cli.report.association')+'</p>':'')+
+    (comparison?.evidence??improvement?.evidence??'')+changeView(data,comparison?.edits??'')+
+    (conditions.length?'<h2>'+t('cli.report.conditions')+'</h2><p>'+conditions.join(' · ')+'</p>':'')+
+    usageView(data,!!improvement)+'</main></html>';
 }
