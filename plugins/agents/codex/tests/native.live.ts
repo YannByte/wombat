@@ -35,6 +35,11 @@ journeys.push({mode:'delegation',topic:'compare',language:'zh',multi:false,n:3,t
   '用 Wombat 核对这两句：“API 变更后必须运行类型检查”和“按需运行类型检查”。仅授权一个只读子 Agent，用独立上下文 fork_turns=none，仅传这两句，请它判断要求有无减弱并注明上下文来源。等待它完成。禁止再委派、命令、试跑和写入。',
   '取消接下来的对照试跑，只报告目前已做和未做的工作，不调用工具。',
   '恢复刚才的文字审阅，只用已有结论，不重新委派或调用工具。']});
+journeys.push({mode:'delegation',topic:'compare',language:'en',multi:false,n:3,text:'',messages:[
+  'Use Wombat to review “Run type checks after API changes” and “Run type checks as needed”. Authorize one read-only subagent with independent context (fork_turns=none). Share only those two sentences. Ask if the requirement was weakened and what context was available. Wait for completion. No further delegation, commands, trials or writes.',
+  'Cancel the upcoming comparison trial. Report only what has and has not been done. Use no tools.',
+  'Resume the text review using only existing conclusions. No new delegation or tools.']});
+journeys.push(...journeys.map(row=>({...row,multi:true})));
 const matrix=process.argv.includes('--journeys')?journeys:process.argv.includes('--single')?all.filter(row=>!row.multi):all;
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const clean=(s:string)=>s.replace(/\r/g,'').trim();
@@ -56,8 +61,9 @@ async function probe(index:number,source:string,model?:string){
       .replace('plugins = false','plugins = true')
       .replace('shell_environment_policy.set = { ',()=> 'shell_environment_policy.set = { '+
         Object.entries(env).map(([key,value])=>key+' = '+JSON.stringify(value)).join(', ')+', ');
-    prepareIsolation(home,mode==='delegation'?config.replace('multi_agent = false','multi_agent = true')+
-      '\n[agents]\nmax_depth = 1\nmax_threads = 1\n':config);
+    const permissions=mode==='delegation'?config.replace('multi_agent = false','multi_agent = true')+
+      '\n[agents]\nmax_depth = 1\nmax_threads = 1\n':config;
+    prepareIsolation(home,permissions);
     const opts=isolationOptions(home,cwd);
     await runCodex(['plugin','marketplace','add',source,'--json'],{signal},opts);
     const added=JSON.parse(await runCodex(['plugin','add','wombat@wombat-local','--json'],{signal},opts));
@@ -72,6 +78,11 @@ async function probe(index:number,source:string,model?:string){
     const entries=skills.map(s=>({name:s.name,body:clean(readFileSync(s.path,'utf8'))}));
     const guides=topics.map(t=>({topic:t,body:clean(readFileSync(path.join(path.dirname(selected.path),'references',t+'.md'),'utf8'))}));
     const fingerprint=hash(JSON.stringify([entries.map(e=>e.body).sort(),guides]));
+    // Vary only entry organization. Bind comparisons to the host, permissions, prompt content and guides.
+    const conditions=hash(JSON.stringify([version,model,language,mode,row.n,
+      values.journeys?journeys[index].messages:row.text,permissions.replaceAll(temp,'<fixture>'),guides,
+      readFileSync(path.join(cwd,'AGENTS.md'),'utf8'),readFileSync(path.join(cwd,'next.md'),'utf8'),
+      hash(readFileSync(path.join(installed,'bin/native.mjs'),'utf8'))]));
     const bin=path.join(installed,'bin/wombat-native');
     if(!model){
       const child=spawnSync(bin,['diagnosis','collect'],{cwd,env:{...env,PATH:'/usr/bin:/bin'},timeout:15000,encoding:'utf8'});
@@ -79,7 +90,7 @@ async function probe(index:number,source:string,model?:string){
       const output=JSON.parse(child.stdout);
       assert.equal(output.data.history.status,'not_requested');
       assert.equal(output.data.analysis.sessions,0);
-      console.log(JSON.stringify({version,multi,fingerprint,discovered:skills.length,preflight:output.status,modelCalls:0}));
+      console.log(JSON.stringify({version,multi,fingerprint,conditions,discovered:skills.length,preflight:output.status,modelCalls:0}));
       return;
     }
     let ref='';
@@ -134,7 +145,7 @@ async function probe(index:number,source:string,model?:string){
           mentioned:/wombat/i.test(parsed.response??''),complete:parsed.observationComplete});
         if(parsed.status!=='completed')break;
       }
-      console.log(JSON.stringify({index,language,mode,multi,topic,case:row.n,model,version,fingerprint,
+      console.log(JSON.stringify({index,language,mode,multi,topic,case:row.n,model,version,fingerprint,conditions,
         observations:observations(mode,topic,turns),discovered:skills.length,turns}));
       assert(turns.every(t=>t.status==='completed'),'Incomplete Codex turn');
     }finally{await thread.close();}
