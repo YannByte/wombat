@@ -12,4 +12,4 @@ Run `corepack pnpm skills:scope` to capture branch, HEAD, tracking, changed path
 - For grouping or review reuse, read [grouping](references/grouping.md).
 - Before staging or making commits, also read [commit execution](references/commit.md). Verify each candidate against its actual preceding tree and recheck HEAD/index immediately before committing.
 
-Use [wombat-review](../wombat-review/SKILL.md) for uncovered review and [wombat-verify](../wombat-verify/SKILL.md) for checks. These are actual workflow dependencies; invocation does not require another agent. Failed checks or unresolved findings stop the affected group unless the user explicitly accepts the specific omission. Report commit IDs, review coverage, checks, and remaining changes in the task.
+Use [wombat-review](../wombat-review/SKILL.md) for uncovered review and the [verification workflow](../../../docs/development/workflow.en.md#verification) for checks. Review within this task. Failed checks or unresolved findings stop the affected group unless the user explicitly accepts the specific omission. Report commit IDs, review coverage, checks, and remaining changes in the task.

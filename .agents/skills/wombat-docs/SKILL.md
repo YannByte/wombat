@@ -1,20 +1,13 @@
 ---
 name: wombat-docs
-description: Restructure or maintain Wombat documentation, scoped instructions, and decision records; verify ownership, current facts, bilingual changes, and repository checks.
+description: Maintain Wombat documentation, bilingual pages, scoped instructions and decision records. Use for restructuring, decision lifecycle changes and README edits.
 ---
 
-# Wombat Documentation Maintenance
+# Wombat documentation
 
-Identify the reader’s task and the owner in the [documentation instructions](../../../docs/AGENTS.md). For local corrections inspect the owner and incoming references. Open additional material by task.
+Find the owner in [docs/AGENTS.md](../../../docs/AGENTS.md). For a local correction, check the source and incoming references. Open guidance for the requested operation.
 
-- For instructions, follow [the instruction chain](../../../AGENTS.md#read-by-task). Keep standing constraints in the narrowest applicable `AGENTS.md` and procedures in the relevant Skill. Read [Skill instructions](../../AGENTS.md) and check both routes for conflicts.
-- For restructuring, read [maintenance instructions](references/maintenance.md).
-- For root README changes, follow [README guidance](references/readme.md).
-- For decision lifecycle or consolidation, use [decision maintenance](references/decisions.md).
-- For paired pages, follow [bilingual maintenance](references/translation.md). Record reviewed pairs only. Never start translation agents automatically.
-
-When a decision changes module boundaries or data flow, update [Wombat architecture](../../../docs/development/architecture.en.md) in both languages. Explain how the agreed design works there. Keep tradeoffs and outstanding acceptance in the decision. Verify current behavior before changing a user guide or reference.
-
-Preserve unique rationale, limitations, unfinished acceptance and untouched translations. Use [wombat-verify](../wombat-verify/SKILL.md) to select checks. For instructions and Skills capture the baseline before editing.
-
-Report owners changed, duplication removed, checks actually run, and unverified operations in the task. Do not add a maintenance ledger.
+- For instructions or Skills, capture the [baseline](../../../docs/AGENTS.md#instructions-and-skills) before editing. Follow [the instruction chain](../../../AGENTS.md#read-by-task). Read [Skill rules](../../AGENTS.md).
+- For decisions, follow [decision maintenance](../../../docs/development/decision-maintenance.en.md). Update [architecture](../../../docs/development/architecture.en.md) when responsibilities or data flow change.
+- For moves or consolidation, use [restructuring](references/maintenance.md). For the root README, use [README guidance](references/readme.md).
+- For paired pages, follow [the bilingual workflow](../../../docs/i18n/workflow.en.md). Confirm only reviewed pairs. Never start translation agents automatically.

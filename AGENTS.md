@@ -1,6 +1,6 @@
 # Wombat Agent Instructions
 
-Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-11-20-harness-improvement.en.md) through static checks, task comparisons and evidence-backed lessons. The [CLI](docs/decisions/proposed/architecture/2026-12-17-cli-only.en.md) is the only product entry.
+Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-11-20-harness-improvement.en.md) through static checks, task comparisons and evidence-backed lessons. The [user CLI and Native](docs/development/architecture.en.md#composition-by-task) are independent entry points that share business capabilities.
 
 ## Read by task
 
@@ -10,11 +10,21 @@ Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-1
 
 | Task | Guidance |
 |---|---|
-| Design or implement | Use [wombat-dev](.agents/skills/wombat-dev/SKILL.md). Keep discussions in chat unless asked to record them. Design approval alone authorizes no code, dependency, CI or live trial changes. |
+| Discuss a design | Trace a request from entry to outcome. Compare options under the same constraints. Explain failure paths and open questions in chat unless asked to record the decision. |
+| Record a decision | Follow [docs/AGENTS.md](docs/AGENTS.md). Keep choices, tradeoffs and acceptance criteria in the owning decision. Update the architecture for changed boundaries or flows. Design approval alone authorizes no code, dependency, CI or live trial changes. |
+| Implement or fix | Follow the [development workflow](docs/development/workflow.en.md). Check the module README, source and tests. For bugs, reproduce the failure, find the first incorrect result and fix it in the responsible module. Local fixes need no new decision. |
 | Document | Follow [docs/AGENTS.md](docs/AGENTS.md). Use [wombat-docs](.agents/skills/wombat-docs/SKILL.md) for instructions, restructuring and decisions. |
 | Review, commit or release | Stay within the requested scope for [reviews](.agents/skills/wombat-review/SKILL.md), [commits](.agents/skills/wombat-commit/SKILL.md) and [releases](.agents/skills/wombat-release/SKILL.md). |
 
 Use the relevant [terms](docs/i18n/terminology.md) in code and docs. Preserve public identifiers. Define new concepts and their relationships in both languages.
+
+## Implement or review a decision
+
+Start from the scope the user requested. Read the owning decision and follow relevant replacements and linked requirements. Identify each in-scope acceptance criterion and how to observe it, including behavior that must stay unchanged.
+
+Trace each affected entry through both sides of changed boundaries. Check callers, failure paths and recovery. Include instructions and Skills that still direct work to a previous owner.
+
+Match each criterion to implementation and verification evidence, including paths outside the diff. For implementation, close gaps within scope before claiming completion. For review alone, report gaps without editing. Distinguish missing behavior from missing evidence. Partial delivery stays proposed.
 
 ## Standing constraints
 
@@ -27,4 +37,6 @@ Use the relevant [terms](docs/i18n/terminology.md) in code and docs. Preserve pu
 
 ## Verify and finish
 
-Use [wombat-verify](.agents/skills/wombat-verify/SKILL.md) to select checks from the diff and clean task-owned artifacts. Run existing `corepack pnpm` entries. Report checks, limits and retained artifacts.
+Choose [checks](docs/development/workflow.en.md#verification) from the requested behavior, acceptance criteria and actual diff. Use existing `corepack pnpm` entries. Report observed outcomes, checks and limits. Passing repository checks alone cannot establish product acceptance.
+
+After success or failure, stop task-owned processes. Once all consumers finish, remove only task-created intermediates and disposable installs. Preserve user files, dependencies, deliverables, failure evidence and inputs needed to resume. Report cleanup and retained artifacts.

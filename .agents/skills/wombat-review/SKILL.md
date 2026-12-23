@@ -1,14 +1,14 @@
 ---
 name: wombat-review
-description: Review Wombat code changes against project conventions, behavioral contracts, tests, and decision records. Use for repository, branch, PR, or working-tree reviews, including decision maintenance and single-source documentation checks.
+description: Review Wombat code changes, audit decision implementation against acceptance criteria, or check documentation and decision maintenance. Use for PRs, branches, working trees and delivery audits, including reviews with no diff.
 ---
 
-# Wombat Project Review
+# Wombat review
 
-Follow [the instruction chain](../../../AGENTS.md#read-by-task) for each affected path. For implementation changes apply the relevant [code conventions](../../../docs/development/workflow.en.md#code-conventions). A review request authorizes inspection and checks. Apply fixes or publish comments only within existing user authorization.
+Follow the [instruction chain](../../../AGENTS.md#read-by-task). Run `corepack pnpm skills:scope` to identify the revision and local changes. A review authorizes inspection and checks. Edit or publish only when requested.
 
-Run `corepack pnpm skills:scope` for the checkout inventory. Choose the requested baseline, inspect diffs, implementation, callers, and tests, then read [review procedure](references/review.md). Do not treat unrelated changes as part of the review.
+- **Code review.** Use the requested baseline. Read [the review procedure](references/review.md). Identify regressions, affected callers and missing tests for changed behavior.
+- **Decision review.** Start with the [requested decision](../../../AGENTS.md#implement-or-review-a-decision), even with a clean working tree. Compare every in-scope criterion with current behavior. A proposed status alone does not defer a requested requirement. Report what works, what is missing and what lacks evidence.
+- **Documentation review.** For ownership, lifecycle, moves or consolidation, follow [documentation checks](references/documentation.md).
 
-Read [documentation and decision review](references/documentation.md) when changes affect ownership, behavior documentation, decisions, or moved references. Read [reporting and reuse evidence](references/report.md) before returning findings or reusable review coverage.
-
-Use [wombat-verify](../wombat-verify/SKILL.md) to select checks. Confirm a reachable trigger and consequence before reporting a defect; separate pre-existing issues and unfinished proposals from regressions. Report actual checks and limits; green checks do not establish complete product acceptance. Keep review evidence in the task rather than a repository ledger.
+Combine these checks when the request spans them. Keep delivery gaps separate from regressions introduced by a patch. Follow [the verification workflow](../../../docs/development/workflow.en.md#verification). Read [reporting guidance](references/report.md).

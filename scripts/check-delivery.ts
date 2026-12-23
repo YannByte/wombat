@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-/** The shipped surface has one owner; removed hosts must not silently re-enter assembly. */
+/** Keep retired hosts out of the CLI and Native builds. */
 export function deliveryErrors(root: string): string[] {
   const errors: string[] = [];
   for (const removed of ['apps/wombat/package.json','runtime/package.json','protocol/package.json','apps/cli', 'engine/package.json', 'engine/src/index.ts', 'cli/package.json', 'ui', 'web', 'client/package.json', 'packages/wombat/src/web-cli.ts', 'packages/wombat/src/handoff-cli.ts', 'packages/wombat/src/skill-cli.ts', 'plugin', 'apps/codex-plugin']) {
@@ -18,5 +18,5 @@ export function deliveryErrors(root: string): string[] {
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   const errors = deliveryErrors(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-  else console.log('CLI-only delivery boundary passed.');
+  else console.log('Delivery boundary checks passed.');
 }

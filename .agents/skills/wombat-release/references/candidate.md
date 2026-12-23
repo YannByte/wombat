@@ -32,7 +32,8 @@ Follow the [failure investigation rules](../../../../docs/development/workflow.e
 
 | Assumption | Regression owner |
 |---|---|
-| CLI-only delivery | [Delivery boundary checks](../../../../scripts/check-delivery.test.ts) |
+| Retired entry points stay removed | [Delivery boundary checks](../../../../scripts/check-delivery.test.ts) |
+| Separate user CLI and Codex plugin archives | [Archive verification](../../../../scripts/verify-github-release.ts) and [Native checks](../../../../scripts/verify-codex-release.ts) |
 
 Run source-only checks first. Let exact-source CI establish all operating systems, product flows, and archive installation/upgrade before publication. Publish those verified archives through the [primary publication entry](publication.md), and resume verified stages and downloads after external transport failures rather than rebuilding or replacing identities. Keep evidence in external reports and CI; do not add a second release ledger.
 
@@ -40,7 +41,8 @@ Run source-only checks first. Let exact-source CI establish all operating system
 
 1. Run the scoped entry with locked dependencies in isolation. For failures, follow the [failure investigation rules](../../../../docs/development/workflow.en.md#failure-investigation) across all matching CI and release entries before another platform run; never bypass gates.
 2. Inspect dist/github/release-set.json, SHA256SUMS, and every archive against the target and payload definitions in scripts/native-platforms.ts and scripts/github-release.ts. Check release.json and project, dependency, and runtime notices.
-3. `verify-github-release.ts` uses the bundled runtime for version checks, offline `wombat system doctor`, Harness contract discovery and invalid requests in a temporary installation. Verify that doctor reports the missing launcher with an empty PATH and passes with only the installation's bin directory on PATH.
-4. Run scripts/install/install.sh --base-url file://<dist/github> into a repository-external prefix. Verify the managed marker, version directory, current.txt, launcher, and empty-PATH operation. Verify each archive on its matching Mac architecture.
-5. plugins/maintenance/tests/update.test.ts covers check-only, size/hash, archive safety, and atomic switching with a simulated Release. For upgrade acceptance, install the preceding release in a temporary prefix, update to the candidate and verify that the current pointer switches while the previous version and Agent configuration remain intact. After publication, run `wombat system update --check` for a stable release. For a preview, add `--version VERSION` with the published version and verify the returned version.
-6. Report archive paths, size, SHA-256, source commit, verified platforms, and omissions. Changed archives or rebuilds invalidate previous hash/install evidence.
+3. Check the CLI and Codex plugin archives independently on each target. For Native, verify the runtime, capabilities and static diagnosis with no history or model sessions. Distinguish archive extraction from the CI installation check with `--codex`, which repeats installation and verifies plugin registration without a user CLI install.
+4. `verify-github-release.ts` uses the bundled runtime for version checks, offline `wombat system doctor`, Harness contract discovery and invalid requests in a temporary installation. Verify that doctor reports the missing launcher with an empty PATH and passes with only the installation's bin directory on PATH.
+5. Run scripts/install/install.sh --base-url file://<dist/github> into a repository-external prefix. Verify the managed marker, version directory, current.txt, launcher, and empty-PATH operation. Verify each archive on its matching Mac architecture.
+6. plugins/maintenance/tests/update.test.ts covers check-only, size/hash, archive safety, and atomic switching with a simulated Release. For upgrade acceptance, install the preceding release in a temporary prefix, update to the candidate and verify that the current pointer switches while the previous version and Agent configuration remain intact. After publication, run `wombat system update --check` for a stable release. For a preview, add `--version VERSION` with the published version and verify the returned version.
+7. Report archive paths, size, SHA-256, source commit, verified platforms, and omissions. Changed archives or rebuilds invalidate previous hash/install evidence.

@@ -6,7 +6,7 @@ Module responsibilities belong in [architecture](architecture.en.md), product fi
 
 ## Code conventions
 
-- Deliver new capabilities through CLI and generated non-TTY interfaces. Check all consumers and cancellation, error, and state semantics when changing public DTOs.
+- Check each affected user CLI, non-TTY and Native path. For public DTO changes, verify cancellation, errors and state across consumers.
 - Validate untrusted data at configuration, file, process, and network entries; do not repeatedly validate typed same-process values. Keep TypeScript strict. Explain why narrowing is infeasible for new any or assertions; never use double assertions to bypass validation.
 - Exhaust closed unions by their discriminants; open source values need an explicit unknown branch. Resolve defaults once at the owning entry and report invalid configuration at the earliest reliable point.
 - Enforce authorization and version checks in the operation itself, not solely through disabled UI or wrapper filters. Verify that direct and alternate callers cannot bypass them.
@@ -19,26 +19,25 @@ Module responsibilities belong in [architecture](architecture.en.md), product fi
 
 ## Verification
 
-Run `corepack pnpm repo:check` for source rules without dist; CI runs it independently of platform builds. Follow [scripts/AGENTS.md](../../scripts/AGENTS.md) for check scripts and [wombat-verify](../../.agents/skills/wombat-verify/SKILL.md) for scope selection. Code review and relevant behavior tests verify the semantic conventions above; static checks do not claim complete coverage.
+Select the scope for the requested behavior and the diff. Run `corepack pnpm verify -- --scope <scope>`. Each scope stops on failure and ends with `git diff --check` on success.
 
-```sh
-corepack pnpm build
-corepack pnpm typecheck
-corepack pnpm contracts:check
-corepack pnpm test
-```
+- `repository` runs `repo:check` for instructions, Skills, docs and [tools](../../scripts/AGENTS.md) without a build.
+- `packages` runs `build` and `typecheck`. Add focused behavior tests.
+- `full` runs `build`, `typecheck`, `contracts:check`, `test` and `repo:check` for changes across the product.
 
-Select commands by changed scope; run all for full-chain changes. Integration and end-to-end tests use dist, so build first. Do not repeat unaffected passing checks. Product behavior changes require observable results through a real assembled entry; manually composed mocks alone cannot establish delivery. External services and nondeterministic inputs may be replaced. Use independent checks for trial outcomes.
+Build before integration and end-to-end tests. For focused runs, use `corepack pnpm verify:e2e -- --output-dir <absolute-path-outside-repo> --scope <integration|e2e>`. Omit the scope for both. Use `--resume` only with matching inputs.
 
-Verify the assembled CLI and installed assets separately. Check cancellation, failures and recovery through the assembled entry. Performance evaluation uses fixed fixtures and release builds, recording cache state, startup, elapsed time, peak memory, and result consistency separately.
+Verify behavior through assembled entries and check installed assets separately. You may replace external services and nondeterministic inputs. Check trial outcomes independently. Cover missing capabilities, cancellation, failure and recovery.
 
-For dependency changes run `corepack pnpm licenses:generate` and `corepack pnpm licenses:check`. Verify target platforms and clean installation under the [release Skill](../../.agents/skills/wombat-release/SKILL.md). Report actual verification only; builds do not establish product or platform acceptance.
+Use fixed fixtures and release builds for performance tests. Record cache state, startup, elapsed time, peak memory and result consistency separately.
+
+For dependency changes run `corepack pnpm licenses:generate` and `corepack pnpm licenses:check`. Verify target platforms and clean installation under the [release Skill](../../.agents/skills/wombat-release/SKILL.md).
 
 ### CI
 
 Main pushes and explicit full runs execute all checks. Main runs coexist. A newer run cancels the previous run on the same PR. Only confirmed prose-only PRs can skip the platform matrix. Product instructions, Skills, generated contracts, and license manifests still require it. Protect branches with the final `CI` check. It fails if a required stage fails, is cancelled, or is unexpectedly skipped.
 
-Ubuntu checks repository rules. Both Mac architectures test the assembled CLI and installation. Packaging reuses the verified macOS arm64 CLI and each architecture’s runtime and notices. Node setup caches the pnpm store. Verify the source, revision, platform, and hashes before reuse. Use `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` to separate queue, setup, and verification times.
+Ubuntu checks repository rules. Both Mac architectures test the CLI and Codex plugin installations. Packaging reuses the verified macOS arm64 CLI and each architecture’s runtime and notices. Node setup caches the pnpm store. Verify the source, revision, platform, and hashes before reuse. Use `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` to separate queue, setup, and verification times.
 
 ### Failure investigation
 

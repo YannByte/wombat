@@ -6,7 +6,7 @@ import os from 'node:os';
 import test from 'node:test';
 import { deliveryErrors } from './check-delivery.ts';
 
-test('CLI-only delivery rejects additional product entry points', () => {
+test('CLI and Native delivery rejects retired entry points', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-delivery-'));
   try {
     for (const name of workspacePackages) mkdirSync(path.join(root,name),{recursive:true});
