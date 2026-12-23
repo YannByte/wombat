@@ -2,9 +2,14 @@
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
+import {resolveNodeRuntimeLicense} from './native-platforms.ts';
 import {toolCommand} from './run-tool.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'),
+  options: {'runtime-license': {type: 'string'}}});
+const license = resolveNodeRuntimeLicense(values['runtime-license']);
 const steps: Array<[string, string, string[]]> = [
   ['Build candidate', 'corepack', ['pnpm', 'build']],
   ['Types and module boundaries', 'corepack', ['pnpm', 'typecheck']],
@@ -12,7 +17,8 @@ const steps: Array<[string, string, string[]]> = [
   ['Harness runtime entry and removed routes', process.execPath, ['--import', 'tsx', '--test', 'tests/e2e/harness-cli.test.ts']],
   ['Managed installation diagnostics and update regressions', process.execPath, ['--import', 'tsx', '--test',
     'plugins/interfaces/cli/tests/doctor.test.ts', 'plugins/maintenance/tests/update.test.ts']],
-  ['Package and installation acceptance', 'corepack', ['pnpm', 'github:pack', '--', '--current-platform', '--reuse-build']],
+  ['Package and installation acceptance', 'corepack', ['pnpm', 'github:pack', '--', '--current-platform', '--reuse-build',
+    '--runtime-license', license]],
 ];
 for (const [label, program, args] of steps) {
   console.log(`Release installation verification: ${label}`);

@@ -1,6 +1,6 @@
 {
   "name": "wombat",
-  "version": "1.0.0-alpha.8",
+  "version": "1.0.0-alpha.9",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.18.3",
@@ -38,6 +38,7 @@
     "release:publish": "node scripts/publish-release.ts",
     "release:probe": "node scripts/probe-release-startup.ts",
     "release:verify-install": "node scripts/verify-release-install.ts",
+    "install:local": "node scripts/install-local.ts",
     "release:check": "node scripts/check-release.mjs",
     "github:pack": "node scripts/prepare-github-release.ts",
     "github:verify": "node scripts/verify-github-release.ts",
