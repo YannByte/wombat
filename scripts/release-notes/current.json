@@ -1,14 +1,13 @@
 {
-  "summary": "This alpha improves checks in projects that share instructions and Skills across agents. It also makes blocked evaluations easier to detect and shows where an improvement run spends tokens.",
+  "summary": "Install Wombat in Codex or use it from a terminal. Both packages include their own runtime and can be installed independently.",
   "highlights": [
-    "Use `wombat diagnose` to resolve scripts from a Skill's declared working directory or a literal `cd` in a shell block. Checks can follow shared instructions and Skills inside the project. Codex Hook findings flag reliance on `CLAUDE_PROJECT_DIR` and suggest a portable alternative.",
-    "Suggest can draft a Hook or Skill change when a missing dependency affects only the read-only instructions. If the edit needs that dependency, use `--json` to see the source, available line number and reason.",
-    "Declare required tools with `--requires` on `compare` and `case save`. An unrelated tool such as `pdfinfo` no longer blocks a Python task.",
-    "With a repeatable Case, `wombat improve` defaults to Quick. Use `--mode full` to explore alternatives. Wombat reuses matching role instructions and reports token usage by role with `wombat report EXPLORATION_ID --usage --json`."
+    "Choose $wombat:wombat in a new Codex conversation to diagnose a workflow, draft a change or compare an existing candidate. The plugin includes one Skill and five guides.",
+    "Run `wombat diagnose` for a local static check. Authorize history separately to inspect past tasks. Inspect issue locations, failed steps and recovery evidence before proposing a fix.",
+    "Use `wombat report ID --html` to inspect comparisons offline. Check individual regressions and supporting evidence before accepting a higher overall score."
   ],
   "knownLimitations": [
-    "Check automation that reads CLI results. Blocked, partial and failed executions return a nonzero exit code. Unknown names in `--fields` are rejected.",
-    "Static checks do not run Hooks or prove that an Agent loaded a Skill. Shared links are read-only. Dynamic working directories can remain unconfirmed.",
-    "Suggest does not verify behavior. Trials and model reviews can consume your model allowance and send selected materials to your provider. Cache metrics depend on provider counters."
+    "Codex integration is a preview. Automatic selection can miss a request or choose the wrong action. Select the Skill explicitly and review proposed changes before approving them.",
+    "The plugin installer needs Codex CLI with local marketplace support. If wombat-local already points to a source build, review that source before switching. The CLI updater only updates the terminal package.",
+    "Old Rules references are rejected. Run a fresh diagnosis. Treat exported reports as private. Model reviews and trials may send selected materials to your provider and consume your allowance."
   ]
 }

@@ -1,0 +1,9 @@
+name: Codex installation test host
+description: Install a pinned Codex CLI for isolated local marketplace checks without model calls.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        npm install --prefix "$RUNNER_TEMP/codex-host" --no-audit --no-fund --ignore-scripts @openai/codex@0.179.0
+        echo "$RUNNER_TEMP/codex-host/node_modules/.bin" >> "$GITHUB_PATH"

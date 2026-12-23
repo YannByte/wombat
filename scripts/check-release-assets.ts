@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { GitHubReleaseSet } from './github-release.ts';
+import { allArchives, type GitHubReleaseSet } from './github-release.ts';
 import { validateReleaseSet } from './generate-release-notes.ts';
 import { releaseVersion } from './release-version.ts';
 import type { PublishedAsset } from './release-cache.ts';
@@ -13,23 +13,29 @@ export function verifyReleaseAssets(directory: string, version: string, source: 
   const set = JSON.parse(readFileSync(path.join(directory, 'release-set.json'), 'utf8')) as GitHubReleaseSet;
   validateReleaseSet(set);
   if (set.version !== version || set.source !== source || set.candidateOnly !== false) throw new Error('Release candidate identity differs from the exact source');
+  const archives = allArchives(set);
+  if (!published) {
+    const names = new Set(archives.map(asset => asset.archive));
+    for (const file of readdirSync(directory))
+      if (/^wombat-.*\.tar\.gz$/.test(file) && !names.has(file)) throw new Error('Unexpected release archive: ' + file);
+  }
   if (published) {
     if (!set.targets.includes(published.target)) throw new Error('Published verification target is unsupported');
-    for (const asset of set.assets) {
+    for (const asset of archives) {
       const matches = published.assets.filter(item => item.name === asset.archive);
       if (matches.length !== 1 || matches[0].size !== asset.bytes || matches[0].digest !== `sha256:${asset.sha256}`) {
         throw new Error(`Published archive differs from the verified release set: ${asset.archive}`);
       }
     }
   }
-  const files = set.assets.filter(asset => !published || asset.target === published.target).map(asset => {
+  const files = archives.filter(asset => !published || asset.target === published.target).map(asset => {
     const file = path.join(directory, asset.archive);
     if (!statSync(file).isFile() || statSync(file).size !== asset.bytes
       || createHash('sha256').update(readFileSync(file)).digest('hex') !== asset.sha256) throw new Error(`Release archive size or SHA-256 mismatch: ${asset.archive}`);
     return file;
   });
   const sums = readFileSync(path.join(directory, 'SHA256SUMS'), 'utf8').trim().split(/\r?\n/).sort();
-  if (JSON.stringify(sums) !== JSON.stringify(set.assets.map(asset => `${asset.sha256}  ${asset.archive}`).sort())) throw new Error('SHA256SUMS differs from the release set');
+  if (JSON.stringify(sums) !== JSON.stringify(archives.map(asset => `${asset.sha256}  ${asset.archive}`).sort())) throw new Error('SHA256SUMS differs from the release set');
   return files;
 }
 

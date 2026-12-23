@@ -2,7 +2,7 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
-import type {GitHubReleaseSet} from './github-release.ts';
+import {codexArchive, releaseArchive, type GitHubReleaseSet} from './github-release.ts';
 import {nativeTargets} from './native-platforms.ts';
 import {previousReleaseTag, readPublishedReleaseTags} from './release-history.ts';
 import {repositorySlug} from './release-policy.ts';
@@ -36,10 +36,13 @@ export function validateReleaseSet(set: GitHubReleaseSet): void {
   if (!/^[0-9a-f]{40}$/.test(set.source) || !/^[0-9a-f]{64}$/.test(set.sourceSha256)) throw new Error('Release set has an invalid source identity');
   const targets = [...set.targets].sort(), expected = [...nativeTargets].sort();
   if (JSON.stringify(targets) !== JSON.stringify(expected)) throw new Error(`Release set must contain exactly: ${expected.join(', ')}`);
-  if (set.assets.length !== expected.length || new Set(set.assets.map(asset => asset.target)).size !== expected.length) throw new Error('Release set must contain one archive for each target');
-  for (const asset of set.assets) {
-    if (!expected.includes(asset.target) || asset.archive !== `wombat-${asset.target}.tar.gz` || !/^[0-9a-f]{64}$/.test(asset.sha256) || !Number.isSafeInteger(asset.bytes) || asset.bytes <= 0)
-      throw new Error(`Release asset is invalid: ${asset.target}`);
+  for (const [assets, archive] of [[set.assets, releaseArchive], [set.codex, codexArchive]] as const) {
+    if (!Array.isArray(assets) || assets.length !== expected.length || new Set(assets.map(asset => asset.target)).size !== expected.length)
+      throw new Error('Release set must contain one archive per entry for each target');
+    for (const asset of assets) {
+      if (!expected.includes(asset.target) || asset.archive !== archive(asset.target) || !/^[0-9a-f]{64}$/.test(asset.sha256) || !Number.isSafeInteger(asset.bytes) || asset.bytes <= 0)
+        throw new Error(`Release asset is invalid: ${asset.target}`);
+    }
   }
 }
 
@@ -53,7 +56,7 @@ export function renderReleaseNotes(input: ReleaseNotesInput, set: GitHubReleaseS
   const compare = previousTag
     ? `Changes since [${previousTag}](https://github.com/${repository}/releases/tag/${previousTag}): [compare ${previousTag}...${tag}](https://github.com/${repository}/compare/${previousTag}...${tag})`
     : `See the [commit history](https://github.com/${repository}/commits/${tag}).`;
-  return `# Wombat ${tag}\n\n${input.summary}\n\n## Highlights\n\n${list(input.highlights)}\n\n## Install or update\n\nFor Apple Silicon and Intel Macs\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/${repository}/main/scripts/install/install.sh${installSuffix}\n\`\`\`\n\nUpdate an installer-managed copy:\n\n\`\`\`sh\n${update}\n\`\`\`\n\nSupported archives: ${set.targets.join(', ')}.\n\n## Known limitations\n\n${list(input.knownLimitations)}\n\n## Verification and security\n\nBoth macOS archives were tested on their respective architectures at commit \`${set.source}\`. The installer verifies the SHA-256 digest. The updater also checks the archive size. GitHub provides build provenance attestations for the platform archives. Wombat reads local sources without changing them; network behavior and native handoff follow the documented privacy boundaries.\n\n## Feedback and changes\n\nReport problems in [GitHub Issues](https://github.com/${repository}/issues). Private security reports should follow the [security policy](https://github.com/${repository}/security/policy).\n\n${compare}\n`;
+  return `# Wombat ${tag}\n\n${input.summary}\n\n## Highlights\n\n${list(input.highlights)}\n\n## Install or update\n\nInstall the terminal CLI on Apple Silicon or Intel Macs\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/${repository}/main/scripts/install/install.sh${installSuffix}\n\`\`\`\n\nInstall or update the independent Codex plugin with Codex CLI on your PATH\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/${repository}/main/scripts/install/install.sh | sh -s -- --codex${prerelease ? ` --version ${set.version}` : ''}\n\`\`\`\n\nCheck for terminal CLI updates\n\n\`\`\`sh\n${update}\n\`\`\`\n\nSupported archives: ${set.targets.join(', ')}.\n\n## Known limitations\n\n${list(input.knownLimitations)}\n\n## Verification and security\n\nThe CLI and Codex plugin archives were tested on both Mac architectures at commit \`${set.source}\`. The installer verifies the SHA-256 digest. The updater also checks the archive size. GitHub provides build provenance attestations for the platform archives. Wombat reads local sources without changing them. Network behavior and native handoff follow the documented privacy boundaries.\n\n## Feedback and changes\n\nReport problems in [GitHub Issues](https://github.com/${repository}/issues). Private security reports should follow the [security policy](https://github.com/${repository}/security/policy).\n\n${compare}\n`;
 }
 
 export function parseReleaseNotesArgs(argv: string[]): {set: string; output: string} {

@@ -2,7 +2,7 @@
 
 [中文](installation.md) | English
 
-Wombat `v1.0.0-alpha.7` is available only for macOS arm64/x64. The installer selects the archive for your Mac. Installation includes everything needed to run Wombat. No development tools or API key are required.
+Wombat `v1.0.0-alpha.8` is available only for macOS arm64/x64. The installer selects the archive for your Mac. Installation includes everything needed to run Wombat. No development tools or API key are required.
 
 ## Install the CLI
 
@@ -12,15 +12,11 @@ Open a new terminal and run `wombat --version` to verify the version. If the com
 
 Run `wombat system doctor --json` to check the installation. This command checks only the CLI installation, PATH and runtime. Exit code 0 means success, 2 means a warning and 1 means failure. Follow the repair instructions and repeat the check.
 
-## Use Native in Codex (local preview)
+## Use Native in Codex (preview)
 
-The local Plugin was tested on macOS arm64 with Codex CLI 0.179.0. It includes one Skill, five guides, `wombat-native` and its runtime. You can use it without the user CLI. Build this preview from source. It is not on a public marketplace. Check the origin of any existing Skill or Plugin with the same name before installation to avoid duplicates.
+Use a Codex CLI that supports local plugin marketplaces. Run the [quick start](../../README.md#quick-start) command with `--codex`. The installer verifies the plugin archive for your Mac, registers a local marketplace at `~/.local/share/wombat/codex` by default and installs the plugin through Codex. It includes one Skill, five guides, `wombat-native` and its runtime. You can use it without the user CLI. Installation leaves PATH unchanged.
 
-Install the development dependencies first. From the repository root, run this command to build, register the local marketplace and install the plugin. Omit `--install` to build only. Replace `NODE_LICENSE` with the path to the LICENSE file for the current Node.js distribution. The output directory must not exist.
-
-```sh
-corepack pnpm native:codex -- --install --runtime-license NODE_LICENSE
-```
+To update, rerun the command with `--codex` and the same installation prefix. If `wombat-local` points to a source build or another directory, review it with `codex plugin list -m wombat-local --json`. Only if you decide to switch, run `codex plugin remove wombat@wombat-local` and `codex plugin marketplace remove wombat-local` before installing the release.
 
 Start a new session in your project. Select `$wombat:wombat` and enter “Check the test instructions in this project. Use static diagnosis only.” Check the findings, evidence and gaps. If the entry is missing, check whether the Plugin is enabled. If the program is missing, cannot run or has an incompatible protocol, stop the affected steps and check the installation source and platform. You can still discuss visible information. To uninstall the Plugin, run `codex plugin remove wombat@wombat-local`. Keep the local marketplace directory for future use.
 

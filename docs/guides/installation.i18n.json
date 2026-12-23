@@ -2,16 +2,16 @@
   "version": 2,
   "sections": {
     "/install-and-update-wombat": {
-      "zh": "08222935d3d4921f72543d484ed3f9d11d4a767f7f4b93288dc12073ea234824",
-      "en": "bf97cdcc617d8fd032638c4f760a61f58c9b27f1adff1aac5ee06d805de68cb3"
+      "zh": "60d8db8036e8f08fff08ea7081267e4b0dd020630a67c868f53d82454add40a0",
+      "en": "d45e685b585387181116803ac7778636f01101e4abe82fb70be5afcce46649a7"
     },
     "/install-and-update-wombat/install-the-cli": {
       "zh": "13b8dc16d0d20cf1b50bc2ad9dbd9a20207cf4b9e258947525a4cb261c3b9b7c",
       "en": "3dd07f2de990c7df48b1d0210cf9df539da4b05d887aae262350fe2e4d1bca9e"
     },
-    "/install-and-update-wombat/use-native-in-codex-local-preview": {
-      "zh": "e639905afd09231cc12686b85becbc23db58b9846aa9eb995541a646ac984eac",
-      "en": "e3fc5d934ae4075bfa207de7493c4d6f260e06c05a7e5719fffb479ca0fc8d6a"
+    "/install-and-update-wombat/use-native-in-codex-preview": {
+      "zh": "c913bdad936dd842ba0e7c498208dc342236466f65400d9a8c9c0c83338c1567",
+      "en": "905e81c46c638bb3a51d8448f2f9891a73ff9987370f49a0f90cfe97c6af70a6"
     },
     "/install-and-update-wombat/update": {
       "zh": "2bd8a3e150a0154ceab64726f9b745d0f8cea976dd73beb5275ef4b498cbc6a7",

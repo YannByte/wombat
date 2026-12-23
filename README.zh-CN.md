@@ -19,14 +19,22 @@ Wombat 是一款开源工具，帮你持续改进 **Agent Harness**，也就是�
 
 ## 快速开始
 
-**Alpha 开发者预览版：[`v1.0.0-alpha.7`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.7)。**
+**Alpha 开发者预览版：[`v1.0.0-alpha.8`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.8)。**
 
 ### 安装 Wombat
 
 目前仅提供 macOS arm64/x64 安装包，适用于 Apple 芯片和 Intel 芯片的 Mac。
 
+在终端使用 `wombat`，运行以下命令。
+
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.7
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.8
+```
+
+在 Codex 中使用 Wombat，只需安装插件。确保终端能运行 `codex`，再执行以下命令。在新会话中选择 `$wombat:wombat`。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --codex --version 1.0.0-alpha.8
 ```
 
 ### 让 Agent 帮你改进工作流
@@ -134,7 +142,7 @@ Wombat 在本机保存检查结果、执行记录、报告和修改回执。
 
 ## 更新
 
-重新执行上面的安装命令，可以更新 Wombat CLI。保留指定版本或自定义安装目录的选项。
+重新执行对应入口的安装命令，分别更新 Wombat CLI 或 Codex 插件。保留指定版本或自定义安装目录的选项。
 
 其他更新方式见[安装指南](docs/guides/installation.md)。
 

@@ -5,7 +5,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {checkBuild} from './build-identity.ts';
-import {releaseArchive, releaseNodeVersion, type GitHubReleaseMetadata, type GitHubReleaseSet} from './github-release.ts';
+import {packNative} from './build-codex-plugin.ts';
+import {allArchives, codexArchive, releaseArchive, releaseNodeVersion, type GitHubReleaseMetadata, type GitHubReleaseSet} from './github-release.ts';
 import {checkedSourceRevision, currentNativeTarget, inspectNative, nativeNotices, nativeTargets, nodeRuntimeBinary, resolveNodeRuntimeLicense, sha256} from './native-platforms.ts';
 import {toolCommand} from './run-tool.ts';
 
@@ -45,7 +46,7 @@ rmSync(output, {recursive: true, force: true});
 mkdirSync(output, {recursive: true});
 const set: GitHubReleaseSet = {
   format: 1, version: metadata.version, source: revision, sourceSha256: receipt.sourceSha256,
-  candidateOnly: values['current-platform'], targets, assets: [],
+  candidateOnly: values['current-platform'], targets, assets: [], codex: [],
 };
 
 const cliFiles = readdirSync(path.join(root, 'dist')).filter(file => /^wombat(?:-.*)?\.js$/.test(file));
@@ -97,17 +98,28 @@ for (const target of targets) {
     };
     writeFileSync(path.join(bundle, 'release.json'), JSON.stringify(release, null, 2) + '\n');
 
-    const archive = releaseArchive(target);
-    run('tar', ['-czf', archive, '-C', path.basename(stage), 'wombat'], output);
-    set.assets.push({target, archive, sha256: sha256(path.join(output, archive)), bytes: statSync(path.join(output, archive)).size});
+    const marketplace = path.join(stage, 'codex', 'wombat');
+    await packNative(marketplace, false, undefined, {
+      target, licenses, runtime: path.join(bundle, 'runtime', runtimeBinary), nodeVersion: 'v' + releaseNodeVersion,
+    });
+    writeFileSync(path.join(marketplace, 'release.json'), JSON.stringify({...release, product: 'codex'}, null, 2) + '\n');
+    for (const [directory, archive, assets] of [
+      [bundle, releaseArchive(target), set.assets],
+      [marketplace, codexArchive(target), set.codex],
+    ] as const) {
+      run('tar', ['-czf', archive, '-C', path.dirname(directory), 'wombat'], output);
+      const file = path.join(output, archive);
+      assets.push({target, archive, sha256: sha256(file), bytes: statSync(file).size});
+    }
   } finally {
     rmSync(stage, {recursive: true, force: true});
   }
 }
 
+set.codex.sort((a, b) => a.target.localeCompare(b.target));
 set.assets.sort((a, b) => a.target.localeCompare(b.target));
 writeFileSync(path.join(output, 'release-set.json'), JSON.stringify(set, null, 2) + '\n');
-writeFileSync(path.join(output, 'SHA256SUMS'), set.assets.map(asset => `${asset.sha256}  ${asset.archive}`).join('\n') + '\n');
+writeFileSync(path.join(output, 'SHA256SUMS'), allArchives(set).map(asset => `${asset.sha256}  ${asset.archive}`).join('\n') + '\n');
 run(process.execPath, [path.join(root, 'scripts', 'verify-github-release.ts'), '--set', path.join(output, 'release-set.json')], root, true, 1_800_000);
 checkBuild(root);
-console.log(`GitHub Release candidate: ${output}\n${set.assets.length} platform archive(s), checksums, and clean extraction verified. No upload performed.`);
+console.log(`GitHub Release candidate: ${output}\n${allArchives(set).length} platform archive(s), checksums, and clean extraction verified. No upload performed.`);

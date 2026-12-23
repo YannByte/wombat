@@ -35,9 +35,8 @@ export function rootReadmeReleaseErrors(
   const raw = `https://raw.githubusercontent.com/${repository}/main`;
   const stage = releaseLabels(version);
   const preview = version.includes('-');
-  const installers = [
-    `curl -fsSL ${raw}/scripts/install/install.sh | sh -s --${preview ? ` --version ${version}` : ''}`,
-  ];
+  const installers = ['', ' --codex'].map(option =>
+    `curl -fsSL ${raw}/scripts/install/install.sh | sh -s --${option}${preview ? ` --version ${version}` : ''}`);
   const requirements = [
     ['README.md', readmes.english, [
       `[\`v${version}\`](${releaseUrl})`,

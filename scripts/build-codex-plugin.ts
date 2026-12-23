@@ -5,7 +5,7 @@ import {parseArgs} from 'node:util';
 import {build} from 'esbuild';
 import {build as buildWorkspace} from './build.ts';
 import {contracts} from './operation-schemas.ts';
-import {resolveNodeRuntimeLicense,currentNativeTarget,sha256} from './native-platforms.ts';
+import {resolveNodeRuntimeLicense,currentNativeTarget,sha256,type NativeTarget} from './native-platforms.ts';
 import {codexDelivery,installCodex} from '../plugins/agents/codex/native/delivery.ts';
 import {assembleSkills,topics,nameFor} from '../plugins/interfaces/native/assembly.ts';
 export {topics,nameFor,type Topic} from '../plugins/interfaces/native/assembly.ts';
@@ -40,7 +40,8 @@ export async function buildNativeProgram(outfile:string){
     banner:{js:'import {createRequire} from "node:module"; const require=createRequire(import.meta.url);'}});
 }
 
-export async function packNative(destination:string,multi=false,license?:string){
+export async function packNative(destination:string,multi=false,license?:string,
+  release?:{target:NativeTarget;runtime:string;licenses:string;nodeVersion:string}){
   if(process.platform==='win32')throw Error('POSIX launcher required');
   if(existsSync(destination))throw Error('Choose a new output directory');
   mkdirSync(path.dirname(destination),{recursive:true});
@@ -50,12 +51,22 @@ export async function packNative(destination:string,multi=false,license?:string)
     const plugin=assemble(stage,multi,sources);
     const bin=path.join(plugin,'bin');
     await buildNativeProgram(path.join(bin,'native.mjs'));
-    copyFileSync(process.execPath,path.join(bin,'node'));
+    copyFileSync(release?.runtime??process.execPath,path.join(bin,'node'));
     chmodSync(path.join(bin,'node'),0o755);
-    for(const file of ['LICENSE','licenses/node-dependencies.txt','licenses/THIRD_PARTY_NOTICES.md','licenses/cordis-4.0.0-rc.15.txt']){
+    for(const file of ['LICENSE','licenses/cordis-4.0.0-rc.15.txt']){
       copyFileSync(path.join(root,file),path.join(plugin,path.basename(file)));
     }
-    copyFileSync(resolveNodeRuntimeLicense(license),path.join(plugin,'node-runtime.txt'));
+    const licenses=release?.licenses??path.join(root,'licenses');
+    copyFileSync(path.join(licenses,'node-dependencies.txt'),path.join(plugin,'node-dependencies.txt'));
+    copyFileSync(release?path.join(licenses,'node-runtime.txt'):resolveNodeRuntimeLicense(license),path.join(plugin,'node-runtime.txt'));
+    copyFileSync(release?path.join(licenses,'inventory.json'):path.join(root,'docs/dependency-licenses.json'),path.join(plugin,'inventory.json'));
+    writeFileSync(path.join(plugin,'THIRD_PARTY_NOTICES.md'),read('licenses/THIRD_PARTY_NOTICES.md')
+      .replace('(../LICENSE)','(LICENSE)').replace('(../docs/dependency-licenses.json)','(inventory.json)')
+      .replace('lib/licenses/node-runtime.txt','node-runtime.txt')+'\n');
+    if(release){
+      await build({absWorkingDir:root,entryPoints:['scripts/install/codex.ts'],bundle:true,platform:'node',
+        target:'node26',format:'esm',outfile:path.join(stage,'install.mjs')});
+    }
     copyFileSync(path.join(root,'plugins/interfaces/native/bootstrap.mjs'),path.join(bin,'bootstrap.mjs'));
     const launcher=path.join(bin,'wombat-native');
     copyFileSync(path.join(root,'plugins/interfaces/native/launcher.sh'),launcher);
@@ -64,7 +75,7 @@ export async function packNative(destination:string,multi=false,license?:string)
     const entries=[...new Set(topics.map(t=>nameFor(t,multi)))];
     const guidance=entries.flatMap(n=>['SKILL.md',...topics.map(t=>'references/'+t+'.md')].map(f=>'skills/'+n+'/'+f));
     writeFileSync(path.join(plugin,'runtime.json'),JSON.stringify({version,sources,entries,
-      guidance:Object.fromEntries(guidance.map(f=>[f,sha256(path.join(plugin,f))])),nodeVersion:process.version,target:currentNativeTarget(),protocol:1,
+      guidance:Object.fromEntries(guidance.map(f=>[f,sha256(path.join(plugin,f))])),nodeVersion:release?.nodeVersion??process.version,target:release?.target??currentNativeTarget(),protocol:1,
       sha256:Object.fromEntries(files.map(f=>[f,sha256(path.join(bin,f))]))},null,2)+'\n');
     renameSync(stage,destination);
   } finally {rmSync(stage,{force:true,recursive:true});}

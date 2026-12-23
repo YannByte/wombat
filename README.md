@@ -17,14 +17,22 @@ Start with one Skill or an entire workflow. Ask Wombat to find problems and sugg
 
 ## Quick start
 
-**Alpha: [`v1.0.0-alpha.7`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.7).**
+**Alpha: [`v1.0.0-alpha.8`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.8).**
 
 ### Install Wombat
 
 Packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 
+To use `wombat` in the terminal, run the following command.
+
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.7
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.8
+```
+
+For Codex, install the plugin independently. Make sure `codex` is on your PATH, run the command below and select `$wombat:wombat` in a new conversation.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --codex --version 1.0.0-alpha.8
 ```
 
 ### Ask your agent to improve a workflow
@@ -132,7 +140,7 @@ Model-assisted diagnosis, trials, and model reviews can send selected materials 
 
 ## Update
 
-Rerun the installation command above to update the Wombat CLI. Keep any options for a specific version or custom installation directory.
+Rerun the corresponding installation command to update the Wombat CLI or the Codex plugin independently. Keep any options for a specific version or custom installation directory.
 
 See the [installation guide](docs/guides/installation.en.md) for other update options.
 

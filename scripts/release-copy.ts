@@ -40,11 +40,11 @@ function releaseReadme(content: string, version: string, chinese: boolean, file:
   if (!statusPattern.test(content)) throw new Error(`${file}: cannot locate release status`);
   let next = content.replace(statusPattern, status);
   next = next
-    .replace(/^([ \t]*)curl -fsSL https:\/\/raw\.githubusercontent\.com\/YannByte\/wombat\/main\/(?:scripts\/install\/)?install\.sh.*$/m,
-      (_match, indent: string) => `${indent}curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s --${preview ? ` --version ${version}` : ''}`);
+    .replace(/^([ \t]*)curl -fsSL https:\/\/raw\.githubusercontent\.com\/YannByte\/wombat\/main\/(?:scripts\/install\/)?install\.sh.*$/gm,
+      (match: string, indent: string) => `${indent}curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s --${match.includes(' --codex') ? ' --codex' : ''}${preview ? ` --version ${version}` : ''}`);
   const update = chinese
-    ? `## 更新\n\n重新执行上面的安装命令，可以更新 Wombat CLI。保留指定版本或自定义安装目录的选项。\n\n其他更新方式见[安装指南](docs/guides/installation.md)。`
-    : `## Update\n\nRerun the installation command above to update the Wombat CLI. Keep any options for a specific version or custom installation directory.\n\nSee the [installation guide](docs/guides/installation.en.md) for other update options.`;
+    ? `## 更新\n\n重新执行对应入口的安装命令，分别更新 Wombat CLI 或 Codex 插件。保留指定版本或自定义安装目录的选项。\n\n其他更新方式见[安装指南](docs/guides/installation.md)。`
+    : `## Update\n\nRerun the corresponding installation command to update the Wombat CLI or the Codex plugin independently. Keep any options for a specific version or custom installation directory.\n\nSee the [installation guide](docs/guides/installation.en.md) for other update options.`;
   return replaceSection(next, chinese ? /^#{2,3} (?:更新|更新预发行版本|更新 Wombat)$/m : /^#{2,3} (?:Update|Update a pre-release|Update Wombat)$/m,
     /^## /m, update, file);
 }

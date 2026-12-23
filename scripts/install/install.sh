@@ -6,14 +6,16 @@ version="latest"
 prefix="${WOMBAT_INSTALL_PREFIX:-$HOME/.local}"
 base_url=""
 modify_path=1
+product=cli
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --codex) product=codex; shift ;;
     --version) version=${2:?missing version}; shift 2 ;;
     --prefix) prefix=${2:?missing prefix}; shift 2 ;;
     --base-url) base_url=${2:?missing base URL}; shift 2 ;;
     --no-modify-path) modify_path=0; shift ;;
-    -h|--help) echo "Usage: install.sh [--version VERSION|latest] [--prefix PATH] [--base-url URL] [--no-modify-path]"; exit 0 ;;
+    -h|--help) echo "Usage: install.sh [--codex] [--version VERSION|latest] [--prefix PATH] [--base-url URL] [--no-modify-path]"; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -35,6 +37,10 @@ case "$(uname -m)" in
 esac
 target="$os-$arch"
 archive="wombat-$target.tar.gz"
+if [ "$product" = codex ]; then
+  command -v codex >/dev/null 2>&1 || { echo "Install Codex CLI first" >&2; exit 1; }
+  archive="wombat-codex-$target.tar.gz"
+fi
 if [ "$version" = latest ]; then
   base="https://github.com/$repo/releases/latest/download"
 else
@@ -52,15 +58,26 @@ expected=$(awk -v file="$archive" '$2 == file {print $1}' "$tmp/SHA256SUMS")
 if command -v sha256sum >/dev/null 2>&1; then actual=$(sha256sum "$tmp/$archive" | awk '{print $1}')
 else actual=$(shasum -a 256 "$tmp/$archive" | awk '{print $1}'); fi
 [ "$actual" = "$expected" ] || { echo "Checksum mismatch for $archive" >&2; exit 1; }
-tar -tzf "$tmp/$archive" | awk 'BEGIN { ok=1 } $0 !~ /^wombat\/?/ || $0 ~ /(^|\/)\.\.(\/|$)/ || $0 ~ /^\// { ok=0 } END { exit ok ? 0 : 1 }' || { echo "Unsafe path in $archive" >&2; exit 1; }
+tar -tzf "$tmp/$archive" | awk 'BEGIN { ok=1 } $0 !~ /^wombat(\/|$)/ || $0 ~ /(^|\/)\.\.(\/|$)/ || $0 ~ /^\// { ok=0 } END { exit ok ? 0 : 1 }' || { echo "Unsafe path in $archive" >&2; exit 1; }
 tar -tvzf "$tmp/$archive" | awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d" { bad=1 } END { exit bad ? 1 : 0 }' || { echo "Links or special files are not allowed in $archive" >&2; exit 1; }
 tar -xzf "$tmp/$archive" -C "$tmp"
 
 payload="$tmp/wombat"
+unset NODE_OPTIONS NODE_PATH NODE_COMPILE_CACHE
 runtime="$payload/runtime/node"
-[ -x "$runtime" ] && [ -f "$payload/lib/wombat.js" ] && [ -f "$payload/release.json" ] || { echo "Invalid Wombat archive" >&2; exit 1; }
-release_id=$("$runtime" -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1]));if(r.format!==1||r.target!==process.argv[2]||!/^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$/.test(r.version)||!/^[0-9a-f]{40}$/.test(r.source)||!/^[0-9a-f]{64}$/.test(r.sourceSha256))process.exit(2);process.stdout.write(r.version+"-"+r.source.slice(0,12)+"-"+r.sourceSha256.slice(0,12))' "$payload/release.json" "$target")
+entry="$payload/lib/wombat.js"
+if [ "$product" = codex ]; then
+  runtime="$payload/plugins/wombat/bin/node"
+  entry="$payload/install.mjs"
+fi
+[ -x "$runtime" ] && [ -f "$entry" ] && [ -f "$payload/release.json" ] || { echo "Invalid Wombat archive" >&2; exit 1; }
+release_id=$("$runtime" -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1]));if((r.product??"cli")!==process.argv[3]||(process.argv[4]!=="latest"&&process.argv[4].replace(/^v/,"")!==r.version)||r.format!==1||r.target!==process.argv[2]||!/^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$/.test(r.version)||!/^[0-9a-f]{40}$/.test(r.source)||!/^[0-9a-f]{64}$/.test(r.sourceSha256))process.exit(2);process.stdout.write(r.version+"-"+r.source.slice(0,12)+"-"+r.sourceSha256.slice(0,12))' "$payload/release.json" "$target" "$product" "$version")
 [ -n "$release_id" ] || { echo "Invalid Wombat release identity" >&2; exit 1; }
+
+if [ "$product" = codex ]; then
+  "$runtime" "$entry" "$prefix"
+  exit 0
+fi
 
 install_root="$prefix/lib/wombat"
 versions="$install_root/versions"
