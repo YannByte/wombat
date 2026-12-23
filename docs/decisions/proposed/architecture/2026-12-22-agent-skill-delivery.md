@@ -10,7 +10,7 @@ Status: proposed
 
 ## 方案
 
-[宿主 Native](2026-12-22-host-native.md)以官方 `wombat` Skill 引导对话。原定调用用户 CLI 的方案由[双 CLI 提案](2026-12-22-native-cli.md)替换。用户可选独立用户 CLI、指定宿主的 Native 或两者。轻量入口提示词、五种场景及触发验收见[对话产品决策](../product/2026-12-22-agent-conversation.md)。
+[宿主 Native](2026-12-22-host-native.md)以官方 `wombat` Skill 引导对话。原定调用用户 CLI 的方案由[双 CLI 提案](2026-12-22-native-cli.md)替换。用户可选独立用户 CLI、指定宿主的 Native 或两者。轻量入口提示词、五种场景及触发验收见[对话产品决策](../product/2026-11-20-harness-improvement.md#entry-points)。
 
 本提案仅替换[只交付 CLI](2026-12-17-cli-only.md)中排除官方 Skill 分发、安装和验收的部分。保留[内置 CLI 插件](../../implemented/architecture/2026-12-22-cli-plugin.md)的执行边界和独立交付能力。后续[按宿主交付决策](2026-12-22-native-distribution.md)允许 Native 使用宿主插件，取代固定单个独立 Skill 的要求。下文的文件布局以单入口为基线，独立 Skill 的安装规则只适用于该交付形式。不恢复旧安装参数。
 

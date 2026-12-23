@@ -12,7 +12,7 @@ The Rules package currently provides result queries, static checks and an improv
 
 ## Proposal
 
-Add Diagnosis as the fourth core plugin in its own package, `plugins/diagnosis` (`@wombat/diagnosis`). It interprets evidence, saves the results of each run and groups shared defects across tasks. Keep Rules as an independent method for deterministic repairs. Follow the single entry point in the [product decision](../product/2026-12-21-harness-diagnosis.en.md) and the [diagnosis model](2026-12-21-diagnosis-model.en.md).
+Add Diagnosis as the fourth core plugin in its own package, `plugins/diagnosis` (`@wombat/diagnosis`). It interprets evidence, saves the results of each run and groups shared defects across tasks. Keep Rules as an independent method for deterministic repairs. Follow the single entry point in the [product decision](../product/2026-11-20-harness-improvement.en.md#diagnosis) and the [diagnosis model](2026-12-21-diagnosis-model.en.md).
 
 ### Dependencies and record ownership
 
@@ -39,7 +39,7 @@ Storage gives Diagnosis its own record namespace. Use only checks and repair evi
 - Queries and pagination read saved results only. A Case draft preview verifies the selected sources again without saving a Case, calling a model or starting a trial.
 - Reuse Runtime composition, scopes, cancellation and deadlines. Check session budgets separately for independent model runs. Analyze each new diagnosis within its requested scope. Persist only the input references, digests and state needed to verify pending tasks and answers. No separate queue, incremental index or general scheduler is required.
 
-When the caller explicitly selects a model under the [product decision](../product/2026-12-21-harness-diagnosis.en.md), bind the existing read-only Agent capability to `Diagnoser`. Diagnosis limits the input and the caller checks permission and budget. The role cannot expand access, execute historical commands or write to the project. One investigation can inspect evidence over several turns and return observations and attribution. Consolidation reuses that capability without a new plugin or Agent process type.
+When the caller explicitly selects a model under the [product decision](../product/2026-11-20-harness-improvement.en.md#diagnosis), bind the existing read-only Agent capability to `Diagnoser`. Diagnosis limits the input and the caller checks permission and budget. The role cannot expand access, execute historical commands or write to the project. One investigation can inspect evidence over several turns and return observations and attribution. Consolidation reuses that capability without a new plugin or Agent process type.
 
 ### Host participation in analysis
 

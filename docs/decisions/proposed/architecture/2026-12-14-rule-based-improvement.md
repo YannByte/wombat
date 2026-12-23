@@ -14,7 +14,7 @@ Workspace 能确认某个 Hook 引用了哪个脚本、该路径是否可读。�
 
 后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)取代原有的三插件限制与检查归属。静态规则、检查记录和复查归 Diagnosis。Rules 保留确定性修复方法。判定和修复保护仍适用。
 
-按[核心插件分工](2026-12-13-core-plugins.md)，Diagnosis 负责[基础检查](../product/2026-12-09-workspace-harness-checks.md)。Rules 与 Harness² 分别实现 [Improver](2026-12-14-improvement-contract.md)。两个前端都通过 Improvement 请求确定性修复。Rules 只使用受限的发现核验、修订登记和复查操作，无需模型、宿主交接或试跑。
+按[核心插件分工](2026-12-13-core-plugins.md)，Diagnosis 负责[基础检查](../product/2026-11-20-harness-improvement.md#static-checks)。Rules 与 Harness² 分别实现 [Improver](2026-12-14-improvement-contract.md)。两个前端都通过 Improvement 请求确定性修复。Rules 只使用受限的发现核验、修订登记和复查操作，无需模型、宿主交接或试跑。
 
 ### 同一套规则的不同用法
 

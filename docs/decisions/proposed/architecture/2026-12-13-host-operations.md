@@ -26,7 +26,7 @@ Status: proposed
 | 验证月报是否还会漏项 | `wombat eval 月报` | 当前版本的评测计划、匹配的用例及缺口 |
 | 精简指令后是否漏跑测试 | `wombat compare --file validation.yaml` | 原版与候选版、相同的任务条件、验收项和预算 |
 
-按 [Harness 诊断提案](../product/2026-12-21-harness-diagnosis.md)，`diagnose` 默认调用 [Diagnosis](2026-12-21-diagnosis-plugin.md) 做静态检查。`diagnose show` 读取诊断问题的原始证据，`diagnose recheck` 重新收集静态证据并返回新引用。摘要给出可用的下一条命令和引用。用 `--agent` 指定要检查的 Agent，静态检查不调用模型或执行任务。
+按 [Harness 诊断提案](../product/2026-11-20-harness-improvement.md#diagnosis)，`diagnose` 默认调用 [Diagnosis](2026-12-21-diagnosis-plugin.md) 做静态检查。`diagnose show` 读取诊断问题的原始证据，`diagnose recheck` 重新收集静态证据并返回新引用。摘要给出可用的下一条命令和引用。用 `--agent` 指定要检查的 Agent，静态检查不调用模型或执行任务。
 
 `improve` 始终由 Improvement 管理。只给发现时默认用 Rules，给出任务目标时默认用 Harness²。两者同时给出时，发现是任务的证据。可用 `--method` 明确选择可用方法。入口在派发前展示方法、材料、授权和预算。所选方法不可用、输入不足或参数不适用时说明缺口，禁止自动换方法、增加试跑或写回。`eval` 独立评测，不创建改进。
 

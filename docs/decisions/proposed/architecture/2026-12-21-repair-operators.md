@@ -14,7 +14,7 @@ Status: proposed
 
 ### 从诊断交给改进
 
-[产品决策](../product/2026-12-21-harness-diagnosis.md)规定两个入口。静态 `--from` 继续解析检查与发现。Rules 只核验规则修订、原始证据和唯一修法，登记候选后请求 [Diagnosis](2026-12-21-diagnosis-plugin.md) 复查。缺少唯一修法或复查失败时返回 `no_change`。不查算子，不启动模型或试跑。
+[产品决策](../product/2026-11-20-harness-improvement.md#improvement)规定两个入口。静态 `--from` 继续解析检查与发现。Rules 只核验规则修订、原始证据和唯一修法，登记候选后请求 [Diagnosis](2026-12-21-diagnosis-plugin.md) 复查。缺少唯一修法或复查失败时返回 `no_change`。不查算子，不启动模型或试跑。
 
 行为问题使用拟议的 `--from-issue`。现有 [CLI](../../../../plugins/interfaces/cli/src/commands/task-cli.ts) 的 `--from` 只解析静态引用，保留其解析语义。新入口按以下方式复用 [Improvement](2026-12-14-improvement-contract.md)。
 

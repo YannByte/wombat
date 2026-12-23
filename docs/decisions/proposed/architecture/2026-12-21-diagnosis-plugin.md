@@ -12,7 +12,7 @@ Status: proposed
 
 ## 方案
 
-新增第四个核心插件 Diagnosis，独立成包 `plugins/diagnosis`（`@wombat/diagnosis`）。它负责从证据形成判断，保存每次诊断的结果，并归并各任务的共同缺陷。Rules 保留为独立的确定性修复方法。沿用[诊断产品决策](../product/2026-12-21-harness-diagnosis.md)的单一入口和[诊断领域模型](2026-12-21-diagnosis-model.md)。
+新增第四个核心插件 Diagnosis，独立成包 `plugins/diagnosis`（`@wombat/diagnosis`）。它负责从证据形成判断，保存每次诊断的结果，并归并各任务的共同缺陷。Rules 保留为独立的确定性修复方法。沿用[诊断产品决策](../product/2026-11-20-harness-improvement.md#diagnosis)的单一入口和[诊断领域模型](2026-12-21-diagnosis-model.md)。
 
 ### 依赖与记录归属
 
@@ -39,7 +39,7 @@ Storage 为 Diagnosis 提供独立的记录命名空间。只使用 Diagnosis �
 - 查询和翻页只读取已保存的结果。预览用例草案时重新核验选定来源，不自动保存、调用模型或启动试跑。
 - 复用 Runtime 的装配、作用域、取消与时限。独立模型运行另核会话预算。每次新诊断按请求范围重新分析。交接只保存核验待办和答复所需的输入引用、摘要与状态，无独立队列、增量索引或通用调度器。
 
-按[产品决策](../product/2026-12-21-harness-diagnosis.md)显式选择模型时，入口为 `Diagnoser` 装配现有只读 Agent 调用能力。材料由 Diagnosis 裁剪，调用方校验授权和预算，角色不能自行扩读、执行历史命令或写项目。一次调查可多轮取证，同时返回行为现象和归因。归并复用该能力，无需新增插件或独立 Agent 进程类型。
+按[产品决策](../product/2026-11-20-harness-improvement.md#diagnosis)显式选择模型时，入口为 `Diagnoser` 装配现有只读 Agent 调用能力。材料由 Diagnosis 裁剪，调用方校验授权和预算，角色不能自行扩读、执行历史命令或写项目。一次调查可多轮取证，同时返回行为现象和归因。归并复用该能力，无需新增插件或独立 Agent 进程类型。
 
 ### 宿主参与分析
 

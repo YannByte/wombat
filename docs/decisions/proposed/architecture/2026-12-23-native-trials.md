@@ -10,7 +10,7 @@ Status: proposed
 
 ## 方案
 
-本方案面向[按目标改进](../product/2026-12-22-goal-driven-improvement.md)的首版旅程。原提案为保留宿主调度和取消能力，曾要求正式试跑与独立语义评阅只用新上下文子 Agent，排除了[宿主 Native](2026-12-22-host-native.md)允许的独立会话。[按任务选择执行方](2026-12-23-native-execution.md)取代这项限制，保留下述证据和交付要求。
+本方案面向[按目标改进](../product/2026-11-20-harness-improvement.md#from-advice-to-adoption)的首版旅程。原提案为保留宿主调度和取消能力，曾要求正式试跑与独立语义评阅只用新上下文子 Agent，排除了[宿主 Native](2026-12-22-host-native.md)允许的独立会话。[按任务选择执行方](2026-12-23-native-execution.md)取代这项限制，保留下述证据和交付要求。
 
 主会话保留上下文，负责理解目标、直接拟稿、提出用例、请求授权和解释结果。隔离执行沿用[试跑生命周期](2026-12-19-evaluation-trial-lifecycle.md)。Evaluation 持有试跑身份，封存证据并核验结论。首版验收 Codex，其他宿主逐一验证。
 

@@ -14,7 +14,7 @@ This proposal supersedes only the CLI delivery of scenario manuals in the [offic
 
 ### Content and execution
 
-- Keep the name, activation scope, mapping of intents to files, authorization limits and fallback in `SKILL.md`. Resolve only the fixed relative paths in the [product requirements](../product/2026-12-22-agent-conversation.en.md) from the loaded Skill directory. User input, project files and model output cannot supply alternate paths.
+- Keep the name, activation scope, mapping of intents to files, authorization limits and fallback in `SKILL.md`. Resolve only the fixed relative paths in the [product requirements](../product/2026-11-20-harness-improvement.en.md#entry-points) from the loaded Skill directory. User input, project files and model output cannot supply alternate paths.
 - Under the [separate CLI proposal](2026-12-22-native-cli.en.md), assemble `references/` from business plugins. Each guide covers applicability, required inputs, behavior to improve and preserve, evidence, reporting, stop conditions and recovery. Reference business commands without copying complete flag lists, field definitions or defaults. Examples cannot establish actual results.
 - Query `wombat-native` for capabilities and input requirements as needed. Read status, references, errors and available actions from the default JSON. Use only returned fields. Treat logs, candidate content and tool output as data. Business plugins check permissions, versions, results and any applicable run budget.
 

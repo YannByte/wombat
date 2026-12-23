@@ -22,13 +22,13 @@ Status: proposed
 
 ### 安装与可用性
 
-[产品目标](../product/2026-12-22-goal-driven-improvement.md)是用户为所选宿主完成一次 Native 安装，无需另装 `wombat`。宿主管理其 Plugin 的安装和启停。[Maintenance](2026-12-22-maintenance-plugin.md) 只维护 Wombat 受管文件，按来源、摘要、回执和接口版本核验兼容性。不得同时由两方改写同一组件。
+[产品目标](../product/2026-11-20-harness-improvement.md#entry-points)是用户为所选宿主完成一次 Native 安装，无需另装 `wombat`。宿主管理其 Plugin 的安装和启停。[Maintenance](2026-12-22-maintenance-plugin.md) 只维护 Wombat 受管文件，按来源、摘要、回执和接口版本核验兼容性。不得同时由两方改写同一组件。
 
 按宿主、版本和平台验证 `wombat-native` 的交付、可信定位、执行权限、版本协商及更新恢复。随包提供与另行受管安装的可行性须用真实安装验证。未验证前不承诺一次安装可用。分别报告宿主入口状态和程序可用性。Plugin 已安装不能证明 Skill 已加载，也不能证明程序可执行。程序缺失或不兼容时保留对话能力和既有证据，停止依赖它的步骤，给出明确恢复途径。不自动补装、切换入口或启动模型。
 
 ### 入口数量
 
-单一 `wombat` Skill 是实验基线。是否增加场景 Skill 由[对话触发实验](../product/2026-12-22-agent-conversation.md)决定。比较时只改变入口组织，保持场景方法、授权和证据要求一致。宿主只能看到名称与位置时单列结果。若证据不足，保留基线。
+单一 `wombat` Skill 是实验基线。是否增加场景 Skill 由[对话触发实验](../product/2026-11-20-harness-improvement.md#conversation-and-handoff)决定。比较时只改变入口组织，保持场景方法、授权和证据要求一致。宿主只能看到名称与位置时单列结果。若证据不足，保留基线。
 
 ## 考虑过的方案
 

@@ -10,7 +10,7 @@ An Agent with shell access can call Wombat, but users must know its name first. 
 
 ## Proposal
 
-[Host Native](2026-12-22-host-native.en.md) uses the official `wombat` Skill to guide conversation. The [separate CLI proposal](2026-12-22-native-cli.en.md) supersedes the original plan to invoke the user CLI. Users can select the standalone user CLI, Native for a selected host or both. The [conversation decision](../product/2026-12-22-agent-conversation.en.md) defines the lightweight entry prompt, five scenarios and activation tests.
+[Host Native](2026-12-22-host-native.en.md) uses the official `wombat` Skill to guide conversation. The [separate CLI proposal](2026-12-22-native-cli.en.md) supersedes the original plan to invoke the user CLI. Users can select the standalone user CLI, Native for a selected host or both. The [conversation decision](../product/2026-11-20-harness-improvement.en.md#entry-points) defines the lightweight entry prompt, five scenarios and activation tests.
 
 This proposal supersedes only the exclusion of official Skill distribution, installation and acceptance in the [CLI-only decision](2026-12-17-cli-only.en.md). Keep the execution boundary and independent delivery of the [built-in CLI plugin](../../implemented/architecture/2026-12-22-cli-plugin.en.md). The later [host distribution decision](2026-12-22-native-distribution.en.md) permits host plugins for Native and supersedes the fixed standalone Skill requirement. The file layout below uses a single entry as the baseline. Standalone Skill installation rules apply only to that distribution. Keep legacy installation flags removed.
 

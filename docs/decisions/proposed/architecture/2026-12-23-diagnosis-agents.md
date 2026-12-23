@@ -10,7 +10,7 @@ Status: proposed
 
 ## 方案
 
-本决策取代[分析方法](2026-12-21-diagnosis-analysis.md)对每条执行只调用一次的限制，以及[诊断插件](2026-12-21-diagnosis-plugin.md)、[宿主交接](2026-12-22-host-native.md)和[产品决策](../product/2026-12-21-harness-diagnosis.md)中允许主会话提交正式诊断意见的部分。保留五个领域模块、历史授权、独立试跑边界和只读查询。命令及限制见 [CLI 指南](../../../guides/cli.md)。
+本决策取代[分析方法](2026-12-21-diagnosis-analysis.md)对每条执行只调用一次的限制，以及[诊断插件](2026-12-21-diagnosis-plugin.md)、[宿主交接](2026-12-22-host-native.md)和[产品决策](../product/2026-11-20-harness-improvement.md#diagnosis)中允许主会话提交正式诊断意见的部分。保留五个领域模块、历史授权、独立试跑边界和只读查询。命令及限制见 [CLI 指南](../../../guides/cli.md)。
 
 | 决策 | 执行约束 |
 |---|---|

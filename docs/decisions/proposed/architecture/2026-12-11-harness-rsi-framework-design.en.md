@@ -212,7 +212,7 @@ Verify the full workspace improvement loop through the CLI with Codex as the tar
 
 ### Delivery order and companion designs
 
-This proposal starts with a single interface and versioned record format, superseding the trial-specific write design in the [Harness improvement proposal](../product/2026-11-20-harness-improvement.en.md), while product positioning, use-case acceptance, and platform limits stay there and rule coverage stays in the [basic checks proposal](../product/2026-12-09-workspace-harness-checks.en.md). The first five slices deliver the common kernel. Subsequent slices follow their dependencies.
+This proposal starts with a single interface and versioned record format, superseding the trial-specific write design in the [Harness improvement proposal](../product/2026-11-20-harness-improvement.en.md), while product positioning, use-case acceptance, and platform limits stay there and rule coverage stays in the [basic checks proposal](../product/2026-11-20-harness-improvement.en.md#static-checks). The first five slices deliver the common kernel. Subsequent slices follow their dependencies.
 
 1. **Slice 1: Independent candidates and shared writes.** Deliver multi-revision `Change`, explicit rollback selection, single-file creation and replacement, review, and recoverable undo exercised via Check's repair path.
 2. **Slice 2: Skill candidate layout and trigger verification.** Decouple editing from execution to verify `SKILL.md` discovery, triggering, misrouting, artifact-feedback iteration, and trigger-description tuning in native host layouts; see [Skill candidate structure and trigger verification](2026-12-12-skill-candidate-and-trigger-evaluation.en.md) for detailed design and acceptance.

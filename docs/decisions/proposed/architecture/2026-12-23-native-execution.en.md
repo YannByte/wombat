@@ -10,7 +10,7 @@ After a user flags a missed test, the current Agent can draft a change. Looking 
 
 ## Proposal
 
-Under [goal-driven improvement](../product/2026-12-22-goal-driven-improvement.en.md), users stay in the original conversation. Business plugins choose an executor for each step based on evidence requirements, capabilities and authorization. This decision supersedes the requirement in [Native trials](2026-12-23-native-trials.en.md) to use only host subagents for formal trials and independent semantic reviews. Retain frozen inputs, isolated trials, independent evidence and adoption criteria.
+Under [goal-driven improvement](../product/2026-11-20-harness-improvement.en.md#execution-and-adoption), users stay in the original conversation. Business plugins choose an executor for each step based on evidence requirements, capabilities and authorization. This decision supersedes the requirement in [Native trials](2026-12-23-native-trials.en.md) to use only host subagents for formal trials and independent semantic reviews. Retain frozen inputs, isolated trials, independent evidence and adoption criteria.
 
 ### Who performs each step
 

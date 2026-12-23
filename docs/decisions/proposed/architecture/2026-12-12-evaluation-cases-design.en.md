@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-The [lightweight evaluation Case assets and regression suites](../product/2026-12-12-evaluation-cases.en.md) proposal defines a small, organically grown regression layer that reuses the existing isolated evaluation kernel. Implementing it in accordance with the [privacy rules](../../../reference/privacy.en.md) requires five concrete technical decisions: module ownership and storage layout, integration with existing `evaluation_plan` and `skill_evaluate`, input drift (`stale`) detection and fixture handling, tool-free drafting isolation, and resumable suite orchestration for model upgrades and Harness pruning.
+The [lightweight evaluation Case assets and regression suites](../product/2026-11-20-harness-improvement.en.md#cases-and-suites) proposal defines a small, organically grown regression layer that reuses the existing isolated evaluation kernel. Implementing it in accordance with the [privacy rules](../../../reference/privacy.en.md) requires five concrete technical decisions: module ownership and storage layout, integration with existing `evaluation_plan` and `skill_evaluate`, input drift (`stale`) detection and fixture handling, tool-free drafting isolation, and resumable suite orchestration for model upgrades and Harness pruning.
 
 ## Proposal
 

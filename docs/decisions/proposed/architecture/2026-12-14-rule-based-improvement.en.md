@@ -14,7 +14,7 @@ Workspace can identify the script a Hook references and whether its path is read
 
 The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) supersedes the three-plugin limit and original check ownership. Diagnosis owns static rules, records and rechecks. Rules retains the deterministic repair method. Verdict criteria and repair safeguards still apply.
 
-Under the [core plugin boundaries](2026-12-13-core-plugins.en.md), Diagnosis owns [basic checks](../product/2026-12-09-workspace-harness-checks.en.md). Rules and Harness² each implement [Improver](2026-12-14-improvement-contract.en.md). Both interfaces request deterministic repairs through Improvement. Rules uses only limited operations for finding verification, revision registration and rechecks. It needs no model, host handoff or trial.
+Under the [core plugin boundaries](2026-12-13-core-plugins.en.md), Diagnosis owns [basic checks](../product/2026-11-20-harness-improvement.en.md#static-checks). Rules and Harness² each implement [Improver](2026-12-14-improvement-contract.en.md). Both interfaces request deterministic repairs through Improvement. Rules uses only limited operations for finding verification, revision registration and rechecks. It needs no model, host handoff or trial.
 
 ### How callers use the same rules
 

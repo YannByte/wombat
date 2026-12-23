@@ -12,7 +12,7 @@ The same trace supports observation, attribution and consolidation. Separate mod
 
 ## Proposal
 
-Separate trace modeling from behavioral analysis inside the same [Diagnosis plugin](2026-12-21-diagnosis-plugin.en.md). Five domain modules make judgments. One application service, `DiagnosisService`, coordinates calls, persistence and handoffs. Use package-local types and functions. Bind external capabilities on demand. Follow the [domain model](2026-12-21-diagnosis-model.en.md) for record identity and the [product decision](../product/2026-12-21-harness-diagnosis.en.md) for authorization and user interaction.
+Separate trace modeling from behavioral analysis inside the same [Diagnosis plugin](2026-12-21-diagnosis-plugin.en.md). Five domain modules make judgments. One application service, `DiagnosisService`, coordinates calls, persistence and handoffs. Use package-local types and functions. Bind external capabilities on demand. Follow the [domain model](2026-12-21-diagnosis-model.en.md) for record identity and the [product decision](../product/2026-11-20-harness-improvement.en.md#diagnosis) for authorization and user interaction.
 
 Follow [HarnessFix](../../REFERENCES.md) in locating symptoms from outcomes, tracing responsible steps and consolidating common mechanisms. Wombat places symptom localization in behavioral analysis. Users can inspect evidence before attribution, including deviations in tasks that ultimately succeeded.
 
@@ -116,7 +116,7 @@ exactly once. Put uncertain cases in unmerged.
 
 ### 7. Execution and replay
 
-`DiagnosisService` checks scope, calls the modules and produces the [product report](../product/2026-12-21-harness-diagnosis.en.md). Reserve session capacity for individual diagnoses before optional semantic analysis and consolidation. Execute in order of graph construction, optional screening, optional link inference, individual inquiry and consolidation. When capacity is limited, follow selection order for references or most recent end time for history. List uncovered tasks and stages. Unanalyzed tasks cannot count as clean.
+`DiagnosisService` checks scope, calls the modules and produces the [product report](../product/2026-11-20-harness-improvement.en.md#diagnosis). Reserve session capacity for individual diagnoses before optional semantic analysis and consolidation. Execute in order of graph construction, optional screening, optional link inference, individual inquiry and consolidation. When capacity is limited, follow selection order for references or most recent end time for history. List uncovered tasks and stages. Unanalyzed tasks cannot count as clean.
 
 For each call check shape, references, execution ownership, versions and evidence content. Reject unauthorized transmission. Ignore unparseable responses and report gaps for unsupported observations. Retain verified observations even if attribution fails. Model responses grant no write authority. Never retry automatically without a new request.
 

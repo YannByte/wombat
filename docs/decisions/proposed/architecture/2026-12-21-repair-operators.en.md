@@ -14,7 +14,7 @@ When an Agent skips verification after an edit, we can add verification instruct
 
 ### Hand off a diagnosis for improvement
 
-The [product decision](../product/2026-12-21-harness-diagnosis.en.md) defines two entries. Static `--from` keeps its check and finding semantics. Rules verifies the rule revision, evidence and unique repair, registers a candidate and requests a [Diagnosis](2026-12-21-diagnosis-plugin.en.md) recheck. Return `no_change` for ambiguity or failed rechecks. Do not consult operators, run models or start trials.
+The [product decision](../product/2026-11-20-harness-improvement.en.md#improvement) defines two entries. Static `--from` keeps its check and finding semantics. Rules verifies the rule revision, evidence and unique repair, registers a candidate and requests a [Diagnosis](2026-12-21-diagnosis-plugin.en.md) recheck. Return `no_change` for ambiguity or failed rechecks. Do not consult operators, run models or start trials.
 
 Use the proposed `--from-issue` for behavioral issues. Preserve the existing [CLI](../../../../plugins/interfaces/cli/src/commands/task-cli.ts) parser for static `--from` references. The new entry reuses [Improvement](2026-12-14-improvement-contract.en.md) as follows.
 

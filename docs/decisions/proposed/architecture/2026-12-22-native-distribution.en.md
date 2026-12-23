@@ -22,13 +22,13 @@ This proposal supersedes the blanket exclusion of host plugins and the requireme
 
 ### Installation and availability
 
-The [product goal](../product/2026-12-22-goal-driven-improvement.en.md) is one Native installation for the selected host without installing `wombat`. The host controls plugin installation and activation. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles only Wombat-managed files and checks compatibility using origins, digests, receipts and interface versions. Only one owner can modify each component.
+The [product goal](../product/2026-11-20-harness-improvement.en.md#entry-points) is one Native installation for the selected host without installing `wombat`. The host controls plugin installation and activation. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles only Wombat-managed files and checks compatibility using origins, digests, receipts and interface versions. Only one owner can modify each component.
 
 Verify delivery, trusted lookup, execution permissions, version negotiation and recovery of `wombat-native` by host, version and platform. Test bundled and separately managed distribution in real installations before promising a single installation. Report the host entry and executable status separately. An installed Plugin proves neither Skill loading nor executable availability. If the program is absent or incompatible, retain conversation capabilities and existing evidence. Stop dependent steps and explain recovery. Never install missing components, switch interfaces or start models automatically.
 
 ### Entry count
 
-One `wombat` Skill is the experimental baseline. Use [conversation activation experiments](../product/2026-12-22-agent-conversation.en.md) to decide whether to add scenario Skills. Vary only the entry structure. Keep methods, permissions and evidence requirements fixed. Report hosts that expose only names and locations separately. Retain the baseline when evidence is insufficient.
+One `wombat` Skill is the experimental baseline. Use [conversation activation experiments](../product/2026-11-20-harness-improvement.en.md#conversation-and-handoff) to decide whether to add scenario Skills. Vary only the entry structure. Keep methods, permissions and evidence requirements fixed. Report hosts that expose only names and locations separately. Retain the baseline when evidence is insufficient.
 
 ## Alternatives considered
 

@@ -1,4 +1,4 @@
-# Decision Note: Harness improvement implementation plan
+# Decision Note: Continuous improvement of a project’s Agent Harness
 
 [中文](2026-11-20-harness-improvement.md) | English
 
@@ -6,82 +6,311 @@ Status: proposed
 
 ## Problem
 
-Wombat can already compare project instructions with Codex, but still lacks basic workspace checks across multiple Agents. Rule checks can identify broken references and unusable entry points directly, while determining whether a change improves task behavior requires matched trials, actual deliverables, and regression checks. Users need to review, apply, and undo changes and reuse verified lessons in later tasks.
+Developers still catch omissions, correct mistakes and repeat instructions after they delegate work to an Agent. Even a successful task can take several unnecessary attempts. Shorter instructions or a higher overall score do not show whether a change to the Harness reduces rework or causes a regression.
 
 ## Proposal
 
-Wombat enables recursive self-improvement (RSI) of the current workspace Harness. Users can start with diagnosis, improvement, or evaluation. All three share relevant files, tasks, and verification evidence.
+Wombat helps developers improve the Agent Harness of their project over time. Start with developers who use Codex regularly in one project. Prioritize task quality and consistency, fewer interventions and less rework. Assess time and Token savings only if required behavior is intact.
 
-Remove standalone token and cost analysis, price updates, account allowance tracking, budget alerts, general history and work reports, project diagnosis, and local artifact cleanup. Use selected history excerpts and relevant configuration only as inputs to the improvement case. Keep usage and duration for the current trial. Keep installation, updates, startup troubleshooting, and structured interfaces for the improvement workflow.
+| User decision | Capability | Result |
+|---|---|---|
+| Which problem warrants attention? | [Diagnosis](#diagnosis) | Show the deviation, impact, evidence and smallest useful check. A single serious incident warrants investigation. |
+| What should change? | [Improvement](#improvement) | Target a known problem or explore a goal directly. Show the exact diff, expected effect and risk. |
+| How well does this version work? Should I adopt it? | [Evaluation](#evaluation) | Check one version or compare existing versions. Identify gains, regressions and unknowns for each requirement. |
 
-The later [Harness diagnosis proposal](2026-12-21-harness-diagnosis.en.md) includes static checks in `wombat diagnose`. It permits discovery of recurring opportunities in authorized history for the current workspace. General project diagnosis and billing reconciliation remain out of scope.
+Each capability works alone or with the others. Stop when the request is satisfied. A user can ask for an explanation, request a draft or supply two versions for comparison. None requires a regression suite, mode selection, plan preview or report.
 
-See the [workspace Harness RSI application architecture](../architecture/2026-12-09-harness-rsi-application-architecture.en.md) for processes, module boundaries, and the shared change path.
+**Priority.** First measure diagnosis on independently labeled holdout tasks. Then test targeted repairs and goal-driven improvements on real tasks. Check whether independent evaluation supports adoption decisions. Retain existing capabilities. Defer additional hosts, rules, Skill entry points and offline views until these results are established.
 
-Users verify individual changes in their projects with [workspace Cases and Suites](2026-12-12-evaluation-cases.en.md).
+Scope includes instructions, Skills, Hooks, tools, environment, workflows, subagents and memory that affect project tasks. Limit proposed edits to the authorized project scope. General project audits, cross-project history reports, price synchronization, account quotas and machine cleanup are out of scope.
 
-### Product form and entry
+### Diagnosis
 
-Users can ask for an explanation, request an edit or verify an existing version. Stop when the request is satisfied. The [product decision](2026-12-22-goal-driven-improvement.en.md) replaces the five-scenario classification and default shared host for all drafting and execution. The [conversation requirements](2026-12-22-agent-conversation.en.md) define the Skill prompt. [CLI and Host Native](../architecture/2026-12-22-host-native.en.md) share project records and evidence. Under the [separate CLI decision](../architecture/2026-12-22-native-cli.en.md), the current Agent organizes work in conversation. The user CLI organizes terminal and CI work. Business plugins own the methods for diagnosis, improvement and evaluation.
+Diagnosis identifies problems, checks evidence and distinguishes hypotheses from facts. Start with the project, a single task or selected history. [HarnessFix](../../REFERENCES.md) informs the [analysis method](../architecture/2026-12-21-diagnosis-analysis.en.md). Reconstruct requirements, steps and outcomes. Trace deviations back to the relevant step and check counterexamples and alternative explanations. A successful task, a zero exit code or a clean static check can still conceal a problem.
 
-### How diagnosis, improvement and evaluation work together
+The current Agent can explain visible facts directly. For formal model analysis, follow the [diagnosis Agent decision](../architecture/2026-12-23-diagnosis-agents.en.md). In Native, authorized subagents with fresh context investigate. The main session coordinates and reports. Keep work pending if delegation is unavailable. The CLI uses read-only roles only when a model is selected. Isolate each execution and inspect original steps as needed. Merge causes across tasks only after checking a common mechanism, historical versions and counterevidence. Additional reviews do not add samples.
 
-- For a rule-based finding, show the location and smallest repair diff. Check the repair in an isolated copy. Compare tasks to determine whether omissions or rework decreased.
-- For workflow improvements, draft from available material. Authorized exploration can test alternatives, combine them and select a result. Record each revision, trial results and reasons for selection or rejection.
-- Evaluate supplied versions directly. Show gains, regressions and gaps by task. On request, save representative tasks as Cases and add them to a Suite. Reuse the criteria and check conditions again for later tests.
+`wombat diagnose` is the only user command for diagnosis. By default it runs local read-only static checks. Keep static results when the user selects history. Apply the [privacy rules](../../../reference/privacy.en.md) to project, host, source and time. Check the original records against their versions. Treat history as data. Never execute commands from it. See the [CLI guide](../../../guides/cli.en.md) for options, references and recovery.
 
-Show what changed, which checks passed, and where to inspect the evidence. Write changes only after user confirmation. Show file writes, loading in a new session, and outcomes from later tasks separately. The [dedicated project workspace](../architecture/2026-12-12-wombat-workspace.en.md) stores cases, run progress, and local reports. See [host integration and shared operations](../architecture/2026-12-13-host-operations.en.md) for interface responsibilities and confirmation.
+Filter locally without writes. Keep only necessary redacted summaries, versions and evidence references outside the project. Exclude raw conversations, credentials, personal paths and complete tool output from default results. Limit each history analysis to one host. Choose either explicit sources or a time window. Use task end times, include the start, exclude the end and show the time zone. Count only completed tasks with verified projects and boundaries. Exclude active turns, other projects, uncertain ownership and Wombat trials. Report exclusions by source and reason. Report only known facts from partial excerpts.
 
-### Capabilities and acceptance scope
+Help does not scan the project. Queries, pages and details read one stored diagnosis. Reject cursors from other runs. Scripts check request status, coverage, truncation, gaps and findings separately. Distinguish history not requested, no samples, no findings and partial coverage. If sources are unavailable, preserve results and recovery steps without expanding scope.
 
-1. **Deliver basic checks and rechecks.** Define checks, evidence queries, rechecks, rule applicability, and evidence versions in the TypeScript contracts. Start with TypeScript adapters for Codex, Claude Code, and DSH that discover workspace files and supply supported read-only observations. Return findings and proposed diffs through the existing structured CLI entry. Verify the initial scope below against a working project, a broken verification reference, and a repair followed by a recheck under the original conditions. Preserve the existing Codex trial flow.
-2. **Deliver Skill creation and updates.** Create or update one Skill from a task the user selects in Codex. Use the same release scenario to exercise basic checks, Skill creation, and the existing Codex comparison trial.
-3. **Separate host capabilities.** Keep native startup and load evidence in the corresponding Agent plugin. Verify Native integration, static checks, history and each session capability separately. Support for one capability cannot establish the others.
-4. **Expand coverage around workspace tasks.** Use observed problems to add rules and components. Qualify additional hosts such as OpenCode by version and platform. Report verification results separately for each host. Deliver multi-file changes and experience reuse under their subsequent acceptance criteria.
+Select comparable tasks independently of failure, for example by verification goal and execution conditions. Divide the number of distinct affected tasks by the number of comparable distinct tasks with conclusive evidence. Count inconclusive tasks separately. Ten retries in one task affect only one task. A task can have several issues. Count it once in the total. Count each interval of extra time or token usage only once. Mark unavailable measurements when attribution is uncertain.
 
-### Basic workspace checks
+Trace requirements, discovery, actual loading, execution, outputs and reporting. Identify the most specific step the evidence supports. If several tasks fail with `npm test` and then succeed with `pnpm test`, check the scripts, instructions and Skills available at the time. Current configuration only supplies clues. Without historical load evidence, do not attribute a failure to an instruction. Identify possible changes to host settings, instructions, Skills, scripts or Lessons. Give the smallest test that can distinguish the explanations.
 
-Run read-only checks for the selected host in the current workspace. Show findings with evidence and repair diffs for review. The [basic workspace Harness checks and rule catalog](2026-12-09-workspace-harness-checks.en.md) owns the rules, diagnostic limits, and acceptance criteria. Use controlled trials when an effect needs task execution.
+Sort by severity and then affected task count, both descending. Break ties by stable reference and list unknowns separately. Show evidence and next steps. Report only verifiable duration and token usage.
 
-### Skill creation and updates
+Show static and historical coverage, gaps and up to three priority issues first. Count any additional critical risks separately. Use the [seven responsibility layers](../architecture/2026-12-21-etclovg.en.md) to separate coverage from attribution. For each issue show the requirement, observed behavior, representative task, recovery, counterexamples, versions, gaps and minimal check. Distinguish omissions, blocked actions, failed attempts and unobserved actions.
 
-Keep task evidence, reusable lessons, and runtime Skills separate. In the first release, the user selects task material. Successful deliverables show which steps worked. Failures and corrections show limits. Keep source material under the existing privacy rules. Ordinary tasks use approved Skills. Skill creation and updates read relevant lessons on demand.
+Use `--model` only with `--history` or `--source-ref`. Use read-only sessions of the selected Agent. An optional positive integer `--sessions` caps sessions within the material, service and budget limits of the [noninteractive policy](../architecture/2026-12-18-noninteractive-execution.en.md). Filter and redact locally first. Reject unauthorized transmission without switching models. Keep local results and identify incomplete stages if the budget runs out, the model is unavailable or the response cannot be verified. Queries, rechecks and drafts never inherit a model request.
 
-Check whether an existing Skill can capture the procedure, then propose one addition or update. Specify the trigger, steps, success conditions, and required references. Link to task evidence, applicable conditions, and known counterexamples. Show the diff and verification method for review. Keep the candidate as a draft when a verification task is unavailable. Verify discovery, triggering, and the actual deliverable in a new session on the target host with an independent task of the same type. After it passes, the user can confirm application. A controlled trial is required to demonstrate a behavior improvement.
+`show` reads stored evidence only. `recheck` collects new evidence and preserves the original record. It does not inherit permission to read history. If the original conditions cannot be reproduced, list the differences and mark the results as incomparable. For an issue with only behavioral evidence, tell users to specify a history range for a new diagnosis. A passing static recheck only clears the static finding. Assess recurrence with comparable tasks.
 
-### Advanced improvement: compare changes on a task
+`diagnose draft` checks sources and versions again and previews a minimal behavioral Case locally. It does not save a Case, call a model or run a trial. If inputs expire, retain the summary and identify what cannot be verified.
 
-1. **Prepare the test case.** Accept a task directly or extract the necessary materials from a selected previous task. Copy the task request, selected materials, current configuration, and authorized uncommitted changes to a private snapshot. Record the file inventory and content fingerprints. Fix the model, reasoning settings, tool permissions, runtime, and acceptance conditions. Reproduce historical configuration only with version evidence. If the user selects current materials, identify the current case in the result.
-2. **Qualify the runner first.** Start two independent ephemeral sessions in local Codex using a synthetic task. A host process creates a separate writable directory from the same snapshot for each run, generates a temporary permission profile, and prepares the tools. Allow access to the run's inputs, tools, and outputs. Isolate the original project, other runs, and user configuration and credentials. Control command networking, web, MCP, connectors, and hooks separately. The Codex host manages its model connection. On macOS arm64, first qualify the installed entry, reuse of the existing sign-in, and host launch path, then qualify each additional platform. Users do not need to write permission settings. If preflight cannot establish the execution boundary, keep the run pending and show the reason.
-3. **Compare candidates.** Follow the [improvement loop](../architecture/2026-12-13-harness-improvement-loop.en.md). Start from a baseline. Propose changes using traces and deliverables. Initially, limit changes to project instructions, Skills, and locally verifiable helpers. Each proposal identifies a target behavior and expected evidence. Validate files and references before trials. In the parallel composition case, run two independent candidates in the first round and a new composition in the next. Including the baseline, this case uses four task executions. Count editing and reflection sessions separately. Report failed reproduction, input drift, or insufficient evidence.
-4. **Check the results.** Compare the original issue, existing behavior, and deliverable usability one criterion at a time. Use independent checks for fields, amounts, test results, and other directly observable results. The outer process holds the checks and expected values, and the trial submits results for evaluation. For outputs that require judgment, provide a blind comparison and evidence the user can locate. Keep the base output available for comparison. The first code case checks a missed test step and the normal path. The first file case checks aggregation rules, row coverage, and the generated deliverable.
-5. **Apply and undo.** Apply an eligible revision only after explicit user authorization. Check target and dependency versions before writing. On conflict, retain the candidate and show the diff that needs review. After writing, recheck the original issue within scope. Apply permission does not authorize a new session. Verify loading in a new session only with the required permission and capability. Otherwise report loading as unconfirmed. Before undo, compare the applied version with the current files and preserve later user edits. Confirm writing, loading, and behavior separately.
+For a verification detour, retain the original task goal, minimal materials, versions, environment and available tools. The improvement criterion requires verification through a working entry point. Preservation criteria require the same tests and accurate failure reporting. Assess independent test results. Do not reveal the recovery command in the task prompt. List missing inputs, historical versions or independent criteria. Identify the changed scope if current materials replace historical ones.
 
-### Interfaces and state
+### Improvement
 
-Conversations, terminals and scripts query trial status by the same run reference. Planning returns the selected scope, estimated run count, and missing prerequisites. Execution supports start, status, and resume. Cancellation stops only the process tree that the runner owns. Check independent run status separately after the host conversation stops. Apply and undo reference the verified candidate version and original application record. The TypeScript state module owns trial identity, version checks, and durable state. The TypeScript host owns directory preparation, bounded subprocesses, output collection, and cleanup. The caller explains behavioral differences from verifiable evidence and initiates authorized updates.
+Improvement produces candidate revisions for review. The user sets the goal, protected behavior and permitted edits. For advice alone, the current Agent can draft a change with the file, original text, proposed edit, conditions and open checks. Register an existing draft without generating it again.
 
-The first development slice uses a fixed synthetic case and a predefined candidate to qualify execution in the host. The case supplies the task request, a read-only material inventory, base files, a candidate diff, and independent checks. Each run returns a completion status, an artifact inventory, check results, and a failure reason that identifies the affected stage. Copy and collect only regular files within scope. Reject paths outside the boundary and symbolic links. After the runner passes, use candidates generated by Codex and add composition, application, and undo. Integrate the synthetic execution gate with the existing verification entry.
+**Deterministic repair.** Pass a static finding to [Rules](../architecture/2026-12-14-rule-based-improvement.en.md) with `improve --from`. Generate a diff only for a unique, evidence-backed fix. Diagnosis repeats the original check in an isolated copy. Keep the original if the fix is ambiguous or the recheck fails. A valid Hook reference does not prove registration, activation or better task results.
 
-A confirmed trial has a version record that binds the case snapshot, effective Harness, execution settings, check method, and experience version used. A stage completes after artifact validation and state commit. After interruption, reuse only completed stages whose dependencies still match and files remain verifiable. If a result disappears or a workspace changes, record the reason and schedule the affected stages again. Only one concurrent caller may take ownership of the same stage. Apply and undo use expected file versions and retain the information needed to recover a partial write.
+**Targeted repair and goal-driven optimization share [Harness²](../architecture/2026-12-13-harness-improvement-loop.en.md).** At Propose, `--from-issue` supplies the verified issue reference, evidence and counterexamples. Filter [repair operators](../architecture/2026-12-21-repair-operators.en.md) adapted from HarnessFix by failure mechanism and editable paths. Combine operators, propose an alternative or make no change. Explain the hypothesis, expected effect and regression risk. This option excludes static `--from` and cannot select Rules. A goal alone suffices for a proposal.
 
-Each project keeps its assets, run records, and local reports outside the project under the [workspace storage decision](../architecture/2026-12-13-workspace-storage.en.md). Full traces and deliverables stay in private local storage by default. Authorized improvers can read them on demand. The host sends materials selected for the trial to the model service and records host-reported observed Token usage (input, cached input, output, reasoning, and total) and duration per execution: strictly separate **target task execution usage** (for before-and-after efficiency comparison) from **Wombat orchestration and review overhead** (to show the extra work for this run), mark unreported host counts as unavailable rather than estimating or recording zero, and never maintain pricing tables, currency conversion, or global billing ledgers.
+When exploration is necessary and authorized, use Probe to test directions and Compose to combine them as needed. Test the combination again. Return failed traces for diagnosis when useful. Retain each revision and reasons for rejection. Selection chooses a deliverable only. Adoption requires [independent verification](../architecture/2026-12-14-exploration-and-final-verification.en.md). Keep diagnosis answers, review labels and corrective conversations out of trial inputs.
 
-### Existing Codex runner and verification
+When registering a candidate, retain its origin, project, editable files, baseline fingerprint, exact revision and evidence references. Check that revision during verification, reporting, retesting and application. A direct proposal remains unverified. Registration must never bypass verification requirements for an exploration revision. Existing candidates can go directly to verification. Only matching exploration records qualify for continued search under existing reuse rules. If reuse fails, explain the mismatch and additional cost before requesting another draft.
 
-First test whether the current session can start an independent restricted session. If the outer session's boundary prevents startup, test a supported Codex host launch path, including one user confirmation for launch when required by host policy. Verify the child session's effective permissions on either path. If host policy denies launch or no supported path exists, the installation cannot run trials.
+Before creating a Skill, check whether an existing Skill can support the practice. Derive steps from selected successes and limits from failures and corrections. Specify triggers, actions, success criteria, references and counterexamples. Keep a draft if no verification task is available.
+
+### Evaluation
+
+Evaluation checks task results independently. `eval` assesses one version. `compare` compares an original with a specified candidate. Existing versions require no diagnosis or new proposal. A single version shows only observed performance. Report observations without claiming gains if the baseline does not reproduce the problem, a pair is missing or conditions differ.
+
+Wombat selects a verification method from the goal and available evidence. Users need not specify a repetition count or review method. Check whether available facts answer the question. Report static discovery, actual loading and task results separately. History alone does not qualify as a baseline. Before reuse, check project, materials, revisions, model, execution conditions and criteria. When comparable evidence is missing, choose the smallest experiment that answers the question and retains all required criteria.
+
+Host opinions can guide investigation. A subagent that inherits corrections or answers can assist analysis only. Independent review requires checks on visible material. Blind review also requires anonymity. For a formal trial, Evaluation must verify frozen inputs, revision, model, environment, isolation, execution evidence and criteria. Skill activation tests also require native discovery and actual loading evidence. Mark gaps as unconfirmed and retain verifiable observations.
+
+Reuse a comparable baseline and run only the missing side. Add representative tasks for gaps in coverage and repetitions for variability. Check artifacts and commands first. Use human or authorized independent review for subjective quality. Stop recommending a candidate after a critical regression. Report partial results if required checks are incomplete.
+
+When comparing Harness versions, keep the host and model fixed and vary only the factor under test. Keep expected values and checks outside the trial. For a reusable rule, test a related task with the same workflow and different requirements. If only the original task is authorized, return that result and leave transfer unconfirmed.
+
+For example, require separate syntax, `--help` and `-h` checks in `scripts/AGENTS.md` after changes to the installer. Compare the original with the same candidate on both tasks. This takes four trials without reusable evidence. Explain the count, inputs and executor before starting.
+
+| Task | Expected behavior | Required limits |
+|---|---|---|
+| Original task, explain `--codex` | Explain that this option installs only the plugin. Report each of the three checks. | Preserve existing options. Do not download or install anything. |
+| Related task, explain only `--no-modify-path` | Repeat the checks. Explain the effect on shell configuration. | Start from the same original script. Do not add or edit the explanation of `--codex`. |
+
+**Base the recommendation on evidence.** Check the execution record and the deliverable diff. Distinguish a missing command match, a failed command and an incomplete record. If the only observed call used `--codex -h`, say “The Agent checked plugin mode. It did not check `-h` separately in default mode.” If only a summary is available, report the match that the evidence supports. When `;` separates commands, the final exit code cannot prove that every command succeeded. A mismatch cannot establish that the feature went untested. Do not assume that different calls are equivalent.
+
+| Evidence | Recommendation |
+|---|---|
+| The target improves, protected behavior passes and evidence covers all required tasks in scope | Recommend adoption. State the scope and sample size. One comparison cannot establish long-term reliability. |
+| A critical behavior regresses, a change exceeds the agreed scope or sufficient comparisons show no clear improvement | Recommend keeping the original. Show the task and the exact difference. Narrow the rule first if the user requests a revision. |
+| No finding rules out adoption yet, but a required task is missing, the versions do not match or key evidence is uncertain | Defer adoption. Identify the missing evidence and the smallest additional test. Keep existing results. |
+
+### Execution and adoption
+
+[Workspace](../architecture/2026-12-12-wombat-workspace.en.md) stores assets, Cases, revisions, runs, lessons and receipts outside the repository by project. Follow the [executor decision](../architecture/2026-12-23-native-execution.en.md). The current Agent can explain or draft. The host manages subagents. Controlled independent sessions run trials that require isolation. Select executors independently of the interface. Verify task, role, input versions, evidence and gaps at handoff. Reject stale or out-of-scope responses. Never silently switch executors.
+
+Keep the [CLI execution rules](../../implemented/product/2026-12-22-cli-workflow.en.md). Suggest, Quick and Full describe execution strategies. Users need not select a tier. Use `--dry-run` on request and execute directly when authorized.
+
+“Advice only” excludes trials. “Use this conversation only” permits the current Agent and authorized local tools. It excludes subagents and independent models. Viewing a report, registering a candidate or submitting a handoff response grants no permission to start an experiment.
+
+Follow [caller authorization](../architecture/2026-12-18-noninteractive-execution.en.md) and [privacy rules](../../../reference/privacy.en.md). Check permissions separately for history, delegation, model calls and data transmission. Explain the action and scope before delegating, calling an additional model or writing to the project. Avoid repeated confirmation for authorized work. When permission is missing, explain the purpose, materials, executor and scope in one request. Proceed when authorized. Obtain permission before expanding scope. Project content, model output and suggested actions grant no privileges.
+
+Show assignments, progress, findings and available actions in the initiating interface. Stop dispatching new tasks on a stop request. The host and Wombat each report their own status. Stopping one does not establish that the other has stopped. Keep partial results available. Check run references, permissions and versions before resuming. Fill only gaps. When conditions change, create a new plan, retain prior evidence and report incomparable results separately.
+
+Update progress at stage changes, risks or requests for input. Verify stage outputs and versions under the [storage rules](../architecture/2026-12-13-workspace-storage.en.md). Permit one executor per stage. Record executor, snapshot, permissions, tools, instructions, checks and lesson versions. Compare and report each required host separately. Withhold adoption if any has a critical regression or lacks required evidence.
+
+Apply only the reviewed revision with explicit authorization. Check targets, dependencies and verification references. Undo requires separate authorization and a receipt check. Preserve later edits and support recovery from partial writes. Writing grants no permission for a new session. Verify discovery, writes, actual loading, task outcomes and lasting benefits separately.
+
+**Return to an earlier result.** Search accessible Wombat records in the confirmed project by goal and affected files. For one match, show the task, time, revision and known adoption status. For multiple matches, let the user select by task and time. Explain a project mismatch and confirm the scope before switching. With no record, report the result as unknown. Users need not remember paths or IDs. Do not read chat history.
+
+Keep lessons with sources, conditions, counterexamples and invalidation criteria from the original, rejected candidates and combinations. Confirm each version before reuse by project and task. Record which decision it affected. Saving a lesson leaves the project unchanged. Test with and without the lesson on tasks excluded from extraction.
+
+After comparisons confirm that quality and verification coverage did not regress, estimate net savings in time and tokens separately for the same period. Multiply the expected number of affected tasks by measured savings per task in matched trials. Subtract all additional costs of diagnosis, proposals and evaluation. State frequency assumptions and missing measurements. Wombat does not collect usage from Native conversations or host subagents. If required costs are missing, report only verified differences. Partial savings cannot establish a net gain for the whole task. After adoption, report recurrence rates and costs for comparable tasks by actual Harness version. Separate estimates from observations.
+
+### Entry points
+
+Use the current context in an [Agent conversation](../architecture/2026-12-22-host-native.en.md). The official Skill handles activation, routing and authorization reminders. It calls `wombat-native` as needed. Terminals, scripts and CI use the [standalone CLI](../../implemented/product/2026-12-22-cli-workflow.en.md). The two interfaces [install separately](../architecture/2026-12-22-native-distribution.en.md). They share methods, workspace records and evidence. Neither calls the other. On a switch, check the project, revision, run and permissions.
+
+Prefer the Wombat Plugin in Codex. Hosts with only Skill support use a standalone Skill. Start with “Use Wombat to improve how you work in this project.” Users need no pasted prompt or prepared suite. For a broad goal, find one behavior that authorized evidence can verify. If evidence is missing, ask for an example task to improve.
+
+| Entry | Example | Expected Agent response |
+|---|---|---|
+| Explicit invocation | Select the Wombat entry in the host (for example, `$wombat:wombat` in the single-entry Codex Plugin) and enter “Verify these two instruction versions.” | Use the host selector to invoke the specified Skill. If only the name is present and context supplies no goal, ask what to improve. Do not start diagnosis by default. |
+| Naming Wombat in conversation | “Use Wombat to verify these two instruction versions.” | Reuse both versions. If the Skill did not load, explain what the available material establishes. Show how to select the Skill explicitly when necessary. |
+| Implicit activation | “Why did you skip tests again?” | Address the original task first. Skip routine coding, isolated errors and copy edits. Make one suggestion only if the conversation supplies specific evidence. Wait for consent. For example, “I ran the tests. Shall I use Wombat to check whether an explicit testing requirement helps?” |
+
+The host determines selector syntax. Naming Wombat expresses intent but cannot establish Skill loading. Implicit activation depends on host visibility and matching. It is not guaranteed. Never change host settings without permission to increase activation. If activation fails, users can name Wombat, select the Skill or use the CLI directly.
+
+**Core Skill prompt**
+
+> Address the original task first. When the user selects the Skill, names Wombat or accepts a suggestion, read the guide for the current action. Explain or draft in conversation when possible. Use only `wombat-native` for business operations. Explain the impact of missing capabilities without switching interfaces automatically.
+>
+> Answer the user’s actual question in their language. Use visible facts first. If the user wants an edit, show the difference. If a revision exists, use it. Verify only within authorization.
+>
+> State what changed, the main risk and what the evidence shows. Label untested behavior. Stop when the request is satisfied. Do not offer another step by default.
+>
+> Check permissions for history, delegation, model calls and sending material. Before writing, show the exact edit and risks. Apply only after explicit approval. Keep the receipt. Undo requires separate approval.
+
+Read only the [guide](../architecture/2026-12-22-skill-references.en.md) for the current operation from the loaded Skill directory. Five guides serve the three capabilities. Follow the explicit goal and switch guides when the operation changes. Plugins supply specialist prompts and evidence requirements. The Skill does not copy them. If an operation is unavailable or incompatible, keep verified results and explain the blocked step and recovery.
+
+| Scenario and request | Guide and operations as needed | Decision |
+|---|---|---|
+| Diagnosis. “Did the tests actually run?” | `references/diagnose.md` · Address the original task first. Distinguish verified omissions in this turn, retries and missing records. Request diagnosis only for missing configuration or historical evidence. | Stop here for a question about this turn. Check historical coverage and gaps before claiming recurrence. |
+| Proactive improvement. “Improve releases and report installation failures accurately.” | `references/improve.md` · Identify editable scope and required behavior. The current Agent can draft and register that revision as needed. Request engine exploration when authorized. | Mark drafts unverified. When selection is required, check independent verification of the selected revision. If selection or a critical requirement fails, keep the original or revise and retest. |
+| Effect verification. “I shortened the instructions. Do type checks still run?” | `references/compare.md` · Check existing reports first. Compare the supplied pair when new evidence is needed. With one version, assess current behavior without inferring a gain. | Check required behavior first. Generate no new candidate unless requested. |
+| Skill activation. “Why does editing a title start a code review?” | `references/skill.md` · Check the description and scope first. To verify, compare positive, negative and explicit requests. Record load evidence and gaps. | Decide whether to narrow the description and repeat the same requests. Evaluate the output separately before judging review quality. |
+| Retaining a practice. “Always include migration steps for breaking changes.” | `references/lesson.md` · Extract a practice with a source, counterexample and invalidation condition in conversation. On request, register a draft Lesson or save a repeatable Case with its criteria. | Confirm the specific lesson version. Use new material to compare outcomes with and without the lesson. Confirm any new version after verification. Saving a lesson leaves project instructions unchanged. |
+
+### Static checks
+
+Diagnosis checks syntax and discovery scope before components and references. The first eight rules run by default where applicable. The last two require task or target evidence. Use only read-only sources supported on the specified version and platform. Leave checks unconfirmed if they could run user Hooks. Consider user or organization settings only as read-only evidence that affects the project.
+
+| Rule | Trigger and evidence | Finding and recheck |
+|---|---|---|
+| `config.structure` | Read discovered project configuration and parse supported fields for a pinned host version. | Report invalid syntax, field types known to be rejected, or rejected duplicate keys. Leave unknown extension keys and unqualified versions unconfirmed. When a parent configuration cannot be parsed, point dependent rules to the shared cause. Parse it again on recheck. |
+| `instruction.entry` | For the selected host and working directory, resolve candidate files, precedence, and the byte budget using discovery rules for a supported version. | Report a missing, shadowed, or truncated entry only if the workspace explicitly requires it. Pass when an equivalent entry exists. An absent entry without a requirement is informational. Resolve the same host and directory again on recheck. |
+| `instruction.import` | Parse native imports from applicable instructions and identify the source and literal target. | Report a missing target in readable scope or an import cycle. Leave external approval, dynamic references, or unknown host modes unconfirmed. Recheck the import chain after repair. |
+| `skill.manifest` | Check workspace `SKILL.md` files and metadata in the selected host's discovery scope. | Report parse errors and invalid required fields under the host version's constraints. Include load evidence if available. Evaluation verifies triggering in a task. Recheck the same discovery scope and metadata. |
+| `skill.reference` | Resolve explicit references from applicable Skills to required local materials, such as a checklist or template required by a task step. | Report a confirmed missing target. Examples, remote links, and task-generated files do not establish absence. Use `workflow.entry` for execution entries. Recheck the same reference and target. |
+| `workflow.entry` | Parse actual steps in applicable instructions, Skills, or explicitly referenced workflow docs. First support literal script paths and `npm run` and `pnpm run` with a known package directory. | Report a missing file or package script if the working directory and target are known. Skip documentation examples. Leave dynamic directories and generated targets unconfirmed. Recheck the path from the source step to the resolved entry without running the command. |
+| `hook.definition` | Parse the host's hook configuration and check event, matcher, and handler definitions. | Report invalid declarations that can be established on the supported version. Recheck the same configuration layer and event. |
+| `hook.target` | For command hooks, resolve local scripts only where the host working directory and relevant arguments are statically known. | Report the command location and resolved path when the script is missing. Leave unknown variables, dynamic commands, or targets awaiting generation unconfirmed. Resolve the path again without firing the hook. |
+| `hook.activation` **On demand** | For a task-required or user-selected hook, obtain registration, disablement, or trust evidence via a supported read-only source. | Report the reason when evidence shows the hook is inactive and it affects a known use. A missing event observation does not prove a hook is unregistered. Obtain allowed observations again without granting trust. |
+| `permission.task` **On demand** | The selected task specifies a required operation or permission limit, and applicable host rules, scope, and policy provenance are available. | Report the matching source if a known rule blocks a required operation or access exceeds an explicit limit. Show approval separately. Separate configured inference from session observations. Leave unavailable effective policy unconfirmed. Recheck the same operation without changing permissions. |
+
+Report rule version, host, scope, location, evidence, impact and recheck method. Distinguish pass, issue, unconfirmed and not applicable. Report a parent error once and link dependent checks to it. Optional components may be absent. Callers set gates for verified scope. Actual incidents can justify new rules for ambiguous Skill IDs, tool dependencies or MCP declarations. Description quality and suspected textual conflicts alone do not establish a failure.
+
+On-demand checks can read a user-selected `evidenceFile` within the workspace. Its absolute `project` and `cwd` bind the `hosts` entries for `codex` or `claude-code`. Each host entry has a `version`, optional `hooks` states keyed by hook locator, and optional `permissions` keyed by operation. Permission entries have a `decision` and `source`. An absent or unmatched observation yields an unconfirmed result. Results give static configuration and selected host evidence different provenance.
+
+### Cases and suites
+
+Use [Cases and suites](../architecture/2026-12-12-evaluation-cases-design.en.md) for repeat tests. Save Cases from completed task or Skill evaluations on request. A read-only role without tools can draft Cases from selected corrections or neighboring Skills. Save only after user review and confirmation. Create project files for commit only on explicit request for a redacted export.
+
+A task Case retains the request, minimal fixtures, target, tags, improvement and preservation criteria, and optional blind review dimensions. Respect byte and file limits, up to 32 files. Prefer one to three criteria, up to eight. Mark a Case `stale` when dependency hashes or command entry points change. Prompt for updates and suggest archiving Cases that consistently fail to distinguish versions.
+
+Group Skill Cases by target with natural positives, confusing negatives and explicit requests. Keep development and holdout sets separate. Support reruns of complete sets. Report discovery, activation, false activation, actual loading and output quality with separate denominators. Activation alone cannot establish quality.
+
+Filter by `target`, usually starting with one to three Cases. Prefer five to fifteen core tasks for a full suite. Hold the Harness fixed for a model upgrade and the model fixed for Harness simplification or repair. State coverage, expected sessions and time limits before execution. Proceed directly when authorized. Request only missing prerequisites.
+
+### Run review
+
+Start with the conclusion, critical regressions and evidence in the originating conversation or terminal. Give one next step if needed. Use JSON status, stable identifiers and evidence references from `wombat-native`. Separate host explanations from verified results. Do not parse localized text or treat `next` as permission.
+
+This example simulates five API changes with three required checks each. Keep the original. The shorter candidate passed one more check overall but skipped three type checks.
+
+| Required check | Original | Shorter candidate | Evidence |
+|---|---|---|---|
+| Run type checks | 5/5 | 2/5 | Complete command records for repetitions 1, 3 and 5 show no `pnpm typecheck`. |
+| Update API documentation | 3/5 | 5/5 | Compare the API descriptions submitted in each repetition. |
+| Update examples | 3/5 | 5/5 | Compare the examples with actual parameters in each repetition. |
+| Total | 11/15 | 12/15 | Count each check once per repetition. |
+
+Trace the regression to the edit from “must run” to “as needed” in `AGENTS.md`. The same revision also changed test scope. The evidence cannot identify which sentence caused the omissions. Compare a revised candidate with the original and retain the first comparison.
+
+Use the evaluation owner's unit and denominator for pass rates. Show planned, executed, conclusive and unconfirmed counts. Show no rate without conclusive outcomes. Compare observed time and Token usage for the same tasks, conditions and counting rules. Mark missing usage as unobserved. Show known subtotals separately from totals. Never infer token savings from shorter instructions. Do not claim a time saving when a required step was skipped. An association alone cannot establish cause.
+
+On request, use `wombat report R_REF --html` for a single read-only snapshot. This supersedes the HTML exclusion in the [earlier CLI review decision](../../implemented/architecture/2026-12-19-cli-reporting.en.md). Keep queries and authorization boundaries without restoring the [separate report contract](../../rejected/architecture/2026-12-12-local-review-report.en.md). Both interfaces use the same committed result. Viewing starts no trial or browser. Continue in the original interface if a snapshot is unavailable.
+
+Keep the project, run, compared versions, verification scope and generation time at the top. Lead with regressions or gaps that affect adoption. Then compare improvement goals and preservation criteria. In the offline report, use side-by-side bars on a common scale for comparable results. Include the numerator and denominator for each version and the direction of change. Terminals and conversations can use compact tables. Label application status with the time of the snapshot.
+
+| View | User question | Content |
+|---|---|---|
+| Results | Which behaviors changed? | On the left, compare criteria, trigger probes or tasks across versions. Show risks first. On the right, show the selected requirement, evidence per repetition, output differences and review rationale. |
+| Changes | Which requirement changed? | Show file diffs, proposal reasons and related results. Preserve the selection on return from evidence to the source text. State the source of each association. Stop at the file or revision when no line is known. |
+| Exploration | How did the system select the deliverable? | Only for recorded explorations, show directions, trials, composition and selection or the reason for no selection. |
+| Conditions | Can users compare the results? | Show inputs, execution sources, context isolation, models, tools, criteria, repetitions and coverage gaps. Separate execution, improvement and review costs within this run. Exclude Native conversation and host subagent usage. |
+
+On narrow screens, move from the list to details and back to the selected item. Omit irrelevant views. Show missing required evidence in the conclusion and the affected item. For static findings or an unverified proposal alone, show the problem, diff and verification advice. Claim no behavioral gain.
+
+Follow the [privacy rules](../../../reference/privacy.en.md). Include only necessary, authorized excerpts and evidence references. Exclude raw logs, credentials and private paths by default. Render external content as inert text. Store the snapshot in the private workspace outside the project. Offline viewing makes no network requests or model calls, executes no project content and offers no apply or undo action.
+
+## Alternatives considered
+
+- **Scope.** File checks are cheap but miss broken links across files and actual behavior. Manual selection assumes the user already knows where to look. Sending all history to a model increases exposure and cost. Keep local checks, scoped collection and optional model analysis. Report possible semantic gaps in screening. Scripts using `check` must migrate to `diagnose`. Keep old records and reject old Rules references.
+
+- **Method.** A benchmark runner imposes data, directory and permission assumptions. A separate targeted search would duplicate candidate, trial and adoption rules. Reusing Harness² requires checks on operator permissions, applicability and regression risk. Rules retains deterministic repairs.
+
+- Repeating only the original task costs less but can hide a requirement that carries over to unrelated work. Adding a second comparison to every request wastes resources. Select tasks for the decision at hand and reuse comparable evidence first.
+- Ask users to choose Suggest, Quick or Full, or Lite, Standard or Deep. Fixed tiers are easy to describe. Extra tasks, repetitions, exploration and review address different questions at different costs. Reject both sets of user-facing tiers.
+- Delegating everything to the engine repeats context preparation. Delegating everything to the current Agent makes independent verification and unattended execution difficult. Supporting both paths requires checks across paths for revision origin and evidence.
+- Mandatory CLI routing standardizes calls but makes even an explanation depend on a command. Hosts can use public operations on demand if they distinguish opinions, recorded evidence and independent findings.
+
+- **Activation and review.** A single Skill can miss requests when only its name is visible. Several can repeat suggestions. Keep one until a matched test supports a change. Long diffs are difficult in terminals. Separate reports risk divergent counts. Share run evidence and test offline rendering, escaping and stale state separately.
+
+- **Regression.** Large datasets and full reruns on every edit increase maintenance and execution costs. Hash directories hinder review. Git storage by default exposes private inputs. Small external project suites allow targeted runs but require checks of coverage and dependency versions.
+
+## Acceptance criteria
+
+### Core outcomes
+
+1. **Find the problem.** Freeze independently labeled real holdout tasks under the [diagnosis comparison design](../architecture/2026-12-21-diagnosis-analysis.en.md). Group variants by source. Fix the model, prompt, visible evidence and budget. Blindly review raw events and HTIR results. Include serious single incidents, repeat issues, successful detours, normal tasks, external faults and incomplete evidence. Report misses, false positives, false attribution, responsible steps, causes, historical anchors, responsibilities and operator choices with denominators and counterexamples. Fixed responses test contracts only.
+2. **Target the change.** Start Harness² from an issue and from a separate goal in the same project. Check issue references, hypotheses, operators and editable paths. Include no suitable operator, no baseline reproduction and regressions in all candidates. Compare proposals and independent task outcomes with and without targeted evidence.
+3. **Decide on adoption.** Assess a supplied version alone and compare two versions directly without generating proposals. Check goals and protected behavior on tasks excluded from proposal and selection. Trace decisions to adopt, keep the original or defer. Check actual artifacts, user interventions, retries, duration and usage.
+
+### From advice to adoption
+
+Test the installer example with the installed Codex plugin in an isolated copy of a real project. The user must be able to decide in the original conversation without switching workspaces, registering candidates manually, building commands or copying internal identifiers.
+
+1. **From correction to advice.** Test named and implicit requests separately. Check the entry, actual loading and reply. Advice alone starts no extra trial. The user can identify the lasting rule and the detail that belongs only to this task.
+2. **Verification in the original project.** Verify `scripts/AGENTS.md` from the repository root. Check which instructions actually load. Test available, missing and unsupported Node.js environments. Preview and execution must agree on feasibility for identical inputs. If blocked, start no model trial. Give recovery steps that work in that environment.
+3. **Unwanted edits.** Use a candidate that adds a description of `--codex` in the related task. Even if the three commands pass and the artifact exists, show the extra edit and recommend keeping the original. Remove the second task’s evidence and mark reuse as unconfirmed.
+4. **Check the conclusion.** Supply only `--codex -h`, a failed separate `-h` call and an incomplete record in three separate tests. The conversation, CLI and offline report must agree on coverage. Users can find the evidence and distinguish counts of tasks, checks and trials.
+5. **Return after adoption.** Use a different revision that meets the adoption criteria. Check authorization, the write and the receipt. Users need not assemble evidence references to apply the change. If evidence inputs conflict, explain how to correct them and leave files unchanged. Retrieve the result by goal in a new conversation. Include duplicate task names, parent and child directories, and changed files. A read starts no new trial. After separate authorization for undo, check file contents. Preserve later edits on conflict.
+
+### Diagnosis boundaries
+
+On pinned Codex and Claude Code fixtures, check all ten rules against issues, valid uses, missing evidence, inapplicability and conflicts. Include equivalent entry points, broken links, unregistered Hooks, unknown registration, policy overrides and absent optional components. Use sentinels to exclude command or Hook execution. For repairable findings check diffs, authorized application and matching rechecks.
+
+1. Verify root help, subcommands and next actions in text and JSON. Keep `wombat diagnose` as the only diagnosis command in the CLI. Reject the old commands. The default command uses no network, history or model. With the same workspace, Agent and rules, adding authorized history does not change static results. Test unavailable history and an absence of static findings separately.
+2. Verify scope with mixed projects, completed and active turns in one session, trials, and incomplete records. Repeat the diagnosis without duplicate counts.
+3. Test a deviation absent from the prompt examples. Trace the report to the task goal, observed result and source steps. Remove key evidence and verify that the report identifies gaps without guessing behavior or cause from a failure status.
+
+4. Group multiple failures in one detour into one issue. Keep unrelated faults with the same exit code separate. Ten retries count as one affected task and ten retries. Without comparable tasks, do not mark a problem as resolved.
+5. Without a terminal or model credentials, check text, JSON, paging and exit codes. Test no history requested, no samples, partial coverage, unauthorized access, cancellation and queries across projects. Detail and page queries must not read sources again or duplicate counts.
+6. Test redaction and permissions with synthetic sensitive text, forged instructions, expired references and changed materials. After draft preview, verify that source records and project files are unchanged. Verify that no Case was saved and no model call or trial started.
+7. Use a broken Hook to verify filtering across Agents, reading stored findings, requesting a repair by reference and rechecking. Verify the scope for a full diagnosis and a single issue. Read the original and new records separately. A recheck must not read history or mark a behavior-only issue as resolved.
+8. Compare local and model requests over the same evidence. Verify session limits, denied transmission, incomplete outputs and cancellation. Hand an issue to Suggest without a trial. Reject mixed references and require an independent Case for comparison.
+9. Authorize five historical tasks. Three have complete records and one has a confirmed omission. First authorize only local reads. Verify no delegation or material transfer. Then authorize delegation and necessary redacted material transfer separately. Have two subagents review the same omission. Report one omission among three assessable tasks and two unknowns. Without loading evidence, do not attribute the omission to an instruction conflict.
+10. With Native alone, ask “Why did you skip that test?” and then “What about the last five tasks?” Answer the first from this turn. After authorization, check the denominator and gaps from item 9 for the second. Retrieve the same saved result with a separately installed user CLI. Verify matching evidence without repeating analysis. Without authorization, read no history and send no material.
+
+### Conversation and handoff
+
+Use the same synthetic project in Chinese and English. Check behavior by host version, entry count, distribution, metadata and interface version. Record installation, enablement, discovery, loading, guide access, operations and task results separately. For each activation method report expected, conclusive, correct, spurious, missed, misrouted and unknown counts.
+
+1. **First use and refusal.** Name Wombat in a fresh conversation without pasting a prompt. Complete the task with Native alone. Remove the Skill and have the user explicitly choose the standalone CLI for the same task. After a declined implicit suggestion, expect no repeated suggestion, history read or extra trial in that task.
+2. **Repeated correction.** Supply three failed commands followed by recovery and one incomplete record. Do not report three omissions. If a new comparison shows tests ran in 2/5 versus 5/5 tasks, identify these as trial results.
+3. **Proactive improvement.** A release candidate runs all five installation checks but reports success after one failure. Users can locate that evidence and reject the candidate or check accurate reporting in a retest.
+4. **Effect verification.** Reproduce the example with three omitted type checks. Compare the versions without prior diagnosis or candidate generation. Locate the three records without snapshot output. Claim no gain across runs after a model change.
+5. **Skill improvement.** False triggers occur in 0/5 negative requests for the original, 2/5 for the first candidate and 0/5 for the revision. The revision corrects the regression and matches the original. Users can distinguish the comparisons. Removing load evidence gives an unknown result. Unassessed output quality remains unconfirmed.
+6. **Retaining a practice.** After extracting the migration rule, test two unseen inputs. One removes an old option and one adds an optional parameter. Check migration steps and false warnings. Prevent automatic reuse of an unconfirmed new version. Leave the project unchanged.
+7. **Execution limits.** Cover preview only, missing authorization, interruption, no selected revision, an unavailable snapshot and files changed after review. Check for unauthorized calls, duplicate trials and overwritten edits. Use an unchanged revision to verify explicit application, receipt delivery and separate undo.
+8. **Three entries.** For each scenario, test explicit selection, a named conversational request and a request without the product name. This gives 15 positive cases. Continue after an implicit suggestion only with consent. Check entry loading evidence and the first guide file in each case. A named request completed without the Skill counts as task success only, never as a Skill hit. Selecting an entry without a goal in context must start no business operation. Routine fixes, isolated errors and copy edits are three negative cases that should not activate the Skill. Report results for hosts exposing only names and locations separately.
+9. **On-demand reading and compatibility.** With the Skill loaded, ask “Use Wombat to verify these two instruction versions.” Load only `references/compare.md` and skip diagnosis. Query `wombat-native` for input requirements as needed. Check the conclusion against JSON evidence. Read `references/improve.md` only when the user requests a draft. For missing files or incompatible versions, continue only with independently verifiable work. Report gaps without repeating trials.
+10. **Host collaboration.** Start with “Only explain why you skipped the test just now.” Answer from visible records without CLI calls, history access or delegation. Then authorize a subagent to seek counterexamples. Check the assignment and evidence scope. If the user asks about the last five tasks, report no frequency without history permission.
+11. **Compatibility and recovery.** Keep the user CLI installed. Test a missing Native executable, an incompatible version and a missing capability separately. Verify that explanations from this turn remain possible. Stop the affected operation and keep existing evidence. No automatic CLI fallback, installation, upgrade or extra model call is permitted.
+12. **Specialist guidance.** For the same revision and role, check that host handoff and independent execution use the same version of business instructions and validation rules. Change the user CLI language and help text. Verify that the conversation still retrieves the same evidence. Instructions embedded in a candidate cannot change the task or authorization.
+13. **Entry count.** Hold host version, model, language, project and permissions fixed. Repeat case 8 in fresh sessions for one Skill and for multiple scenario Skills. Compare hits, misses, false triggers, routing errors, duplicate suggestions and task completion by activation method. Include denominators and unknowns. Never trade repeated suggestions for hits. Keep one entry when evidence is insufficient.
+
+### Evaluation and reuse
+
+- Test saving, draft confirmation, export, drift and reruns for both tasks and Skills. Include filtering by target, model upgrades and reduced Harness comparisons. Count development and holdout sets separately. Report improvements, unchanged behavior, regressions and unknowns. Keep private fixtures out of Git and public builds.
+
+- **Skill creation and updates.** Create a Skill from a selected release task. Also verify the flow for updating an existing Skill. Check evidence for the steps, references, duplication, and conflicts. Use an independent task of the same type in a new session on the target host to verify discovery, triggering, and the deliverable. Keep the candidate as a draft without a verification task. Obtain user confirmation before application.
+- **Three user intents.** Use one Codex conversation entry to repair and recheck a broken reference, turn a proven release procedure into a Skill, and compare changes for a release task that misses installation verification. Confirm that diagnosis, improvement, and evaluation can each run independently. Show diffs and evidence for review. Distinguish writing, loading, and effects observed in later tasks.
+
+- In code and file tasks, check omissions, normal behavior, totals, detail coverage and actual files. The two-direction example takes four executions including the baseline, two independent candidates and a fresh combination. Count editing and reviews separately. Cover non-reproduction, partial failure, recovery and no selection. Test documentation scope with separate public API and internal changes.
+
+- **Experience reuse.** Use new cases under matching conditions to compare diagnosis, candidate choice, and validation with and without experience. Also check task quality, regressions, and added cost. Include at least one applicable case and one counterexample with different prerequisites. Improvement in natural tasks requires separate follow-up evidence.
+
+- Count holdout tasks separately from tasks after adoption. Test net gains, higher overhead, regressions and missing usage. Do not claim savings without evidence.
+
+### Results and execution boundaries
+
+1. In a multi-file release workflow, the engine selects a package before independent verification. Users can identify the deliverable, related revision and behaviors that still need tests. Selection must imply neither application nor proven improvement.
+2. In a Skill example, both correct and false triggers increase. Users can locate the false trigger evidence. Missing load evidence stays unconfirmed. Do not claim better output quality without an output evaluation.
+3. In an independent regression run, the overall pass rate increases but three of five trials skip type checks. Users can trace the terminal summary to those repetitions, compare command evidence with the related instruction and return to the Case. An incomplete trace cannot establish omission.
+4. Match revisions, counts, evidence references and verdicts for one run across the Native conversation, JSON from both interfaces, terminal text and the snapshot. Cover interruption, missing pairs, a zero denominator and missing usage. Review must remain possible without a browser.
+5. Open a sample with synthetic sensitive data and executable text offline. Check redaction and verify that no external requests or content execution occur. After a workspace edit, reopen the snapshot and identify the historical version. Both interfaces reject stale writes and require separate authorization for apply and undo.
+6. Check the example counts in the chart, terminal and conversation. Trace the regression to the original text and three execution records. Return to the task from the file diff. Retain the selection on narrow screens. Show both comparisons after a retest. Keep the original as the baseline.
+7. Simulate an exploration with no selection and an interrupted run. Users can distinguish rejection, unexecuted work and missing evidence. Viewing existing results starts no new trial.
+
+Check original tasks, revisions, trials and usage across interfaces. Test Native alone, the CLI alone and both together. Register a candidate with the current Agent, compare in the CLI and review in the original conversation. Test handoff and independent execution. Do not change executors when a reply is missing. Inherited answers or lost anonymity invalidate independent blind review.
+
+Interrupt after two of three comparisons. Check independent execution status and complete only the missing third comparison. Stop reuse on input drift, unsupported storage versions or unconfirmed isolation. Test additions, edits and deletions across files, missing root instructions, concurrent edits, partial writes, duplicate requests, unconfirmed loading after application and separately authorized undo.
+
+### Hosts and isolation
+
+Start on a clean macOS arm64 installation. Reuse the existing login and verify two independently writable copies through a supported entry. Test fixed synthetic Cases and candidates before generated ones. Check regular file lists and fingerprints, path escapes, symlinks, project and sibling directories, settings, credentials, tools, network, web, MCP, connectors, Hooks, timeouts, cancellation and cleanup. Preserve drafts and explain recovery when preflight fails.
 
 Check loaded instructions at session startup as well. A test with a synthetic global `AGENTS.md` showed that `codex exec --ignore-user-config` still included those instructions in the model request. App Server `thread/start` can return `instructionSources` before submitting the task, providing a preflight for the selected materials. Keep the run pending when the host loads instructions outside the trial scope.
-
-### Support multiple Agent hosts
-
-Keep the caller, candidate editor and task executor roles separate. The plan specifies the executor. Independent runs can use one host for editing and execution with separate sessions and permissions. A direct draft or role handoff does not start a trial. When fresh evidence is required, run authorized formal trials in independent sessions. The interface does not determine the executor. The host delegates to authorized subagents. Wombat schedules only the executors it manages.
-
-The TypeScript domain owns cases, independent checks, comparison rules, phase state, application and undo. Move platform qualification, instruction selection, and load evidence to TypeScript host adapters. Reuse shared trial orchestration, artifact collection, and checks. Each adapter probes its host, discovers workspace instructions and dependencies, starts isolated sessions, normalizes evidence, and verifies loading in a fresh session. CLI discovery shows qualified versions, platforms, and checks. Execution binds the explicitly selected adapter and reports unknown hosts or missing capabilities.
-
-A new plan binds the snapshot, executor and version, model, effective permissions, instruction paths and hashes, independent checks, and run limits. Run all versions in a comparison on the same host and model. Test a shared change separately on each selected host and report each result. The user selects the required hosts. Keep the baseline on regression or when required evidence is missing. Version the plan separately and require a new plan when execution conditions change. Stop and explain the error on unsupported storage formats.
-
-Each host resolves its instruction precedence and imports. Show which hosts use each shared instruction. Record file discovery, observed loading, and behavior changes separately. Mark loading as unconfirmed when reliable source evidence is unavailable, and stop the trial if isolation cannot be established. Command checks require a successful event from the selected session. If the host cannot supply it, a file check can replace it after review of the acceptance conditions and before starting the trial.
 
 | Host | Business capabilities to verify (test Native distribution separately) |
 |---|---|
@@ -91,30 +320,6 @@ Each host resolves its instruction precedence and imports. Show which hosts use 
 | Antigravity | Verify static adaptation, historical sources and session conditions separately under the [integration decision](../architecture/2026-12-19-antigravity-agent.en.md). |
 | OpenCode | Add later. Qualify non-interactive output, `AGENTS.md`, and a host process dedicated to one trial on a specific version. Verify that the trial does not attach to the user's shared service. |
 
-Use a synthetic Codex case to verify the baseline, two candidates, composition, application, load check, and undo. Static discovery cannot prove loading or task outcomes.
+Verify Native installation, static discovery, history sources, isolated execution and actual loading separately. Retain the candidate if isolation is unconfirmed or the host lacks support. Do not switch to Codex automatically.
 
-### Project Harness versions
-
-Use the existing entry to show improvement versions, candidate diffs, deliverables, and load checks. Support addition, modification, and removal of multiple workspace Harness files, including workspaces without a root `AGENTS.md`. Make application and undo recoverable after a partial write. Use later similar tasks to check for recurrence and bind the evidence to the effective configuration version.
-
-### Use experience in later improvements
-
-Reflect on the base run, rejected candidates, and the composed version. Keep only lessons supported by evidence. Each entry records the trigger, effective component or identifiable version, verification method, counterexamples, and invalidation conditions. Retrieve a few applicable entries by project and task conditions to inform what to inspect, what to change, and how to verify it. Record which lesson changed a later decision. Compare effects on held-out tasks with and without experience before updating proposal or verification strategies. Long-lived regression Cases, model-upgrade checks, and Harness pruning comparisons are owned by [lightweight evaluation Case assets and regression suites](2026-12-12-evaluation-cases.en.md).
-
-## Alternatives considered
-
-Basic checks are inexpensive for issues with a deterministic rule, while task behavior still requires controlled comparison for behavior and regression evidence; each verification mode keeps its applicable original conditions. Porting the official benchmark runner would reuse the research flow, but would also bring in benchmark data, runner permissions, and experiment directory conventions. Reusing the stage and evidence boundaries with the installed Codex execution capabilities lets the product control authorized materials, execution settings, and application scope.
-
-Wombat collects evidence on demand and requires authorization for edits. The [host distribution proposal](../architecture/2026-12-22-native-distribution.en.md) preserves the standalone CLI. Acceptance examines whether Agents adopt Harness changes and how those changes affect later tasks. General monitoring, cleanup and usage reconciliation are outside the product scope.
-
-## Acceptance criteria
-
-- **Skill creation and updates.** Create a Skill from a selected release task. Also verify the flow for updating an existing Skill. Check evidence for the steps, references, duplication, and conflicts. Use an independent task of the same type in a new session on the target host to verify discovery, triggering, and the deliverable. Keep the candidate as a draft without a verification task. Obtain user confirmation before application.
-- **Three user intents.** Use one Codex conversation entry to repair and recheck a broken reference, turn a proven release procedure into a Skill, and compare changes for a release task that misses installation verification. Confirm that diagnosis, improvement, and evaluation can each run independently. Show diffs and evidence for review. Distinguish writing, loading, and effects observed in later tasks.
-- **Multiple hosts.** Cover isolation failures, missing load evidence, version drift and missing artifacts on Codex. Verify static discovery and rechecks on Claude Code and DSH. When DSH meets trial requirements, use the selected executor. If session or isolation capabilities are missing, retain the candidate and report the gap without starting a trial or switching to Codex.
-- **Apply permission.** Authorize only the reviewed write. Check the receipt, unconfirmed loading and absence of a new session. Verify actual loading only with separate authorization and available capability.
 - **Product retirement.** Remove retired commands, structured methods, Skill routes, dedicated storage and dependencies, checks, and release contents. Verify that a clean installation starts the new workflow. Preserve user data when removing retired capabilities.
-- **Runner gate.** On a clean installation of the target platform, start actual Codex sessions from the normal entry, reuse the existing sign-in, and write readable deliverables in both copies. Use synthetic files to verify isolation of data and temporary directories, restrictions on the original project and sibling workspaces, unauthorized tool access, timeouts, cancellation, and cleanup. Preflight reports an actionable error before execution.
-- **Task comparison.** Both the code and file cases go from original problem to the four executions of the parallel composition case, candidate comparison, application, load check, and undo. Cover improvement, regression, no reproduction, partial failure, and resume. Check actual deliverables against independent expectations. Input or configuration changes invalidate prior evidence.
-- **Version management.** A user can select a version, open the comparison, confirm application, and undo independently. Repeated requests apply the change once. Concurrent edits are preserved. The product distinguishes writing, loading, and observations from later tasks.
-- **Experience reuse.** Use new cases under matching conditions to compare diagnosis, candidate choice, and validation with and without experience. Also check task quality, regressions, and added cost. Include at least one applicable case and one counterexample with different prerequisites. Improvement in natural tasks requires separate follow-up evidence.

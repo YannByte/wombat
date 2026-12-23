@@ -12,7 +12,7 @@
 
 目录表示决策状态。部分交付不代表提案已经完成。
 
-了解 Harness 诊断，先读[产品决策](proposed/product/2026-12-21-harness-diagnosis.md)。
+了解 Wombat 的诊断、改进和评测，先读[产品决策](proposed/product/2026-11-20-harness-improvement.md)。
 
 [设计参考与致谢](REFERENCES.md)介绍 Wombat 借鉴的开源项目。
 

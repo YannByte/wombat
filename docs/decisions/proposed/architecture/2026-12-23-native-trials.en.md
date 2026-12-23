@@ -10,7 +10,7 @@ Users want to decide in the original conversation whether to keep a rule. The cu
 
 ## Proposal
 
-This proposal supports the first [goal-driven improvement](../product/2026-12-22-goal-driven-improvement.en.md) journey. To preserve host scheduling and cancellation, the original proposal required fresh host subagents for all formal trials and independent semantic reviews. It excluded the independent sessions allowed by [Host Native](2026-12-22-host-native.en.md). [Executor selection by task](2026-12-23-native-execution.en.md) supersedes that restriction. The evidence and delivery requirements below remain.
+This proposal supports the first [goal-driven improvement](../product/2026-11-20-harness-improvement.en.md#from-advice-to-adoption) journey. To preserve host scheduling and cancellation, the original proposal required fresh host subagents for all formal trials and independent semantic reviews. It excluded the independent sessions allowed by [Host Native](2026-12-22-host-native.en.md). [Executor selection by task](2026-12-23-native-execution.en.md) supersedes that restriction. The evidence and delivery requirements below remain.
 
 The current Agent keeps the conversation context. It interprets the goal, drafts changes, suggests cases, requests permission and explains results. Isolated execution follows the [trial lifecycle](2026-12-19-evaluation-trial-lifecycle.en.md). Evaluation owns trial identity, seals evidence and verifies conclusions. Verify Codex first and other hosts separately.
 

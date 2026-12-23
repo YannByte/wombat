@@ -12,9 +12,9 @@ Status: proposed
 
 ### 分开选择交互方式和执行方
 
-CLI 和宿主 Native 是平等的使用方式。CLI 由终端用户、脚本或 CI 选择操作。宿主 Native 由当前 Agent 结合可见上下文、原生工具和用户授权组织工作，向用户展示分工、进度和中断。两者遵循[按目标改进的产品决策](../product/2026-12-22-goal-driven-improvement.md)。
+CLI 和宿主 Native 是平等的使用方式。CLI 由终端用户、脚本或 CI 选择操作。宿主 Native 由当前 Agent 结合可见上下文、原生工具和用户授权组织工作，向用户展示分工、进度和中断。两者遵循[按目标改进的产品决策](../product/2026-11-20-harness-improvement.md#execution-and-adoption)。
 
-本提案替换[只交付 CLI](2026-12-17-cli-only.md)、[操作契约](2026-12-13-host-operations.md)、[官方 Skill 分发](2026-12-22-agent-skill-delivery.md)和[对话决策](../product/2026-12-22-agent-conversation.md)中强制所有交互和业务调用经过 CLI 的限制。保留[CLI 插件](../../implemented/architecture/2026-12-22-cli-plugin.md)的职责、独立安装、具名操作和按需加载的[场景指引](2026-12-22-skill-references.md)。按[宿主交付决策](2026-12-22-native-distribution.md)，Native 可使用宿主插件。用户 CLI 不承担市场维护。
+本提案替换[只交付 CLI](2026-12-17-cli-only.md)、[操作契约](2026-12-13-host-operations.md)、[官方 Skill 分发](2026-12-22-agent-skill-delivery.md)和[对话决策](../product/2026-11-20-harness-improvement.md#entry-points)中强制所有交互和业务调用经过 CLI 的限制。保留[CLI 插件](../../implemented/architecture/2026-12-22-cli-plugin.md)的职责、独立安装、具名操作和按需加载的[场景指引](2026-12-22-skill-references.md)。按[宿主交付决策](2026-12-22-native-distribution.md)，Native 可使用宿主插件。用户 CLI 不承担市场维护。
 
 1. 官方 Skill 引导触发、分流和对话。业务插件提供专业指引，Agent 插件维护宿主差异。构建时组装适用内容，按宿主和版本验收。
 2. 宿主可直接解释或拟稿。按[双 CLI 决策](2026-12-22-native-cli.md)，需要业务操作时调用独立的 `wombat-native`。Skill 和该程序共同构成 Native 前端。调用不授权启动额外模型。

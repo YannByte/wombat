@@ -8,7 +8,7 @@ Status: proposed
 
 In two release tasks, tests failed at the project root and then passed in `app/`. In one task, the loaded Skill specified the wrong directory. In the other, the script at the root was broken. Grouping by command sequence would combine two problems. Checking only the final result would miss both detours.
 
-[Harness diagnosis](../product/2026-12-21-harness-diagnosis.en.md) must explain why an execution differed from expectations and identify tasks affected by the same defect. Execution evidence, explanations and conclusions across tasks can change at different times. When counterexamples emerge, we must be able to correct the grouping and retain the basis for the original decision.
+[Harness diagnosis](../product/2026-11-20-harness-improvement.en.md#diagnosis) must explain why an execution differed from expectations and identify tasks affected by the same defect. Execution evidence, explanations and conclusions across tasks can change at different times. When counterexamples emerge, we must be able to correct the grouping and retain the basis for the original decision.
 
 ## Proposal
 

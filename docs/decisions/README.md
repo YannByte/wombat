@@ -12,7 +12,7 @@ This directory records lasting rationale, considered alternatives, and consequen
 
 Directories show decision status. Partial delivery does not complete a proposal.
 
-For Harness diagnosis, start with the [product decision](proposed/product/2026-12-21-harness-diagnosis.en.md).
+For diagnosis, improvement and evaluation, start with the [product decision](proposed/product/2026-11-20-harness-improvement.en.md).
 
 See [Design references and acknowledgments](REFERENCES.md) for the projects that informed Wombat’s design.
 

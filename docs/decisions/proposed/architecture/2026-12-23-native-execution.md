@@ -10,7 +10,7 @@ Status: proposed
 
 ## 方案
 
-依照[按目标改进](../product/2026-12-22-goal-driven-improvement.md)，用户留在原对话。业务插件按每一步所需的证据、能力和授权选择执行方。本决策取代 [Native 试跑](2026-12-23-native-trials.md)中正式试跑与独立语义评阅只能交给宿主子 Agent 的限制。保留冻结输入、隔离试跑、独立取证和采用条件。
+依照[按目标改进](../product/2026-11-20-harness-improvement.md#execution-and-adoption)，用户留在原对话。业务插件按每一步所需的证据、能力和授权选择执行方。本决策取代 [Native 试跑](2026-12-23-native-trials.md)中正式试跑与独立语义评阅只能交给宿主子 Agent 的限制。保留冻结输入、隔离试跑、独立取证和采用条件。
 
 ### 谁执行哪一步
 

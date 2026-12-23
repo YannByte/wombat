@@ -10,7 +10,7 @@ A history window can contain hundreds of steps. A successful wrapper can hide a 
 
 ## Proposal
 
-This decision replaces the single call per execution in the [analysis method](2026-12-21-diagnosis-analysis.en.md). It also replaces permission for the main session to submit formal diagnosis opinions under the [Diagnosis plugin](2026-12-21-diagnosis-plugin.en.md), [host handoff](2026-12-22-host-native.en.md) and [product decision](../product/2026-12-21-harness-diagnosis.en.md). Keep the five modules, history authorization, independent trial requirements and read-only queries. See the [CLI guide](../../../guides/cli.en.md) for commands and limits.
+This decision replaces the single call per execution in the [analysis method](2026-12-21-diagnosis-analysis.en.md). It also replaces permission for the main session to submit formal diagnosis opinions under the [Diagnosis plugin](2026-12-21-diagnosis-plugin.en.md), [host handoff](2026-12-22-host-native.en.md) and [product decision](../product/2026-11-20-harness-improvement.en.md#diagnosis). Keep the five modules, history authorization, independent trial requirements and read-only queries. See the [CLI guide](../../../guides/cli.en.md) for commands and limits.
 
 | Decision | Execution constraint |
 |---|---|

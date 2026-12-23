@@ -6,7 +6,7 @@ Status: proposed
 
 ## 问题
 
-[轻量评测 Case 资产与回归集](../product/2026-12-12-evaluation-cases.md)确立了“少而精、从日常工作流沉淀、复用现有隔离评测内核”的产品方向。要在遵守[隐私规则](../../../reference/privacy.md)的前提下落地，需要明确五项技术设计：Case 与 Suite 的模块归属和存储模型、与现有 `evaluation_plan` / `skill_evaluate` 的复接方式、输入文件漂移（`stale`）判定与夹具策略、无工具角色起草隔离边界，以及跨模型升级与 Harness 精简的批量编排与中断恢复机制。
+[轻量评测 Case 资产与回归集](../product/2026-11-20-harness-improvement.md#cases-and-suites)确立了“少而精、从日常工作流沉淀、复用现有隔离评测内核”的产品方向。要在遵守[隐私规则](../../../reference/privacy.md)的前提下落地，需要明确五项技术设计：Case 与 Suite 的模块归属和存储模型、与现有 `evaluation_plan` / `skill_evaluate` 的复接方式、输入文件漂移（`stale`）判定与夹具策略、无工具角色起草隔离边界，以及跨模型升级与 Harness 精简的批量编排与中断恢复机制。
 
 ## 方案
 

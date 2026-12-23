@@ -18,6 +18,4 @@ A standalone HTML page made long comparisons easier to browse. It also required 
 
 ## Consequences and verification
 
-Remove the HTML plugin, its protocol action and its CLI options. Keep local JSON evidence for checks and Skill evaluations. CLI tests verify that removed options fail. Integration tests check run selection, summaries and read-only revision review.
-
-The [run review proposal](../../proposed/product/2026-12-20-run-review.en.md) would allow read-only HTML snapshots on request. It retains CLI queries and authorization boundaries. This decision applies until delivery of that proposal.
+The original decision removed the separate HTML plugin and its protocol action. The [run review proposal](../../proposed/product/2026-11-20-harness-improvement.en.md#run-review) supersedes the exclusion of HTML output. The CLI now supports a read-only snapshot with `report --html`. Keep local JSON evidence for checks and Skill evaluations. Verify run selection, summaries and read-only revision review.

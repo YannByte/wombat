@@ -18,6 +18,4 @@ Status: implemented
 
 ## 影响与验证
 
-删除 HTML 插件、协议动作和对应命令选项。保留检查和 Skill 评测的本地 JSON 证据。CLI 测试验证旧选项被拒绝，集成测试核对运行选择、摘要和修订审阅的只读行为。
-
-[单次运行审阅提案](../../proposed/product/2026-12-20-run-review.md)拟重新允许按需生成只读 HTML 快照。该提案保留 CLI 查询与授权边界，本决策在提案交付前仍然适用。
+原决定移除了独立 HTML 插件和对应协议动作。[单次运行审阅](../../proposed/product/2026-11-20-harness-improvement.md#run-review)取代了排除 HTML 输出的限制。CLI 已支持通过 `report --html` 按需生成只读快照。保留检查和 Skill 评测的本地 JSON 证据，核对运行选择、摘要和修订审阅的只读行为。
