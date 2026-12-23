@@ -14,12 +14,16 @@
       "en": "49d12620ef0d2c333d41b6cc761c672cd4514b4a13ae9f3ddc62d59a200cb27f"
     },
     "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/user-journey": {
-      "zh": "e57f6490a2419ee3884adfa0967add22411d2714691605b98c99d66415ae0204",
-      "en": "78bae74761cb7b5b1be05324592a6a28e2dbd187703c55fe7df76c7504425141"
+      "zh": "71da2161af82e35ee6bac75b780671fcca0c3fa09aae35e7bac6b92a9b3f4e53",
+      "en": "35424ad6e636b94bbdc83bbb8b134b29011606ba31416697905064c4592c572b"
     },
-    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/example": {
-      "zh": "88dc913a66655bc0f75035c7573a3c95a424a056a163575efb30f3c646dc0b36",
-      "en": "51470662bc51261508dd81608044404f0611c74844ad5127413967b967bb1359"
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/when-to-keep-a-rule-in-the-first-release": {
+      "zh": "8d359e2ea7ba34780a483b6588a96b6bcbd07283fce2ae23c4e7616196b73012",
+      "en": "a183d7748203135da70afcf0038445c2ff46753dd12099005e84cddf0f921d0f"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/public-api-example": {
+      "zh": "0bbffe369e89a7861064418853d3d1d0cce4f72a71879178f4a60f4069c35097",
+      "en": "2dc5a296b8f79f42baf642b682ddaa40c103cc7c48b7f1472f837847e87f60bc"
     },
     "/decision-note-improve-the-harness-within-user-goals-and-authority/proposal/g1-start-with-the-behavior-the-user-wants-to-change": {
       "zh": "128fdafc9111d6278c10bb58f4a532cb27d17e9866c8e454b0c0edfe79d50ceb",
@@ -50,12 +54,20 @@
       "en": "8426116f1927f00d36fa3e0991d1a4f2bfa44112eb1183121d2514e9c716d61c"
     },
     "/decision-note-improve-the-harness-within-user-goals-and-authority/alternatives-considered": {
-      "zh": "e726e63420f6359abef11b9967525213dca71ad4b33a5f387933b69b797017b3",
-      "en": "d376268a4a37fddfa0fa217c67a42d3e64c08e5395e4c0c9bc266e6b1563ead2"
+      "zh": "f6999677d1684f4f95e11942f069805ff8ae2b101174096a0b5f4e3ccfcb1de9",
+      "en": "5dbfdaaecd2e5353558d141ba836f8d02c2403fa51c8c44eb3e68a32f16f4de1"
     },
     "/decision-note-improve-the-harness-within-user-goals-and-authority/acceptance-criteria": {
-      "zh": "81efe7ed6b30c80f87f9180c5e7ee3285999b0a9760f14c317c8ea33124c10af",
-      "en": "d430c0e243807a05a3a4d8a7e695c01c28430f9c150764b32a4782722c7f1723"
+      "zh": "1c7a9e56d0fd24fc2214dc0a69fb3cfe5fde6939ba1902df4fde470ee5a2e01c",
+      "en": "26911898ffeba8bead0ae6853d0820117e7c96c4f4c1bca98297d533c9a4e0bc"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/acceptance-criteria/acceptance-of-the-first-release-journey": {
+      "zh": "b3733b6a4d58485a40565e2f21fbf4caa38583e46fced6888c8291a34e326a37",
+      "en": "63d417067cdcda169afca552a106bec196dc8bbdd5d21f725f32bfbabb9d440c"
+    },
+    "/decision-note-improve-the-harness-within-user-goals-and-authority/acceptance-criteria/additional-acceptance-tests": {
+      "zh": "56c2ac073080fc744cf9490e20df77db0679b441f48d9fb31760662ecc8aa647",
+      "en": "e40dbde2f90f14a39f8b9d13710cd9dd3f59af94af910741a7ab30fa6fa308dc"
     }
   }
 }

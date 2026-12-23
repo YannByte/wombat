@@ -16,14 +16,53 @@ Users can start or stop with any request below. Ask only for information that af
 
 ### User journey
 
+The first release focuses on developers who use Codex regularly in one repository. A developer may want to correct an omission or keep a useful check. The journey succeeds when the developer can use evidence to adopt a change, keep the original or defer the decision. They can find that evidence again in a new conversation. They can also stop after advice or bring their own revision for verification.
+
 | User request | What Wombat does | What the user sees |
 |---|---|---|
-| “Why did you miss the docs?” | Explain the observed omission. Use [diagnosis](2026-12-21-harness-diagnosis.en.md) only when more evidence is needed. | The relevant requirement, evidence and unknowns. Stop if the user asked only for an explanation. |
-| “How would you fix it?” | Draft a focused edit from the context. State what must keep working. | A before-and-after diff with the file and reason. Mark untested behavior. Leave the project unchanged. |
-| “Does this version work?” | Use the supplied revision directly. Check existing evidence and run only the missing authorized comparisons. | Show what improved, regressed or remains unknown. Link each claim to its evidence. |
-| “Use this version.” | Check the reviewed revision, dependencies and required verification. Apply only with explicit authorization. | State what changed and how to undo it. Preserve later edits on conflict. Undo needs separate authorization. |
+| “Why did you miss the docs?” | Explain the facts visible in this conversation. Use [diagnosis](2026-12-21-harness-diagnosis.en.md) only if more evidence is necessary and authorized. | Show the requirement, observed behavior and unknowns. Stop if the user asked only for an explanation. |
+| “Keep doing these checks in future.” | Use the current context. Follow the [conversation rules](2026-12-22-agent-conversation.en.md) for named and implicit requests. | If the user did not name Wombat, give advice first. When useful, offer once to verify the checks with Wombat on another task. Wait for consent before calling Wombat. Do not repeat a declined offer. |
+| “How would you fix it?” | Identify where the rule applies. Separate the lasting requirement from the criteria for this task. | Show the file, original text, proposed edit, scope and behavior to preserve. State that verification is pending and the project is unchanged. |
+| “Does this version work?” | Use the reviewed revision. Find existing evidence first. Run only missing comparisons within the authorized scope. | Give the recommendation and main risk first. Show behavior under each version, the related edit and evidence. Give one next step when the user must decide. |
+| “Use this version.” | Check the revision, dependencies and required verification. Apply only the reviewed edits with explicit authorization. | List changed files, the receipt and how to undo. Preserve later edits on conflict. Undo needs separate authorization. |
+| “Does the last change still work?” | Find the previous result in this project. Check the current files against the recorded revision. | Separate the previous finding from what is known now. Viewing a result starts no trial. |
 
-### Example
+### When to keep a rule in the first release
+
+A user asks the Agent to explain `--codex` in an installation script. They then ask for the same three checks on future edits. The Agent should make the proposal in the same conversation.
+
+> Add a rule to `scripts/AGENTS.md`. After you edit `scripts/install/install.sh`, check the syntax, `--help` and `-h` separately. Report each result. Limit edits to the request and report unrelated problems separately.
+>
+> The explanation of `--codex` belongs to this task alone. The project files are unchanged.
+
+Before drafting, the Agent considers whether each requirement still applies if the next task changes only a different option. Include the reusable behavior, conditions and exceptions in the proposal. Keep explanations of specific options, sample data and the current deliverable in the task. Ask the user only if missing information changes the scope of the rule. The user need not prepare test cases.
+
+**Check whether verification is possible.** After the user selects Wombat, check the project, working directory, applicable instructions and inputs. Check the tools in the isolated environment before you offer a trial. Use the same checks for preview and execution. Check for changes again before execution. The first release should support instructions in a subdirectory from the repository root and authorized Node.js tests in isolation. If a requirement cannot be met, keep the draft. Explain the obstacle and give a feasible next step. Never silently switch roots, change paths or weaken isolation. If the scope changes, check authorization and comparability again.
+
+**Test reuse.** When the user wants a lasting rule, select a related task that can expose unintended behavior. Keep the workflow and change a requirement specific to the original task. Identify what must stay unchanged before the trial. If the user asks about one task only, limit verification and conclusions to that task.
+
+| Task | Expected behavior | Required limits |
+|---|---|---|
+| Original task, explain `--codex` | Explain that this option installs only the plugin. Report each of the three checks. | Preserve existing options. Do not download or install anything. |
+| Related task, explain only `--no-modify-path` | Repeat the checks. Explain the effect on shell configuration. | Start from the same original script. Do not add or edit the explanation of `--codex`. |
+
+Compare the original and the same candidate revision on each task. Without reusable evidence, two tasks with two versions each require four executions in this example. State the materials, executor and expected count before starting. Proceed directly when authorized. If the user authorizes only the original task, report its result and mark reuse as unverified. Do not extend authorization to cover additional tests.
+
+If trials need authorization, ask once. For example, “Codex will use the same script with both sets of instructions. It will repeat this edit and change a different option in a separate task. The four expected trials use model resources and leave project files unchanged. Run the comparisons now?”
+
+**Base the recommendation on evidence.** Check the execution record and the deliverable diff. Distinguish a missing command match, a failed command and an incomplete record. If the only observed call used `--codex -h`, say “The Agent checked plugin mode. It did not check `-h` separately in default mode.” If only a summary is available, report the match that the evidence supports. When `;` separates commands, the final exit code cannot prove that every command succeeded. A mismatch cannot establish that the feature went untested. Do not assume that different calls are equivalent.
+
+| Evidence | Recommendation |
+|---|---|
+| The target improves, protected behavior passes and evidence covers all required tasks in scope | Recommend adoption. State the scope and sample size. One comparison cannot establish long-term reliability. |
+| A critical behavior regresses, a change exceeds the agreed scope or sufficient comparisons show no clear improvement | Recommend keeping the original. Show the task and the exact difference. Narrow the rule first if the user requests a revision. |
+| No finding rules out adoption yet, but a required task is missing, the versions do not match or key evidence is uncertain | Defer adoption. Identify the missing evidence and the smallest additional test. Keep existing results. |
+
+The Agent could reply, “Keep the original. The candidate reported all three checks separately, but it also added a description of `--codex` when asked to change only `--no-modify-path`. Keep only the check requirements in the rule.” A candidate run alone can show an extra edit. It cannot establish a regression relative to the original.
+
+**Return to an earlier result.** Search accessible Wombat records in the confirmed project by goal and affected files. For one match, show the task, time, revision and known adoption status. For multiple matches, let the user select by task and time. Explain a project mismatch and confirm the scope before switching. With no record, report the result as unknown. Users need not remember paths or IDs. Do not read chat history.
+
+### Public API example
 
 For “Stop missing docs when you change a public API,” propose “Update documentation when the public API changes. Leave it unchanged for internal edits.” If verification is requested, test both cases. If the candidate updates docs for internal edits, recommend keeping the original. Show the failing task and linked edit. Do not apply the candidate or start another search.
 
@@ -108,11 +147,24 @@ Obtain separate explicit authorization for apply and undo after review of the ex
 
 ## Alternatives considered
 
+- Repeating only the original task costs less but can hide a requirement that carries over to unrelated work. Adding a second comparison to every request wastes resources. Select tasks for the decision at hand and reuse comparable evidence first.
 - Ask users to choose Suggest, Quick or Full, or Lite, Standard or Deep. Fixed tiers are easy to describe. Extra tasks, repetitions, exploration and review address different questions at different costs. Reject both sets of user-facing tiers.
 - Delegating everything to the engine repeats context preparation. Delegating everything to the current Agent makes independent verification and unattended execution difficult. Supporting both paths requires checks across paths for revision origin and evidence.
 - Mandatory CLI routing standardizes calls but makes even an explanation depend on a command. Hosts can use public operations on demand if they distinguish opinions, recorded evidence and independent findings.
 
 ## Acceptance criteria
+
+### Acceptance of the first release journey
+
+Use the installed Codex plugin in an isolated copy of a real project. Follow G4 and G5 for extra sessions, transfer of material, writes and undo. The user must be able to decide in the conversation. Record an incomplete journey if a tester must switch workspaces, register a candidate manually, assemble commands or paste internal IDs.
+
+1. **From correction to advice.** Test named and implicit requests separately. Check the entry, actual loading and reply. Advice alone starts no extra trial. The user can identify the lasting rule and the detail that belongs only to this task.
+2. **Verification in the original project.** Verify `scripts/AGENTS.md` from the repository root. Check which instructions actually load. Test available, missing and unsupported Node.js environments. Preview and execution must agree on feasibility for identical inputs. If blocked, start no model trial. Give recovery steps that work in that environment.
+3. **Unwanted edits.** Use a candidate that adds a description of `--codex` in the related task. Even if the three commands pass and the artifact exists, show the extra edit and recommend keeping the original. Remove the second task’s evidence and mark reuse as unconfirmed.
+4. **Check the conclusion.** Supply only `--codex -h`, a failed separate `-h` call and an incomplete record in three separate tests. The conversation, CLI and offline report must agree on coverage. Users can find the evidence and distinguish counts of tasks, checks and trials.
+5. **Return after adoption.** Use a different revision that meets the adoption criteria. Check authorization, the write and the receipt. Users need not assemble evidence references to apply the change. If evidence inputs conflict, explain how to correct them and leave files unchanged. Retrieve the result by goal in a new conversation. Include duplicate task names, parent and child directories, and changed files. A read starts no new trial. After separate authorization for undo, check file contents. Preserve later edits on conflict.
+
+### Additional acceptance tests
 
 Use synthetic projects to check actual calls, revisions, evidence and usage. All numbers below are test examples.
 
