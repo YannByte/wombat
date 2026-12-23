@@ -598,6 +598,11 @@ export type Command =
       sourceRefs?: string[];
       model?: string;
       maxSessions?: number;
+      mode?: "selective" | "full";
+      maxTurns?: number;
+      timeoutMs?: number;
+      maxTokens?: number;
+      taskTokens?: number;
     }
   | {
       action: "diagnosis_issues";

@@ -133,7 +133,13 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
           .map(line=>JSON.parse(line)).filter(item=>item.role==='executor').at(-1)?.current==='domain-specific') return;
     if (mode === 'pause-' + role || (mode==='pause-second'||mode==='pause-concurrent-advice')&&role==='proposer'&&data.direction==='domain-specific') return;
     let result;
-    if(role==='diagnoser')result=mode==='malformed'?{diagnoses:'bad'}:{diagnoses:[],gaps:[]};
+    if(role==='triage')result={selected:[data.executions[0].execution],deferred:data.executions.slice(1).map(r=>r.execution)};
+    if(role==='diagnoser'&&mode==='investigate')result=data.evidence?{diagnoses:[{
+      failure_manifestation:'The requested effect needs an independent check.',evidence:[data.evidence.step.id],
+      candidate_responsible_steps:[],responsible_steps:[],failure_reason:null,agent_design_issue:null,
+      affected_component:null,defect_class:null,implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]
+    }],gaps:[]}:{inspect:data.steps.find(s=>s.result==='success').id};
+    else if(role==='diagnoser')result=mode==='malformed'?{diagnoses:'bad'}:{diagnoses:[],gaps:[]};
     if (role === 'grader') {
       if (mode === 'timeout') return;
       result = data.checks.map(({id,text,preserve}) => ({
@@ -315,17 +321,63 @@ function setup(t: TestContext, stepClock:boolean|'advice'=false) {
   return {send,call,observe,events,mode,spec,target,project,data,cli,env};
 }
 
+test('diagnosis screens successful traces, then investigates in one isolated thread per execution',t=>{
+  const {cli,env,project,mode,events}=setup(t);
+  mode('investigate');
+  const dir=path.join(env.HOME,'sessions');
+  mkdirSync(dir);
+  for(const id of ['one','two']){
+    const rows=[{type:'session_meta',payload:{id,cwd:project}},
+      {type:'event_msg',payload:{type:'user_message',message:'Run tests. PRIVATE_MARKER'}},
+      {type:'response_item',payload:{type:'function_call',call_id:'one',arguments:'{"cmd":"npm test"}'}},
+      {type:'event_msg',payload:{type:'exec_command_end',call_id:'one',exit_code:0,stdout:'PRIVATE_MARKER'}}];
+    writeFileSync(path.join(dir,id+'.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
+  }
+  const diagnose=(...options:string[])=>{
+    const child=spawnSync(process.execPath,[...cli,'diagnose','--agent','codex','--model','fixture','--sessions','2',
+      '--source-ref','one.jsonl#1','--source-ref','two.jsonl#1','--json',...options],{cwd:project,
+      env:{...env,CODEX_HOME:env.HOME},encoding:'utf8',timeout:20000});
+    assert.equal(child.status,0,child.stderr+child.stdout.slice(0,512));
+    assert.doesNotMatch(child.stdout,/PRIVATE_MARKER/);
+    return JSON.parse(child.stdout).data;
+  };
+  const run=diagnose('--mode','selective');
+  const calls=events();
+  assert.deepEqual(calls.map(c=>c.role),['triage','diagnoser','diagnoser'],JSON.stringify(run.analysis));
+  assert.equal(calls[1].attemptId,calls[2].attemptId);
+  assert.equal(calls[1].cwd,calls[2].cwd);
+  assert.notEqual(calls[0].cwd,calls[1].cwd);
+  assert.doesNotMatch(JSON.stringify(calls),/PRIVATE_MARKER/);
+  assert.equal(run.analysis.sessions,2);
+  assert.equal(run.analysis.screened.length,2);
+  assert.equal(run.analysis.selected.length,1);
+  assert.equal(run.analysis.investigations[0].turns,2);
+  assert.equal(run.analysis.investigations[0].reads.length,1);
+  assert.equal(run.analysis.uncovered.length,0);
+  assert.ok(run.issues.some((i:{title:string})=>i.title.includes('independent check')));
+  const full=diagnose('--mode','full');
+  assert.equal(full.analysis.investigations.length,2);
+  assert.notEqual(events()[3].cwd,events()[5].cwd);
+  assert.equal(diagnose('--max-turns','1').analysis.investigations[0].stop,'TURN_LIMIT');
+  const limited=diagnose('--max-tokens','27').analysis;
+  assert.equal(limited.sessions,1);
+  assert.equal(limited.stop,'TOKEN_LIMIT');
+  assert.equal(limited.uncovered.length,2);
+  assert.equal(diagnose('--task-tokens','27').analysis.investigations[1].stop,'TOKEN_LIMIT');
+});
+
 test('diagnosis limits model sessions, redacts local sources and keeps evidence after invalid output',async t=>{
   const {cli,env,project,mode,events}=setup(t);
   const dir=path.join(env.HOME,'sessions');
   mkdirSync(dir);
-  for(const id of ['first','second']){
+  for(const id of ['first','second','missing-result']){
     const rows=[
       {type:'session_meta',payload:{id,cwd:project}},
       {type:'event_msg',payload:{type:'user_message',message:'Run tests. PRIVATE_MARKER'}},
       {type:'response_item',payload:{type:'function_call',call_id:'one',arguments:'{"cmd":"npm test"}'}},
       {type:'event_msg',payload:{type:'exec_command_end',call_id:'one',exit_code:1,stdout:'PRIVATE_MARKER'}},
     ];
+    if(id==='missing-result')rows.pop();
     writeFileSync(path.join(dir,id+'.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
   }
   const diagnose=()=>{
@@ -392,6 +444,12 @@ test('diagnosis limits model sessions, redacts local sources and keeps evidence 
   assert.equal(native('task read',{taskId:imported.taskId}).sourceRef,selected.sourceRef);
   assert(native('task list',{}).tasks.some((item:{taskId:string})=>item.taskId===imported.taskId));
   assert.equal(events().length,4);
+  const mixed=native('diagnosis analyze',{...scope,authorize:'diagnosis.analyze',authorizeHistory:'history.read',
+    sourceRefs:['missing-result.jsonl#1',scope.sourceRefs[0]]});
+  assert.equal(mixed.analysis.sessions,1);
+  assert.equal(mixed.analysis.skipped.length,1);
+  assert.equal(mixed.analysis.uncovered.length,0);
+  assert.equal(events().length,5);
 });
 
 test('Local blocks missing requirements and ignores unrelated overrides even after planning',t=>{

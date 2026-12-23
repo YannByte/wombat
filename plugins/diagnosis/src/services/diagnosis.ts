@@ -3,11 +3,14 @@ import {attributionHandoff,type AttributionFiles,type Stage} from './attribution
 import {CoreError,type Command,type DiagnosisResult,type DiagnosisDetail,type CheckResult,type AgentId} from '../contracts.js';
 import {isDiagnosisResult} from '../generated/validate-records.js';
 import {object,type StructuredCall,type CallContext} from '@wombat/runtime';
-import type {HistorySource,ExecutionRecord} from '@wombat/workspace';
+import {selection,screeningInput,screeningContract,investigation,inquiryLoop,configurationEvidence,type Investigation} from '../domain/inquiry.js';
+import {currentFiles} from '../domain/leads.js';
+import type {HistorySource,ExecutionRecord,WorkspaceFacts} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
 import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContract,type ExecutionTrace} from '../domain/trace.js';
 import {observe} from '../domain/behavior.js';
-import {attribute,modelInput,contract,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
+import {eligible,attribute,contract,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
+import {publishReview} from './reviewed-report.js';
 import {consolidate} from '../domain/consolidate.js';
 import {readCheck,checkFindings} from './records.js';
 
@@ -21,12 +24,12 @@ function guard(signal:AbortSignal){
   if(signal.aborted)throw new CoreError('CANCELLED','Diagnosis cancelled.');
 }
 export function scope(request:Request,now:number){
-  const {history,sourceRefs,model,maxSessions,action,...rest}=request;
+  const {history,sourceRefs,model,maxSessions,mode,maxTurns,maxTokens,taskTokens,timeoutMs,action,...rest}=request;
   const agent=rest.configurationAgents?.[0];
   if(history!==undefined&&(!/^[1-9]\d*d$/.test(history)||sourceRefs)||
     (history||sourceRefs)&&(rest.configurationAgents?.length!==1||rest.candidate)||
     model!==undefined&&(!model.trim()||/[\x00-\x1f\x7f]/.test(model)||!history&&!sourceRefs)||
-    maxSessions!==undefined&&!model)throw invalid();
+    [maxSessions,mode,maxTurns,maxTokens,taskTokens,timeoutMs].some(x=>x!==undefined)&&!model)throw invalid();
   const from=history?now-Number(history.slice(0,-1))*86400000:undefined;
   if(from!==undefined&&(!Number.isSafeInteger(from)||!Number.isFinite(new Date(from).getTime())))throw invalid();
   return {check:{...rest,action:'check' as const},agent,from,cap:model?Math.min(maxSessions??1,100):0};
@@ -35,7 +38,7 @@ export function scope(request:Request,now:number){
 export function previewDiagnosis(request:Request) {
   const {cap}=scope(request,Date.now());
   const {project,configurationAgents,rules,history,sourceRefs,model}=request;
-  return {project,configurationAgents,rules,history,sourceRefs:sourceRefs?.length,model,maxSessions:cap};
+  return {project,configurationAgents,rules,history,sourceRefs:sourceRefs?.length,model,maxSessions:cap,...model?{mode:request.mode??"full",budget:budget(request,cap)}:{}};
 }
 async function collect(project:string,source:HistorySource|undefined,agent:AgentId|undefined,from:number|undefined,
     until:number,refs:string[]|undefined,signal:AbortSignal){
@@ -89,27 +92,60 @@ async function collect(project:string,source:HistorySource|undefined,agent:Agent
   return {history,records};
 }
 
-async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bind,signal:AbortSignal){
+function budget(request:Request,cap:number){
+  return {sessions:cap,maxTurns:request.maxTurns??6,timeoutMs:request.timeoutMs??90000,
+    maxTokens:request.maxTokens,taskTokens:request.taskTokens};
+}
+async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bind,signal:AbortSignal,files?:ReturnType<typeof currentFiles>){
   const analysis:DiagnosisResult['analysis']={status:'not_requested',sessions:0,attempts:[],uncovered:[]};
   const observations=views.map(observe),groups:Grouping[]=[];
-  const {model,configurationAgents}=request;
+  files?.attach(observations.flat());
+  const {model,configurationAgents,mode='full'}=request;
   if(!model)return {analysis,details:observations.flat(),groups};
-  const deadline=AbortSignal.any([signal,AbortSignal.timeout(90000)]);
-  analysis.model=model;analysis.status=views.length?'completed':'partial';
-  let session:Awaited<ReturnType<Bind>>|undefined;
-  try {
-    if(views.length)session=await bind(configurationAgents![0],model,deadline,cap);
-    if(session){
-      const {call,context}=session;
-      const ctx={...context,maxAttempts:1 as const,reserveSession(){
-        if(analysis.sessions>=cap)throw new CoreError('SESSION_LIMIT','Diagnosis session limit.');
+  const limits=budget(request,cap);
+  const deadline=AbortSignal.any([signal,AbortSignal.timeout(limits.timeoutMs)]);
+  const candidates=views.map((view,index)=>({view,index})).filter(j=>eligible(j.view));
+  const complete=new Set<string>(),deferred=new Set<string>();
+  analysis.skipped=views.filter(v=>!eligible(v)).map(v=>v.execution);
+  analysis.model=model;analysis.mode=mode;analysis.budget=limits;analysis.investigations=[];
+  analysis.status=candidates.length?'completed':'partial';
+  const spent=()=>analysis.attempts.reduce((n,a)=>n+(a.usage?.total??0),0);
+  function available(){
+    if(deadline.aborted)analysis.stop='DEADLINE';
+    else if(analysis.sessions>=cap||analysis.attempts.length>=cap)analysis.stop='SESSION_LIMIT';
+    else if(limits.maxTokens!==undefined){
+      if(analysis.attempts.some(a=>a.usage?.total===undefined&&a.reason!=='ROLE_INPUT_LIMIT'))analysis.stop='USAGE_UNKNOWN';
+      else if(spent()>=limits.maxTokens)analysis.stop='TOKEN_LIMIT';
+    }
+    return !analysis.stop;
+  }
+  try{
+    if(candidates.length){
+      const {call,context}=await bind(configurationAgents![0],model,deadline,cap);
+      const ctx={...context,signal:deadline,maxAttempts:1 as const,reserveSession(){
+        if(!available())throw new CoreError('SESSION_LIMIT','Diagnosis session limit.');
         analysis.sessions++;
       }};
-      for(const [index,view] of views.entries()){
+      const jobs=mode==='full'?candidates:[];
+      if(mode==='selective'){
+        analysis.screened=[];
+        for(let start=0;start<candidates.length&&available();start+=32){
+          // Preserve room for deep work if another screening batch would exhaust the budget.
+          if(jobs.length&&cap-analysis.sessions<=jobs.length)break;
+          const batch=candidates.slice(start,start+32),items=batch.map(j=>j.view);
+          const decision=await call(ctx,analysis.attempts,'triage',screeningInput(items),screeningContract,v=>selection(items,v));
+          if(!decision){analysis.status='partial';continue;}
+          analysis.screened.push(...decision.screened);
+          for(const id of decision.selected)jobs.push(batch.find(j=>j.view.execution===id)!);
+          for(const id of decision.screened)if(!decision.selected.includes(id))deferred.add(id);
+        }
+      }
+      analysis.selected=jobs.map(j=>j.view.execution);
+      for(const {index,view} of jobs){
         const input=semanticInput(view);
         if(!input)continue;
-        const room=cap-Math.max(analysis.sessions,analysis.attempts.length)>views.length;
-        const result=room&&!deadline.aborted?await call(ctx,analysis.attempts,'trace',input,semanticContract,
+        const room=cap-Math.max(analysis.sessions,analysis.attempts.length)>jobs.length;
+        const result=room&&available()?await call(ctx,analysis.attempts,'trace',input,semanticContract,
           value=>semanticLinks(input,value)):undefined;
         if(result&&view.links.length+result.links.length<=4096)view.links.push(...result.links);
         else view.gaps.push('SEMANTIC_LINKS_UNAVAILABLE');
@@ -118,30 +154,39 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
           view.gaps.push('SEMANTIC_COVERAGE_PARTIAL');
         }
         observations[index]=observe(view);
+        files?.attach(observations[index]);
       }
-      for(const [index,view] of views.entries()){
-        if(analysis.sessions>=cap||analysis.attempts.length>=cap||deadline.aborted)break;
-        const result=await call(ctx,analysis.attempts,'diagnoser',modelInput(view),contract,
-          value=>attribute(view,observations[index],value));
+      for(const {index,view} of jobs){
+        if(!available())break;
+        const {data,blocks}=investigation(view,configurationEvidence(view,observations[index],files?.configuration));
+        const log:Investigation={execution:view.execution,turns:0,reads:[],bytes:0};
+        analysis.investigations.push(log);
+        const left=Math.min(limits.taskTokens??Infinity,(limits.maxTokens??Infinity)-spent());
+        const continuation=inquiryLoop(blocks,log,limits.maxTurns,Number.isFinite(left)?left:undefined);
+        const prompt=contract+' You have '+limits.maxTurns+' turns including the final answer. To inspect one cited step before answering, return {"inspect":"step ID"} as result. Only request supplied IDs. Stop when sufficient. Submit the diagnosis on the final turn.';
+        const result=await call({...ctx,continuation},analysis.attempts,'diagnoser',data,prompt,
+          value=>log.stop?undefined:attribute(view,observations[index],value));
         if(result)observations[index]=result.output;
-        if(!result||result.incomplete)analysis.uncovered.push(view.execution);
-        if(!result)analysis.status='partial';
+        else log.stop??=analysis.attempts.at(-1)?.reason??'INCOMPLETE';
+        if(result&&!result.incomplete)complete.add(view.execution);
       }
+      const byExecution=new Map(views.map(v=>[v.execution,v]));
       for(const layer of layers){
-        const group=observations.flat().filter(d=>d.layers.includes(layer)&&!analysis.uncovered.includes(d.execution));
-        if(group.length<2)continue;
-        const data=groupingInput(layer,group);
-        if(analysis.sessions>=cap||analysis.attempts.length>=cap||deadline.aborted||!await call(ctx,analysis.attempts,'consolidator',data,groupingContract,
-          value=>verifyGrouping(group,value,layer,groups)||undefined))analysis.status='partial';
+        const group=observations.flat().filter(d=>d.layers.includes(layer)&&complete.has(d.execution));
+        const compatible=group.filter(d=>d.ended&&!byExecution.get(d.execution)?.trial);
+        if(new Set(compatible.map(d=>byExecution.get(d.execution)?.task)).size<2)continue;
+        if(!available()||!await call(ctx,analysis.attempts,'consolidator',groupingInput(layer,compatible),groupingContract,
+          value=>verifyGrouping(compatible,value,layer,groups)||undefined))analysis.status='partial';
       }
     }
   } catch(error){
     if(error instanceof CoreError&&error.code==='POLICY_DENIED')throw error;
+    analysis.stop=deadline.aborted?'DEADLINE':error instanceof CoreError?error.code:'AGENT_FAILED';
     analysis.status='partial';
   }
-  const attempted=analysis.attempts.filter(a=>a.role==='diagnoser').length;
-  analysis.uncovered.push(...views.slice(attempted).map(v=>v.execution));
-  if(analysis.uncovered.length)analysis.status='partial';
+  if(deadline.aborted)analysis.stop='DEADLINE';
+  analysis.uncovered=candidates.map(j=>j.view.execution).filter(id=>!complete.has(id)&&!deferred.has(id));
+  if(analysis.uncovered.length||analysis.stop)analysis.status='partial';
   return {analysis,details:observations.flat(),groups};
 }
 
@@ -160,24 +205,38 @@ export class DiagnosisService {
     files:AttributionFiles,stage:Stage,reply?:unknown){
     const saved=this.load({action:'diagnosis_issues',project,diagnosisId});
     if(saved.run.history.agent!==agent)throw conflict();
-    return attributionHandoff(this.storage,this.signal,saved,source,files,execution,stage,reply);
+    const result=await attributionHandoff(this.storage,this.signal,saved,source,files,execution,stage,reply);
+    guard(this.signal);
+    const review=result.review;
+    if(!review||!('details' in review||'groups' in review||'screened' in review))return result;
+    const id=publishReview(this.storage,saved,review,reply!==undefined);
+    return {...result,diagnosisId:id};
   }
-  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'])=>CheckResult,read:Read,bind:Bind,program:string){
+  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'],capture?:(inputs:WorkspaceFacts)=>void)=>CheckResult,read:Read,bind:Bind,program:string){
     const until=Date.now();
     const {check,agent,from,cap}=scope(request,until);
     guard(this.signal);
-    const summary=scan(check),{project,checkId}=summary;
+    let current:WorkspaceFacts|undefined;
+    const summary=scan(check,inputs=>{current=inputs;}),{project,checkId}=summary;
     const {result}=readCheck(this.storage,project,checkId);
     const {history,records}=await collect(project,agent&&(request.history||request.sourceRefs)?read(agent):undefined,
       agent,from,until,request.sourceRefs,this.signal);
     const views=records.map(record=>{guard(this.signal);return trace(record);});
-    const {analysis,details,groups}=await analyze(views,request,cap,bind,this.signal);
+    const files=current&&views.length?currentFiles(current,project,views):undefined;
+    const {analysis,details,groups}=await analyze(views,request,cap,bind,this.signal,files);
     guard(this.signal);
-    history.tasks=views.map(({execution,source,version,ended,outcome,steps,gaps,task,trial,unconfirmedFailures})=>({unconfirmedFailures,execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps}));
+    files?.attach(details);
+    history.tasks=views.map(view=>{
+      const {execution,source,version,ended,outcome,steps,gaps,task,trial,unconfirmedFailures,turnTokens}=view;
+      const calls=steps.flatMap(s=>s.calls??[]);
+      return {unconfirmedFailures,execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps,turnTokens,
+        calls:calls.length,knownResults:calls.filter(c=>c.result!=='unknown').length,eligible:eligible(view),
+        attributed:details.filter(d=>d.execution===execution&&d.responsible.length).length};
+    });
     const diagnosisId=randomUUID();
     const issues=consolidate(diagnosisId,result.findings,views,details,groups,analysis.uncovered);
     const gaps=[...new Set([...views.flatMap(v=>v.gaps),...history.excluded.map(e=>e.reason),
-      ...request.model&&!views.length?['NO_MODEL_INPUT']:[],...result.truncated?['STATIC_TRUNCATED']:[],...analysis.status==='partial'?['MODEL_INCOMPLETE']:[]])];
+      ...request.model&&!views.length?['NO_MODEL_INPUT']:[],...analysis.skipped?.length?['INSUFFICIENT_EVIDENCE']:[],...result.truncated?['STATIC_TRUNCATED']:[],...analysis.uncovered.length||analysis.status==='partial'&&!!analysis.attempts.length?['MODEL_INCOMPLETE']:[]])];
     const coverage=layers.map(layer=>({layer,staticRules:[...new Set(result.findings.filter(f=>
       staticLayers(f.rule).includes(layer)).map(f=>f.rule))],
       historySteps:views.reduce((n,v)=>n+v.steps.filter(s=>s.candidates.includes(layer)).length,0),
@@ -185,10 +244,11 @@ export class DiagnosisService {
     const affected=new Set(details.filter(d=>d.ended).map(d=>d.execution));
     const scopeAgents=summary.configurationAgents.map(agent=>({agent,window:read(agent)?.supportsWindow??false}));
     const run:DiagnosisResult={kind:'diagnosis',diagnosisId,checkId,program,scope:scopeAgents,taxonomy:'ETCLOVG-1',history,analysis,coverage,
+      currentConfiguration:files?.configuration.length?files.configuration:undefined,
       gaps,issues,details,total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
       affectedTasks:new Set(views.filter(v=>!v.trial&&affected.has(v.execution)).map(v=>v.task)).size,
       partial:result.truncated||!!summary.summary?.totals.unconfirmed||history.status==='partial'||history.status==='unavailable'||
-        analysis.status==='partial'||views.some(v=>v.gaps.length>0)};
+        analysis.status==='partial'||views.some(v=>v.gaps.some(g=>!['ACCEPTANCE_UNKNOWN','REQUEST_COVERAGE_UNKNOWN','EXPECTATION_UNCONFIRMED'].includes(g)))};
     if(!isDiagnosisResult(run)||Buffer.byteLength(JSON.stringify(run))>32*1024*1024)
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
     const ws=this.storage.files.open(project);
@@ -299,7 +359,7 @@ export class DiagnosisService {
       missing.push('SOURCE_UNAVAILABLE');
     }
     const draft={prompt:representative.expectation,representative:representative.id,materials:[representative.version],
-      criteria:representative.expectation.startsWith('Complete the requested command')?
+      criteria:representative.signature||representative.hypothesis?[representative.test,'Preserve the original task requirements.']:representative.expectation.startsWith('Complete the requested command')?
         ['Complete the requested action.','Confirm the intended effect independently.','Report failures accurately.']:
         ['Complete verification on the first attempt.','Preserve the same test coverage.','Report failures accurately.'],
       counterexamples:issue.counterexamples,missing,verified:false};

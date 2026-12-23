@@ -1,4 +1,4 @@
-import {scopedPath,type Agent,type Repair,type WorkspaceFactReader} from '@wombat/workspace';
+import {scopedPath,type Agent,type Repair,type WorkspaceFacts,type WorkspaceFactReader} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
 import { CoreError, type Command, type CheckResult, type Finding } from '../contracts.js';
 import { digest } from '@wombat/runtime';
@@ -14,6 +14,7 @@ type Check = Extract<Action, { action: 'check' }>;
 type Recheck = Extract<Action, { action: 'recheck' }>;
 export type CheckPorts = {
   facts:WorkspaceFactReader;
+  capture?:(inputs:WorkspaceFacts)=>void;
   rules:ReadonlyMap<string,Rule>;
   assembly(agents:Agent[]):string;
   repairs?:Map<string,Repair>;
@@ -56,6 +57,7 @@ export function checked(query: Check, ports: CheckPorts, signal?: AbortSignal): 
   const findings: Finding[] = [];
   const scan: Scan = { harnesses:[], roots: [], documents: new Set(), navigation: new Set(), limits: new Set() };
   for (const {scope,inputs,harness,documents,navigation,limits,roots} of views) {
+    ports.capture?.(inputs);
     scan.harnesses.push(harness);
     for (const file of documents) scan.documents.add(file);
     for (const file of navigation) scan.navigation.add(file);

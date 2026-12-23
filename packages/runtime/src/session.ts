@@ -75,6 +75,8 @@ export type SessionOptions = {
 export type SessionMessage={text:string;skill?:Pick<NativeSkill,'name'|'path'>};
 export type SessionEvent={threadId:string;turnId:string;itemId:string;kind:string;phase:'started'|'finished'};
 export interface Session {
+  // Only advertise this when send keeps one thread and reports thread totals.
+  readonly cumulativeTurns?:boolean;
   send(message:SessionMessage):Promise<SessionTurn>;
   events():AsyncIterable<SessionEvent>;
   cancel():Promise<void>;
@@ -133,11 +135,23 @@ export function readTurn(probe:Probe,provider:ReadSessions,binding:SessionBindin
   return {
     ...provider.separateInstructions?{separateInstructions:true}:{},reviewFiles:provider.reviewFiles,
     bundleReview:provider.bundleReview,
-    send(text:string,signal:AbortSignal,files?:ReviewFiles,instructionPrefix?:string) {
+    send(text:string,signal:AbortSignal,files?:ReviewFiles,instructionPrefix?:string,
+        next?:(answer:SessionTurn)=>string|undefined) {
       return probe(async(home,cwd)=>{
         signal.throwIfAborted();
         const session=await provider.open({home,cwd,model,settings:{effort,speed},binding:{binary,version,isolation},signal,files,instructionPrefix});
-        try { return await session.send({text}); }
+        try {
+          let answer=await session.send({text});
+          for(let turns=1;next&&answer.status==='completed'&&!signal.aborted;turns++){
+            const message=next(answer);
+            if(!message)break;
+            if(!session.cumulativeTurns)return {...answer,status:'failed' as const,reason:'CAPABILITY_UNAVAILABLE'};
+            if(turns>=20||Buffer.byteLength(message)>128*1024)
+              return {...answer,status:'failed' as const,reason:'ROLE_INPUT_LIMIT'};
+            answer=await session.send({text:message});
+          }
+          return answer;
+        }
         finally { await session.close(); }
       });
     },

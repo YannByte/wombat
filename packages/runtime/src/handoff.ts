@@ -42,18 +42,20 @@ export function checkReply(raw:unknown,role:string,id:string,contractSha256:stri
 // Role owners supply the frozen view, decoder and scoped store. No host opinion is a trial.
 export function hostTask<T extends object>(store:StoragePort,files:HandoffFiles,project:string,
   task:{role:string;contract:string;identity:object;data:object;evidence:string[];accept:(value:unknown)=>T|undefined;
-    lookup?:boolean;materials?:Record<string,string>},reply?:unknown){
+    freshSubagent?:boolean;lookup?:boolean;materials?:Record<string,string>},reply?:unknown){
   const {role,contract,identity,data,evidence}=task;
   const contractSha256=digest(contract);
-  const input=JSON.stringify({role,contractSha256,identitySha256:fingerprint({project,identity}),data,evidence});
+  const conditions=task.freshSubagent?{requiredActor:'subagent',requiredInheritance:'fresh'}:{};
+  const input=JSON.stringify({...conditions,role,contractSha256,identitySha256:fingerprint({project,identity}),data,evidence});
   if(Buffer.byteLength(input)>1024*1024)throw new CoreError('RESOURCE_LIMIT','Choose a smaller task.');
   const handoffId=digest(input);
   const ws=store.files.open(project);
   const checked=reply===undefined?undefined:checkReply(reply,role,handoffId,contractSha256,evidence);
+  if(checked&&task.freshSubagent&&(checked.provenance.actor!=='subagent'||checked.provenance.inheritance!=='fresh'))throw invalid();
   if(task.lookup&&!store(ws,db=>db.read('host-reply',handoffId)))return {review:undefined,handoff:undefined};
   const paths=files.handoff(project,handoffId,input,JSON.stringify({identitySha256:fingerprint(identity)}),
     task.materials??{},!!checked||!!task.lookup,contract);
-  const handoff={role,handoffId,inputSha256:handoffId,contractSha256,evidence,...paths};
+  const handoff={...conditions,role,handoffId,inputSha256:handoffId,contractSha256,evidence,...paths};
   const decoded=checked&&task.accept(checked.result);
   if(checked&&!decoded)throw invalid();
   const review=decoded&&checked?{...decoded,...checked.provenance,outputSha256:fingerprint({reply}),independent:false}:undefined;
@@ -64,6 +66,7 @@ export function hostTask<T extends object>(store:StoragePort,files:HandoffFiles,
       const entry=old.value;
       if(!object(entry)||entry.version!==1||!object(entry.review)||entry.seal!==fingerprint(entry.review)||
         entry.review.handoffId!==handoffId||entry.review.role!==role||entry.review.contractSha256!==contractSha256||
+        task.freshSubagent&&(entry.review.actor!=='subagent'||entry.review.inheritance!=='fresh'||entry.review.delegation!=='authorized')||
         review&&entry.seal!==fingerprint(review))throw changed();
       return {review:entry.review as T & Omit<HostReply,'result'> & {independent:boolean;outputSha256:string}};
     }

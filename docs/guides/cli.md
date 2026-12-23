@@ -183,7 +183,15 @@ Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --js
 
 默认只做静态检查。`data.check` 保留静态检查结果，`data.diagnosisId` 定位本次报告。按严重性和受影响任务数查看前三个问题。用 `diagnose issues` 和返回的 `--cursor` 继续查询。详情只读取保存的证据。 旧 Rules 插件的检查 ID 已失效。查询或修复前，请重新运行诊断。
 
-Codex 工具请求记录当次调用。匹配的 npm 生命周期记录能佐证脚本片段，无法还原完整配置或模型上下文。
+Codex 能从结构化嵌套结果中区分外层成功和内部命令失败。在 `data.history.tasks` 中分别查看调用数 `calls`、已知结果数 `knownResults`、是否具备分析条件 `eligible` 和已归因数 `attributed`。任务结束后仍可查看过程中的失败。失败后查询状态只算后续操作，不能证明重试成功。`turnTokens` 统计本轮可观察的用量。问题消耗只计有独立用量证据的失败步骤。
+
+用 `diagnose show` 查看步骤、当前配置线索、排查建议和验证方法。当前配置不能证明历史使用情况。匹配的 npm 生命周期记录可以佐证当时的脚本片段。不同目标的任务可以出现相同现象，不能据此认定共同根因或推算发生率。`analysis.skipped` 列出缺少有效证据的记录，`analysis.uncovered` 列出未完成复核的记录。即使所有调用结果已知，仍会单列模型上下文和独立验收的证据缺口。
+
+Native 主会话解释事实并协调任务。正式复核需授权宿主为各角色启动新上下文子 Agent。无法委派时保留待办。用返回的 `diagnosisId` 查询复核报告，原报告仍可查询。仅在明确要求独立模型分析时使用 `diagnosis analyze`。
+
+例如，运行 `wombat diagnose --agent codex --history 30d --model MODEL --mode selective --sessions 5 --max-turns 6 --timeout-ms 90000`。初筛每批最多 32 条执行，消耗一个会话。对比 `analysis.screened` 和 `analysis.selected` 可查暂缓项。只给一个会话时，初筛可能用完预算。默认 `--mode full` 直接逐条调查。成功记录也可入选。缺少可核实结果、效果和验收判定时跳过。
+
+每次调查复用一个只读 Codex 线程，默认最多 6 轮，含最终答复。`--max-turns` 最多设为 20。提供方不支持续轮时，在请求补证时停止。整次分析默认限时 90 秒。可选的 `--max-tokens` 和 `--task-tokens` 分别限制总体和单次调查。已报告用量达到阈值或无法计量时停止相应的后续调用，单轮可能超过阈值。查看 `analysis.investigations` 核对轮次、证据读取和停止原因。
 
 查看历史时，选择一个 Agent。用 `--history 30d` 读取过去 30 天内结束的任务，或重复指定 `--source-ref` 选择该 Agent 记录目录下的文件。两者互斥。`#1` 只选择第一个片段。Claude Code 片段及缺少可靠结束时间的 DSH 记录不计入完整任务。先核对排除项和证据缺口。只有显式指定 `--model MODEL` 才会向只读会话发送筛选后的步骤和结果。默认只允许 1 次会话。用 `--sessions` 设置上限，最多允许 100 次会话。用 `--dry-run` 查看上限，无需读取历史。
 

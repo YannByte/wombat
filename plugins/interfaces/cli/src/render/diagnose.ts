@@ -35,6 +35,7 @@ export function evidenceLabel(code:string){
     case 'FROZEN_MATERIALS':return t('cli.diagnosis.FROZEN_MATERIALS');
     case 'HISTORICAL_ENVIRONMENT':return t('cli.diagnosis.HISTORICAL_ENVIRONMENT');
     case 'INDEPENDENT_CRITERIA':return t('cli.diagnosis.INDEPENDENT_CRITERIA');
+    case 'INSUFFICIENT_EVIDENCE':return t('cli.diagnosis.INSUFFICIENT_EVIDENCE');
     case 'NO_MODEL_INPUT':return t('cli.diagnosis.NO_MODEL_INPUT');
     case 'ACTIVE':return t('cli.diagnosis.ACTIVE');
     case 'OUTSIDE_WINDOW':return t('cli.diagnosis.OUTSIDE_WINDOW');
@@ -97,6 +98,10 @@ function context({history,analysis,scope}:DiagnosisResult){
   const {status,completed,excerpts,trials,from,until,zone}=history;
   const {sessions}=analysis;
   const failures=history.tasks.reduce((n,task)=>n+task.unconfirmedFailures,0);
+  const measured=history.tasks.filter(task=>task.calls!==undefined);
+  const calls=measured.reduce((n,task)=>n+task.calls!,0);
+  const known=measured.reduce((n,task)=>n+(task.knownResults??0),0);
+  const attributed=measured.reduce((n,task)=>n+(task.attributed??0),0);
   const agents=scope.map(s=>s.agent).join(', ');
   const lines=[agents&&t('cli.diagnosis.scope',{agents})];
   if(status==='not_requested'&&analysis.status==='not_requested')return [[...lines,t('cli.diagnosis.scope.static')].filter(Boolean).join(' · ')];
@@ -106,8 +111,17 @@ function context({history,analysis,scope}:DiagnosisResult){
     completed?t(`cli.diagnosis.history.${plural(completed)}`,{count:completed}):'',
     excerpts?t(`cli.diagnosis.history.excerpt.${plural(excerpts)}`,{count:excerpts}):'',
     trials?t(`cli.diagnosis.history.trials.${plural(trials)}`,{count:trials}):'',
+    calls?t('cli.diagnosis.results',{known,calls,attributed}):'',
+    analysis.screened?t('cli.diagnosis.selection',{screened:analysis.screened.length,selected:analysis.selected?.length??0}):'',
+    analysis.budget?t('cli.diagnosis.budget',{sessions,limit:analysis.budget.sessions,
+      turns:analysis.investigations?.reduce((n,i)=>n+i.turns,0)??0,reads:analysis.investigations?.reduce((n,i)=>n+i.reads.length,0)??0}):'',
+    ...[...new Set([analysis.stop,...analysis.investigations?.map(i=>i.stop)??[]])].flatMap(reason=>
+      reason?[t('cli.diagnosis.stop',{reason})]:[]),
+    analysis.skipped?.length?t('cli.diagnosis.skipped',{count:analysis.skipped.length}):'',
+    analysis.uncovered.length?t('cli.diagnosis.uncovered',{count:analysis.uncovered.length}):'',
     failures?t(`cli.diagnosis.issue.unknown.${plural(failures)}`,{count:failures}):'',
     ...history.outcomes.map(o=>evidenceLabel(o.outcome)+'  '+o.tasks),
+    analysis.reviewed?.length?t('cli.diagnosis.reviewed',{count:analysis.reviewed.length}):'',
     analysis.status==='not_requested'?t('cli.diagnosis.analysis.none'):
       [analysis.model,t(`cli.diagnosis.analysis.${analysis.status}`),sessions?
         t(`cli.diagnosis.model.${plural(sessions)}`,{count:sessions}):t('cli.diagnosis.model.zero')].filter(Boolean).join(' · ')];
@@ -115,7 +129,7 @@ function context({history,analysis,scope}:DiagnosisResult){
 
 function impact(i:Issue){
   const {affected:count,comparable:total,recovered,unresolved,retries,inconclusive}=i;
-  return [!total?t('cli.diagnosis.issue.noBase'):total===1&&count===1?t('cli.diagnosis.issue.affected.only',{count}):
+  return [!total&&count?t('cli.diagnosis.observed',{count}):!total?t('cli.diagnosis.issue.noBase'):total===1&&count===1?t('cli.diagnosis.issue.affected.only',{count}):
       t(`cli.diagnosis.issue.affected.${plural(total)}`,{count,total}),
     recovered&&unresolved?t('cli.diagnosis.recovery',{recovered,unresolved}):
       recovered?t(`cli.diagnosis.issue.recovered.${plural(recovered)}`,{count:recovered}):
@@ -127,7 +141,7 @@ function impact(i:Issue){
 }
 
 function evidence(d:Detail){
-  const ids=new Set([...d.evidence,...d.recovery,...d.responsible,...d.counterevidence]);
+  const ids=new Set([...d.evidence,...d.followup??[],...d.recovery,...d.responsible,...d.counterevidence]);
   return [t('cli.diagnosis.example',{id:d.id}),t('cli.diagnosis.evidence.goal'),d.expectation,
     t('cli.diagnosis.evidence.observed'),d.observation,[d.ended,evidenceLabel(d.outcome)].filter(Boolean).join(' · '),
     ...d.steps.filter(s=>ids.has(s.id)).flatMap(s=>[
@@ -135,9 +149,12 @@ function evidence(d:Detail){
         s.started,s.ended,s.locations.join(', '),s.id].filter(Boolean).join(' · '),
       ...s.calls?.map(c=>['  '+c.action,label(c.result),c.exit===undefined?'':t('cli.diagnosis.evidence.exit',{exit:c.exit}),
         c.transport,c.locations.join(', '),c.id].filter(Boolean).join(' · '))??[]]),
+    d.interpretation&&t('cli.diagnosis.interpretation'),d.interpretation,
     d.reason&&t('cli.diagnosis.evidence.reason'),d.reason,d.mechanism&&t('cli.diagnosis.evidence.mechanism'),d.mechanism,
     ...d.responsibilities?.map(a=>[layer(a.layer),a.mechanism,a.reason,a.anchor,...a.steps].join(' · '))??[],
     ...d.counterevidence.length?[t('cli.diagnosis.evidence.counterevidence'),...d.counterevidence]:[],
+    ...d.leads?.map(l=>[l.source+(l.line?':'+l.line:''),l.basis,l.version].join(' · '))??[],
+    d.suggestion&&t('cli.diagnosis.suggestion'),d.suggestion,
     t('cli.diagnosis.evidence.test'),d.test,t('cli.diagnosis.evidence.source',{source:d.source,version:d.version})];
 }
 

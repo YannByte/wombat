@@ -1,7 +1,8 @@
+import {inquiryLoop,type Investigation} from '../src/domain/inquiry.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {trace,hash,facets,backtrack,contextMatches,semanticInput,semanticLinks} from '../src/domain/trace.js';
-import {attribute,verifyGrouping,modelInput} from '../src/domain/attribution.js';
+import {attribute,verifyGrouping,modelInput,eligible} from '../src/domain/attribution.js';
 import {observe} from '../src/domain/behavior.js';
 import {consolidate} from '../src/domain/consolidate.js';
 import {attributionHandoff,type Stage} from '../src/services/attribution-handoff.js';
@@ -163,6 +164,8 @@ test('six of twelve, ten retries, separate supported mechanism and unverifiable 
   assert.equal(verifyGrouping(pair,{flaws:[flaw],unmerged:[]},'C',accepted),true);
   assert.ok(!verifyGrouping(pair,{flaws:[{...flaw,evidence:flaw.evidence.slice(1)}],unmerged:[]},'C',accepted));
   assert.ok(!verifyGrouping([pair[0],{...pair[1],counterevidence:pair[1].recovery}],{flaws:[flaw],unmerged:[]},'C',accepted));
+  const incompatible={...pair[1],responsibilities:pair[1].responsibilities!.map(r=>({...r,mechanism:'Wrong test target'}))};
+  assert.ok(!verifyGrouping([pair[0],incompatible],{flaws:[flaw],unmerged:[]},'C',accepted));
   assert.equal(consolidate('run',[],views,enriched,accepted,[views[1].execution])[0].flaws.length,0);
   const grouped=consolidate('run',[],views,enriched,accepted);
   assert.equal(grouped[0].affected,6);assert.equal(grouped[0].comparable,12);
@@ -312,7 +315,7 @@ test('verified host trace and grouping consume only approved tasks and preserve 
     const {handoff}=await call(id,stage);
     assert(handoff);
     const {handoffId,inputSha256,contractSha256,role,evidence}=handoff;
-    const reply={handoffId,inputSha256,contractSha256,role,evidence,result,actor:'current',inheritance:'unknown',gaps:[]};
+    const reply={handoffId,inputSha256,contractSha256,role,evidence,result,actor:'subagent',inheritance:'fresh',delegation:'authorized',gaps:[]};
     const {review}=await call(id,stage,reply);
     assert(review);
     assert.deepEqual((await call(id,stage,reply)).review,review);
@@ -340,4 +343,77 @@ test('verified host trace and grouping consume only approved tasks and preserve 
   assert('groups' in accepted&&accepted.groups.length===1&&!accepted.independent);
   assert.equal(entries.size,5);
   assert.equal(run.history.completed,2);
+});
+
+test('two causes with one exit code stay separate even within the same task and command',()=>{
+  const events=attempts(2);
+  events[1].diagnostic={summary:'Missing package',identity:'one',packageName:'first'};
+  events[3].diagnostic={summary:'Missing package',identity:'two',packageName:'second'};
+  const view=fixture('multiple',events);
+  const details=observe(view);
+  assert.equal(details.length,2);
+  assert.ok(details.every(d=>d.recovery.length===1&&d.evidence.length===1));
+  const issues=consolidate('run',[],[view],details);
+  assert.deepEqual(issues.map(i=>i.affected),[1,1]);
+  assert.equal(new Set(issues.map(i=>i.id)).size,2);
+  assert.equal(issues.reduce((sum,i)=>sum+i.durationMs!,0),200);
+});
+
+test('an unlisted failure has comparable peers only for matching goals and targets',()=>{
+  const events=attempts(1);
+  events[1].diagnostic={summary:'Error reported',identity:'same-error'};
+  const failed=fixture('failed',events);
+  const passed=fixture('passed',attempts(0));
+  const peer=fixture('peer',events,'Run tests and release');
+  const summary=(views:typeof failed[])=>consolidate('run',[],views,views.flatMap(observe))[0];
+  const same=summary([failed,passed]);
+  assert.equal(same.comparable,2);
+  assert.deepEqual(same.counterexamples,[passed.execution]);
+  const different=summary([failed,passed,peer]);
+  assert.equal(different.affected,2);
+  assert.equal(different.comparable,undefined);
+  assert.deepEqual(different.counterexamples,[]);
+  events[0].directory='root';
+  events[2].directory='app';
+  events[2].command='npm test';
+  const [changed]=observe(fixture('changed',events));
+  assert.equal(changed.followup?.length,1);
+  assert.equal(changed.recovery.length,0);
+});
+
+test('a successful run can be investigated without a known symptom or a forced failure',()=>{
+  const events=attempts(1);
+  events[1].exit=0;
+  events[2].command='npm test';
+  const view=fixture('quiet',events);
+  assert.deepEqual(observe(view),[]);
+  assert.equal(eligible(view),true);
+  const row={failure_manifestation:'The same check ran twice without a recorded change.',
+    evidence:view.steps.map(s=>s.id),candidate_responsible_steps:[],responsible_steps:[],
+    failure_reason:null,agent_design_issue:null,affected_component:null,defect_class:null,
+    implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]};
+  const result=attribute(view,[],{diagnoses:[row,row],gaps:[]})!;
+  assert.equal(result.output.length,1);
+  const [issue]=consolidate('run',[],[view],result.output);
+  assert.equal(issue.severity,'unknown');
+  assert.equal(issue.durationMs,undefined);
+  assert.equal(issue.unresolved,0);
+  assert.equal(issue.recovered,0);
+  assert.equal(attribute(view,[],{diagnoses:[{...row,evidence:['unknown']}],gaps:[]})?.output.length,0);
+  assert.equal(eligible(fixture('pending',[events[0]])),false);
+});
+
+test('evidence requests are scoped, bounded and stop on unknown metered usage',()=>{
+  const blocks=new Map([['step','{}']]);
+  function attempt(value:unknown,limit?:number){
+    const log:Investigation={execution:'execution',reads:[],bytes:0,turns:0};
+    const read=inquiryLoop(blocks,log,3,limit);
+    const first=read(value,{status:'unavailable'});
+    if(first)read(value,{status:'observed',total:1});
+    return log;
+  }
+  assert.equal(attempt({inspect:'../unapproved'}).stop,'INVALID_EVIDENCE');
+  assert.equal(attempt({inspect:'step',command:'edit'}).stop,'INVALID_EVIDENCE');
+  assert.equal(attempt({inspect:'step'},100).stop,'USAGE_UNKNOWN');
+  assert.equal(attempt({inspect:'step'}).stop,'REPEATED_READ');
 });

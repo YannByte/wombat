@@ -138,6 +138,7 @@ export const codexSessions:SessionProvider={
     return {
       close,
       cancel:close,
+      cumulativeTurns:true,
       async *events() {
         if (closing) return;
         for await (const [event] of on(stream,'item',{close:['end']})) yield event as SessionEvent;

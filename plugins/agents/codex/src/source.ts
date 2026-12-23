@@ -1,3 +1,4 @@
+import {historyResult} from './history-result.js';
 import {digest} from '@wombat/runtime';
 import type {Observation,ExecutionRecord} from '@wombat/workspace';
 import {historySource,type Row} from '@wombat/agent-support';
@@ -72,6 +73,15 @@ const str=(value:unknown)=>typeof value==='string'?value:undefined;
 
 function projectTurn(events:Row[],offset=0):Observation[] {
   const ignored=duplicates(events);
+  // A poll is a continuation only when the native session identifier has a unique owner.
+  const running=new Map<string,string|null>(),polls=new Map<string,{owner:string;key:string}>();
+  const commands=new Map<string,string>();
+  function decode(thread:string|undefined,call:string|undefined,value:unknown){
+    // A file reader may be displaying a saved tool response. Its stdout is not a new invocation.
+    const command=commands.get(JSON.stringify([thread,call]));
+    const display=!!command&&/^\s*(?:[\w./-]+\/)?(?:cat|echo|printf|head|tail|less|sed|rg|grep|jq)(?:\s|$)/.test(command);
+    return historyResult(value,display);
+  }
   const observations=events.flatMap((event,index):Observation[]=>{
     const p=row(event.payload),kind=String(p.type);
     const time=Date.parse(String(event.timestamp));
@@ -81,13 +91,19 @@ function projectTurn(events:Row[],offset=0):Observation[] {
       if(kind==='task_started'||kind==='task_complete'||kind==='turn_aborted')return [{...base,phase:'update'}];
       if(kind==='user_message') return [{...base,phase:'context',text:str(p.message)}];
       if(kind==='agent_message') return [{...base,phase:'submission',text:str(p.message)}];
-      if(kind==='exec_command_begin'||kind==='patch_apply_begin')
-        return [{...base,phase:'start',command:Array.isArray(p.command)?p.command.includes('-lc')||p.command.includes('-c')?str(p.command.at(-1)):p.command.join(' '):str(p.command),directory:str(p.cwd)}];
+      if(kind==='mcp_tool_call_begin')return [{...base,phase:'start',name:str(p.tool)}];
+      if(kind==='mcp_tool_call_end')return [{...base,phase:'result',...historyResult(row(p.result).Ok??p.result)}];
+      if(kind==='exec_command_begin'||kind==='patch_apply_begin'){
+        const command=Array.isArray(p.command)?p.command.includes('-lc')||p.command.includes('-c')?str(p.command.at(-1)):p.command.join(' '):str(p.command);
+        if(command&&base.call)commands.set(JSON.stringify([base.thread,base.call]),command);
+        return [{...base,phase:'start',command,directory:str(p.cwd)}];
+      }
       if(kind==='exec_command_end'||kind==='patch_apply_end') {
         const duration=row(p.duration);
         const ms=Number(duration.secs)*1000+Math.floor(Number(duration.nanos)/1e6);
-        return [{...base,phase:'result',exit:typeof p.exit_code==='number'?p.exit_code:undefined,
-          durationMs:Number.isSafeInteger(ms)&&ms>=0?ms:undefined}];
+        const result=decode(base.thread,base.call,p);
+        return [{...base,phase:'result',...result,
+          durationMs:result.durationMs??(Number.isSafeInteger(ms)&&ms>=0?ms:undefined)}];
       }
     }
     if(event.type==='turn_context')return [{...base,phase:'update',directory:str(p.cwd)}];
@@ -98,17 +114,33 @@ function projectTurn(events:Row[],offset=0):Observation[] {
     if(kind==='function_call'||kind==='custom_tool_call') {
       let args=row(p.arguments);
       if(typeof p.arguments==='string') try {args=row(JSON.parse(p.arguments));} catch { /* Incomplete arguments stay unknown. */ }
+      if(p.name==='write_stdin'&&base.call&&Number.isSafeInteger(args.session_id)){
+        const key=JSON.stringify([base.thread,String(args.session_id)]);
+        const owner=running.get(key);
+        if(owner){
+          polls.set(JSON.stringify([base.thread,base.call]),{owner,key});
+          return [{...base,call:owner,phase:'update'}];
+        }
+      }
       const command=str(args.cmd??args.command);
+      if(command&&base.call)commands.set(JSON.stringify([base.thread,base.call]),command);
       // The actual tool request is observable. The model's hidden input is not.
       const message=p.name==='exec_command'?command:p.name==='send_input'?str(args.message):undefined;
-      return [{...base,phase:'request',name:str(p.name),command,directory:str(args.workdir),
+      return [{...base,phase:'request',eventType:'ToolCallEvent',name:str(p.name),command,directory:str(args.workdir),
         ...message&&message.length<=8000?{request:{message}}:{}}];
     }
     if(kind==='function_call_output'||kind==='custom_tool_call_output'){
-      const output=str(p.output);
-      const ack=!!output&&/^Chunk ID: [^\n]+\nWall time: [^\n]+\nProcess running with session ID /.test(output);
-      const match=output?.match(/^(?:Chunk ID: [^\n]+\nWall time: [^\n]+\nProcess exited with code |Exit code: )(-?\d+)\n/);
-      return [{...base,phase:'response',acknowledgement:ack,exit:match?Number(match[1]):undefined}];
+      const poll=polls.get(JSON.stringify([base.thread,base.call]));
+      const call=poll?.owner??base.call;
+      const result=decode(base.thread,call,p.output);
+      if(call&&result.acknowledgement){
+        const session=str(p.output)?.match(/Process running with session ID (\d+)/)?.[1]??row(p.output).session_id;
+        if(session!=null&&/^\d+$/.test(String(session))){
+          const key=JSON.stringify([base.thread,String(session)]);
+          running.set(key,running.has(key)&&running.get(key)!==call?null:call);
+        }
+      }else if(poll)running.delete(poll.key);
+      return [{...base,call,phase:'response',...result}];
     }
     return [];
   });
@@ -123,6 +155,11 @@ function projectTurn(events:Row[],offset=0):Observation[] {
   for(const group of calls.values()){
     const starts=group.filter(e=>e.phase==='start'),ends=group.filter(e=>e.phase==='result');
     const requests=group.filter(e=>e.phase==='request');
+    // A successful wrapper and its child failure describe two different levels.
+    const inner=group.filter(e=>e.nested);
+    if(inner.length&&inner.every(e=>e.transport==='success')&&requests.length<=1&&starts.length<=1){
+      for(const e of group)if(!e.nested&&e.exit===0){e.transport='success';delete e.exit;}
+    }
     if(starts.length!==1||ends.length!==1||requests.length!==1)continue;
     const [start]=starts,[end]=ends;
     if(!start.directory||!start.command||Number(start.location)>=Number(end.location)||
@@ -131,15 +168,15 @@ function projectTurn(events:Row[],offset=0):Observation[] {
     const payload=row(events[Number(end.location)-offset-1].payload);
     if(payload.type!=='exec_command_end'||typeof payload.stdout!=='string'||!Number.isSafeInteger(end.exit))continue;
     // Only the lifecycle body printed at launch is versioned, never the whole current manifest.
-    const run=/^npm (?:run )?(test(?::[a-z0-9_-]+)?)$/.exec(start.command);
-    const banner=/^\r?\n?> ([^\s]{1,160}) (test(?::[a-z0-9_-]+)?)\r?\n> ([^\r\n]{1,512})\r?\n/.exec(payload.stdout);
-    if(!run||!banner||run[1]!==banner[2]||payload.cwd!==undefined&&payload.cwd!==start.directory)continue;
+    const run=/^npm (?:run ([a-z0-9:_-]{1,100})|(test|start|stop|restart))$/.exec(start.command);
+    const banner=/^\r?\n?> ([^\s]{1,160}) ([a-z0-9:_-]{1,100})\r?\n> ([^\r\n]{1,512})\r?\n/.exec(payload.stdout);
+    if(!run||!banner||(run[1]??run[2])!==banner[2]||payload.cwd!==undefined&&payload.cwd!==start.directory)continue;
     const body=banner[3];
     const placeholder=body==='exit 1'||body==='echo "Error: no test specified" && exit 1';
-    if(!placeholder||end.exit!==1||!/@[0-9]+[.][0-9]+[.][0-9]+$/.test(banner[1]))continue;
+    if(end.exit===undefined||end.nested||placeholder&&end.exit!==1||!/@[0-9]+[.][0-9]+[.][0-9]+$/.test(banner[1]))continue;
     end.anchor={asset:digest(JSON.stringify([start.directory,banner[1].split('@').slice(0,-1)])),
-      version:digest(body),location:'scripts.'+run[1],role:'used',layers:['T','V'],
-      mechanism:'Test entry exits without running tests'};
+      version:digest(body),location:'scripts.'+banner[2],role:'used',layers:['T','V'],
+      mechanism:placeholder&&banner[2].startsWith('test')?'Test entry exits without running tests':undefined};
   }
   return observations;
 }
@@ -165,11 +202,22 @@ function completed(rows:Row[],project:string,skip:(reason:string)=>void) {
     const first=start;
     start=-1;
     if(first<0||task&&end&&task!==end||!Number.isFinite(ended)) {skip('BOUNDARIES_UNCONFIRMED');continue;}
-    const events=projectTurn(rows.slice(first,index+1),first);
+    const turn=rows.slice(first,index+1);
+    const events=projectTurn(turn,first);
+    // Last invocation usage is not the cumulative session total. Deduplicate mirrored records.
+    const samples=new Map<string,number>();
+    for(const event of turn){
+      const payload=row(event.payload);
+      if(event.type!=='event_msg'||payload.type!=='token_count')continue;
+      const info=row(payload.info),tokens=row(info.last_token_usage).total_tokens;
+      if(Number.isSafeInteger(tokens)&&Number(tokens)>=0)
+        samples.set(JSON.stringify(info.total_token_usage??event),Number(tokens));
+    }
+    const total=[...samples.values()].reduce((a,b)=>a+b,0);
     const goal=events.find(e=>e.phase==='context')?.text;
     if(!goal){skip('GOAL_UNKNOWN');continue;}
     records.push({id:JSON.stringify([header.id,task??end??first]),taskId:JSON.stringify([header.id,str(p.root_turn_id)??task??end??first]),
-      conditions:str(header.cli_version),goal,events,ended,
+      conditions:str(header.cli_version),goal,events,ended,turnTokens:samples.size&&Number.isSafeInteger(total)?total:undefined,
       outcome:p.type==='task_complete'?'completed':'aborted',gaps:['REQUEST_COVERAGE_UNKNOWN','ACCEPTANCE_UNKNOWN']});
   }
   if(start>=0) skip('ACTIVE');

@@ -18,7 +18,9 @@ const scope = {
 
 export const actions = [
   shape({action:property('diagnose'),...scope,candidate:optional(parent),history:optional(note),
-    sourceRefs:optional({...list(note,64),minItems:1}),model:optional(note),maxSessions:optional(integer)}),
+    sourceRefs:optional({...list(note,64),minItems:1}),model:optional(note),maxSessions:optional(integer),
+    mode:optional(enumOf('selective','full')),maxTurns:optional({...integer,maximum:20}),timeoutMs:optional(integer),
+    maxTokens:optional({...integer,maximum:100000000}),taskTokens:optional({...integer,maximum:100000000})}),
   shape({action:property('diagnosis_issues'),project:text,diagnosisId:note,cursor:optional(note)}),
   shape({action:property('diagnosis_show'),project:text,diagnosisId:note,issueId:note,cursor:optional(note)}),
   shape({action:property('diagnosis_draft'),project:text,diagnosisId:note,issueId:note}),
@@ -28,6 +30,8 @@ export const actions = [
   shape({ action: property('check_findings'), project:text, checkId: text, findingId: optional(text),
     path: optional(text), rule: optional(text), status: optional(status) }),
 ];
+
+const leads=list(shape({source:text,line:optional(integer),version:digest,basis:note}),4);
 
 export const definitions = {
   StaticObservation:shape({
@@ -50,13 +54,19 @@ export const definitions = {
     scope:list(shape({agent,window:bool})),
     taxonomy:note,program:note,partial:bool,gaps:list(note,256),total:count,returned:count,truncated:bool,
     cursor:optional(note),additionalCritical:count,affectedTasks:count,
+    currentConfiguration:optional(list(shape({action:note,leads}),64)),
     coverage:list(shape({layer:note,staticRules:list(note),historySteps:count,attributed:count}),7),
     history:shape({status:enumOf('not_requested','unavailable','empty','partial','observed'),agent:optional(agent),
       from:optional(note),until:optional(note),zone:optional(note),completed:count,excerpts:count,trials:optional(count),
-      tasks:list(shape({execution:digest,source:digest,version:digest,ended:optional(note),outcome:note,steps:count,unconfirmedFailures:count,trial:optional(bool),task:optional(digest),gaps:list(note)}),2048),
+      tasks:list(shape({execution:digest,source:digest,version:digest,ended:optional(note),outcome:note,steps:count,unconfirmedFailures:count,
+        calls:optional(count),knownResults:optional(count),turnTokens:optional(count),eligible:optional(bool),attributed:optional(count),trial:optional(bool),task:optional(digest),gaps:list(note)}),2048),
       outcomes:list(shape({outcome:note,tasks:count})),excluded:list(shape({reason:note,count}))}),
     analysis:shape({model:optional(note),sessions:count,status:enumOf('not_requested','partial','completed'),
-      attempts:list(ref('RoleAttempt'),100),uncovered:list(note,2048)}),
+      attempts:list(ref('RoleAttempt'),100),uncovered:list(note,2048),skipped:optional(list(digest,2048)),
+      reviewed:optional(list(digest,2048)),parentDiagnosisId:optional(note),
+      mode:optional(enumOf('selective','full')),screened:optional(list(digest,2048)),selected:optional(list(digest,2048)),
+      stop:optional(note),budget:optional(shape({sessions:count,maxTurns:count,timeoutMs:count,maxTokens:optional(count),taskTokens:optional(count)})),
+      investigations:optional(list(shape({execution:digest,turns:count,bytes:count,reads:list(digest,20),stop:optional(note)}),100))}),
     issues:list(ref('DiagnosisIssue'),100000),details:optional(list(ref('DiagnosisDetail'),2048)),
     draft:optional(shape({prompt:optional(note),representative:note,materials:list(note),criteria:list(note),
       counterexamples:list(note,2048),missing:list(note),verified:bool})),
@@ -68,11 +78,13 @@ export const definitions = {
     affected:count,retries:count,comparable:optional(count),inconclusive:count,counterexamples:list(note,2048),
     gaps:list(note),next:list(enumOf('diagnosis_show','diagnosis_draft','improvement_start')),durationMs:optional(count),tokens:optional(count)}),
   DiagnosisDetail:shape({id:note,execution:note,source:digest,version:digest,ended:optional(note),outcome:note,
-    expectation:note,observation:note,evidence:list(note,512),recovery:list(note,512),gaps:list(note),
+    hypothesis:optional(bool),expectation:note,observation:note,evidence:list(note,512),recovery:list(note,512),gaps:list(note),
+    leads:optional(leads),
+    followup:optional(list(digest,512)),interpretation:optional(note),suggestion:optional(note),signature:optional(digest),
     candidates:list(note,512),responsible:list(note,512),counterevidence:list(note,512),test:note,
     responsibilities:optional(list(shape({layer:note,anchor:digest,steps:list(note,512),mechanism:note,reason:note,defect:optional(note)}),224)),
     reason:optional(note),mechanism:optional(note),anchor:optional(note),defect:optional(note),confidence:optional(note),
-    layers:list(note),steps:list(shape({id:note,action:note,verdict:optional(note),criterion:optional(digest),callCount:optional(count),usageRef:optional(digest),
+    layers:list(note),steps:list(shape({id:note,action:note,signal:optional(note),verdict:optional(note),criterion:optional(digest),callCount:optional(count),usageRef:optional(digest),
       calls:optional(list(shape({id:digest,action:note,locations:list(note,512),result:note,transport:optional(note),
         acknowledgement:bool,exit:optional({type:'integer',minimum:Number.MIN_SAFE_INTEGER,maximum:Number.MAX_SAFE_INTEGER})}),512)),
       anchors:optional(list(shape({asset:digest,version:digest,location:digest,role:note}),512)),locations:list(note,512),status:note,

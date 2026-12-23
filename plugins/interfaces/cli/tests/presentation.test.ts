@@ -7,6 +7,7 @@ import {routes,taskValues,nativeCommands} from '../src/commands/routes.js';
 import {withTerminal} from '../src/session.js';
 import type {Operations} from '../src/ports.js';
 import {inLanguage} from '../src/copy/index.js';
+import {previewResult} from '../src/render/tasks.js';
 import {renderDiagnosis} from '../src/render/diagnose.js';
 import {example,scenarios} from './examples.js';
 
@@ -165,4 +166,16 @@ test('language selection and language errors respect terminal settings without c
     {locale:'zh',argv:['improve','--','--lang','en']});
   assert.throws(()=>parseLanguageArgs(['--lang','invalid'],{LANG:'zh',LC_ALL:'C'}),/Select one language/);
   assert.throws(()=>parseLanguageArgs(['--lang','invalid'],{LANG:'en',LC_MESSAGES:'zh_TW'}),/指定一种语言/);
+});
+
+test('diagnosis preview states individual limits in both languages',()=>{
+  const budget={sessions:5,maxTurns:6,timeoutMs:90000,maxTokens:85000,taskTokens:13000};
+  for(const language of ['en','zh'] as const){
+    const data={maxSessions:5,mode:'selective',budget};
+    const preview=inLanguage(language,()=>previewResult({kind:'preview',data}));
+    assert.doesNotMatch(preview.summary,/object Object|undefined/);
+    assert.match(preview.summary,language==='zh'?/先筛选再调查/:/Screen before investigation/);
+    for(const limit of Object.values(budget))assert.ok(preview.summary.includes('  '+limit));
+    assert.deepEqual(preview.data,{dryRun:true,...data});
+  }
 });

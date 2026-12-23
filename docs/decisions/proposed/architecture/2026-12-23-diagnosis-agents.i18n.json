@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand": {
+      "zh": "fcf5c50203c3364cccea652f6b7d15efad08b871da818a6be8e6ad8ec5513c59",
+      "en": "f2e185e4087b2b221d6acc0caa5af4d8ca3b31ceac0c129f03c2a6216450c2d1"
+    },
+    "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand/problem": {
+      "zh": "9178a4777d7da13fb9185c5ed01fa603972a04b6b595f1890b94043f5f941c15",
+      "en": "7f53386b040ac59702c1cbdbba8aed4fe91e08ecc01009b5b6fafa072f5daf3a"
+    },
+    "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand/proposal": {
+      "zh": "70b1058f2ba579fbefc34436bac1e59a0316a9f2d6d2c274262c4edd42d9d48f",
+      "en": "0191a9e512f33fd209b7b109e7f064778810491664d003362a30ec03c86e0fad"
+    },
+    "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand/alternatives-considered": {
+      "zh": "f753a2ffbbe7492095fe1b1c8bd153d9d075b137fc4fe92b3838db644e8ee2da",
+      "en": "8aa34e1ad38edf797d4980d3253b1fbc6e1ae646702b42a2574fe75621a43bc5"
+    },
+    "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand/acceptance-criteria": {
+      "zh": "cbe2b0c1829612929b124950d9fba85237c9fbdf4a9c5f6bc1927b9f75f1fc29",
+      "en": "208b7b46d0e341baddf9c43fe0ccfae594377e5b892fe17789ebff4c838c5012"
+    }
+  }
+}

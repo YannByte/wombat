@@ -85,7 +85,7 @@ try{
   function respond({handoffId,role,inputSha256,contractSha256,evidence}:typeof handoff.handoff,result:unknown){
     return {handoffId,role,inputSha256,contractSha256,evidence:[evidence[0]],actor:'current',inheritance:'unknown',gaps:[],result};
   }
-  const reply={...respond(role,{diagnoses:[],gaps:[]}),actor:'subagent',inheritance:'inherited',delegation:'authorized'};
+  const reply={...respond(role,{diagnoses:[],gaps:[]}),actor:'subagent',inheritance:'fresh',delegation:'authorized'};
   const attribution={...task,reply};
   run('diagnosis submit',{...task,reply:{...reply,delegation:undefined}},'AUTHORIZATION_REQUIRED');
   run('diagnosis submit',{...task,reply:{...reply,role:'trace'}},'CHANGE_CONFLICT');
@@ -95,8 +95,9 @@ try{
   assert.equal(reviewed.details.length,1);
   assert.equal(reviewed.independent,false);
   assert.equal(reviewed.actor,'subagent');
-  assert.equal(reviewed.inheritance,'inherited');
-  run('diagnosis submit',{...task,reply:{...reply,inheritance:'fresh'}},'CHANGE_CONFLICT');
+  assert.equal(reviewed.inheritance,'fresh');
+  run('diagnosis submit',{...task,reply:{...reply,inheritance:'inherited'}},'INVALID_ARGUMENT');
+  run('diagnosis submit',{...task,reply:{...reply,gaps:['changed']}},'CHANGE_CONFLICT');
   run('exploration start',{},'AUTHORIZATION_REQUIRED');
   run('exploration resume',{},'AUTHORIZATION_REQUIRED');
   assert.deepEqual(run('diagnosis submit',attribution).review,reviewed);

@@ -25,7 +25,7 @@ function checks(storage:DiagnosisStorage,ports:CheckPorts,signal:AbortSignal) {
     recheckCandidate:recheckRepair.bind(null,storage,ports,signal),
     supportsRepair:(proof:Parameters<typeof supportsRepair>[1])=>supportsRepair(storage,proof,ports,signal),
     binding:(scope:Extract<DiagnosisRequest,{action:'check'}>)=>ports.assembly(scope.configurationAgents??[]),
-    check:(request:Extract<DiagnosisRequest,{action:'check'}>)=>checkWorkspace(storage,request,ports,signal),
+    check:(request:Extract<DiagnosisRequest,{action:'check'}>,capture?:CheckPorts['capture'])=>checkWorkspace(storage,request,{...ports,capture},signal),
     recheck:(request:Extract<DiagnosisRequest,{action:'recheck'}>)=>checkWorkspace(storage,request,ports,signal),
     verify:(project:string,reference:{checkId:string;rules:string[]},candidate?:{changeId:string;revision:string})=>
       verifyCheck(storage,project,reference,ports,signal,candidate),

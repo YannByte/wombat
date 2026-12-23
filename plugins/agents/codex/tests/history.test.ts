@@ -33,3 +33,26 @@ test('modern turns, duplicate user channels, command responses and unclosed boun
   assert.equal(excluded.ACTIVE,1);
   assert.equal((await codexSource.history.selected(home,'one.jsonl#1',signal)).records[0].goal,'Run tests');
 });
+
+test('Codex correlates asynchronous completion only within the originating session and thread',async t=>{
+  const home=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-history-')));
+  const env=process.env;
+  process.env={...env,CODEX_HOME:home};
+  t.after(()=>{process.env=env;rmSync(home,{recursive:true,force:true});});
+  mkdirSync(path.join(home,'sessions'));
+  const item=(type:string,call_id:string,data:object,thread_id='one')=>({type:'response_item',payload:{type,call_id,...data,thread_id}});
+  const rows=[
+    {type:'session_meta',payload:{id:'one',cwd:home}},
+    {type:'event_msg',payload:{type:'user_message',message:'Build the app'}},
+    item('function_call','a',{name:'exec_command',arguments:{cmd:'make build'}}),
+    item('function_call_output','a',{output:'Chunk ID: a\nWall time: 0s\nProcess running with session ID 42\n'}),
+    item('function_call','b',{name:'write_stdin',arguments:{session_id:42}},'two'),
+    item('function_call_output','b',{output:'Exit code: 0\n'},'two'),
+    item('function_call','c',{name:'write_stdin',arguments:{session_id:42}}),
+    item('function_call_output','c',{output:'Process exited with code 1\nOutput:\nError: ENOENT'}),
+  ];
+  writeFileSync(path.join(home,'sessions','async.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
+  const {records:[record]}=await codexSource.history.selected(home,'async.jsonl#1',new AbortController().signal);
+  assert.deepEqual(record.events.filter(e=>e.phase==='response').map(e=>[e.call,e.exit]),[['a',undefined],['b',0],['a',1]]);
+  assert.equal(record.events.at(-1)?.diagnostic?.summary,'ENOENT');
+});

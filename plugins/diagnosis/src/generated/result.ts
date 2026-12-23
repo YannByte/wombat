@@ -73,6 +73,21 @@ export interface DiagnosisResult {
   additionalCritical: number;
   affectedTasks: number;
   /**
+   * @maxItems 64
+   */
+  currentConfiguration?: {
+    action: string;
+    /**
+     * @maxItems 4
+     */
+    leads: {
+      source: string;
+      line?: number;
+      version: string;
+      basis: string;
+    }[];
+  }[];
+  /**
    * @maxItems 7
    */
   coverage: {
@@ -104,6 +119,11 @@ export interface DiagnosisResult {
       outcome: string;
       steps: number;
       unconfirmedFailures: number;
+      calls?: number;
+      knownResults?: number;
+      turnTokens?: number;
+      eligible?: boolean;
+      attributed?: number;
       trial?: boolean;
       task?: string;
       /**
@@ -138,6 +158,45 @@ export interface DiagnosisResult {
      * @maxItems 2048
      */
     uncovered: string[];
+    /**
+     * @maxItems 2048
+     */
+    skipped?: string[];
+    /**
+     * @maxItems 2048
+     */
+    reviewed?: string[];
+    parentDiagnosisId?: string;
+    mode?: "selective" | "full";
+    /**
+     * @maxItems 2048
+     */
+    screened?: string[];
+    /**
+     * @maxItems 2048
+     */
+    selected?: string[];
+    stop?: string;
+    budget?: {
+      sessions: number;
+      maxTurns: number;
+      timeoutMs: number;
+      maxTokens?: number;
+      taskTokens?: number;
+    };
+    /**
+     * @maxItems 100
+     */
+    investigations?: {
+      execution: string;
+      turns: number;
+      bytes: number;
+      /**
+       * @maxItems 20
+       */
+      reads: string[];
+      stop?: string;
+    }[];
   };
   /**
    * @maxItems 100000
@@ -390,6 +449,7 @@ export interface DiagnosisDetail {
   version: string;
   ended?: string;
   outcome: string;
+  hypothesis?: boolean;
   expectation: string;
   observation: string;
   /**
@@ -404,6 +464,22 @@ export interface DiagnosisDetail {
    * @maxItems 64
    */
   gaps: string[];
+  /**
+   * @maxItems 4
+   */
+  leads?: {
+    source: string;
+    line?: number;
+    version: string;
+    basis: string;
+  }[];
+  /**
+   * @maxItems 512
+   */
+  followup?: string[];
+  interpretation?: string;
+  suggestion?: string;
+  signature?: string;
   /**
    * @maxItems 512
    */
@@ -446,6 +522,7 @@ export interface DiagnosisDetail {
   steps: {
     id: string;
     action: string;
+    signal?: string;
     verdict?: string;
     criterion?: string;
     callCount?: number;

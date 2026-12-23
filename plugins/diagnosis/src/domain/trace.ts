@@ -74,13 +74,13 @@ function intent(goal:string) {
     return clause.split(command).some((part,i,parts)=>i<parts.length-1&&!/[\w-]$/.test(part)&&!/^[-:\w]/.test(parts[i+1]));
   }
   return {expectsTests, match(command:string){
-    if(!command)return {explicit:false,requestedTest:false,packageTest:false};
+    if(!command)return {explicit:false,requestedTest:false,packageTest:false,forbidden:false};
     const explicit=command.length>=3&&positive.some(c=>mentions(command,c));
     const forbidden=denied.some(c=>mentions(command,c));
     const test=nodeTest.test(command)||otherTest.test(command)||
       /^(?:(?:npm|pnpm|yarn|bun)(?: run)? test(?:[: ]|$)|(?:pytest|python -m pytest|go test|cargo test) )/.test(command);
     return {explicit:explicit&&!forbidden,requestedTest:expectsTests&&test&&!forbidden,
-      packageTest:nodeTest.test(command)};
+      packageTest:nodeTest.test(command),forbidden:forbidden||test&&denied.some(c=>tests.test(c))&&!expectsTests};
   }};
 }
 
@@ -88,10 +88,12 @@ function action(events:Observation[]) {
   const command=events.find(e=>e.command)?.command?.trim()??'';
   const verification=command.match(/^(?:(?:npm|pnpm|yarn|bun)(?: run)? (?:test|check|verify|lint|build)|cargo test|go test|pytest|python -m pytest|make (?:test|check))$/);
   if(verification)return command;
+  const task=/^(?:(?:python3?|node|bash|sh)\s+)?(?:[\w./-]+\/)?task(?:\.(?:py|js|sh))?\s+(start|show|status)(?=\s|$)/.exec(command)??/^[\w./-]+\s+task\s+(start|show|status)(?=\s|$)/.exec(command);
+  if(task&&!/[;&|$\x60<>\n]/.test(command)&&!/^(?:echo|printf|cat)\s/.test(command))return 'task '+task[1];
   if(command)return 'command/'+hash(command).slice(0,12);
   return events.some(e=>e.name==='exec_command'||e.name==='Bash')?'command':events[0].phase;
 }
-const verification=(label:string)=>label.includes(' ')||label==='pytest';
+const verification=(label:string)=>label.includes(' ')&&!label.startsWith('task ')||label==='pytest';
 export function trace(record:ExecutionRecord) {
   const execution=hash(record.id),source=hash(record.reference);
   const task=hash(record.taskId??record.id),conditions=hash(record.conditions??'unspecified');
@@ -122,7 +124,7 @@ export function trace(record:ExecutionRecord) {
     for(const e of group){
       endpoints.set(e.location,id);
       if(e.anchor?.role==='used'){
-        if(!e.anchor.version||!e.anchor.location||!e.anchor.mechanism||ambiguous||
+        if(!e.anchor.version||!e.anchor.location||!e.anchor.asset||ambiguous||
           anchors.has(id)&&hash(anchors.get(id))!==hash(e.anchor)){
           disputedAnchors.add(id);
           gaps.add('ANCHOR_UNCONFIRMED');
@@ -135,11 +137,16 @@ export function trace(record:ExecutionRecord) {
     const directories=unique(group.flatMap(e=>e.directory?[e.directory]:[]));
     const directory=directories[0];
     const command=group.find(e=>e.command)?.command?.trim()??'';
-    const {explicit,requestedTest,packageTest}=goal.match(command);
+    const {explicit,requestedTest,packageTest,forbidden}=goal.match(command);
     if(directories.length>1)gaps.add('DIRECTORY_UNCONFIRMED');
     const thread=group[0].thread;
-    const result=ambiguous||!request||!end||end.location.localeCompare(request.location,'en',{numeric:true})<=0||exits.length!==1?'unknown':exits[0]===0?'success':'failure';
-    if(ambiguous||exits.length>1)gaps.add('AMBIGUOUS_CALL');
+    const terminals=unique(group.flatMap(e=>e.terminal&&!e.acknowledgement?[e.terminal]:[]));
+    const invalid=ambiguous||!request||!end||end.location.localeCompare(request.location,'en',{numeric:true})<=0;
+    const conflict=exits.length>1||terminals.length>1||terminals.length&&exits[0]===0;
+    const result=invalid||conflict?'unknown':terminals.at(0)??(exits.length===1?exits[0]===0?'success':'failure':'unknown');
+    if(ambiguous||conflict)gaps.add('AMBIGUOUS_CALL');
+    if(invalid&&(request||end)||conflict||directories.length>1)disputedAnchors.add(id);
+    const diagnostic=result==='failure'?group.find(e=>e.diagnostic)?.diagnostic:undefined;
     if(!request&&end)gaps.add('ORPHAN_RESPONSE');
     if(request&&result==='unknown')gaps.add('RESULT_UNKNOWN');
     const label=action(group);
@@ -150,7 +157,7 @@ export function trace(record:ExecutionRecord) {
     const duration=unique(group.flatMap(e=>e.durationMs!==undefined?[e.durationMs]:[]));
     const usage=unique(group.flatMap(e=>e.tokens!==undefined?[e.tokens]:[]));
     const usageRefs=unique(group.flatMap(e=>e.usageRef?[hash(execution,e.usageRef)]:[]));
-    const step:Step={id,action:label,criterion:group[0].criterion,verdict:group[0].verdict,callCount:request?1:0,usageRef:usageRefs.length===1?usageRefs[0]:undefined,
+    const step:Step={id,action:label,signal:diagnostic?.summary,criterion:group[0].criterion,verdict:group[0].verdict,callCount:request?1:0,usageRef:usageRefs.length===1?usageRefs[0]:undefined,
       calls:request||end||group[0].call?[{id:hash(execution,thread,group[0].call,group[0].location),action:label,
         locations:group.map(e=>e.location),result,transport:group.find(e=>e.transport)?.transport,
         acknowledgement:group.some(e=>e.acknowledgement),exit:result==='unknown'?undefined:exits[0]}]:[],
@@ -168,9 +175,13 @@ export function trace(record:ExecutionRecord) {
     const matches=target?record.goal.split('\n').filter(goal=>goal.split(' ')[0]===command.split(' ')[0]&&goal.endsWith('/'+target[1])):[];
     const check=matches.length===1?matches[0]:undefined;
     // A shared test goal permits switching package managers for the default test script only.
-    const suite=check?hash('check',check):packageTest&&requestedTest?'package-test':label;
+    const suite=check?hash('check',check):packageTest&&requestedTest?'package-test':
+      command?hash(command):hash(request?.name,request?.request??id);
     const objective=hash(suite,directory,directories.length>1?id:undefined);
-    return {step,thread,explicit,requestedTest,objective,check:check?hash(check):undefined,verification:verification(label)||requestedTest,start:request?.location,end:end?.location,transport:end?.transport,
+    return {step,thread,explicit,requestedTest,objective,forbidden,diagnostic,
+      invoked:!!(request?.name||request?.eventType==='ToolCallEvent'||group.some(e=>e.phase==='start'&&e.command)),
+      noMatch:exits[0]===1&&!diagnostic&&/^(?:[\w./-]+\/)?(?:rg|grep|git grep|diff|git diff --quiet)\s/.test(command)&&!/[;&|$\x60<>\n]/.test(command),
+      family:label.startsWith('task ')?hash(command.split(/\s+start\b/)[0]):undefined,check:check?hash(check):undefined,verification:verification(label)||requestedTest,start:request?.location,end:end?.location,transport:end?.transport,
       directory:hash(directory),effects:group.flatMap(e=>e.effect?[e.effect]:[])};
   });
   for(const id of disputedAnchors)anchors.delete(id);
@@ -241,7 +252,10 @@ export function trace(record:ExecutionRecord) {
     !requestedChecks.has(c.objective)).length;
   if(unconfirmedFailures)gaps.add('EXPECTATION_UNCONFIRMED');
   const outcomeCandidates=unique(events.slice(-8).reverse().map(e=>endpoints.get(e.location)!)).slice(0,4);
-  return {execution,source,task,conditions,trial:!!record.trial,version:record.version,steps,links,calls,anchors,spans,outcomeCandidates,gaps:[...gaps],
+  const evidenceEvents=events.map(e=>({step:endpoints.get(e.location),location:e.location,phase:e.phase,
+    exit:e.exit,transport:e.transport,terminal:e.terminal,acknowledgement:e.acknowledgement,
+    durationMs:e.durationMs,nested:e.nested,signal:e.diagnostic?.summary}));
+  return {execution,source,task,conditions,evidenceEvents,turnTokens:record.turnTokens,trial:!!record.trial,version:record.version,steps,links,calls,anchors,spans,outcomeCandidates,gaps:[...gaps],
     outcome:record.outcome,ended:record.ended===undefined?undefined:new Date(record.ended).toISOString(),
     goal:hash(record.goal.trim()),expectsTests:goal.expectsTests,unconfirmedFailures};
 }

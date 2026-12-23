@@ -17,7 +17,7 @@ import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 import {flag,fieldKinds} from './routes.js';
 
 export const diagnosisCommands={
-  diagnose:['diagnose','','cwd configurationAgents agentVersions requiredInstructions generatedTargets sourceSkillRoots rules evidenceFile task candidate history sourceRefs model sessions'],
+  diagnose:['diagnose','','cwd configurationAgents agentVersions requiredInstructions generatedTargets sourceSkillRoots rules evidenceFile task candidate history sourceRefs model sessions mode maxTurns maxTokens taskTokens timeoutMs'],
   findings:['check_findings','','checkId findingId path rule status'],
   recheck:['recheck','[DIAGNOSIS_ID[:ISSUE_ID]]','checkId findingId'],
   show:['diagnosis_show','DIAGNOSIS_ID:ISSUE_ID','cursor'],
@@ -64,7 +64,7 @@ export async function diagnoseCli(argv:string[]){
       ...sub?[]:['--dry-run  '+t('cli.preview'),'--cwd  '+t('cli.diagnosis.help.cwd'),'--agent  '+t('cli.diagnosis.help.agent'),
         '--rule  '+t('cli.diagnosis.help.rule'),'--skill-root  '+t('cli.diagnosis.help.skill'),
         '--history  '+t('cli.diagnosis.help.history'),'--source-ref  '+t('cli.diagnosis.help.source'),
-        '--model  '+t('cli.diagnosis.help.model'),'--sessions  '+t('cli.diagnosis.help.sessions')],
+        '--model  '+t('cli.diagnosis.help.model'),'--sessions  '+t('cli.diagnosis.help.sessions'),t('cli.diagnosis.help.inquiry')],
       '--json  '+t('cli.diagnosis.help.json'),moreCommands(children)].filter(Boolean).join('\n');
     write(json?{outputVersion:1,command,help,commands:children,examples:[],next:[]}:help,json);
     return 0;
@@ -89,9 +89,9 @@ export async function diagnoseCli(argv:string[]){
   for(const key of keys.slice(1)){
     const name=option(key),value=get(name);
     if(value===undefined)continue;
-    if(key==='sessions'){
+    if(['sessions','maxTurns','maxTokens','taskTokens','timeoutMs'].includes(key)){
       if(!/^[1-9]\d*$/.test(value))throw new CoreError('INVALID_ARGUMENT',t('cli.diagnosis.error.sessionValue'));
-      input.maxSessions=Number(value);
+      input[key==='sessions'?'maxSessions':key]=Number(value);
     }
     else input[key]=many(key)?options.all(name):fieldKinds[key]==='file'?readValue(value,name,false):value;
   }

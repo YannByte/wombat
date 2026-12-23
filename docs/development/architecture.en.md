@@ -61,7 +61,7 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) requests a unique repair and a candidate recheck. Evaluation verifies static prerequisites.
 
-The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) handles checks, queries and rechecks and retains the scope and Agent capabilities. The [application service](../decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md) distinguishes attempts by verification target, attributes failures and groups flaws. Workspace returns evidence and exclusion counts. Reading history again requires new authorization.
+The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) checks authorized Workspace evidence before dispatch. [Diagnosis Agents](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md) share prompts and validation. Native delegates formal reviews to fresh subagents. The CLI limits each read-only inquiry and reuses its thread. Reviews preserve the original report. Reading history again requires authorization.
 
 ## Independent evaluation
 

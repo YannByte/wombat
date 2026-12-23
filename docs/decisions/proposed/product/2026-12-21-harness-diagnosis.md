@@ -12,7 +12,7 @@ Wombat 应让开发者在投入改进成本之前回答三个问题。哪个问�
 
 ## 方案
 
-按[宿主 Native 决策](../architecture/2026-12-22-host-native.md)和[按目标改进的规格](2026-12-22-goal-driven-improvement.md)，取消诊断必须从命令开始的限制。当前 Agent 可直接解释本轮可见事实，标明推断和未知项。需要正式诊断时，按[双 CLI 决策](../architecture/2026-12-22-native-cli.md)通过 `wombat-native` 补取所需证据。Diagnosis 提供归因要求，核验宿主提交的来源、归因建议和反证。当前 Agent 能完成获准分析时，无需另起模型会话。子 Agent 的复核意见不增加历史任务数，也不能证明过去加载过某条指令。
+按[宿主 Native 决策](../architecture/2026-12-22-host-native.md)和[按目标改进的规格](2026-12-22-goal-driven-improvement.md)，取消诊断必须从命令开始的限制。当前 Agent 可直接解释本轮可见事实，标明推断和未知项。需要正式诊断时，按[双 CLI 决策](../architecture/2026-12-22-native-cli.md)通过 `wombat-native` 补取所需证据。Diagnosis 提供归因要求，核验宿主提交的来源、归因建议和反证。[诊断 Agent 决策](../architecture/2026-12-23-diagnosis-agents.md)要求正式诊断由宿主委派新上下文子 Agent。主会话负责解释、协调与汇报。子 Agent 的复核意见不增加历史任务数，也不能证明过去加载过某条指令。
 
 以下命令和参数仅适用于用户 CLI。`wombat diagnose` 是唯一的用户诊断命令。默认在本地运行[静态检查](2026-12-09-workspace-harness-checks.md)，检查当前工作区的指令、Skill、Hook 和工作流引用。无需联网、读取历史会话或调用模型。
 

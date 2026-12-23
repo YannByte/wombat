@@ -241,7 +241,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           scopeFor(operations.diagnose,fingerprint)({operation:'diagnosis.run',effects:['model'],project:request.project,
             bindings:{models:[model],sessions:cap},details:{agent,model}});
           const bound=await bindReadSession(storage.entry.files.probe,ctx.readAgent(agent),{agent,model},signal);
-          return {call:ctx.structuredCall,context:{...bound,model,signal,timeoutMs:30000}};
+          return {call:ctx.structuredCall,context:{...bound,model,signal,timeoutMs:request.timeoutMs??90000}};
         },metadata.version);
       }
       if (request.action==='check'||request.action==='recheck') {

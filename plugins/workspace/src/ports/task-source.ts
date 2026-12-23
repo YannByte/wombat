@@ -26,6 +26,10 @@ export interface Observation {
   directory?:string;
   time?:number;
   exit?:number;
+  // Only adapter-projected facts. The local identifier never enters model inputs.
+  diagnostic?:{summary:string;identity?:string;packageName?:string;skillImporter?:boolean};
+  nested?:boolean;
+  terminal?:'timeout'|'cancelled'|'blocked';
   transport?:'success'|'failure';
   durationMs?:number;
   tokens?:number;
@@ -48,6 +52,7 @@ export interface ExecutionRecord {
   reference:string;
   goal:string;
   taskId?:string;
+  turnTokens?:number;
   conditions?:string;
   trial?:boolean;
   ended?:number;

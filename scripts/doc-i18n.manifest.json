@@ -326,6 +326,11 @@
       "record": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-analysis.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/architecture/2026-12-23-diagnosis-agents.md",
+      "en": "docs/decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md",
+      "record": "docs/decisions/proposed/architecture/2026-12-23-diagnosis-agents.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.md",
       "en": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.i18n.json"

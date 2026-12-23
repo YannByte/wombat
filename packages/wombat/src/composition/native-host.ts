@@ -70,11 +70,14 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
     const common={project:string,diagnosisId:string,execution:id,...extra};
     operations.set('diagnosis '+verb,{authorization:'history.read',inputs:[
       {properties:{...common,role:{enum:['diagnoser','trace']}},required:['diagnosisId','execution',...required]},
+      {properties:{...common,role:{const:'triage'},others:{type:'array',items:id}},
+        required:['diagnosisId','execution','role','others',...required]},
       {properties:{...common,role:{const:'consolidator'},others:{type:'array',items:id},layer:string},
         required:['diagnosisId','execution','role','others','layer',...required]}],
       async call({project=process.cwd(),diagnosisId,execution,role='diagnoser',others,layer,reply}){
         if(typeof project!=='string'||typeof diagnosisId!=='string'||typeof execution!=='string'||!/^[a-f0-9]{64}$/.test(execution))return invalid();
-        const stage=role==='consolidator'&&typeof layer==='string'&&Array.isArray(others)&&others.every(v=>typeof v==='string')?
+        const stage=role==='triage'&&layer===undefined&&Array.isArray(others)&&others.every(v=>typeof v==='string')?
+          {role:'triage' as const,others}:role==='consolidator'&&typeof layer==='string'&&Array.isArray(others)&&others.every(v=>typeof v==='string')?
           {role:'consolidator' as const,layer,others}:others===undefined&&layer===undefined&&(role==='trace'||role==='diagnoser')?
           {role:role as 'trace'|'diagnoser'}:invalid();
         enforce('diagnosis '+verb,['read','asset']);
@@ -208,13 +211,13 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
       }
       if(action!=='diagnose')return [{properties:fields,required}];
       if(name==='diagnosis preview')return [{properties:fields,required}];
-      const {sourceRefs,history:window,model,maxSessions,...scope}=fields;
+      const {sourceRefs,history:window,model,maxSessions,mode,maxTurns,timeoutMs,maxTokens,taskTokens,...scope}=fields;
       const analyze=name==='diagnosis analyze';
       if(!history&&!analyze)return [{properties:scope,required}];
       const {candidate,...base}=scope;
       return ['history','sourceRefs'].map(key=>({
         properties:{...base,[key]:key==='history'?window:sourceRefs,
-          ...analyze?{model,maxSessions,authorizeHistory:{const:'history.read'}}:{}},
+          ...analyze?{model,maxSessions,mode,maxTurns,timeoutMs,maxTokens,taskTokens,authorizeHistory:{const:'history.read'}}:{}},
         required:[key,...analyze?['model','authorizeHistory']:[]]
       }));
     });

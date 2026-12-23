@@ -47,7 +47,11 @@ test('Codex JSONL distinguishes tool requests, observed lifecycle bodies and unv
   assert.equal((await read(call('a',1,banner.replace(' test',' build')))).anchors.size,0);
   assert.equal((await read(call('a',0,banner))).anchors.size,0);
   assert.equal((await read(call('a',1,banner).slice(0,1))).anchors.size,0);
-  assert.equal((await read(call('a',1,banner.replace('exit 1','jest')))).anchors.size,0);
+  // Execution identifies the script fragment even if the cause of its failure is unknown.
+  const realScript=await read(call('a',1,banner.replace('exit 1','jest')));
+  assert.equal(realScript.anchors.size,1);
+  assert.equal([...realScript.anchors.values()][0].mechanism,undefined);
+  assert.equal(observe(realScript)[0].mechanism,undefined);
   assert.equal((await read(call('a',1,banner.replace('@1.0.0','')))).anchors.size,0);
   const recovered=await read([...call('a',1,''),...call('b',0,'')]);
   assert.equal(observe(recovered)[0].recovery.length,1);

@@ -210,11 +210,20 @@ function repair({record:result,review,findingId}:Extract<TaskReply,{kind:'repair
 export function previewResult(reply:Preview):Result<unknown>{
   const display=(key:string,value:unknown)=>{
     if(key==='skipped'&&Array.isArray(value))return value.map(reason=>label(String(reason))).join(', ');
+    if(key==='mode'&&reply.data.budget){
+      if(value==='full')return t('cli.diagnosis.full');
+      if(value==='selective')return t('cli.diagnosis.selective');
+    }
     if(key==='mode')return label(String(value));
     if(key==='improverAgent'&&value==='current')return t('cli.task.current');
     return Array.isArray(value)?value.join(', '):String(value);
   };
-  const lines=Object.entries(reply.data).filter(([,v])=>v!==undefined).map(([key,v])=>
-    label(key,'field')+'  '+display(key,v));
+  const lines=Object.entries(reply.data).flatMap(([key,v])=>{
+    if(v===undefined)return [];
+    if(key==='budget'&&v&&typeof v==='object')return Object.entries(v)
+      .filter(([name,value])=>value!==undefined&&(name!=='sessions'||reply.data.maxSessions===undefined))
+      .map(([name,value])=>label(name,'field')+'  '+display(name,value));
+    return [label(key,'field')+'  '+display(key,v)];
+  });
   return {status:'completed',summary:[t('cli.preview'),...lines].join('\n'),data:{dryRun:true,...reply.data}};
 }

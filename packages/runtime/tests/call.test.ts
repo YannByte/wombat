@@ -1,3 +1,4 @@
+import {readTurn} from '../src/session.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {RoleAttempt} from '../src/contracts.js';
@@ -92,5 +93,35 @@ test('rejected replies consume only the attempts selected by the caller',async()
       }}},attempts,'reader',{},'test',()=>true);
     assert.equal(sent,maxAttempts);
     assert.equal(attempts.length,maxAttempts);
+  }
+});
+
+test('structured follow-ups stay in one thread, verify identity and never restart an unsupported session',async()=>{
+  for(const mode of ['valid','wrong-id','unsupported']){
+    let opens=0,sends=0,closes=0,reserved=0,reads=0;
+    const attempts:RoleAttempt[]=[];
+    const session=readTurn(work=>work('home','work'),{async open(){
+      opens++;
+      return {cumulativeTurns:mode!=='unsupported',async close(){closes++;},async cancel(){},async *events(){},
+        async send({text}){
+          sends++;
+          const request=JSON.parse(text);
+          if(sends===2)assert.deepEqual(request.data,{evidence:'step'});
+          const response=JSON.stringify({attemptId:mode==='wrong-id'?'wrong':request.attemptId,
+            result:sends===1?{inspect:'step'}:{done:true}});
+          return {status:'completed' as const,response,traceComplete:true,commands:[],usage:{status:'observed' as const,total:sends*10}};
+        }};
+    }},{binary:'test',isolation:'test',version:'test'},{model:'fixture'});
+    const result=await call({model:'fixture',agent:'codex',maxAttempts:1,binding:{isolation:'test',version:'test'},
+      timeoutMs:10000,signal:new AbortController().signal,session,reserveSession(){reserved++;},
+      continuation(value){
+        if(value&&typeof value==='object'&&'inspect' in value){reads++;return {evidence:value.inspect};}
+      }},attempts,'review',{},'review evidence',value=>value);
+    assert.deepEqual([opens,closes,reserved,attempts.length],[1,1,1,1]);
+    assert.equal(sends,mode==='valid'?2:1);
+    assert.equal(reads,mode==='wrong-id'?0:1);
+    assert.equal(attempts[0].usage?.total,sends*10);
+    assert.deepEqual(result,mode==='valid'?{done:true}:undefined);
+    assert.equal(attempts[0].reason,mode==='valid'?undefined:mode==='wrong-id'?'ROLE_INVALID_OUTPUT':'CAPABILITY_UNAVAILABLE');
   }
 });
