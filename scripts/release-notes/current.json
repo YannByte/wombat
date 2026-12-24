@@ -1,12 +1,12 @@
 {
-  "summary": "Review what Codex actually ran, which checks failed and what recovered before deciding whether to change your project instructions.",
+  "summary": "Use recent Codex tasks to decide which part of your project workflow to check first. Review the evidence before changing an instruction, Skill or tool.",
   "highlights": [
-    "Run `wombat diagnose` for a local static check. Add `--agent codex --history 7d` to include completed turns. Wombat can follow commands through multipart results and process polling, and flags outcomes it cannot confirm.",
-    "Inspect failed steps and retries from the terminal or the Wombat plugin in Codex. If the same check fails on different missing dependencies, the diagnosis keeps those problems separate.",
-    "Open `wombat report ID --html` to review a trial or comparison offline without rerunning it. Check individual regressions, related edits and observed token usage before adopting a candidate."
+    "Run `wombat diagnose --agent codex --history 7d` to look for one priority in recent work. The CLI and Codex plugin distinguish a missing history selection, insufficient evidence and a review with no recommended change.",
+    "Follow the suggested `wombat diagnose show` command to inspect the relevant step, counterexamples and what to test next. A later success can rule out a stale recommendation.",
+    "History diagnosis shortlists up to three tasks locally. With `--model` and `--mode selective`, Wombat reviews these leads first and can inspect related workspace instructions, scripts and guides on demand."
   ],
   "knownLimitations": [
-    "Incomplete history cannot prove a step was skipped. Rerun diagnosis for older Rules references.",
+    "A repeated symptom does not establish a shared cause. Current files cannot prove which version ran in the past. Verify suggested changes on the original task and a control.",
     "Model reviews and trials may send original prompts, commands, paths and tool output to your provider and consume your allowance. Exported cases and reports may contain original project material.",
     "Codex integration is a preview. Select $wombat:wombat explicitly if automatic selection misses your request. The plugin installer needs Codex CLI with local marketplace support. The CLI updater only updates the terminal package."
   ]

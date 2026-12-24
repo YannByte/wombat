@@ -2,7 +2,7 @@
 
 中文 | [English](installation.en.md)
 
-Wombat `v1.0.0-alpha.10` 仅提供 macOS arm64/x64 安装包。安装脚本会选择适合本机的版本。安装内容已包含运行所需组件，无需开发工具或 API Key。
+Wombat `v1.0.0-alpha.11` 仅提供 macOS arm64/x64 安装包。安装脚本会选择适合本机的版本。安装内容已包含运行所需组件，无需开发工具或 API Key。
 
 ## 安装 CLI
 
