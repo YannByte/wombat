@@ -261,6 +261,11 @@
       "record": "docs/decisions/proposed/product/2026-12-24-first-use-review.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/product/2026-12-24-cli-authorization.md",
+      "en": "docs/decisions/proposed/product/2026-12-24-cli-authorization.en.md",
+      "record": "docs/decisions/proposed/product/2026-12-24-cli-authorization.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/product/2026-12-24-single-cli.md",
       "en": "docs/decisions/proposed/product/2026-12-24-single-cli.en.md",
       "record": "docs/decisions/proposed/product/2026-12-24-single-cli.i18n.json"

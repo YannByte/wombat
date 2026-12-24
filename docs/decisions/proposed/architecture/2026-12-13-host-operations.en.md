@@ -44,9 +44,9 @@ wombat improve "Simplify the review workflow" --mode suggest
 ```
 
 - **Explicit scope**. The first command permits proposals only for the listed files. These can include new files. Reject directories, wildcards, duplicates and paths outside the allowed scope. Dependencies stay read-only unless explicitly selected.
-- **Automatic discovery**. The second command omits paths and first returns a suggested list. For each path, preview the component, edit or addition, reason and trial limitations. List read-only dependencies, gaps and budget separately. After the user confirms the list through the caller, use `wombat resume ID` to continue that plan. To change the list, plan again with the selected paths. Without a definite list, dispatch no proposal or trial.
+- **Automatic discovery**. The second command omits paths and first returns a suggested list. For each path, preview the component, edit or addition, reason and trial limitations. List read-only dependencies, gaps and budget separately. Include the list in the plan confirmation. Continue in the same command. Callers can use `wombat resume ID` across processes. To change the list, plan again with the selected paths. Without a definite list, dispatch no proposal or trial.
 
-Both routes follow [noninteractive execution](2026-12-18-noninteractive-execution.en.md). On continuation, recheck the paths, versions and permissions in the preview. Changed conditions require a new plan. The CLI adds no terminal approval. Confirming the list grants no write access. File names in the goal, task materials and model responses cannot grant access.
+Both routes follow [noninteractive execution](2026-12-18-noninteractive-execution.en.md). On continuation, recheck the paths, versions and permissions in the preview. Changed conditions require a new plan. Confirming the list grants no write access. File names in the goal, task materials and model responses cannot grant access.
 
 ### Start with one comparison and reuse the task
 
@@ -89,7 +89,7 @@ The `effects` list can combine reads, model calls, task execution, durable asset
 
 ### From preview to results
 
-1. **Show the plan.** List materials, model services, tools, permissions, isolation and budget before execution. Check actual scope under [noninteractive execution](2026-12-18-noninteractive-execution.en.md). Execute permitted operations directly. Reject excess scope without a terminal approval prompt.
+1. **Show the plan.** List materials, model services, tools, permissions, isolation and budget before execution. Check actual scope under [noninteractive execution](2026-12-18-noninteractive-execution.en.md). [CLI interaction and authorization](../product/2026-12-24-cli-authorization.en.md) replaces the blanket ban on terminal prompts. Disclose new sessions for the goal and check authorization before execution. Reject policy violations.
 2. **Follow the plan.** The CLI reports progress and requests missing input from the caller. Within scope, the current session can submit proposals, combinations, or reflections under the [role contracts](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). The selected method organizes attempts. Improvement verifies budget and selection eligibility. Evaluation runs and assesses tasks independently. The main conversation cannot supply trial results, grade work, or select the winner.
 3. **Lead with the result.** For example, “Omissions fell from two to zero. One behavior still needs verification. Wait before applying.” Show coverage, regressions, evidence gaps, the diff, and the [CLI summary](../../implemented/architecture/2026-12-19-cli-reporting.en.md). Invoke apply and undo explicitly and separately. Distinguish a file change, loading in a fresh session, and better task performance.
 
@@ -101,10 +101,10 @@ A `Result` describes one request. The `summary` addresses the user. The `data` f
 |---|---|
 | `completed` | Show the result. A query can finish while a run continues. An evaluation can finish with failed tasks. |
 | `in_progress` | Check progress while work runs. After a yield at the `stepBudgetMs` boundary, continue automatically with the `continueToken` in `next`. |
-| `waiting` | Wait for a choice, input, proposal, review or explicit resume. Return a failure for insufficient permissions. Never queue an approval. |
+| `waiting` | Return a plan for confirmation, a choice, input, proposal, review or explicit resume request. Policy denial is a failure. Never queue an approval. |
 | `failed` | Explain the cause and remedy. Stop automatic calls on conflicts, input drift, inadequate isolation, or lack of progress. |
 
-Business plugins persist RunState and checkpoints. Bind the token to the workspace, run, frozen conditions, checkpoint version, and assembly fingerprint. After a process change or conversation compaction, read committed state and check authorization and remaining budget again. Replaying a continuation returns existing progress without dispatching twice. User cancellation requires explicit resume. Automatic continuation applies only to a time slice yield. It cannot expand authorization, reset a budget, or restart a terminal run.
+Business plugins persist RunState and checkpoints. Bind the token to the workspace, run, frozen conditions, checkpoint version, and assembly fingerprint. After a process change or conversation compaction, read committed state and check authorization and remaining budget again. Replaying a continuation returns existing progress without dispatching twice. A recoverable interruption requires explicit resume. A canceled run in a terminal state cannot resume. Automatic continuation applies only to a time slice yield. It cannot expand authorization, reset a budget, or restart a terminal run.
 
 ### Return details on demand
 
@@ -125,7 +125,7 @@ Distinguish request status, run progress and assessment outcomes. Show separate 
 
 A single command interface keeps discovery, validation and recovery consistent. Test each workflow through the installed CLI, including rejection of generic dispatch and forged authority.
 
-A standalone chat could handle natural language outside the Agent but would require separate context and recovery. Putting the loop in the Skill would duplicate scheduling across Agents. With shared operations, terminal users select a command. No separate MCP server is required.
+A standalone chat could handle natural language outside the Agent but would require separate context and recovery. Putting the loop in the Skill would duplicate scheduling across Agents. With shared operations, terminal users can start from a menu or command. No separate MCP server is required.
 
 ## Acceptance criteria
 

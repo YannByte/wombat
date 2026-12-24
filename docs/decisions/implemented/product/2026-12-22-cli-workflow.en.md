@@ -10,7 +10,7 @@ Workspace maintainers and Skill authors want to diagnose problems, improve setti
 
 ## Decision
 
-The original decision assumed [CLI-only delivery](../../proposed/architecture/2026-12-17-cli-only.en.md). The [Host Native proposal](../../proposed/architecture/2026-12-22-host-native.en.md) and [product requirements](../../proposed/product/2026-11-20-harness-improvement.en.md#execution-and-adoption) supersede this restriction. The standalone CLI keeps the following workflow and [caller authorization](../../proposed/architecture/2026-12-18-noninteractive-execution.en.md). Trials require no separate plan confirmation. Present results as specified in [run review](../../proposed/product/2026-11-20-harness-improvement.en.md#run-review).
+The [single CLI](../../proposed/product/2026-12-24-single-cli.en.md) supersedes the separate Native entry point. [CLI interaction and authorization](../../proposed/product/2026-12-24-cli-authorization.en.md) supersedes any interpretation that permits unconditional model execution. Keep single-command operation, optional preview, separate permission for apply and undo, and [run review](../../proposed/product/2026-11-20-harness-improvement.en.md#run-review).
 
 ### Start with the goal
 

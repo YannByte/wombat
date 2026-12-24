@@ -10,7 +10,7 @@ A caller selects materials, models and a budget. Saving two cases, starting a co
 
 ## Proposal
 
-**Run the selected operation directly.** Users, scripts and Agents select the operation in CLI or Native. Reading history, sending materials to a model, calling a model, running trials and evaluating results require no extra confirmation fields or approval steps. Confirm apply and undo separately.
+[CLI interaction and authorization](../product/2026-12-24-cli-authorization.en.md) supersedes the blanket ban on confirmation. Selecting an operation expresses intent only. Before additional model work, the interactive terminal or host discloses the plan and obtains any missing permission. Proceed directly with matching authorization. Scripts and CI never read the terminal. Keep the policy controls below without an approval queue.
 
 This decision supersedes approval records and waits in [core plugins](2026-12-13-core-plugins.en.md), approval queries and recovery in [operations](2026-12-13-host-operations.en.md), and the approval queue in [storage](2026-12-13-workspace-storage.en.md). It also replaces terminal approval requirements in [CLI delivery](2026-12-17-cli-only.en.md), [framework design](2026-12-11-harness-rsi-framework-design.en.md), [module boundaries](2026-12-13-module-boundaries.en.md) and the [improvement loop](2026-12-13-harness-improvement-loop.en.md). The caller and execution policy enforce authorization requirements in other decisions. Keep role isolation, independent reviews, lesson confirmation, diff review and write protections. See the [CLI guide](../../../guides/cli.en.md) for released behavior.
 
@@ -28,7 +28,7 @@ Host and operating system limits still apply. Workspace content, history and mod
 |---|---|---|
 | Queries and static checks | Read selected sources directly and report evidence and gaps | Start models, run inspected scripts or expand private material access |
 | Local assets | Save requested Cases, Suites and Lesson drafts after ownership and version checks. Explicit `lesson confirm` binds exact content and evidence. Confirm again after edits | Reuse drafts automatically, treat confirmation as a successful holdout test or write a project Skill |
-| Planning and execution | A preview starts no trial. Run an execution request directly when prerequisites hold. Cover all planned cases, roles, reviews and retries. Reserve budget before dispatch | Add models, reflection, materials, tools, retries or budget by default |
+| Planning and execution | A preview starts no trial. Run directly after disclosure, authorization and prerequisite checks. Cover all planned cases, roles, reviews and retries. Reserve budget before dispatch | Add models, reflection, materials, tools, retries or budget by default |
 | Candidates and deliverables | Generate, run and recheck in isolation. Archive candidates and deliverables | Modify the real project automatically after selection or successful evaluation |
 | Apply, undo and export | Invoke `apply`, `undo` or export separately and explicitly. Proceed directly within scope. Verify selected materials and destination for export | Use trial access for real writes, overwrite later edits or silently export raw traces |
 
@@ -36,7 +36,7 @@ An explicit operation states intent and grants no permission. Before application
 
 ### Stopping and recovering
 
-For insufficient scope, return `failed`, a stable reason code, the affected step and a safe recovery action. Distinguish policy denial, environment denial, version conflict and insufficient budget. Keep committed progress. Read-only checks remain independently available. Use `waiting` for choices, missing input, independent review or explicit resume. Never wait for Wombat approval. Only a time slice yield permits automatic continuation.
+If policy or the environment prohibits execution, return `failed`, a stable reason code, the affected step and a safe recovery action. Distinguish policy denial, environment denial, version conflict and insufficient budget. Keep committed progress. Read-only checks remain independently available. Use `waiting` for a plan that needs confirmation, missing input, independent review or explicit resume. Automated calls return the plan and continuation instructions, then exit without blocking. Only a time slice yield permits automatic continuation.
 
 On resume, check both original scope and current restrictions. Tighter limits apply to subsequent dispatches immediately. Relaxing policy cannot extend a frozen plan. Changes to materials, services, permissions or budget require a new plan. Never reset usage, charge twice or repeat writes.
 
@@ -49,7 +49,7 @@ Per-operation approval exposes each effect but prevents unattended work. One app
 ## Acceptance criteria
 
 1. In a temporary project without a TTY or Codex, save two valid Cases, create a Suite and confirm a local Lesson with existing evidence. Expect no approval records, prompts or model calls. Unconfirmed lessons remain ineligible for reuse.
-2. With isolation available, complete comparisons, suite runs and exploration through native commands. Each path requires zero Wombat approvals. Check actual models, materials, usage and budget. Verify that the real project remains unchanged.
+2. After disclosure and authorization, use the noninteractive CLI with isolation to complete comparisons, suite runs and exploration. Verify that no path repeats the prompt. Check actual models, materials, usage and budget. Verify that the real project remains unchanged.
 3. Test forged approval, paths outside scope, extra models, excess concurrency, unauthorized exports and insufficient isolation. Reject affected steps, explain why and retain completed results. Never switch services to evade a host denial.
 4. Recover from interruption with tighter permissions, exhausted budget, repeated continuation and old pending decisions. Do not expand authority, start historical requests or duplicate charges.
 5. Explicitly apply and undo within scope without reading a terminal. Reject substituted revisions, dependencies, activation versions, evidence or receipts. After a lost response, replaying the same request only returns its previous result.

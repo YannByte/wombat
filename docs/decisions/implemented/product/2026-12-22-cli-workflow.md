@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决定
 
-原决定沿用[只交付 CLI](../../proposed/architecture/2026-12-17-cli-only.md)的入口限制。[宿主 Native 提案](../../proposed/architecture/2026-12-22-host-native.md)与[产品规格](../../proposed/product/2026-11-20-harness-improvement.md#execution-and-adoption)取代该限制。下文继续规定独立 CLI 的执行流程，保留[调用方授权](../../proposed/architecture/2026-12-18-noninteractive-execution.md)。取消每次试跑前单独确认计划的步骤。结果按[单次运行审阅](../../proposed/product/2026-11-20-harness-improvement.md#run-review)展示。
+[单一 CLI](../../proposed/product/2026-12-24-single-cli.md)取代独立 Native 入口。[CLI 交互与授权规格](../../proposed/product/2026-12-24-cli-authorization.md)取代无条件直接启动模型的解读。保留单命令执行、按需预览、分别授权写入和撤销，以及[单次运行审阅](../../proposed/product/2026-11-20-harness-improvement.md#run-review)。
 
 ### 从目标直接开始
 

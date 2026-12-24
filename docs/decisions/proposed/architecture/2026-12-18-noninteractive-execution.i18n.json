@@ -10,28 +10,28 @@
       "en": "1b4c68ebb1ffad1293c4bc018fb0ada8a97af348e14f58c062f9dc775629bfd1"
     },
     "/decision-note-cli-execution-without-interactive-approvals/proposal": {
-      "zh": "922168b30893707dae45d259391718c6b2f9c3eea41ac78b47c3f0b592b83a85",
-      "en": "0c0fc24acc84be8b90c5f51785ae88a373471035127eb5265d36c12411a04d98"
+      "zh": "a9d9bf0f63605c8516fc0aec26a41b38551f342108fa21367524d82375557407",
+      "en": "01e78f7431038032b3472fb478f7ee88a16bffeedc41dde598dd5dfbf46b7ac2"
     },
     "/decision-note-cli-execution-without-interactive-approvals/proposal/who-controls-execution": {
       "zh": "d8bc06a93c664087614d6c15bceb9e6271ef087db1955958820d9576223fa07c",
       "en": "2be21631f418a7a71438007bb1a94a7ee1d775794aedb3ecf04d6ccb3240ef1b"
     },
     "/decision-note-cli-execution-without-interactive-approvals/proposal/operations-and-limits": {
-      "zh": "8345a459aa41c7d25b72a56f6ee7051ade23cff882ad33fc53d088cac5008fb9",
-      "en": "1c84a4878541d1aff6505b5c01bba6c0b8bf15c0542d3afac551d7f2f9739cc7"
+      "zh": "e22ead6daa2b3f33a21586474e42d7df1d30a86f474124bf349e081adbc02c8c",
+      "en": "ffa3cc4800542f60fe784533498e67105be15f4e22c856d7539c8fc9750b89cb"
     },
     "/decision-note-cli-execution-without-interactive-approvals/proposal/stopping-and-recovering": {
-      "zh": "587b96880ab8342e6b4f423597c7db1155939567c35a32136044b55ce88c7ca1",
-      "en": "0da38e28b2c94760dee802a54af18dc24e0d6096c188c8aa6c6b719365f4ebb6"
+      "zh": "8ca165ccd7f4ceacab4e8ce37d7282c28809cd8960529f9836ff9b2fb0835188",
+      "en": "1b0b16ac2790dab09f509851a63e8c5c2d05cc62bffda1351cd52f2c62d6534b"
     },
     "/decision-note-cli-execution-without-interactive-approvals/alternatives-considered": {
       "zh": "d4ed48d5247bf0e16a36c6a16ddc31d897dda9c6ae97508378db3474ce1bbedc",
       "en": "02b185b9fb9169817ec347bc4a15f48c532dd41305c9eb5db39abdaad32fe034"
     },
     "/decision-note-cli-execution-without-interactive-approvals/acceptance-criteria": {
-      "zh": "d992bea05a66737343ad677c73587cab62f33256acf77f9a311487780604c31d",
-      "en": "ba7b62e4ea8b9817765d38b4f18a083500f9cd294ddfcc48093fc4e13b9ef714"
+      "zh": "5144363d87333310062099d68f67c0a6c81cbf8de3e6951fd10dbb97967c76fd",
+      "en": "fb006bcd178a197ed1540a50a3a14e70ced3690646e0c1384d5e5806c6170505"
     }
   }
 }

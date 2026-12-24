@@ -25,9 +25,9 @@ Improvement → Workspace
 
 ## 按任务装配
 
-[CLI 插件](../decisions/implemented/architecture/2026-12-22-cli-plugin.md)为用户与 Agent 提供[统一入口](../decisions/proposed/product/2026-12-24-single-cli.md)。可选 Skill 协调宿主工具，业务插件核验权限和答复。
+[CLI 插件](../decisions/implemented/architecture/2026-12-22-cli-plugin.md)为用户与 Agent 提供[统一入口](../decisions/proposed/product/2026-12-24-single-cli.md)。可选 Skill 协调宿主工具，插件核验权限和答复。
 
-Runtime 按声明限制影响。插件核验范围与证据引用。写回与撤销分别授权。
+拟由菜单和直接命令共用评测。插件估算会话，CLI 或宿主告知并确认。Runtime 限制影响，插件核验范围与证据。写回与撤销分别授权。
 
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|

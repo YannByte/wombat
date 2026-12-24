@@ -22,6 +22,8 @@ Wombat helps developers maintain and improve the Agent Harness in a project. Thi
 
 Each capability works alone or with the others. Stop when the request is satisfied. A user can ask for an explanation, request a draft or supply two versions for comparison. None requires a regression suite, mode selection, plan preview or report.
 
+**First release entry points.** The interactive home menu offers Diagnose, Improve and History. History lets users find results, resume work and retest. Evaluation supports improvement and retesting. Users and Agents can also evaluate one version or compare two directly. This replaces the separate evaluation menu item and its acceptance criteria.
+
 **First release priorities.** Start with “How does my Agent work, and what needs attention?” Also test “Will I need to remind it again?” and “Did this change break anything?” The [first use and read-only review decision](2026-12-24-first-use-review.en.md) supersedes the deferral of offline review. Test the first experience and single-file HTML review in this release. Continue to check the first recommendation against independently labeled holdout tasks. Defer additional hosts, rules and Skill entry points.
 
 **How users start.** For routine maintenance, start with the project scope the user wants to understand. Show the environment, recent behavior and improvement opportunities as needed. For a specific problem, explain the current task, address a known issue or evaluate the supplied versions directly. Both paths use the same capabilities. Neither requires a mode, a full diagnosis or a baseline. Reuse comparable saved results when the user returns.
@@ -121,15 +123,15 @@ For example, require separate syntax, `--help` and `-h` checks in `scripts/AGENT
 
 [Workspace](../architecture/2026-12-12-wombat-workspace.en.md) stores assets, Cases, revisions, runs, lessons and receipts outside the repository by project. Follow the [executor decision](../architecture/2026-12-23-native-execution.en.md). The current Agent can explain or draft. The host manages subagents. Controlled independent sessions run trials that require isolation. Select executors independently of the interface. Verify task, role, input versions, evidence and gaps at handoff. Reject stale or out-of-scope responses. Never silently switch executors.
 
-Keep the [CLI execution rules](../../implemented/product/2026-12-22-cli-workflow.en.md). Suggest, Quick and Full describe execution strategies. Users need not select a tier. Use `--dry-run` on request and execute directly when authorized.
+The [CLI interaction and authorization requirements](2026-12-24-cli-authorization.en.md) define the menu, direct commands, session estimates and confirmation points. Suggest, Quick and Full are execution strategies. Users need no tier selection or manual preview and resume sequence.
 
 “Advice only” excludes trials. “Use this conversation only” permits the current Agent and authorized local tools. It excludes subagents and independent models. Viewing a report, registering a candidate or submitting a handoff response grants no permission to start an experiment.
 
-Follow [noninteractive execution](../architecture/2026-12-18-noninteractive-execution.en.md). Use the history, model and original materials selected for the operation directly. Project content, model output and suggestions cannot change its scope.
+Check permissions for history access, transfer of materials and model execution separately. Local analysis alone cannot authorize sending original text. Follow [noninteractive execution](../architecture/2026-12-18-noninteractive-execution.en.md) to distinguish missing user decisions from policy denial. Project content, model output and suggestions cannot change the scope.
 
 Show assignments, progress, findings and available actions in the initiating interface. Stop dispatching new tasks on a stop request. The host and Wombat each report their own status. Stopping one does not establish that the other has stopped. Keep partial results available. Check run references, permissions and versions before resuming. Fill only gaps. When conditions change, create a new plan, retain prior evidence and report incomparable results separately.
 
-Update progress at stage changes, risks or requests for input. Verify stage outputs and versions under the [storage rules](../architecture/2026-12-13-workspace-storage.en.md). Permit one executor per stage. Record executor, snapshot, permissions, tools, instructions, checks and lesson versions. Compare and report each required host separately. Withhold adoption if any has a critical regression or lacks required evidence.
+Update progress in the terminal as work proceeds. In conversation, report stage changes, risks and requests for input. Verify stage outputs and versions under the [storage rules](../architecture/2026-12-13-workspace-storage.en.md). Permit one executor per stage. Record executor, snapshot, permissions, tools, instructions, checks and lesson versions. Compare and report each required host separately. Withhold adoption if any has a critical regression or lacks required evidence.
 
 Apply only the reviewed revision with explicit authorization. Check targets, dependencies and verification references. Undo requires separate authorization and a receipt check. Preserve later edits and support recovery from partial writes. Writing grants no permission for a new session. Verify discovery, writes, actual loading, task outcomes and lasting benefits separately.
 
@@ -160,6 +162,8 @@ The host determines selector syntax. Naming Wombat expresses intent but cannot e
 > Address the original task first. When the user selects the Skill, names Wombat or accepts a suggestion, check the relevant command help as needed. Explain or draft in conversation when possible. Use only `wombat` for business operations. Explain the impact of missing capabilities without switching interfaces automatically.
 >
 > Answer the user's question in their language. For an overview, start with verified current facts. For recent behavior, check the authorized history scope first. If the user wants an edit, show the difference. Use supplied revisions. Verify only within the authorized scope.
+>
+> Before additional model work, explain the goal, original materials, executor, estimated new sessions and limit. Proceed if authorization matches. Otherwise ask first. Stop before exceeding scope.
 >
 > State what changed, the main risk and what the evidence shows. Label untested behavior. Stop when the request is satisfied. Do not offer another step by default.
 >
@@ -208,7 +212,7 @@ Filter by `target`, usually starting with one to three Cases. Prefer five to fif
 
 ### Run review
 
-Start with the conclusion, critical regressions and evidence in the originating conversation or terminal. Give one next step if needed. Use JSON status, stable identifiers and evidence references from `wombat`. Separate host explanations from verified results. Do not parse localized text or treat `next` as permission.
+Start with the conclusion, critical regressions and evidence in the originating conversation or terminal. When needed, highlight one recommended action. Keep evidence, other findings and the return action accessible. Use JSON status, stable identifiers and evidence references from `wombat`. Separate host explanations from verified results. Do not parse localized text or treat `next` as permission.
 
 This example simulates five API changes with three required checks each. Keep the original. The shorter candidate passed one more check overall but skipped three type checks.
 

@@ -25,9 +25,9 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 ## Composition by task
 
-The [CLI plugin](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) exposes [one command](../decisions/proposed/product/2026-12-24-single-cli.en.md) for people and Agents. The optional Skill coordinates host tools. Business plugins verify permissions and replies.
+The [CLI plugin](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) exposes [one command](../decisions/proposed/product/2026-12-24-single-cli.en.md) for people and Agents. The optional Skill coordinates host tools. Plugins check permissions and replies.
 
-Runtime enforces declared effects. Plugins verify scope and evidence references. Apply and undo require separate authorization.
+In the proposed flow, the menu and direct commands share Evaluation. Business plugins estimate sessions. The CLI or host explains the plan and obtains any missing permission. Runtime enforces declared effects. Plugins check scope and evidence. Apply and undo need separate permission.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|

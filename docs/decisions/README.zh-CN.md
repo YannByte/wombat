@@ -20,4 +20,4 @@
 
 新增、移动或合并记录前，阅读[决策维护](../development/decision-maintenance.md)。保留独有理由和尚未解决的验证缺口。
 
-默认执行和写入边界见 [CLI 执行流程](implemented/product/2026-12-22-cli-workflow.md)。
+[CLI 交互与授权](proposed/product/2026-12-24-cli-authorization.md)规定目标流程。[CLI 执行流程](implemented/product/2026-12-22-cli-workflow.md)记录已实现的单命令执行与写入边界。

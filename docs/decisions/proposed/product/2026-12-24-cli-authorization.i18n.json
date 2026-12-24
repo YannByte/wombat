@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release": {
+      "zh": "79e70b57671037227368ef3808d8f18f8fa0d6756f43cb419df0475e41a78737",
+      "en": "5d3d25e13855e019779a024e62632c9c56152a9554a0211c4e3daed05cb9a925"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/problem": {
+      "zh": "56f77cad98c9c6faacc0e7fbf53b74d9f9079d895e26a6f384aab7b36840baca",
+      "en": "0012b71765e0e7ab4cd2c25bc4b9f8e94a9574539a20d686bf21806a83f69caa"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal": {
+      "zh": "9b697f163c3f9987461adb561dd068e617b1281abe8efac27e3604370b7e877d",
+      "en": "f17da94f2860e9a64fa54d910a062de65d94769dfa9dc3202941c52cb190b4f0"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal/scope-of-replacement": {
+      "zh": "43ac47917d4cca910b6c2421a100a5d2e7ee6d2d8a0ffe7f73fc9e592a165e26",
+      "en": "472402993bafaeaf64bf3ebe164612fe8f3087df7057f490b1e36fe1733a4fbf"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal/first-release-menu-and-direct-commands": {
+      "zh": "858007faac962b2f75cd3ca2f64214916ad953b5c034ebbf93202c3640eaa88b",
+      "en": "984e3c18517c9bc1ae21e15244a1f3fc49d761bc891b22172ed9c3afec2a3ff5"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal/from-a-finding-to-verification": {
+      "zh": "b444a289796b781641e098a10882a8a0572edc85719281532c5d03009f8762d0",
+      "en": "ee22228ca58ab961137c292809b9550af4c0ad3820c0eb9e8edecc33b521eef3"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal/history-and-read-only-review": {
+      "zh": "14886689c11b3abc8fc8ebc666315509154c3ee262fdee4f9c971fc09c11c99e",
+      "en": "9263842d9f0ec3679b4e8f625aeb60bd7c070e835165daacb9326dba4ea327b6"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal/disclosure-before-model-work": {
+      "zh": "90254168144d10d531c1f01d5266c174d4fe7457bd28b3dd8d24ea9e1eee7f5e",
+      "en": "9e4cf54aef1a5907416ef2f417c73469a34bdb932e1a56dcf9f8b565d9d6bf58"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal/authorization-and-handoff": {
+      "zh": "97780ba8a8baf5e7b378d0ce568415952367ac445931097150c61f787f92bba8",
+      "en": "d15a54bc9de30561dfacf4018940e02a49eec6b8bde5a71d6869a05ee5a54f5e"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/proposal/progress-stopping-and-recovery": {
+      "zh": "ea0bd040fff2bd5fa57de178ea2669ea9426b14c801e9a90ca246f5b8765a6c6",
+      "en": "8fd28dbea5c6ab303f9a738dc748495baabfd7fdb291a2fee4704efb39f47302"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/alternatives-considered": {
+      "zh": "2fc4cd015f6d23254875d84da3f7fa83f2aa01577a148e263b4c26afac06be3d",
+      "en": "156303c8ddd7f1ac9aea2b8974babdb8f147d02e2d3570a91797e190457c6578"
+    },
+    "/decision-note-cli-interaction-verification-and-authorization-for-the-first-release/acceptance-criteria": {
+      "zh": "8a452ad3114f7d482ba43f2f3af2bfd57b44e27da1475da979b00c03149ad98f",
+      "en": "5ce6edcaf997a4045422847fdda8963efc115a205b69b70aadd032abaeab2282"
+    }
+  }
+}

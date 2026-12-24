@@ -20,4 +20,4 @@ See [Design references and acknowledgments](REFERENCES.md) for the projects that
 
 Read [decision maintenance](../development/decision-maintenance.en.md) before adding, moving, or consolidating notes. Preserve unique rationale and unresolved verification gaps.
 
-For execution defaults and write boundaries, see the [CLI workflow](implemented/product/2026-12-22-cli-workflow.en.md).
+[CLI interaction and authorization](proposed/product/2026-12-24-cli-authorization.en.md) defines the target flow. The [CLI workflow](implemented/product/2026-12-22-cli-workflow.en.md) records single-command execution and write boundaries already implemented.

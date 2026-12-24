@@ -17,6 +17,8 @@ Ship one executable, `wombat`. Developers, scripts, CI and Agents use the same c
 - If the CLI is missing or incompatible, stop only the affected step. Do the same if delegation or isolation is unavailable. Keep saved evidence and pending work. Never install automatically, change executors, call additional models or expand history access by default. Authorize apply and undo separately.
 - Verify the transfer of capabilities before removal. Remove `wombat-native`, its frontend and protocol, separate installation, updates and release artifacts. Remove the related builds, tests and obsolete instructions. Keep host adapters and business plugins. Upgrades must preserve user files, records and receipts. Do not maintain a second set of command aliases.
 
+The home menu does not limit the capabilities of direct commands or Agents. See [CLI interaction and authorization](2026-12-24-cli-authorization.en.md) for the menu, confirmation by goal and unattended calls.
+
 ### Scope of replacement
 
 Conflicting provisions and acceptance tests in the following decisions no longer apply. Other requirements remain in effect.

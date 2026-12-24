@@ -10,16 +10,16 @@
       "en": "ab95bea7b44e1ec42ebd5ec799347e1d468408d8017bb0ea46be25e771103976"
     },
     "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal": {
-      "zh": "35a2f7020ef489a034743bb11f865159a6730468410c589084c4329e167602ba",
-      "en": "58afb5c679085d041a7c1e12e3efde02e9097a19e82e7ff29c06f5306f9df1e6"
+      "zh": "210162520f8bf5c2a9cea1d2eb08a3b073ff75cf4dafd0dcd221fde3a0cc0d02",
+      "en": "0abe94d787dc39377b2a800bb5c29caef6c7c791c85be59c5f6cf90e3650ff9e"
     },
     "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal/first-use": {
-      "zh": "1e0e55892bb919c826ba24098b7c8f873cbf9d782e57dd1dd0c248e01e7fbdc0",
-      "en": "22da1f8fb139706f7a5edc55fbd89f3881998e21390b908183a0f5bf86dbcdd8"
+      "zh": "f4e01cfd289150864c6f398456b7d89e5b359a34ac4a4ab9402f8f74003d98b6",
+      "en": "18a61c6919787cd2bd937000f58721bc10c7c644ee4a8fb2eba0985a8aa9fad8"
     },
     "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal/review-on-demand": {
-      "zh": "1e57eab9ee89229bdb44092ddf107ecce205a83ef855ba9f39b0c93042c9d23d",
-      "en": "6f4a087150f6537f0350f396a8bf9f6d3e51839e5348b371a37afd1835aa8f03"
+      "zh": "351c84ad649a3a274eb69b114ee470e989ac4d6f38a0e949b6fcf67dd347646d",
+      "en": "71293b54844358f81b7455aa49128b4cee36a614a86feb3952ca467065074d03"
     },
     "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal/return-visits": {
       "zh": "ae80401fd8b2316fd94179349ca7fc352e09c9eb8f922ed4c731a99ea9470047",
@@ -30,8 +30,8 @@
       "en": "fd1bd72444e78a99f3bda054ffc659109af11cc38ceab23ac269ef6864384b71"
     },
     "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/acceptance-criteria": {
-      "zh": "947cc70ffcfcc4ce7aa5199e07b0de91c2c8aca1a84ccdeb5d20326f21662f11",
-      "en": "efbc5354574ff237ee2eebc4b1e693651d99d17e4d0e6bca394cef96763257a7"
+      "zh": "67727ee50ec7c297227152bc556b4fb31f5bb9f0275f8ef35967820cf2547853",
+      "en": "1e05b129b7e47a7a5215bdb7c5c6d3e78414e4ed570e9434dfe6733b3cdebbec"
     }
   }
 }
