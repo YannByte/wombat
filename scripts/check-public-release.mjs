@@ -1,3 +1,4 @@
+import { readBlobs } from './read-blobs.ts';
 import { toolCommand } from './run-tool.ts';
 // Read-only guards for public source and package contents, not a publication command.
 import { spawnSync } from 'node:child_process';
@@ -68,9 +69,8 @@ for (const commit of commits) {
     if (meta.includes(' blob ')) blobs.set(meta.split(' ')[2], file);
   }
 }
-for (const [oid, file] of blobs) {
-  const content = git(['cat-file', 'blob', oid]);
-  if (!content.includes('\0')) inspect(file, content, 'reachable history');
+for (const [oid, content] of readBlobs(root, [...blobs.keys()])) {
+  if (!content.includes(0)) inspect(blobs.get(oid), content.toString('utf8'), 'reachable history');
 }
 if (issues.length) {
   console.error([...new Set(issues)].join('\n'));
