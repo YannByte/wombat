@@ -15,7 +15,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node ../../../scripts/copy-validators.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:preview": "tsc --noEmit -p ink-preview/tsconfig.json && node --import tsx --test ink-preview/*.test.tsx"
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
@@ -27,6 +28,11 @@
   },
   "devDependencies": {
     "@types/node": "22.20.4",
+    "@types/react": "19.3.0",
+    "ink": "8.0.0",
+    "ink-testing-library": "4.0.0",
+    "react": "19.3.0",
+    "string-width": "9.0.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   },

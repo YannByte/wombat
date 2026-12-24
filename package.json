@@ -40,6 +40,7 @@
     "github:pack": "node scripts/prepare-github-release.ts",
     "github:verify": "node scripts/verify-github-release.ts",
     "native:export": "node scripts/export-native.ts",
+    "tui:preview": "node --import tsx plugins/interfaces/cli/ink-preview/main.tsx",
     "copy:preview": "tsx --tsconfig plugins/interfaces/cli/tsconfig.preview.json plugins/interfaces/cli/preview.ts",
     "i18n:check": "node scripts/check-copy.ts",
     "test:repo": "node --import tsx --test scripts/*.test.mjs scripts/*.test.ts",
