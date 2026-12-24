@@ -35,7 +35,7 @@ Following [HarnessFix in the design references](../../REFERENCES.md), derive HTI
 | ImplementationAnchor | A value object that links a step or relation to an asset version and location. Explain how the asset supplies input, executes an action or controls a transition. Distinguish direct observations from inferences. |
 | Responsibility | Use [ETCLOVG](2026-12-21-etclovg.en.md) to separate check coverage, candidates and supported responsibilities. Allow multiple values or an empty set. Keep `HarnessAsset.layer` for the source layer. |
 
-Without evidence of past loading, current settings can only guide investigation. A successful script exit still needs independent evidence of the expected effect. Report gaps when a source is missing, outside the permitted scope or has a different fingerprint. Never substitute the latest content for a historical version. Model analysis requires separate authorization for that use.
+Without evidence of past loading, current settings can only guide investigation. A successful script exit still needs independent evidence of the expected effect. Report gaps when a source is missing, outside the permitted scope or has a different fingerprint. Never substitute the latest content for a historical version.
 
 ### Reuse existing records and handoffs
 

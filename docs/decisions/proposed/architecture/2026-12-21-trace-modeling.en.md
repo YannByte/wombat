@@ -46,7 +46,7 @@ The existing [TaskSource](../../../../plugins/workspace/src/ports/task-source.ts
 
 | Source | Available correlation signals | Limits and handling |
 |---|---|---|
-| [Codex](../../../../plugins/agents/codex/src/source.ts) | Native `task_started` through `task_complete` or `turn_aborted`. Correlate tool, command and patch events by call | The current projection skips `turn_context` and drops the start event. Preserve boundary locations for diagnosis. A working directory and user messages cannot reconstruct a model request |
+| [Codex](../../../../plugins/agents/codex/src/source.ts) | Stream project `.jsonl` and `.jsonl.zst` files from `sessions` and `archived_sessions`. Count expanded bytes. Bound turns by `task_started` and `task_complete` or `turn_aborted`. Read [completed items](../../../../plugins/agents/codex/src/completed-items.ts) by thread, turn and item ID. Investigate continuations separately and count the root task once | Use the command, working directory, status, exit and duration recorded on `CommandExecution`. Leave conflicting results unknown. Wrappers, polls and printed historical logs cannot add or replace a result. Check file changes, tool responses and final answers separately. None alone proves acceptance |
 | [Claude Code](../../../../plugins/agents/claude-code/src/source.ts) | Message IDs and references between tool calls and results in content blocks | Link results in user messages to the call. The current projection omits compact summaries, side chains and private reasoning. It cannot establish compression loss or task completion |
 | [DSH](../../../../plugins/agents/dsh/src/source.ts) | Continuous sequence, `turn/start` and call identifiers | Reject broken sequences under the source contract. The next turn does not prove that the preceding task finished. Without a terminal state analyze selected excerpts only |
 | [Antigravity](../../../../plugins/agents/antigravity/src/source.ts) | `stepIdx`, status updates, tool data and `result` | Count updates to one step once. Verify session, workspace and end record. An index alone cannot pair a call with a result |
@@ -101,7 +101,7 @@ The first release retains direct evidence (`observed`) and inferred candidates (
 
 1. Collapse whitespace, trim and limit each field to 8,000 characters. Lowercase and normalize whitespace for matching. Preserve locations in the original text. Skip sources under 40 characters. For sources longer than 240 characters take the first 240. If that prefix has spaces, drop the last space and everything after it.
 2. Search earlier sources in reverse order. Require the entire probe to occur within one target field. Skip existing `context-dependency` edges for the event pair. Add the six most recent new sources at most per request, counting each source once across fields. Return matches in original order. Shared templates cannot prove provenance.
-3. The paper also examines summaries, semantic reuse and omissions. With separate authorization, a model can propose links from messages and the historical assembly logic. Cite both spans and evidence of the transformation. For omissions, inspect the expected input, actual request and filtering or compression logic. Record gaps without fabricating a link when the target span is absent. A missing request or a failed match alone cannot establish information loss.
+3. The paper also examines summaries, semantic reuse and omissions. A selected model can propose links from messages and the historical assembly logic. Cite both spans and evidence of the transformation. For omissions, inspect the expected input, actual request and filtering or compression logic. Record gaps without fabricating a link when the target span is absent. A missing request or a failed match alone cannot establish information loss.
 
 ### 7. ImplementationAnchor connects behavior to assets
 
@@ -117,13 +117,17 @@ Use `node_facets` to inspect the request and context sources, incoming and outgo
 
 Keep the relevant source scope and gaps in `TraceCoverage`. Exclude ambiguous task boundaries from distinct task counts. For incomplete calls, results, reads, artifacts, instructions or requests, report observable facts only. Establish absence only with coverage of the relevant interval, equivalent actions and branches. Distinguish unsupported evidence, truncated logs and verified absence. Reject unauthorized requests.
 
+Keep the original request, command arguments and subsequent corrections. List known actions, constraints and gaps separately. For a required command, cite the complete execution boundary to establish omission. Never invent a failed step. Completion of a Codex turn alone cannot establish full request coverage. A missing result leaves the invocation outcome unknown.
+
+For example, a matched npm lifecycle record can establish that a specific version of `scripts.test` ran a placeholder and exited before starting the suite. The invocation occurred. An exit code alone cannot establish that effect. A current script can guide a new check but cannot identify the historical implementation.
+
 ### 9. Build and query boundaries
 
 Build once inside Diagnosis and query by step and endpoint. Check source boundaries, step references, links and anchors before publication. Track visited steps and report unexplored scope on cycles, truncation or resource limits. The first release requires no Runtime changes, external graph store or model calls for local reconstruction.
 
 Respect cancellation, deadlines and resource limits. Report truncation and gaps. Never mark an interrupted view complete. Queries return saved results and references only.
 
-Follow the [privacy rules](../../../reference/privacy.en.md). Sources own originals. Match locally within authorization and retain minimal redacted evidence and version references. Recheck sources before rebuilding. Never use current files to explain historical executions.
+Sources own the original records. Provide original requests, receipts and evidence by step. Recheck sources before rebuilding. Never use current files to explain historical executions.
 
 ### 10. Worked example
 
@@ -142,7 +146,7 @@ Consider a fuller record of this execution. An independent model request between
 
 ## Alternatives considered
 
-Letting each analysis module read native logs would speed up initial support for one Agent but duplicate correlation and coverage rules. Attribution could not easily reuse step identities. Reusing live session events for all historical records would simplify types but conflate the guarantees of excerpts, concurrent events and controlled trials. A model that fills all relationships from full logs would increase privacy and cost burdens and mix observation with conjecture. A derived view requires version, reference and gap management. It leaves some conclusions unknown, keeps judgments reviewable and supports a model-free baseline.
+Letting each analysis module read native logs would speed up initial support for one Agent but duplicate correlation and coverage rules. Attribution could not easily reuse step identities. Reusing live session events for all historical records would simplify types but conflate the guarantees of excerpts, concurrent events and controlled trials. A model that fills all relationships from full logs would increase cost and mix observation with conjecture. A derived view requires version, reference and gap management. It leaves some conclusions unknown, keeps judgments reviewable and supports a model-free baseline.
 
 ## Acceptance criteria
 
@@ -152,5 +156,5 @@ Letting each analysis module read native logs would speed up initial support for
 4. Run synthetic inputs against upstream `htir.py`. Compare multiple calls in one step, four edge families, outcome candidates and the four evidence facets per step. Check implementation anchor versions and evidence. Reject cross-execution references and report cycles and limits during backtracking.
 5. Test all four adapters with synthetic records and sealed trials. Include mid-task instructions, duplicate channels, results in user messages, sequence gaps, repeated step updates, absent requests and truncated summaries. Verify task boundaries, call pairing and visible fields per Agent against authorized real records. Synthetic tests alone do not establish support.
 6. Test 39, 40, 240 and 241 characters, whitespace, case, existing links and seven sources. Split a probe between the end of the request and start of the summary. Expect no edge. A complete match in the request yields one candidate. Replay fixed model responses for paraphrase, summary and omission. Measure precision and recall for text and semantic candidates separately. Count usage once per turn.
-7. Exercise selected excerpts, active turns, other workspaces, changed sources, expired references, unauthorized access, cancellation and limits. Preserve existing reports. Reruns cannot double-count tasks or reveal sensitive source text.
+7. Exercise selected excerpts, active turns, other workspaces, changed sources, expired references, unauthorized access, cancellation and limits. Preserve existing reports. Reruns cannot double-count tasks. Evidence text must match the source.
 8. With no model or writable session, use the same view to verify the deviation in the example and trace the relevant steps. Retain supported behavior when links are insufficient. Never automatically select an asset for modification, apply a fix or execute a recorded command.

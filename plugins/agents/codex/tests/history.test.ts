@@ -96,12 +96,21 @@ test('Codex correlates asynchronous completion only within the originating sessi
   const cases=[...rows.slice(0,2),
     ...wrapper('start',run,block({session_id:10,output:''})),
     ...wrapper('poll','text(await tools.write_stdin({"session_id":10,"chars":""}))',failure),
+    ...wrapper('static','text(await tools.exec_command({cmd:`npm test`, workdir:"frontend", yield_time_ms:10, tty:false,}))',failure),
+    ...wrapper('expression','text(await tools.exec_command({cmd:"npm " + suite}))',failure),
+    ...wrapper('template','text(await tools.exec_command({cmd:`npm ${suite}`}))',failure),
+    ...wrapper('computed','text(await tools.exec_command({cmd:"npm test", workdir:getDir()}))',failure),
+    ...wrapper('duplicate','text(await tools.exec_command({cmd:"npm test", "cmd":"other"}))',failure),
+    ...wrapper('conflict',run,block({exit_code:1,exitCode:0,output:'ok'})),
+    ...wrapper('saved','text(JSON.stringify(oldResult))',failure),
     ...wrapper('batch',run+';'+run,failure),
     ...wrapper('ambiguous',run,failure,failure),
     ...wrapper('unbound','text(previous)',failure),
     ...wrapper('printed',run,block({exit_code:0,output:failure.text}))];
   writeFileSync(path.join(home,'sessions','wrapped.jsonl'),cases.map(r=>JSON.stringify(r)).join('\n'));
   const {records:[wrapped]}=await codexSource.history.selected(home,'wrapped.jsonl#1',new AbortController().signal);
+  assert.equal(wrapped.events.find(e=>e.call==='static'&&e.phase==='request')?.directory,'frontend');
   assert.deepEqual(wrapped.events.filter(e=>e.phase==='response').map(e=>[e.call,e.exit]),
-    [['start',undefined],['start',1],['batch',undefined],['ambiguous',undefined],['unbound',undefined],['printed',0]]);
+    [['start',undefined],['start',1],['static',1],['expression',undefined],['template',undefined],['computed',undefined],
+      ['duplicate',undefined],['conflict',undefined],['saved',undefined],['batch',undefined],['ambiguous',undefined],['unbound',undefined],['printed',0]]);
 });

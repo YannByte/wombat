@@ -84,7 +84,7 @@ export function validateCatalog<A extends string>(catalog: Catalog<A>) {
         throw invalid('Invalid operation projection: '+action);
       Object.freeze(exposure);
     }else if(!['direct','confirm','scoped'].includes(exposure)||
-      exposure==='direct'&&effects?.some(e=>['model','execute','write','export'].includes(e)))
+      exposure==='direct'&&effects?.includes('write'))
       throw invalid('Missing or unsafe operation exposure: '+action);
     if (names.has(name) || !name || action !== input || !description || !output || !effects?.length ||
         effects.some(effect => !allowed.has(effect)) || new Set(effects).size !== effects.length)

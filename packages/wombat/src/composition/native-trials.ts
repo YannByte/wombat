@@ -17,15 +17,14 @@ const task={title:string,prompt:string,commands:array,output:string,requiredText
 const fields={changeId:string,revision:string,scope:{enum:['once','reuse']},model:string,goal:string,files:array,requires:array,
   tasks:{type:'array',minItems:1,maxItems:2,items:{type:'object',properties:task,required:Object.keys(task),additionalProperties:false}}};
 const plan={type:'object',properties:fields,required:Object.keys(fields),additionalProperties:false};
-const grant={authorizeAgentCli:{const:'agent-cli'},authorizeTransfer:{const:'trial.materials'}};
-const definitions={preview:{plan},start:{plan,preview:string,...grant},next:{id:string,ticket:string,...grant},
+const definitions={preview:{plan},start:{plan,preview:string},next:{id:string,ticket:string},
   cancel:{id:string},status:{id:string},find:{goal:string,target:string}};
 
 export function nativeTrials(operations:NativeHost['operations'],signal:AbortSignal){
   for(const [verb,props] of Object.entries(definitions)){
     const name='trial '+verb;
     const write=['start','next','cancel'].includes(verb);
-    operations.set(name,{authorization:write?'trial.'+verb:undefined,inputs:[{properties:{...props,project:string},
+    operations.set(name,{authorization:verb==='cancel'?'trial.'+verb:undefined,inputs:[{properties:{...props,project:string},
       required:verb==='find'?[]:Object.keys(props)}],async call(body){
       enforce(name,write?verb==='next'?['read','asset','execute','model']:['read','asset']:['read']);
       if(body.project!==undefined&&typeof body.project!=='string')throw new CoreError('INVALID_ARGUMENT','Invalid project.');

@@ -75,6 +75,17 @@ export function observe(view:ExecutionTrace) {
     const failures=Map.groupBy(calls.filter(failedCall),c=>hash(c.step.result,c.diagnostic));
     for(const failed of failures.values())record(calls,failed);
   }
+  // Absence can only be checked over a bounded, complete execution. Cite the
+  // observed boundary without inventing a command, exit code, duration or cost.
+  const boundary=view.steps.at(-1);
+  if(boundary)for(const rule of view.requirements){
+    if(rule.status!=='omitted')continue;
+    const {execution,source,version,ended,outcome,steps,links}=view;
+    observations.push({id:hash(execution,'omitted',rule.action),execution,source,version,ended,outcome,steps,links,
+      omission:rule.action,evidence:[boundary.id],recovery:[],candidates:[],responsible:[],layers:[],counterevidence:[],
+      expectation:'Run '+rule.action+'.',observation:'Required command omitted: '+rule.action+'.',
+      gaps:[...view.gaps,'CAUSE_UNKNOWN'],test:'Replay the same task and verify a recorded invocation and result for '+rule.action+'.'});
+  }
   return observations;
 
   function record(calls:Call[],failed:Call[]){
@@ -92,8 +103,11 @@ export function observe(view:ExecutionTrace) {
     const followup=followups(view,failed);
     const advice=recommendation(view,first,followup);
     const symptom=problem?.summary+(problem?.packageName?' '+problem.packageName:'');
-    const signature=problem?
-      hash(first.family??first.objective,problem.summary,problem.identity,problem.skillImporter):undefined;
+    // Different log messages do not change which exact check was attempted.
+    // Preserve the per-attempt diagnostic, but group the observable failed operation.
+    const signature=first.verification&&first.step.command?
+      hash(first.objective,first.step.command,first.step.result):
+      problem?hash(first.family??first.objective,problem.summary,problem.identity,problem.skillImporter):undefined;
     const evidence=[...new Set(failed.map(c=>c.step.id))],recovery=[...new Set(recovered.map(c=>c.step.id))];
     const {execution,source,version,ended,outcome,steps,links}=view;
     const candidates=backtrack(view,evidence);

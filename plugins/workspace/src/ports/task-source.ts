@@ -41,10 +41,11 @@ export interface Observation {
   verdict?:'pass'|'fail'|'unconfirmed';
   criterion?:string;
   text?:string;
+  output?:string;
   request?:{context?:string;message?:string;summary?:string};
   effect?:{target:string;before?:string;after?:string;status:'observed'|'none'|'unknown';scope:string};
   links?:{from:string;family:'control-flow'|'artifact-state'|'data-and-context-flow';basis:string}[];
-  anchor?:{asset:string;version:string;location:string;role:'declared'|'discovered'|'loaded'|'used';mechanism?:string;layers:string[]};
+  anchor?:{asset:string;version:string;location:string;role:'declared'|'discovered'|'loaded'|'used';mechanism?:string;effect?:'suite_not_started';layers:string[]};
 }
 export interface ExecutionRecord {
   id:string;

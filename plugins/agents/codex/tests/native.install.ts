@@ -53,11 +53,9 @@ try{
     assert.equal(exposed.get(name),name.replace(' ','.'),name);
   for(const name of ['diagnosis analyze','case export','case draft','improvement suggest','reflection create',
     'evaluation rerun','evaluation rescore'])assert(!exposed.has(name),name);
-  run('evaluation run',{authorize:'evaluation.run'},'POLICY_DENIED');
+  run('evaluation run',{},'POLICY_DENIED');
   run('diagnosis collect',{history:'7d'},'INVALID_ARGUMENT');
   run('diagnosis collect',{action:'agent_list'},'INVALID_ARGUMENT');
-  run('diagnosis history',{history:'7d'},'AUTHORIZATION_REQUIRED');
-  run('evaluation run',{},'AUTHORIZATION_REQUIRED');
   run('native diagnose',undefined,'CAPABILITY_UNAVAILABLE');
   const diagnosis=run('diagnosis collect',{rules:['workflow.entry']});
   assert.equal(diagnosis.history.status,'not_requested');
@@ -77,9 +75,9 @@ try{
     {type:'event_msg',timestamp:new Date(Date.now()-60000).toISOString(),payload:{type:'task_complete',turn_id:'turn'}}
   ];
   writeFileSync(record,rows.map(r=>JSON.stringify(r)).join('\n'));
-  const selected=run('diagnosis history',{authorize:'history.read',sourceRefs:['fixture.jsonl']});
+  const selected=run('diagnosis history',{sourceRefs:['fixture.jsonl']});
   assert.equal(selected.analysis.sessions,0);
-  const task={authorize:'history.read',diagnosisId:selected.diagnosisId,execution:selected.history.tasks[0].execution};
+  const task={diagnosisId:selected.diagnosisId,execution:selected.history.tasks[0].execution};
   const role=run('diagnosis prepare',task).handoff;
   assert.equal(role.role,'diagnoser');
   function respond({handoffId,role,inputSha256,contractSha256,evidence}:typeof handoff.handoff,result:unknown){
@@ -98,8 +96,8 @@ try{
   assert.equal(reviewed.inheritance,'fresh');
   run('diagnosis submit',{...task,reply:{...reply,inheritance:'inherited'}},'INVALID_ARGUMENT');
   run('diagnosis submit',{...task,reply:{...reply,gaps:['changed']}},'CHANGE_CONFLICT');
-  run('exploration start',{},'AUTHORIZATION_REQUIRED');
-  run('exploration resume',{},'AUTHORIZATION_REQUIRED');
+  run('exploration start',{},'POLICY_DENIED');
+  run('exploration resume',{},'POLICY_DENIED');
   assert.deepEqual(run('diagnosis submit',attribution).review,reviewed);
   assert.deepEqual(run('diagnosis prepare',task).review,reviewed);
   writeFileSync(record,readFileSync(record,'utf8').replace('npm test','npm run build'));
@@ -124,7 +122,6 @@ try{
   assert.deepEqual(run('reflection review',{reflectionId:savedReflection.reflectionId}),savedReflection);
   const prepare={target:'AGENTS.md',goal:'Repair test instructions',preserve:'Keep test coverage',requestId:'synthetic'};
   run('improvement prepare',{...prepare,improverSource:'isolated'},'INVALID_ARGUMENT');
-  run('improvement prepare',{...prepare,paths:['AGENTS.md'],issue:{diagnosisId:selected.diagnosisId,issueId:selected.issues[0].id}},'AUTHORIZATION_REQUIRED');
   const handoff=run('improvement prepare',prepare);
   assert.equal(handoff.status,'awaiting_proposal');
   assert.equal(handoff.runState,undefined);

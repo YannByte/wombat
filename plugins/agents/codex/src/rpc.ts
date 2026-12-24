@@ -78,7 +78,7 @@ export async function connectCodex(query: QueryOptions, options: CodexOptions, o
     pending.delete(message.id);
     clearTimeout(w.timer);
     if ('error' in message)
-      w.reject(new CoreError('CODEX_REQUEST_REJECTED', 'Codex rejected the request'));
+      w.reject(new CoreError('CODEX_REQUEST_REJECTED', JSON.stringify(message.error)));
     else if ('result' in message) { diagnostics.clear(); w.resolve(message.result); }
     else w.reject(new CoreError('NATIVE_PROTOCOL_ERROR', 'Invalid native response'));
   };

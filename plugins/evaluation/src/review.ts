@@ -22,9 +22,7 @@ function proof(source:EvaluationResult|undefined,ref:Ref,key:string) {
   const missing=rule.kind==='command'&&score.evidence==='complete_trace'&&score.status==='fail';
   if(missing&&(!complete||trial.trace?.events.some(e=>
     e.kind==='command'&&e.commandSha256===digest(rule.command))))return;
-  // Only display parameter-free checks. A trace may contain private arguments.
-  const command=rule.kind==='command'&&/^(?:npm|pnpm|yarn|bun)(?: run)? (?:typecheck|test|lint|build)$/.test(rule.command)
-    ?rule.command:undefined;
+  const command=rule.kind==='command'?rule.command:undefined;
   return {status:score.status,basis:score.evidence,complete,command,omitted:missing,
     trace:trial.trace?.detailSha256,items:score.itemIds,
     commands:trial.trace?.events.filter(e=>e.kind==='command'&&e.phase==='finished'&&
@@ -32,11 +30,11 @@ function proof(source:EvaluationResult|undefined,ref:Ref,key:string) {
 }
 
 export {commandEdit} from './review-edits.js';
-export async function reviewComparison(result:Result,load?:Load,diff?:string,includeText=true){
+export async function reviewComparison(result:Result,load?:Load,diff?:string){
   const links=new Map<string,ReturnType<typeof commandEdit>>();
   function link(command?:string){
     if(!command||!diff)return;
-    if(!links.has(command))links.set(command,commandEdit(diff,command,includeText));
+    if(!links.has(command))links.set(command,commandEdit(diff,command));
     return links.get(command);
   }
   const stats=outcomes(result);
@@ -78,7 +76,7 @@ export async function reviewComparison(result:Result,load?:Load,diff?:string,inc
       ? !row.pair||row.pair.before===undefined||row.pair.after===undefined
       : !row.comparisons?.length)).length:Number(!result.run?.comparisons.length);
   const probes=result.kind==='suite'?result.rows.flatMap(row=>row.caseType==='skill_trigger'?[{
-    caseId:row.caseId,title:row.title,revision:row.revision,round:row.repetition,status:row.status,stats:row.stats,
+    caseId:row.caseId,title:row.title,revision:row.revision,round:row.repetition,status:row.status,prompts:row.prompts,stats:row.stats,
     pair:row.pair,evaluations:row.skillEvaluationIds,quality:'unassessed' as const}]:[]):[];
   const gain=total.candidate>total.baseline;
   const gaps=stats.execution!=='completed'||!stats.complete||unpaired||incomplete||total.unknown;

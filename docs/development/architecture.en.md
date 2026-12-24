@@ -61,7 +61,7 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) requests a unique repair and a candidate recheck. Evaluation verifies static prerequisites.
 
-The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) checks authorized Workspace evidence before dispatch. [Diagnosis Agents](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md) share prompts and validation. Native delegates formal reviews to fresh subagents. The CLI limits each read-only inquiry and reuses its thread. Reviews preserve the original report. Reading history again requires authorization.
+The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) checks authorized Workspace evidence before dispatch. [Diagnosis Agents](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md) share prompts and validation. Native delegates formal reviews to fresh subagents. The CLI limits each read-only inquiry and reuses its thread. Reviews preserve the original report. Check source versions when reading history again.
 
 ## Independent evaluation
 
@@ -79,7 +79,7 @@ One Improver organizes attempts. Improvement records attempts and role calls sep
 
 Harness² selects built-in repair operators using evidence of defects.
 
-The proposal assigns drafts to the current Agent, reviews to host subagents and isolated trials to a separately authorized Agent CLI. Only independent runs have Wombat budgets. Drafts and proposals share revision checks.
+The proposal assigns drafts to the current Agent, reviews to host subagents and isolated trials to the Agent CLI. Only independent runs have Wombat budgets. Drafts and proposals share revision checks.
 
 All three [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) strategies support joint proposals across eight components. Paths after the goal specify the scope. If omitted, Workspace performs read-only discovery and Harness² suggests a list. Improvement freezes it after caller confirmation. The Improver assembles professional instructions. Improvement freezes their identifiers and fingerprints. The executing Agent cannot see them.
 

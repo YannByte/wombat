@@ -56,7 +56,7 @@ test('native initialization identifies the current packaged product version', as
   );
 });
 
-test('native responses preserve split UTF-8 and sanitize rejected requests', async () => {
+test('native responses preserve split UTF-8 and preserve native rejection messages', async () => {
   await fixture(
     String.raw`if(message.method==='initialize'){console.log(JSON.stringify({id:message.id,result:{}}));continue;}if(message.method==='skills/list'){const bytes=Buffer.from(JSON.stringify({id:message.id,result:{label:'合成🙂'}})+'\n');const split=bytes.indexOf(Buffer.from('成'))+1;process.stdout.write(bytes.subarray(0,split));setImmediate(()=>process.stdout.write(bytes.subarray(split)));}else console.log(JSON.stringify({id:message.id,error:{message:'Synthetic private native output'}}));`,
     async (binary) => {
@@ -65,7 +65,7 @@ test('native responses preserve split UTF-8 and sanitize rejected requests', asy
         assert.deepEqual(await rpc.request('skills/list', {}), { label: '合成🙂' });
         await assert.rejects(rpc.request('model/list', {}), (error) => {
           assert.equal((error as { code: string }).code, 'CODEX_REQUEST_REJECTED');
-          assert.ok(!String(error).includes('Synthetic private'));
+          assert.match(String(error),/Synthetic private native output/);
           return true;
         });
       } finally {
@@ -104,7 +104,7 @@ test('malformed native responses and disconnects never look like acceptance', as
   }
 });
 
-test('local access denials have a recoverable code without leaking native diagnostics', async () => {
+test('local access denials have a recoverable code and keep the native diagnostic', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'wombat-native-denied-'));
   const binary = path.join(dir, 'codex.cjs');
   try {
@@ -114,7 +114,7 @@ test('local access denials have a recoverable code without leaking native diagno
       () => runCodex(['--version'], {}, { codexBinaryPath: binary, codexTimeoutMs: 1000 }),
     ]) await assert.rejects(run(), error => {
       assert.equal((error as { code: string }).code, 'LOCAL_ACCESS_DENIED');
-      assert.ok(!String(error).includes('PRIVATE_SYNTHETIC_PATH'));
+      assert.match(String(error),/PRIVATE_SYNTHETIC_PATH/);
       return true;
     });
     await writeFile(binary, `process.stderr.write('Synthetic private output mentions EPERM and permission denied');process.exit(1);`);

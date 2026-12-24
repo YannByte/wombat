@@ -30,7 +30,7 @@ export function displayCheck(value: CheckResult, json: boolean, focused=false) {
       const source=f.evidence[0];
       const name=source?.source??f.subject;
       const path=isAbsolute(name)?relative(value.project,name):name;
-      const location=[path.startsWith('..')||isAbsolute(path)?t('cli.diagnosis.summary.external'):path,source?.line].filter(Boolean).join(':');
+      const location=[path,source?.line].filter(Boolean).join(':');
       const message=f.correspondence==='removed'?t('cli.diagnosis.recheck.removed'):
         f.correspondence==='unmatched'?t('cli.diagnosis.recheck.unmatched'):
         f.correspondence==='revision_changed'?t('cli.diagnosis.recheck.changed'):

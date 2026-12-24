@@ -48,20 +48,10 @@ function check(cli:Set<string>,host:ReturnType<typeof bound>){
       assert(!Object.hasOwn(input.properties,'action'),name);
       for(const key of input.required)assert(Object.hasOwn(input.properties,key),name+' requires missing '+key);
     }
-    const experiment=['evaluation run','evaluation resume','evaluation rerun','suite run','suite resume',
-      'skill evaluate','exploration start','exploration resume','exploration submit',
-      'diagnosis analyze','case draft','improvement suggest','reflection create'].includes(name);
-    const grant={authorizeAgentCli:{const:'agent-cli'},authorizeTransfer:{const:'experiment.materials'}};
-    if(experiment)for(const input of route.inputs){
-      for(const [key,value] of Object.entries(grant)){
-        assert(input.required.includes(key),name+' missing '+key);
-        assert.deepEqual(input.properties[key],value,name);
-      }
-    }
     if(owner.exposure==='scoped')continue;
     assert.deepEqual(route.inputs,inputs(action).map(({properties:{action:_,...properties},required})=>({
-      properties:experiment||action==='evaluation_rescore'?{...properties,...grant}:properties,
-      required:[...required.filter(k=>k!=='project'&&k!=='action'),...experiment?Object.keys(grant):[]]
+      properties,
+      required:required.filter(k=>k!=='project'&&k!=='action')
     })),name);
   }
 
@@ -114,7 +104,7 @@ test('the public Native protocol advertises the bound contracts and rejects unau
       'suite run','suite resume','skill evaluate','exploration start','exploration submit','exploration resume']){
       assert(visible.some((op:{name:string})=>op.name===name),name);
       for(const schema of host.operations.get(name)!.inputs){
-        assert(schema.required.includes('authorizeAgentCli')&&schema.required.includes('authorizeTransfer'),name);
+        assert(!Object.keys(schema.properties).some(k=>k.startsWith('authorize')),name);
       }
     }
     assert(!host.operations.has('trial collect'));
@@ -142,9 +132,6 @@ test('a missing route, weakened grant, undeclared operation or invalid projectio
   const modified=bound();
   delete modified.get('change apply')!.authorization;
   assert.throws(()=>check(cliActions(),modified),/change apply/);
-  const weak=bound();
-  weak.get('skill evaluate')!.inputs[0].required.pop();
-  assert.throws(()=>check(cliActions(),weak),/skill evaluate missing authorizeTransfer/);
   const incomplete=bound();
   delete incomplete.get('case update')!.inputs[0].properties.tags;
   assert.throws(()=>check(cliActions(),incomplete),/case update/);
@@ -167,14 +154,12 @@ test('scoped operations separate history, independent sessions, current replies 
   for(const name of ['change reselect','lesson confirm','lesson suspend','lesson holdout','case update','case refresh','case archive'])
     assert.equal(host.get(name)!.authorization,name.replace(' ','.'),name);
   const keys=(name:string)=>new Set(host.get(name)!.inputs.flatMap(s=>Object.keys(s.properties)));
-  for(const [name,grant] of Object.entries({'task import':'history.read','diagnosis history':'history.read',
-    'diagnosis analyze':'diagnosis.analyze','improvement suggest':'improvement.suggest',
-    'reflection create':'reflection.create','exploration submit':'exploration.run'}))
-    assert.equal(host.get(name)!.authorization,grant,name);
+  for(const name of ['task import','diagnosis history','diagnosis analyze','improvement suggest','reflection create','exploration submit'])
+    assert.equal(host.get(name)!.authorization,undefined,name);
   assert(!keys('task resolve').has('sourceRef'));
   assert(!keys('diagnosis collect').has('history'));
   assert(!keys('diagnosis history').has('model'));
-  assert(host.get('diagnosis analyze')!.inputs.every(i=>i.required.includes('authorizeHistory')&&i.required.includes('model')));
+  assert(host.get('diagnosis analyze')!.inputs.every(i=>i.required.includes('model')));
   for(const key of ['taskId','paths','options','issue','findings','source'])assert(keys('improvement prepare').has(key),key);
   for(const key of ['maxSessions','timeoutMs','improverSource','improverModel'])assert(!keys('improvement prepare').has(key),key);
   for(const key of ['diagnosis preview','evaluation preview','suite preview','suite results','suite diff','report show'])

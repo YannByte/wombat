@@ -24,7 +24,7 @@ The default root is `~/.wombat/`. Set `WOMBAT_DATA_HOME` to choose a different r
 
 Check resolved locations before creating directories, locks, or files. Reject data roots and workspace subpaths that enter the project or escape authorized locations through symbolic links. Use `0o700` for directories and `0o600` for files or equivalent private permissions on the platform. Apply the same boundary to assets, the database and its auxiliary files, reports, and temporary paths.
 
-Keep tasks, conversations, fixtures, and deliverables in private local directories under the [privacy rules](../../../reference/privacy.en.md). Export redacted materials only to an explicit user-selected location after checking paths and credentials.
+Store tasks, conversations, fixtures and deliverables in the [local data directory](../../../reference/privacy.en.md). Export the selected revision unchanged to a new file.
 
 ## Alternatives considered
 
@@ -34,5 +34,5 @@ Keep tasks, conversations, fixtures, and deliverables in private local directori
 ## Acceptance criteria
 
 1. Test projects without Git, identical names, path aliases, and concurrent initialization. Each project gets one identity. Projects with the same name stay separate.
-2. Point a custom root or a linked subdirectory into the project. Reject it before the first write. Verify private permissions and explicit redacted export.
+2. Point a custom root or a linked subdirectory into the project. Reject it before the first write. Verify private permissions and export of the exact revision.
 3. Simulate path digest collisions, project moves, and damaged metadata. Prevent automatic reassociation, overwrites, or deletion of existing data.

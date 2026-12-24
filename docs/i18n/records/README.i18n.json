@@ -73,9 +73,9 @@
       "zh": "22cb65a6961dc985e6e498c9f06bd3d9e0d3e32c924a2fad55ca8a9294acf822",
       "en": "8229e6c3196225fad1350e8347e3a53ced8a902fadfae7aaf325e69b569df5d1"
     },
-    "/wombat-make-your-agent-work-better/privacy-and-data": {
-      "zh": "20058639c69441130ed9d67bca9a9f34b3472d6e6fab1fe4f4e15d9311b31f12",
-      "en": "51cc307e5bfe2aa2463dd2f953c5727c4657045365e0dd5ce9e3bb496d98ed67"
+    "/wombat-make-your-agent-work-better/local-data-and-model-calls": {
+      "zh": "51b89296a9b2ebdbfc30d02c9df94f878529402d168bd4c0b74a562ba2009aef",
+      "en": "fc017683903dedbc253ff5148e35de0ab2e16c10bff0fe13432ddd3341a203c0"
     },
     "/wombat-make-your-agent-work-better/update": {
       "zh": "f085420d5626014df615d8879f72078f24a605a0666eefad089d8ec9a54a2ddf",
@@ -86,8 +86,8 @@
       "en": "a1e2039387d5a8a995684706982c93940c7fdf0d1892a3e465ea181f4dd88e3b"
     },
     "/wombat-make-your-agent-work-better/help-improve-wombat": {
-      "zh": "650c82bc4caf0447e466a9e2c333c4cc0ea9915de22d2379d93435cedcac426e",
-      "en": "6c9baabfa7bebacc151ab81244c08d9ed0c227330a3dd844866c3eb4d16ccc2b"
+      "zh": "6abbed9a117f3e3b296539a07c139115b16ff18dec977b09a7fa06f7270d0ac1",
+      "en": "cde6c7152c49fd3647c8e44ded2f08802484d9db78c83043df3cfa5a97c7e719"
     },
     "/wombat-make-your-agent-work-better/acknowledgments": {
       "zh": "88ad17464c868b444ce8d77ee6cae5ddae01d3136a48349fd7b23556575fb55e",

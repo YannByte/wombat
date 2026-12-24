@@ -34,6 +34,7 @@ export function taskPair(s:SuiteResult,row:SuiteRow,criteria:EvaluationPlan['cri
 export function skillPair(s:SuiteResult,row:SuiteRow,results:SkillEvaluation[]) {
   const {changeId}=s;
   const cases=results[0].cases.map((c,i)=>({...c,candidate:results[1]?.cases[i].baseline??c.candidate}));
+  row.prompts=cases.map(({id,prompt})=>({id,prompt}));
   row.stats=skillStats(cases);
   if (changeId || s.models.length===2) {
     const pass=(value:string)=>['correct_trigger','correct_non_trigger','explicit_load'].includes(value);

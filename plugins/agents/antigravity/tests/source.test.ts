@@ -101,12 +101,13 @@ test('Antigravity history requires a terminal record and one verified workspace'
   const signal=new AbortController().signal;
   const file=path.join(root,'record.jsonl');
   const rows=[{type:'init',conversationId:'task',workspacePaths:[project]},
-    {type:'user',text:'Run tests'},...['running','finished'].map(status=>({type:'step_update',stepIdx:1,status})),
+    {type:'user',text:'Run tests'},{type:'tool_result',content:'result /my/project',toolCall:{callId:'a'}},...['running','finished'].map(status=>({type:'step_update',stepIdx:1,status})),
     {type:'result',status:'SUCCESS',timestamp:new Date(1000).toISOString()}];
   const write=()=>writeFileSync(file,rows.map(r=>JSON.stringify(r)).join('\n'));
   write();
   const result=await antigravitySource.history.window(project,1000,1001,signal);
   assert.equal(result.records.length,1);
+  assert.equal(result.records[0].events.find(e=>e.phase==='response')?.output,'result /my/project');
   assert.equal(result.records[0].events.filter(e=>e.step==='1').length,2);
   assert.equal((await antigravitySource.history.window(project,0,1000,signal)).records.length,0);
   if('workspacePaths' in rows[0])rows[0].workspacePaths?.push(other);write();

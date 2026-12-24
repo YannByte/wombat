@@ -25,24 +25,16 @@ function hunks(diff:string):Hunk[] {
   return result;
 }
 
-const instruction=(file:string)=>['AGENTS.md','CLAUDE.md','SKILL.md'].includes(file.split('/').at(-1)??'');
-// A reference authorizes a location, not arbitrary adjacent prose or command arguments.
-// Accept a complete instruction from a closed vocabulary or withhold both sentences.
-const safeInstruction=/^(?:[-*] )?(?:(?:(?:always|optionally|never|must|please|do not) )?(?:run|execute) |(?:请|必须|务必|始终|可选|可以|不要|可按需|按需|可选地)?(?:运行|执行) ?)?(`?)(?:npm|pnpm|yarn|bun)(?: run)? (?:typecheck|test|lint|build)\1[.。]?$/i;
-function excerpt(file:string,original:string,replacement:string){
-  return instruction(file)&&safeInstruction.test(original)&&safeInstruction.test(replacement)
-    ?{original,replacement}:{};
-}
-
 export function editSummary(diff:string){
-  return hunks(diff).map(h=>({file:instruction(h.file)?h.file.split('/').at(-1):undefined,
+  return hunks(diff).map(h=>({file:h.file,
     before:h.start,after:h.next,removed:h.before.length,added:h.after.length,
-    ...h.before.length===1&&h.after.length===1?excerpt(h.file,h.before[0],h.after[0]):{}}));
+    ...h.before.length===1&&h.after.length===1?{original:h.before[0],replacement:h.after[0]}:{}}));
 }
 
-export function commandEdit(diff:string,command:string,includeText=true) {
-  if(!/^[a-z]+(?: [a-z]+){1,2}$/.test(command))return;
-  const token=new RegExp('(?:^|[\\s`"\\x27(])'+command+'(?=$|[\\s`"\\x27),.。])');
+export function commandEdit(diff:string,command:string) {
+  if(!command.trim())return;
+  const literal=command.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const token=new RegExp('(?:^|[\\s`"\\x27(])'+literal+'(?=$|[\\s`"\\x27),.。])');
   const positions=(body:string[])=>body.flatMap((line,index)=>token.test(line)?[index]:[]);
   const matches=[];
   for(const {file,before,after,start,next} of hunks(diff)){
@@ -50,8 +42,7 @@ export function commandEdit(diff:string,command:string,includeText=true) {
     if(!a.length&&!b.length)continue;
     if(a.length!==1||b.length!==1||before[a[0]]===after[b[0]])return;
     const original=before[a[0]],replacement=after[b[0]];
-    matches.push({file,before:start+a[0],after:next+b[0],basis:'command_reference' as const,
-      ...includeText?excerpt(file,original,replacement):{}});
+    matches.push({file,before:start+a[0],after:next+b[0],basis:'command_reference' as const,original,replacement});
   }
   return matches.length===1?matches[0]:undefined;
 }

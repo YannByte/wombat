@@ -61,14 +61,17 @@ test('a command reference identifies only unique changed lines',()=>{
   const diff='--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -4,1 +4,2 @@\n-Always run pnpm typecheck.\n+Run tests.\n+Optionally run pnpm typecheck.\n';
   assert.deepEqual(commandEdit(diff,'pnpm typecheck'),{file:'AGENTS.md',before:4,after:5,basis:'command_reference',
     original:'Always run pnpm typecheck.',replacement:'Optionally run pnpm typecheck.'});
-  assert.equal(commandEdit(diff,'pnpm typecheck',false)?.original,undefined);
   for(const secret of ['Bearer token ', '/private/home ', '<script>', 'ghp_secret ', 'private notes ']){
     const edit=commandEdit(diff.replace('Always run',secret+'run'),'pnpm typecheck');
     assert.equal(edit?.before,4);
-    assert.equal(edit?.original,undefined);
-    assert.equal(edit?.replacement,undefined);
+    assert.equal(edit?.original,secret+'run pnpm typecheck.');
+    assert.equal(edit?.replacement,'Optionally run pnpm typecheck.');
   }
   assert.equal(commandEdit(diff.replace('Always run','务必运行').replace('Optionally run','可以执行'),'pnpm typecheck')?.original,'务必运行 pnpm typecheck.');
+  const custom='node ./ci/test.mjs --tag=a+b[1]';
+  const nested=diff.replaceAll('AGENTS.md','packages/ui/AGENTS.md').replaceAll('pnpm typecheck',custom);
+  assert.equal(commandEdit(nested,custom)?.file,'packages/ui/AGENTS.md');
+  assert.equal(commandEdit(nested,custom)?.original,'Always run '+custom+'.');
   assert.equal(commandEdit(diff+diff,'pnpm typecheck'),undefined);
   assert.equal(commandEdit(diff,'pnpm test'),undefined);
   assert.equal(commandEdit(diff.replace('typecheck.', 'typecheck:ci'),'pnpm typecheck'),undefined);

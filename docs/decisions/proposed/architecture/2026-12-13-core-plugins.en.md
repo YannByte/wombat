@@ -80,9 +80,9 @@ The former design required a trusted terminal to record decisions and issue appr
 
 | Operation | Scope verified by the module |
 |---|---|
-| Read and analyze | Static checks, status queries, reading authorized evidence, and local drafts without model calls can proceed within scope. Check access to additional private materials. Local read access grants no permission to send content to a model service. |
+| Reading and analysis | Read the selected project materials directly. Use the selected model for the requested analysis. Static checks, queries and local drafts start no model. |
 | Evaluate and explore | Bind the plan or exploration, goal and cases, input and derived material scope, roles, Agents and model services, tools, permissions, isolation, and budget. The plan can cover proposals, composition, trials, review, retries, and allocation within scope. Include reflection explicitly if authorized. |
-| Persist assets and export | Check asset versions, material ownership and permission to persist. For exports, check selected material, redaction requirements and destination separately. |
+| Persist assets and export | Check asset versions, material ownership and permission to persist. For exports, check selected material and destination separately. |
 | Apply and undo | Exploration excludes real writes. Bind explicit application to targets, exact revision, activation version, cumulative diff, write scope and required evidence. Bind undo separately to the original receipt and affected scope. |
 
 Reject new materials, services, tools, permissions, targets or budget outside the original scope on resume. Create a new plan for changed conditions. Bind writes and undo to distinct operation IDs. A replay can only recover that operation or retrieve its receipt.

@@ -48,11 +48,10 @@ try{
   const plan={model,goal,changeId,revision,scope:'reuse',tasks,files:[file],requires:[]};
   const {preview,remaining}=request('trial preview',{plan});
   console.log({remaining});
-  const grant={authorizeAgentCli:'agent-cli',authorizeTransfer:'trial.materials'};
-  let state=request('trial start',{plan,preview,...grant,authorize:'trial.start'});
+  let state=request('trial start',{plan,preview});
   for(let i=0;i<Math.min(Number(count),remaining);i++){
     if(!state.ticket)throw Error('No dispatch ticket');
-    state=request('trial next',{id:state.id,ticket:state.ticket,...grant,authorize:'trial.next'});
+    state=request('trial next',{id:state.id,ticket:state.ticket});
     const samples=state.tasks.flatMap((task:Record<string,unknown>)=>[task.baseline,task.candidate]).filter(Boolean);
     console.log(JSON.stringify({executed:state.executed,remaining:state.remaining,execution:state.execution,
       failure:state.failure,recommendation:state.recommendation,budget:state.budget,usage:state.usage,

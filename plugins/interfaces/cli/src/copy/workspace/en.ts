@@ -32,7 +32,7 @@ export const en = {
   "cli.route.case archive": "Archive a case revision. Check whether any suite still needs it first.",
   "cli.route.case create": "Create a case from a task, inputs and acceptance criteria.",
   "cli.route.case draft": "Draft a case from selected materials. Check the model and input scope first.",
-  "cli.route.case export": "Export a case revision to the destination. Review redactions first.",
+  "cli.route.case export": "Export the saved case revision as written to a new JSON file.",
   "cli.route.case inspect": "Inspect a case definition and its current status.",
   "cli.route.case refresh": "Refresh a case from the current materials. Check the inputs and original revision first.",
   "cli.route.case search": "Find cases by target, tag, case type or status.",

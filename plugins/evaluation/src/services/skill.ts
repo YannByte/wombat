@@ -294,7 +294,7 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
         return classify(task.kind, observation);
       };
       const pending = classify(task.kind, { evidence: 'unavailable', reason: 'The variant has not completed.' });
-      const pair = result.cases[index] ?? { id: task.id, promptSha256: digest(task.prompt), kind: task.kind, ...(task.split ? { split: task.split } : {}),
+      const pair = result.cases[index] ?? { id: task.id, prompt:task.prompt, promptSha256: digest(task.prompt), kind: task.kind, ...(task.split ? { split: task.split } : {}),
         baseline: pending, candidate: pending };
       if (!result.cases[index]) {
         result.cases.push(pair);

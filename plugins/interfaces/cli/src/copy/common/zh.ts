@@ -43,7 +43,7 @@ export const zh = {
   "cli.report.toRound": "返回第 {round} 轮",
   "cli.report.toChange": "查看关联改动",
   "cli.report.unlinked": "只能定位到文件或修订，未确认具体原句。",
-  "cli.report.private": "快照仅保留必要摘录。可在本机用 wombat report ID --diff 查看完整差异。",
+  "cli.report.excerpts": "快照中的摘录保留原文。可在本机用 wombat report ID --diff 查看完整差异。",
   "cli.report.count": "第 {round} 轮",
   "cli.report.attempt": "第 {number} 次尝试",
   "cli.report.trial": "已记录试跑证据",

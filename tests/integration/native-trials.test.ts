@@ -22,7 +22,6 @@ test('Native comparisons use the Codex CLI, verify the isolated session, protect
   const env={HOME:base,PATH:'/usr/bin:/bin',WOMBAT_DATA_HOME:base+'/data',WOMBAT_CODEX_BIN:driver};
   writeFileSync(project+'/'+target,original);writeFileSync(project+'/'+output,input);
   const model='fixture';
-  const grant={authorizeAgentCli:'agent-cli',authorizeTransfer:'trial.materials'};
   const request=(name:string,body:object,extra:Record<string,string>={},error?:string)=>{
     const res=spawnSync(process.execPath,[bin,...name.split(' '),'--stdin'],{
       input:JSON.stringify(body),encoding:'utf8',cwd:project,env:{...env,...extra},timeout:20000});
@@ -90,15 +89,15 @@ test('Native comparisons use the Codex CLI, verify the isolated session, protect
     request('trial preview',{plan:{...once,tasks}},undefined,'INVALID_ARGUMENT');
     request('trial preview',{plan:{...plan,tasks:[tasks[0],tasks[0]]}},undefined,'INVALID_ARGUMENT');
     assert.equal(turns().length,before);
-    request('trial start',{plan,preview},undefined,'AUTHORIZATION_REQUIRED');
-    request('trial start',{plan,preview,authorize:'trial.start',authorizeAgentCli:'agent-cli'},undefined,'AUTHORIZATION_REQUIRED');
-    request('trial start',{plan:{...plan,goal:'Changed'},preview,authorize:'trial.start',...grant},undefined,'CHANGE_CONFLICT');
-    let state=request('trial start',{plan,preview,authorize:'trial.start',...grant});
+
+
+    request('trial start',{plan:{...plan,goal:'Changed'},preview},undefined,'CHANGE_CONFLICT');
+    let state=request('trial start',{plan,preview});
     assert.equal(state.executor,'agent-cli');
     assert.equal(state.budget.maxSessions,remaining);
     assert.equal(turns().length,before);
-    const next=()=>({id:state.id,authorize:'trial.next',...grant,ticket:state.ticket});
-    request('trial next',{...next(),authorizeAgentCli:'host'},undefined,'AUTHORIZATION_REQUIRED');
+    const next=()=>({id:state.id,ticket:state.ticket});
+
     request('trial next',next(),{WOMBAT_ALLOWED_EFFECTS:'read,asset,execute'},'POLICY_DENIED');
     if(bad){
       writeFileSync(wait,'1');
@@ -117,7 +116,7 @@ test('Native comparisons use the Codex CLI, verify the isolated session, protect
       rmSync(wait);
       const again=request('trial preview',{plan});
       assert.equal(again.remaining,4);
-      state=request('trial start',{plan,preview:again.preview,authorize:'trial.start',...grant});
+      state=request('trial start',{plan,preview:again.preview});
     }
     const {id}=state;
     for(let i=0;i<remaining;i++){
@@ -161,7 +160,7 @@ test('Native comparisons use the Codex CLI, verify the isolated session, protect
     else{
       const previewed=request('trial preview',{plan:once});
       assert.equal(previewed.remaining,0);
-      const single=request('trial start',{plan:once,preview:previewed.preview,authorize:'trial.start',...grant});
+      const single=request('trial start',{plan:once,preview:previewed.preview});
       assert.equal(single.taskCount,1);
       assert.equal(single.recommendation,'need_evidence');
       assert.equal(single.planned,2);

@@ -1,9 +1,9 @@
 {
   "version": 2,
   "sections": {
-    "/privacy-and-local-data": {
-      "zh": "3d9b1f955c79ff3937119c06af8f9eb6b4595355e3f214570f907f04d90aa94d",
-      "en": "09ce3ab892bc52530ec4807059d8a6ea65473d777b8c8238f1e817f4daf82c30"
+    "/local-data-and-model-calls": {
+      "zh": "1984dcacf7a6a32a56350c7eb4702b7394edd1621f1ed932e1f4c43d58477191",
+      "en": "95a454a6118ebf3d065355534fdb91f3388641d8670f67a10d7030b61412e71c"
     }
   }
 }

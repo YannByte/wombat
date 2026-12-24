@@ -19,7 +19,7 @@ Status: proposed
 行为问题使用拟议的 `--from-issue`。现有 [CLI](../../../../plugins/interfaces/cli/src/commands/task-cli.ts) 的 `--from` 只解析静态引用，保留其解析语义。新入口按以下方式复用 [Improvement](2026-12-14-improvement-contract.md)。
 
 1. 从调用方取得项目、目标、获准的可编辑范围和模式。通过 Diagnosis 公开服务读取原运行中的问题，核验项目、来源授权、证据位置与历史版本。引用无效、跨项目、缺少行为证据或输入越权时停止，不自动改用最新记录。
-2. 将运行和问题引用、相关 Diagnosis 与 Flaw、代表步骤、反例、历史资产锚点、预期行为、保留项和验收依据交给提案方。只提供必要的脱敏片段。引用不授予操作权限。现有文件已变化时重新核验缺陷是否仍适用，禁止将旧版位置直接用于新版。
+2. 将运行和问题引用、相关 Diagnosis 与 Flaw、代表步骤、反例、历史资产锚点、预期行为、保留项和验收依据交给提案方。保留所选片段的原文。引用不授予操作权限。现有文件已变化时重新核验缺陷是否仍适用，禁止将旧版位置直接用于新版。
 3. Suggest 可以基于有证据的现象提出待验证假设。缺少可编辑目标时说明限制，不虚构工作区改法。Quick 和 Full 另需固定的 Case 和可比基线。执行方只见任务材料，不见诊断答案、恢复命令或评阅标签。基线未复现时保留未验证结论。
 4. 拟议的 `diagnose draft` 由 Diagnosis 用已核对的事实在本地预览，缺失材料留空。现有 [case draft](../../../../plugins/evaluation/src/services/case-draft.ts) 需要模型，不能作为隐式回退。保存 Case、试跑、应用和撤销分别沿用现有命令及授权。
 
@@ -34,7 +34,7 @@ Status: proposed
 | `tool_affordance`、`parser`、`orchestration` | 工作区拥有的工具、解析器或调度逻辑。只有宿主实现时只能报告 |
 | `guardrail`、`artifact_hygiene_guardrail`、`state` | 获准的 Hook、脚本与状态保护。核对正常路径和无关状态 |
 | `verification`、`final_output_validator`、`completion_effect_guard`、`gate` | 项目测试、交付校验或完成条件。不得调整独立评分器来获得通过 |
-| `instrumentation` | 获准的观测点。核对采集范围与隐私。增加可见性本身不证明任务改善 |
+| `instrumentation` | 获准的观测点。核对采集范围。增加可见性本身不证明任务改善 |
 | `memory` | 参考已获准的历史尝试和复盘。长期经验仍由已有 Lesson 流程确认，不自动写入 |
 
 ### 选择、验证与重放

@@ -43,7 +43,7 @@ Workspace 保管 Case 和 [Harness 资产依赖](2026-12-13-harness-assets.md)�
 | CLI 结束 | Agent 返回 SessionTurn。试跑组件关闭会话，采集交付物与必要的现场证据，通过 Storage 封存并生成 ExecutionResult。Environment 负责释放实例。试跑组件用 Cordis 子作用域确保中断或封存失败时也只释放一次。Evaluation 核验实际条件与证据后另行判定。 |
 | [Native 试跑](2026-12-23-native-trials.md) | Environment 将独立副本及权限绑定到试跑，跨调用保留到执行终止。派发前核实 Agent CLI 与环境可共同落实限制。Evaluation 核实终止并采集证据后，由 Environment 释放一次。 |
 
-任务工具默认断网，只能写试跑副本和专用临时目录。不得继承完整 PATH 或个人凭据。模型连接单独授权。Codex 可核验原生沙箱。[DSH](2026-12-19-dsh-execution.md) 保留原生 Bash，校验 `runnerCommand` 的策略和参数后委托 Local 执行。隔离无法核实时拒绝运行。
+任务工具默认断网，只能写试跑副本和专用临时目录。不得继承完整 PATH 或个人凭据。Codex 可核验原生沙箱。[DSH](2026-12-19-dsh-execution.md) 保留原生 Bash，校验 `runnerCommand` 的策略和参数后委托 Local 执行。隔离无法核实时拒绝运行。
 
 委托命令只传命令、受限工作目录、取消信号和输出回调。遵守剩余时限和输出上限，分开记录标准输出、错误输出和退出状态。取消、超时或失败时停止派发，限时回收命令及其后代，在释放副本前标记并封存部分证据。改进和评阅分别使用只读会话。评阅所需的 PDF 转换另行授权。
 

@@ -34,7 +34,7 @@ Storage gives Diagnosis its own record namespace. Use only checks and repair evi
 
 ### Compose each request
 
-- By default, bind only static analysis, the required Workspace facts and storage. Recheck the original check scope with fresh evidence. Do not inherit authorization to read history.
+- By default, bind only static analysis, the required Workspace facts and storage. Recheck the original check scope with fresh evidence.
 - For selected references, honor the source bounds of TaskSource. Time windows require a separate read-only Workspace history capability. Agent plugins project both using the [source evidence contract](2026-12-21-trace-modeling.en.md). Never scan unselected sources or count one turn as a complete task.
 - Queries and pagination read saved results only. A Case draft preview verifies the selected sources again without saving a Case, calling a model or starting a trial.
 - Reuse Runtime composition, scopes, cancellation and deadlines. Check session budgets separately for independent model runs. Analyze each new diagnosis within its requested scope. Persist only the input references, digests and state needed to verify pending tasks and answers. No separate queue, incremental index or general scheduler is required.

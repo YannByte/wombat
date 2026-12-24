@@ -18,7 +18,6 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
       timeout:15000,encoding:'utf8'});
     assert.ifError(child.error);
     assert.equal(child.status,exit,child.stdout.slice(0,1500)+child.stderr);
-    assert.doesNotMatch(child.stdout,/PRIVATE-KEY|FORGED/);
     return JSON.parse(child.stdout);
   };
   const diagnose=(...args:string[])=>run(['diagnose',...args]).data;
@@ -63,6 +62,7 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   const window=diagnose(...args,'--history','1d');
   assert.deepEqual(window.check.findings,base.check.findings);
   assert.equal(window.history.completed,2);
+  assert.equal(window.history.tasks[0].description,'Run tests PRIVATE-KEY FORGED');
   assert.equal(window.affectedTasks,1);
   assert.equal(window.issues[0].comparable,2);
   const unknown=record('unknown',project,false,false).replace('"exit_code":0','"output":"No completion"');
@@ -126,7 +126,10 @@ test('diagnosis scopes, saved evidence, preview, handoff and expiry',t=>{
   assert.ok(evidence.some((item:{id:string})=>item.id===operators.issue));
   assert.ok(operators.selected.some((op:{id:string})=>op.id==='prompt'));
   assert.ok(operators.excluded.some((op:{id:string})=>op.id==='parser'));
-  assert.doesNotMatch(JSON.stringify(packet),/PRIVATE-KEY|FORGED/);
+  const refFile=evidence.find((item:{id:string})=>item.id===operators.issue).observation;
+  const index=JSON.parse(readFileSync(path.resolve(path.dirname(waiting.data.handoff.inputPath),refFile),'utf8'));
+  const issue=index.evidence.find((item:{id:string})=>item.id===operators.issue);
+  assert.equal(JSON.parse(issue.observation).description,'Run tests PRIVATE-KEY FORGED');
   assert.equal(readFileSync(path.join(sessions,'first.jsonl'),'utf8'),body);
   writeFileSync(path.join(sessions,'first.jsonl'),body.replace('Run tests','Changed tests'));
   assert.deepEqual(diagnose('show',ref),show);

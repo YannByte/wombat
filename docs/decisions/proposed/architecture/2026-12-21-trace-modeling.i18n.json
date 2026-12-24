@@ -22,8 +22,8 @@
       "en": "98349a3afbd51e0288f8eb5905fd5fad0bdeb76a09fc48c055824b2d8b28ab31"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/3-agent-adapters-and-coverage-declarations": {
-      "zh": "5cdaafcbff9f0526dd20e8ba0b564901016e19748a01dbba218188813971c46c",
-      "en": "639bd593043075f3a753557dbf1d7c337edd43809bae8698742d14ba0917fea0"
+      "zh": "2171b5320113349961eba7ae330df5370d8fc0f218d06c2c2f3a296427712452",
+      "en": "f20875e5926d39b77872297ea02edc491f755c8983c1d0bea20eca8bc6827c4c"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/4-reconstruct-tracestep-from-events": {
       "zh": "3ec2bb5391c49c85d312e45c33774e57bf09bc3ae9588f720c3f5c0f706ca376",
@@ -34,32 +34,32 @@
       "en": "cba0a968572f32ec6f28050363713ba9da2c980ef31cef51d7f8a3e957433c67"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/6-tracelink-represents-a-verifiable-relationship": {
-      "zh": "673f5cf781714a9c157a4b6b305f686d8e57ec8629f96c7f328f1e460dd264b3",
-      "en": "6bfaab5ff884afeeb96185f251c0c39bf7c6420c1b820259e8dd1143af8f9035"
+      "zh": "3c9eb1bca73a0d39f3ce12e88e1a55e62d8d2bd19648ba62d825be9cf277f18b",
+      "en": "70dc6c7a7bfb5c7a4515c02443b4a40bce91939d5bd47c80f96039cd262c167e"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/7-implementationanchor-connects-behavior-to-assets": {
       "zh": "dc59aff50ea2b1730e86917c4e488a85b2fd5326039de6b593e0153754360772",
       "en": "f65f088f3570f07c56528273cf878ee3a0f84c2d8d6343ea9bbbb9572392de76"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/8-trace-outcomes-back-to-steps": {
-      "zh": "d1632ba492905c9f48116086b9fe2b20fb5ba6416b959f149726c3cb5e50c018",
-      "en": "325ff329e8a5b71831bd96ecbf9c048abec2478b3978ed14b9ac86b4f2855efa"
+      "zh": "1cd8cc4ffb51adb76c5875c931001c150a0a3e9459fa3eba34f15c6722ec681d",
+      "en": "b7399178ebd9cfa0c3bdcfe42f228fb89bdcf78f0dde173b1e5c1c561a4502f3"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/9-build-and-query-boundaries": {
-      "zh": "724d1010c81d0b078496149745adbea3cb2c24f8a3b1a964902f78b8c103b0f7",
-      "en": "347df8166c1f5d901470e3b2c0be80924239bac4056e614080ec7992105955f9"
+      "zh": "6244223a75d4c18711d0c5e5bfd98f586407976098cfdabe7b5db05df9113359",
+      "en": "7b77fd4a7c34bca1cb7e91e072804cc712e57c91062ab3ac315f8f02e940f39a"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/proposal/10-worked-example": {
       "zh": "76fc56d2faeb810883013396ceb9a7b437eaaa1ba8f930cd21f3be4e629f8c2f",
       "en": "00682befef0f709e71c25cb3eaabb023c5140c310e4facbbdbba73d384712773"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/alternatives-considered": {
-      "zh": "5132e8a9f7c002e17c5aa4e96d9d247e255dee8385ff07619e5f838794f4479f",
-      "en": "1ea2991f111c2710c4c90b2e842da3e4b067d1d56c4e2fff4b25d9fe0ae32022"
+      "zh": "04c007e670fbee6a5cd2f20aa45840248f240be7fe57f1da26c549f6862eb3d4",
+      "en": "7feafa965ab685bb50473afecf7f4b5e5dced68efc3e6b564e746937301790d7"
     },
     "/decision-note-build-a-traceable-harness-execution-graph-from-evidence/acceptance-criteria": {
-      "zh": "4b32f5154896c1b06a6b9a79196f0dffb7d2d2d840278739c4296058178e92e3",
-      "en": "4644dbc63fca5e35309d585610aac3593e3ef2ad40dc6e46adb40857d0651b57"
+      "zh": "12459ada7c829c057582cd1087f1dc5057ac4bdac0eba8e4c343e82c7bc765fb",
+      "en": "c0c0417641353a701af35bda016ebd48c5dd7c2a7cbad4cbb0b524aabf4d3f5c"
     }
   }
 }

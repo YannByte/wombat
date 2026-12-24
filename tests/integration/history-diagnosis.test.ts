@@ -1,6 +1,6 @@
 import {test,type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,realpathSync,rmSync,existsSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,truncateSync,readFileSync,realpathSync,rmSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -36,28 +36,31 @@ function fixture(t:TestContext){
   const call=(call_id:string,cmd:string,output:unknown)=>[
     {type:'response_item',payload:{type:'function_call',name:'exec_command',arguments:JSON.stringify({cmd,workdir:cwd}),call_id}},
     {type:'response_item',payload:{type:'function_call_output',call_id,output}}];
-  const history=(...sourceRefs:string[])=>run('history',{authorize:'history.read',sourceRefs,rules:['workflow.entry']});
-  return {run,record,msg,call,history,cwd,program,dir};
+  const history=(...sourceRefs:string[])=>run('history',{sourceRefs,rules:['workflow.entry']});
+  return {run,record,msg,call,history,cwd,program,dir,env};
 }
 
 test('Codex direct and delegated calls have identical coverage and recovery with single and multipart receipts',async t=>{
-  const {msg,history,cwd,program,dir}=fixture(t);
+  const {msg,history,cwd,program,dir,run}=fixture(t);
   await buildNativeProgram(program);
-  for(const wrapped of [false,true])for(const parts of [false,true]){
-    const id=String(wrapped)+'-'+parts;
+  const json=JSON.stringify({cmd:'npm test'});
+  const formats=[false,true].flatMap(wrapped=>['','Script completed'].map(header=>({wrapped,header,args:json})));
+  for(const args of [json,'{cmd:"npm test"}','{cmd:`npm test`}'])for(const colon of [':',''])
+    formats.push({wrapped:true,args,header:'Script completed\nWall time'+colon+' 0.1 seconds\nOutput:\n'});
+  for(const [index,{wrapped,header,args}] of formats.entries()){
+    const id='format-'+index;
     const rows:object[]=[{type:'session_meta',payload:{id,cwd}}];
     for(let n=0;n<100;n++){
       const turn_id='test-'+n;
       rows.push(msg('task_started',{turn_id}),msg('user_message',{message:'Run npm test'}));
       for(const exit_code of n%5?[0]:[1,0]){
         const call_id=turn_id+'-'+exit_code;
-        const args=JSON.stringify({cmd:'npm test'});
-        const data=JSON.stringify({chunk_id:'test',exit_code,output:exit_code?'Error: fixture':'ok'});
+        const data=JSON.stringify({chunk_id:'test',exit_code,output:exit_code?'Error: Cannot find package fixture-pkg':'ok'});
         rows.push({type:'response_item',payload:wrapped?
           {type:'custom_tool_call',call_id,name:'exec',input:'text(await tools.exec_command('+args+'))'}:
           {type:'function_call',call_id,name:'exec_command',arguments:args}},
           {type:'response_item',payload:{type:wrapped?'custom_tool_call_output':'function_call_output',call_id,
-            output:parts?[{type:'input_text',text:'Script completed'},{type:'input_text',text:data}]:data}});
+            output:header?[{type:'input_text',text:header},{type:'input_text',text:data}]:data}});
       }
       rows.push(msg('task_complete',{turn_id}));
     }
@@ -69,22 +72,112 @@ test('Codex direct and delegated calls have identical coverage and recovery with
     assert.equal(d.issues[0].comparable,100);
     assert.equal(d.issues[0].counterexamples.length,80);
     assert.equal(d.issues[0].retries,20);
+    assert.equal(d.history.tasks.reduce((sum:number,t:{calls:number})=>sum+t.calls,0),120);
+    assert.equal(d.history.tasks.filter((t:{eligible:boolean})=>t.eligible).length,100);
+    const show=run('show',{diagnosisId:d.diagnosisId,issueId:d.issues[0].id});
+    const detail=show.details[0];
+    assert.deepEqual(detail.steps.flatMap((step:{calls?:{exit?:number}[]})=>step.calls?.map(c=>c.exit)??[]),[1,0]);
+    assert.match(detail.suggestion,/package.json/);
+    assert.match(detail.test,/same suite/);
+    assert.deepEqual(detail.responsible,[]);
+    assert.ok(detail.gaps.includes('CAUSE_UNKNOWN'));
   }
 });
 
-test('Native skips unusable evidence before binding and preserves inner failures without leaking output',async t=>{
+test('ambiguous or dynamic Codex wrappers never contribute a confirmed result',async t=>{
+  const {record,history,program}=fixture(t);
+  await buildNativeProgram(program);
+  const direct='text(await tools.exec_command({cmd:"npm test"}))';
+  const cases=[
+    direct+';'+direct,
+    'text(await tools.exec_command({cmd:`npm ${suite}`}))',
+    'text(await tools.exec_command({cmd:"npm test",...overrides}))',
+    'text(await tools.exec_command({cmd:"npm test",command:"other"}))',
+    'text(previousResult)',
+    direct,
+  ];
+  const refs=cases.map((input,i)=>{
+    const call_id=String(i);
+    const payload=(exit_code:number)=>({type:'input_text',text:JSON.stringify({exit_code,output:'PRIVATE_MARKER'})});
+    const output=[{type:'input_text',text:'Script completed\nWall time 0.1 seconds\nOutput:\n'},payload(1)];
+    if(i===cases.length-1)output.push(payload(0));
+    return record('unknown'+i,'Run npm test',[
+      {type:'response_item',payload:{type:'custom_tool_call',name:'exec',call_id,input}},
+      {type:'response_item',payload:{type:'custom_tool_call_output',call_id,output}},
+    ]);
+  });
+  const d=history(...refs);
+  assert.equal(d.history.completed,cases.length);
+  assert.ok(d.history.tasks.every((t:{knownResults:number;calls:number;eligible:boolean})=>t.calls===1&&!t.knownResults&&!t.eligible));
+  assert.deepEqual([d.affectedTasks,d.total,d.analysis.sessions],[0,0,0]);
+});
+
+test('a byte limit offers scoped record selection and static findings survive unknown results',async t=>{
+  const {run,record,call,history,cwd,program,dir,env}=fixture(t);
+  await buildNativeProgram(program);
+  const oversized=join(dir,'over-limit.jsonl');
+  writeFileSync(oversized,'');
+  truncateSync(oversized,512*1024*1024+1); // Sparse, never read.
+  const args=['diagnose','--project',cwd,'--agent','codex','--rule','workflow.entry'];
+  const cli=(lang:string,...options:string[])=>{
+    const result=spawnSync(process.execPath,[join(process.cwd(),'dist/wombat.js'),'--lang',lang,...args,...options],
+      {cwd:dir,env,encoding:'utf8',timeout:15000});
+    assert.equal(result.status,0,result.stderr+result.stdout.slice(0,500));
+    return result.stdout;
+  };
+  const limited=run('history',{history:'1d'});
+  assert.equal(limited.history.completed,0);
+  assert.ok(limited.history.from&&limited.history.until);
+  assert.equal(limited.history.status,'partial');
+  assert.deepEqual(limited.history.excluded,[{reason:'DISCOVERY_LIMIT',count:1},{reason:'BYTE_LIMIT',count:1}]);
+  assert.equal(limited.analysis.sessions,0);
+  const window=['--history','1d'];
+  const response=JSON.parse(cli('en',...window,'--json'));
+  const hint=response.next.find((line:string)=>line.includes('--source-ref REF'));
+  assert.ok(hint.includes('--agent codex')&&hint.includes('--project '+cwd));
+  for(const lang of ['zh','en']){
+    const text=cli(lang,...window);
+    assert.ok(text.includes(hint));
+    assert.match(text,/UTC/);
+    assert.match(text,/读取字节上限|Read byte limit/);
+    assert.match(text,/不沿用时间窗|without the time window/);
+    assert.doesNotMatch(text,/× 1|--history 30d/);
+  }
+  const ref=record('chosen','Run npm test',call('run','npm test',{output:'no status'}));
+  writeFileSync(join(cwd,'AGENTS.md'),'Run `pnpm run missing`.\n');
+  const native=history(ref,ref);
+  const selected=['--source-ref',ref,'--source-ref',ref];
+  for(const lang of ['zh','en']){
+    const out=JSON.parse(cli(lang,...selected,'--json'));
+    assert.match(out.summary,/0\/1/);
+    const text=cli(lang,...selected);
+    assert.match(text,/AGENTS\.md:1/);
+    assert.match(text,/暂时无法判断|Recurring behavior is unknown/);
+    for(const data of [native,out.data]){
+      assert.equal(data.total,1);
+      assert.equal(data.issues[0].location.line,1);
+      assert.equal(data.history.completed,1);
+      assert.deepEqual(data.history.excluded,[]);
+      assert.equal(data.history.tasks[0].knownResults,0);
+      assert.equal(data.history.tasks[0].calls,1);
+      assert.equal(data.analysis.sessions,0);
+    }
+  }
+});
+
+test('Native skips unusable evidence before binding and preserves inner failures in on-demand evidence',async t=>{
   const {run,record,call,history,program}=fixture(t);
   await buildNativeProgram(program);
   // A complete turn also has a start, a goal and an end. Exercise 809 steps in 22 synthetic turns.
   const sourceRefs=Array.from({length:22},(_,i)=>record('empty'+i,'Investigate',
     Array.from({length:i<17?34:33},(_,j)=>call('call'+j,'tool','unknown')).flat()));
-  const empty=run('analyze',{authorize:'diagnosis.analyze',authorizeAgentCli:'agent-cli',authorizeTransfer:'experiment.materials',authorizeHistory:'history.read',sourceRefs,model:'fixture',maxSessions:22});
+  const empty=run('analyze',{sourceRefs,model:'fixture',maxSessions:22});
   assert.equal(empty.history.tasks.reduce((sum:number,t:{steps:number})=>sum+t.steps,0),809);
   assert.equal(empty.analysis.sessions,0);
   assert.equal(empty.analysis.attempts.length,0);
   assert.equal(empty.analysis.skipped.length,22);
   assert.equal(empty.analysis.status,'partial');
-  const skipped=run('prepare',{diagnosisId:empty.diagnosisId,execution:empty.history.tasks[0].execution,authorize:'history.read'});
+  const skipped=run('prepare',{diagnosisId:empty.diagnosisId,execution:empty.history.tasks[0].execution});
   assert.equal(skipped.reason,'INSUFFICIENT_EVIDENCE');
   const nested={exit_code:1,output:"Cannot find package 'playwright-core' imported from .agents/skills/ui/test.mjs\nPRIVATE_MARKER"};
   const ref=record('missing','Fix the UI',call('a','npm test','Exit code: 0\nOutput:\n'+JSON.stringify(nested)));
@@ -106,12 +199,14 @@ test('Native skips unusable evidence before binding and preserves inner failures
   assert.match(detail.leads[0].version,/^[a-f0-9]{64}$/);
   assert.equal(detail.anchor,undefined);
   assert.equal(d.analysis.sessions,0);
-  const task={authorize:'history.read',diagnosisId:d.diagnosisId,execution:detail.execution};
+  const task={diagnosisId:d.diagnosisId,execution:detail.execution};
   const {handoff}=run('prepare',task);
   const input=readFileSync(handoff.inputPath,'utf8');
   assert.match(input,/missing package/i);
   assert.match(input,/"importer":"Skill"/);
-  assert.doesNotMatch(input,/PRIVATE_MARKER|test.mjs|diagnosis-history-/);
+  assert.doesNotMatch(input,/PRIVATE_MARKER/);
+  const {data:packet}=JSON.parse(input);
+  assert.ok(packet.evidence.some((e:{file:string})=>readFileSync(join(handoff.inputPath,'..',e.file),'utf8').includes('PRIVATE_MARKER')));
   assert.equal(history(record('json','Run tests',call('a','npm test',nested))).affectedTasks,1);
   const read=record('read','Read test fixture',call('a','cat saved.json','Exit code: 0\nOutput:\n'+JSON.stringify(nested)));
   const search=record('search','Explore',call('a','rg missing .',{exit_code:1}));
@@ -156,27 +251,40 @@ test('A checked fresh subagent reply publishes a queryable report and preserves 
   const d=history(lifecycle('one'),lifecycle('two'));
   const issueId=d.issues.find((i:{affected:number})=>i.affected).id;
   const mechanism='No verification runs before the script exits';
-  const submit=(execution:string)=>{
-    const task={authorize:'history.read',diagnosisId:d.diagnosisId,execution};
+  const submit=(execution:string,alternate:boolean)=>{
+    const task={diagnosisId:d.diagnosisId,execution};
     const {role,handoffId,inputSha256,contractSha256,evidence,inputPath}=run('prepare',task).handoff;
-    const {id}=JSON.parse(readFileSync(inputPath,'utf8')).data.anchors[0];
+    const {data}=JSON.parse(readFileSync(inputPath,'utf8'));
+    const {id,component,effect,asset,version,location,role:usage}=data.anchors[0];
+    const block=data.evidence.find((e:{step:string})=>e.step===id);
+    const detail=JSON.parse(readFileSync(join(inputPath,'..',block.file),'utf8'));
+    assert.deepEqual(detail.step.anchors[0],{asset,version,location,role:usage});
+    assert.deepEqual(detail.relations.harnessLayer.anchors[0],detail.step.anchors[0]);
+    assert.equal(component,'scripts.test');
+    assert.equal(effect,'suite_not_started');
+    const wording=alternate?'历史版本的 scripts.test 直接退出，未调用测试运行器，导致执行该入口无法验证代码。':mechanism;
     const reply={role,handoffId,inputSha256,contractSha256,evidence:[evidence[0]],actor:'subagent',inheritance:'fresh',delegation:'authorized',gaps:[],
-      result:{diagnoses:[{failure_manifestation:'Tests failed',evidence:[id],candidate_responsible_steps:[id],responsible_steps:[id],
-        failure_reason:'No tests executed',agent_design_issue:mechanism,affected_component:id,defect_class:'verification',
-        implicated_harness_layers:['V'],counterevidence:[],severity:'medium',confidence:'high',gaps:[]}],gaps:[]}};
+      result:{diagnoses:[{failure_manifestation:'npm test ran, but the test suite did not run.',evidence:[id],candidate_responsible_steps:[id],responsible_steps:[id],
+        failure_reason:'No tests executed',agent_design_issue:wording,affected_component:alternate?component:id,defect_class:'verification',
+        expected_change:'The runner reports test results.',
+        implicated_harness_layers:['T','V'],counterevidence:[],severity:'medium',confidence:'high',gaps:['Independent verdict missing']}],gaps:[]}};
     const result=run('submit',{...task,reply});
-    assert.equal(result.review.details[0].mechanism,mechanism);
+    assert.equal(result.review.details[0].mechanism,wording);
+    assert.deepEqual(result.review.details[0].layers,['T','V']);
     assert.notEqual(result.diagnosisId,d.diagnosisId);
     assert.equal(run('submit',{...task,reply}).diagnosisId,result.diagnosisId);
     return result;
   };
-  const [first,second]=d.history.tasks.map((t:{execution:string})=>submit(t.execution));
+  const [first,second]=d.history.tasks.map((t:{execution:string},index:number)=>submit(t.execution,index===1));
   const get=(diagnosisId:string)=>run('show',{diagnosisId,issueId});
-  const count=(diagnosisId:string)=>get(diagnosisId).details.filter((x:{mechanism:string})=>x.mechanism===mechanism).length;
+  const count=(diagnosisId:string)=>get(diagnosisId).details.filter((x:{mechanism:string})=>!!x.mechanism).length;
   assert.equal(count(first.diagnosisId),1);
-  assert.ok(get(first.diagnosisId).details.some((d:{interpretation:string})=>d.interpretation==='Tests failed'));
+  const checked=get(first.diagnosisId).details.find((d:{mechanism:string})=>d.mechanism===mechanism);
+  assert.equal(checked.interpretation,'npm test ran, but the test suite did not run.');
+  assert.equal(checked.expectedChange,'The runner reports test results.');
+  assert.deepEqual(checked.reviewGaps,['Independent verdict missing']);
   assert.equal(count(second.diagnosisId),2);
-  const group={authorize:'history.read',diagnosisId:d.diagnosisId,execution:d.history.tasks[0].execution,
+  const group={diagnosisId:d.diagnosisId,execution:d.history.tasks[0].execution,
     role:'consolidator',layer:'V',others:[d.history.tasks[1].execution]};
   const {role,handoffId,inputSha256,contractSha256,evidence}=run('prepare',group).handoff;
   const members=[first,second].map(r=>r.review.details[0]);
@@ -189,6 +297,28 @@ test('A checked fresh subagent reply publishes a queryable report and preserves 
   assert.equal(run('show',{diagnosisId:d.diagnosisId,issueId}).details[0].mechanism,undefined);
 });
 
+test('Native rejects unsupported omissions, then saves a gaps-only review without inventing a finding',async t=>{
+  const {record,call,history,run,program}=fixture(t);
+  await buildNativeProgram(program);
+  const original=history(record('dual','Run npm test and npm run typecheck',call('a','npm test',{exit_code:0})));
+  const [task]=original.history.tasks;
+  assert.equal(task.requirements[1].status,'not_observed');
+  const input={diagnosisId:original.diagnosisId,execution:task.execution};
+  const {role,handoffId,inputSha256,contractSha256,evidence,inputPath}=run('prepare',input).handoff;
+  const {goal}=JSON.parse(readFileSync(inputPath,'utf8')).data;
+  assert.deepEqual(goal.requirements,task.requirements);
+  const reply={role,handoffId,inputSha256,contractSha256,evidence,actor:'subagent',inheritance:'fresh',delegation:'authorized',gaps:[]};
+  const row={failure_manifestation:'Typecheck was omitted.',evidence:goal.requirements[0].steps,candidate_responsible_steps:[],
+    responsible_steps:[],failure_reason:null,agent_design_issue:null,affected_component:null,defect_class:null,
+    implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]};
+  run('submit',{...input,reply:{...reply,result:{diagnoses:[row],gaps:[]}}},'INVALID_ARGUMENT');
+  const gaps=['No typecheck record'];
+  const {diagnosisId}=run('submit',{...input,reply:{...reply,result:{diagnoses:[],gaps}}});
+  const report=run('issues',{diagnosisId});
+  assert.deepEqual(report.history.tasks[0].reviewGaps,gaps);
+  assert.equal(report.total,original.total);
+});
+
 test('Native screens then records a fresh subagent hypothesis for successful operations only',async t=>{
   const {record,call,history,run,program}=fixture(t);
   await buildNativeProgram(program);
@@ -197,7 +327,7 @@ test('Native screens then records a fresh subagent hypothesis for successful ope
   const original=history(source('check'),source('other'));
   assert.equal(original.affectedTasks,0);
   const [a,b]=original.history.tasks;
-  const task={authorize:'history.read',diagnosisId:original.diagnosisId,execution:a.execution};
+  const task={diagnosisId:original.diagnosisId,execution:a.execution};
   const group={...task,role:'triage',others:[b.execution]};
   const makeReply=({role,handoffId,inputSha256,contractSha256,evidence}:Record<string,unknown>,result:object)=>
     ({role,handoffId,inputSha256,contractSha256,evidence,actor:'subagent',inheritance:'fresh',delegation:'authorized',gaps:[],result});
@@ -216,7 +346,7 @@ test('Native screens then records a fresh subagent hypothesis for successful ope
   const block=data.evidence.find((e:{step:string})=>e.step===ids[0]);
   const file=join(handoff.inputPath,'..',block.file);
   const bytes=readFileSync(file,'utf8');
-  assert.doesNotMatch(bytes,/PRIVATE_MARKER/);
+  assert.match(bytes,/PRIVATE_MARKER/);
   assert.equal(JSON.parse(bytes).step.id,ids[0]);
   assert.match(JSON.parse(bytes).currentOnly[0].basis,/scripts.test/);
   const reply=makeReply(handoff,{diagnoses:[{failure_manifestation:'The same check ran twice without a recorded change.',

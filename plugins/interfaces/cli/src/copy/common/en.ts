@@ -43,7 +43,7 @@ export const en = {
   "cli.report.toRound": "Back to round {round}",
   "cli.report.toChange": "View related edit",
   "cli.report.unlinked": "Only the file or revision is known. No exact instruction is confirmed.",
-  "cli.report.private": "Only safe excerpts are shown. Inspect the full change locally with wombat report ID --diff.",
+  "cli.report.excerpts": "Excerpts preserve the original text. Inspect the full change locally with wombat report ID --diff.",
   "cli.report.count": "Round {round}",
   "cli.report.attempt": "Attempt {number}",
   "cli.report.trial": "Trial evidence recorded",

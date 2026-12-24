@@ -50,6 +50,7 @@ test('DSH task source selects one user turn, retains tool results and checks the
   await save();
   const window=await dshSource.history.window(cwd,1000,1001,signal);
   assert.equal(window.records.length,1);
+  assert.equal(window.records[0].events.find(e=>e.phase==='result')?.output,'exit code: 1');
   assert.equal(window.records[0].events.find(e=>e.phase==='result')?.exit,1);
   history.splice(2,1);await save();
   await assert.rejects(dshSource.history.selected(cwd,'history.jsonl',signal));

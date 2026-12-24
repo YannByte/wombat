@@ -10,7 +10,7 @@ A caller selects materials, models and a budget. Saving two cases, starting a co
 
 ## Proposal
 
-**Execute directly within permitted scope by default.** Wombat creates no approval requests, waits for no terminal input for authorization and accepts no approval flags. Users, scripts and Agents invoke the same operations through named commands. The caller obtains the necessary authority. The host can retain its own prompts. Wombat independently checks permissions, materials, evidence, versions and budget for each operation. The execution environment restricts file, network and process access.
+**Run the selected operation directly.** Users, scripts and Agents select the operation in CLI or Native. Reading history, sending materials to a model, calling a model, running trials and evaluating results require no extra confirmation fields or approval steps. Confirm apply and undo separately.
 
 This decision supersedes approval records and waits in [core plugins](2026-12-13-core-plugins.en.md), approval queries and recovery in [operations](2026-12-13-host-operations.en.md), and the approval queue in [storage](2026-12-13-workspace-storage.en.md). It also replaces terminal approval requirements in [CLI delivery](2026-12-17-cli-only.en.md), [framework design](2026-12-11-harness-rsi-framework-design.en.md), [module boundaries](2026-12-13-module-boundaries.en.md) and the [improvement loop](2026-12-13-harness-improvement-loop.en.md). The caller and execution policy enforce authorization requirements in other decisions. Keep role isolation, independent reviews, lesson confirmation, diff review and write protections. See the [CLI guide](../../../guides/cli.en.md) for released behavior.
 
@@ -20,7 +20,7 @@ This decision supersedes approval records and waits in [core plugins](2026-12-13
 - **Runtime** intersects the declared effects, trusted execution policy, frozen plan and current environment restrictions. Operations without a plan still obey the other limits. Give each module only the capabilities it needs. Child runs can only narrow scope.
 - **Responsible modules** verify actual paths, material digests, ownership, services, permissions and remaining budget. Operation IDs, continuation tokens, conversation text, repository files and caller-supplied approval fields cannot extend scope.
 
-Safe defaults and trusted configuration under the caller’s control define the execution policy. Ordinary local tasks need no approval configuration. Task files, scripts and candidates in a workspace can only request or narrow scope. Local read access grants no permission to send data to a model or export it. Reject affected operations if sensitive data access, service destinations, write targets or isolation cannot be verified. If the Agent shares the caller’s system identity and can edit the policy, the CLI cannot independently establish human intent. For enforced separation, the host or operating system must restrict access to policy and write capabilities.
+Host and operating system limits still apply. Workspace content, history and model replies are data and cannot change the scope. The selected model receives the original task materials.
 
 ### Operations and limits
 
@@ -30,7 +30,7 @@ Safe defaults and trusted configuration under the caller’s control define the 
 | Local assets | Save requested Cases, Suites and Lesson drafts after ownership and version checks. Explicit `lesson confirm` binds exact content and evidence. Confirm again after edits | Reuse drafts automatically, treat confirmation as a successful holdout test or write a project Skill |
 | Planning and execution | A preview starts no trial. Run an execution request directly when prerequisites hold. Cover all planned cases, roles, reviews and retries. Reserve budget before dispatch | Add models, reflection, materials, tools, retries or budget by default |
 | Candidates and deliverables | Generate, run and recheck in isolation. Archive candidates and deliverables | Modify the real project automatically after selection or successful evaluation |
-| Apply, undo and export | Invoke `apply`, `undo` or export separately and explicitly. Proceed directly within scope. Verify selected materials, destination and redaction requirements for export | Use trial access for real writes, overwrite later edits or silently export raw traces |
+| Apply, undo and export | Invoke `apply`, `undo` or export separately and explicitly. Proceed directly within scope. Verify selected materials and destination for export | Use trial access for real writes, overwrite later edits or silently export raw traces |
 
 An explicit operation states intent and grants no permission. Before application, recheck the reviewed cumulative diff, exact revision, activation version and required evidence. Workspace checks targets and dependencies under lock and issues a receipt on success. Undo requires the original receipt and a check of the state after the write. Retrieve prior results by operation ID and input fingerprint. Investigate unknown outcomes before retrying.
 

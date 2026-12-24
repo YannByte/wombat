@@ -289,17 +289,15 @@ export function caseAction(io:AssetFiles, request:Request,taskInputs:TaskInputs,
       if (request.action==='case_get') return {...result,item:current,cases:[caseHealth(io, current)]};
       if (request.revision!==current.revision) throw conflict('Review the latest Case revision.');
       if (request.action==='case_export') {
-        validateDraft(io.layout,request.redacted);
-        const text=JSON.stringify(request.redacted,null,2);
+        const text=JSON.stringify(current,null,2);
         const dest=request.destination;
         const dir=path.dirname(dest);
         let validParent=false;
         try { validParent=dir===io.canonical(dir)&&io.stat(dir).isDirectory(); }
         catch { throw invalid('Choose an existing export directory.'); }
         if (!path.isAbsolute(dest) || !dest.endsWith('.json') || !validParent ||
-          io.stat(dest,{throwIfNoEntry:false}) || /(?:[A-Za-z]:[\\/]|(?:^|["\s])\/|~\/|sk-|gh[pousr]_|AKIA|bearer|password|private key|api[_-]?key|token\s*[:=]|@)/im.test(text) ||
-          [current.prompt,...current.probes?.map(p=>p.prompt)??[]].some(p=>p && text.includes(JSON.stringify(p).slice(1,-1)))) {
-          throw invalid('Choose a new JSON file and provide a redacted copy without private prompts, credentials or absolute paths.');
+          io.stat(dest,{throwIfNoEntry:false})) {
+          throw invalid('Choose a new JSON file in an existing directory.');
         }
         authorize({effects:['export'],project,operation:'case.export',details:request});
         io.writeNewFile(dest,text+'\n');

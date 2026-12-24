@@ -24,11 +24,15 @@ export function issueCommands(result:DiagnosisResult,issue:DiagnosisResult['issu
 
 export function diagnosisActions(value:DiagnosisResult,project:string){
   const {history,diagnosisId,cursor}=value;
-  const next:{label:string;command:string;kind?:'recheck'}[]=[];
+  const next:{label:string;command:string;kind?:'recheck'|'select'}[]=[];
   const add=(label:string,command:string)=>next.push({label,command});
   if(cursor){
     const args=value.details?['show',diagnosisId+':'+value.issues[0].id]:['issues',diagnosisId];
     add(t('cli.diagnosis.action.more'),projectCommand(project,'diagnose',...args,'--cursor',cursor));
+  }
+  if(history.agent&&history.excluded.some(e=>e.reason==='BYTE_LIMIT')){
+    const [select]=historyHints(history.agent,false);
+    next.push({kind:'select',label:select.label,command:scopedHint(select.command,project)});
   }
   if(history.status==='not_requested'||history.status==='unavailable'){
     for(const scope of value.scope){

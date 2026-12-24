@@ -61,7 +61,7 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 请求唯一修法和候选复查。Evaluation 核验静态前提。
 
-[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 的获准证据。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示与校验。Native 由新上下文子 Agent 复核，CLI 在预算内按调查复用只读线程。复核另存报告，重读历史须授权。
+[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 的获准证据。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示与校验。Native 由新上下文子 Agent 复核，CLI 在预算内按调查复用只读线程。复核另存报告，重读时核验来源版本。
 
 ## 独立评测
 
@@ -79,7 +79,7 @@ Improver 组织尝试。Improvement 分记尝试与角色调用，核验归属�
 
 Harness² 按证据选用内置修复算子。
 
-拟由当前 Agent 起草、子 Agent 复核，获准的 Agent CLI 隔离试跑。仅独立运行计预算。拟稿、提案共用修订核验。
+拟由当前 Agent 起草、子 Agent 复核，Agent CLI 隔离试跑。仅独立运行计预算。拟稿、提案共用修订核验。
 
 [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 三种策略支持八类组件。未指定路径时，Workspace 只读发现，Harness² 建议范围，调用方确认后冻结。Improver 组装专业指令，试跑方不可见。
 

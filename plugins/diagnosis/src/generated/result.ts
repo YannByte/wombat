@@ -1,7 +1,15 @@
 /* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
 export type Model =
-  StaticObservation | Finding | DiagnosisResult | DiagnosisIssue | DiagnosisDetail | CheckResult | Evidence | AgentId;
+  | StaticObservation
+  | Finding
+  | DiagnosisResult
+  | DiagnosisRequirement
+  | DiagnosisIssue
+  | DiagnosisDetail
+  | CheckResult
+  | Evidence
+  | AgentId;
 export type AgentId = "codex" | "claude-code" | "dsh" | "antigravity";
 
 export interface StaticObservation {
@@ -112,6 +120,7 @@ export interface DiagnosisResult {
      * @maxItems 2048
      */
     tasks: {
+      description?: string;
       execution: string;
       source: string;
       version: string;
@@ -119,8 +128,21 @@ export interface DiagnosisResult {
       outcome: string;
       steps: number;
       unconfirmedFailures: number;
+      /**
+       * @maxItems 12
+       */
+      requirements?: DiagnosisRequirement[];
+      /**
+       * @maxItems 16
+       */
+      reviewGaps?: string[];
       calls?: number;
       knownResults?: number;
+      commandResults?: {
+        commands: number;
+        exits: number;
+        nonzero: number;
+      };
       turnTokens?: number;
       eligible?: boolean;
       attributed?: number;
@@ -203,7 +225,7 @@ export interface DiagnosisResult {
    */
   issues: DiagnosisIssue[];
   /**
-   * @maxItems 2048
+   * @maxItems 100000
    */
   details?: DiagnosisDetail[];
   draft?: {
@@ -342,6 +364,15 @@ export interface HarnessAsset {
   availability: "expected" | "shadowed" | "unconfirmed" | "blocked";
   reason?: string;
 }
+export interface DiagnosisRequirement {
+  action: string;
+  mode: "required" | "forbidden";
+  status: "passed" | "failed" | "unknown" | "not_observed" | "omitted" | "violated" | "respected";
+  /**
+   * @maxItems 16
+   */
+  steps: string[];
+}
 export interface RoleAttempt {
   elapsedMs?: number;
   ownerAttemptId?: string;
@@ -449,6 +480,7 @@ export interface DiagnosisDetail {
   version: string;
   ended?: string;
   outcome: string;
+  omission?: string;
   hypothesis?: boolean;
   expectation: string;
   observation: string;
@@ -473,6 +505,16 @@ export interface DiagnosisDetail {
     version: string;
     basis: string;
   }[];
+  /**
+   * @maxItems 16
+   */
+  reviewGaps?: string[];
+  /**
+   * @maxItems 512
+   */
+  reviewCandidates?: string[];
+  expectedChange?: string;
+  severity?: "low" | "medium" | "high";
   /**
    * @maxItems 512
    */
@@ -506,6 +548,9 @@ export interface DiagnosisDetail {
     mechanism: string;
     reason: string;
     defect?: string;
+    component?: string;
+    implementation?: string;
+    expectedChange?: string;
   }[];
   reason?: string;
   mechanism?: string;
@@ -522,6 +567,7 @@ export interface DiagnosisDetail {
   steps: {
     id: string;
     action: string;
+    command?: string;
     signal?: string;
     verdict?: string;
     criterion?: string;
@@ -533,6 +579,7 @@ export interface DiagnosisDetail {
     calls?: {
       id: string;
       action: string;
+      command?: string;
       /**
        * @maxItems 512
        */

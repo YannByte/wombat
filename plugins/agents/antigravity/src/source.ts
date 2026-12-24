@@ -98,7 +98,7 @@ export function parseAntigravityTranscriptRows(rows: Row[], project: string) {
 
     if (type === 'assistant' || type === 'model' || role === 'assistant' || role === 'model' ||
         type === 'step_update' || type === 'tool_call' || type === 'tool_result' || type === 'result') {
-      const sanitized: Row = {
+      const entry: Row = {
         type: type ?? role ?? 'event',
         ...(event.step_type !== undefined ? { step_type: event.step_type } : {}),
         ...(event.stepIdx !== undefined ? { stepIdx: event.stepIdx } : {}),
@@ -107,10 +107,10 @@ export function parseAntigravityTranscriptRows(rows: Row[], project: string) {
         ...(event.tool_info !== undefined ? { tool_info: event.tool_info } : {}),
         ...(event.toolCall !== undefined ? { toolCall: event.toolCall } : {}),
       };
-      if (event.content !== undefined) sanitized.content = stripPrivateContent(event.content);
-      else if (row(event.message).content !== undefined) sanitized.content = stripPrivateContent(row(event.message).content);
-      else if (typeof event.text === 'string') sanitized.text = event.text;
-      log.add(sanitized);
+      if (event.content !== undefined) entry.content = stripPrivateContent(event.content);
+      else if (row(event.message).content !== undefined) entry.content = stripPrivateContent(row(event.message).content);
+      else if (typeof event.text === 'string') entry.text = event.text;
+      log.add(entry);
       if (type === 'result') log.end();
     }
   }
@@ -128,8 +128,8 @@ function projectTurn(events:Row[]):Observation[] {
     const step=typeof e.stepIdx==='number'?String(e.stepIdx):undefined;
     const base={location:String(i+1),step,call:str(tool.callId??tool.id)};
     if(e.type==='tool_call')return {...base,phase:'request',name:str(tool.name),command:str(row(tool.arguments).command)};
-    if(e.type==='tool_result')return {...base,phase:'response',exit:typeof tool.exitCode==='number'?tool.exitCode:undefined};
-    return {...base,phase:e.type==='step_update'?'update':e.type==='user'?'context':'submission'};
+    if(e.type==='tool_result')return {...base,phase:'response',output:str(e.text??e.content)??JSON.stringify(e.content??tool),exit:typeof tool.exitCode==='number'?tool.exitCode:undefined};
+    return {...base,phase:e.type==='step_update'?'update':e.type==='user'?'context':'submission',text:str(e.text)??textContent(e.content)};
   });
 }
 function completed(rows:Row[],project:string,skip:(reason:string)=>void) {

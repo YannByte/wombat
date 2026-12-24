@@ -16,33 +16,26 @@ import metadata from '../../package.json' with {type:'json'};
 
 // Specialized mappings split a single operation where the authority or executor changes.
 type Route=[action:OperationInput['action'],authorization?:string];
-// Current-context handoffs share business actions with independent execution.
-// Select grants by route so one role cannot authorize a different execution path.
-const independent=new Set([
-  'evaluation run','evaluation resume','evaluation rerun','suite run','suite resume','skill evaluate',
-  'exploration start','exploration resume','exploration submit','diagnosis analyze','case draft',
-  'improvement suggest','reflection create',
-]);
 const adapters:Record<string,Route>={
   'task resolve':['task_resolve'],
-  'task import':['task_resolve','history.read'],
+  'task import':['task_resolve'],
   'diagnosis collect':['diagnose'],
   'diagnosis preview':['diagnose'],
-  'diagnosis history':['diagnose','history.read'],
-  'diagnosis analyze':['diagnose','diagnosis.analyze'],
-  'diagnosis draft':['diagnosis_draft','history.read'],
+  'diagnosis history':['diagnose'],
+  'diagnosis analyze':['diagnose'],
+  'diagnosis draft':['diagnosis_draft'],
   'improvement repair':['improvement_start','improvement.repair'],
   'improvement prepare':['improvement_start'],
   'improvement submit':['improvement_resume'],
-  'improvement suggest':['improvement_start','improvement.suggest'],
+  'improvement suggest':['improvement_start'],
   'exploration plan':['improvement_plan','exploration.plan'],
-  'exploration start':['improvement_start','exploration.run'],
-  'exploration resume':['improvement_resume','exploration.run'],
-  'exploration submit':['exploration_submit','exploration.run'],
+  'exploration start':['improvement_start'],
+  'exploration resume':['improvement_resume'],
+  'exploration submit':['exploration_submit'],
   'reflection prepare':['reflection'],
   'reflection submit':['reflection'],
   'reflection record':['reflection'],
-  'reflection create':['reflection','reflection.create'],
+  'reflection create':['reflection'],
 };
 export function nativeRoutes(catalog:readonly Operation[]){
   const routes:Record<string,Route>={...adapters};
@@ -76,7 +69,7 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
     const verb=submit?'submit':'prepare';
     const extra=submit?{reply}:{},required=submit?['reply']:[];
     const common={project:string,diagnosisId:string,execution:id,...extra};
-    operations.set('diagnosis '+verb,{authorization:'history.read',inputs:[
+    operations.set('diagnosis '+verb,{inputs:[
       {properties:{...common,role:{enum:['diagnoser','trace']}},required:['diagnosisId','execution',...required]},
       {properties:{...common,role:{const:'triage'},others:{type:'array',items:id}},
         required:['diagnosisId','execution','role','others',...required]},
@@ -175,9 +168,7 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
   for(const [name,[action,authorization]] of Object.entries(routes)){
     if(operations.has(name))throw new Error('Duplicate Native route: '+name);
     const schemas=schemasByAction.filter(s=>s.properties.action.const===action);
-    const history=authorization==='history.read';
-    const canBindIssue=['improvement suggest','improvement prepare','improvement submit','exploration plan','exploration start',
-      'exploration submit','exploration resume'].includes(name);
+    const history=name==='task import'||name==='diagnosis history';
     const inputs:Shape[]=schemas.flatMap<Shape>(schema=>{
       const {action:_,...fields}=schema.properties;
       const required=schema.required.filter(k=>k!=='project'&&k!=='action');
@@ -225,30 +216,17 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
       const {candidate,...base}=scope;
       return ['history','sourceRefs'].map(key=>({
         properties:{...base,[key]:key==='history'?window:sourceRefs,
-          ...analyze?{model,maxSessions,mode,maxTurns,timeoutMs,maxTokens,taskTokens,authorizeHistory:{const:'history.read'}}:{}},
-        required:[key,...analyze?['model','authorizeHistory']:[]]
+          ...analyze?{model,maxSessions,mode,maxTurns,timeoutMs,maxTokens,taskTokens}:{}},
+        required:[key,...analyze?['model']:[]]
       }));
     });
-    if(canBindIssue)for(const input of inputs)input.properties.authorizeHistory={const:'history.read'};
-    const experiment=independent.has(name);
-    const rescore=action==='evaluation_rescore';
-    if(experiment||rescore)for(const input of inputs){
-      if(experiment)input.required.push('authorizeAgentCli','authorizeTransfer');
-      Object.assign(input.properties,{authorizeAgentCli:{const:'agent-cli'},authorizeTransfer:{const:'experiment.materials'}});
-    }
     if(!inputs.length)throw new Error('Missing input contract');
     operations.set(name,{inputs,authorization,async call(body){
-      const modelReview=rescore&&(body.authorizeAgentCli!==undefined||body.authorizeTransfer!==undefined);
-      if((experiment||modelReview)&&(body.authorizeAgentCli!=='agent-cli'||body.authorizeTransfer!=='experiment.materials'))
-        throw new CoreError('AUTHORIZATION_REQUIRED','Approve the independent run and its materials.');
       const scoped=inputs.find(s=>s.required.every(k=>Object.hasOwn(body,k))&&Object.keys(body).every(k=>Object.hasOwn(s.properties,k)));
       if(!scoped)throw new CoreError('INVALID_ARGUMENT','Unknown input');
-      const {reply,authorizeHistory,authorizeAgentCli,authorizeTransfer,...plain}=body;
-      if(authorizeHistory!==undefined&&authorizeHistory!=='history.read')return invalid();
+      const {reply,...plain}=body;
       const {project=process.cwd(),...proposal}=plain;
-      const disallowHistory=!history&&authorizeHistory!=='history.read';
       if(reply!==undefined&&!object(reply))return invalid();
-      if(name==='diagnosis analyze'&&disallowHistory)throw new CoreError('AUTHORIZATION_REQUIRED','Reauthorize history.');
       if(name==='improvement prepare'&&proposal.options!==undefined&&(!object(proposal.options)||
           proposal.options.mode!==undefined&&proposal.options.mode!=='suggest'))return invalid();
       const hostReflection=name==='reflection prepare'||name==='reflection submit';
@@ -270,7 +248,7 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
           throw error;
         }
       }
-      const query={signal,disallowHistory,localScoringOnly:!rescore||authorizeAgentCli!=='agent-cli',currentProposalAgent:name==='improvement prepare'||name==='improvement submit'?'codex' as const:undefined};
+      const query={signal,currentProposalAgent:name==='improvement prepare'||name==='improvement submit'?'codex' as const:undefined};
       let result=await runHarness(request,query);
       if((name==='improvement prepare'||name==='improvement suggest')&&result.kind==='improvement'&&result.status==='ready'){
         const {project,explorationId,segmentId}=result;
@@ -296,7 +274,7 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
     const operation=registeredOperations.find(op=>op.input===action);
     const local=name==='improvement prepare'||name==='improvement submit'||name==='improvement repair'||name==='reflection prepare'||name==='reflection submit';
     try{
-      if(name.startsWith('trial '))enforce(name,name==='trial next'?['read','asset','execute','model']:operations.get(name)?.authorization?['read','asset']:['read']);
+      if(name.startsWith('trial '))enforce(name,name==='trial next'?['read','asset','execute','model']:name==='trial start'||name==='trial cancel'?['read','asset']:['read']);
       else if(!operation&&!name.endsWith(' prepare')&&!name.endsWith(' submit'))enforce(name,['read']);
       else if(local||!operation)enforce(name,['read','asset']);
       else if(name==='reflection record')enforce(name,['read']);

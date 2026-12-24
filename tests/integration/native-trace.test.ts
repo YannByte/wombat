@@ -37,7 +37,8 @@ test('Codex JSONL distinguishes tool requests, observed lifecycle bodies and unv
   const [id,anchor]=[...actual.anchors][0];
   assert.equal(anchor.location,'scripts.test');
   assert.match(anchor.version,/^[a-f0-9]{64}$/);
-  assert.doesNotMatch(JSON.stringify([modelInput(actual),semanticInput(actual)]),/PRIVATE_MARKER|private@|exit 1|native-trace-/);
+  assert.equal(modelInput(actual).anchors[0].location,'scripts.test');
+  assert.match(JSON.stringify(actual.evidenceEvents),/PRIVATE_MARKER/);
   const claim=(view:typeof actual,step:string)=>attribute(view,observe(view),{diagnoses:[{
     failure_manifestation:'Test failed',evidence:[step],candidate_responsible_steps:[step],responsible_steps:[step],
     failure_reason:'No tests executed',agent_design_issue:anchor.mechanism,affected_component:step,
@@ -57,5 +58,5 @@ test('Codex JSONL distinguishes tool requests, observed lifecycle bodies and unv
   assert.equal(observe(recovered)[0].recovery.length,1);
   assert.equal(observe(recovered).length,1);
   const sensitive=await read(call('a',1,'','npm test -- PRIVATE_MARKER'));
-  assert.equal(semanticInput(sensitive),undefined);
+  assert.equal(semanticInput(sensitive)?.spans.find(s=>s.field==='message')?.text,'npm test -- PRIVATE_MARKER');
 });

@@ -85,7 +85,7 @@ function fixture(t: TestContext) {
   return { project, write, call, directory, agent };
 }
 
-test('Native Skill probes require independent authorization and use the shared read-only Agent CLI',async t=>{
+test('Native Skill probes use the shared read-only Agent CLI',async t=>{
   const {project,write,call,directory,agent}=fixture(t);
   const bin=path.join(directory,'native.mjs');
   await (await import('../../scripts/build-codex-plugin.ts')).buildNativeProgram(bin);
@@ -96,14 +96,13 @@ test('Native Skill probes require independent authorization and use the shared r
   const probe=(extra:object,exit:number)=>{
     const child=spawnSync(process.execPath,[bin,'skill','evaluate','--stdin'],{cwd:project,encoding:'utf8',timeout:30000,
       env:{...process.env,WOMBAT_DATA_HOME:path.join(directory,'data'),WOMBAT_CODEX_BIN:agent},
-      input:JSON.stringify({changeId,revision,agent:'codex',model:'test-model',files:[source],authorize:'skill.evaluate',
+      input:JSON.stringify({changeId,revision,agent:'codex',model:'test-model',files:[source],
         cases:[{id:'hit',kind:'positive',prompt:'Monthly task with a source appendix.'}],...extra})});
     assert.equal(child.status,exit,child.stdout+child.stderr);
     return JSON.parse(child.stdout);
   };
-  assert.equal(probe({},1).error.code,'AUTHORIZATION_REQUIRED');
   assert(!existsSync(path.join(directory,'probes')));
-  const result=probe({authorizeAgentCli:'agent-cli',authorizeTransfer:'experiment.materials'},0);
+  const result=probe({},0);
   assert.equal(result.data.candidate.native,'present');
   assert.equal(result.data.agentVersion,'0.177.0');
 });
@@ -187,7 +186,7 @@ test('Skill-only Suite reports holdout triggers, actual agent and zero grading c
   assert.equal(suite.usage?.overhead.total,0);
   assert.equal(suite.agent,'codex');
   assert.equal(suite.rows[0].stats?.find(item=>item.split==='holdout'&&item.side==='baseline')?.hits,1);
-  assert.ok(!JSON.stringify(suite.rows).includes(prompt));
+  assert.equal(suite.rows[0].prompts?.[0].prompt,prompt);
   for(const lang of ['zh','en']){
     const snapshot=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'report',suiteRunId,'--html','--json','--lang',lang],
       {cwd:project,env:{...process.env,WOMBAT_DATA_HOME:path.join(directory,'data'),WOMBAT_CODEX_BIN:agent},timeout:25000,encoding:'utf8'});
@@ -196,7 +195,7 @@ test('Skill-only Suite reports holdout triggers, actual agent and zero grading c
     assert.match(html,/正例命中 1\/1|Positive hits 1\/1|Hits 1\/1/);
     assert.match(html,/产物质量未评测|quality unassessed/);
     assert.match(html,/Token · 0/);
-    assert(!html.includes(prompt)&&!html.includes(project));
+    assert.ok(html.includes(prompt));
     assert.doesNotMatch(html,/No comparable pairs|没有可比较的成对结果/);
   }
   const change=call({action:'propose',project,path:target,expectedSha256:createHash('sha256').update(improved).digest('hex'),
@@ -236,7 +235,7 @@ test('new Skill uses its native layout and tests natural hits, false triggers, a
   assert.equal(report.cases[1].candidate.evidence, 'complete_observation');
   assert.ok(!existsSync(path.join(project, target)));
   const reportText = readFileSync(report.reportPath, 'utf8');
-  assert.ok(!reportText.includes('Monthly task with a source appendix.'));
+  assert.equal(JSON.parse(reportText).cases[0].prompt,'Monthly task with a source appendix.');
 });
 
 test('description evaluation uses the existing Skill baseline and rejects other edits', t => {

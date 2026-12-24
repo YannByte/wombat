@@ -109,14 +109,13 @@ function fixture(t: TestContext,nativeEntry?:string) {
     });
     return { child, done };
   };
-  function native(command:string,input:object,blocked=false){
+  function native(command:string,input:object){
     assert(nativeEntry);
     const child=spawnSync(process.execPath,[nativeEntry,...command.split(' '),'--stdin'],{
       cwd:project,env,timeout:25000,encoding:'utf8',input:JSON.stringify(input)});
     assert.ifError(child.error);
-    assert.equal(child.status,blocked?1:0,child.stdout+child.stderr);
+    assert.equal(child.status,0,child.stdout+child.stderr);
     const result=JSON.parse(child.stdout);
-    if(blocked)assert.equal(result.error.code,'AUTHORIZATION_REQUIRED');
     assert.equal(result.protocol,1);
     return result.data;
   }
@@ -182,16 +181,13 @@ test('Native registers a revision, CLI verifies it once and Native reads the sam
     assert.doesNotMatch(page,/探索过程|Exploration/);
   }
   assert(!html.includes(project));
-  const score=native('evaluation rescore',{authorize:'evaluation.rescore',reference:run.candidate,requestId:'second-score'});
+  const score=native('evaluation rescore',{reference:run.candidate,requestId:'second-score'});
   assert.equal(score.comparisons[0].outcome,run.comparisons[0].outcome);
   assert.equal(native('change review',{changeId,revision}).treeSha256,change.treeSha256);
   assert(!existsSync(path.join(project,target)));
   assert.deepEqual(turns().sort(),['baseline','candidate']);
   const requestId='cross-rerun';
-  native('evaluation rerun',{authorize:'evaluation.rerun',evaluationId,requestId},true);
-  assert.deepEqual(turns().sort(),['baseline','candidate']);
-  const again=native('evaluation rerun',{authorize:'evaluation.rerun',authorizeAgentCli:'agent-cli',
-    authorizeTransfer:'experiment.materials',evaluationId,requestId}) as EvaluationResult;
+  const again=native('evaluation rerun',{evaluationId,requestId}) as EvaluationResult;
   assert.ok(again.run);
   assert.notEqual(again.run.runId,run.runId);
   assert.equal((call({action:'evaluation_rerun',evaluationId,requestId}) as EvaluationResult).run?.runId,again.run.runId);

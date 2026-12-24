@@ -38,7 +38,7 @@ export function currentFiles(inputs:WorkspaceFacts,project:string,views:Executio
       const offset=start<0?-1:manifest.text.indexOf('"'+script+'"',start);
       add(manifest,offset,'Current scripts.'+script+' entry. Check which suites it includes before changing dependencies.');
     }
-    if(!action.startsWith('command/')&&action.includes(' ')){
+    if(action.includes(' ')){
       for(const file of documents){
         const i=file.text?.indexOf(action)??-1;
         if(i>=0)add(file,i,'Current instruction mentions this operation. Historical use is unconfirmed.');

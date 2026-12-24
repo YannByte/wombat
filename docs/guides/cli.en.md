@@ -27,7 +27,7 @@ Wombat follows the [terminal and system language](../i18n/product.en.md). Use `w
 
 ## Start in the current Agent
 
-Ask an Agent with shell access to use the Wombat CLI to check the monthly report process. Identify the report, the source references it must include, and the totals that must stay correct. Review which materials, model services, and budget a trial would use. Exclude credentials and unrelated files. See [privacy and local data](../reference/privacy.en.md).
+Ask an Agent with shell access to use the Wombat CLI to check the monthly report process. Identify the report, the source references it must include, and the totals that must stay correct. Review which materials, model services, and budget a trial would use. See [local data and model calls](../reference/privacy.en.md).
 
 From another directory, use `--project PATH` to select the project. Select the original project for review, apply and undo. The caller controls authorization. A trusted launcher can restrict the child process with environment variables. Task files cannot grant permissions.
 
@@ -260,7 +260,7 @@ wombat report EVALUATION_ID --run RUN_ID --json
 
 Use `suite summarize` on a completed or stopped paired suite. `mean` averages the repetitions of each case. `all` checks whether every repetition passed. The command verifies the saved evidence and returns a new `suiteRunId`. It does not run tasks or call a model. Missing pairs stay unconfirmed.
 
-Read the current revision before each edit. `case refresh` updates the material snapshot. `case archive` removes a case from ordinary selection. See `case export --help` for the required destination and redacted material.
+Read the current revision before each edit. `case refresh` updates the material snapshot. `case archive` removes a case from ordinary selection. `case export` writes the selected revision unchanged to the new file specified by `--destination`.
 
 ## Independent verification and reflection
 

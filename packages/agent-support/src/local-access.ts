@@ -1,35 +1,40 @@
 import { StringDecoder } from 'node:string_decoder';
 import { CoreError } from '@wombat/runtime/contracts';
 
-/** Recognize local OS denials without returning native diagnostic text or paths. */
+/** Recognize local OS denials. */
 export function isLocalAccessDenied(error: unknown): boolean {
   return error !== null && typeof error === 'object' && 'code' in error &&
     (error.code === 'EPERM' || error.code === 'EACCES');
 }
 
-export function localAccessError(): CoreError {
-  return new CoreError('LOCAL_ACCESS_DENIED', 'Local process access was denied');
+export function localAccessError(message='Local process access was denied'): CoreError {
+  return new CoreError('LOCAL_ACCESS_DENIED', message);
 }
 
-/** Retain at most one short diagnostic line; logs are never commands or grants. */
+/** Keep bounded diagnostic output. */
 export class NativeDiagnostics {
   private readonly decoder = new StringDecoder('utf8');
+  private output = '';
   private tail = '';
   private truncated = false;
   private denied = false;
 
   observe(error: unknown): void {
     this.denied ||= isLocalAccessDenied(error);
+    this.output=String(error).slice(-2048);
   }
 
   clear(): void {
     this.denied = false;
+    this.output = '';
     this.tail = '';
     this.truncated = false;
   }
 
   write(chunk: Buffer): void {
-    const lines = this.decoder.write(chunk).split('\n');
+    const text=this.decoder.write(chunk);
+    this.output=(this.output+text).slice(-2048);
+    const lines = text.split('\n');
     for (let i = 0; i < lines.length; i++) {
       if (!this.truncated) {
         this.tail += lines[i];
@@ -51,6 +56,6 @@ export class NativeDiagnostics {
   }
 
   error(code: string, message: string): CoreError {
-    return this.denied ? localAccessError() : new CoreError(code, message);
+    return this.denied ? localAccessError(this.output||undefined) : new CoreError(code, this.output||message);
   }
 }

@@ -132,11 +132,11 @@ Wombat writes a revision to your project only when you explicitly apply it. If a
 
 For Claude Code, select history records manually. Run `wombat agents` to check local capabilities.
 
-## Privacy and data
+## Local data and model calls
 
 Wombat saves check results, execution records, reports, and change receipts locally.
 
-Model-assisted diagnosis, trials, and model reviews can send selected materials to your model provider and incur charges. Remove credentials and unrelated private information first. Check the model and budget. See [Privacy and local data](docs/reference/privacy.en.md).
+Model-assisted diagnosis, trials, and model reviews can send selected materials to your model provider and incur charges. Wombat uses the original content directly. See [Local data and model calls](docs/reference/privacy.en.md).
 
 ## Update
 
@@ -156,7 +156,7 @@ If you write Skills, maintain agent workflows, or code with AI every day, share 
 - What have you tried?
 - How would you tell if a change helped?
 
-Use sanitized inputs to reproduce the problem. Keep real conversations, private logs, and credentials out of issues. Report vulnerabilities privately under the [security policy](.github/SECURITY.md).
+Use synthetic inputs to reproduce the problem. Keep real conversations, private logs, and credentials out of issues. Report vulnerabilities privately under the [security policy](.github/SECURITY.md).
 
 ## Acknowledgments
 

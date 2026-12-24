@@ -10,7 +10,7 @@ A history window can contain hundreds of steps. A successful wrapper can hide a 
 
 ## Proposal
 
-This decision replaces the single call per execution in the [analysis method](2026-12-21-diagnosis-analysis.en.md). It also replaces permission for the main session to submit formal diagnosis opinions under the [Diagnosis plugin](2026-12-21-diagnosis-plugin.en.md), [host handoff](2026-12-22-host-native.en.md) and [product decision](../product/2026-11-20-harness-improvement.en.md#diagnosis). Keep the five modules, history authorization, independent trial requirements and read-only queries. See the [CLI guide](../../../guides/cli.en.md) for commands and limits.
+This decision replaces the single call per execution in the [analysis method](2026-12-21-diagnosis-analysis.en.md). It also replaces permission for the main session to submit formal diagnosis opinions under the [Diagnosis plugin](2026-12-21-diagnosis-plugin.en.md), [host handoff](2026-12-22-host-native.en.md) and [product decision](../product/2026-11-20-harness-improvement.en.md#diagnosis). Keep the five modules, history scope, independent trial requirements and read-only queries. See the [CLI guide](../../../guides/cli.en.md) for commands and limits.
 
 | Decision | Execution constraint |
 |---|---|
@@ -28,6 +28,8 @@ This decision replaces the single call per execution in the [analysis method](20
 
 Usage limits depend on cumulative counts after a turn. A turn can exceed the threshold. When a configured limit requires a missing count, stop further dispatch in that scope. Native delegates and cancels through the host. Reported provenance cannot certify independent trials or actual consumption.
 
+The [analysis method](2026-12-21-diagnosis-analysis.en.md) defines the evidence for each role. Both entry points assemble the same questions from the frozen execution before adding transport instructions. Only the authorized history scope can supply evidence. Distinguish a completed inquiry with evidence gaps, a rejected response and an unfinished inquiry. Each remains queryable without dispatching another model.
+
 ## Alternatives considered
 
 - One request per trace simplifies cost control but requires advance selection of all relevant evidence.
@@ -38,4 +40,5 @@ Usage limits depend on cumulative counts after a turn. A turn can exceed the thr
 
 1. Check evidence, denominators, attribution and session counts for nested failures, repeated detours, unknown outcomes and successful traces. Report unsupported responsibility, unauthorized or repeated reads and exhausted budgets.
 2. Compare observations, attribution and grouping for frozen inputs at both entry points. Reject inherited context, false references and changed materials. Check thread reuse within an execution and isolation between executions and grouping.
-3. Check delegation, cancellation and recovery in a live host. Use independently labeled history with hidden answers. Compare local checks, selective inquiry and full inquiry. Report new verifiable findings, misses, incorrect attribution, elapsed time, measured usage and gaps. Require evidence, a specific change location and a verification method for each actionable issue. Fixed responses test the protocol only.
+3. Give both entry points the same bilingual tasks with one or two requested commands. Check the prompt, evidence, response and saved result for complete and partial coverage, prohibition and a placeholder script. Reject false omissions. Accept a corrected response that reports only gaps. Verify 3 affected tasks and 3 counterexamples among 6 equivalent requests. Group equivalent explanations only with matching historical evidence.
+4. Check delegation, cancellation and recovery in a live host. Use independently labeled history with hidden answers. Compare local checks, selective inquiry and full inquiry. Report new verifiable findings, misses, incorrect attribution, elapsed time, measured usage and gaps. Require evidence, a specific change location and a verification method for each actionable issue. Fixed responses test the protocol only.

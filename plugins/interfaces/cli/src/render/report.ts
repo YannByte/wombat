@@ -30,9 +30,7 @@ function taskNames(c:ComparisonReview){
   const key=(r:NamedCase)=>JSON.stringify([r.caseId,r.revision]);
   for(const row of [...c.criteria,...c.probes??[]]){
     if(!row.caseId||names.has(key(row)))continue;
-    const title=row.title?.trim()||row.caseId;
-    const name=title&&/^[\p{L}\p{N} ._()（）-]{1,60}$/u.test(title)&&!/[a-f\d]{24}|[a-f\d]{8}-[a-f\d]{4}-|[\w-]{32}|\b(?:password|secret|token|bearer)\b/i.test(title)
-      ?title:t('cli.report.taskName',{index:names.size+1});
+    const name=row.title||t('cli.report.taskName',{index:names.size+1});
     names.set(key(row),name);
     counts.set(name,(counts.get(name)??0)+1);
   }
@@ -85,8 +83,7 @@ function explain(a:Proof){
   return [state,...exits,a.complete?t('cli.report.complete'):t('cli.report.partial')].join(' · ');
 }
 function location(edit:NonNullable<Round['change']>){
-  const file=edit.file.split('/').at(-1);
-  return file&&['AGENTS.md','CLAUDE.md','SKILL.md'].includes(file)?file+':'+edit.before+' → '+edit.after:'';
+  return edit.file+':'+edit.before+' → '+edit.after;
 }
 function direction(r:Count){
   const delta=r.candidate-r.baseline;
@@ -141,6 +138,7 @@ export function reviewLines(data:Data,details:boolean) {
     for(const probe of c.probes.slice(0,details?64:5)){
       lines.push([task(probe),'#'+probe.round,label(probe.status),...details?[probe.caseId,...probe.evaluations??[]]:[]].join(' · '));
       for(const row of probe.stats??[])lines.push(probeLine(row));
+      if(details)for(const item of probe.prompts??[])lines.push(item.id+' · '+item.prompt);
     }
   }
   if(c.total.paired)lines.push(t('cli.report.total')+' '+ratio(c.total));
@@ -161,10 +159,10 @@ export function reviewLines(data:Data,details:boolean) {
 
 const esc=(x:unknown)=>String(x??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   .replaceAll('"','&quot;').replaceAll("'",'&#39;');
-const code=(x:unknown)=>typeof x==='string'&&/^[a-z0-9._-]{1,128}$/i.test(x)?esc(x):'—';
+const code=(x:unknown)=>typeof x==='string'?esc(x):'—';
 const numeric=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)?String(x):'—';
 function references(values:unknown[],title=t('cli.report.details')){
-  const ids=values.filter(v=>typeof v==='string'&&/^[a-z0-9._-]{1,160}$/i.test(v));
+  const ids=values.filter(v=>typeof v==='string'&&v.length>0);
   return ids.length?'<details><summary>'+title+'</summary>'+ids.map(id=>'<code>'+esc(id)+'</code>').join('')+'</details>':'';
 }
 const side=(name:string,value:string)=>'<p class="pair"><b>'+esc(name)+'</b>'+value+'</p>';
@@ -218,7 +216,8 @@ function comparisonView(c:ComparisonReview){
     '</div>'+rows.map(r=>r.row).join('')+'<div class="row"><b>'+t('cli.report.total')+'</b><b>'+esc(ratio(c.total))+'</b></div></div>':'';
   const probes=(c.probes??[]).map(p=>'<article><h3>'+t('cli.report.skills')+'</h3><p>'+esc(task(p))+' · '+
     t('cli.report.count',{round:p.round})+' · '+esc(translated(p.status))+'</p>'+
-    ((p.stats??[]).map(a=>'<p>'+esc(probeLine(a))+'</p>').join('')||unknown())+references([p.caseId,...p.evaluations??[]])+'</article>').join('');
+    ((p.stats??[]).map(a=>'<p>'+esc(probeLine(a))+'</p>').join('')||unknown())+
+    (p.prompts??[]).map(item=>'<details><summary>'+esc(item.id)+'</summary><pre>'+esc(item.prompt)+'</pre></details>').join('')+references([p.caseId,...p.evaluations??[]])+'</article>').join('');
   const gaps=c.missingEvidence||c.unpaired?'<p>'+unknown()+' '+(c.unpaired?numeric(c.unpaired):'')+'</p>':'';
   return {summary:(matrix||probes?'':t('cli.report.noRounds'))+matrix+probes+gaps,
     evidence:rows.length?'<h2>'+t('cli.report.evidence')+'</h2>'+rows.map(r=>r.proof).join(''):'',
@@ -280,7 +279,7 @@ function changeView(data:Data,links:string){
   }).join('');
   const fallback=edits?.some(e=>e.original)?'':t('cli.report.unlinked');
   return '<h2>'+t('cli.report.change')+'</h2><section>'+files+(links||fallback)+
-    '<p class="muted">'+t('cli.report.private')+'</p>'+references([data.changeId,data.revision])+'</section>';
+    '<p class="muted">'+t('cli.report.excerpts')+'</p>'+references([data.changeId,data.revision])+'</section>';
 }
 
 // Render selected, version-bound facts. Never embed the full diff, logs or report object.

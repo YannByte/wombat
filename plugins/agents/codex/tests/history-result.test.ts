@@ -13,7 +13,7 @@ test('decode bounded structured results and retain outer success separately',()=
     assert.equal(result.diagnostic?.packageName,'demo-utils');
     assert.equal(result.tokens,31);
     assert.equal(result.durationMs,12);
-    assert.doesNotMatch(JSON.stringify(result),/PRIVATE_MARKER/);
+    assert.equal(result.output,typeof value==='string'?value:JSON.stringify(value));
   }
   const old=historyResult('Exit code: 0\r\nWall time: 0.25 seconds\r\nOutput:\r\nexit_code=1\n'+message);
   assert.deepEqual([old.exit,old.durationMs,old.transport],[1,250,'success']);

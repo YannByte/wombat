@@ -1,3 +1,6 @@
+import {createHash} from 'node:crypto';
+import {Readable} from 'node:stream';
+import {createZstdDecompress} from 'node:zlib';
 import {constants,realpathSync,statSync} from 'node:fs';
 import {open,opendir} from 'node:fs/promises';
 import path from 'node:path';
@@ -62,20 +65,100 @@ export function taskSource(agent:Agent,root:()=>string,parse:(rows:Row[],project
 export const sessionRoot=(variable:string,folder:string,area:string)=>()=>
   path.join(process.env[variable]||path.join(homedir(),folder),area);
 
-async function nativeRows(root:()=>string,reference:string,signal:AbortSignal,decode?:(bytes:Buffer,max:number)=>Buffer) {
+// Large append-only JSONL sources can discard unrelated rows before they accumulate.
+// The adapter owns host-specific filtering. Filesystem and size checks stay here.
+type StreamOptions={archive?:()=>string;zstd?:boolean};
+type RowFilter=(item:Row,line:number,project:string)=>boolean|'stop';
+async function readLines(handle:Awaited<ReturnType<typeof open>>,size:number,mtimeMs:number,signal:AbortSignal,
+    select:RowFilter,project:string,compressed:boolean,max:number,charge?:(bytes:number)=>void){
+  const rows:Row[]=[];
+  const prefix=compressed?undefined:createHash('sha256');
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  let tail='',line=0;
+  function consume(text:string){
+    line++;
+    if(!text.trim())return true;
+    if(text.length>16*1024*1024)invalid();
+    const item:unknown=JSON.parse(text);
+    if(!object(item))invalid();
+    const keep=select(item,line,project);
+    if(keep)rows.push({...item,nativeLine:line});
+    return keep!=='stop';
+  }
+  async function* chunks(){
+    for(let pos=0;pos<size;){
+      signal.throwIfAborted();
+      const length=Math.min(pos===0?16384:256*1024,size-pos);
+      const {buffer,bytesRead}=await handle.read(Buffer.allocUnsafe(length),0,length,pos);
+      if(!bytesRead)invalid();
+      pos+=bytesRead;
+      yield buffer.subarray(0,bytesRead);
+    }
+  }
+  // Limit the expanded bytes. Do not inflate unrelated projects past their headers.
+  async function* expanded(){
+    const input=Readable.from(chunks());
+    const decoder=createZstdDecompress({chunkSize:64*1024});
+    input.on('error',error=>decoder.destroy(error));
+    try {yield* input.pipe(decoder);}
+    finally {
+      // Header rejection or a read limit may stop the consumer before EOF.
+      input.destroy();
+      decoder.destroy();
+    }
+  }
+  const source=compressed?expanded():chunks();
+  let bytes=0;
+  for await(const data of source){
+    signal.throwIfAborted();
+    prefix?.update(data);
+    bytes+=data.length;
+    charge?.(data.length);
+    if(bytes>max)invalid();
+    const parts=(tail+decoder.decode(data,{stream:true})).split('\n');
+    tail=parts.pop()!;
+    if(tail.length>16*1024*1024)invalid();
+    for(const part of parts)if(!consume(part))return rows;
+  }
+  tail+=decoder.decode();
+  if(tail)consume(tail);
+  // A live session may append a new turn while earlier turns are being read.
+  // Recheck exactly the frozen prefix before accepting an append. Never mix
+  // versions or read beyond the initial boundary.
+  const end=await handle.stat();
+  if(prefix&&end.size>size){
+    const check=createHash('sha256');
+    for await(const chunk of chunks()){
+      charge?.(chunk.length);
+      check.update(chunk);
+    }
+    if(!check.digest().equals(prefix.digest())||(await handle.stat()).size<size)invalid();
+  }else if(end.size!==size||end.mtimeMs!==mtimeMs)invalid();
+  return rows;
+}
+
+async function nativeRows(root:()=>string,reference:string,signal:AbortSignal,decode?:(bytes:Buffer,max:number)=>Buffer,
+    filter?:RowFilter,project?:string,charge?:(bytes:number)=>void,options?:StreamOptions) {
   signal.throwIfAborted();
-  const match=/^([^#\x00-\x1f]+\.jsonl(?:\.zstd)?)(?:#([1-9]\d*))?$/.exec(reference);
+  const match=/^([^#\x00-\x1f]+\.jsonl(?:\.zstd?)?)(?:#([1-9]\d*))?$/.exec(reference);
   if (!match || !decode && match[1].endsWith('.zstd')) invalid();
+  const compressed=match[1].endsWith('.zst');
+  if(compressed&&(!options?.zstd||!filter))invalid();
   const base=realpathSync(root());
   if (match[1].split(/[\\/]/).includes('..')) invalid();
   const file=path.resolve(base,match[1]);
   if (!within(base,file)||realpathSync(file)!==file) invalid();
-  const max=96*1024*1024;
+  const stream=filter&&(compressed||!match[2])&&!decode?filter:undefined;
+  const max=(stream?768:96)*1024*1024;
   const handle=await open(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
   let content:Buffer;
   try {
     const stat=await handle.stat();
     if (stat.nlink!==1||!stat.isFile()||!stat.size||stat.size>max||realpathSync(file)!==file||statSync(file).ino!==stat.ino) invalid();
+    if(stream&&project){
+      const rows=await readLines(handle,stat.size,stat.mtimeMs,signal,stream,project,compressed,max,charge);
+      return {rows,match,max,file,base};
+    }
     content=Buffer.alloc(stat.size);
     for (let pos=0;pos<stat.size;) {
       signal.throwIfAborted();
@@ -101,10 +184,14 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
     projectTurn:(events:Row[])=>Observation[],sessionId:(rows:Row[])=>unknown,
     complete?:(rows:Row[],project:string,skip:(reason:string)=>void)=>Projection[],
     decode?:(bytes:Buffer,max:number)=>Buffer,
-    discover?:(relative:string,directory:boolean)=>boolean):HistorySource {
-  async function read(project:string,ref:string,signal:AbortSignal,skip:(reason:string)=>void,bulk=false) {
-    const {rows,match,file,base}=await nativeRows(root,ref,signal,decode);
-    const reference=path.relative(base,file);
+    discover?:(relative:string,directory:boolean)=>boolean,filter?:RowFilter,options?:StreamOptions):HistorySource {
+  async function read(project:string,ref:string,signal:AbortSignal,skip:(reason:string)=>void,bulk=false,charge?:(bytes:number)=>void) {
+    const archive=options?.archive;
+    const prefix='archived_sessions/';
+    const archived=archive&&ref.startsWith(prefix);
+    const {rows,match,file,base}=await nativeRows(archived?archive:root,archived?ref.slice(prefix.length):ref,
+      signal,decode,filter,project,charge,options);
+    const reference=(archived?prefix:'')+path.relative(base,file);
     const tasks=parse(rows,project);
     const excerpts:Projection[]=[];
     if (!match[2] && complete) {
@@ -119,10 +206,7 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
     }
     return excerpts.map(item=>{
       const version=digest(JSON.stringify(['projection-1',item]));
-      // Text is transient. Do not retain command output for unrelated tasks during discovery.
-      const hasRequest=item.events.some(event=>event.request);
-      const events=item.events.slice(0,512).map(event=>({...event,
-        text:hasRequest?event.text?.slice(0,8000):undefined}));
+      const events=item.events.slice(0,filter?4096:512);
       return {...item,events,version,gaps:item.events.length>events.length?[...item.gaps,'TRACE_LIMIT']:item.gaps,
         reference:reference+(match[2]?'#'+match[2]:'')};
     });
@@ -143,12 +227,17 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
       signal.throwIfAborted();
       if(!complete)return {records,excluded:{BOUNDARIES_UNCONFIRMED:1},unavailable:true};
       let remaining=20000,bytes=0;
-      const deadline=performance.now()+60000;
+      const byteLimit=(options?.zstd?3072:filter?1024:512)*1024*1024;
+      function charge(n:number){
+        bytes+=n;
+        if(bytes>byteLimit){limit('BYTE_LIMIT');invalid();}
+      }
+      const deadline=performance.now()+(options?.zstd?120000:60000);
       function limit(reason:string){
         excluded.DISCOVERY_LIMIT=1;
         excluded[reason]=1;
       }
-      async function walk(directory:string,depth:number) {
+      async function walk(directory:string,depth:number,archiveBase?:string) {
         if(depth>12){skip('DEPTH_LIMIT');return;}
         const stream=await opendir(directory);
         for await(const entry of stream) {
@@ -156,25 +245,25 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
           if(excluded.DISCOVERY_LIMIT)return;
           if(--remaining<0)return limit('ENTRY_LIMIT');
           if(records.length>=2048)return limit('TASK_LIMIT');
-          if(bytes>=512*1024*1024)return limit('BYTE_LIMIT');
+          if(bytes>=byteLimit)return limit('BYTE_LIMIT');
           if(performance.now()>=deadline)return limit('TIME_LIMIT');
           const file=path.join(directory,entry.name);
           if(discover&&!discover(path.relative(realpathSync(root()),file).split(path.sep).join('/'),entry.isDirectory()))continue;
           if(entry.isSymbolicLink()){skip('LINK');continue;}
           if(entry.isDirectory()) {
-            try {if(realpathSync(file)===file) await walk(file,depth+1);}
+            try {if(realpathSync(file)===file) await walk(file,depth+1,archiveBase);}
             catch {signal.throwIfAborted();skip('UNREADABLE');}
-          } else if(entry.isFile() && /\.jsonl(?:\.zstd)?$/.test(entry.name)) {
+          } else if(entry.isFile() && (/\.jsonl(?:\.zstd)?$/.test(entry.name)||options?.zstd&&entry.name.endsWith('.jsonl.zst'))) {
             try {
-              bytes+=statSync(file).size;
-              if(bytes>512*1024*1024)return limit('BYTE_LIMIT');
-              for(const item of await read(project,file,signal,skip,true)) {
+              if(!filter)charge(statSync(file).size);
+              const ref=archiveBase?'archived_sessions/'+path.relative(archiveBase,file):file;
+              for(const item of await read(project,ref,signal,skip,true,charge)) {
                 if(item.ended===undefined) skip('END_UNKNOWN');
                 else if(item.ended<from||item.ended>=until) skip('OUTSIDE_WINDOW');
                 else if(records.length>=2048)return limit('TASK_LIMIT');
                 else records.push(item);
               }
-            } catch {signal.throwIfAborted();skip('UNVERIFIED_SOURCE_OR_PROJECT');}
+            } catch {signal.throwIfAborted();if(!excluded.DISCOVERY_LIMIT)skip('UNVERIFIED_SOURCE_OR_PROJECT');}
           }
         }
       }
@@ -182,6 +271,15 @@ export function historySource(root:()=>string,parse:(rows:Row[],project:string)=
       catch {
         if(signal.aborted) throw new CoreError('CANCELLED','History read cancelled.');
         skip('SOURCE_UNAVAILABLE');return {records,excluded,unavailable:true};
+      }
+      if(options?.archive&&!excluded.DISCOVERY_LIMIT){
+        try {
+          const base=realpathSync(options.archive());
+          await walk(base,0,base);
+        }catch(error){
+          if(signal.aborted)throw new CoreError('CANCELLED','History read cancelled.');
+          if((error as NodeJS.ErrnoException).code!=='ENOENT')skip('UNREADABLE');
+        }
       }
       return {records,excluded};
     },

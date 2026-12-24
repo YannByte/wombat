@@ -47,7 +47,7 @@ Wombat Agent 的核心不是自由漫游的 Coding Agent，而是受封闭动作
 3. **自动推进、错误熔断与强制门禁分层（代码级硬约束，不依赖提示词自觉；通过 `@wombat/protocol` 联合类型穷举与构建期门禁覆盖检查自动覆盖全部 38 个业务动作，另有 3 个 `agent_*` 会话动作不进入自调用白名单，且遵循默认安全关闭原则——未列入自动放行表的任何动作一律强制走门禁或拒绝）**：
    - **零模型调用、无业务仓写入副作用的只读查询与本地草稿准备自动放行（19 个业务动作）**：纯只读检查、查询与离线报告渲染（`inspection.inspect`、`inspection.recheck`、`inspection.read`、`change_review`、`change_recheck`、`case_list`、`case_get`、`evaluation_status`、`exploration_status`、`suite_status`、`reflection_review`、`lesson_query`、`lesson_review`、`report_render`）及零模型调用、仅在本地私有目录建立待审草稿或冻结计划的动作（`propose`、`evaluation_plan`、`suite_plan`、`lesson_propose`、`lesson_holdout`）。仅在已获准的材料范围内自动执行。向模型发送摘要也要核对材料范围与目标服务，单次 `agent_step` 设硬上限 `maxAutoSteps = 6`（防止死循环并控制宿主 CLI 冷启动延迟，典型交互保持在 1~3 拍）。
    - **错误熔断与阻断即时停步**：自动循环设连续报错上限 `maxConsecutiveErrors = 2`，防止模型因反复填错参数（如 `INVALID_ARGUMENT`）浪费宿主 CLI 冷启动时间；遇到需人工拍板的阻断型错误（`CHANGE_CONFLICT`、`CASE_STALE`、`ISOLATION_UNCONFIRMED`、`TEXT_DELIVERY_ONLY`、`*_UNAVAILABLE`）立即终止后续自动试探，仅给模型 1 拍向用户解释原因并给出处理选项。
-   - **模型外发、沙箱运行、业务仓写回与资产变更操作的批准要求（Gate，19 个业务动作）**：凡涉及向模型服务发送工作区/纠偏材料并消耗模型预算的动作（`case_draft`、`reflection`，虽不写业务文件，仍须明确批准材料范围与目标模型服务）、真实沙箱试跑（`skill_evaluate`、`evaluation_run`、`evaluation_resume`、`evaluation_rerun`、`exploration_run`、`suite_run`、`suite_resume`）、写入或撤销目标业务文件（`change_apply`、`change_undo`、`change_reselect`）以及使长期资产持久化、变更或导出（`case_save`、`case_update`、`case_refresh`、`case_archive`、`case_export`、`lesson_confirm`、`lesson_suspend`），均按[统一批准契约](../../proposed/architecture/2026-12-13-core-plugins.md)核验。已有计划批准覆盖的步骤直接继续。缺少对应批准时，Loop 暂停自动执行，把精确动作参数、材料范围、目标 Diff、预算预览及通过注入 `ReportRendererPort` 生成的[本地静态审阅页](2026-12-12-local-review-report.md)路径封装为 `pendingGate` 落盘并返回给调用方。
+   - **业务仓写入**。应用和撤销分别核对目标修订和用户决定。
 4. **显式批准与长任务分段推进。** 对待批操作，`approveGateId` 只定位当前 `pendingGate`。可信入口须核实用户决定、操作和内容指纹，登记 Approval 后才能执行。模型不能自批，单独提供标识无效。拒绝或修改时清除待批操作并继续规划。独立终端 REPL 在 `stderr` 输出逐项进度。单步模式在节点或轮末按 [Runtime 时限](../../proposed/architecture/2026-12-13-cordis-host-plugins.md)核对 `stepBudgetMs`。需要让出时保存检查点，业务运行暂停为 `paused`（`yielded`），入口返回 `in_progress`、进度和 `continueToken` 供薄插件续接。
 
 续接令牌绑定会话、运行、计划或探索、检查点和装配指纹。续接时复核授权、已用与预留名额、剩余执行时间和已完成步骤。令牌不能代替批准、延长总预算或恢复已停止的运行。等待批准期间，已暂停的运行不计时。
@@ -74,7 +74,7 @@ Wombat Agent 的核心不是自由漫游的 Coding Agent，而是受封闭动作
 ## 验收条件
 
 1. `wombat agent step --project <path> --host <host> --input <text> --json` 能在合成宿主下自动完成只读步骤（如 `inspection.inspect` → `suite_plan`），受 `maxAutoSteps` 约束不陷入死循环，并将对话节点持久化到工作区数据库。
-2. 协议自动生成的门禁覆盖检查确认全部 38 个业务动作均有显式分级（漏配即构建失败），且 3 个 `agent_*` 会话动作不进入自调用白名单；当模型提议尚未获批的门禁动作（含 `case_draft`、`reflection` 等调用模型外发材料的动作，以及 `change_apply`、`suite_run`、`evaluation_run`、`case_save`、`lesson_confirm` 等）时，Loop 强制拦截并返回带 `gateId` 与参数指纹的 `pendingGate`，仅有匹配的 `approveGateId` 而无有效用户决定时绝不执行，过期或指纹不匹配的批准被拒绝。
+2. 检查会话动作不进入自调用清单。未确认应用或撤销时，项目文件保持不变。
 3. 跨进程恢复与长任务分段测试验证：一次 `agent_step` 触发 `pendingGate` 退出后，新进程携带同一 `sessionId`、`approveGateId` 和可核验的用户决定 可精准执行原定动作并继续推进；批准长耗时 `suite_run` 时在 `stepBudgetMs` 边界返回 `in_progress` 与 `continueToken`，续接调用可从 checkpoint 无重复完成；拒绝门禁时清除待批态且不产生副作用。隔夜续接只用剩余执行时间，重复提交令牌不得再次派发。
 4. 上下文压缩与熔断测试验证：长会话超过预算触发压缩后，钉选区关键指针与 `pendingGate` 保持完整且总输入不超 128 KB；连续 2 次动作报错或遇到 `CASE_STALE` / `CHANGE_CONFLICT` 时立即熔断停步，不再空耗自动步数。
 5. 独立入口 `wombat agent --project <path>` 与 `plugin/skills/wombat/SKILL.md` 薄桥接模式均通过端到端集成测试。通过 `scripts/check-module-boundaries.mjs` 验证只有 Runtime 装配和插件注册入口可引用 Cordis，并验证会话循环可脱离框架运行。

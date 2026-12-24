@@ -32,7 +32,7 @@ export const zh = {
   "cli.route.case archive": "归档指定版本的用例。请先确认没有回归集仍需使用它。",
   "cli.route.case create": "根据任务目标、输入和验收项创建用例。",
   "cli.route.case draft": "根据所选材料起草用例。请核对模型和输入范围。",
-  "cli.route.case export": "将指定版本的用例导出到目标路径。请先核对脱敏范围。",
+  "cli.route.case export": "将指定修订的用例原样导出到新的 JSON 文件。",
   "cli.route.case inspect": "查看用例定义和当前状态。",
   "cli.route.case refresh": "按当前材料刷新用例。请先核对输入和原版本。",
   "cli.route.case search": "按目标、标签、用例类型或状态查找用例。",

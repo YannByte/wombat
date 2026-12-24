@@ -6,8 +6,8 @@
       "en": "eafd592d2b2a65bdb00f99d53ba465b4d4632e65bba393eb7125872ffae7e491"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/problem": {
-      "zh": "d27a371847cfac00504c2e96afd26bc631721b1d6278b20a927f34950588d851",
-      "en": "fb9309080c8e9d4ee19c3d588b095d28c0f656bb9c1e70417dbd883ea9ca7644"
+      "zh": "f9cf05e4676f03050b88b14fde49863d76176d4f1cf3c771a235798a86efb5f7",
+      "en": "759a8562188345b2d0833ed07d7e56b4fe219aded47b0b551a3a951f2f92bc0e"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal": {
       "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
@@ -18,24 +18,24 @@
       "en": "74249d38208b6f8788661f293f76433b4c7bac2b62005870e2e3643127692faf"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/data-model-and-workspace-persistence": {
-      "zh": "d9d2eb75c484c357009edd5181d143a9fde0a00defed2eba5472aea5ea02344f",
-      "en": "d85bb919c161211f7bff012c6ae1425fb90f1ce5e296d5f9ca1a6f5fc5604f00"
+      "zh": "f7194ca981e841def6fa239d582d55aa2bbc6933d6cf47645a0837a029f6e880",
+      "en": "ab12c3519ae84a425dc43dfedf8928303baf9164ce3b95961127b465acb66bae"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/drift-detection-stale-and-refresh-lifecycle": {
       "zh": "2c996104c39f8ed59dc104ba669e953aa5ba2651ae5612d0531941f428e38820",
       "en": "7adbe9fd1ebdb7646787776432a9a448ebfb735f0ec08c5b3fc06382ec165dfd"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/protocol-actions-and-suite-orchestration": {
-      "zh": "96b7bf05b8a89109935b1ef029dbb9378c5db3747d13a7917604d3b12e79fce4",
-      "en": "36ec1de9d7ee87d94eb279fb04d7bb5f263dd44b08672b2e6a605bd2408d0a1a"
+      "zh": "1bd468136639c9ff5f86431d8a9e3091c4b928cefd3e03f8dcc83fdec19d935b",
+      "en": "40d487deef9377a66c9bac1d597471d84d3407a6159d9203756338760c26e3c6"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/proposal/comparison-modes-and-recovery-leases": {
       "zh": "2237bdb4a25b12935dc75cdb444bf95b606fc765727445240e42d6dae8ec3312",
       "en": "c10bb1108ec47949baaa92ce4ed9a8de97371b74050cc186b34648db0986eb96"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/alternatives-considered": {
-      "zh": "23313482349dd432361e7e2434b15c0ce090207b2ecca867028a16f02323f4b1",
-      "en": "094486ca7161fb39f534778e61ad1539924c4f44f273d1234ca202692e18cf91"
+      "zh": "9dec06db8ae27afbec9e84781effb77eb512e6110f53f0b4c13f508167782869",
+      "en": "498c1856f27d4ec4c41e248012abcb8ad9f74833b6d930c1b64b57dddca7d9c2"
     },
     "/decision-note-technical-design-for-lightweight-evaluation-cases-and-regression-suites/acceptance-criteria": {
       "zh": "2549de1607243584645ef058e94172a91777f1b0d9faba952d1fc65a5941a4c5",

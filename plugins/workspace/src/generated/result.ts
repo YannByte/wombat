@@ -911,6 +911,7 @@ export interface SkillEvaluation {
    */
   cases: {
     id: string;
+    prompt: string;
     promptSha256: string;
     kind: "positive" | "negative" | "explicit";
     split?: "development" | "holdout";

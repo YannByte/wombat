@@ -40,7 +40,7 @@ export const actions = [
   shape({action:property('case_update'),...identity,...details,title:optional(note),tags:optional(tags),target:optional(note)}),
   shape({action:property('case_archive'),...identity}),
   shape({action:property('case_refresh'),...identity,inputMode:optional(inputMode)}),
-  shape({action:property('case_export'),...identity,destination:text,redacted:shape(draftFields)}),
+  shape({action:property('case_export'),...identity,destination:text}),
   shape({action:property('case_draft'),project:text,agent,model:note,...generation,target:note,mode:enumOf('from_correction','from_skill'),
     source:optional(source),fromEvaluationId:optional(note),fromRunId:optional(note),neighbors:optional(list(note,4))}),
   shape({ action: property('propose'), operationId, project: text, path: text, expectedSha256: nullableDigest, content, goal: note,

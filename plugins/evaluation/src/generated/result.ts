@@ -74,6 +74,13 @@ export interface SuiteRow {
    */
   skillEvaluationIds?: string[];
   /**
+   * @maxItems 24
+   */
+  prompts?: {
+    id: string;
+    prompt: string;
+  }[];
+  /**
    * @maxItems 4
    */
   stats?: {
@@ -1096,6 +1103,7 @@ export interface SkillEvaluation {
    */
   cases: {
     id: string;
+    prompt: string;
     promptSha256: string;
     kind: "positive" | "negative" | "explicit";
     split?: "development" | "holdout";

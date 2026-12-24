@@ -48,11 +48,10 @@ export function verifiedCaseSource(transaction: EvaluationStorage, request:Save)
   const project=transaction.files.projectRoot(request.project);
   if (fromSkillEvaluationId) {
     const r=skillRecord(transaction, fromSkillEvaluationId);
-    if (r.project!==project || !r.completed || !probes?.length || r.cases.length!==probes.length ||
-        r.cases.some(c=>!probes.some(p=>p.id===c.id && p.kind===c.kind &&
-          (!c.split || c.split===p.split) && digest(p.prompt)===c.promptSha256)))
-      throw invalid('Resubmit all original probes from a completed Skill evaluation.');
-    return {kind:'skill_trigger',evaluationId:fromSkillEvaluationId,project,target:r.target,inputs:r.inputs,probes};
+    if (r.project!==project || !r.completed || probes || r.cases.some(c=>digest(c.prompt)!==c.promptSha256))
+      throw invalid('Select a completed Skill evaluation as the only source of probes.');
+    return {kind:'skill_trigger',evaluationId:fromSkillEvaluationId,project,target:r.target,inputs:r.inputs,
+      probes:r.cases.map(({id,kind,prompt,split})=>({id,kind,prompt,split}))};
   }
   if (!fromEvaluationId || probes) throw invalid('Select a task evaluation.');
   const record=readEvaluation(transaction,fromEvaluationId);

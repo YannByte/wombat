@@ -195,7 +195,6 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         case 'evaluation_rescore': {
           const reader=await lookup();
           const plan=reader.plan(request.reference.evaluationId);
-          if(query.localScoringOnly&&plan.content)throw new CoreError('AUTHORIZATION_REQUIRED','Independent review requires permission for Agent CLI execution and material transfer.');
           const selection=reviewer({...plan,model:plan.models[0]});
           const assessment=assessmentComponents(selection.agent,{
             models:[selection.model],effort:selection.effort,speed:selection.speed,
@@ -261,7 +260,6 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
         if (reader) for (const {checkId} of findings??[])
           for (const a of reader.scope(request.project,checkId).configurationAgents??products) agents.add(a);
         await mount(ctx,workspaceAgents([...agents]));
-        if(proposal.issue&&options.disallowHistory)throw new CoreError('AUTHORIZATION_REQUIRED','Reauthorize the original history scope.');
         const issue=proposal.issue?await (await diagnosisReader()).service.evidence(request.project,agent,
           proposal.issue,history):undefined;
         if (isolated&&!agents.has(id)) await mount(ctx,[providers[id]]);
@@ -378,7 +376,6 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           binding=harness2Binding(ctx.improvementEvidence.binding(task.planId??task.baseline.evaluationId));
         }
         if(binding.issue){
-          if(options.disallowHistory)throw new CoreError('AUTHORIZATION_REQUIRED','Reauthorize the original history scope.');
           if(binding.findings||task.action==='improvement_plan'&&('mode' in task||!task.paths?.length||!task.model))
             throw new CoreError('INVALID_ARGUMENT','Select a Case and explicit edit scope.');
           const profile=task.action==='improvement_plan'?task:lookupReader.plan(task.planId??task.baseline.evaluationId);

@@ -50,9 +50,9 @@ function projectTurn(events:Row[]):Observation[] {
     }
     if(e.type==='job/settled'){
       const exit=data.status==='completed'&&typeof data.detail==='string'&&/^exit code: (-?\d+)$/.exec(data.detail);
-      return {location,phase:'result',call:str(row(data.toolCall).callId),exit:exit?Number(exit[1]):undefined};
+      return {location,phase:'result',call:str(row(data.toolCall).callId),output:str(data.detail),exit:exit?Number(exit[1]):undefined};
     }
-    if(e.type==='tool/result')return {location,phase:'response',call:str(e.callId)};
+    if(e.type==='tool/result')return {location,phase:'response',call:str(e.callId),output:typeof e.content==='string'?e.content:JSON.stringify(e.content)};
     return {location,phase:e.type==='assistant/message'?'submission':'context',text:textContent(e.content)};
   });
 }

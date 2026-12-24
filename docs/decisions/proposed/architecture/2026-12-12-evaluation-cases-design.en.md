@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-The [lightweight evaluation Case assets and regression suites](../product/2026-11-20-harness-improvement.en.md#cases-and-suites) proposal defines a small, organically grown regression layer that reuses the existing isolated evaluation kernel. Implementing it in accordance with the [privacy rules](../../../reference/privacy.en.md) requires five concrete technical decisions: module ownership and storage layout, integration with existing `evaluation_plan` and `skill_evaluate`, input drift (`stale`) detection and fixture handling, tool-free drafting isolation, and resumable suite orchestration for model upgrades and Harness pruning.
+[Evaluation Cases](../product/2026-11-20-harness-improvement.en.md#cases-and-suites) reuse prompts, inputs and criteria from task and Skill evaluations. The workspace stores Case revisions. Suite plans freeze inputs.
 
 ## Proposal
 
@@ -27,10 +27,10 @@ Under the [Storage decision](2026-12-13-workspace-storage.en.md), each Case and 
 - **Input modes and micro-fixtures**:
   - `workspace_ref` (default): Stores only project-relative paths and digests, keeping storage minimal while tracking live workspace evolution.
   - `frozen_fixture` (opt-in): Copies selected inputs into `fixtures/<caseId>/` inside the Wombat workspace (within the existing 1 MB per-file and 4 MB per-case limits), keeping cross-model comparisons stable even after repository refactors.
-- **Privacy-preserving save-from-run**:
+- **Save from a completed evaluation**
   - To save a real task, Workspace retains the selected execution record reference and extracts the task, permitted inputs, and independent criteria separately. Use faulty deliverables for analysis only. Never infer expected answers from them. A correction can establish a criterion without automatically adding its text to trial inputs. Save an independently editable Case after user approval.
   - To save a completed task evaluation, the caller of `case_save` uses `fromEvaluationId` to request source verification from Evaluation. It obtains an authorized snapshot of `request.prompt`, `plan.inputs`, `plan.criteria`, and `plan.blind`. Under the [core plugin service contracts](2026-12-13-core-plugins.en.md), Workspace creates a Case from the snapshot and source reference. Workspace does not read evaluation storage directly. Users enter the information only once.
-  - To save a Skill trigger evaluation, the caller supplies `fromSkillEvaluationId` and the original `probes` text. Evaluation checks `digest(prompt) === promptSha256` for each probe against the source record. After verification the caller passes authorized materials to Workspace for storage. Evaluation records still exclude raw prompts.
+  - To save a Skill evaluation, pass `fromSkillEvaluationId`. Evaluation verifies each saved prompt against `promptSha256`. Workspace reuses the original probes and splits.
 
 ### Drift detection (`stale`) and refresh lifecycle
 
@@ -49,7 +49,7 @@ Bind named commands to the following internal operations. List queries return bo
 |---|---|---|
 | `case_save` / `case_update` / `case_refresh` / `case_archive` | Stage 1 | Maintain workspace `cases/`. Save selected real tasks, completed evaluations, manual input, or drafts. Workspace validates paths and each `criterion` under the same rules as plan creation before saving and returns the workspace location. |
 | `case_list` / `case_get` | Stage 1 | Filter by `target`, `tags`, `caseType`, and `status`, returning live `health` (`ready` / `stale`); `case_get` loads one full Case on demand. |
-| `case_export` | Stage 1 | Opt-in sanitized export. Runs path and credential guards (rejecting personal home paths, credential shapes, and unredacted private text) before writing shareable fixtures to an explicitly chosen path. |
+| `case_export` | Stage 1 | Verify the revision and write the saved Case unchanged to a new file. |
 | `case_draft` | Stage 2 | Read-only tool-free `host.advise` (`role: 'drafter'`): `from_correction` drafts a task Case from `source` or a failed trial while excluding `source.path` from snapshot inputs; `from_skill` inspects the target and sibling Skills to draft positive, negative, and explicit probes split across `development` and `holdout`. Never writes to disk. |
 | `suite_plan` | Stage 1 | Zero model calls. Freezes the Suite definition, resolved Case membership and versions, approved inputs, fixtures, and comparison mode, detects host capability gaps upfront (such as `ISOLATED_EXECUTION_UNAVAILABLE` for trials on Claude Code and DSH), lists `stale` skips, estimates session count and timeout budget, and persists an immutable `SuitePlan`. |
 | `suite_run` / `suite_resume` / `suite_status` | Stage 1 | Idempotent execution keyed by `requestId`; executes each Case via existing `evaluation_plan`/`evaluation_run` and `skill_evaluate`, committing a checkpoint to `workspace.db` after every Case. |
@@ -69,7 +69,6 @@ Comparison modes freeze case purposes, repetitions, and aggregation rules under 
 
 - **Adding a fifth domain (`engine/src/domains/cases/`)**: Would force cross-domain re-exports of `safeFile`, `Criterion` validation, `readEvaluation`, and `advise` with no meaningful consistency-boundary gain; placing Case storage and drafting inside `domains/evaluation/` with orchestration in `application/suites.ts` stays compact and satisfies `scripts/check-module-boundaries.mjs`.
 - **Building a separate parallel sandbox runner for suites**: Duplicates isolation configs, leases, and event parsing while risking host rate limits and local contention; sequentially composing existing `evaluation_run` and `skill_evaluate` with per-Case checkpoints keeps reliability high and leaves room to add bounded concurrency under the same `SuitePlan` contract later.
-- **Storing raw prompts in trigger evaluation records to simplify saving**: Violates the existing [privacy rule](../../../reference/privacy.en.md) that Skill evaluation reports exclude prompts; requiring callers to supply probe text verified against `promptSha256` during `case_save` preserves both privacy and tamper resistance.
 
 ## Acceptance criteria
 

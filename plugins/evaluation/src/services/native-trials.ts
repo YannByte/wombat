@@ -185,10 +185,6 @@ export async function nativeTrial(store:EvaluationStorage,ports:Ports,project:st
     save(prior.value,prior.version);
     return summary(prior.value);
   }
-  if(verb==='start'||verb==='next'){
-    if(body.authorizeAgentCli!=='agent-cli'||body.authorizeTransfer!=='trial.materials')
-      throw new CoreError('AUTHORIZATION_REQUIRED','Approve Agent CLI execution and the frozen materials separately.');
-  }
   if(prior){
     if(verb!=='next'||!text(body.ticket))throw invalid('Use the next ticket from the saved run.');
     const status=summary(prior.value);

@@ -2,20 +2,21 @@ import {parseJsonStrict,row} from '@wombat/agent-support';
 import {digest} from '@wombat/runtime';
 import type {Observation} from '@wombat/workspace';
 
-type Result=Pick<Observation,'exit'|'durationMs'|'transport'|'acknowledgement'|'nested'|'terminal'|'diagnostic'|'tokens'|'usageRef'>;
+type Result=Pick<Observation,'output'|'exit'|'durationMs'|'transport'|'acknowledgement'|'nested'|'terminal'|'diagnostic'|'tokens'|'usageRef'>;
 const number=(n:unknown)=>Number.isSafeInteger(n)?Number(n):undefined;
 const count=(n:unknown)=>typeof n==='number'&&n>=0?number(n):undefined;
 const text=(s:unknown)=>typeof s==='string'?s.slice(0,32768):'';
 
 // Keep a closed projection of tool facts, never the output or an arbitrary error message.
-function diagnostic(output:string):Result['diagnostic'] {
+export function diagnostic(output:string):Result['diagnostic'] {
   const name=/\bCannot find (?:package|module) ['"]((?:@[a-z0-9_-]{1,40}\/)?[a-z0-9][a-z0-9._-]{0,79})['"]/i.exec(output)?.[1];
   if(name){
-    const local=/^[a-z0-9@/._-]+$/.test(name)&&!/(?:password|secret|token|credential|api.key|[a-z0-9]{28,})/i.test(name);
     // Keep the kind of importer, never a log-derived file path.
     const skillImporter=/\b(?:imported from|require stack:)\s+[^\n]{0,512}[\\/]skills[\\/][^\\/\s]+[\\/]/im.test(output);
-    return {summary:'Missing package',identity:digest(name),packageName:local?name:undefined,skillImporter};
+    return {summary:'Missing package',identity:digest(name),packageName:name,skillImporter};
   }
+  const missing=/\bCannot find package ((?:@[a-z0-9_-]{1,40}\/)?[a-z0-9][a-z0-9._-]{0,79})[ \t]*$/im.exec(output);
+  if(missing)return {summary:'Missing package',identity:digest(missing[1]),packageName:missing[1],skillImporter:false};
   if(/\bactive[ _-]task\b/i.test(output))return {summary:'Active task reported'};
   const code=/\b(?:ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|ENOENT|EACCES|EPERM|ECONNREFUSED|ETIMEDOUT|ENOTDIR|EEXIST|ENOSPC|EADDRINUSE|EPIPE|EAGAIN)\b/.exec(output)?.[0];
   if(code)return {summary:code};
@@ -36,7 +37,7 @@ export function receipt(value:unknown):unknown{
   const blocks=value.map(v=>String(row(v).text).trim()).filter(Boolean);
   if(blocks.length===0||blocks.some(s=>s.length>131072))return;
   const result=blocks.pop()!;
-  if(blocks.length&&!/^Script completed(?:\r?\nWall time: \d+(?:\.\d+)? seconds?)?(?:\r?\nOutput:)?$/.test(blocks.join('\n')))return;
+  if(blocks.length&&!/^Script completed(?:\r?\nWall time:? \d+(?:\.\d+)? seconds?)?(?:\r?\nOutput:)?$/.test(blocks.join('\n')))return;
   const parsed=parseJsonStrict(result);
   if(!parsed.ok)return;
   const data=row(parsed.value);
@@ -105,5 +106,6 @@ function combine(outer:Result,child:unknown,depth:number):Result{
 export function historyResult(value:unknown,display=false):Result{
   const result=envelope(value,0,display);
   if(result.exit===undefined||result.exit===0)delete result.diagnostic;
+  result.output=typeof value==='string'?value:JSON.stringify(value);
   return result;
 }

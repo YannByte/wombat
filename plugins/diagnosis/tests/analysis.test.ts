@@ -114,14 +114,15 @@ test('recovery totals and titles are independent of input order',()=>{
   assert.doesNotMatch(issue.title,/succeeded/);
 });
 
-test('test arguments distinguish suites without exposing user arguments',()=>{
+test('test arguments distinguish suites and retain the exact arguments',()=>{
   for(const command of ['pytest -q','go test ./...','npm test -- --runInBand','pnpm run test:unit','python -m pytest private.py']){
     const events=attempts(1);
     events[0].command=command;
     const view=fixture('private',events,'请跑一下测试');
     const [detail]=observe(view);
     assert.equal(detail.recovery.length,0,command);
-    assert.ok(!JSON.stringify([detail,modelInput(view)]).includes(command));
+    assert.equal(detail.steps[0].command,command);
+    assert.equal(modelInput(view).steps[0].command,command);
   }
 });
 test('context probes never cross fields and retain the last six eligible sources',()=>{
@@ -197,8 +198,8 @@ test('semantic links require both approved spans and remain candidate evidence',
     {location:'3',phase:'model',request:{summary:'Execute the test suite'}},
   ]);
   const input=semanticInput(view)!;
-  assert.equal(input.pairs.length,1);
-  assert.doesNotMatch(JSON.stringify(input),/secret/);
+  assert.equal(input.pairs.length,2);
+  assert.equal(input.spans[1].text,'secret data');
   const {from,to,source,target}=input.pairs[0];
   const link={from,to,family:'data-and-context-flow',relation:'summary',evidence:[source,target]};
   assert.equal(semanticLinks(input,{links:[{...link,to:from}],gaps:[]}),undefined);
@@ -209,7 +210,7 @@ test('semantic links require both approved spans and remain candidate evidence',
   view.links.push(...replay.links);
   assert.deepEqual(backtrack(view,[to]).steps,[to]);
 });
-test('an explicit command outside the test vocabulary survives without raw arguments or a guessed cause',()=>{
+test('an explicit command outside the test vocabulary survives with original arguments and no guessed cause',()=>{
   const command='render --format PRIVATE';
   const view=trace({id:'release',reference:'session',goal:'Please run '+command,version:hash(command),
     ended:2000,outcome:'completed',gaps:[],events:[
@@ -219,7 +220,8 @@ test('an explicit command outside the test vocabulary survives without raw argum
   const [detail]=observe(view);
   assert.equal(detail.steps[0].durationMs,200);
   assert.equal(detail.mechanism,undefined);
-  assert.doesNotMatch(JSON.stringify([detail,modelInput(view)]),/PRIVATE/);
+  assert.equal(modelInput(view).goal.description,view.description);
+  assert.equal(detail.steps[0].command,command);
   const reply={failure_manifestation:'The render command failed.',evidence:detail.evidence,
     candidate_responsible_steps:detail.evidence,responsible_steps:[],failure_reason:'The requested action returned a failure.',
     agent_design_issue:null,affected_component:null,defect_class:null,implicated_harness_layers:[],

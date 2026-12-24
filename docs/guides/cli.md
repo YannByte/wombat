@@ -27,7 +27,7 @@ Wombat 默认跟随[终端和系统语言](../i18n/product.md)。临时切换用
 
 ## 在当前 Agent 中开始
 
-请有命令执行权限的 Agent 用 Wombat CLI 检查月报流程。说明要检查哪份报告、必须列出哪些来源、哪些合计金额要保持正确。试跑前核对材料、模型服务和预算，排除凭据与无关文件。详见[隐私与本地数据](../reference/privacy.md)。
+请有命令执行权限的 Agent 用 Wombat CLI 检查月报流程。说明要检查哪份报告、必须列出哪些来源、哪些合计金额要保持正确。试跑前核对材料、模型服务和预算。详见[本地数据与模型调用](../reference/privacy.md)。
 
 从其他目录运行时，用 `--project PATH` 指定项目。审阅、应用和撤销都要选择原项目。调用方负责授权。可信启动程序可用环境变量限制子进程，任务文件不能授予权限。
 
@@ -260,7 +260,7 @@ wombat report EVALUATION_ID --run RUN_ID --json
 
 用 `suite summarize` 重新汇总已完成或已停止的配对评测。`mean` 计算每个用例多次执行的平均分，`all` 检查是否每次都通过。命令核验已保存的证据并返回新的 `suiteRunId`，不重跑任务，也不调用模型。缺少配对的用例仍为未确认。
 
-每次修改前从最新记录读取修订号。`case refresh` 会更新材料快照，`case archive` 会将用例移出常规选择范围。`case export --help` 列出导出所需的目标和脱敏材料。
+每次修改前从最新记录读取修订号。`case refresh` 会更新材料快照，`case archive` 会将用例移出常规选择范围。`case export` 将指定修订原样写到 `--destination` 指定的新文件。
 
 ## 独立验证与复盘
 

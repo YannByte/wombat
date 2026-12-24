@@ -3,10 +3,10 @@ import {object} from '@wombat/runtime';
 import type {DiagnosisStorage} from '../storage.js';
 import {CoreError,type DiagnosisResult,type DiagnosisDetail} from '../contracts.js';
 import {isDiagnosisResult} from '../generated/validate-records.js';
-import {addFlaw} from '../domain/consolidate.js';
+import {addFlaw,issueOrder} from '../domain/consolidate.js';
 import type {Grouping} from '../domain/attribution.js';
 
-type Review={outputSha256:string}&({execution:string;details:DiagnosisDetail[];additions:DiagnosisResult['issues']}|{screened:string[];selected:string[]}|{groups:Grouping[]});
+type Review={outputSha256:string}&({execution:string;details:DiagnosisDetail[];reviewGaps:string[];additions:DiagnosisResult['issues']}|{screened:string[];selected:string[]}|{groups:Grouping[]});
 const conflict=()=>new CoreError('CHECK_CONFLICT','The frozen diagnosis or its review changed.');
 
 // Accept only verified additions. Preserve the frozen observations and denominators.
@@ -51,6 +51,10 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
         }else if(previous.execution!==review.execution)throw conflict();
         byId.set(d.id,{...d,leads:previous?.leads??d.leads});
       }
+      if(review.reviewGaps.length){
+        task.reviewGaps=review.reviewGaps;
+        run.partial=true;
+      }
       task.attributed=review.details.filter(d=>d.responsible.length).length;
       run.analysis.reviewed=[...new Set([...run.analysis.reviewed??[],review.execution])];
     }else for(const group of review.groups){
@@ -65,6 +69,7 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
       for(const issue of run.issues)if(issue.diagnoses.some(id=>group.ids.includes(id)))
         addFlaw(issue.flaws,base,group,affected.size);
     }
+    run.issues.sort(issueOrder);
     run.details=[...byId.values()];
     run.total=run.returned=run.issues.length;
     run.affectedTasks=new Set(run.details.filter(d=>d.ended&&!tasks.get(d.execution)?.trial)

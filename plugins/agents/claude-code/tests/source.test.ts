@@ -32,6 +32,7 @@ test('Claude Code task source selects one user turn, retains tool results and ch
   const record = await claudeSource.resolve(cwd, 'log.jsonl#2', signal);
   const {records:[excerpt]}=await claudeSource.history.selected(cwd,'log.jsonl#2',signal);
   assert.equal(excerpt.ended,undefined);
+  assert.equal(excerpt.events.find(e=>e.phase==='response')?.output,'result');
   assert.deepEqual(excerpt.events.filter(e=>e.call).map(e=>[e.phase,e.call,e.transport]),
     [['request','t1',undefined],['response','t1','failure']]);
   assert.equal((await claudeSource.history.window(cwd,0,Date.now(),signal)).records.length,0);

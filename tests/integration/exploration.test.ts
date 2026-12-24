@@ -138,7 +138,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       failure_manifestation:'The requested effect needs an independent check.',evidence:[data.evidence.step.id],
       candidate_responsible_steps:[],responsible_steps:[],failure_reason:null,agent_design_issue:null,
       affected_component:null,defect_class:null,implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]
-    }],gaps:[]}:{inspect:data.steps.find(s=>s.result==='success').id};
+    }],gaps:['Typecheck outcome not observed']}:{inspect:data.steps.find(s=>s.result==='success').id};
     else if(role==='diagnoser')result=mode==='malformed'?{diagnoses:'bad'}:{diagnoses:[],gaps:[]};
     if (role === 'grader') {
       if (mode === 'timeout') return;
@@ -328,7 +328,7 @@ test('diagnosis screens successful traces, then investigates in one isolated thr
   mkdirSync(dir);
   for(const id of ['one','two']){
     const rows=[{type:'session_meta',payload:{id,cwd:project}},
-      {type:'event_msg',payload:{type:'user_message',message:'Run tests. PRIVATE_MARKER'}},
+      {type:'event_msg',payload:{type:'user_message',message:'Run npm test and npm run typecheck. PRIVATE_MARKER'}},
       {type:'response_item',payload:{type:'function_call',call_id:'one',arguments:'{"cmd":"npm test"}'}},
       {type:'event_msg',payload:{type:'exec_command_end',call_id:'one',exit_code:0,stdout:'PRIVATE_MARKER'}}];
     writeFileSync(path.join(dir,id+'.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
@@ -338,7 +338,7 @@ test('diagnosis screens successful traces, then investigates in one isolated thr
       '--source-ref','one.jsonl#1','--source-ref','two.jsonl#1','--json',...options],{cwd:project,
       env:{...env,CODEX_HOME:env.HOME},encoding:'utf8',timeout:20000});
     assert.equal(child.status,0,child.stderr+child.stdout.slice(0,512));
-    assert.doesNotMatch(child.stdout,/PRIVATE_MARKER/);
+    assert.match(child.stdout,/PRIVATE_MARKER/);
     return JSON.parse(child.stdout).data;
   };
   const run=diagnose('--mode','selective');
@@ -347,10 +347,13 @@ test('diagnosis screens successful traces, then investigates in one isolated thr
   assert.equal(calls[1].attemptId,calls[2].attemptId);
   assert.equal(calls[1].cwd,calls[2].cwd);
   assert.notEqual(calls[0].cwd,calls[1].cwd);
-  assert.doesNotMatch(JSON.stringify(calls),/PRIVATE_MARKER/);
+  assert.match(JSON.stringify(calls),/PRIVATE_MARKER/);
   assert.equal(run.analysis.sessions,2);
   assert.equal(run.analysis.screened.length,2);
+  assert.equal(run.history.tasks[0].requirements[1].status,'not_observed');
   assert.equal(run.analysis.selected.length,1);
+  assert.deepEqual(run.history.tasks.find((t:{reviewGaps?:string[]})=>t.reviewGaps)?.reviewGaps,['Typecheck outcome not observed']);
+  assert.ok(!run.gaps.includes('MODEL_INCOMPLETE'));
   assert.equal(run.analysis.investigations[0].turns,2);
   assert.equal(run.analysis.investigations[0].reads.length,1);
   assert.equal(run.analysis.uncovered.length,0);
@@ -366,14 +369,14 @@ test('diagnosis screens successful traces, then investigates in one isolated thr
   assert.equal(diagnose('--task-tokens','27').analysis.investigations[1].stop,'TOKEN_LIMIT');
 });
 
-test('diagnosis limits model sessions, redacts local sources and keeps evidence after invalid output',async t=>{
+test('diagnosis limits model sessions, preserves original goals and keeps evidence after invalid output',async t=>{
   const {cli,env,project,mode,events}=setup(t);
   const dir=path.join(env.HOME,'sessions');
   mkdirSync(dir);
   for(const id of ['first','second','missing-result']){
     const rows=[
       {type:'session_meta',payload:{id,cwd:project}},
-      {type:'event_msg',payload:{type:'user_message',message:'Run tests. PRIVATE_MARKER'}},
+      {type:'event_msg',payload:{type:'user_message',message:'Run npm test and npm run typecheck. PRIVATE_MARKER'}},
       {type:'response_item',payload:{type:'function_call',call_id:'one',arguments:'{"cmd":"npm test"}'}},
       {type:'event_msg',payload:{type:'exec_command_end',call_id:'one',exit_code:1,stdout:'PRIVATE_MARKER'}},
     ];
@@ -385,7 +388,7 @@ test('diagnosis limits model sessions, redacts local sources and keeps evidence 
       '--source-ref','first.jsonl#1','--source-ref','second.jsonl#1','--json'],{cwd:project,env:{...env,CODEX_HOME:env.HOME},
         encoding:'utf8',timeout:15000});
     assert.equal(child.status,0,child.stderr+child.stdout.slice(0,512));
-    assert.doesNotMatch(child.stdout,/PRIVATE_MARKER/);
+    assert.match(child.stdout,/PRIVATE_MARKER/);
     return JSON.parse(child.stdout).data;
   };
   const run=diagnose();
@@ -393,7 +396,7 @@ test('diagnosis limits model sessions, redacts local sources and keeps evidence 
   assert.equal(run.analysis.uncovered.length,1);
   assert.equal(run.analysis.attempts[0].usage.total,27);
   assert.equal(events().length,1);
-  assert.doesNotMatch(JSON.stringify(events()[0].data),/PRIVATE_MARKER/);
+  assert.match(JSON.stringify(events()[0].data),/PRIVATE_MARKER/);
   mode('malformed');
   const failed=diagnose();
   assert.equal(failed.analysis.status,'partial');
@@ -426,27 +429,28 @@ test('diagnosis limits model sessions, redacts local sources and keeps evidence 
   assert.deepEqual(JSON.parse(query.stdout).data.issues,run.issues);
   const native=await nativeClient({...env,CODEX_HOME:env.HOME},project);
   const scope={configurationAgents:['codex'],sourceRefs:['first.jsonl#1','second.jsonl#1'],model:'fixture',maxSessions:1};
-  native('diagnosis analyze',{...scope,authorize:'diagnosis.analyze'},'AUTHORIZATION_REQUIRED');
-  native('diagnosis analyze',{...scope,authorizeHistory:'history.read'},'AUTHORIZATION_REQUIRED');
   native('diagnosis collect',scope,'INVALID_ARGUMENT');
   assert.equal(native('diagnosis preview',scope).kind,'preview');
   assert.equal(events().length,3);
   mode('normal');
-  const approval={authorize:'diagnosis.analyze',authorizeHistory:'history.read',authorizeAgentCli:'agent-cli',authorizeTransfer:'experiment.materials'};
-  native('diagnosis analyze',{...scope,authorize:'diagnosis.analyze',authorizeHistory:'history.read'},'AUTHORIZATION_REQUIRED');
-  const analyzed=native('diagnosis analyze',{...scope,...approval});
+  const analyzed=native('diagnosis analyze',{...scope});
   assert.equal(analyzed.analysis.sessions,run.analysis.sessions);
   assert.deepEqual(analyzed.analysis.uncovered,run.analysis.uncovered);
-  assert.doesNotMatch(JSON.stringify(analyzed),/PRIVATE_MARKER/);
+  assert.deepEqual(analyzed.history.tasks,run.history.tasks);
+  // The two entry points deliberately render different invocations for the same actions.
+  const business=({next,...issue}:{next:string[]})=>issue;
+  assert.deepEqual(analyzed.issues.map(business),run.issues.map(business));
+  assert.deepEqual(analyzed.issues[0].next,['diagnosis show','diagnosis draft']);
+  assert.ok(run.issues[0].next[0].startsWith('wombat diagnose show '));
+  assert.match(JSON.stringify(analyzed),/PRIVATE_MARKER/);
   const selected={agent:'codex',sourceRef:scope.sourceRefs[0],materials:[]};
   native('task resolve',selected,'INVALID_ARGUMENT');
-  native('task import',selected,'AUTHORIZATION_REQUIRED');
-  const imported=native('task import',{...selected,authorize:'history.read'});
+  const imported=native('task import',{...selected});
   assert.equal(imported.origin,'agent');
   assert.equal(native('task read',{taskId:imported.taskId}).sourceRef,selected.sourceRef);
   assert(native('task list',{}).tasks.some((item:{taskId:string})=>item.taskId===imported.taskId));
   assert.equal(events().length,4);
-  const mixed=native('diagnosis analyze',{...scope,...approval,
+  const mixed=native('diagnosis analyze',{...scope,
     sourceRefs:['missing-result.jsonl#1',scope.sourceRefs[0]]});
   assert.equal(mixed.analysis.sessions,1);
   assert.equal(mixed.analysis.skipped.length,1);
@@ -2025,9 +2029,7 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   assert.equal(events().length,calls);
   writeFileSync(trace,originalTrace);
   const {action:_,...draftInput}=draft;
-  native('case draft',draftInput,'AUTHORIZATION_REQUIRED');
-  assert.equal(native('case draft',{...draftInput,authorize:'case.draft',authorizeAgentCli:'agent-cli',
-    authorizeTransfer:'experiment.materials'}).draft.title,'Report');
+  assert.equal(native('case draft',draftInput).draft.title,'Report');
   const drafter=events().at(-1);
   assert.equal(drafter.role,'drafter');
   assert.deepEqual(drafter.data.evidence,{prompt:spec.prompt,failures:run.trials[0].criteria.filter(c=>c.status==='fail')});
@@ -2050,15 +2052,18 @@ test('project Cases bind canonical identity, snapshots, stale paths, revisions a
   assert.equal(events().length,count);
   const key={project,caseId:item.caseId,revision:item.revision};
   const destination=path.join(path.dirname(project),'public.json');
-  const redacted={caseType:'task' as const,title:'Example',target:'AGENTS.md',prompt:item.prompt,criteria:spec.criteria};
-  const send={action:'case_export',...key,destination,redacted} as const;
-  call(send,'INVALID_ARGUMENT');
-  call({...send,destination:path.join(path.dirname(project),'absent','test.json'),redacted:{...redacted,prompt:'Sample'}},'INVALID_ARGUMENT');
+  const exported={...key,destination};
+  const send={action:'case_export',...exported} as const;
+  call({...send,destination:path.join(path.dirname(project),'absent','test.json')},'INVALID_ARGUMENT');
+  call({...send,revision:'0'.repeat(64)},'CHANGE_CONFLICT');
   assert.equal(existsSync(destination),false);
-  const exported={...key,destination,redacted:{...redacted,prompt:'Generate a sample.'}};
-  native('case export',exported,'AUTHORIZATION_REQUIRED');
-  native('case export',{...exported,authorize:'case.export'});
-  assert.ok(!readFileSync(destination,'utf8').includes(item.prompt));
+  native('case export',exported);
+  const saved=call({action:'case_get',project,caseId:item.caseId}).item;
+  assert.deepEqual(JSON.parse(readFileSync(destination,'utf8')),saved);
+  call(send,'INVALID_ARGUMENT');
+  const copy=destination+'.json';
+  call({...send,destination:copy});
+  assert.deepEqual(JSON.parse(readFileSync(copy,'utf8')),saved);
   const fresh=native('case refresh',{authorize:'case.refresh',...key});
   assert.equal(fresh.cases[0].health,'ready');
   call({action:'case_archive',...key},'CHANGE_CONFLICT');
@@ -2225,7 +2230,7 @@ test('project trials isolate personal files and require a new plan after overlay
   call({...request,userFiles:['.codex/config.toml']},'INVALID_ARGUMENT');
 });
 
-test('project Skill Cases require exact probe evidence and keep raw prompts out of probe results',t=>{
+test('project Skill Cases reuse the exact saved prompts without resubmission',t=>{
   const {call,project}=setup(t);
   const target='.claude/skills/monthly/SKILL.md';
   const {changeId,revision}=call({action:'propose',project,path:target,content:'---\nname: monthly\ndescription: Prepare monthly reports\n---\nWrite monthly reports.',expectedSha256:null,goal:'Compare reports'});
@@ -2235,10 +2240,10 @@ test('project Skill Cases require exact probe evidence and keep raw prompts out 
   const record=call(req);
   assert.equal(record.cases.length,24);
   assert.equal(record.stats[0].unconfirmed,12);
-  const save={action:'case_save',project,title:'Trigger',fromSkillEvaluationId:record.evaluationId,probes} as const;
+  const save={action:'case_save',project,title:'Trigger',fromSkillEvaluationId:record.evaluationId} as const;
   call({...save,probes:probes.map(p=>({...p,prompt:p.prompt+' modified'}))},'INVALID_ARGUMENT');
-  assert.equal(call(save).item.probes.length,24);
-  assert.ok(!JSON.stringify(record.cases).includes('Private trigger'));
+  assert.deepEqual(call(save).item.probes,probes);
+  assert.equal(record.cases[0].prompt,probes[0].prompt);
 });
 
 test('project pruning compares one revision under the same model and flags the regression',t=>{
@@ -3019,7 +3024,10 @@ test('diagnosis evidence reaches Quick and Full proposers but never the independ
     assert.ok(waiting.data.gaps.includes('ISSUE_REPRODUCTION_UNVERIFIED'));
     assert.equal(input.data.operators.program,data.program);
     assert.equal(input.data.operators.issue,'issue/'+data.diagnosisId+'/'+issue.id);
-    assert.doesNotMatch(JSON.stringify(input),/PRIVATE_MARKER/);
+    const refFile=input.data.evidence.find((e:{id:string})=>e.id===input.data.operators.issue).observation;
+    const saved=JSON.parse(readFileSync(path.resolve(path.dirname(waiting.data.handoff.inputPath),refFile),'utf8'));
+    const finding=saved.evidence.find((e:{id:string})=>e.id===input.data.operators.issue);
+    assert.equal(JSON.parse(finding.observation).description,'Run tests. PRIVATE_MARKER');
     assert.ok(events().some(e=>e.role==='executor'));
     assert.ok(!JSON.stringify(events().filter(e=>e.role==='executor')).includes(data.diagnosisId));
   }
@@ -3976,25 +3984,22 @@ async function nativeClient(env:NodeJS.ProcessEnv,project:string){
   };
 }
 
-test('Native requires separate execution grants for isolated advice and reuses the saved proposal',async t=>{
+test('Native runs explicitly requested isolated advice and reuses the saved proposal',async t=>{
   const {env,project,events,spec,call}=setup(t);
   const native=await nativeClient(env,project);
   const proposal={goal:'Simplify instructions',preserve:'Keep requirements',target:spec.target,agent:spec.agent,
     improverModel:spec.model,requestId:'isolated',options:{mode:'suggest'},maxSessions:1,timeoutMs:30000};
   const source={source:spec.source,model:spec.model,agent:spec.agent};
-  native('improvement suggest',proposal,'AUTHORIZATION_REQUIRED');
-  native('reflection create',source,'AUTHORIZATION_REQUIRED');
   assert.equal(native('reflection record',{...source,suggestion:{noEntry:'One correction only'}}).noEntry,'One correction only');
   assert.deepEqual(events(),[]);
-  const grant={authorizeAgentCli:'agent-cli',authorizeTransfer:'experiment.materials'};
-  const request={...proposal,...grant,authorize:'improvement.suggest'};
+  const request={...proposal};
   const advice=native('improvement suggest',request);
   assert.equal(advice.decision,'review');
   assert.deepEqual(native('improvement suggest',request).candidates,advice.candidates);
   const saved=call({action:'improvement_status',project,explorationId:advice.explorationId});
   assert.deepEqual(saved.candidates,advice.candidates);
   assert.deepEqual(events().map(e=>e.role),['proposer']);
-  const reflection=native('reflection create',{...source,...grant,authorize:'reflection.create'});
+  const reflection=native('reflection create',{...source});
   assert.equal(reflection.proposal.evidence,'correction');
   assert.deepEqual(events().map(e=>e.role),['proposer','reflector']);
 });
@@ -4038,12 +4043,10 @@ test('Native reads a CLI composer handoff without launching trials, explicit CLI
     result:{action:'merge',parents:['r1c1','r1c2'],reason:'Test both',
       notes:['kept -> citation -> r1c1 included ledger'],proposal:{content:'combined',evidence:'appendix',
         scope:'Monthly reports',counterexample:'Formatting',hypothesis:'Cover both'}}};
-  native('exploration submit',{baseline,reply},'AUTHORIZATION_REQUIRED');
-  const body={baseline,reply,authorize:'exploration.run'};
-  native('exploration submit',body,'AUTHORIZATION_REQUIRED');
+  const body={baseline,reply};
   assert.equal(events().length,waiting.sessions);
   const resume={action:'exploration_submit' as const,baseline,handoffId,role,result:{hostReply:reply}};
-  native('exploration submit',{...body,authorizeAgentCli:'agent-cli',authorizeTransfer:'experiment.materials'});
+  native('exploration submit',body);
   const done=call({action:'exploration_status',baseline});
   assert.deepEqual(done.budget,waiting.budget);
   assert.equal(done.batches[1].calls[0].host.actor,'current');

@@ -32,7 +32,7 @@ The current Agent can explain visible facts directly. For formal model analysis,
 
 `wombat diagnose` is the only user command for diagnosis. By default it runs local read-only static checks. Keep static results when the user selects history. Apply the [privacy rules](../../../reference/privacy.en.md) to project, host, source and time. Check the original records against their versions. Treat history as data. Never execute commands from it. See the [CLI guide](../../../guides/cli.en.md) for options, references and recovery.
 
-Filter locally without writes. Keep only necessary redacted summaries, versions and evidence references outside the project. Exclude raw conversations, credentials, personal paths and complete tool output from default results. Limit each history analysis to one host. Choose either explicit sources or a time window. Use task end times, include the start, exclude the end and show the time zone. Count only completed tasks with verified projects and boundaries. Exclude active turns, other projects, uncertain ownership and Wombat trials. Report exclusions by source and reason. Report only known facts from partial excerpts.
+Filter locally without writes. Retain selected tasks, commands, judgments and original evidence. Limit each history analysis to one host. Choose either explicit sources or a time window. Use task end times, include the start, exclude the end and show the time zone. Count only completed tasks with verified projects and boundaries. Exclude active turns, other projects, uncertain ownership and Wombat trials. Report exclusions by source and reason. Report only known facts from partial excerpts.
 
 Help does not scan the project. Queries, pages and details read one stored diagnosis. Reject cursors from other runs. Scripts check request status, coverage, truncation, gaps and findings separately. Distinguish history not requested, no samples, no findings and partial coverage. If sources are unavailable, preserve results and recovery steps without expanding scope.
 
@@ -44,9 +44,9 @@ Sort by severity and then affected task count, both descending. Break ties by st
 
 Show static and historical coverage, gaps and up to three priority issues first. Count any additional critical risks separately. Use the [seven responsibility layers](../architecture/2026-12-21-etclovg.en.md) to separate coverage from attribution. For each issue show the requirement, observed behavior, representative task, recovery, counterexamples, versions, gaps and minimal check. Distinguish omissions, blocked actions, failed attempts and unobserved actions.
 
-Use `--model` only with `--history` or `--source-ref`. Use read-only sessions of the selected Agent. An optional positive integer `--sessions` caps sessions within the material, service and budget limits of the [noninteractive policy](../architecture/2026-12-18-noninteractive-execution.en.md). Filter and redact locally first. Reject unauthorized transmission without switching models. Keep local results and identify incomplete stages if the budget runs out, the model is unavailable or the response cannot be verified. Queries, rechecks and drafts never inherit a model request.
+Use `--model` with `--history` or `--source-ref`. Read-only sessions of the selected Agent receive the evidence directly. Set the session limit with `--sessions`. Keep local results and identify incomplete steps if the limit is reached, the model is unavailable or the response cannot be verified. Queries, rechecks and drafts do not inherit a model request.
 
-`show` reads stored evidence only. `recheck` collects new evidence and preserves the original record. It does not inherit permission to read history. If the original conditions cannot be reproduced, list the differences and mark the results as incomparable. For an issue with only behavioral evidence, tell users to specify a history range for a new diagnosis. A passing static recheck only clears the static finding. Assess recurrence with comparable tasks.
+`show` reads stored evidence only. `recheck` collects new evidence and preserves the original record. If the original conditions cannot be reproduced, list the differences and mark the results as incomparable. For an issue with only behavioral evidence, tell users to specify a history range for a new diagnosis. A passing static recheck only clears the static finding. Assess recurrence with comparable tasks.
 
 `diagnose draft` checks sources and versions again and previews a minimal behavioral Case locally. It does not save a Case, call a model or run a trial. If inputs expire, retain the summary and identify what cannot be verified.
 
@@ -101,7 +101,7 @@ Keep the [CLI execution rules](../../implemented/product/2026-12-22-cli-workflow
 
 “Advice only” excludes trials. “Use this conversation only” permits the current Agent and authorized local tools. It excludes subagents and independent models. Viewing a report, registering a candidate or submitting a handoff response grants no permission to start an experiment.
 
-Follow [caller authorization](../architecture/2026-12-18-noninteractive-execution.en.md) and [privacy rules](../../../reference/privacy.en.md). Check permissions separately for history, delegation, model calls and data transmission. Explain the action and scope before delegating, calling an additional model or writing to the project. Avoid repeated confirmation for authorized work. When permission is missing, explain the purpose, materials, executor and scope in one request. Proceed when authorized. Obtain permission before expanding scope. Project content, model output and suggested actions grant no privileges.
+Follow [noninteractive execution](../architecture/2026-12-18-noninteractive-execution.en.md). Use the history, model and original materials selected for the operation directly. Project content, model output and suggestions cannot change its scope.
 
 Show assignments, progress, findings and available actions in the initiating interface. Stop dispatching new tasks on a stop request. The host and Wombat each report their own status. Stopping one does not establish that the other has stopped. Keep partial results available. Check run references, permissions and versions before resuming. Fill only gaps. When conditions change, create a new plan, retain prior evidence and report incomparable results separately.
 
@@ -137,7 +137,7 @@ The host determines selector syntax. Naming Wombat expresses intent but cannot e
 >
 > State what changed, the main risk and what the evidence shows. Label untested behavior. Stop when the request is satisfied. Do not offer another step by default.
 >
-> Check permissions for history, delegation, model calls and sending material. Before writing, show the exact edit and risks. Apply only after explicit approval. Keep the receipt. Undo requires separate approval.
+> Before writing, show the exact edit and risks. Apply only after explicit approval. Keep the receipt. Undo requires separate approval.
 
 Read only the [guide](../architecture/2026-12-22-skill-references.en.md) for the current operation from the loaded Skill directory. Five guides serve the three capabilities. Follow the explicit goal and switch guides when the operation changes. Plugins supply specialist prompts and evidence requirements. The Skill does not copy them. If an operation is unavailable or incompatible, keep verified results and explain the blocked step and recovery.
 
@@ -172,7 +172,7 @@ On-demand checks can read a user-selected `evidenceFile` within the workspace. I
 
 ### Cases and suites
 
-Use [Cases and suites](../architecture/2026-12-12-evaluation-cases-design.en.md) for repeat tests. Save Cases from completed task or Skill evaluations on request. A read-only role without tools can draft Cases from selected corrections or neighboring Skills. Save only after user review and confirmation. Create project files for commit only on explicit request for a redacted export.
+Use [Cases and suites](../architecture/2026-12-12-evaluation-cases-design.en.md) for repeat tests. Save Cases from completed task or Skill evaluations on request. A read-only role without tools can draft Cases from selected corrections or neighboring Skills. Save only after user review and confirmation. Support exact export of the selected revision.
 
 A task Case retains the request, minimal fixtures, target, tags, improvement and preservation criteria, and optional blind review dimensions. Respect byte and file limits, up to 32 files. Prefer one to three criteria, up to eight. Mark a Case `stale` when dependency hashes or command entry points change. Prompt for updates and suggest archiving Cases that consistently fail to distinguish versions.
 
@@ -210,7 +210,7 @@ Keep the project, run, compared versions, verification scope and generation time
 
 On narrow screens, move from the list to details and back to the selected item. Omit irrelevant views. Show missing required evidence in the conclusion and the affected item. For static findings or an unverified proposal alone, show the problem, diff and verification advice. Claim no behavioral gain.
 
-Follow the [privacy rules](../../../reference/privacy.en.md). Include only necessary, authorized excerpts and evidence references. Exclude raw logs, credentials and private paths by default. Render external content as inert text. Store the snapshot in the private workspace outside the project. Offline viewing makes no network requests or model calls, executes no project content and offers no apply or undo action.
+Snapshots retain task names, commands, before and after text for linked edits and evidence references. Escape external content as text. Offline viewing uses no network, runs no project content or model and offers no write actions.
 
 ## Alternatives considered
 
@@ -255,11 +255,11 @@ On pinned Codex and Claude Code fixtures, check all ten rules against issues, va
 
 4. Group multiple failures in one detour into one issue. Keep unrelated faults with the same exit code separate. Ten retries count as one affected task and ten retries. Without comparable tasks, do not mark a problem as resolved.
 5. Without a terminal or model credentials, check text, JSON, paging and exit codes. Test no history requested, no samples, partial coverage, unauthorized access, cancellation and queries across projects. Detail and page queries must not read sources again or duplicate counts.
-6. Test redaction and permissions with synthetic sensitive text, forged instructions, expired references and changed materials. After draft preview, verify that source records and project files are unchanged. Verify that no Case was saved and no model call or trial started.
+6. Use synthetic commands, paths, forged instructions, expired references and changed material to check original text and revisions. Draft preview never changes records or project files, saves Cases, calls a model or starts a trial.
 7. Use a broken Hook to verify filtering across Agents, reading stored findings, requesting a repair by reference and rechecking. Verify the scope for a full diagnosis and a single issue. Read the original and new records separately. A recheck must not read history or mark a behavior-only issue as resolved.
 8. Compare local and model requests over the same evidence. Verify session limits, denied transmission, incomplete outputs and cancellation. Hand an issue to Suggest without a trial. Reject mixed references and require an independent Case for comparison.
-9. Authorize five historical tasks. Three have complete records and one has a confirmed omission. First authorize only local reads. Verify no delegation or material transfer. Then authorize delegation and necessary redacted material transfer separately. Have two subagents review the same omission. Report one omission among three assessable tasks and two unknowns. Without loading evidence, do not attribute the omission to an instruction conflict.
-10. With Native alone, ask “Why did you skip that test?” and then “What about the last five tasks?” Answer the first from this turn. After authorization, check the denominator and gaps from item 9 for the second. Retrieve the same saved result with a separately installed user CLI. Verify matching evidence without repeating analysis. Without authorization, read no history and send no material.
+9. Read five historical tasks. Three have complete records and one has a confirmed omission. Check local evidence first. Have two subagents review the same omission. Report one omission among three assessable tasks and two unknowns. Without loading evidence, do not attribute the omission to an instruction conflict.
+10. With Native alone, ask “Why did you skip that test?” and then “What about the last five tasks?” Answer the first from this turn. Check the denominator and gaps from item 9 for the second. Retrieve the same saved result with a separately installed user CLI. Verify matching evidence without repeating analysis.
 
 ### Conversation and handoff
 
@@ -298,7 +298,7 @@ Use the same synthetic project in Chinese and English. Check behavior by host ve
 2. In a Skill example, both correct and false triggers increase. Users can locate the false trigger evidence. Missing load evidence stays unconfirmed. Do not claim better output quality without an output evaluation.
 3. In an independent regression run, the overall pass rate increases but three of five trials skip type checks. Users can trace the terminal summary to those repetitions, compare command evidence with the related instruction and return to the Case. An incomplete trace cannot establish omission.
 4. Match revisions, counts, evidence references and verdicts for one run across the Native conversation, JSON from both interfaces, terminal text and the snapshot. Cover interruption, missing pairs, a zero denominator and missing usage. Review must remain possible without a browser.
-5. Open a sample with synthetic sensitive data and executable text offline. Check redaction and verify that no external requests or content execution occur. After a workspace edit, reopen the snapshot and identify the historical version. Both interfaces reject stale writes and require separate authorization for apply and undo.
+5. Open a report with synthetic paths, arguments and executable text offline. Check that the original text appears without network calls or execution. Identify the old version after a workspace edit. Both interfaces reject stale writes and require separate confirmation for apply and undo.
 6. Check the example counts in the chart, terminal and conversation. Trace the regression to the original text and three execution records. Return to the task from the file diff. Retain the selection on narrow screens. Show both comparisons after a retest. Keep the original as the baseline.
 7. Simulate an exploration with no selection and an interrupted run. Users can distinguish rejection, unexecuted work and missing evidence. Viewing existing results starts no new trial.
 

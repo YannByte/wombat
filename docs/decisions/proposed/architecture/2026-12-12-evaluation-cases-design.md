@@ -6,7 +6,7 @@ Status: proposed
 
 ## 问题
 
-[轻量评测 Case 资产与回归集](../product/2026-11-20-harness-improvement.md#cases-and-suites)确立了“少而精、从日常工作流沉淀、复用现有隔离评测内核”的产品方向。要在遵守[隐私规则](../../../reference/privacy.md)的前提下落地，需要明确五项技术设计：Case 与 Suite 的模块归属和存储模型、与现有 `evaluation_plan` / `skill_evaluate` 的复接方式、输入文件漂移（`stale`）判定与夹具策略、无工具角色起草隔离边界，以及跨模型升级与 Harness 精简的批量编排与中断恢复机制。
+[评测 Case](../product/2026-11-20-harness-improvement.md#cases-and-suites)复用任务和 Skill 评测的请求原文、输入和判定条件。工作区按修订保存用例，回归集按计划冻结输入。
 
 ## 方案
 
@@ -27,10 +27,10 @@ Status: proposed
 - **两种输入模式与微缩夹具**：
   - `workspace_ref`（默认）：只存项目相对路径与文件哈希，零冗余体积，适合跟踪当前项目演变。
   - `frozen_fixture`（显式选择）：将选定输入复制到工作区 `fixtures/<caseId>/`（单文件 ≤ 1 MB、单 Case ≤ 4 MB），适合在仓库重构后仍能对旧模型与新模型做严格同输入对照。
-- **不破坏现有隐私边界的“跑完收藏”**：
+- **从已完成的评测收藏**
   - 从真实任务收藏时，Workspace 保留选定的执行记录引用，分别提取任务、获准输入和独立验收标准。错误交付物只供分析，不能自动充当预期答案。用户纠正可以形成验收要求，纠正原文不自动进入被测输入。用户批准后保存可独立编辑的 Case。
   - 从已完成任务评测收藏时，`case_save` 的调用方用 `fromEvaluationId` 请求 Evaluation 核验来源，取得包含 `request.prompt`、`plan.inputs`、`plan.criteria` 与 `plan.blind` 的获准快照。按[核心插件服务契约](2026-12-13-core-plugins.md)，Workspace 从快照和来源引用创建 Case，不直接读取评测存储。用户无需重复输入。
-  - 收藏 Skill 触发评测时，调用方传入 `fromSkillEvaluationId` 与 `probes` 原文。Evaluation 按来源记录逐条核对 `digest(prompt) === promptSha256`，核验通过后由调用方将获准材料交给 Workspace 保存。评测记录仍不保存 prompt 原文。
+  - 收藏 Skill 触发评测时传入 `fromSkillEvaluationId`。Evaluation 核对保存的原文与 `promptSha256`，Workspace 复用原始探针和分组。
 
 ### 漂移检测（`stale`）与刷新机制
 
@@ -49,7 +49,7 @@ Status: proposed
 |---|---|---|
 | `case_save` / `case_update` / `case_refresh` / `case_archive` | Stage 1 | 维护工作区 `cases/`。可从选定真实任务、已完成评测、手工输入或草案收藏。Workspace 在入库前按与计划创建相同的规则校验路径与 `criterion`，并返回工作区目录定位信息。 |
 | `case_list` / `case_get` | Stage 1 | 按 `target`、`tags`、`caseType`、`status` 过滤并返回实时 `health`（`ready` / `stale`）；`case_get` 按需读取单条完整定义。 |
-| `case_export` | Stage 1 | 显式脱敏导出。运行路径与凭据扫描门禁（拒绝绝对宿主路径、密钥特征与未脱敏私密文本），仅在用户确认目标路径后写出可分享夹具。 |
+| `case_export` | Stage 1 | 核对修订，将保存的 Case 原样写入指定的新文件。 |
 | `case_draft` | Stage 2 | 只读调用无工具 `host.advise`（`role: 'drafter'`）：`from_correction` 基于 `source` 或失败试验起草任务 Case（严格排除 `source.path` 进入输入快照）；`from_skill` 读取目标与邻近 Skill 起草正/反/显式触发例与 `development`/`holdout` 分集。绝不自动落盘。 |
 | `suite_plan` | Stage 1 | 零模型调用。冻结 Suite 定义、解析后的 Case 集合及其版本、获准输入、夹具与比较模式，检查宿主能力缺口（如 Claude Code 和 DSH 的试跑标记为 `ISOLATED_EXECUTION_UNAVAILABLE`）、`stale` 跳过项、预计会话数与超时预算，落盘不可变 `SuitePlan`。 |
 | `suite_run` / `suite_resume` / `suite_status` | Stage 1 | 携带 `requestId` 幂等执行；按 Case 逐个复用现有 `evaluation_plan`/`evaluation_run` 与 `skill_evaluate`，每完成一条 Case 就在 `workspace.db` 提交检查点。 |
@@ -69,7 +69,6 @@ Status: proposed
 
 - **新增独立 `engine/src/domains/cases/` 第五个领域**：需要跨领域重复导出 `safeFile`、`Criterion` 校验、`readEvaluation` 与 `advise` 端口，增加样板代码而无清晰的一致性隔离收益；放在 `domains/evaluation/` 内并由 `application/suites.ts` 编排更紧凑且完全符合 `scripts/check-module-boundaries.mjs` 约束。
 - **为 `suite_run` 重写独立沙箱并发执行器**：会复制隔离配置、租约与事件解析逻辑并放大宿主限流与本机资源竞争风险；首版采用逐 Case 复用现有 `evaluation_run` / `skill_evaluate` + 单 Case 级 checkpoint，可靠性与可恢复性更高，后续需要时可在同一 `SuitePlan` 契约下加入有界并发度参数。
-- **在触发评测记录中直接保存 prompt 原文以简化收藏**：违背[隐私规则](../../../reference/privacy.md)中触发评测报告不存原文的既有承诺；改为收藏时由调用方提供原文并校验 `promptSha256` 一致性，兼顾隐私与零伪造。
 
 ## 验收条件
 

@@ -27,7 +27,7 @@ function projectTurn(events:Row[]):Observation[] {
     const p=row(item);
     const location=String(i+1)+'.'+j;
     if(p.type==='tool_use') return {location,phase:'request',call:str(p.id),step:str(e.uuid),name:str(p.name),command:str(row(p.input).command)};
-    if(p.type==='tool_result') return {location,phase:'response',call:str(p.tool_use_id),
+    if(p.type==='tool_result') return {location,phase:'response',call:str(p.tool_use_id),output:typeof p.content==='string'?p.content:JSON.stringify(p.content),
       transport:typeof p.is_error==='boolean'?p.is_error?'failure':'success':undefined};
     return {location,phase:e.type==='user'?'context':'submission',text:str(p.text??item)};
   }));

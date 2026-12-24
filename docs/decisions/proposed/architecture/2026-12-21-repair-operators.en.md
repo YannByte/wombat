@@ -19,7 +19,7 @@ The [product decision](../product/2026-11-20-harness-improvement.en.md#improveme
 Use the proposed `--from-issue` for behavioral issues. Preserve the existing [CLI](../../../../plugins/interfaces/cli/src/commands/task-cli.ts) parser for static `--from` references. The new entry reuses [Improvement](2026-12-14-improvement-contract.en.md) as follows.
 
 1. Obtain project, goal, permitted edit scope and mode from the caller. Read the original issue through the public Diagnosis service. Check project, source permissions, evidence locations and historical versions. Stop for invalid references, other projects, missing behavioral evidence or unauthorized input. Never fall back to the latest record.
-2. Supply the proposer with run and issue references, relevant diagnoses and flaws, representative steps, counterexamples, historical anchors, expected and protected behavior and acceptance evidence. Provide minimal redacted excerpts. References grant no authority. Reassess applicability when files change. Never reuse stale edit locations.
+2. Supply the proposer with run and issue references, relevant diagnoses and flaws, representative steps, counterexamples, historical anchors, expected and protected behavior and acceptance evidence. Keep the original text of selected excerpts. References grant no authority. Reassess applicability when files change. Never reuse stale edit locations.
 3. Suggest can propose a testable hypothesis for a supported symptom. Explain limits when no editable target exists. Quick and Full also require a frozen Case and comparable baseline. Executors receive task materials without diagnostic answers, recovery commands or reviewer labels. Mark results unverified when the baseline fails to reproduce.
 4. The proposed `diagnose draft` uses verified facts for a local preview in Diagnosis. Leave missing inputs blank. Existing [case draft](../../../../plugins/evaluation/src/services/case-draft.ts) requires a model and cannot be an implicit fallback. Saving a Case, running trials, applying and undoing use their existing commands and permissions.
 
@@ -34,7 +34,7 @@ Ship a TypeScript definition with Harness². Use identifiers, target defects, in
 | `tool_affordance`, `parser`, `orchestration` | Workspace tools, parsers and scheduling logic. Report host-only mechanisms without editing them |
 | `guardrail`, `artifact_hygiene_guardrail`, `state` | Authorized Hooks, scripts and state protections. Verify normal paths and unrelated state |
 | `verification`, `final_output_validator`, `completion_effect_guard`, `gate` | Project tests, delivery checks and completion conditions. Never change independent scoring to obtain a pass |
-| `instrumentation` | Authorized observation points. Check collection scope and privacy. Better visibility alone cannot prove task gains |
+| `instrumentation` | Authorized observation points. Check collection scope. Better visibility alone cannot prove task gains |
 | `memory` | Consult permitted attempts and reflections. Retain existing Lesson confirmation for durable knowledge. No automatic writes |
 
 ### Selection, validation and replay

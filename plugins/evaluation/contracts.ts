@@ -83,7 +83,7 @@ export const definitions = {
       incomparable:optional(bool),gap:optional(note)})),status:enumOf('pending','running','completed','failed','skipped'),
     reason:optional(text),stalePaths:optional(list(text,36)),scopeSha256:digest,sessions:count,minimumSessions:count,plannedChecks:count,
     children:optional(list(shape({evaluationId:note,allocated:count,spent:count,closed:bool}),2)),
-    trials:optional(list(evaluationRef,2)),skillEvaluationIds:optional(list(note,2)),stats:optional(stats),
+    trials:optional(list(evaluationRef,2)),skillEvaluationIds:optional(list(note,2)),prompts:optional(list(shape({id:text,prompt:text}),24)),stats:optional(stats),
     comparisons:optional(list(ref('EvaluationComparison'),8)),criteria:optional(list(shape({criterionId:note,mandatory:optional(bool),status:enumOf('pass','fail','unconfirmed')}),8)),
     usage:optional(totals)}),
   SuiteResult:shape({runState,sourceSuiteRunId:optional(note),methodSha256:digest,interactionSha256:optional(digest),reduction,...execution,needs:shape({task:bool,skill:bool,content:bool,blind:bool}),kind:property('suite'),segmentId:optional(digest),assemblySha256:optional(digest),executionScopeSha256:optional(digest),...runKey,suite:optional(shape({id:note,revision:digest})),mode:suiteMode,agent,models:list(note,2),effectiveScope:loading,
@@ -183,7 +183,7 @@ export const definitions = {
     inputs: list(shape({ path: text, sha256: digest }), 32),
     baseline: ref('SkillDiscoveryResult'), candidate: ref('SkillDiscoveryResult'),
     cases: list(shape({
-      id: text, promptSha256: digest, kind: enumOf('positive', 'negative', 'explicit'), split: optional(enumOf('development', 'holdout')),
+      id: text, prompt: text, promptSha256: digest, kind: enumOf('positive', 'negative', 'explicit'), split: optional(enumOf('development', 'holdout')),
       baseline: ref('SkillCaseResult'), candidate: ref('SkillCaseResult'),
     }), 24),
   }),

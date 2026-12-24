@@ -108,10 +108,16 @@ const inventory = {
   uninstalledOptionalNodePackages: [...absentOptional.values()].sort((a, b) => `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`)),
 };
 const summary = `# Third-party notices\n\nWombat's original code is licensed under [MIT](../LICENSE). Third-party components retain their original licenses; the root license does not relicense them.\n\n- Node dependency notices: [license texts](node-dependencies.txt).\n- [Harness² role prompts](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/prompts.py), [context](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/context.py), [prompt fields](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/spec.py) and [domain guidance](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/benchmarks/workbuddy.py), Copyright 2026 Google LLC, adapted for Wombat under Apache License 2.0. The TypeScript entry in the linked license texts includes the Apache License 2.0 terms.\n- Versions, declared licenses, and notice hashes: [inventory](../docs/dependency-licenses.json).\n- GitHub Release archives also include the exact Node.js 26.4.0 distribution license as \`lib/licenses/node-runtime.txt\`; each platform export hashes that file together with the bundled runtime binary.\n\nThe inventory covers ${nodeEntries.length} installed Node packages (${nodeEntries.filter(item => item.role === 'runtime').length} runtime). Node optional platform packages not installed here are recorded as unverified; their presence is not a platform support claim. Development dependencies are included conservatively.\n\nBinary Node packages without their own license text retain the same-version upstream package notice.\n\nDependency updates require a license review and regeneration. Run \`corepack pnpm licenses:generate\`, then \`corepack pnpm licenses:check\`. Both read local metadata only; an incomplete dependency cache fails explicitly. No dependency installation, upgrade, or network download is performed by these commands.\n\nThis inventory records source declarations and notices, not a legal warranty or verification of all platform binaries.\n`;
+const harnessFix = `
+## HarnessFix
+
+[Diagnosis prompt passages](https://github.com/HarnessFix/HarnessFix/tree/64796fed146871e3b6f0e4d7b456fdf079409f4f/failure_analysis) used in the Diagnosis plugin.
+
+${read(path.join(root, 'licenses/harnessfix-64796fed.txt'))}`;
 const outputs = new Map([
   ['docs/dependency-licenses.json', JSON.stringify(inventory, null, 2) + '\n'],
   ['licenses/node-dependencies.txt', '# Node dependency license texts\n\n' + nodeSections.join('\n')],
-  ['licenses/THIRD_PARTY_NOTICES.md', summary],
+  ['licenses/THIRD_PARTY_NOTICES.md', summary + harnessFix],
 ]);
 for (const [relative, content] of outputs) {
   const target = path.join(root, relative);

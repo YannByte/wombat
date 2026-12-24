@@ -97,7 +97,7 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
       }
     }
     return cache.get(key);
-  },review?.diff,show('diff'));
+  },review?.diff);
   const comparison=show('evidence')?detailed:{...detailed,rounds:undefined};
   const lessons=s.kind==='evaluation'?s.plan.lessons?.map(ref=>{
     const uses=s.plan.lessonUses?.filter(use=>use.lessonId===ref.lessonId && use.revision===ref.revision)??[];

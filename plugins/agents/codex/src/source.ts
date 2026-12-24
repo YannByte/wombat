@@ -1,5 +1,5 @@
+import {completedItems,projectItems,scriptAnchor,userInput} from './completed-items.js';
 import {historyResult,receipt} from './history-result.js';
-import {digest} from '@wombat/runtime';
 import type {Observation,ExecutionRecord} from '@wombat/workspace';
 import {historySource,type Row} from '@wombat/agent-support';
 import {parseJsonStrict,invalid,requireProject,row,sessionRoot,taskSource,turns} from '@wombat/agent-support';
@@ -9,9 +9,8 @@ function userText(p:Row){
   const text=p.content.flatMap(part=>{
     const item=row(part);
     if(item.type!=='input_text'||typeof item.text!=='string')return [];
-    const value=item.text.trim();
-    // Context injected by the client must never become a user goal.
-    return !value||/^(?:# AGENTS\.md instructions|<[^>]+>)/i.test(value)?[]:[value];
+    const value=userInput(item.text.trim());
+    return value?[value]:[];
   }).join('\n');
   return text||undefined;
 }
@@ -71,18 +70,47 @@ function parse(rows:Row[],project:string){
 }
 const str=(value:unknown)=>typeof value==='string'?value:undefined;
 
+// Codex also serializes flat tool options as JS literals. Consume every token
+// without evaluating code. Only JSON strings can contain escape sequences.
+function literalOptions(source:string):Row|undefined {
+  const parsed=parseJsonStrict(source);
+  if(parsed.ok)return row(parsed.value);
+  if(parsed.reason==='duplicate_keys')return;
+  const options:Row=Object.create(null);
+  // A sticky match cannot skip an expression, a spread, or a second invocation.
+  const property=/\s*(?:"(\w+)"|'(\w+)'|([a-zA-Z_]\w*))\s*:\s*("(?:[^"\\\x00-\x1f]|\\.)*"|'[^'\\\r\n]*'|`[^`\\]*`|-?(?:0|[1-9]\d*)(?:\.\d+)?|true|false|null)\s*([,}])/y;
+  let offset=1;
+  while(offset<source.length){
+    property.lastIndex=offset;
+    const token=property.exec(source);
+    if(!token)return;
+    const key=token[1]??token[2]??token[3],raw=token[4];
+    if(key==='__proto__'||Object.hasOwn(options,key))return;
+    if(raw.startsWith('`')||raw.startsWith("'")){
+      if(raw.startsWith('`')&&raw.includes('${'))return;
+      options[key]=raw.slice(1,-1).replace(/\r\n?/g,'\n');
+    }else{
+      const value=parseJsonStrict(raw);
+      if(!value.ok)return;
+      options[key]=value.value;
+    }
+    offset=property.lastIndex;
+    if(token[5]==='}')return offset===source.length?options:undefined;
+    if(/^\s*}$/.test(source.slice(offset)))return options;
+  }
+}
+
 // Recognize a single, literal delegation. Never evaluate historical JavaScript,
 // computed arguments, extra statements, batches or a saved response printed by text().
 function delegated(input:unknown) {
   if(typeof input!=='string'||input.length>32768)return;
-  const literal=/^\s*(?:\/\/ @exec: [^\r\n]*\r?\n)?\s*text\(\s*await\s+tools\.(exec_command|write_stdin)\(\s*(\{[\s\S]*\})\s*\)\s*\)\s*;?\s*$/.exec(input);
+  const literal=/^\s*(?:\/\/ @exec: [^\r\n\u2028\u2029]*\r?\n)?\s*text\(\s*await\s+tools\.(exec_command|write_stdin)\(\s*(\{[\s\S]*\})\s*\)\s*\)\s*;?\s*$/.exec(input);
   if(!literal)return;
-  const parsed=parseJsonStrict(literal[2]);
-  if(!parsed.ok)return;
-  const args=row(parsed.value);
+  const args=literalOptions(literal[2]);
+  if(!args||Object.hasOwn(args,'__proto__')||Object.hasOwn(args,'command'))return;
   if(literal[1]==='exec_command'&&typeof args.cmd==='string'&&args.cmd.trim()&&
       (args.workdir===undefined||typeof args.workdir==='string'))return {name:literal[1],args};
-  if(literal[1]==='write_stdin'&&Number.isSafeInteger(args.session_id)&&(!args.chars||args.chars===''))return {name:literal[1],args};
+  if(literal[1]==='write_stdin'&&Number.isSafeInteger(args.session_id)&&(args.chars===undefined||args.chars===''))return {name:literal[1],args};
 }
 
 function projectTurn(events:Row[],offset=0):Observation[] {
@@ -105,8 +133,11 @@ function projectTurn(events:Row[],offset=0):Observation[] {
       call:str(p.call_id),thread:str(p.thread_id),step:str(p.step_id)};
     if(event.type==='event_msg'){
       if(kind==='task_started'||kind==='task_complete'||kind==='turn_aborted')return [{...base,phase:'update'}];
-      if(kind==='user_message') return [{...base,phase:'context',text:str(p.message)}];
-      if(kind==='agent_message') return [{...base,phase:'submission',text:str(p.message)}];
+      if(kind==='user_message'){
+        const text=userInput(str(p.message)??'');
+        return text?[{...base,phase:'context',text}]:[];
+      }
+      if(kind==='agent_message') return [{...base,phase:p.phase==='commentary'?'update':'submission',text:str(p.message)}];
       if(kind==='mcp_tool_call_begin')return [{...base,phase:'start',name:str(p.tool)}];
       if(kind==='mcp_tool_call_end')return [{...base,phase:'result',...historyResult(row(p.result).Ok??p.result)}];
       if(kind==='exec_command_begin'||kind==='patch_apply_begin'){
@@ -126,7 +157,11 @@ function projectTurn(events:Row[],offset=0):Observation[] {
     if(event.type!=='response_item') return [];
     const goal=!ignored.has(event)&&userText(p);
     if(goal)return [{...base,phase:'context',text:goal}];
-    if(kind==='message'&&p.role==='assistant'&&p.phase==='final_answer')return [{...base,phase:'submission'}];
+    if(kind==='message'&&p.role==='assistant'&&(p.phase==='final_answer'||p.phase==='commentary')){
+      const text=Array.isArray(p.content)?p.content.map(row).filter(part=>part.type==='output_text')
+        .map(part=>str(part.text)).filter(Boolean).join('\n'):undefined;
+      return [{...base,phase:p.phase==='final_answer'?'submission':'update',text:text||undefined}];
+    }
     if(kind==='function_call'||kind==='custom_tool_call') {
       const wrapper=kind==='custom_tool_call'&&p.name==='exec';
       const inner=wrapper?delegated(p.input):undefined;
@@ -135,7 +170,7 @@ function projectTurn(events:Row[],offset=0):Observation[] {
       if(wrapper&&!inner||multipart.has(keyId))opaque.add(keyId);
       let args=inner?.args??row(p.arguments);
       if(!wrapper&&typeof p.arguments==='string') try {args=row(JSON.parse(p.arguments));} catch { /* Incomplete arguments stay unknown. */ }
-      if(name==='write_stdin'&&base.call&&Number.isSafeInteger(args.session_id)&&(!args.chars||args.chars==='')){
+      if(name==='write_stdin'&&base.call&&Number.isSafeInteger(args.session_id)&&(args.chars===undefined||args.chars==='')){
         const key=JSON.stringify([base.thread,String(args.session_id)]);
         const owner=running.get(key);
         if(owner){
@@ -149,14 +184,19 @@ function projectTurn(events:Row[],offset=0):Observation[] {
       if(command&&base.call)commands.set(JSON.stringify([base.thread,base.call]),command);
       // The actual tool request is observable. The model's hidden input is not.
       const message=name==='exec_command'?command:name==='send_input'?str(args.message):undefined;
-      return [{...base,phase:'request',eventType:'ToolCallEvent',name,command,directory:str(args.workdir),
+      // Preserve the literal input for inspection even when no unique child command can be established.
+      const text=kind==='custom_tool_call'?str(p.input):str(p.arguments);
+      return [{...base,phase:'request',eventType:'ToolCallEvent',name,command,directory:str(args.workdir),text,
         ...message&&message.length<=8000?{request:{message}}:{}}];
     }
     if(kind==='function_call_output'||kind==='custom_tool_call_output'){
       const poll=polls.get(JSON.stringify([base.thread,base.call]));
       const call=poll?.owner??base.call;
       const keyId=JSON.stringify([base.thread,base.call]);
-      if(opaque.has(keyId)||Array.isArray(p.output)&&p.output.some(v=>row(v).type==='input_text')&&multipart.get(keyId)!==kind)return [{...base,phase:'response'}];
+      if(opaque.has(keyId)||Array.isArray(p.output)&&p.output.some(v=>row(v).type==='input_text')&&multipart.get(keyId)!==kind){
+        // An opaque receipt is inspectable, but contributes no command result or exit code.
+        return [{...base,phase:'response',output:str(p.output)??JSON.stringify(p.output)}];
+      }
       const result=decode(base.thread,call,p.output);
       if(call&&result.acknowledgement){
         const session=str(p.output)?.match(/Process running with session ID (\d+)/)?.[1]??row(receipt(p.output)).session_id;
@@ -192,16 +232,8 @@ function projectTurn(events:Row[],offset=0):Observation[] {
         group.some(e=>e.exit!==undefined&&e.exit!==end.exit))continue;
     const payload=row(events[Number(end.location)-offset-1].payload);
     if(payload.type!=='exec_command_end'||typeof payload.stdout!=='string'||!Number.isSafeInteger(end.exit))continue;
-    // Only the lifecycle body printed at launch is versioned, never the whole current manifest.
-    const run=/^npm (?:run ([a-z0-9:_-]{1,100})|(test|start|stop|restart))$/.exec(start.command);
-    const banner=/^\r?\n?> ([^\s]{1,160}) ([a-z0-9:_-]{1,100})\r?\n> ([^\r\n]{1,512})\r?\n/.exec(payload.stdout);
-    if(!run||!banner||(run[1]??run[2])!==banner[2]||payload.cwd!==undefined&&payload.cwd!==start.directory)continue;
-    const body=banner[3];
-    const placeholder=body==='exit 1'||body==='echo "Error: no test specified" && exit 1';
-    if(end.exit===undefined||end.nested||placeholder&&end.exit!==1||!/@[0-9]+[.][0-9]+[.][0-9]+$/.test(banner[1]))continue;
-    end.anchor={asset:digest(JSON.stringify([start.directory,banner[1].split('@').slice(0,-1)])),
-      version:digest(body),location:'scripts.'+banner[2],role:'used',layers:['T','V'],
-      mechanism:placeholder&&banner[2].startsWith('test')?'Test entry exits without running tests':undefined};
+    if(!end.nested&&(payload.cwd===undefined||payload.cwd===start.directory))
+      end.anchor=scriptAnchor(start.directory,start.command,payload.stdout,end.exit);
   }
   return observations;
 }
@@ -217,6 +249,8 @@ function completed(rows:Row[],project:string,skip:(reason:string)=>void) {
   }
   if(typeof header.id!=='string') invalid();
   requireProject(header.cwd,project);
+  const items=completedItems(rows,header.id,skip);
+  const goals=new Map<string,string>();
   let start=-1,task:string|undefined;
   for(const [index,event] of rows.entries()){
     const p=row(event.payload);
@@ -232,7 +266,28 @@ function completed(rows:Row[],project:string,skip:(reason:string)=>void) {
     start=-1;
     if(first<0||task&&end&&task!==end||!Number.isFinite(ended)) {skip('BOUNDARIES_UNCONFIRMED');continue;}
     const turn=rows.slice(first,index+1);
-    const events=projectTurn(turn,first);
+    const turnId=task??end;
+    const root=str(p.root_turn_id)??turnId;
+    const native=turnId&&items.get(turnId);
+    const gaps=new Set(['REQUEST_COVERAGE_UNKNOWN','ACCEPTANCE_UNKNOWN']);
+    let events:Observation[];
+    if(native&&native.length){
+      events=projectItems(native,gaps);
+      // A native execution covers its wrapper, polls and mirrored raw output.
+      const hasCommand=native.some(e=>row(row(e.payload).item).type==='CommandExecution');
+      const hasUser=events.some(e=>e.phase==='context'),hasAnswer=events.some(e=>e.phase==='submission');
+      if(!hasCommand||!hasUser||!hasAnswer){
+        for(const e of projectTurn(turn,first)){
+          if(e.phase==='context'?!hasUser:e.phase==='submission'?!hasAnswer:!hasCommand&&!!e.call){
+            const nativeLine=turn[Number(e.location)-first-1]?.nativeLine;
+            events.push({...e,location:String(nativeLine??e.location)});
+          }
+        }
+      }
+      events.push({phase:'update',location:String(rows[first].nativeLine),name:'task_started'},
+        {phase:'update',location:String(event.nativeLine),name:String(p.type)});
+      events.sort((a,b)=>a.location.localeCompare(b.location,'en',{numeric:true}));
+    }else events=projectTurn(turn,first);
     // Last invocation usage is not the cumulative session total. Deduplicate mirrored records.
     const samples=new Map<string,number>();
     for(const event of turn){
@@ -243,11 +298,15 @@ function completed(rows:Row[],project:string,skip:(reason:string)=>void) {
         samples.set(JSON.stringify(info.total_token_usage??event),Number(tokens));
     }
     const total=[...samples.values()].reduce((a,b)=>a+b,0);
-    const goal=events.find(e=>e.phase==='context')?.text;
-    if(!goal){skip('GOAL_UNKNOWN');continue;}
+    const request=events.find(e=>e.phase==='context')?.text;
+    if(turnId&&request)goals.set(turnId,request);
+    const goal=request??(root&&goals.get(root));
+    if(!goal&&!events.some(e=>e.command||e.effect)){skip('GOAL_UNKNOWN');continue;}
+    if(!goal)gaps.add('GOAL_UNKNOWN');
+    else if(!request)gaps.add('CONTINUED_TASK');
     records.push({id:JSON.stringify([header.id,task??end??first]),taskId:JSON.stringify([header.id,str(p.root_turn_id)??task??end??first]),
-      conditions:str(header.cli_version),goal,events,ended,turnTokens:samples.size&&Number.isSafeInteger(total)?total:undefined,
-      outcome:p.type==='task_complete'?'completed':'aborted',gaps:['REQUEST_COVERAGE_UNKNOWN','ACCEPTANCE_UNKNOWN']});
+      conditions:str(header.cli_version),goal:goal??'',events,ended,turnTokens:samples.size&&Number.isSafeInteger(total)?total:undefined,
+      outcome:p.type==='task_complete'?'completed':'aborted',gaps:[...gaps]});
   }
   if(start>=0) skip('ACTIVE');
   else if(!records.length)skip('BOUNDARIES_UNCONFIRMED');
@@ -261,5 +320,20 @@ export const codexSource={
     const header=row(rows[0]?.payload);
     if(isDelegated(header))return [];
     return parse(rows,project);
-  },projectTurn,rows=>row(rows[0].payload).id,completed),
+  },projectTurn,rows=>row(rows[0].payload).id,completed,undefined,undefined,(event,line,project)=>{
+    const p=row(event.payload);
+    if(line===1){
+      if(event.type!=='session_meta')invalid();
+      requireProject(p.cwd,project);
+      return isDelegated(p)?'stop':true;
+    }
+    if(event.type==='session_meta')invalid();
+    if(event.type==='turn_context')return true;
+    if(event.type==='event_msg'){
+      if(p.type==='item_completed')return ['CommandExecution','UserMessage','AgentMessage','McpToolCall','FileChange'].includes(String(row(p.item).type));
+      return ['task_started','task_complete','turn_aborted','user_message','agent_message','token_count','exec_command_begin',
+        'exec_command_end','patch_apply_begin','patch_apply_end','mcp_tool_call_begin','mcp_tool_call_end'].includes(String(p.type));
+    }
+    return event.type==='response_item'&&['message','function_call','function_call_output','custom_tool_call','custom_tool_call_output'].includes(String(p.type));
+  },{archive:sessionRoot('CODEX_HOME','.codex','archived_sessions'),zstd:true}),
 };

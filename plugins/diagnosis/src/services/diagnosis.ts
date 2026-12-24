@@ -1,3 +1,4 @@
+import {delivery} from '../domain/prompts.js';
 import {randomUUID} from 'node:crypto';
 import {attributionHandoff,type AttributionFiles,type Stage} from './attribution-handoff.js';
 import {CoreError,type Command,type DiagnosisResult,type DiagnosisDetail,type CheckResult,type AgentId} from '../contracts.js';
@@ -7,11 +8,11 @@ import {selection,screeningInput,screeningContract,investigation,inquiryLoop,con
 import {currentFiles} from '../domain/leads.js';
 import type {HistorySource,ExecutionRecord,WorkspaceFacts} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
-import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContract,type ExecutionTrace} from '../domain/trace.js';
+import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContract,attachSemanticLinks,type ExecutionTrace} from '../domain/trace.js';
 import {observe} from '../domain/behavior.js';
-import {eligible,attribute,contract,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
+import {eligible,attribute,groupingScopes,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
 import {publishReview} from './reviewed-report.js';
-import {consolidate} from '../domain/consolidate.js';
+import {consolidate,reportEvidence} from '../domain/consolidate.js';
 import {readCheck,checkFindings} from './records.js';
 
 type Request=Extract<Command,{action:'diagnose'}>;
@@ -129,11 +130,17 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
       const jobs=mode==='full'?candidates:[];
       if(mode==='selective'){
         analysis.screened=[];
-        for(let start=0;start<candidates.length&&available();start+=32){
+        for(let start=0;start<candidates.length&&available();){
           // Preserve room for deep work if another screening batch would exhaust the budget.
           if(jobs.length&&cap-analysis.sessions<=jobs.length)break;
           const batch=candidates.slice(start,start+32),items=batch.map(j=>j.view);
-          const decision=await call(ctx,analysis.attempts,'triage',screeningInput(items),screeningContract,v=>selection(items,v));
+          const input=screeningInput(items);
+          // Leave room for the role contract and transport inside the 128 KiB envelope.
+          while(items.length>1&&Buffer.byteLength(JSON.stringify(input))>120*1024){
+            input.executions.pop();items.pop();
+          }
+          start+=items.length;
+          const decision=await call(ctx,analysis.attempts,'triage',input,screeningContract,v=>selection(items,v));
           if(!decision){analysis.status='partial';continue;}
           analysis.screened.push(...decision.screened);
           for(const id of decision.selected)jobs.push(batch.find(j=>j.view.execution===id)!);
@@ -147,36 +154,39 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
         const room=cap-Math.max(analysis.sessions,analysis.attempts.length)>jobs.length;
         const result=room&&available()?await call(ctx,analysis.attempts,'trace',input,semanticContract,
           value=>semanticLinks(input,value)):undefined;
-        if(result&&view.links.length+result.links.length<=4096)view.links.push(...result.links);
-        else view.gaps.push('SEMANTIC_LINKS_UNAVAILABLE');
-        if(!result||result.incomplete||view.gaps.includes('SEMANTIC_LINKS_UNAVAILABLE')){
-          analysis.status='partial';
-          view.gaps.push('SEMANTIC_COVERAGE_PARTIAL');
-        }
+        if(!attachSemanticLinks(view,result))analysis.status='partial';
         observations[index]=observe(view);
         files?.attach(observations[index]);
       }
       for(const {index,view} of jobs){
         if(!available())break;
-        const {data,blocks}=investigation(view,configurationEvidence(view,observations[index],files?.configuration));
+        const {data,blocks,contract}=investigation(view,configurationEvidence(view,observations[index],files?.configuration));
         const log:Investigation={execution:view.execution,turns:0,reads:[],bytes:0};
         analysis.investigations.push(log);
         const left=Math.min(limits.taskTokens??Infinity,(limits.maxTokens??Infinity)-spent());
         const continuation=inquiryLoop(blocks,log,limits.maxTurns,Number.isFinite(left)?left:undefined);
-        const prompt=contract+' You have '+limits.maxTurns+' turns including the final answer. To inspect one cited step before answering, return {"inspect":"step ID"} as result. Only request supplied IDs. Stop when sufficient. Submit the diagnosis on the final turn.';
+        const prompt=delivery(contract,limits.maxTurns);
         const result=await call({...ctx,continuation},analysis.attempts,'diagnoser',data,prompt,
-          value=>log.stop?undefined:attribute(view,observations[index],value));
-        if(result)observations[index]=result.output;
+          value=>{
+            if(log.stop)return;
+            const checked=attribute(view,observations[index],value);
+            return checked&&!checked.incomplete?checked:undefined;
+          });
+        if(result){
+          observations[index]=result.output;
+          view.reviewGaps=result.gaps;
+        }
         else log.stop??=analysis.attempts.at(-1)?.reason??'INCOMPLETE';
         if(result&&!result.incomplete)complete.add(view.execution);
       }
+      const scopes=groupingScopes(views);
       const byExecution=new Map(views.map(v=>[v.execution,v]));
       for(const layer of layers){
         const group=observations.flat().filter(d=>d.layers.includes(layer)&&complete.has(d.execution));
         const compatible=group.filter(d=>d.ended&&!byExecution.get(d.execution)?.trial);
         if(new Set(compatible.map(d=>byExecution.get(d.execution)?.task)).size<2)continue;
-        if(!available()||!await call(ctx,analysis.attempts,'consolidator',groupingInput(layer,compatible),groupingContract,
-          value=>verifyGrouping(compatible,value,layer,groups)||undefined))analysis.status='partial';
+        if(!available()||!await call(ctx,analysis.attempts,'consolidator',groupingInput(layer,compatible,scopes),groupingContract,
+          value=>verifyGrouping(compatible,value,layer,groups,scopes)||undefined))analysis.status='partial';
       }
     }
   } catch(error){
@@ -221,7 +231,7 @@ export class DiagnosisService {
     const {result}=readCheck(this.storage,project,checkId);
     const {history,records}=await collect(project,agent&&(request.history||request.sourceRefs)?read(agent):undefined,
       agent,from,until,request.sourceRefs,this.signal);
-    const views=records.map(record=>{guard(this.signal);return trace(record);});
+    const views=records.map(record=>{guard(this.signal);return trace(record,agent);});
     const files=current&&views.length?currentFiles(current,project,views):undefined;
     const {analysis,details,groups}=await analyze(views,request,cap,bind,this.signal,files);
     guard(this.signal);
@@ -229,7 +239,11 @@ export class DiagnosisService {
     history.tasks=views.map(view=>{
       const {execution,source,version,ended,outcome,steps,gaps,task,trial,unconfirmedFailures,turnTokens}=view;
       const calls=steps.flatMap(s=>s.calls??[]);
-      return {unconfirmedFailures,execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps,turnTokens,
+      const commands=calls.filter(c=>c.command?.trim());
+      const exits=commands.filter(c=>c.exit!==undefined);
+      return {description:view.description,requirements:view.requirements.length?view.requirements:undefined,reviewGaps:view.reviewGaps.length?view.reviewGaps:undefined,
+        unconfirmedFailures,execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps,turnTokens,
+        commandResults:commands.length?{commands:commands.length,exits:exits.length,nonzero:exits.filter(c=>c.exit!==0).length}:undefined,
         calls:calls.length,knownResults:calls.filter(c=>c.result!=='unknown').length,eligible:eligible(view),
         attributed:details.filter(d=>d.execution===execution&&d.responsible.length).length};
     });
@@ -245,10 +259,10 @@ export class DiagnosisService {
     const scopeAgents=summary.configurationAgents.map(agent=>({agent,window:read(agent)?.supportsWindow??false}));
     const run:DiagnosisResult={kind:'diagnosis',diagnosisId,checkId,program,scope:scopeAgents,taxonomy:'ETCLOVG-1',history,analysis,coverage,
       currentConfiguration:files?.configuration.length?files.configuration:undefined,
-      gaps,issues,details,total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
+      gaps,issues,details:details.map(reportEvidence),total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
       affectedTasks:new Set(views.filter(v=>!v.trial&&affected.has(v.execution)).map(v=>v.task)).size,
       partial:result.truncated||!!summary.summary?.totals.unconfirmed||history.status==='partial'||history.status==='unavailable'||
-        analysis.status==='partial'||views.some(v=>v.gaps.some(g=>!['ACCEPTANCE_UNKNOWN','REQUEST_COVERAGE_UNKNOWN','EXPECTATION_UNCONFIRMED'].includes(g)))};
+        analysis.status==='partial'||views.some(v=>v.reviewGaps.length||v.gaps.some(g=>!['ACCEPTANCE_UNKNOWN','REQUEST_COVERAGE_UNKNOWN','EXPECTATION_UNCONFIRMED'].includes(g)))};
     if(!isDiagnosisResult(run)||Buffer.byteLength(JSON.stringify(run))>32*1024*1024)
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
     const ws=this.storage.files.open(project);
@@ -319,6 +333,9 @@ export class DiagnosisService {
     return {id:'issue/'+ref.diagnosisId+'/'+ref.issueId,subject:'behavior',layers:d.layers,defect:d.defect,
       program:run.program,flaws:issues[0].flaws.filter(f=>f.diagnoses.includes(d.id)).slice(0,4).map(f=>f.id),
       observation:JSON.stringify({observation:d.observation,expectation:d.expectation,version:d.version,
+        description:run.history.tasks.find(t=>t.execution===d.execution)?.description,
+        requirements:run.history.tasks.find(t=>t.execution===d.execution)?.requirements,
+        expectedChange:d.expectedChange,verification:d.test,reviewGaps:d.reviewGaps,
         steps:d.steps.filter(s=>d.evidence.includes(s.id)||d.recovery.includes(s.id)).slice(0,8),
         diagnoses:issues[0].diagnoses.slice(0,8),flaws:issues[0].flaws.slice(0,4),anchor:d.anchor,layers:d.layers,
         mechanism:d.mechanism,defect:d.defect,responsibilities:d.responsibilities,counterexamples:issues[0].counterexamples.slice(0,4),
@@ -333,7 +350,9 @@ export class DiagnosisService {
     if(!details.length||!agent||!issue)throw invalid();
     const representative=details.find(d=>d.recovery.length)??details[0];
     const source=read(agent);
-    const missing=['FROZEN_MATERIALS','HISTORICAL_ENVIRONMENT','INDEPENDENT_CRITERIA','ORIGINAL_PROMPT'];
+    const prompt=run.history.tasks.find(t=>t.execution===representative.execution)?.description;
+    const missing=['FROZEN_MATERIALS','HISTORICAL_ENVIRONMENT','INDEPENDENT_CRITERIA'];
+    if(!prompt)missing.push('ORIGINAL_PROMPT');
     const verified=new Map<string,Map<string,string>>();
     try {
       if(!source)throw conflict();
@@ -358,7 +377,7 @@ export class DiagnosisService {
       if(strict)throw conflict();
       missing.push('SOURCE_UNAVAILABLE');
     }
-    const draft={prompt:representative.expectation,representative:representative.id,materials:[representative.version],
+    const draft={prompt:prompt||representative.expectation,representative:representative.id,materials:[representative.version],
       criteria:representative.signature||representative.hypothesis?[representative.test,'Preserve the original task requirements.']:representative.expectation.startsWith('Complete the requested command')?
         ['Complete the requested action.','Confirm the intended effect independently.','Report failures accurately.']:
         ['Complete verification on the first attempt.','Preserve the same test coverage.','Report failures accurately.'],
