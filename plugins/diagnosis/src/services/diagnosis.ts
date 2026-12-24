@@ -79,7 +79,8 @@ async function collect(project:string,source:HistorySource|undefined,agent:Agent
     if(ambiguous.has(id))continue;
     // A known command result alone cannot identify a comparable task. Count
     // missing goals once, after window selection and version deduplication.
-    if(!item.goal.trim()||item.gaps.includes('GOAL_UNKNOWN')){
+    // Sealed trials have independent criteria and never enter history totals.
+    if(!item.trial&&(!item.goal.trim()||item.gaps.includes('GOAL_UNKNOWN'))){
       excluded.GOAL_UNKNOWN=(excluded.GOAL_UNKNOWN??0)+1;
       continue;
     }
