@@ -154,7 +154,7 @@ async function nativeDiscovery(side: Side, target: string, signal: AbortSignal):
 function classify(kind: 'positive' | 'negative' | 'explicit', observation: SkillObservation): SkillCaseResult {
   const outcome = observation.evidence === 'native_read' ?
     kind === 'explicit' ? 'explicit_load' : kind === 'positive' ? 'correct_trigger' : 'false_trigger' :
-    observation.evidence === 'complete_observation' ?
+    observation.evidence === 'complete_observation' && kind !== 'explicit' ?
       kind === 'positive' ? 'missed_trigger' : 'correct_non_trigger' : 'unconfirmed';
   return { outcome, ...observation };
 }
@@ -227,11 +227,14 @@ export async function evaluateSkill(transaction: EvaluationStorage, request: Eva
     let agentVersion: string | undefined;
     if (nativeAgent) {
       try {
-        agentVersion = await candidate.version(signal);
+        const version=await baseline.version(signal);
+        if(!version||version!==await candidate.version(signal))
+          throw new CoreError('CHANGE_CONFLICT','Both Skill snapshots must use the same host version.');
+        agentVersion = version;
         await nativeDiscovery(baseline, target, signal);
         await nativeDiscovery(candidate, target, signal);
       } catch (error) {
-        if (callerSignal?.aborted || !(error instanceof CoreError)) throw error;
+        if (callerSignal?.aborted || !(error instanceof CoreError)||error.code==='CHANGE_CONFLICT') throw error;
         baseline.discovery.reason ??= deadline.aborted ? 'Evaluation deadline exceeded.' : error.code;
         candidate.discovery.reason ??= baseline.discovery.reason;
       }

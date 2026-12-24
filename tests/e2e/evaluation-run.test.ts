@@ -64,7 +64,8 @@ function fixture(t: TestContext,nativeEntry?:string) {
     '  } else if (method === "turn/start") {',
     '    if (JSON.stringify(params.input) !== JSON.stringify([{type:"text",text:"Prepare the synthetic release."}])) process.exit(2);',
     '    if (fs.existsSync(path.join(cwd,"correction.md")) || fs.existsSync(path.join(cwd,"out/package.tgz"))) process.exit(3);',
-    '    const candidate = fs.existsSync(path.join(cwd,'.concat(JSON.stringify(target),'));'),
+    '    const skill = '.concat(JSON.stringify(target),';'),
+    '    const candidate = fs.existsSync(path.join(cwd,skill));',
     '    const mode = fs.readFileSync('.concat(JSON.stringify(control),',"utf8");'),
     '    const scope = {threadId:"thread",turnId:"turn"};',
     '    const item = (id,command,status,exitCode) => ({id,type:"commandExecution",command,cwd,status,exitCode});',
@@ -73,6 +74,12 @@ function fixture(t: TestContext,nativeEntry?:string) {
     '      events("item/completed",{...scope,item:item(id,command,code?"failed":"completed",code)});',
     '    };',
     '    reply({turn:{id:"turn"}});',
+    '    if (candidate && mode !== "unread") {',
+    '      const read = { ...item("read-skill","cat "+skill,"inProgress"),commandActions:[{type:"read",path:skill}] };',
+    '      events("item/started",{...scope,item:read});',
+    '      const aggregatedOutput = fs.readFileSync(path.join(cwd,skill),"utf8");',
+    '      events("item/completed",{...scope,item:{...read,status:"completed",exitCode:0,aggregatedOutput}});',
+    '    }',
     '    fs.mkdirSync(path.join(cwd,"out"),{recursive:true});',
     '    fs.writeFileSync(path.join(cwd,"out/package.tgz"),'.concat(JSON.stringify(bundle),');'),
     '    fs.appendFileSync('.concat(JSON.stringify(marks),',candidate ? "candidate\\n" : "baseline\\n");'),
@@ -228,6 +235,19 @@ test('a missing command in an incomplete baseline cannot prove improvement', t =
   assert.equal(run!.trials[0].trace?.complete,false);
   assert.equal(run!.trials[0].criteria[0].evidence,'insufficient');
   assert.equal(run!.comparisons[0].outcome,'unconfirmed');
+});
+
+test('an unread candidate Skill cannot establish an improvement or authorize a write',t=>{
+  const {call,spec,setMode,change,project}=fixture(t);
+  setMode('unread');
+  const {plan}=call({...spec,criteria:spec.criteria.slice(0,3)}) as EvaluationResult;
+  const {run}=call({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'unread'}) as EvaluationResult;
+  assert.equal(run!.trials[1].trace?.harness?.status,'unconfirmed');
+  assert.equal(run!.trials[1].criteria[0].status,'pass');
+  assert.deepEqual(run!.comparisons.map(c=>c.outcome),['unconfirmed','unconfirmed','unconfirmed']);
+  call({action:'change_apply',changeId:change.changeId,revision:change.revision,
+    activationVersion:change.activationVersion,verification:run!.candidate},'CHANGE_UNVERIFIED');
+  assert.ok(!existsSync(path.join(project,target)));
 });
 
 test('repairing a failed constraint is distinct from improving the target', t => {

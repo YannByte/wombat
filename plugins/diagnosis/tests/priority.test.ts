@@ -7,6 +7,7 @@ import {consolidate} from '../src/domain/consolidate.js';
 import {attribute} from '../src/domain/attribution.js';
 import {failureExcerpt} from '../src/domain/inquiry.js';
 import {classify,recentPriority} from '../src/domain/priority.js';
+import {taskBehavior} from '../src/domain/task-behavior.js';
 
 function task(id:string,goal:string,commands:string[],ended=500,gaps:string[]=[]){
   const events:Observation[]=commands.flatMap((cmd,i)=>{
@@ -151,6 +152,30 @@ test('a later counterexample, missing evidence and no apparent issue are differe
   assert.equal(recentPriority(empty)?.status,'no_history');
   empty.history.status='not_requested';
   assert.equal(recentPriority(empty),undefined);
+});
+
+test('a green check before later edits cannot justify keeping the current setup',()=>{
+  const view=trace({id:'edited',reference:'sample',version:hash('sample'),ended:2000,goal:'Run npm test',
+    outcome:'completed',gaps:[],events:[
+      {location:'1',phase:'request',call:'a',name:'exec_command',command:'npm test'},
+      {location:'2',phase:'response',call:'a',exit:0},
+      {location:'3',phase:'update',effect:{target:'changed.ts',scope:'project',status:'observed'}},
+    ]});
+  const run=report(view);
+  run.behavior=taskBehavior([view],run.details??[]);
+  assert.equal(run.history.tasks[0].requirements?.[0].status,'passed');
+  assert.equal(run.behavior?.unknown,1);
+  classify(run);
+  assert.equal(recentPriority(run)?.status,'insufficient');
+  assert.equal(run.issues.length,0);
+});
+
+test('a successful command without adoption evidence cannot close a recurrence question',()=>{
+  const run=report(passed);
+  run.behavior=taskBehavior([passed],[])!;
+  assert.equal(recentPriority(run)?.status,'none');
+  run.behavior.followUp={revision:hash('applied'),matched:0,unknown:1,recurred:0,status:'unconfirmed'};
+  assert.equal(recentPriority(run)?.status,'insufficient');
 });
 
 test('interrupted work can support a cited experiment but never by interruption alone',()=>{

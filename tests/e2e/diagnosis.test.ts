@@ -200,7 +200,7 @@ test('CLI binds short references to the diagnosis, reviewed change and receipt',
   writeFileSync(path.join(project,'package.json'),JSON.stringify({scripts:{'verify:install':'echo ok'}}));
   const run=(args:string[],exit=0,cwd=project)=>{
     const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,'--json'],{cwd,
-      env:{...process.env,WOMBAT_DATA_HOME:path.join(root,'data'),WOMBAT_ALLOWED_EFFECTS:'read,asset,write'},
+      env:{...process.env,CODEX_HOME:path.join(root,'agent'),WOMBAT_DATA_HOME:path.join(root,'data'),WOMBAT_ALLOWED_EFFECTS:'read,asset,write'},
       timeout:15000,encoding:'utf8'});
     assert.ifError(child.error);
     assert.equal(child.status,exit,child.stdout.slice(0,1500)+child.stderr);
@@ -224,6 +224,13 @@ test('CLI binds short references to the diagnosis, reviewed change and receipt',
   assert.equal(readFileSync(file,'utf8'),before);
   const [receipt]=run(['apply',change]).references;
   assert.match(receipt,/^U[a-f0-9]{10}$/);
+  assert.equal(run([...args,'--receipt',receipt],1).error.code,'INVALID_ARGUMENT');
+  mkdirSync(path.join(root,'agent','sessions'),{recursive:true});
+  const follow=run([...args,'--receipt',receipt,'--history','1d']).data;
+  assert.equal(follow.behavior.followUp.status,'no_tasks');
+  assert.ok(follow.behavior.followUp.appliedAt);
+  assert.equal(follow.analysis.sessions,0);
+  assert.deepEqual(run(['diagnose','issues',follow.diagnosisId]).data.behavior,follow.behavior);
   const after=readFileSync(file,'utf8');
   assert.notEqual(after,before);
   run(['undo',receipt,'--dry-run']);

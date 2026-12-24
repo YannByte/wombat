@@ -149,9 +149,24 @@ test('workspace check reviews, applies and rechecks the same release instruction
   assert.equal(applied.status, 'applied');
   const again = call({ action: 'change_apply', changeId: change.changeId, revision: change.revision, activationVersion: change.activationVersion }) as ChangeResult;
   assert.equal(again.receiptId, applied.receiptId);
+  assert.ok(applied.appliedAt&&Number.isFinite(Date.parse(applied.appliedAt)));
+  assert.equal(again.appliedAt,applied.appliedAt);
+  // No real home or history. A receipt alone is not a successful retest.
+  const agentHome=path.join(data,'isolated-codex');
+  mkdirSync(path.join(agentHome,'sessions'),{recursive:true});
+  function followUp(exit=0){
+    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),'diagnose','--agent','codex',
+      '--history','7d','--receipt',applied.receiptId!,'--json'],{cwd:project,timeout:12000,encoding:'utf8',
+      env:{...process.env,CODEX_HOME:agentHome,WOMBAT_DATA_HOME:data,WOMBAT_ALLOWED_EFFECTS:'read,asset'}});
+    assert.equal(child.status,exit,child.stderr+child.stdout.slice(0,350));
+    return JSON.parse(child.stdout);
+  }
+  assert.deepEqual(followUp().data.behavior.followUp,{revision:applied.revision,appliedAt:applied.appliedAt,
+    matched:0,recurred:0,unknown:0,status:'no_tasks'});
 
   const after = before.replace('verify:installation', 'verify:install');
   write('AGENTS.md', after.replace('1. Run', 'A release note.\n\n1. Run'));
+  assert.equal(followUp(1).error.code,'CHANGE_CONFLICT');
   const rechecked = call({ action: 'recheck', project, checkId: check.checkId, findingId: broken.id }) as CheckResult;
   assert.equal(rechecked.findings[0]?.id, broken.id);
   assert.equal(rechecked.findings[0]?.status, 'passed');

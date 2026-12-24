@@ -243,7 +243,11 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
             bindings:{models:[model],sessions:cap},details:{agent,model}});
           const bound=await bindReadSession(storage.entry.files.probe,ctx.readAgent(agent),{agent,model},signal);
           return {call:ctx.structuredCall,context:{...bound,model,signal,timeoutMs:request.timeoutMs??90000}};
-        },metadata.version);
+        },metadata.version,async receiptId=>{
+          const receipt=await dispatch({action:'change_recheck',project:request.project,receiptId},query);
+          if(receipt.kind!=='change')throw new CoreError('INVALID_RECORD','Invalid application receipt.');
+          return receipt;
+        });
       }
       if (request.action==='check'||request.action==='recheck') {
         const scope=request.action==='check'?request:(await diagnosisReader()).scope(request.project,request.checkId);

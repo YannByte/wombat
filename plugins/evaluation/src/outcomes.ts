@@ -27,12 +27,12 @@ function rowCounts(row:SuiteRow) {
 
 // A failed execution is useful for troubleshooting, but supplies no failing verdict.
 export function rowOutcome(row:SuiteRow) {
-  if (row.status!=='completed') return 'unconfirmed';
+  if (row.status!=='completed'||row.pair?.incomparable) return 'unconfirmed';
   const stats=rowCounts(row);
   const comparisons=row.comparisons?.filter(c=>c.mandatory!==false)??[];
   if (stats.failed||row.pair?.failure||row.pair?.regression||
       comparisons.some(c=>c.outcome==='regressed'||c.outcome==='criterion_failed')) return 'fail';
-  if (!stats.complete||row.pair?.gap||row.pair?.incomparable||
+  if (!stats.complete||row.pair?.gap||
       comparisons.some(c=>c.outcome==='unconfirmed')) return 'unconfirmed';
   return 'pass';
 }
@@ -76,8 +76,8 @@ export function outcomes(result:SuiteResult|EvaluationResult) {
     const stats=counts(planned,executed,passed,failed);
     const rows=result.rows.map(rowOutcome);
     // Count each affected round once, including Skill trigger comparisons without criteria.
-    const criticalRegressions=result.rows.filter(row=>row.pair?.regression||
-      row.comparisons?.some(c=>c.mandatory!==false&&c.outcome==='regressed')).length;
+    const criticalRegressions=result.rows.filter(row=>row.status==='completed'&&!row.pair?.incomparable&&(row.pair?.regression||
+      row.comparisons?.some(c=>c.mandatory!==false&&c.outcome==='regressed'))).length;
     return {unit,execution,...stats,criticalRegressions,verdict:verdict(rows.includes('fail'),stats.complete && !rows.includes('unconfirmed'))};
   }
   const {plan,run}=result;

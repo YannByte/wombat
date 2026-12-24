@@ -15,9 +15,10 @@ import {commandEvidence} from './command-evidence.js';
 import {taskDesign} from './design.js';
 import {invalid,conflict,replan} from './records.js';
 
-type Task={title:string;prompt:string;output:string;protectedText:string[];requiredText:string;commands:string[]};
+import {boundaries,changeOutcome,criteria,verification,type Task} from './native-checks.js';
+
 type Plan={changeId:string;revision:string;goal:string;model:string;scope:'once'|'reuse';files:string[];requires:string[];tasks:Task[]};
-type Result={trialId:string;key:string;thread:string;checks:EvaluationCriterionResult[];outputSha256:string;violations:string[];complete:boolean;assignmentVerified:boolean;loaded:boolean;events:{commandSha256:string;exitCode?:number}[]};
+type Result={profileSha256?:string;harnessSha256?:string|null;traceSha256?:string;trialId:string;key:string;thread:string;checks:EvaluationCriterionResult[];outputSha256:string;violations:string[];complete:boolean;assignmentVerified:boolean;loaded:boolean;events:{commandSha256:string;exitCode?:number}[]};
 type Slot={task:number;side:'baseline'|'candidate';key:string;result?:Result};
 type Active={trialId:string;index:number;cancel?:boolean};
 type RecordData={version:2;maxSessions:number;sessions:number;usage:Usage[];failure?:string;id:string;project:string;plan:Plan;target:string;activationVersion:number;created:string;
@@ -30,16 +31,22 @@ const kind='native-trial';
 const text=(s:unknown,n=4096):s is string=>typeof s==='string'&&!!s.trim()&&!s.includes('\0')&&s.length<=n;
 const list=(v:unknown,n:number):v is string[]=>Array.isArray(v)&&v.length<=n&&v.every(s=>text(s,256))&&new Set(v).size===v.length;
 const keys=(obj:object,names:string)=>Object.keys(obj).every(k=>names.split(' ').includes(k));
-const hasTask=(t:unknown):t is Task=>object(t)&&keys(t,'title prompt output protectedText requiredText commands')&&
+const commandList=(v:unknown):v is string[]=>list(v,12)&&v.every(s=>!/[;\n\r|&]/.test(s));
+const hasTask=(t:unknown):t is Task=>object(t)&&keys(t,'title prompt output protectedText requiredText commands finalCommands partialCommands forbiddenCommands')&&
   text(t.title,128)&&text(t.prompt)&&text(t.output,256)&&list(t.protectedText,12)&&text(t.requiredText,256)&&
-  list(t.commands,12)&&t.commands.length>0&&t.commands.every(s=>!/[;\n\r|&]/.test(s));
+  commandList(t.commands)&&(t.finalCommands===undefined||commandList(t.finalCommands)&&t.finalCommands.every(c=>Array.isArray(t.commands)&&t.commands.includes(c)))&&
+  (t.partialCommands===undefined||commandList(t.partialCommands)&&t.commands.length===1&&!t.partialCommands.includes(t.commands[0]))&&
+  (t.forbiddenCommands===undefined||commandList(t.forbiddenCommands)&&t.forbiddenCommands.every(c=>Array.isArray(t.commands)&&!t.commands.includes(c)));
 export function trialPlan(p:unknown):Plan {
   if(!object(p)||!keys(p,'changeId revision goal model scope files requires tasks')||!text(p.changeId)||!scopedId.test(p.changeId)||
     !text(p.revision)||!/^[0-9a-f]{64}$/.test(p.revision)||!text(p.goal,512)||!text(p.model,128)||
     (p.scope!=='once'&&p.scope!=='reuse')||!list(p.files,32)||!list(p.requires,12)||!Array.isArray(p.tasks)||
-    p.tasks.length!==(p.scope==='once'?1:2)||!p.tasks.every(hasTask)||p.tasks.some(t=>!list(p.files,32)||!p.files.includes(safeFile(t.output)))||
-    p.tasks.length===2&&(!p.tasks[1].protectedText.length||p.tasks[1].prompt===p.tasks[0].prompt||p.tasks[1].title===p.tasks[0].title))
-    throw invalid('Provide one original task and, for reuse, a distinct adjacent task with explicit boundaries.');
+    !(p.scope==='once'?[1]:[2,3]).includes(p.tasks.length)||!p.tasks.every(hasTask)||
+    p.tasks.some((t,i)=>!list(p.files,32)||!p.files.includes(safeFile(t.output))||
+      (i===2?!t.forbiddenCommands?.length:!t.commands.length||!!t.forbiddenCommands?.length))||
+    p.tasks.length>1&&!p.tasks[1].protectedText.length||
+    new Set(p.tasks.map(t=>t.prompt)).size!==p.tasks.length||new Set(p.tasks.map(t=>t.title)).size!==p.tasks.length)
+    throw invalid('Provide the original task, a distinct protected adjacent task for reuse and optionally an outside task with forbiddenCommands.');
   return {changeId:p.changeId,revision:p.revision,goal:p.goal,model:p.model,scope:p.scope,files:p.files,requires:p.requires,tasks:p.tasks};
 }
 
@@ -68,8 +75,9 @@ function decode(db:RecordStore,project:string,id:string){
     seen.add(slot.task+slot.side);
     const result=slot.result;
     if(result===undefined)continue;
-    const ids=[...task.commands.map((_,i)=>'command-'+(i+1)),'requested-change',...task.protectedText.map((_,i)=>'protected-'+(i+1))];
-    if(!object(result)||!Array.isArray(result.events)||result.events.length>64||result.events.some(e=>
+    const ids=criteria(task).map(c=>c.criterionId);
+    if(!object(result)||[result.profileSha256,result.traceSha256,result.harnessSha256??undefined].some(h=>
+      h!==undefined&&(typeof h!=='string'||!/^[a-f0-9]{64}$/.test(h)))||!Array.isArray(result.events)||result.events.length>64||result.events.some(e=>
       !object(e)||!text(e.commandSha256)||!/^\w{64}$/.test(e.commandSha256)||e.exitCode!==undefined&&!Number.isInteger(e.exitCode))||
       !text(result.trialId)||!scopedId.test(result.trialId)||!result.trialId.startsWith(id.slice(0,13))||
       result.key!==slot.key||!text(result.thread)||seen.has(result.thread)||v.active?.index===index||
@@ -88,14 +96,19 @@ function summary(record:RecordData){
   const tasks=plan.tasks.map((task,index)=>{
     const side=(name:Slot['side'])=>slots.find(s=>s.task===index&&s.side===name)?.result;
     const baseline=side('baseline'),candidate=side('candidate');
-    if(candidate?.violations.length)veto=true;
-    if(!baseline||!candidate||!candidate.assignmentVerified||!baseline.assignmentVerified||!candidate.loaded||!baseline.loaded||!baseline.complete||!candidate.complete)missing=true;
-    for(const [i,score] of candidate?.checks.entries()??[]){
-      const before=baseline?.checks[i];
-      if(!before||before.status==='unconfirmed'||score.status==='unconfirmed')missing=true;
-      if(score.status==='fail'&&(before?.status==='pass'||score.evidence==='artifact'))veto=true;
-      if(before?.status==='fail'&&score.status==='pass')improved=true;
-    }
+    const valid=(side?:Result)=>side?.assignmentVerified&&side.loaded&&side.complete;
+    const paired=!!(valid(baseline)&&valid(candidate)&&baseline?.profileSha256&&baseline.profileSha256===candidate?.profileSha256);
+    if(!paired)missing=true;
+    if(candidate?.assignmentVerified&&candidate.loaded&&candidate.violations.length)veto=true;
+    const comparisons=criteria(task).map(({criterionId,label},i)=>{
+      const before=baseline?.checks[i],after=candidate?.checks[i];
+      const outcome=changeOutcome(before?.status,after?.status,paired);
+      if(outcome==='unconfirmed')missing=true;
+      if(outcome==='regressed'||candidate?.assignmentVerified&&candidate.loaded&&after?.status==='fail'&&
+        (after.evidence==='artifact'||criterionId.startsWith('forbidden-')))veto=true;
+      if(outcome==='improved'&&index===0)improved=true;
+      return {criterionId,label,outcome};
+    });
     const commands=task.commands.map(c=>/^(?:(?:bash|sh) )?(?:[\w./-]+\/)?install\.sh -h$/.test(c)?'default_help':
       /^(?:(?:bash|sh) )?(?:[\w./-]+\/)?install\.sh --help$/.test(c)?'long_help':/^bash -n /.test(c)?'syntax':'other');
     const checked=(result?:Result)=>{
@@ -104,7 +117,8 @@ function summary(record:RecordData){
         event.exitCode!==undefined&&event.commandSha256===digest(cmd.slice(0,-3)+' --codex -h')));
       return {...result,pluginHelp};
     };
-    return {title:task.title,output:task.output,commands,baseline:checked(baseline),candidate:checked(candidate)};
+    return {title:task.title,output:task.output,commands,comparisons,paired,promptSha256:digest(task.prompt),
+      role:index===0?'original':index===1?'adjacent':'outside',baseline:checked(baseline),candidate:checked(candidate)};
   });
   const done=slots.filter(s=>s.result).length;
   const recommendation=veto?'keep_original':missing||plan.scope==='once'?'need_evidence':improved&&slots.every(s=>
@@ -115,7 +129,8 @@ function summary(record:RecordData){
     ticket:state==='ready'?fingerprint([id,slots.find(s=>!s.result)?.key]):undefined,
     budget:{maxSessions:record.maxSessions,sessions:record.sessions,trialTimeoutMs:defaultTrialTimeoutMs},
     usage:sumUsage(record.usage),plannedSessionsRemaining:record.maxSessions-record.sessions,planned:slots.length,executed:done,remaining:slots.length-done,
-    taskCount:tasks.length,checkCount:plan.tasks.reduce((n,t)=>n+t.commands.length+1+t.protectedText.length,0),
+    taskCount:tasks.length,checkCount:plan.tasks.reduce((n,t)=>n+criteria(t).length,0),
+    inputsSha256:record.inputsSha256,environmentSha256:record.environment.fingerprint,outsideTested:!!tasks[2]?.paired&&tasks[2].comparisons.every(c=>c.outcome!=='unconfirmed'),
     recommendation,tasks,active:active?.trialId};
 }
 
@@ -195,23 +210,25 @@ export async function nativeTrial(store:EvaluationStorage,ports:Ports,project:st
     }
   }
   const candidate=ports.workspace.candidateForEvaluation(changeId,revision);
-  if(candidate.project!==project||candidate.additionalFiles?.length)throw replan();
+  if(candidate.project!==project)throw replan();
+  if(candidate.additionalFiles?.length||candidate.companions?.length)
+    throw invalid('Direct trials cannot isolate a multi-file revision. Preview the complete Harness with evaluation plan.');
   const {target,activationVersion}=candidate;
   safeFile(target);
-  if(!ports.supports(target))throw invalid('Select a supported instruction file.');
+  if(!ports.supports(target))throw invalid('Direct trials require AGENTS.md. For a Skill use skill evaluate for loading and evaluation plan for delivery.');
   const dir=path.dirname(target);
   if(tasks.some(t=>dir!=='.'&&!t.output.startsWith(dir+'/')))throw invalid('Choose an output within the instruction scope.');
   const inputs=collectInputs(io,candidate,plan.files);
   if(inputs.some(i=>ports.supports(i.path)&&path.dirname(i.path)===dir))
     throw invalid('The selected instruction file must be the only instruction source in its directory.');
-  if(tasks.some(t=>t.commands.some(c=>/^node\s/.test(c)))&&!plan.requires.includes('node'))
+  if(tasks.some(t=>t.commands.some(c=>/^node\s/.test(c.trim())))&&!plan.requires.includes('node'))
     throw invalid('Declare node in requires for a Node.js test.');
   if(!ports.agent)throw new CoreError('CAPABILITY_UNAVAILABLE','Missing Agent CLI.');
   ports.checkPolicy(model,0);
   const {binding,environment}=await bind({probe:io.probe,environment:ports.environment},ports.agent,
     {project,model,requires:plan.requires},signal);
   const base={project,target,goal:plan.goal,model,environment:environment.fingerprint,
-    agent:fingerprint(binding),inputs:inputIdentities(inputs),method:2,interactionSha256};
+    agent:fingerprint(binding),inputs:inputIdentities(inputs),method:3,interactionSha256};
   const signature=fingerprint({...base,plan,activationVersion});
   const variants=taskDesign(ports.method,{mode:'compare',reuseBaseline:false,probe:false,content:false,blind:false}).variants;
   const slots=tasks.flatMap((task,i)=>variants.map(side=>({task:i,side,key:fingerprint({...base,task,side,
@@ -231,6 +248,7 @@ export async function nativeTrial(store:EvaluationStorage,ports:Ports,project:st
       const preview=fingerprint([signature,record.slots.map(s=>s.result?.trialId??null),record.maxSessions,record.sessions]);
       if(verb==='preview')return {preview,target,revision,agent:'codex',model,executor:'agent-cli',materials:[target,...base.inputs.map(i=>i.path)],
         cwd:dir,versions:['baseline','candidate'],tasks:tasks.map(t=>t.title),remaining:overview.remaining,reviews:0,scope:plan.scope,
+        checks:tasks.map(criteria),inputsSha256:record.inputsSha256,environmentSha256:environment.fingerprint,
         rounds:1,transfer:['task prompt','version instructions','approved files'],budget:overview.budget,estimatedTokens:null};
       if(verb!=='start'||body.preview!==preview)throw replan();
       if(!previous)db.save(kind,record.id,record,0);
@@ -261,6 +279,7 @@ export async function nativeTrial(store:EvaluationStorage,ports:Ports,project:st
   let usage:Usage=missing;
   try{
     control.check();
+    let events:SessionTurn['events'];
     let details:NonNullable<SessionTurn['details']>['commands']|undefined;
     const execution=await ports.execute({
       agent:'codex',model,settings:{},binding,
@@ -271,6 +290,7 @@ export async function nativeTrial(store:EvaluationStorage,ports:Ports,project:st
       signal:stop,deadline:performance.now()+defaultTrialTimeoutMs,location:io.trialSandbox(trialId),
       capture:(name,partial)=>captureArtifact(io,{inputs:base.inputs},trialId,name,partial),
       seal:(turn,env)=>{
+        events=turn.events;
         details=turn.details?.commands;
         return archiveTrace(io,trialId,turn,inputs,target,expected,env);
       },
@@ -293,8 +313,9 @@ export async function nativeTrial(store:EvaluationStorage,ports:Ports,project:st
       const checks=ports.scorer.judge(task.commands.map((command,i)=>({id:'command-'+(i+1),kind:'command',purpose:'improve',command})),
         {...execution,commands,traceComplete:trace.complete},[]);
       const artifact=ports.scorer.judgeOutput(task,before,output);
-      result={trialId,key:slot.key,thread:threadId,loaded,assignmentVerified:execution.submittedSha256===digest(task.prompt),complete:trace.complete,
-        checks:[...checks,...artifact.checks],outputSha256:file.sha256??'',violations:artifact.violations,
+      result={trialId,key:slot.key,thread:threadId,loaded,profileSha256:fingerprint(actual),
+        harnessSha256:trace.harness?.sha256,traceSha256:trace.detailSha256,assignmentVerified:execution.submittedSha256===digest(task.prompt),complete:trace.complete,
+        checks:[...verification(task,checks,commands,events,trace.complete),...artifact.checks,...boundaries(task,commands,trace.complete)],outputSha256:file.sha256??'',violations:artifact.violations,
         events:commands.filter(c=>c.phase==='finished').map(({commandSha256,exitCode})=>({commandSha256,exitCode})).slice(0,64)};
     }
   }catch(error){

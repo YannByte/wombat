@@ -13,6 +13,7 @@ import type {HistorySource,ExecutionRecord,WorkspaceFacts} from '@wombat/workspa
 import type {DiagnosisStorage} from '../storage.js';
 import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContract,attachSemanticLinks,type ExecutionTrace} from '../domain/trace.js';
 import {observe} from '../domain/behavior.js';
+import {taskBehavior,type Adoption} from '../domain/task-behavior.js';
 import {eligible,attribute,groupingScopes,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
 import {classify,recentPriority} from '../domain/priority.js';
 import {publishReview} from './reviewed-report.js';
@@ -29,9 +30,9 @@ function guard(signal:AbortSignal){
   if(signal.aborted)throw new CoreError('CANCELLED','Diagnosis cancelled.');
 }
 export function scope(request:Request,now:number){
-  const {history,sourceRefs,model,maxSessions,mode,maxTurns,maxTokens,taskTokens,timeoutMs,action,...rest}=request;
+  const {history,sourceRefs,receiptId,model,maxSessions,mode,maxTurns,maxTokens,taskTokens,timeoutMs,action,...rest}=request;
   const agent=rest.configurationAgents?.[0];
-  if(history!==undefined&&(!/^[1-9]\d*d$/.test(history)||sourceRefs)||
+  if(receiptId!==undefined&&(!receiptId.trim()||!history&&!sourceRefs)||history!==undefined&&(!/^[1-9]\d*d$/.test(history)||sourceRefs)||
     (history||sourceRefs)&&(rest.configurationAgents?.length!==1||rest.candidate)||
     model!==undefined&&(!model.trim()||/[\x00-\x1f\x7f]/.test(model)||!history&&!sourceRefs)||
     [maxSessions,mode,maxTurns,maxTokens,taskTokens,timeoutMs].some(x=>x!==undefined)&&!model)throw invalid();
@@ -40,10 +41,14 @@ export function scope(request:Request,now:number){
   return {check:{...rest,action:'check' as const},agent,from,cap:model?Math.min(maxSessions??1,100):0};
 }
 
+function diagnosisMode(request:Request){
+  return request.mode??(request.history?'selective':'full');
+}
+
 export function previewDiagnosis(request:Request) {
   const {cap}=scope(request,Date.now());
   const {project,configurationAgents,rules,history,sourceRefs,model}=request;
-  return {project,configurationAgents,rules,history,sourceRefs:sourceRefs?.length,model,maxSessions:cap,...model?{mode:request.mode??"full",budget:budget(request,cap)}:{}};
+  return {project,configurationAgents,rules,history,sourceRefs:sourceRefs?.length,receiptId:request.receiptId,model,maxSessions:cap,...model?{mode:diagnosisMode(request),budget:budget(request,cap)}:{}};
 }
 async function collect(project:string,source:HistorySource|undefined,agent:AgentId|undefined,from:number|undefined,
     until:number,refs:string[]|undefined,signal:AbortSignal){
@@ -108,12 +113,14 @@ function budget(request:Request,cap:number){
   return {sessions:cap,maxTurns:request.maxTurns??6,timeoutMs:request.timeoutMs??90000,
     maxTokens:request.maxTokens,taskTokens:request.taskTokens};
 }
-async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bind,signal:AbortSignal,files?:ReturnType<typeof currentFiles>,snapshot?:Snapshot){
+export async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bind,signal:AbortSignal,files?:ReturnType<typeof currentFiles>,snapshot?:Snapshot){
   const analysis:DiagnosisResult['analysis']={status:'not_requested',sessions:0,attempts:[],uncovered:[]};
   const observations=views.map(observe),groups:Grouping[]=[];
   files?.attach(observations.flat());
-  const {model,configurationAgents,mode='full'}=request;
-  if(views.length)analysis.shortlist=shortlist(views,observations,snapshot);
+  const {model,configurationAgents}=request;
+  const mode=diagnosisMode(request);
+  const automatic=mode==='selective'&&!request.mode;
+  if(request.history||request.sourceRefs)analysis.shortlist=shortlist(views,observations,snapshot);
   if(!model)return {analysis,details:observations.flat(),groups};
   const limits=budget(request,cap);
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(limits.timeoutMs)]);
@@ -122,6 +129,17 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
   analysis.skipped=views.filter(v=>!eligible(v)).map(v=>v.execution);
   analysis.model=model;analysis.mode=mode;analysis.budget=limits;analysis.investigations=[];
   analysis.status=candidates.length?'completed':'partial';
+  const picks=analysis.shortlist?.picks??[];
+  // Automatic history review uses the same ordered questions as the Native handoff.
+  // Only explicit screening may spend sessions exploring other executions.
+  const jobs=mode==='full'?candidates:picks.slice(0,cap).flatMap(p=>candidates.find(j=>j.view.execution===p.execution)??[]);
+  analysis.selected=jobs.map(j=>j.view.execution);
+  analysis.reviewed=[];
+  if(automatic&&!jobs.length){
+    analysis.stop=analysis.shortlist?.considered?'NO_CANDIDATES':'INSUFFICIENT_EVIDENCE';
+    if(!analysis.shortlist?.considered)analysis.status='partial';
+    return {analysis,details:observations.flat(),groups};
+  }
   const spent=()=>analysis.attempts.reduce((n,a)=>n+(a.usage?.total??0),0);
   function available(){
     if(deadline.aborted)analysis.stop='DEADLINE';
@@ -139,21 +157,13 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
         if(!available())throw new CoreError('SESSION_LIMIT','Diagnosis session limit.');
         analysis.sessions++;
       }};
-      const jobs=mode==='full'?candidates:[];
-      if(mode==='selective'){
-        // Use the global shortlist first. Spend spare sessions on semantic
-        // screening only when we can still investigate a selected example.
-        const picks=analysis.shortlist?.picks.slice(0,cap)??[];
-        const selectedTasks=new Set<string>();
-        for(const p of picks){
-          const job=candidates.find(j=>j.view.execution===p.execution);
-          if(job){jobs.push(job);selectedTasks.add(job.view.task);}
-        }
+      if(request.mode==='selective'){
+        const selectedTasks=new Set(jobs.map(j=>j.view.task));
         analysis.screened=jobs.map(j=>j.view.execution);
         const remaining=candidates.filter(j=>!selectedTasks.has(j.view.task));
         for(let start=0;start<remaining.length&&cap-jobs.length-analysis.sessions>0&&available();){
           // Preserve room for deep work if another screening batch would exhaust the budget.
-          if(jobs.length&&cap-analysis.sessions<=jobs.length+1)break;
+          if(cap-Math.max(analysis.sessions,analysis.attempts.length)<=jobs.length+1)break;
           const batch=remaining.slice(start,start+32),items=batch.map(j=>j.view);
           const input=screeningInput(items);
           // Leave room for the role contract and transport inside the 128 KiB envelope.
@@ -220,7 +230,10 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
     analysis.status='partial';
   }
   if(deadline.aborted)analysis.stop='DEADLINE';
-  analysis.uncovered=candidates.map(j=>j.view.execution).filter(id=>!complete.has(id)&&!deferred.has(id));
+  analysis.reviewed=[...complete];
+  if(automatic&&picks.length>cap&&!analysis.stop)analysis.stop='SESSION_LIMIT';
+  analysis.uncovered=(automatic?picks.map(p=>p.execution):candidates.map(j=>j.view.execution))
+    .filter(id=>!complete.has(id)&&!deferred.has(id));
   if(analysis.uncovered.length||analysis.stop)analysis.status='partial';
   return {analysis,details:observations.flat(),groups};
 }
@@ -247,9 +260,12 @@ export class DiagnosisService {
     const id=publishReview(this.storage,saved,review,reply!==undefined);
     return {...result,diagnosisId:id};
   }
-  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'],capture?:CheckPorts['capture'])=>CheckResult,read:Read,bind:Bind,program:string){
+  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'],capture?:CheckPorts['capture'])=>CheckResult,read:Read,bind:Bind,program:string,verifyReceipt?:(id:string)=>Promise<Adoption>){
     const until=Date.now();
     const {check,agent,from,cap}=scope(request,until);
+    guard(this.signal);
+    const receipt=request.receiptId?await verifyReceipt?.(request.receiptId):undefined;
+    if(request.receiptId!==receipt?.receiptId||receipt&&receipt.status!=='applied')throw conflict();
     guard(this.signal);
     let current:WorkspaceFacts|undefined;
     let discover:(()=>Omit<Snapshot,'project'>)|undefined;
@@ -286,6 +302,7 @@ export class DiagnosisService {
     const affected=new Set(details.filter(d=>d.ended).map(d=>d.execution));
     const scopeAgents=summary.configurationAgents.map(agent=>({agent,window:read(agent)?.supportsWindow??false}));
     const run:DiagnosisResult={kind:'diagnosis',diagnosisId,checkId,program,scope:scopeAgents,taxonomy:'ETCLOVG-1',history,analysis,coverage,
+      environment:summary.summary?.environment,behavior:taskBehavior(views,details,receipt,history.status),
       currentConfiguration:files?.configuration.length?files.configuration:undefined,
       gaps,issues,details:details.map(reportEvidence),total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
       affectedTasks:new Set(views.filter(v=>!v.trial&&affected.has(v.execution)).map(v=>v.task)).size,
@@ -369,9 +386,11 @@ export class DiagnosisService {
     if(run.history.agent!==agent)throw invalid();
     const {issues,details,draft}=await this.draft(request,read,true);
     const d=details.find(item=>item.id===draft.representative)!;
+    const focus=recentPriority(run)?.focus;
     return {id:'issue/'+ref.diagnosisId+'/'+ref.issueId,subject:'behavior',layers:d.layers,defect:d.defect,
       program:run.program,flaws:issues[0].flaws.filter(f=>f.diagnoses.includes(d.id)).slice(0,4).map(f=>f.id),
       observation:JSON.stringify({observation:d.observation,expectation:d.expectation,version:d.version,
+        current:focus?.detailId===d.id?focus:undefined,
         description:run.history.tasks.find(t=>t.execution===d.execution)?.description,
         requirements:run.history.tasks.find(t=>t.execution===d.execution)?.requirements,
         expectedChange:d.expectedChange,verification:d.test,reviewGaps:d.reviewGaps,

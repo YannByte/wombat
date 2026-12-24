@@ -29,7 +29,11 @@ export function rankSources(view:ExecutionTrace,snapshot:Snapshot){
     }
   }
   return snapshot.sources.map(({text,...asset})=>{
-    const steps=new Set(asset.entries.flatMap(e=>[...scripts.get(e)??[]]));
+    // An actual-use anchor can link a non-command Skill or Hook. Keep the
+    // version check separate from command mentions in the current inventory.
+    const steps=new Set([...view.anchors].flatMap(([id,a])=>
+      a.role==='used'&&a.asset===asset.source&&a.version===asset.version?[id]:[]));
+    for(const entry of asset.entries)for(const id of scripts.get(entry)??[])steps.add(id);
     if(asset.kind==='workflow'||asset.kind==='hook'){
       for(const step of view.steps){
         if(step.result==='unknown'||step.directory!==snapshot.project||!step.command)continue;

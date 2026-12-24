@@ -1,3 +1,4 @@
+import {matchesSkillRead} from '../trial/skill.js';
 import type {EvaluationFiles} from '../storage.js';
 import { snapshotPath,safeCandidate, safeFile, type SnapshotInput as Input } from '@wombat/workspace';
 import { CoreError, type EvaluationArtifact, type EvaluationPlan, type EvaluationTrial } from '../contracts.js';
@@ -112,8 +113,13 @@ export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTur
   const sources=execution.instructionSources??[];
   const sha256=content===null?null:digest(content);
   const observed=sources.filter(source=>source.path===target);
+  // Skill reads happen during a turn. Keep launch-time instruction sources unchanged.
+  const skill=path.basename(target)==='SKILL.md';
+  const skillRead=skill&&content!==null&&observed.every(source=>source.sha256===sha256)&&
+    execution.reads?.find(read=>matchesSkillRead(read,path.join(sandbox(io,id).workspace,target),content));
+  const loaded=skill?!!skillRead:observed.length===1&&observed[0].sha256===sha256;
   const status=sha256===null && execution.instructionSources && !observed.length?'absent':
-    observed.length===1 && observed[0].sha256===sha256?'observed':'unconfirmed';
+    loaded?'observed':'unconfirmed';
   const companions=additional?.map(file=>{
     const text=baseline?file.before:file.after;
     const sha256=text===null || file.unsupported?null:digest(text);
@@ -124,11 +130,11 @@ export function archiveTrace(io:EvaluationFiles, id:string, execution:SessionTur
       sha256 && observed.length && observed.every(event=>event.sha256===sha256)?'observed' as const:'unconfirmed' as const};
   });
   const trace:NonNullable<EvaluationTrial['trace']>={environmentSha256,harness:{target,sha256,status,sources,...(companions?{companions}:{})},complete:complete && !active.size,events:events.slice(0,64)};
-  if (execution.details || events.length || execution.response!==undefined) {
+  if (skillRead || execution.details || events.length || execution.response!==undefined) {
     const documents=execution.details?.documents ?? inputs.map(input=>({
       name:input.path,kind:'input' as const,base64:input.bytes.toString('base64'),view:inputViews?.get(input.path),
     }));
-    const text=JSON.stringify({events,response:execution.response,commands:execution.details?.commands ?? [],
+    const text=JSON.stringify({events,...(skillRead?{skillRead:{itemId:skillRead.itemId,target,sha256:skillRead.sha256}}:{}),response:execution.response,commands:execution.details?.commands ?? [],
       timeline:execution.details?.timeline,componentRuns:execution.componentRuns,documents});
     if (Buffer.byteLength(text)>detailLimit) {
       // Exceeding storage limits is an explicit evidence gap; never seal a truncated copy as complete.

@@ -1,4 +1,8 @@
-import type {ImprovementResult} from '../contracts.js';
+import metadata from '../../package.json' with {type:'json'};
+import {esc,references} from './report-html.js';
+import {hostTrialLines,hostTrialView} from './report-native.js';
+import {diagnosisView} from './report-diagnosis.js';
+import type {ImprovementResult,DiagnosisResult} from '../contracts.js';
 import {reportStyle} from './report-style.js';
 import type {NativeSummary,ComparisonReview,editSummary} from '@wombat/evaluation';
 import {label,locale,t,knownLabel} from '../copy/index.js';
@@ -90,40 +94,8 @@ function direction(r:Count){
   if(!r.paired)return unknown();
   return delta>0?'↑ '+label('improved')+' +'+delta:delta<0?'↓ '+label('regressed')+' '+delta:'= '+t('cli.report.stable');
 }
-function hostTrialLines(data:Data){
-  const trial=data as NativeSummary;
-  const result=[trial.recommendation==='adopt'?t('cli.report.adopt'):
-    trial.recommendation==='keep_original'?t('cli.report.keep'):t('cli.report.more'),
-    t('cli.report.hostCounts',{tasks:trial.taskCount,checks:trial.checkCount,done:trial.executed,total:trial.planned})];
-  result.push('Agent CLI · '+translated(trial.execution)+' · '+t('cli.field.sessions')+' '+trial.budget.sessions+'/'+trial.budget.maxSessions+
-    ' · Token '+(trial.usage.total===undefined?t('cli.report.unavailable'):numeric(trial.usage.total)));
-  if(trial.scope==='once')result.push(t('cli.report.singleTask'));
-  for(const task of trial.tasks){
-    result.push(task.title+' · '+task.output);
-    for(const side of ['baseline','candidate'] as const){
-      const sample=task[side];
-      if(!sample){result.push(label(side)+' · '+unknown());continue;}
-      if(!sample.assignmentVerified)result.push(label(side)+' · '+t('cli.report.assignmentUnknown'));
-      if(!sample.loaded)result.push(label(side)+' · '+t('cli.report.noLoad'));
-      for(const c of sample.checks){
-        const command=task.commands[Number(c.criterionId.slice(8))-1];
-        const name = c.criterionId==='requested-change'?t('cli.report.requested'):
-          c.criterionId.startsWith('protected-')?t('cli.report.protected')+' '+c.criterionId.slice(10):
-          command==='default_help'?t('cli.report.defaultHelp'):command==='long_help'?'--help':
-          command==='syntax'?t('cli.report.syntax'):t('cli.report.call')+' '+c.criterionId.slice(8);
-        const verdict=c.evidence==='complete_trace'?
-          command==='default_help'&&sample.pluginHelp?t('cli.report.pluginOnly'):t('cli.report.invocationMismatch'):
-          c.evidence==='insufficient'?t('cli.report.partial'):
-          c.evidence==='command'?(c.status==='pass'?t('cli.report.ran'):t('cli.report.failed')):translated(c.status);
-        result.push([label(side),name,verdict].join(' · '));
-      }
-      for(const term of sample.violations)result.push(label(side)+' · '+t('cli.report.outOfScope',{term}));
-    }
-  }
-  return result;
-}
 export function reviewLines(data:Data,details:boolean) {
-  if(data.nativeTrial)return hostTrialLines(data);
+  if(data.nativeTrial)return hostTrialLines(data as NativeSummary,details);
   const c=data.comparison as ComparisonReview|undefined;
   if(!c)return improvementLead(data);
   const task=taskNames(c);
@@ -157,14 +129,8 @@ export function reviewLines(data:Data,details:boolean) {
   return lines;
 }
 
-const esc=(x:unknown)=>String(x??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-  .replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const code=(x:unknown)=>typeof x==='string'?esc(x):'—';
 const numeric=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)?String(x):'—';
-function references(values:unknown[],title=t('cli.report.details')){
-  const ids=values.filter(v=>typeof v==='string'&&v.length>0);
-  return ids.length?'<details><summary>'+title+'</summary>'+ids.map(id=>'<code>'+esc(id)+'</code>').join('')+'</details>':'';
-}
 const side=(name:string,value:string)=>'<p class="pair"><b>'+esc(name)+'</b>'+value+'</p>';
 function meter(r:Count,which:'baseline'|'candidate',tone:string){
   const value=r[which],percent=r.paired?100*value/r.paired:0;
@@ -278,7 +244,7 @@ function changeView(data:Data,links:string){
       ' · '+t('cli.report.added',{n:edit.added})+'</p>'+excerpt;
   }).join('');
   const fallback=edits?.some(e=>e.original)?'':t('cli.report.unlinked');
-  return '<h2>'+t('cli.report.change')+'</h2><section>'+files+(links||fallback)+
+  return '<h2 id="revision" tabindex="-1">'+t('cli.report.change')+'</h2><section>'+files+(links||fallback)+
     '<p class="muted">'+t('cli.report.excerpts')+'</p>'+references([data.changeId,data.revision])+'</section>';
 }
 
@@ -287,21 +253,22 @@ export function offlineReport(data:Data,projectId:string){
   const c=data.comparison as ComparisonReview|undefined;
   const comparison=c&&comparisonView(c);
   const improvement=data.attempts!==undefined?improvementView(data):undefined;
-  const host=data.nativeTrial?hostTrialLines(data):undefined;
-  const heading=host?.[0]??(c?advice(c):improvement?.heading??t('cli.report.notAssessed'));
-  const coverage=['planned','executed','conclusive','unconfirmed'].filter(k=>typeof data[k]==='number')
+  const host=data.nativeTrial?hostTrialView(data as NativeSummary):undefined;
+  const diagnosis=data.kind==='diagnosis'?diagnosisView(data.diagnosis as DiagnosisResult):undefined;
+  const heading=diagnosis?.heading??host?.heading??(c?advice(c):improvement?.heading??t('cli.report.notAssessed'));
+  const coverage=host?'':['planned','executed','conclusive','unconfirmed'].filter(k=>typeof data[k]==='number')
     .map(k=>esc(label(k,'field'))+' '+numeric(data[k])).join(' · ');
   const conditions=[data.agent,...Array.isArray(data.models)?data.models:[]].filter(Boolean).map(code);
-  const lead=(c?outcomeLines(data,c):improvement?.facts??[]).map(line=>'<p>'+esc(line)+'</p>').join('');
-  const identity=references([projectId,data.id,data.runId,data.changeId,data.revision,data.assemblySha256],t('cli.report.identity'));
+  const lead=diagnosis?.lead??host?.lead??(c?outcomeLines(data,c):improvement?.facts??[]).map(line=>'<p>'+esc(line)+'</p>').join('');
+  const identity=references([projectId,data.id,data.runId,data.changeId,data.revision,data.assemblySha256,data.inputsSha256,data.environmentSha256,...diagnosis?.ids??[]],t('cli.report.identity'));
   return '<!doctype html><html lang="'+locale()+'"><meta charset="utf-8">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'+
-    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Wombat · '+heading+'</title><style>'+reportStyle+'</style>'+
-    '<main><header><small>Wombat · '+t('cli.report.snapshot')+' · '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC</small>'+
-    '<h1>'+heading+'</h1>'+lead+(coverage?'<p>'+coverage+'</p>':'')+identity+'<small>'+t('cli.report.frozen')+'</small></header>'+
-    (host?host.slice(1).map(line=>'<p>'+esc(line)+'</p>').join(''):comparison?.summary??improvement?.summary??unknown())+
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Wombat · '+esc(heading)+'</title><style>'+reportStyle+'</style>'+
+    '<main><header id="top" tabindex="-1"><small>Wombat '+esc(metadata.version)+' · '+t('cli.report.snapshot')+' · '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC</small>'+
+    '<h1>'+esc(heading)+'</h1>'+lead+(coverage?'<p>'+coverage+'</p>':'')+identity+'<small>'+t('cli.report.frozen')+'</small></header>'+
+    (diagnosis?.summary??host?.summary??comparison?.summary??improvement?.summary??unknown())+
     (c?.criteria.length?'<p class="muted">'+t('cli.report.association')+'</p>':'')+
-    (comparison?.evidence??improvement?.evidence??'')+changeView(data,comparison?.edits??'')+
+    (host?.evidence??comparison?.evidence??improvement?.evidence??'')+changeView(data,comparison?.edits??'')+
     (conditions.length?'<h2>'+t('cli.report.conditions')+'</h2><p>'+conditions.join(' · ')+'</p>':'')+
-    (host?'':usageView(data,!!improvement))+'</main></html>';
+    (diagnosis?'':host?.usage??usageView(data,!!improvement))+'</main></html>';
 }

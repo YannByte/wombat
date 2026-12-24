@@ -15,7 +15,7 @@ import {enforce,scopeFor} from './policy.js';
 const string={type:'string'},array={type:'array',items:string};
 const task={title:string,prompt:string,commands:array,output:string,requiredText:string,protectedText:array};
 const fields={changeId:string,revision:string,scope:{enum:['once','reuse']},model:string,goal:string,files:array,requires:array,
-  tasks:{type:'array',minItems:1,maxItems:2,items:{type:'object',properties:task,required:Object.keys(task),additionalProperties:false}}};
+  tasks:{type:'array',minItems:1,maxItems:3,items:{type:'object',properties:{...task,finalCommands:array,forbiddenCommands:array,partialCommands:array},required:Object.keys(task),additionalProperties:false}}};
 const plan={type:'object',properties:fields,required:Object.keys(fields),additionalProperties:false};
 const definitions={preview:{plan},start:{plan,preview:string},next:{id:string,ticket:string},
   cancel:{id:string},status:{id:string},find:{goal:string,target:string}};

@@ -1,4 +1,5 @@
 import {offlineReport,reviewLines} from '../render/report.js';
+import {projectCommand} from './command.js';
 import {catalog} from './catalog.js';
 import type {Result} from '../ports.js';
 import {resolve} from 'node:path';
@@ -35,7 +36,7 @@ const help={
   compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] [--artifact-sha256 HASH] --agent AGENT --model MODEL [--requires TOOL] [--sessions N] [--trial-timeout-ms MS] [--task-key KEY] [--lesson ID --lesson-revision HASH [--apply-lesson]]\nwombat compare --file TASK.yaml --agent AGENT --model MODEL\nwombat compare (--case ID | --suite NAME) --change ID [--revision HASH] --agent AGENT --model MODEL [--repetitions 1|3|5]',
   suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --agent AGENT --model MODEL [--repetitions 1|3|5] [--trial-timeout-ms MS] [--timeout-ms MS]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
   lesson:'wombat lesson suggest (--from EVALUATION [--run RUN] [--criterion ID] | --source FILE --target PATH) --topic TEXT --practice TEXT --invalid-when TEXT --counterexample TEXT\nwombat lesson list\nwombat lesson review ID\nwombat lesson confirm ID --revision HASH\nwombat lesson test ID --revision HASH --control EVALUATION[:RUN] --treatment EVALUATION[:RUN]',
-  report:'wombat report ID [--run RUN] [--summary | --tasks | --diff | --evidence | --usage | --details | --html]',
+  report:'wombat report ID [--run RUN] [--summary | --tasks | --diff | --evidence | --usage | --details | --html]\nwombat report D_REF --html',
 };
 // Keep the inspected run in the heading. Only the requested slice belongs
 // in the human view. Raw evidence and explicit field selections stay intact.
@@ -56,6 +57,8 @@ function reportView(result:Result<unknown>,id:string,flags:Set<string>){
   const reference=!detailed&&/^[a-f0-9-]{36,64}$/i.test(id)?id.slice(0,12)+'…':id;
   const lines=reviewLines(data,detailed);
   const summary=[...lines,lines.length&&data.stage?reference:reference+'  '+headline].join('\n');
+  if(data.nativeTrial&&!detailed&&!flags.has('--diff')&&!flags.has('--usage')&&!flags.has('--tasks'))
+    return {...result,summary,data:undefined};
   delete data.comparison;
   if(flags.has('--details'))return {...result,summary};
   const focus=flags.has('--tasks')?['tasks']:flags.has('--diff')?['unverifiedPaths','diff']:
@@ -132,11 +135,17 @@ export async function nativeCli(argv:string[]) {
         const root=ports.projectRoot(project);
         const data=result.data as Record<string,unknown>;
         try{
+          if(signal.aborted)throw new CoreError('CANCELLED','Cancelled');
           const snapshot=ports.saveSnapshot(root,offlineReport(data,ports.facts.digest(root)));
           result={...result,summary:t('cli.report.snapshot')+' '+snapshot,data:{id:data.id,runId:data.runId,snapshot}};
         }catch(error){
-          if(error instanceof CoreError&&error.code==='POLICY_DENIED')throw error;
-          throw new CoreError('INVALID_ARGUMENT',t('cli.report.offline'));
+          if(signal.aborted)throw error;
+          const {error:failure}=cliErrorOutput(error);
+          const fallback=data.kind==='diagnosis'?[t('cli.report.diagnosisOffline'),projectCommand(project,'diagnose','issues',requestedId)]:
+            [t('cli.report.offline'),projectCommand(project,'report',requestedId,...options.get('--run')?['--run',options.get('--run')!]:[],'--details')];
+          const message=[failure.code==='POLICY_DENIED'?failure.message:'',...fallback].filter(Boolean).join('\n');
+          printResult({status:'failed',summary:message,data:{...failure,message}},options.json);
+          return 1;
         }
       }else if(command==='report'&&!options.json&&!fields)result=reportView(result,requestedId,options.flags);
       else if(command==='report'&&result.data&&typeof result.data==='object'&&'stage' in result.data){

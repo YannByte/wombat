@@ -17,7 +17,7 @@ import {invalidInput,parseOptions,withCancellation} from './human-input.js';
 import {flag,fieldKinds} from './routes.js';
 
 export const diagnosisCommands={
-  diagnose:['diagnose','','cwd configurationAgents agentVersions requiredInstructions generatedTargets sourceSkillRoots rules evidenceFile task candidate history sourceRefs model sessions mode maxTurns maxTokens taskTokens timeoutMs'],
+  diagnose:['diagnose','','cwd configurationAgents agentVersions requiredInstructions generatedTargets sourceSkillRoots rules evidenceFile task candidate history sourceRefs receiptId model sessions mode maxTurns maxTokens taskTokens timeoutMs'],
   findings:['check_findings','','checkId findingId path rule status'],
   recheck:['recheck','[DIAGNOSIS_ID[:ISSUE_ID]]','checkId findingId'],
   show:['diagnosis_show','DIAGNOSIS_ID:ISSUE_ID','cursor'],
@@ -49,7 +49,7 @@ export async function diagnoseCli(argv:string[]){
   if(sub&&(!Object.hasOwn(diagnosisCommands,sub)||sub==='diagnose'))invalidInput('diagnose');
   const [action,position,fields]=diagnosisCommands[(sub||'diagnose') as keyof typeof diagnosisCommands];
   const keys=['project',...fields.split(' ').filter(Boolean)];
-  const option=(key:string)=>key==='sourceRefs'?'--source-ref':flag(key);
+  const option=(key:string)=>key==='sourceRefs'?'--source-ref':key==='receiptId'?'--receipt':flag(key);
   const many=(key:string)=>key==='sourceRefs'||fieldKinds[key]==='many';
   const options=parseOptions(argv.slice(sub?1:0),keys.map(option),sub?[]:['--dry-run'],keys.filter(many).map(option));
   const {json,positionals,get}=options;
@@ -64,7 +64,8 @@ export async function diagnoseCli(argv:string[]){
       ...sub?[]:['--dry-run  '+t('cli.preview'),'--cwd  '+t('cli.diagnosis.help.cwd'),'--agent  '+t('cli.diagnosis.help.agent'),
         '--rule  '+t('cli.diagnosis.help.rule'),'--skill-root  '+t('cli.diagnosis.help.skill'),
         '--history  '+t('cli.diagnosis.help.history'),'--source-ref  '+t('cli.diagnosis.help.source'),
-        '--model  '+t('cli.diagnosis.help.model'),'--sessions  '+t('cli.diagnosis.help.sessions'),t('cli.diagnosis.help.inquiry')],
+        '--receipt  '+t('cli.diagnosis.help.receipt'),
+        '--model  '+t('cli.diagnosis.help.model'),'--sessions  '+t('cli.diagnosis.help.sessions'),t('cli.diagnosis.help.inquiry'),t('cli.diagnosis.help.defaults')],
       '--json  '+t('cli.diagnosis.help.json'),moreCommands(children)].filter(Boolean).join('\n');
     write(json?{outputVersion:1,command,help,commands:children,examples:[],next:[]}:help,json);
     return 0;
@@ -89,7 +90,8 @@ export async function diagnoseCli(argv:string[]){
   for(const key of keys.slice(1)){
     const name=option(key),value=get(name);
     if(value===undefined)continue;
-    if(['sessions','maxTurns','maxTokens','taskTokens','timeoutMs'].includes(key)){
+    if(key==='receiptId')input[key]=lookup(project,value,'U')?.id??value;
+    else if(['sessions','maxTurns','maxTokens','taskTokens','timeoutMs'].includes(key)){
       if(!/^[1-9]\d*$/.test(value))throw new CoreError('INVALID_ARGUMENT',t('cli.diagnosis.error.sessionValue'));
       input[key==='sessions'?'maxSessions':key]=Number(value);
     }
@@ -127,6 +129,7 @@ export async function diagnoseCli(argv:string[]){
         code==='CAPABILITY_UNAVAILABLE'&&(history||selected)?t('cli.diagnosis.error.source'):
         code!=='INVALID_ARGUMENT'?undefined:
         history&&selected?t('cli.diagnosis.error.scope'):
+        get('--receipt')&&!history&&!selected?t('cli.diagnosis.error.receipt'):
         history&&!/^[1-9]\d*d$/.test(history)?t('cli.diagnosis.error.days'):
         (history||selected)&&!agents.length?t('cli.diagnosis.error.agent'):
         (history||selected)&&agents.length>1?t('cli.diagnosis.error.multi'):

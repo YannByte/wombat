@@ -1,3 +1,4 @@
+import {lookup} from './references.js';
 import {terminal} from '../session.js';
 import type {CatalogReply} from '../ports.js';
 import {CoreError,type OperationInput,type HarnessResult} from '../contracts.js';
@@ -33,6 +34,24 @@ export async function readResult(command:string,args:string[],project:string,get
     return {kind:'record',label:{left:id,right:args[1]},data:suiteDiff(left,right)};
   }
   if (command==='report') {
+    const ref=lookup(project,id,'D');
+    if(ref){
+      // A diagnosis UUID is indistinguishable from a suite ID. Only a scoped
+      // diagnosis reference may select this read. Never widen an issue reference.
+      if(!flags.has('html')||get('run')||ref.issueId||ref.position)return invalid('report');
+      const source={project,diagnosisId:ref.id};
+      const page=await call({action:'diagnosis_issues',...source});
+      if(page.kind!=='diagnosis'||page.diagnosisId!==ref.id||page.checkId!==ref.checkId)return invalid('diagnosis');
+      const focus=page.priority?.focus;
+      let detail;
+      if(focus){
+        const selected=await call({action:'diagnosis_show',...source,issueId:focus.issueId});
+        if(selected.kind!=='diagnosis'||selected.diagnosisId!==ref.id||selected.checkId!==ref.checkId||
+            selected.issues[0]?.id!==focus.issueId)return invalid('diagnosis');
+        detail=selected.details?.find(d=>d.id===focus.detailId&&d.execution===focus.execution);
+      }
+      return {kind:'record',label:id,data:{kind:'diagnosis',id,diagnosis:{...page,details:detail?[detail]:[]}}};
+    }
     const {evaluationId,runId}=evaluationRef(id,get('run'));
     return {kind:'record',...await report({project,id:evaluationId,runId,sections:flags.has('html')?['details']:[...flags]},call)};
   }

@@ -181,7 +181,7 @@ Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --js
 
 ## 在本机检查工作区
 
-`diagnose` 汇总问题。可重复指定 `--skill-root`、`--agent` 和 `--rule`。显式源码根只说明文件进入了检查范围，不能证明宿主已安装或加载 Skill。
+用 `wombat diagnose` 查看项目、工作目录、宿主和发现的指令、Skill 等资产。可重复指定 `--skill-root`、`--agent` 和 `--rule`。检查来源不能证明实际加载或执行。即使没有问题，也能在 `data.environment` 查看概览。用 `wombat report D_REF --html` 导出本地只读快照。无法导出时，用 `wombat diagnose issues D_REF` 查看已保存的结果。
 
 默认只做静态检查。`data.check` 保留静态检查结果，`data.diagnosisId` 定位本次报告。按严重性和受影响任务数查看前三个问题。用 `diagnose issues` 和返回的 `--cursor` 继续查询。详情只读取保存的证据。 旧 Rules 插件的检查 ID 已失效。查询或修复前，请重新运行诊断。
 
@@ -199,7 +199,11 @@ Native 主会话解释事实并协调任务。正式复核需授权宿主为各�
 
 历史诊断先在本机比较任务，不消耗模型会话。`analysis.shortlist` 列出参与比较的独立任务数、有线索的任务数和最多三个优先调查项。每项附入选理由、步骤和可用的实现路径。相似线索的任务数不能证明共同原因。Native 可用 `analysis.reviewed` 核对已复核记录，CLI 用 `analysis.investigations` 查看实际调查及停止原因。
 
-例如，运行 `wombat diagnose --agent codex --history 30d --model MODEL --mode selective --sessions 5 --max-turns 6 --timeout-ms 90000`。`--mode selective` 先把可用会话留给入选任务，再按余量用模型补筛，每批最多 32 条执行。没有本地线索时，一个会话可能全部用于初筛。默认 `--mode full` 直接逐条调查。成功任务也可入选。缺少可核实结果、效果和验收判定时跳过。
+选定历史后，查看 `data.behavior` 中可核对的明确要求。按独立任务统计，未知项单列。命令退出成功不能证明最终交付符合要求。纠正数只包括能关联原要求的明确提醒。失败步骤的用量和耗时仅表示已观察的开销。
+
+要复查写入后的表现，在已选择 `--history` 或 `--source-ref` 的诊断中加 `--receipt RECEIPT_ID`。Wombat 会核对当前项目的写入回执和文件。查看 `data.behavior.followUp`。只有写入后、要求可比且有实际使用相同版本证据的任务才能计入。旧回执缺少写入时间、未确认版本或目标无法匹配时，不能判断是否复发。
+
+使用 `--history` 和 `--model` 时，默认按本地入选顺序调查。没有任务入选时不启动模型。手选 `--source-ref` 时默认逐条调查。显式指定 `--mode full` 可直接逐条调查。显式指定 `--mode selective` 时，先保留入选任务的调查机会，再按剩余会话用模型补筛，每批最多 32 条执行。成功任务也可入选。缺少可核实结果、效果和验收判定时跳过。
 
 每次调查复用一个只读 Codex 线程，默认最多 6 轮，含最终答复。`--max-turns` 最多设为 20。提供方不支持续轮时，在请求补证时停止。整次分析默认限时 90 秒。可选的 `--max-tokens` 和 `--task-tokens` 分别限制总体和单次调查。已报告用量达到阈值或无法计量时停止相应的后续调用，单轮可能超过阈值。查看 `analysis.investigations` 核对轮次、证据读取和停止原因。
 

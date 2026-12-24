@@ -59,6 +59,7 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
       }
       task.attributed=review.details.filter(d=>d.responsible.length).length;
       run.analysis.reviewed=[...new Set([...run.analysis.reviewed??[],review.execution])];
+      run.analysis.uncovered=run.analysis.uncovered.filter(id=>id!==review.execution);
     }else for(const group of review.groups){
       const affected=new Set<string>();
       for(const id of group.ids){

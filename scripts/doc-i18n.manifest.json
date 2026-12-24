@@ -256,6 +256,11 @@
       "record": "docs/decisions/proposed/product/2026-11-20-harness-improvement.i18n.json"
     },
     {
+      "zh": "docs/decisions/proposed/product/2026-12-24-first-use-review.md",
+      "en": "docs/decisions/proposed/product/2026-12-24-first-use-review.en.md",
+      "record": "docs/decisions/proposed/product/2026-12-24-first-use-review.i18n.json"
+    },
+    {
       "zh": "docs/decisions/proposed/architecture/2026-12-22-host-native.md",
       "en": "docs/decisions/proposed/architecture/2026-12-22-host-native.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-22-host-native.i18n.json"

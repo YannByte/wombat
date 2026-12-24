@@ -1,12 +1,16 @@
 import path from 'node:path';
-import {digest} from '@wombat/runtime';
+import {digest,note} from '@wombat/runtime';
 import {lineAt,object,type Source,type WorkspaceFacts} from '@wombat/workspace';
 import type {DiagnosisDetail,DiagnosisResult} from '../contracts.js';
 import type {ExecutionTrace} from './trace.js';
 
 // Only use the files already examined by this check. No log-derived paths are opened.
 // A matching instruction today is an investigation lead, not a historical use anchor.
-export function currentFiles(inputs:WorkspaceFacts,project:string,views:ExecutionTrace[]){
+export function currentFiles(inputs:{
+  workflows:Pick<WorkspaceFacts['workflows'],'manifest'|'scripts'|'commands'>;
+  instructions:Pick<WorkspaceFacts['instructions'],'instructions'>;
+  references:WorkspaceFacts['references'];
+},project:string,views:ExecutionTrace[]){
   const {manifest,commands}=inputs.workflows;
   const documents=new Set([...inputs.instructions.instructions,...commands.map(c=>c.file),
     ...inputs.references.map(r=>r.file)]);
@@ -21,11 +25,11 @@ export function currentFiles(inputs:WorkspaceFacts,project:string,views:Executio
     const previous=matches.get(key);
     if(previous)return previous;
     const leads:NonNullable<DiagnosisDetail['leads']>=[];
-    function add(file:Source,offset:number,basis:string,relation?:typeof leads[number]['relation']){
+    function add(file:Source,offset:number,basis:string,relation?:typeof leads[number]['relation'],quote?:string){
       if(!file.fingerprint||!file.text||leads.length>=4)return;
       const source=path.relative(project,file.source).split(path.sep).join('/');
       if(!source||source.startsWith('../')||path.isAbsolute(source)||/[\x00-\x1f\x7f]/.test(source))return;
-      leads.push({source,line:offset>=0?lineAt(file.text,offset):undefined,version:file.fingerprint,basis,relation});
+      leads.push({source,line:offset>=0?lineAt(file.text,offset):undefined,version:file.fingerprint,basis,relation,quote:note(quote)&&quote.length<=180?quote:undefined});
     }
     if(reporting)for(const file of instructions){
       // A guard already present is a reason to test its use, never to duplicate it.
@@ -58,7 +62,7 @@ export function currentFiles(inputs:WorkspaceFacts,project:string,views:Executio
             /^(?:[.。]?$| before changing files[.]?$)/i.test(line.slice(line.indexOf(action)+action.length).replace(/^\x60/,''))&&
             !(action==='task start'&&[...instructions].some(s=>s.text?.includes('task show')));
           add(file,i,directive?'Current instruction directs this operation. Verify its scope and actual use.':
-            'Current instruction mentions this operation. Historical use is unconfirmed.',directive?'directive':undefined);
+            'Current instruction mentions this operation. Historical use is unconfirmed.',directive?'directive':undefined,directive?line:undefined);
         }
         if(leads.length>=4)break;
       }
@@ -94,7 +98,19 @@ export function currentFiles(inputs:WorkspaceFacts,project:string,views:Executio
       if(anchor?.role==='used'&&key&&typeof script==='string'&&anchor.version===digest(script)&&
         (call.step.command==='npm run '+key||key==='test'&&call.step.command==='npm test')&&
         leads?.some(l=>l.source==='package.json'&&l.relation==='entry')){
-        detail.matchedScript={step:call.step.id,suiteNotStarted:anchor.effect==='suite_not_started'&&key==='test'};
+        const suiteNotStarted=anchor.effect==='suite_not_started'&&key==='test';
+        detail.matchedScript={step:call.step.id,suiteNotStarted};
+        // Quote only the confirmed placeholder value, never the surrounding
+        // manifest (which may be minified or include unrelated settings).
+        if(suiteNotStarted&&manifest?.text){
+          const literal=JSON.stringify(script);
+          const start=manifest.text.indexOf('"scripts"');
+          const at=start<0?-1:manifest.text.indexOf(literal,start);
+          if(at>=0&&literal.length<=180&&manifest.text.indexOf(literal,at+1)<0){
+            const line=lineAt(manifest.text,at);
+            detail.leads=leads.map(l=>l.source==='package.json'&&l.relation==='entry'?{...l,line,quote:literal}:l);
+          }
+        }
       }
     }
   }};

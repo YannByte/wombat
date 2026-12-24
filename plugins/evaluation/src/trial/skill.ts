@@ -3,6 +3,12 @@ import {digest,type ExecutionScope,type SkillSessions} from '@wombat/runtime';
 import {CoreError} from '@wombat/runtime/contracts';
 import type {SkillProbeFactory} from './skill-port.js';
 
+// Both activation probes and task turns compare the observed output of a read
+// with the selected Skill at its exact sandbox path.
+export function matchesSkillRead(read:{path:string;sha256:string},target:string,text:string){
+  return read.path===target&&read.sha256===digest(text.trimEnd());
+}
+
 export const openSkill=(providers:SkillSessions,execute:ExecutionScope):SkillProbeFactory=>(create,id,reserve,trialTimeoutMs=defaultTrialTimeoutMs)=>{
   const sessions=providers.session(id);
   const discovery=providers.discovery(id);
@@ -45,8 +51,7 @@ export const openSkill=(providers:SkillSessions,execute:ExecutionScope):SkillPro
           const {threadId,turnId,usage}=result;
           const scope={threadId,turnId,usage};
           if (result.status!=='completed') return {...scope,evidence:'unavailable',reason:result.reason};
-          const expected=text===null?undefined:digest(text.trimEnd());
-          const read=skill && expected && result.reads?.find(item=>item.path===skill.path && item.sha256===expected);
+          const read=skill && text!==null && result.reads?.find(item=>matchesSkillRead(item,skill.path,text));
           if (read) return {...scope,evidence:'native_read',itemId:read.itemId};
           if (result.observationComplete && task.kind!=='explicit') return {...scope,evidence:'complete_observation'};
           return {...scope,evidence:'unavailable',reason:'The agent could not establish a Skill read or a complete negative observation.'};

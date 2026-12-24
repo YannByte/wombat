@@ -40,6 +40,52 @@ function fixture(t:TestContext){
   return {run,record,msg,call,history,cwd,program,dir,env};
 }
 
+test('Native and CLI retain the same bounded project overview without history or model access',async t=>{
+  const {run,cwd,env,program,record}=fixture(t);
+  await buildNativeProgram(program);
+  record('unselected','PRIVATE_MARKER',[]);
+  run('collect',{receiptId:'receipt'},'INVALID_ARGUMENT');
+  const empty=run('collect',{});
+  assert.equal(empty.environment.assets,0);
+  assert.equal(empty.history.status,'not_requested');
+  assert.equal(empty.behavior,undefined);
+  writeFileSync(join(cwd,'AGENTS.md'),'Verify changes.\n');
+  const small=run('collect',{});
+  assert.equal(small.environment.examples[0].path,'AGENTS.md');
+  assert.equal(small.environment.omitted,false);
+  for(let i=0;i<4;i++){
+    const name='check-'+i,dir=join(cwd,'.agents','skills',name);
+    mkdirSync(dir,{recursive:true});
+    const refs=Array.from({length:12},(_,k)=>'Read [guide](guide-'+k+'.md).').join('\n');
+    writeFileSync(join(dir,'SKILL.md'),'---\nname: '+name+'\ndescription: Review changes.\n---\n'+refs);
+    for(let k=0;k<12;k++)writeFileSync(join(dir,'guide-'+k+'.md'),'Review the result.\n');
+  }
+  const report=run('collect',{});
+  assert.equal(report.total,0);
+  assert.equal(report.analysis.sessions,0);
+  assert.equal(report.history.status,'not_requested');
+  assert.equal(report.check.harnesses,undefined);
+  assert.ok(Buffer.byteLength(JSON.stringify(report.check))<16*1024);
+  assert.deepEqual(report.environment,report.check.summary.environment);
+  assert.equal(report.environment.omitted,true);
+  assert.deepEqual(report.environment.counts,[{kind:'instruction',count:1},{kind:'skill',count:4}]);
+  assert.equal(report.environment.examples.length,5);
+  assert.ok(existsSync(report.environment.reportPath));
+  writeFileSync(join(cwd,'AGENTS.md'),'A different version.\n');
+  assert.deepEqual(run('issues',{diagnosisId:report.diagnosisId}).environment,report.environment);
+  for(const mode of ['--json','--lang']){
+    const args=['diagnose','issues',report.diagnosisId,mode,...mode==='--lang'?['zh']:[]];
+    const cli=spawnSync(process.execPath,[join(process.cwd(),'dist/wombat.js'),...args],{cwd,env,encoding:'utf8',timeout:15000});
+    assert.equal(cli.status,0,cli.stderr);
+    if(mode==='--json')assert.deepEqual(JSON.parse(cli.stdout).data.environment,report.environment);
+    else{
+      for(const source of report.environment.examples)assert.ok(cli.stdout.includes(source.path));
+      assert.match(cli.stdout,/wombat report D[a-f0-9]{10} --html/);
+      assert.doesNotMatch(cli.stdout,/PRIVATE_MARKER|\.json\b|--history/);
+    }
+  }
+});
+
 test('history recommends review of independent tasks without model calls or attribution',async t=>{
   const {run,record,call,history,cwd,program,env}=fixture(t);
   await buildNativeProgram(program);

@@ -116,7 +116,7 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
   // Keep the whole trajectory when it fits. For very long runs, preserve the
   // investigation targets before filling remaining space in chronological order.
   const important=new Set([...currentOnly.map(c=>c.step),...input.outcomeCandidates,...input.anchors.map(a=>a.id),
-    ...input.goal.requirements.flatMap(r=>r.steps),...input.goal.recovery.flatMap(r=>[...r.failed,...r.recovered])]);
+    ...inspection.index.flatMap(asset=>asset.steps),...input.goal.requirements.flatMap(r=>r.steps),...input.goal.recovery.flatMap(r=>[...r.failed,...r.recovered])]);
   const priority=(s:typeof steps[number])=>important.has(s.id)?0:
     s.result==='failure'||s.verdict||s.forbidden||s.signal||s.effect?1:2;
   let remaining=108*1024-Buffer.byteLength(JSON.stringify({...data,steps:[]}));

@@ -158,6 +158,8 @@ test('scoped operations separate history, independent sessions, current replies 
     assert.equal(host.get(name)!.authorization,undefined,name);
   assert(!keys('task resolve').has('sourceRef'));
   assert(!keys('diagnosis collect').has('history'));
+  assert(!keys('diagnosis collect').has('receiptId'));
+  assert(keys('diagnosis history').has('receiptId'));
   assert(!keys('diagnosis history').has('model'));
   assert(host.get('diagnosis analyze')!.inputs.every(i=>i.required.includes('model')));
   for(const key of ['taskId','paths','options','issue','findings','source'])assert(keys('improvement prepare').has(key),key);

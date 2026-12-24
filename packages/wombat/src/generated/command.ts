@@ -526,6 +526,7 @@ export type Command =
         revision: string;
       };
       history?: string;
+      receiptId?: string;
       /**
        * @minItems 1
        * @maxItems 64

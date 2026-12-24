@@ -6,8 +6,19 @@ export function comparableProfiles(a:EvaluationTrial['actual'],b:EvaluationTrial
     a.effort===b.effort && a.serviceTier===b.serviceTier;
 }
 
+// Delivery evidence remains on each trial, even if it cannot establish a
+// comparison between two loaded Skill versions.
+export function skillVersionsBound(before:EvaluationTrial,after:EvaluationTrial) {
+  const a=before.trace?.harness,b=after.trace?.harness;
+  if (![a,b].some(h=>h?.target.split('/').at(-1)==='SKILL.md')) return true;
+  if (!a||!b||a.target!==b.target||b.status!=='observed'||!b.sha256) return false;
+  // Adding a project Skill has a frozen empty control. An existing Skill
+  // without a matching read remains unconfirmed.
+  return a.sha256===null?a.status==='absent':!!a.sha256&&a.status==='observed';
+}
+
 export function probeObservations(criteria:Criterion[],before:EvaluationTrial,after:EvaluationTrial) {
-  const comparable=comparableProfiles(before.actual,after.actual) && before.status==='completed' && after.status==='completed';
+  const comparable=skillVersionsBound(before,after)&&comparableProfiles(before.actual,after.actual) && before.status==='completed' && after.status==='completed';
   return criteria.map(item=>{
     const base=before.criteria.find(c=>c.criterionId===item.id)?.status??'unconfirmed';
     const candidate=after.criteria.find(c=>c.criterionId===item.id)?.status??'unconfirmed';
@@ -27,7 +38,7 @@ function outcomeFor(item:Criterion,base:string|undefined,after:string|undefined,
 
 export function compare(criteria: Criterion[],
   baseline: { ref: TrialReference; trial: EvaluationTrial }, candidate: { ref: TrialReference; trial: EvaluationTrial },varyModel=false): EvaluationComparison[] {
-  const comparable=comparableProfiles(baseline.trial.actual,candidate.trial.actual,varyModel);
+  const comparable=skillVersionsBound(baseline.trial,candidate.trial)&&comparableProfiles(baseline.trial.actual,candidate.trial.actual,varyModel);
   return criteria.map(item => {
     const base = baseline.trial.criteria.find(value => value.criterionId === item.id)?.status;
     const after = candidate.trial.criteria.find(value => value.criterionId === item.id)?.status;

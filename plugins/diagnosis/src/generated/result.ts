@@ -1,6 +1,8 @@
 /* Generated from TypeScript contracts. Run pnpm contracts:generate. */
 
 export type Model =
+  | DiagnosisEnvironment
+  | DiagnosisBehavior
   | StaticObservation
   | Finding
   | DiagnosisResult
@@ -13,6 +15,83 @@ export type Model =
   | AgentId;
 export type AgentId = "codex" | "claude-code" | "dsh" | "antigravity";
 
+export interface DiagnosisEnvironment {
+  project: string;
+  cwd: string;
+  /**
+   * @maxItems 8
+   */
+  configurationAgents: AgentId[];
+  agentVersions: {
+    codex?: string;
+    "claude-code"?: string;
+    dsh?: string;
+    antigravity?: string;
+  };
+  assets: number;
+  /**
+   * @maxItems 8
+   */
+  counts: {
+    kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
+    count: number;
+  }[];
+  /**
+   * @maxItems 8
+   */
+  examples: {
+    agent: AgentId;
+    id: string;
+    kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
+    name: string;
+    path?: string;
+    fingerprint?: string;
+    layer: "workspace" | "user" | "managed" | "builtin" | "extension" | "runtime";
+    activation: "always" | "on_demand" | "explicit" | "event" | "conditional";
+    availability: "expected" | "shadowed" | "unconfirmed" | "blocked";
+  }[];
+  /**
+   * @maxItems 8
+   */
+  gaps: string[];
+  excluded: number;
+  truncated: boolean;
+  omitted: boolean;
+  reportPath: string;
+}
+export interface DiagnosisBehavior {
+  completed: number;
+  conclusive: number;
+  unknown: number;
+  /**
+   * @maxItems 12
+   */
+  checks: {
+    action: string;
+    mode: "required" | "forbidden";
+    passed: number;
+    failed: number;
+    unknown: number;
+    example?: string;
+    counterexample?: string;
+  }[];
+  omitted: number;
+  recovered: number;
+  recoveryExample?: string;
+  corrections: number;
+  correctionExample?: string;
+  durationMs?: number;
+  tokens?: number;
+  followUp?: {
+    revision: string;
+    appliedAt?: string;
+    matched: number;
+    recurred: number;
+    unknown: number;
+    example?: string;
+    status: "missing_time" | "no_tasks" | "unconfirmed" | "observed";
+  };
+}
 export interface StaticObservation {
   state: "present" | "missing" | "unknown" | "invalid" | "irrelevant" | "blocked" | "shadowed";
   target?: "package" | "script" | "make" | "reference" | "variable";
@@ -61,6 +140,8 @@ export interface DiagnosisResult {
   diagnosisId: string;
   checkId: string;
   check?: CheckResult;
+  environment?: DiagnosisEnvironment;
+  behavior?: DiagnosisBehavior;
   /**
    * @maxItems 64
    */
@@ -105,6 +186,9 @@ export interface DiagnosisResult {
       source?: string;
       line?: number;
       verifyFirst: boolean;
+      version?: string;
+      quote?: string;
+      protect?: string;
       expectedChange?: string;
       verification?: string;
       summary?: string;
@@ -125,6 +209,7 @@ export interface DiagnosisResult {
       line?: number;
       version: string;
       basis: string;
+      quote?: string;
       relation?: "directive" | "coverage" | "entry" | "manager";
     }[];
   }[];
@@ -232,7 +317,7 @@ export interface DiagnosisResult {
         step: string;
         source?: string;
         tasks: number;
-        reason: "requirement" | "reporting" | "interrupted" | "repeated" | "recurring";
+        reason: "requirement" | "reporting" | "interrupted" | "repeated" | "recurring" | "correction" | "detour";
       }[];
     };
     /**
@@ -370,6 +455,7 @@ export interface CheckResult {
   };
   summary?: {
     reportPath: string;
+    environment?: DiagnosisEnvironment;
     totals: {
       passed: number;
       issue: number;
@@ -582,6 +668,7 @@ export interface DiagnosisDetail {
     line?: number;
     version: string;
     basis: string;
+    quote?: string;
     relation?: "directive" | "coverage" | "entry" | "manager";
   }[];
   matchedScript?: {

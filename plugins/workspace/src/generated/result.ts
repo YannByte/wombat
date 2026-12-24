@@ -605,6 +605,7 @@ export interface ChangeResult {
   };
   status: "proposed" | "applying" | "applied" | "undoing" | "undone";
   receiptId?: string;
+  appliedAt?: string;
   /**
    * @maxItems 8
    */
@@ -1015,6 +1016,7 @@ export interface CheckResult {
   };
   summary?: {
     reportPath: string;
+    environment?: DiagnosisEnvironment;
     totals: {
       passed: number;
       issue: number;
@@ -1065,6 +1067,50 @@ export interface StaticObservation {
   host?: string;
   approval?: boolean;
   constraint?: "outside" | "truncated" | "omitted" | "generated" | "conditional";
+}
+export interface DiagnosisEnvironment {
+  project: string;
+  cwd: string;
+  /**
+   * @maxItems 8
+   */
+  configurationAgents: AgentId[];
+  agentVersions: {
+    codex?: string;
+    "claude-code"?: string;
+    dsh?: string;
+    antigravity?: string;
+  };
+  assets: number;
+  /**
+   * @maxItems 8
+   */
+  counts: {
+    kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
+    count: number;
+  }[];
+  /**
+   * @maxItems 8
+   */
+  examples: {
+    agent: AgentId;
+    id: string;
+    kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
+    name: string;
+    path?: string;
+    fingerprint?: string;
+    layer: "workspace" | "user" | "managed" | "builtin" | "extension" | "runtime";
+    activation: "always" | "on_demand" | "explicit" | "event" | "conditional";
+    availability: "expected" | "shadowed" | "unconfirmed" | "blocked";
+  }[];
+  /**
+   * @maxItems 8
+   */
+  gaps: string[];
+  excluded: number;
+  truncated: boolean;
+  omitted: boolean;
+  reportPath: string;
 }
 export interface EvaluationRun {
   runState?: RunState;

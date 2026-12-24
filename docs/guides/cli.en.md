@@ -181,7 +181,7 @@ For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms
 
 ## Check a workspace locally
 
-`diagnose` summarizes issues. Repeat `--skill-root`, `--agent` and `--rule` as needed. Scanning a source root establishes file coverage only. Installation and loading require separate host evidence.
+Use `wombat diagnose` to see the project, working directory, host and discovered assets such as instructions and Skills. Repeat `--skill-root`, `--agent` and `--rule` as needed. Discovery cannot prove loading or execution. See `data.environment` even if there are no issues. Export a local read-only snapshot with `wombat report D_REF --html`. If export is unavailable, use `wombat diagnose issues D_REF` to read the saved results.
 
 The default scan is local. Run a new diagnosis before you query or repair a finding from the former Rules plugin. Its check IDs are invalid in Diagnosis. Find the static result in `data.check` and the report ID in `data.diagnosisId`. Review up to three issues in order of severity and affected task count. Use `diagnose issues` with the returned `--cursor` to continue. Details use saved evidence only.
 
@@ -199,7 +199,11 @@ In Native, the main session explains facts and coordinates work. For formal revi
 
 History diagnosis compares tasks locally before any model calls. `analysis.shortlist` lists the number of distinct tasks considered, the number with leads and up to three picks. Check each reason, step and related source. The task count for each pick describes a similar signal. Check actual coverage in `analysis.reviewed` for Native and `analysis.investigations` for the CLI.
 
-For example, run `wombat diagnose --agent codex --history 30d --model MODEL --mode selective --sessions 5 --max-turns 6 --timeout-ms 90000`. With `--mode selective`, use available sessions for the shortlist first. Triage can screen other executions in batches of up to 32 per session. Without local leads, one session can be spent entirely on triage. The default `--mode full` investigates eligible executions directly. Successful tasks are eligible. Skip executions without a known result, effect or verdict.
+After you select history, see `data.behavior` for explicit requirements that the records can verify. Counts refer to distinct tasks. Unknowns are separate. A successful exit does not prove that the final delivery met the requirements. Correction counts include only explicit reminders linked to the original requirement. Time and usage for failed steps describe observed costs only.
+
+To check behavior after a write, add `--receipt RECEIPT_ID` to a diagnosis with `--history` or `--source-ref`. Wombat checks the receipt and files in the current project. See `data.behavior.followUp`. Only later tasks with comparable requirements and evidence of use of the same version count. Recurrence is unknown if an old receipt has no write time, the version is uncertain or the goal cannot be matched.
+
+With `--history` and `--model`, the default investigation follows the local shortlist in order. An empty shortlist starts no model. With `--source-ref`, the default is to investigate each eligible execution. Specify `--mode full` to investigate executions directly. With explicit `--mode selective`, Wombat reserves sessions for the shortlist first. It can use remaining sessions to screen batches of up to 32 executions. Successful tasks are eligible. Skip executions without a known result, effect or verdict.
 
 Each investigation reuses one read-only Codex thread for up to six turns by default, including the answer. Use `--max-turns` up to 20. A provider without continuation stops if another turn is needed. The default analysis deadline is 90 seconds. Optional `--max-tokens` and `--task-tokens` stop new work after reported total or per-inquiry usage reaches the threshold or becomes unavailable. A turn can exceed the threshold. Check `analysis.investigations` for turns, evidence reads and stop reasons.
 

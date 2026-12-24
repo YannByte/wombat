@@ -210,12 +210,12 @@ export function bindNative(signal:AbortSignal,schemasByAction:(Shape&{properties
       }
       if(action!=='diagnose')return [{properties:fields,required}];
       if(name==='diagnosis preview')return [{properties:fields,required}];
-      const {sourceRefs,history:window,model,maxSessions,mode,maxTurns,timeoutMs,maxTokens,taskTokens,...scope}=fields;
+      const {sourceRefs,history:window,receiptId,model,maxSessions,mode,maxTurns,timeoutMs,maxTokens,taskTokens,...scope}=fields;
       const analyze=name==='diagnosis analyze';
       if(!history&&!analyze)return [{properties:scope,required}];
       const {candidate,...base}=scope;
       return ['history','sourceRefs'].map(key=>({
-        properties:{...base,[key]:key==='history'?window:sourceRefs,
+        properties:{...base,receiptId,[key]:key==='history'?window:sourceRefs,
           ...analyze?{model,maxSessions,mode,maxTurns,timeoutMs,maxTokens,taskTokens}:{}},
         required:[key,...analyze?['model']:[]]
       }));

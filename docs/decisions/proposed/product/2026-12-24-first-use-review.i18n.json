@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release": {
+      "zh": "c2fb2d495435b59beb581220d3b36db070f784cdbc6578d0f23a4debe023c512",
+      "en": "6fdc67d4333a8ae30fc0ceff3053fb7324af05e3f6432c00eca9657f1cbd3dd9"
+    },
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/problem": {
+      "zh": "04076796d65282930ed890bae501544c5a1418705393e3c14e2c5296d5f661cb",
+      "en": "ab95bea7b44e1ec42ebd5ec799347e1d468408d8017bb0ea46be25e771103976"
+    },
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal": {
+      "zh": "35a2f7020ef489a034743bb11f865159a6730468410c589084c4329e167602ba",
+      "en": "58afb5c679085d041a7c1e12e3efde02e9097a19e82e7ff29c06f5306f9df1e6"
+    },
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal/first-use": {
+      "zh": "1e0e55892bb919c826ba24098b7c8f873cbf9d782e57dd1dd0c248e01e7fbdc0",
+      "en": "22da1f8fb139706f7a5edc55fbd89f3881998e21390b908183a0f5bf86dbcdd8"
+    },
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal/review-on-demand": {
+      "zh": "1e57eab9ee89229bdb44092ddf107ecce205a83ef855ba9f39b0c93042c9d23d",
+      "en": "6f4a087150f6537f0350f396a8bf9f6d3e51839e5348b371a37afd1835aa8f03"
+    },
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/proposal/return-visits": {
+      "zh": "ae80401fd8b2316fd94179349ca7fc352e09c9eb8f922ed4c731a99ea9470047",
+      "en": "d211b3da9d473dc69498a7991f72a3429be004789d869b5adce6b1c84c50e1dc"
+    },
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/alternatives-considered": {
+      "zh": "476ed84167e93912840ee974f8697f113b24dc926378e092dfae0fa139c663f6",
+      "en": "fd1bd72444e78a99f3bda054ffc659109af11cc38ceab23ac269ef6864384b71"
+    },
+    "/decision-note-test-the-environment-overview-and-read-only-review-in-the-first-release/acceptance-criteria": {
+      "zh": "947cc70ffcfcc4ce7aa5199e07b0de91c2c8aca1a84ccdeb5d20326f21662f11",
+      "en": "efbc5354574ff237ee2eebc4b1e693651d99d17e4d0e6bca394cef96763257a7"
+    }
+  }
+}

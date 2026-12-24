@@ -55,7 +55,7 @@ type Directory = { path: string; identity: string };
 type Phase = 'applying' | 'applied' | 'undoing' | 'undone';
 type Application = {
   executionScopeSha256:string; undoScopeSha256?:string; undoCount?:number;
-  receiptId: string; revision: string; activationVersion: number; phase: Phase; written:number; directories: Directory[]; verification?: TrialReference;
+  receiptId: string; appliedAt?:string; revision: string; activationVersion: number; phase: Phase; written:number; directories: Directory[]; verification?: TrialReference;
 };
 type Selection = { requestId: string; expected: number; revision: string; reason: string; verification?: TrialReference };
 type Change = {
@@ -180,6 +180,7 @@ function isDirectory(project: string, target: string, value: unknown): value is 
 
 function isApplication(id: string, project: string, target: string, value: unknown): value is Application {
   return object(value) && validDigest(value.executionScopeSha256) &&
+    (value.appliedAt===undefined||typeof value.appliedAt==='string'&&Number.isFinite(Date.parse(value.appliedAt))) &&
     (value.undoScopeSha256===undefined || validDigest(value.undoScopeSha256) &&
       Number.isSafeInteger(value.undoCount) && Number(value.undoCount)>=Number(value.written)) &&
     (value.verification === undefined || trialRef(value.verification)) && receiptSuffix(id, value.receiptId) && validDigest(value.revision) &&
@@ -346,7 +347,7 @@ function result(change: Change, candidate = candidateOf(change), supplied?: Appl
     ...(checkEvidence ? { checkEvidence } : {}),
     ...(candidate.joint ? {unverifiedPaths:candidate.joint.unverifiedPaths}:{}),
     ...(candidate.lineage ? { unverifiedPaths:candidate.lineage.unverifiedPaths, baseline:candidate.lineage.baseline, parents: candidate.lineage.parents, lessonUses: candidate.lineage.lessonUses } : {}),
-    ...(application ? { receiptId: application.receiptId, executionScopeSha256:application.executionScopeSha256, undoScopeSha256:application.undoScopeSha256, verification: application.verification } : {}),
+    ...(application ? { receiptId: application.receiptId, appliedAt:application.appliedAt, executionScopeSha256:application.executionScopeSha256, undoScopeSha256:application.undoScopeSha256, verification: application.verification } : {}),
   };
 }
 
@@ -369,7 +370,12 @@ function recover(transaction: WorkspaceStorage, file: ChangeStore, change: Chang
   const candidate=candidateOf(change,pending.revision);
   const written=observedProgress(transaction.files, change,candidate);
   if (Math.abs(pending.written-written)>1) throw conflict();
-  if (pending.phase==='applying' && written===targets(change,candidate).length) pending.phase='applied';
+  if (pending.phase==='applying' && written===targets(change,candidate).length) {
+    pending.phase='applied';
+    // After a crash, the first confirmed complete write is a conservative
+    // boundary. Historical receipts without a timestamp remain unknown.
+    pending.appliedAt=new Date().toISOString();
+  }
   pending.written=written;
   save(transaction, file, change);
   return pending.phase;

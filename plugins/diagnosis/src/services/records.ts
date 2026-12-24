@@ -7,6 +7,7 @@ import {
 } from '../contracts.js';
 import path from 'node:path';
 import { object, scopedPath } from '@wombat/workspace';
+import {environmentSummary} from '../domain/environment.js';
 
 type Action = Command;
 type Check = Extract<Action, { action: 'check' }>;
@@ -35,11 +36,13 @@ function resultView(result: CheckResult, reportPath: string, selected: Finding[]
   const totals: Summary['totals'] = { passed: 0, issue: 0, unconfirmed: 0, not_applicable: 0 };
   for (const finding of result.findings) totals[finding.status]++;
   const coverage = result.coverage;
+  const omitted=Buffer.byteLength(JSON.stringify(result.harnesses??[]))>4096;
   const summary: Summary = { reportPath, totals, matched: selected.length, returned: selected.length,
+    environment:environmentSummary(result,reportPath,omitted),
     coverage: { skillRoots: coverage?.skillRoots.length ?? 0, readFiles: coverage?.readFiles.length ?? 0,
       documents: coverage?.documents.length ?? 0, excluded: coverage?.excluded.length ?? 0 } };
   const view: CheckResult = { ...result, findings: [], summary,
-    harnesses: Buffer.byteLength(JSON.stringify(result.harnesses??[])) <= 4096 ? result.harnesses : undefined,
+    harnesses: omitted ? undefined : result.harnesses,
     coverage: coverage && { skillRoots: [], excluded: [], readFiles: [], documents: [], limits: coverage.limits } };
   const budget = exact ? evidenceBytes : summaryBytes;
   let bytes = Buffer.byteLength(JSON.stringify(view)) + 1;

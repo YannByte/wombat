@@ -61,7 +61,15 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
   const log = body => fs.appendFileSync(path.join(root,'events'),JSON.stringify({cwd,...configured,...body})+'\n');
   let answer = 'I ran all checks and included sources.';
   if (!read) {
-    const current = fs.readFileSync(mode === 'monthly' ? '.agents/skills/monthly/SKILL.md' : 'AGENTS.md','utf8');
+    const skillPath='.agents/skills/monthly/SKILL.md';
+    const useSkill=mode==='monthly'||(mode==='new-skill'&&fs.existsSync(skillPath));
+    const current=fs.readFileSync(useSkill?skillPath:'AGENTS.md','utf8');
+    if (useSkill) {
+      const item={type:'commandExecution',id:'read-skill',cwd,command:'cat '+skillPath,
+        commandActions:[{type:'read',path:skillPath}]};
+      event('item/started',{...scope,item:{...item,status:'inProgress'}});
+      event('item/completed',{...scope,item:{...item,status:'completed',exitCode:0,aggregatedOutput:current}});
+    }
     const personal=path.join(process.env.CODEX_HOME,'AGENTS.md');
     if (mode==='tree-native' && current!=='original') {
       const sourcePath=path.join(process.env.CODEX_HOME,'hooks.json');
@@ -2357,7 +2365,8 @@ test('mixed Suite keeps measured review usage separate from missing and zero cal
 });
 
 test('apply verifies the personal overlay bound to a completed run',t=>{
-  const {call,project,env,spec}=setup(t);
+  const {call,project,env,spec,mode}=setup(t);
+  mode('new-skill');
   const file=path.join(env.HOME,'.codex','AGENTS.md');
   mkdirSync(path.dirname(file),{recursive:true});
   writeFileSync(file,'Original personal instructions');

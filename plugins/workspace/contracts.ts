@@ -128,7 +128,7 @@ export const definitions = {
     lessonUses: optional(list(ref('LessonUse'), 8)),
     verification: optional(evaluationRef), beforeHash: nullableDigest, afterHash: digest, diff: text,
     checkEvidence: optional(shape({ checkId: text, findingId: text })),
-    status: enumOf('proposed','applying','applied','undoing','undone'), receiptId: optional(text),
+    status: enumOf('proposed','applying','applied','undoing','undone'), receiptId: optional(text), appliedAt:optional(note),
     files:list(shape({path:note,beforeHash:nullableDigest,afterHash:digest,written:bool}),8),treeSha256:digest,unverifiedPaths:optional(list(note,7)),
   }),
 };
