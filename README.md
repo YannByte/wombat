@@ -17,7 +17,7 @@ Start with one Skill or an entire workflow. Ask Wombat to find problems and sugg
 
 ## Quick start
 
-**Alpha: [`v1.0.0-alpha.9`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.9).**
+**Alpha: [`v1.0.0-alpha.10`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.10).**
 
 ### Install Wombat
 
@@ -26,13 +26,13 @@ Packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 To use `wombat` in the terminal, run the following command.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.9
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.10
 ```
 
 For Codex, install the plugin independently. Make sure `codex` is on your PATH, run the command below and select `$wombat:wombat` in a new conversation.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --codex --version 1.0.0-alpha.9
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --codex --version 1.0.0-alpha.10
 ```
 
 ### Ask your agent to improve a workflow
