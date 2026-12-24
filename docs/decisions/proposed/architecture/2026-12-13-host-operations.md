@@ -10,9 +10,11 @@ Status: proposed
 
 ## 方案
 
+[统一 CLI 决策](../product/2026-12-24-single-cli.md)统一调用入口。保留业务操作、授权与恢复约束。下文冲突的方案和验收条件作废。
+
 按[只交付 CLI 的决策](2026-12-17-cli-only.md)，用户、脚本和 Agent 都直接调用 CLI。用户委托当前 Agent 时，由它理解自然语言请求。本决定取代[独立 Agent 方案](../../rejected/architecture/2026-12-12-wombat-agent-runtime.md)。当前阶段不增加对话进程、第二次意图推理或 Wombat 会话树。
 
-[宿主 Native](2026-12-22-host-native.md)允许当前 Agent 直接协作。[双 CLI 决策](2026-12-22-native-cli.md)将下文的命令、帮助和输出约定限定于用户 CLI。官方 Skill 通过独立程序调用所需操作，沿用影响核验、授权和恢复规则。
+[宿主协作](2026-12-22-host-native.md)允许当前 Agent 直接解释或拟稿。需要业务操作时调用 `wombat`，沿用终端的影响核验、授权和恢复规则。
 
 ### 从用户目标选择命令
 

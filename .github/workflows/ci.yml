@@ -203,9 +203,8 @@ jobs:
         with:
           name: github-candidate
           path: candidate
-      - uses: ./.github/actions/codex
-      - name: Exercise the exact CLI and Codex plugin archives
-        run: node scripts/verify-github-release.ts --set candidate/release-set.json --codex
+      - name: Exercise the exact CLI archives
+        run: node scripts/verify-github-release.ts --set candidate/release-set.json
 
   dependency-audit:
     name: Dependency advisories
@@ -257,7 +256,6 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '26.4.0'
-      - uses: ./.github/actions/codex
       - name: Verify the published assets and public installation route
         env:
           GH_TOKEN: ${{ github.token }}

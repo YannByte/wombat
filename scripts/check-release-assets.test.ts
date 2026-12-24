@@ -26,12 +26,12 @@ test('reused candidates retain exact identity and archive hashes without rebuild
   const cli = {format: 1, version: '1.0.0', source: 'a'.repeat(40), sourceSha256: 'b'.repeat(64), candidateOnly: false,
     targets: nativeTargets, assets: nativeTargets.map(target => ({target, archive: `wombat-${target}.tar.gz`,
       bytes: Buffer.byteLength(target), sha256: createHash('sha256').update(target).digest('hex')}))};
-  const set = {...cli, codex: cli.assets.map(asset => ({...asset, archive: `wombat-codex-${asset.target}.tar.gz`}))};
-  const archives = [...set.assets, ...set.codex];
+  const set = cli;
+  const archives = set.assets;
   for (const asset of archives) writeFileSync(path.join(root, asset.archive), asset.target);
   writeFileSync(path.join(root, 'release-set.json'), JSON.stringify(set));
   writeFileSync(path.join(root, 'SHA256SUMS'), archives.map(asset => `${asset.sha256}  ${asset.archive}`).join('\n'));
-  assert.equal(verifyReleaseAssets(root, set.version, set.source).length, 2 * nativeTargets.length);
+  assert.equal(verifyReleaseAssets(root, set.version, set.source).length, nativeTargets.length);
   const extra = path.join(root, 'wombat-unlisted.tar.gz');
   writeFileSync(extra, 'unverified');
   assert.throws(() => verifyReleaseAssets(root, set.version, set.source), /Unexpected release archive/);
@@ -41,7 +41,7 @@ test('reused candidates retain exact identity and archive hashes without rebuild
   const assets = archives.map(asset => ({name: asset.archive, size: asset.bytes, digest: `sha256:${asset.sha256}`}));
   for (const asset of archives.filter(a => a.target !== nativeTargets[0])) rmSync(path.join(root, asset.archive));
   const published = {target: nativeTargets[0], assets};
-  assert.equal(verifyReleaseAssets(root, set.version, set.source, published).length, 2);
+  assert.equal(verifyReleaseAssets(root, set.version, set.source, published).length, 1);
   assert.throws(() => verifyReleaseAssets(root, set.version, set.source), /ENOENT/);
   for (const changes of [{size: 0}, {digest: `sha256:${'c'.repeat(64)}`}]) {
     const drifted = assets.map((asset, index) => index === 1 ? {...asset, ...changes} : asset);
@@ -49,6 +49,6 @@ test('reused candidates retain exact identity and archive hashes without rebuild
   }
   assert.throws(() => verifyReleaseAssets(root, set.version, set.source, {...published, assets: assets.slice(1)}), /Published archive differs/);
   assert.throws(() => verifyReleaseAssets(root, set.version, set.source, {...published, assets: [...assets, assets[1]]}), /Published archive differs/);
-  writeFileSync(path.join(root, set.codex[0].archive), 'corrupt');
+  writeFileSync(path.join(root, set.assets[0].archive), 'corrupt');
   assert.throws(() => verifyReleaseAssets(root, set.version, set.source, published), /SHA-256 mismatch/);
 });

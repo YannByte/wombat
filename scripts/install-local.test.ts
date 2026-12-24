@@ -4,18 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {hashFile} from './artifact-files.ts';
-import {codexArchive, releaseArchive} from './github-release.ts';
+import {releaseArchive} from './github-release.ts';
 import {checkCandidate, localOptions, previousLicense} from './install-local.ts';
 import {nativeTargets} from './native-platforms.ts';
 
 test('local installation defaults to both entries and keeps paths as single arguments', () => {
   const prefix = path.join(os.tmpdir(), "local ' 安装");
-  assert.equal(localOptions(['--prefix', prefix]).target, 'both');
-  for (const target of ['cli', 'codex']) {
-    assert.deepEqual(localOptions(['--', '--target', target, '--prefix', prefix, '--runtime-license', prefix]),
-      {prefix, target, license: prefix});
-  }
-  assert.throws(() => localOptions(['--target', 'unknown']), /--target/);
+  assert.deepEqual(localOptions(['--','--prefix',prefix,'--runtime-license',prefix]),{prefix,license:prefix});
+  assert.throws(()=>localOptions(['--target','codex']),/target/);
   assert.throws(() => localOptions(['--prefix', 'relative']), /absolute/);
   assert.throws(() => localOptions(['--base-url', 'https://example.com']));
 });
@@ -52,12 +48,12 @@ test('local installation rejects stale sources, mismatched versions and altered 
       return {archive, bytes: 2, target, sha256: hashFile(file)};
     };
     const set = {format: 1 as const, version: '1.0.0', candidateOnly: true, source: 'rev', sourceSha256: 'hash',
-      targets: [target], assets: [asset(releaseArchive(target))], codex: [asset(codexArchive(target))]};
+      targets: [target], assets: [asset(releaseArchive(target))]};
     const check = (candidate: typeof set) => checkCandidate(candidate, target, '1.0.0', 'rev', 'hash', folder);
     check(set);
     for (const change of [{source: 'old'}, {sourceSha256: 'old'}, {candidateOnly: false}, {version: '0.1.0'},
-      {assets: []}, {codex: []}, {codex: set.assets}]) assert.throws(() => check({...set, ...change}), /candidate/);
-    for (const item of [...set.assets, ...set.codex]) {
+      {assets: []}, {extra: []}]) assert.throws(() => check({...set, ...change}), /candidate/);
+    for (const item of set.assets) {
       writeFileSync(path.join(folder, item.archive), 'changed');
       assert.throws(() => check(set), /archive mismatch/);
       writeFileSync(path.join(folder, item.archive), 'ok');

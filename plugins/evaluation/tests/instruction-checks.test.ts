@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {digest} from '@wombat/runtime';
-import {boundaries,changeOutcome} from '../src/services/native-checks.js';
+import {boundaries,changeOutcome} from '../src/services/instruction-checks.js';
 import type {EvaluationTrial} from '../src/contracts.js';
 import {skillVersionsBound} from '../src/services/judgement.js';
 import {matchesSkillRead} from '../src/trial/skill.js';

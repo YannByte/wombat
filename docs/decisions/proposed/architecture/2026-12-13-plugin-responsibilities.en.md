@@ -10,6 +10,8 @@ After an Agent change, shared code can still apply old layout rules. If reading 
 
 ## Proposal
 
+The [single CLI decision](../product/2026-12-24-single-cli.en.md) removes the separate Native frontend. Business responsibilities and execution isolation remain. Conflicting proposals and acceptance criteria below no longer apply.
+
 The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) transfers static checks, queries and rechecks from Rules to Diagnosis. Rules remains an Improver. The split criteria still apply.
 
 Keep the dependencies and record ownership of the [core plugins](2026-12-13-core-plugins.en.md). Follow the composition and lifetime rules for [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md). This decision originally separated Executor from the Agent. The [trial lifecycle decision](2026-12-19-evaluation-trial-lifecycle.en.md) supersedes that registration. Isolation, authorization and evidence requirements still apply.
@@ -22,7 +24,7 @@ Interfaces limit access. Capabilities that need separate activation, injection o
 
 ### Supply capabilities on demand
 
-Follow the [five principles for separate CLIs](2026-12-22-native-cli.en.md). Business plugins choose the applicable mechanisms below. They receive goals, materials, permissions and execution conditions. Business rules do not branch on frontend names.
+Follow the [shared CLI contract](2026-12-22-native-cli.en.md). Business plugins choose the applicable mechanisms below. They receive goals, materials, permissions and execution conditions. Business rules do not branch on frontend names.
 
 | Capability | Mechanism | Consumer |
 |---|---|---|
@@ -50,7 +52,7 @@ Plugins need only the applicable capabilities. Rules and deterministic scoring n
 
 ### Capabilities that stay with their owners
 
-The [user CLI](../../implemented/architecture/2026-12-22-cli-plugin.en.md) and Native each own their interaction rules. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles installation maintenance. Keep the following capabilities with their existing owners until the stated need arises and the split criteria are met. Do not add placeholder directories, registries or interfaces.
+The [user CLI](../../implemented/architecture/2026-12-22-cli-plugin.en.md) owns command interaction. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles installation maintenance. Keep the following capabilities with their existing owners until the stated need arises and the split criteria are met. Do not add placeholder directories, registries or interfaces.
 
 | Capability | Owner and limits | When to reconsider |
 |---|---|---|
@@ -83,7 +85,7 @@ Cordis injects Agent capabilities separately into Improvement and the trial runn
 
 Evaluation checks and freezes the repetitions, variants, pairs and assessment rules specified by the Evaluator. It creates one internal ExecutionSpec per execution with the task, frozen inputs and Harness, Agent and model bindings, EnvironmentBinding and output paths to collect. The execution context supplies the remaining time, cancellation signal and scoped storage access. Keep grading rules, candidate identity, prior answers and proposed improvements out of the execution session.
 
-Evaluation binds task execution and Skill probes separately. Both interfaces share the trial runner. Only this runner can open writable trial sessions through the Agent plugin and submit frozen tasks in assigned copies. [Native](2026-12-23-native-execution.en.md) checks Agent CLI permission separately. Skill probes use native discovery and separate read-only sessions. Improvement and review sessions do not require the runner. See [execution environments](2026-12-19-execution-environment.en.md) for instance and evidence handling.
+Evaluation binds task execution and Skill probes separately. Only this runner can open writable trial sessions through the Agent plugin and submit frozen tasks in assigned copies. [Host collaboration](2026-12-23-native-execution.en.md) checks Agent CLI permission separately. Skill probes use native discovery and separate read-only sessions. Improvement and review sessions do not require the runner. See [execution environments](2026-12-19-execution-environment.en.md) for instance and evidence handling.
 
 ### Improvement methods and roles
 

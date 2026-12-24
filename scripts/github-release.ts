@@ -26,17 +26,8 @@ export interface GitHubReleaseSet {
   candidateOnly: boolean;
   targets: NativeTarget[];
   assets: GitHubReleaseAsset[];
-  codex: GitHubReleaseAsset[];
 }
 
 export function releaseArchive(target: NativeTarget): string {
   return `wombat-${target}.tar.gz`;
-}
-
-export function codexArchive(target: NativeTarget): string {
-  return `wombat-codex-${target}.tar.gz`;
-}
-
-export function allArchives(set: Pick<GitHubReleaseSet, 'assets' | 'codex'>): GitHubReleaseAsset[] {
-  return [...set.assets, ...set.codex];
 }

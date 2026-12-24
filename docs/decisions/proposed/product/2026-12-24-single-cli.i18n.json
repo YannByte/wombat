@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "sections": {
+    "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point": {
+      "zh": "9b4f81dde4640492e283da9da12e3876bf74b08874c1cb6a3b8926aa6a91b476",
+      "en": "ade6fba6b9c5293ba1afd61a8798b91dd28b405edae912595d88213b2cf7399f"
+    },
+    "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/problem": {
+      "zh": "0380a528ead405cdb49cf7eb7d70016b91d76f3fe11540b3d1a2c8bb506c591c",
+      "en": "96d39cfc7ffeb50ec9e78b59d16fc3fb0b9c00babe53c9d5d529cabfd835eb8a"
+    },
+    "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/proposal": {
+      "zh": "ba89848b160d24e073042c4feb7767acd35f3275dae7a1ebdfe1f5e3070e220d",
+      "en": "1825a7ee3ee8f3150a32ff340b0960bdf8a9a89018057e51b543eee6ef8e8cd4"
+    },
+    "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/proposal/scope-of-replacement": {
+      "zh": "6e25583738b3e95d6748a242cc614179c7aef9345c34adcfde3a5416aeae84d8",
+      "en": "77d371929e7a9fa5d8a06a6ce43011b33c3264346dbcf39e190a7a8d8092170f"
+    },
+    "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/alternatives-considered": {
+      "zh": "91f03811f9d46f60deddf2b1341fc75c511d7d57fbee032f2eb7f01c78ef72ac",
+      "en": "53b111a3d23749f4ae72b15ed99d2ccb0456f9dcbf29901affdc65a6b0610507"
+    },
+    "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/acceptance-criteria": {
+      "zh": "6185be8be239ff9dd94fa67d7778cd1885057a62c80062d9cba111969ad9f0a0",
+      "en": "8b627cf595d136d99f3e97a9237e424e989865736b39c9a2d86ecf3d8660ad2a"
+    }
+  }
+}

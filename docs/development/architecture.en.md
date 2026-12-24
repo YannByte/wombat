@@ -25,7 +25,7 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 ## Composition by task
 
-The [user CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) and [Native](../decisions/proposed/architecture/2026-12-23-native-execution.en.md) run independently and share business operations and reporting. The host Skill guides calls to `wombat-native`. Business plugins declare operations and verify permissions and replies.
+The [CLI plugin](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) exposes [one command](../decisions/proposed/product/2026-12-24-single-cli.en.md) for people and Agents. The optional Skill coordinates host tools. Business plugins verify permissions and replies.
 
 Runtime enforces declared effects. Plugins verify scope and evidence references. Apply and undo require separate authorization.
 
@@ -61,7 +61,7 @@ Each Agent plugin interprets its native configuration for static checks. Workspa
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) requests a unique repair and a candidate recheck. Evaluation verifies static prerequisites.
 
-The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) verifies authorized Workspace evidence and freezes implementations before dispatch. [Diagnosis Agents](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md) share prompts and validate citations from on-demand reads. Native delegates reviews to fresh subagents. The CLI reuses a bounded read-only thread per inquiry. Save reviews separately and verify source versions on retrieval.
+The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) verifies authorized Workspace evidence and freezes implementations before dispatch. [Diagnosis Agents](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md) share prompts and validate citations from on-demand reads. Hosts delegate authorized reviews to fresh subagents. Explicit model analysis reuses a bounded read-only thread per inquiry. Save reviews separately and verify source versions on retrieval.
 
 ## Independent evaluation
 

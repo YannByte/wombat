@@ -10,24 +10,24 @@
       "en": "be44bf01eb00ab9f0dade65f9d015be4216d910e4dafccd454b3cd687b686f9f"
     },
     "/decision-note-choose-the-executor-for-each-native-task/proposal": {
-      "zh": "cfa5e27f9ae3b62f57f5322401ca4aab08a02f4a401bc5bbb149552ccc4f2552",
-      "en": "c02c3f89b08efe313b26f991e41e58ed97e7b2cf833502b071cd1523c2d75282"
+      "zh": "7b355263fc052b3dea9d60dd9389769a0f2efdb82f7547bbf26b07f4d8a1d640",
+      "en": "5766234c07fc5d03e7579c8340d989949a30ba9204bd9f12db497dbd7f058577"
     },
     "/decision-note-choose-the-executor-for-each-native-task/proposal/who-performs-each-step": {
       "zh": "672fd3a2ecc06428d3619e525280f9cb8d379a6338c2d1eb264408f4e6aa5127",
       "en": "6f102e4a0bb83cbcdb709eba1c606af9f77abfa6c6995f2724a7cb1a19762899"
     },
     "/decision-note-choose-the-executor-for-each-native-task/proposal/isolated-verification-in-the-original-conversation": {
-      "zh": "6f6cb302608357dec90f49610c253b85bcfd2fd68f66539106321a31a345f17b",
-      "en": "e59b024b906a743166cbfd2b37e5dc93fa26cf893553b42ba655ddd8618af285"
+      "zh": "f682b26bcfd18d6e265f03bf775dc14f9a056cdf6e44e8a2d06f7fa282b082ae",
+      "en": "b3c657760a5667666fcc7b4a2aa47183ce04aa8e08b31dc47b6cc2342aa98d6a"
     },
     "/decision-note-choose-the-executor-for-each-native-task/alternatives-considered": {
       "zh": "bb3355a0a13f5ef40e5fce9cc8d1705beda2bef3b576d2227e9f71a272b81871",
       "en": "dc11f3c742ed3b1318da772a545cb041a4915ce07d76bed5ee224544736c1fce"
     },
     "/decision-note-choose-the-executor-for-each-native-task/acceptance-criteria": {
-      "zh": "92306ead18d28cd8215034f33fbeb2dafc36a32c747919daefc0f78777c2864b",
-      "en": "74c8668db2c1153568278dc5acc33e2a66b42a25aa201b3cbb2a4ce6ea97c1b7"
+      "zh": "c1224523138ab850a46d782575ddc5af769ebfe34ee7f2a809c5d62db4b7df94",
+      "en": "9a9066c3878258f6cca34b6a0e20d501f93256e344e77316f10a21f81ede0f42"
     }
   }
 }

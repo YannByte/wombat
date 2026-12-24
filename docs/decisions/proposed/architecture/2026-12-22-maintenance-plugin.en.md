@@ -10,6 +10,8 @@ The startup cache, installation check and updater in the former `apps/cli/` each
 
 ## Proposal
 
+The [single CLI decision](../product/2026-12-24-single-cli.en.md) ends separate Native maintenance. Ownership checks and host data protections remain. Conflicting proposals and acceptance criteria below no longer apply.
+
 Add a built-in capability plugin in `plugins/maintenance/` (`@wombat/maintenance`). Ship it with the CLI. It maintains only Wombat’s managed installation. The install script still handles initial installation. Keep the distribution channel, platforms and checks in the [archive and atomic upgrade decision](../../implemented/architecture/2026-10-04-github-release-distribution.en.md).
 
 ### Calls and permissions
@@ -22,7 +24,7 @@ The application host selects the implementation under the [plugin package rules]
 | `wombat system update --check` | Check the installed version and release information for the target platform. | Read release metadata. Do not download archives or switch versions. |
 | `wombat system update` | Recheck the managed installation. Verify and prepare the requested version. Switch the active version. | Only an explicit update can modify the installation. A check grants no write permission. |
 
-Under the [separate CLI proposal](2026-12-22-native-cli.en.md) and [host distribution decision](2026-12-22-native-distribution.en.md), maintain the user CLI and Native independently. The host installs, enables, disables and removes host-managed Plugins. Maintenance leaves host caches, marketplaces and activation settings untouched. For standalone Skills or managed `wombat-native` installations, the application obtains trusted targets for the selected host. Maintenance checks receipts, ownership, digests and compatibility. Report entry and executable status separately. Mark unverifiable states as unknown. Local checks are offline. Installation, updates and removal each require an explicit request.
+Maintenance owns only the managed CLI. Check ownership, receipts, digests and compatibility locally. Leave host caches, copied Skills, marketplaces and activation settings untouched.
 
 Compose local checks, release queries and updates separately within one package. The host and plugin share a standalone function that identifies the installation without writing to it. The host can use it to locate the compilation cache at startup without loading maintenance components. Start normally if the cache is unavailable. Before an update, verify the entry, directory ownership and current pointer again. A cache path grants no update permission.
 
@@ -45,4 +47,4 @@ The update takes effect when the version pointer switches successfully. On failu
 2. Prevent switches for source trees, pointer mismatches, wrong platforms, corrupt archives, unsafe paths and oversized downloads. Simulate cancellation, concurrent updates, switch failure and cleanup failure after a switch. Check the running version, retained directories and recovery instructions.
 3. Repeat the command tests with a replacement maintenance implementation. Local checks still work without the update component. Removing the entire plugin leaves unrelated operations and business run fingerprints unchanged. Remove duplicate maintenance code and old forwarding entries from the CLI.
 4. On each supported release architecture, test checks, upgrades between versions and restart from an installed archive. Verify local installation and the public release source separately. A test double cannot establish public download availability.
-5. Check, update and uninstall managed components in a Native-only installation. Simulate incompatible Skill and executable versions. Verify that the previous combination works. With both interfaces installed, remove either one and verify that the other retains its files and valid receipts.
+5. Update the CLI with and without a copied Skill. Verify existing records, receipts and user files remain available.

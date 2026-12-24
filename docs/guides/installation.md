@@ -12,29 +12,21 @@ Wombat `v1.0.0-alpha.11` 仅提供 macOS arm64/x64 安装包。安装脚本会�
 
 运行 `wombat system doctor --json` 查看安装状态。该命令只检查 CLI 安装、PATH 和运行时。退出码 0 表示通过，2 表示有警告，1 表示失败。按结果中的建议修复后重新检查。
 
-## 在 Codex 内使用 Native（预览）
+## 可选 Skill
 
-确保终端能运行支持本地插件市场的 Codex CLI。运行[快速开始](../../README.zh-CN.md#quick-start)中带 `--codex` 的安装命令。脚本会校验对应架构的插件包，在默认目录 `~/.local/share/wombat/codex` 注册本地市场，并通过 Codex 安装插件。插件包含一个 Skill、五份场景指引、`wombat-native` 和运行时。无需安装用户 CLI，也不会修改 PATH。
+能运行终端命令的 Agent 可以直接使用 `wombat`。需要指引时，从对应修订的 [SKILL.md](../../plugins/interfaces/cli/skill/wombat/SKILL.md) 或已安装版本的 `skills/wombat` 复制到宿主的 Skill 目录，例如 `.agents/skills/wombat/SKILL.md`。保留已有文件。停用时只移除自己复制的文件。安装不会注册插件市场。
 
-更新时，用原安装目录重新运行带 `--codex` 的命令。若 `wombat-local` 已指向源码版或其他目录，先用 `codex plugin list -m wombat-local --json` 核对来源。仅在决定切换后，运行 `codex plugin remove wombat@wombat-local` 和 `codex plugin marketplace remove wombat-local`，再安装发布版。
-
-在项目内新开会话，选择 `$wombat:wombat`，输入「检查本项目的测试指令，只做静态诊断」。核对问题、依据和未检查的范围。若入口缺失，检查 Plugin 启用状态。若程序缺失、无执行权限或协议版本不符，停止相关操作，检查安装来源和平台。可继续讨论可见信息。运行 `codex plugin remove wombat@wombat-local` 卸载 Plugin。保留本地市场目录供后续使用。
-
-要改进项目指令，可以在原对话中说「先拟一条避免漏测的规则，预览新旧两版的验证范围，不要试跑」。当前 Agent 可以直接拟稿。授权宿主子 Agent 调查或审阅后，它可以查找反证。隔离试跑另用 Codex CLI，可能产生模型费用。先核对模型、两版修订、任务、文件和待跑次数。只授权审阅不会启动试跑。
-
-如果预检显示缺少 Codex CLI、登录或隔离工具，保留草案，恢复相应条件后再预览。中断后先查原运行的状态。取消时核对独立会话已停止。下次可按项目和目标查回报告，查看不会重新试跑。应用与撤销分别授权。
+用 `wombat --version` 和对应命令的 `--help` 核对能力。缺少命令时保留草案，安装兼容的 CLI 后继续。无法委派或隔离时保留该步待办。
 
 ## 从本地源码安装
 
-在 macOS 上使用 [github-release.ts](../../scripts/github-release.ts) 指定的 Node 版本。在仓库根目录运行 `corepack pnpm install --frozen-lockfile`，再运行 `corepack pnpm install:local`。命令使用根 `package.json` 的版本，在 `dist/github` 构建并验证两个安装包，依次安装 Codex 插件和 CLI。默认目录为 `~/.local`，不修改 PATH，也不对外发布。
+在 macOS 上使用 [github-release.ts](../../scripts/github-release.ts) 指定的 Node 版本。在仓库根目录依次运行 `corepack pnpm install --frozen-lockfile` 和 `corepack pnpm install:local`。命令在 `dist/github` 构建并验证一个本机 CLI 安装包，默认装到 `~/.local`，不修改 PATH，不发布。
 
-只安装一个入口时，追加 `-- --target cli` 或 `-- --target codex`。用 `--prefix` 指定绝对安装路径。隔离测试插件时，还需将 `CODEX_HOME` 指向临时目录。若找不到 Node 许可证，命令可复用托管 CLI 内相同 Node 二进制文件附带的许可证。否则，追加 `-- --runtime-license <file>` 指定对应 Node 发行版的许可证。
-
-用 `wombat system doctor --json` 和 `codex plugin list -m wombat-local --json` 核对结果。某个入口安装失败时，修复后单独重试该入口。
+追加 `-- --prefix <path>` 指定绝对安装路径。找不到匹配的 Node 许可证时，用 `-- --runtime-license <file>` 指定。用 `wombat system doctor --json` 核对安装。
 
 ## 更新
 
-更新 CLI 会保留现有的 Agent 配置和插件。请从旧安装命令中移除 `--plugin` 和 `--plugin-only`。
+更新 CLI 会保留 Agent 配置和自行复制的 Skill。
 
 将 `VERSION` 换成目标预览版的版本号。先检查更新。
 

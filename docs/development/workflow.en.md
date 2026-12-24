@@ -6,7 +6,7 @@ Module responsibilities belong in [architecture](architecture.en.md), product fi
 
 ## Code conventions
 
-- Check each affected user CLI, non-TTY and Native path. For public DTO changes, verify cancellation, errors and state across consumers.
+- Check each affected terminal, non-TTY and Agent CLI invocation path. For public DTO changes, verify cancellation, errors and state across consumers.
 - Validate untrusted data at configuration, file, process, and network entries; do not repeatedly validate typed same-process values. Keep TypeScript strict. Explain why narrowing is infeasible for new any or assertions; never use double assertions to bypass validation.
 - Exhaust closed unions by their discriminants; open source values need an explicit unknown branch. Resolve defaults once at the owning entry and report invalid configuration at the earliest reliable point.
 - Enforce authorization and version checks in the operation itself, not solely through disabled UI or wrapper filters. Verify that direct and alternate callers cannot bypass them.
@@ -37,7 +37,7 @@ For dependency changes run `corepack pnpm licenses:generate` and `corepack pnpm 
 
 Main pushes and explicit full runs execute all checks. Main runs coexist. A newer run cancels the previous run on the same PR. Only confirmed prose-only PRs can skip the platform matrix. Product instructions, Skills, generated contracts, and license manifests still require it. Protect branches with the final `CI` check. It fails if a required stage fails, is cancelled, or is unexpectedly skipped.
 
-Ubuntu checks repository rules. Both Mac architectures test the CLI and Codex plugin installations. Packaging reuses the verified macOS arm64 CLI and each architecture’s runtime and notices. Node setup caches the pnpm store. Verify the source, revision, platform, and hashes before reuse. Use `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` to separate queue, setup, and verification times.
+Ubuntu checks repository rules. Both Mac architectures test CLI installation and the bundled Skill. Packaging reuses the verified macOS arm64 CLI and each architecture’s runtime and notices. Node setup caches the pnpm store. Verify the source, revision, platform, and hashes before reuse. Use `corepack pnpm ci:timings -- --output-dir /tmp/wombat-ci --label before --logs` to separate queue, setup, and verification times.
 
 ### Failure investigation
 

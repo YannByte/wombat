@@ -1,37 +1,37 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-cli-and-host-native-share-business-plugins": {
-      "zh": "903103c2c14c0c9e0d1cd79cfc354c190bb741b32f8a4e26cc1929313356bfce",
-      "en": "77f6b453b14fa4a672286743919860355384d1b5478d368b6cbee1e43ca61010"
+    "/decision-note-host-collaboration-through-the-cli": {
+      "zh": "af3452fe520b566d5b095dc865244812a3edc7e8e7ed6d824bd27e557de68b91",
+      "en": "0e5510bef60db466775108eb6bf7b03ead6aadd6104661153d23583a6fdc18a5"
     },
-    "/decision-note-cli-and-host-native-share-business-plugins/problem": {
+    "/decision-note-host-collaboration-through-the-cli/problem": {
       "zh": "e3554cfaca6e7b906bb7ac5cd13e84e1144cc6795ef339775bc30ca2f93b6a85",
       "en": "4f58b953ca765de10d053091512a267efd8dcb2618c9082331edc82850e9ea22"
     },
-    "/decision-note-cli-and-host-native-share-business-plugins/proposal": {
-      "zh": "ca258a5d37ffa6a0ba7c117647724fda51cdfe6385c17e4b18e9127ab0445f72",
-      "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
+    "/decision-note-host-collaboration-through-the-cli/proposal": {
+      "zh": "03d06141350e7ca9f17e819b66f887b2d5ffe55a6e7380c499777d37257280eb",
+      "en": "73df37266dc47ac1fce04ed727f1bfc18f27527fbdf079350522f8a97390d309"
     },
-    "/decision-note-cli-and-host-native-share-business-plugins/proposal/choose-the-interaction-mode-and-the-executor-separately": {
-      "zh": "ff5ad79fa26e32216ed6971ba65119b56f3ef5e52837cbe5b716b5613c444bbb",
-      "en": "500728152f8939df9412b790f7eb6b66633def509833479048846ba3e35e0897"
+    "/decision-note-host-collaboration-through-the-cli/proposal/choose-the-interaction-mode-and-the-executor-separately": {
+      "zh": "1981711f48778a1ced00fcf849e7119f8129463ef1dfb5ae792459139040674f",
+      "en": "47e87780ba47c56ce479e39b897eac68b63055ff5752dbe84d4111f79073e1fe"
     },
-    "/decision-note-cli-and-host-native-share-business-plugins/proposal/plugin-responsibilities": {
-      "zh": "525227fc9f1443fe794eb9b8080b90acde08c216581814265f0a13bbf06e8e39",
-      "en": "5271b8a53331c565e13e47a2b4ec2ab745b9b14145cb532fcba67cf9636fd4a1"
+    "/decision-note-host-collaboration-through-the-cli/proposal/plugin-responsibilities": {
+      "zh": "049e9d13bde319e0e59d1f8ed872c5416e55ee0c48035b0eae865f8604406311",
+      "en": "af7c4cffbb59d1917bd6eb620e5796fa903c002ba5e271d7d81809af8af94689"
     },
-    "/decision-note-cli-and-host-native-share-business-plugins/proposal/handoffs-evidence-and-resources": {
-      "zh": "b455357405f205b6a1877c11ca9458d76c6b9cbc9d7191a4d1a8c77a31960917",
-      "en": "352632285501e199e8cdb2c35f0ce3a2d1e7cf3c9a821ca0605e84fcb9e58d22"
+    "/decision-note-host-collaboration-through-the-cli/proposal/handoffs-evidence-and-resources": {
+      "zh": "e6a290527285cb6fd0a759ac717b0ffcecfb4d0cc07c2d5aa8434fc3a3384a09",
+      "en": "97fb4ae3926f25ca631b5164c207026366de8da56b62c03c8942b5c4e31d8847"
     },
-    "/decision-note-cli-and-host-native-share-business-plugins/alternatives-considered": {
+    "/decision-note-host-collaboration-through-the-cli/alternatives-considered": {
       "zh": "3f93a9f971729cba48ec00495ee59a57ecc09a374409c4e88f3ab53640553b66",
       "en": "b8d155beaf18dd38bfc260f2b1085a90b8dcd484c3ed7cf36511e71f27af1815"
     },
-    "/decision-note-cli-and-host-native-share-business-plugins/acceptance-criteria": {
-      "zh": "e8c866680a86597a68be66dcb90287366fcae67db020b883b137023d16e0b923",
-      "en": "6a9e9a9d1cdc70500a753fe2b43efd3d11c5855d662b1991cdfa85cee7c867c9"
+    "/decision-note-host-collaboration-through-the-cli/acceptance-criteria": {
+      "zh": "874dab4cc6d06b28b98bca155eae8ce54aa1d6bb0b68570007f6f79874298d51",
+      "en": "18ff9e9fb38fc5db12c26245ae267e78de1f8692b9f85b7337ebff511fd6cc54"
     }
   }
 }

@@ -6,16 +6,14 @@ version="latest"
 prefix="${WOMBAT_INSTALL_PREFIX:-$HOME/.local}"
 base_url=""
 modify_path=1
-product=cli
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --codex) product=codex; shift ;;
     --version) version=${2:?missing version}; shift 2 ;;
     --prefix) prefix=${2:?missing prefix}; shift 2 ;;
     --base-url) base_url=${2:?missing base URL}; shift 2 ;;
     --no-modify-path) modify_path=0; shift ;;
-    -h|--help) echo "Usage: install.sh [--codex] [--version VERSION|latest] [--prefix PATH] [--base-url URL] [--no-modify-path]"; exit 0 ;;
+    -h|--help) echo "Usage: install.sh [--version VERSION|latest] [--prefix PATH] [--base-url URL] [--no-modify-path]"; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -37,10 +35,6 @@ case "$(uname -m)" in
 esac
 target="$os-$arch"
 archive="wombat-$target.tar.gz"
-if [ "$product" = codex ]; then
-  command -v codex >/dev/null 2>&1 || { echo "Install Codex CLI first" >&2; exit 1; }
-  archive="wombat-codex-$target.tar.gz"
-fi
 if [ "$version" = latest ]; then
   base="https://github.com/$repo/releases/latest/download"
 else
@@ -66,18 +60,10 @@ payload="$tmp/wombat"
 unset NODE_OPTIONS NODE_PATH NODE_COMPILE_CACHE
 runtime="$payload/runtime/node"
 entry="$payload/lib/wombat.js"
-if [ "$product" = codex ]; then
-  runtime="$payload/plugins/wombat/bin/node"
-  entry="$payload/install.mjs"
-fi
 [ -x "$runtime" ] && [ -f "$entry" ] && [ -f "$payload/release.json" ] || { echo "Invalid Wombat archive" >&2; exit 1; }
-release_id=$("$runtime" -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1]));if((r.product??"cli")!==process.argv[3]||(process.argv[4]!=="latest"&&process.argv[4].replace(/^v/,"")!==r.version)||r.format!==1||r.target!==process.argv[2]||!/^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$/.test(r.version)||!/^[0-9a-f]{40}$/.test(r.source)||!/^[0-9a-f]{64}$/.test(r.sourceSha256))process.exit(2);process.stdout.write(r.version+"-"+r.source.slice(0,12)+"-"+r.sourceSha256.slice(0,12))' "$payload/release.json" "$target" "$product" "$version")
+release_id=$("$runtime" -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1]));if((r.product??"cli")!==process.argv[3]||(process.argv[4]!=="latest"&&process.argv[4].replace(/^v/,"")!==r.version)||r.format!==1||r.target!==process.argv[2]||!/^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$/.test(r.version)||!/^[0-9a-f]{40}$/.test(r.source)||!/^[0-9a-f]{64}$/.test(r.sourceSha256))process.exit(2);process.stdout.write(r.version+"-"+r.source.slice(0,12)+"-"+r.sourceSha256.slice(0,12))' "$payload/release.json" "$target" cli "$version")
 [ -n "$release_id" ] || { echo "Invalid Wombat release identity" >&2; exit 1; }
 
-if [ "$product" = codex ]; then
-  "$runtime" "$entry" "$prefix"
-  exit 0
-fi
 
 install_root="$prefix/lib/wombat"
 versions="$install_root/versions"

@@ -9,7 +9,7 @@ import { NativeDiagnostics, isLocalAccessDenied } from '@wombat/agent-support';
 import packageMetadata from '../package.json' with { type: 'json' };
 
 test('native version preserves prerelease and build identity without accepting damaged output', async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-native-version-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-cli-version-'));
   const binary = path.join(dir, 'codex.cjs');
   try {
     for (const version of ['0.160.1', '0.162.0-alpha.2', '0.162.0-beta.1+build.7']) {
@@ -33,7 +33,7 @@ test('native version preserves prerelease and build identity without accepting d
 });
 
 async function fixture(body: string, run: (binary: string) => Promise<void>) {
-  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-native-protocol-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-cli-protocol-'));
   const binary = path.join(dir, 'codex.cjs');
   try {
     await writeFile(
@@ -105,7 +105,7 @@ test('malformed native responses and disconnects never look like acceptance', as
 });
 
 test('local access denials have a recoverable code and keep the native diagnostic', async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-native-denied-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-cli-denied-'));
   const binary = path.join(dir, 'codex.cjs');
   try {
     await writeFile(binary, String.raw`process.stderr.write('Error: listen EP');setTimeout(()=>{process.stderr.write('ERM: operation not permitted PRIVATE_SYNTHETIC_PATH\n');process.exit(1);},20);`);
@@ -138,7 +138,7 @@ test('diagnostics preserve bounded lines and distinguish recovered warnings from
 });
 
 test('native version invocation uses the selected Codex home and supports cancellation and timeout', async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-native-invocation-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-cli-invocation-'));
   const binary = path.join(dir, 'codex.cjs');
   try {
     await writeFile(binary, `console.log(process.env.CODEX_HOME);`);
@@ -157,7 +157,7 @@ test('native version invocation uses the selected Codex home and supports cancel
 });
 
 test('native timeout stops the owned POSIX group after the leader exits', { skip: process.platform === 'win32' }, async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-native-group-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'wombat-cli-group-'));
   const binary = path.join(dir, 'codex.cjs');
   try {
     await writeFile(binary, `

@@ -31,11 +31,7 @@ Wombat 是一款开源工具，帮你持续改进 **Agent Harness**，也就是�
 curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.11
 ```
 
-在 Codex 中使用 Wombat，只需安装插件。确保终端能运行 `codex`，再执行以下命令。在新会话中选择 `$wombat:wombat`。
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --codex --version 1.0.0-alpha.11
-```
+Agent 可直接使用同一个 CLI。可选的 [Skill](plugins/interfaces/cli/skill/wombat/SKILL.md) 帮助 Agent 选择命令并解释结果。
 
 ### 让 Agent 帮你改进工作流
 
@@ -142,7 +138,7 @@ Wombat 在本机保存检查结果、执行记录、报告和修改回执。
 
 ## 更新
 
-重新执行对应入口的安装命令，分别更新 Wombat CLI 或 Codex 插件。保留指定版本或自定义安装目录的选项。
+重新执行安装命令更新 Wombat CLI。保留指定版本或自定义安装目录的选项。
 
 其他更新方式见[安装指南](docs/guides/installation.md)。
 

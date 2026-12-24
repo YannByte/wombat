@@ -16,6 +16,8 @@ import metadata from '../../package.json' with {type:'json'};
 
 export const operations:Operations={
   references,validateRequest,report,
+  trial:async(...args)=>(await import('./trial.js')).trial(...args),
+  review:async(...args)=>(await import('./reviews.js')).review(...args),
   request:async(...args)=>(await import('./harness.js')).runHarness(...args),
   withRequests:async(query,invoke)=>(await import('./harness.js')).withHarness(query,invoke),
   currentAgent,isAgent,supportsTaskExecution,

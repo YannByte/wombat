@@ -1,5 +1,5 @@
 import {localStorage} from '@wombat/storage';
-import {nativeReport,uuid,outcomes,suiteRows,editSummary,reviewComparison,evaluationUsage} from '@wombat/evaluation';
+import {instructionReport,uuid,outcomes,suiteRows,editSummary,reviewComparison,evaluationUsage} from '@wombat/evaluation';
 import {CoreError,type OperationInput,type HarnessResult} from '../contracts.js';
 
 const invalid=(field:string):never=>{throw new CoreError('INVALID_DEFINITION','Check the required field.',{field});};
@@ -64,11 +64,11 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
       attempts:history.attempts.length,verification:history.verification,selection:history.selection,
       ...show('usage')?{usage:history.runState||history.tokenUsage?{...history.runState?.usage,tokens:history.tokenUsage}:null}:{}}};
   }
-  const native=nativeReport(localStorage().evaluation,project,id);
-  if(native){
+  const trialRecord=instructionReport(localStorage().evaluation,project,id);
+  if(trialRecord){
     if(runId&&runId!==id.slice(13))return invalid('run');
-    const review=await revision(native.changeId,native.revision);
-    return {review,label:{execution:native.execution,passRate:null},data:{...native,...changes(review),nativeTrial:true}};
+    const review=await revision(trialRecord.changeId,trialRecord.revision);
+    return {review,label:{execution:trialRecord.execution,passRate:null},data:{...trialRecord,...changes(review),nativeTrial:true}};
   }
   const s=uuid.test(id)?await suite(id):await evaluation();
   const source=s.kind==='suite'?s:s.run;

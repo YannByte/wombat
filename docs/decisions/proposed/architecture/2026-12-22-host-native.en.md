@@ -1,4 +1,4 @@
-# Decision Note: CLI and Host Native share business plugins
+# Decision Note: Host collaboration through the CLI
 
 [中文](2026-12-22-host-native.md) | English
 
@@ -10,22 +10,24 @@ A user asks why the Agent skipped tests. The current Agent can see the correctio
 
 ## Proposal
 
+The [single CLI decision](../product/2026-12-24-single-cli.en.md) removes the Native entry point. The conversation and independent execution retain separate roles. Conflicting proposals and acceptance criteria below no longer apply.
+
 ### Choose the interaction mode and the executor separately
 
-CLI and Host Native are equal ways to use Wombat. In CLI mode a terminal user, script or CI selects operations. In Host Native mode the current Agent organizes work with visible context, native tools and user authorization. It shows delegation, progress and interruptions. Both modes follow the [goal-driven product decision](../product/2026-11-20-harness-improvement.en.md#execution-and-adoption).
+Terminals, scripts, CI and host Agents use the same CLI. The current Agent coordinates work in context and explains progress and interruption.
 
-This proposal supersedes the requirement to route all interactions and business calls through the CLI in [CLI-only delivery](2026-12-17-cli-only.en.md), the [operation contract](2026-12-13-host-operations.en.md), [official Skill delivery](2026-12-22-agent-skill-delivery.en.md) and the [conversation decision](../product/2026-11-20-harness-improvement.en.md#entry-points). Keep the [CLI plugin](../../implemented/architecture/2026-12-22-cli-plugin.en.md) responsibilities, independent installation, named operations and [guides on demand](2026-12-22-skill-references.en.md). Under the [host distribution decision](2026-12-22-native-distribution.en.md), Native can use host plugins. The user CLI does not manage marketplaces.
+Use host context only within the requested task.
 
-1. The official Skill guides activation, routing and conversation. Business plugins provide professional guidance. Agent plugins maintain host differences. Assemble applicable content at build time and test each host and version.
-2. The host can explain or draft directly. Under the [separate CLI decision](2026-12-22-native-cli.en.md), use the independent `wombat-native` executable for business operations. The Skill and this program form the Native interface. A call grants no permission to start another model.
+1. An optional Skill guides conversation. Business plugins supply role instructions.
+2. Explain or draft directly. Call `wombat` for business operations. A command suggestion grants no permission.
 
 Under [executor selection](2026-12-23-native-execution.en.md), business plugins choose the current Agent, a host subagent or the Agent CLI for each step. Users can request [isolated trials](2026-12-23-native-trials.en.md) in the original conversation. Preserve progress and explain gaps without automatic reassignment.
 
 ### Plugin responsibilities
 
-| Owner | CLI mode | Host Native mode | Shared boundary |
+| Owner | CLI mode | Host collaboration | Shared boundary |
 |---|---|---|---|
-| Interface | CLI parses arguments and owns help, copy, streams and exit codes | With Skill guidance, the current Agent uses context and native tools, retrieves structured results through `wombat-native` and reports progress and conclusions in conversation | Use named commands for business operations. Interfaces never read business storage or decide verdicts |
+| Interface | CLI parses arguments and owns help, copy, streams and exit codes | With Skill guidance, the current Agent uses context and native tools, retrieves structured results through `wombat --json` and reports progress and conclusions in conversation | Use named commands for business operations. Interfaces never read business storage or decide verdicts |
 | Application host and Runtime | The application host selects CLI and required implementations | Bind capabilities only when invoking Wombat operations | Runtime binds contracts, limits effects, propagates cancellation and CLI run budgets and disposes scopes |
 | Workspace | Resolve assets and task sources for the selected project | Check host-selected material and register direct drafts or lessons | Verify origins, paths, dependencies and revisions. Control apply, receipts and undo |
 | Diagnosis | Run static checks. Read history or call the selected analysis model | Accept formal reviews from [fresh diagnosis subagents](2026-12-23-diagnosis-agents.en.md) | Verify evidence, separate facts from inference and own grouping, coverage and rechecks |
@@ -52,7 +54,7 @@ For example, the current Agent explains a missed test and a subagent checks for 
 
 Independent review requires checks on visible material and any blinding requirements. For formal trials Evaluation also verifies frozen inputs, revisions, models, environments, execution evidence and criteria. A subagent that inherits corrections or answers can only assist analysis. Mark missing isolation or load evidence as unknown. Host claims alone cannot establish independent verification.
 
-Confirm apply and undo separately. The host manages the conversation, subagents and cancellation in Native mode. The Skill respects explicit user limits. Wombat creates no Native budget, collects no host usage and reserves no subagent slots. The modes share no quota or assignment record.
+Confirm apply and undo separately. The host manages conversation, subagents and cancellation. Wombat sets no host conversation budget and collects no host usage. Independent runs honor their own limits and explicit user restrictions.
 
 When the user starts an Agent CLI experiment from either interface, its own run budget applies. Child allocations stay within the parent run. Pause and resume preserve usage and reservations for that run. Cancelling a host task cannot establish that the experiment stopped. Check or cancel it by run reference.
 
@@ -64,10 +66,10 @@ When the user starts an Agent CLI experiment from either interface, its own run 
 
 ## Acceptance criteria
 
-1. Remove the Skill, Native interface and current conversation. Use a synthetic project in the CLI for static diagnosis, authorized independent improvement, comparison and reporting. Static checks start no model.
+1. Remove the Skill and current conversation. Use a synthetic project in the CLI for static diagnosis, authorized independent improvement, comparison and reporting. Static checks start no model.
 2. Ask the host only why it missed tests in this turn. Verify a direct explanation without a history scan, additional session or mandatory command. After authorized delegation, trace the opinion without changing the historical denominator. Remove delegation and verify that no independent model starts automatically.
 3. Register a candidate in the host, verify the same revision in CLI and return to the host for review. Verify no second proposal. Both modes reject cross-project references, stale revisions and unauthorized writes. Verify apply and undo separately.
 4. Supply a subagent that inherited the answer, a session that claims a load and an independently verifiable trial. The first two cannot prove an independent pass. If a blind review loses anonymity, retain the opinion and disclose the limitation.
-5. Delegate and cancel an authorized Native subagent without setting a budget. Verify that Wombat creates no budget record and requires no usage report. Start a separate Agent CLI experiment. Inspect it in Native and resume it in the CLI. Verify that its budget persists and excludes host work.
-6. Check each host’s collaboration guidance. Remove Native and verify the user CLI still works. Remove the user CLI and verify Native can still retrieve evidence. Without `wombat-native`, explain from visible context and flag unverifiable results.
+5. Delegate and cancel an authorized host subagent without setting a budget. Verify that Wombat creates no budget record and requires no usage report. Start a separate Agent CLI experiment. Inspect it in the conversation and resume it in the CLI. Verify that its budget persists and excludes host work.
+6. Remove the Skill and verify the CLI still works. With the CLI missing, explain visible facts and identify unsupported conclusions.
 7. Interrupt attribution, proposal and review handoffs separately. Retrieve the same task and verify unchanged input and instruction digests. Reject a changed project, wrong role, altered material or a reply outside reduced permissions. Repeated submissions and queries cause no extra trials.

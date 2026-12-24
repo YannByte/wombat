@@ -1,10 +1,10 @@
 import metadata from '../../package.json' with {type:'json'};
 import {esc,references} from './report-html.js';
-import {hostTrialLines,hostTrialView} from './report-native.js';
+import {hostTrialLines,hostTrialView} from './report-trial.js';
 import {diagnosisView} from './report-diagnosis.js';
 import type {ImprovementResult,DiagnosisResult} from '../contracts.js';
 import {reportStyle} from './report-style.js';
-import type {NativeSummary,ComparisonReview,editSummary} from '@wombat/evaluation';
+import type {TrialSummary,ComparisonReview,editSummary} from '@wombat/evaluation';
 import {label,locale,t,knownLabel} from '../copy/index.js';
 
 type Data=Record<string,unknown>;
@@ -95,7 +95,7 @@ function direction(r:Count){
   return delta>0?'↑ '+label('improved')+' +'+delta:delta<0?'↓ '+label('regressed')+' '+delta:'= '+t('cli.report.stable');
 }
 export function reviewLines(data:Data,details:boolean) {
-  if(data.nativeTrial)return hostTrialLines(data as NativeSummary,details);
+  if(data.nativeTrial)return hostTrialLines(data as TrialSummary,details);
   const c=data.comparison as ComparisonReview|undefined;
   if(!c)return improvementLead(data);
   const task=taskNames(c);
@@ -253,7 +253,7 @@ export function offlineReport(data:Data,projectId:string){
   const c=data.comparison as ComparisonReview|undefined;
   const comparison=c&&comparisonView(c);
   const improvement=data.attempts!==undefined?improvementView(data):undefined;
-  const host=data.nativeTrial?hostTrialView(data as NativeSummary):undefined;
+  const host=data.nativeTrial?hostTrialView(data as TrialSummary):undefined;
   const diagnosis=data.kind==='diagnosis'?diagnosisView(data.diagnosis as DiagnosisResult):undefined;
   const heading=diagnosis?.heading??host?.heading??(c?advice(c):improvement?.heading??t('cli.report.notAssessed'));
   const coverage=host?'':['planned','executed','conclusive','unconfirmed'].filter(k=>typeof data[k]==='number')

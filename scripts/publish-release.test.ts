@@ -64,7 +64,7 @@ test('public verification downloads both archives for the current host while req
     isDraft: false, isImmutable: true, isPrerelease: false, tagName: 'v1.0.0', url: 'https://github.com/owner/repo/releases/tag/v1.0.0'};
   for (const target of nativeTargets) {
     assert.deepEqual(verificationDownloads(view, target).map(asset => asset.name).sort(),
-      ['install.sh', 'release-set.json', 'SHA256SUMS', `wombat-${target}.tar.gz`, `wombat-codex-${target}.tar.gz`].sort());
+      ['install.sh', 'release-set.json', 'SHA256SUMS', `wombat-${target}.tar.gz`].sort());
   }
   assert.throws(() => verificationDownloads({...view, assets: view.assets.slice(1)}, nativeTargets[0]), /Release assets differ/);
   assert.throws(() => verificationDownloads({...view, isImmutable: false}, nativeTargets[0]), /not immutable/);

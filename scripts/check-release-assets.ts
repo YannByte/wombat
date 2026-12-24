@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { allArchives, type GitHubReleaseSet } from './github-release.ts';
+import { type GitHubReleaseSet } from './github-release.ts';
 import { validateReleaseSet } from './generate-release-notes.ts';
 import { releaseVersion } from './release-version.ts';
 import type { PublishedAsset } from './release-cache.ts';
@@ -13,7 +13,7 @@ export function verifyReleaseAssets(directory: string, version: string, source: 
   const set = JSON.parse(readFileSync(path.join(directory, 'release-set.json'), 'utf8')) as GitHubReleaseSet;
   validateReleaseSet(set);
   if (set.version !== version || set.source !== source || set.candidateOnly !== false) throw new Error('Release candidate identity differs from the exact source');
-  const archives = allArchives(set);
+  const archives = set.assets;
   if (!published) {
     const names = new Set(archives.map(asset => asset.archive));
     for (const file of readdirSync(directory))

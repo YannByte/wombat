@@ -10,6 +10,8 @@ Status: proposed
 
 ## 方案
 
+[统一 CLI 决策](../product/2026-12-24-single-cli.md)移除独立 Native 前端。保留业务职责和执行隔离。下文冲突的方案和验收条件作废。
+
 后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)将原属 Rules 的静态检查、查询和复查移交给 Diagnosis。Rules 继续实现 Improver。原有能力拆分条件仍适用。
 
 沿用[核心插件](2026-12-13-core-plugins.md)的依赖方向和记录归属，以及 [Cordis 与 Agent 插件](2026-12-13-cordis-host-plugins.md)的装配和生命周期规则。本决策曾将试跑从 Agent 拆为独立 Executor。[单次试跑决策](2026-12-19-evaluation-trial-lifecycle.md)取代这项注册约定。隔离、授权和证据要求继续适用。
@@ -22,7 +24,7 @@ Status: proposed
 
 ### 按需提供能力
 
-遵循[双 CLI 的五条原则](2026-12-22-native-cli.md)。业务插件按下表选择提供方式。插件内部只接收目标、材料、授权和执行条件，业务规则不按前端名称分支。
+遵循[统一命令约定](2026-12-22-native-cli.md)。业务插件按下表选择提供方式。插件内部只接收目标、材料、授权和执行条件，业务规则不按前端名称分支。
 
 | 能力 | 提供方式 | 消费方 |
 |---|---|---|
@@ -50,7 +52,7 @@ Status: proposed
 
 ### 哪些能力留在现有插件
 
-[用户 CLI](../../implemented/architecture/2026-12-22-cli-plugin.md) 与 Native 各自负责交互。[Maintenance](2026-12-22-maintenance-plugin.md) 负责安装维护。下列能力沿用现有归属。只有出现表中的需求并满足拆分条件，才单独建包。暂不预建目录、注册表或空接口。
+[用户 CLI](../../implemented/architecture/2026-12-22-cli-plugin.md) 负责命令交互。[Maintenance](2026-12-22-maintenance-plugin.md) 负责安装维护。下列能力沿用现有归属。只有出现表中的需求并满足拆分条件，才单独建包。暂不预建目录、注册表或空接口。
 
 | 能力 | 当前归属与边界 | 何时重新评估 |
 |---|---|---|
@@ -83,7 +85,7 @@ Cordis 分别向 Improvement 和 Evaluation 的试跑组件注入 Agent 能力�
 
 Evaluation 核验并冻结 Evaluator 设计的重复次数、版本、配对和判定规则，为一次执行生成内部 ExecutionSpec。规格包含任务、冻结输入和 Harness、Agent 与模型绑定、EnvironmentBinding 和待采集的产物路径。运行上下文提供剩余时间、取消信号及本次执行的存储端口。评分标准、候选身份、历史答案和改进建议均不进入执行会话。
 
-Evaluation 分别装配任务试跑与 Skill 探测组件。两个入口共用试跑组件。仅该组件可通过 Agent 插件启动可写试跑会话，在指定副本中提交冻结任务。[Native](2026-12-23-native-execution.md) 须另行核对 Agent CLI 授权。Skill 探测只用原生发现和独立的只读会话。提案和评阅会话不依赖试跑组件。实例和证据的交接见[执行环境](2026-12-19-execution-environment.md)。
+Evaluation 分别装配任务试跑与 Skill 探测组件。仅该组件可通过 Agent 插件启动可写试跑会话，在指定副本中提交冻结任务。[宿主协作](2026-12-23-native-execution.md) 须另行核对 Agent CLI 授权。Skill 探测只用原生发现和独立的只读会话。提案和评阅会话不依赖试跑组件。实例和证据的交接见[执行环境](2026-12-19-execution-environment.md)。
 
 ### 改进方法与角色
 

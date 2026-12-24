@@ -1,6 +1,6 @@
 # Wombat Agent Instructions
 
-Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-11-20-harness-improvement.en.md) through static checks, task comparisons and evidence-backed lessons. The [user CLI and Native](docs/development/architecture.en.md#composition-by-task) are independent entry points that share business capabilities.
+Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-11-20-harness-improvement.en.md) through static checks, task comparisons and evidence-backed lessons. Developers and Agents use [one CLI](docs/development/architecture.en.md#composition-by-task) with an optional Skill for host collaboration.
 
 ## Read by task
 

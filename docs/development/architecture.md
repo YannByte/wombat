@@ -25,7 +25,7 @@ Improvement → Workspace
 
 ## 按任务装配
 
-[用户 CLI](../decisions/implemented/architecture/2026-12-22-cli-plugin.md) 与 [Native](../decisions/proposed/architecture/2026-12-23-native-execution.md) 独立，共用业务与报告。Skill 引导调用 `wombat-native`。业务插件声明操作，核验授权与答复。
+[CLI 插件](../decisions/implemented/architecture/2026-12-22-cli-plugin.md)为用户与 Agent 提供[统一入口](../decisions/proposed/product/2026-12-24-single-cli.md)。可选 Skill 协调宿主工具，业务插件核验权限和答复。
 
 Runtime 按声明限制影响。插件核验范围与证据引用。写回与撤销分别授权。
 
@@ -61,7 +61,7 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 请求唯一修法和候选复查。Evaluation 核验静态前提。
 
-[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 授权证据并冻结实现。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示和按需取证校验。Native 用独立子 Agent，CLI 限额复用只读线程。复核另存，回查核验来源版本。
+[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 授权证据并冻结实现。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示和按需取证校验。宿主获准后委派独立子 Agent。显式模型分析限额复用只读线程。复核另存，回查核验来源版本。
 
 ## 独立评测
 

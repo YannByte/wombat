@@ -10,16 +10,16 @@
       "en": "7f53386b040ac59702c1cbdbba8aed4fe91e08ecc01009b5b6fafa072f5daf3a"
     },
     "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand/proposal": {
-      "zh": "f189b2e4e7446538b3822f83985aab52cdc900be1209673d58b2748abfec37c3",
-      "en": "2394d50ecfcd5cbdf18dff5bb41d428b4b55ba52c9d9b46cdd411a47f7f0931c"
+      "zh": "91d9b3c57c93bef6c0eec49afcc8d02dc891482e60992135962b65c249fbfaaf",
+      "en": "d46c37bf2b8d776257141bb5719b1f23aa926afaf8af84d6541d4c54fda6a71c"
     },
     "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand/alternatives-considered": {
       "zh": "f753a2ffbbe7492095fe1b1c8bd153d9d075b137fc4fe92b3838db644e8ee2da",
       "en": "8aa34e1ad38edf797d4980d3253b1fbc6e1ae646702b42a2574fe75621a43bc5"
     },
     "/decision-note-isolate-diagnosis-agents-by-execution-and-inspect-evidence-on-demand/acceptance-criteria": {
-      "zh": "38a59e034fa801e533c32ccbf6651f111adc5bcf1a7574ecd9c701aa05035602",
-      "en": "2f0a94998217d38d01a0c9f3bae2000c3b4abd4650084f14479bb36d0f5e8982"
+      "zh": "65f93208e0c9bd3ed11d042503b6647a1a2cdf300761b07135142eb8fd09910b",
+      "en": "48fea3fe2344200c6564dba092811bccf81d02023dbfd0c01b0f6765c22c6715"
     }
   }
 }

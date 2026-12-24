@@ -7,25 +7,22 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {hashFile, inventory} from './artifact-files.ts';
-import {verifyCodexRelease} from './verify-codex-release.ts';
-import {allArchives, codexArchive, releaseNodeVersion, type GitHubReleaseSet} from './github-release.ts';
+import {releaseNodeVersion, type GitHubReleaseSet} from './github-release.ts';
 import {currentNativeTarget, nodeRuntimeBinary} from './native-platforms.ts';
 import {toolCommand} from './run-tool.ts';
 import {prepareFirstInstall} from './first-install-state.ts';
 import {installSourceArgs} from './release-installation.ts';
 
-const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {set: {type: 'string'}, codex: {type: 'boolean'}}});
+const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {set: {type: 'string'}}});
 assert(values.set, '--set is required');
 const setFile = path.resolve(values.set);
 const set: GitHubReleaseSet = JSON.parse(readFileSync(setFile, 'utf8'));
 assert.equal(set.format, 1);
 assert.equal(set.assets.length, set.targets.length);
 const target = currentNativeTarget();
-assert.equal(set.codex.length, set.targets.length);
-assert.equal(set.codex.find(a => a.target === target)?.archive, codexArchive(target));
 const asset = set.assets.find(item => item.target === target);
 assert(asset, `Release set does not contain ${target}`);
-for (const item of allArchives(set)) {
+for (const item of set.assets) {
   assert.equal(path.basename(item.archive), item.archive);
   const archive = path.join(path.dirname(setFile), item.archive);
   assert.equal(hashFile(archive), item.sha256, `Archive hash mismatch: ${item.archive}`);
@@ -55,10 +52,6 @@ try {
   const release = JSON.parse(unpack.stdout);
   assert.deepEqual({version: release.version, source: release.source, sourceSha256: release.sourceSha256, target: release.target, runtime: release.runtime},
     {version: set.version, source: set.source, sourceSha256: set.sourceSha256, target, runtime: {name: 'node', version: releaseNodeVersion}});
-  stage('Codex plugin and Native runtime');
-  verifyCodexRelease(scratch, releaseDirectory, set, values.codex ? {
-    repeat: true, installer: path.resolve('scripts/install/install.sh'), args: installSourceArgs(set.version, pathToFileURL(releaseDirectory).href, false),
-  } : undefined);
   stage('candidate first installation');
   const installAt = performance.now();
   const firstInstall = spawnSync('sh', [path.resolve('scripts/install/install.sh'), '--prefix', prefix, '--no-modify-path',
@@ -75,7 +68,11 @@ try {
   const cli = path.join(installed, 'lib', 'wombat.js');
   const runtime = path.join(installed, 'runtime', nodeRuntimeBinary(target));
   const launcher = path.join(prefix, 'bin', 'wombat');
-  assert(!existsSync(path.join(installed, 'lib', 'skill')));
+  const skill = path.join(installed, 'skills', 'wombat');
+  assert.deepEqual(readdirSync(skill), ['SKILL.md']);
+  assert.equal(readFileSync(path.join(skill, 'SKILL.md'), 'utf8'),
+    readFileSync(path.resolve('plugins/interfaces/cli/skill/wombat/SKILL.md'), 'utf8'));
+  assert.deepEqual(readdirSync(path.join(prefix, 'bin')), ['wombat']);
   assert(existsSync(cli)); assert(existsSync(runtime)); assert(existsSync(launcher));
 
   stage('offline installation checks and native command help');
@@ -99,6 +96,8 @@ try {
 
 
   assert.ok(query(['--help']).commands.includes('diagnose'));
+  assert.ok(query(['trial','--help']).commands.includes('preview'));
+  assert.equal(query(['diagnose','review','D1'],1).error.code, 'AUTHORIZATION_REQUIRED');
   assert.equal(query(['usage'], 1).error.code, 'INVALID_ARGUMENT');
   assert.equal(query(['change','review','--change-id','invalid'],1).error.code, 'INVALID_ARGUMENT');
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Read-only commands changed product data');
@@ -108,6 +107,11 @@ try {
   const instructions = path.join(workspace, 'AGENTS.md');
   writeFileSync(instructions, '# Release\n\n1. Run `pnpm run verify:installation`.\n');
   writeFileSync(path.join(workspace, 'package.json'), JSON.stringify({ scripts: { 'verify:install': 'echo verified' } }));
+  const optional = path.join(scratch,'optional','wombat');
+  mkdirSync(optional,{recursive:true});
+  writeFileSync(path.join(optional,'SKILL.md'),readFileSync(path.join(skill,'SKILL.md')));
+  assert.match(readFileSync(path.join(optional,'SKILL.md'),'utf8'),/wombat diagnose/);
+  rmSync(optional,{recursive:true});
   const scan=['diagnose','--project',workspace,'--rule','workflow.entry'];
   const check=query(scan).data.check;
   assert.equal(check.findings[0].status,'issue');
@@ -130,6 +134,17 @@ try {
   const applied=query(['change','apply',...pin,'--activation-version',String(change.activationVersion)]);
   assert.equal(applied.status,'applied');
   assert.match(readFileSync(instructions,'utf8'),/verify:install`/);
+  // Reinstall in the same prefix. A copied Skill and the previous receipt must survive.
+  const userSkill = path.join(optional,'SKILL.md');
+  mkdirSync(optional,{recursive:true});
+  writeFileSync(userSkill, 'User edits');
+  const updated = spawnSync('sh',[path.resolve('scripts/install/install.sh'),'--prefix',prefix,'--no-modify-path',
+    ...installSourceArgs(set.version,pathToFileURL(releaseDirectory).href,false)],
+    {env:installEnv,encoding:'utf8',timeout:300_000,maxBuffer:8*1024*1024});
+  assert.ifError(updated.error);
+  assert.equal(updated.status,0,updated.stderr + updated.stdout);
+  assert.equal(readFileSync(userSkill,'utf8'),'User edits');
+  assert.deepEqual(readdirSync(path.join(prefix,'bin')),['wombat']);
   query(['change','undo','--project',workspace,'--receipt-id',applied.receiptId]);
   assert.match(readFileSync(instructions, 'utf8'), /verify:installation/);
 
@@ -137,7 +152,7 @@ try {
 
   console.log(JSON.stringify({version: set.version, source: set.source, target, runtime: run(runtime, ['--version']).trim(),
     archive: asset.archive, archiveBytes: asset.bytes, installedBytes: inventory(installed).reduce((total, file) => total + file.size, 0),
-    metadataReadMs, firstInstallMs, preparation, firstInstall: true, launcher: true, emptyAppPath: true, nativeCommands: true, cliOnly: true}));
+    metadataReadMs, firstInstallMs, preparation, firstInstall: true, launcher: true, emptyAppPath: true, catalogCommands: true, cliOnly: true}));
 } finally {
   rmSync(scratch, {recursive: true, force: true, maxRetries: 20, retryDelay: 500});
 }

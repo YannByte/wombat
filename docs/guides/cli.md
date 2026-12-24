@@ -195,9 +195,11 @@ Codex 能从结构化嵌套结果中区分外层成功和内部命令失败。�
 
 用 `diagnose show` 查看步骤、当前配置线索、排查建议和验证方法。当前配置不能证明历史使用情况。匹配的 npm 生命周期记录可以佐证当时的脚本片段。不同目标的任务可以出现相同现象，不能据此认定共同根因或推算发生率。`analysis.skipped` 列出缺少有效证据的记录，`analysis.uncovered` 列出未完成复核的记录。即使所有调用结果已知，仍会单列模型上下文和独立验收的证据缺口。
 
-Native 主会话解释事实并协调任务。正式复核需授权宿主为各角色启动新上下文子 Agent。无法委派时保留待办。用返回的 `diagnosisId` 查询复核报告，原报告仍可查询。仅在明确要求独立模型分析时使用 `diagnosis analyze`。
+当前 Agent 可以解释可见证据。获准后用 `wombat diagnose review ID --agent AGENT --execution HASH --delegate --json`，为各角色委派独立只读子 Agent。保留原参数，加 `--reply FILE` 交回答复。无法委派时保留待办。返回的 `diagnosisId` 指向另存的复核报告。用 `wombat eval review` 复查对照，`wombat reflection create --current` 由当前 Agent 复盘。
 
-历史诊断先在本机比较任务，不消耗模型会话。`analysis.shortlist` 列出参与比较的独立任务数、有线索的任务数和最多三个优先调查项。每项附入选理由、步骤和可用的实现路径。相似线索的任务数不能证明共同原因。Native 可用 `analysis.reviewed` 核对已复核记录，CLI 用 `analysis.investigations` 查看实际调查及停止原因。
+已登记的指令修订见 `wombat trial --help`。用 `wombat trial preview --plan FILE --json` 预览。`once` 只核对原任务，`reuse` 加入受保护的相邻任务，可选的第三项范围外任务须指定 `forbiddenCommands`。`start` 绑定预览哈希，只有获准后持当前票据执行 `next` 才启动会话。中断先查 `status`。用 `find` 按目标或路径找回记录，用 `wombat report` 重开。应用和撤销分别授权。
+
+历史诊断先在本机比较任务，不消耗模型会话。`analysis.shortlist` 列出参与比较的独立任务数、有线索的任务数和最多三个优先调查项。每项附入选理由、步骤和可用的实现路径。相似线索的任务数不能证明共同原因。宿主委派用 `analysis.reviewed` 核对已复核记录，模型分析用 `analysis.investigations` 查看实际调查及停止原因。
 
 选定历史后，查看 `data.behavior` 中可核对的明确要求。按独立任务统计，未知项单列。命令退出成功不能证明最终交付符合要求。纠正数只包括能关联原要求的明确提醒。失败步骤的用量和耗时仅表示已观察的开销。
 

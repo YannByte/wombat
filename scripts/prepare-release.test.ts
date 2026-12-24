@@ -144,16 +144,15 @@ test('release copy keeps relocated installer URLs through preview and stable pre
 test('release copy preserves installer fences and CLI update guidance in the question-led README', () => {
   for(const file of ['README.md','README.zh-CN.md']){
     const chinese=file.endsWith('zh-CN.md');
-    const original=`**${chinese?'正式版：':'Stable: '}[\`v0.3.0\`](https://github.com/YannByte/wombat/releases/tag/v0.3.0)${chinese?'。':'.'}**\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s --\n\`\`\`\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --codex\n\`\`\`\n\n\n## ${chinese?'更新':'Update'}\n\nOld update copy\n\n## ${chinese?'数据与使用范围':'Data and scope'}\n\nRetained scope.\n`;
+    const original=`**${chinese?'正式版：':'Stable: '}[\`v0.3.0\`](https://github.com/YannByte/wombat/releases/tag/v0.3.0)${chinese?'。':'.'}**\n\n\`\`\`sh\ncurl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s --\n\`\`\`\n\n\n## ${chinese?'更新':'Update'}\n\nOld update copy\n\n## ${chinese?'数据与使用范围':'Data and scope'}\n\nRetained scope.\n`;
     const preview=applyReleaseCopy(file,original,'0.4.0-beta.1');
     assert.match(preview,/```sh\ncurl[^\n]+--version 0\.4\.0-beta\.1\n```/);
-    assert.match(preview,/--codex --version 0\.4\.0-beta\.1/);
     assert.doesNotMatch(preview,/wombat system update/);
     assert.match(preview,chinese?/其他更新方式/:/other update options/);
     const stable=applyReleaseCopy(file,preview,'0.4.0');
     assert.doesNotMatch(stable,/--version|-Version|Old update copy/);
     assert.match(stable,chinese?/其他更新方式/:/other update options/);
-    assert.match(stable,chinese?/分别更新 Wombat CLI 或 Codex 插件/:/update the Wombat CLI or the Codex plugin/);
+    assert.match(stable,chinese?/更新 Wombat CLI/:/update the Wombat CLI/);
     assert.ok(stable.endsWith('Retained scope.\n'));
     assert.equal(applyReleaseCopy(file,stable,'0.4.0'),stable);
     assert.throws(()=>applyReleaseCopy(file,original.replace(/^## (更新|Update)$/m,'Update text'),'0.4.0'),/cannot locate release copy section/);

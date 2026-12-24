@@ -7,7 +7,7 @@ import {identify,lookup} from './references.js';
 import {execute} from './execution.js';
 import {moreCommands,usageLines} from './help.js';
 import type {CatalogReply} from '../ports.js';
-import {subcommands,nativeCommands as commands} from './routes.js';
+import {subcommands,catalogCommands as commands} from './routes.js';
 import {CoreError} from '@wombat/runtime/contracts';
 import {label as display,t} from '../copy/index.js';
 import {action,previewResult,summarize} from '../render/tasks.js';
@@ -19,15 +19,15 @@ import {cliErrorOutput} from '../render/cli-error.js';
 
 function summary(command:string,label:Extract<CatalogReply,{kind:'record'}>['label']){
   if(typeof label==='string'){
-    if(command==='task list')return t('cli.native.tasks',{count:label});
-    if(command==='case list')return t('cli.native.casesCount',{count:label});
-    if(command==='lesson list')return t('cli.native.lessons',{count:label});
+    if(command==='task list')return t('cli.catalog.tasks',{count:label});
+    if(command==='case list')return t('cli.catalog.casesCount',{count:label});
+    if(command==='lesson list')return t('cli.catalog.lessons',{count:label});
     return command==='report'?display(label):label;
   }
-  if('state' in label)return t('cli.native.results',{state:display(label.state),count:label.count});
-  if('left' in label)return t('cli.native.compare',label);
-  return t('cli.native.report',{execution:display(label.execution),
-    rate:label.passRate===null?t('cli.native.rateUnknown'):Math.round(100*label.passRate)+'%'});
+  if('state' in label)return t('cli.catalog.results',{state:display(label.state),count:label.count});
+  if('left' in label)return t('cli.catalog.compare',label);
+  return t('cli.catalog.report',{execution:display(label.execution),
+    rate:label.passRate===null?t('cli.catalog.rateUnknown'):Math.round(100*label.passRate)+'%'});
 }
 
 const help={
@@ -70,7 +70,7 @@ function reportView(result:Result<unknown>,id:string,flags:Set<string>){
   return {...result,summary,data:Object.fromEntries(Object.entries(data).filter(([key])=>!hidden.includes(key)))};
 }
 
-export async function nativeCli(argv:string[]) {
+export async function catalogCli(argv:string[]) {
   const root=argv[0] as keyof typeof help;
   const group=root!=='compare'&&root!=='report';
   const command=group?root+' '+argv[1]:root;
@@ -80,8 +80,8 @@ export async function nativeCli(argv:string[]) {
     const usage=help[root].split('\n').filter(line=>!leaf||line.startsWith('wombat '+command+' ')||line==='wombat '+command);
     const list=group&&(!leaf||['task list','case list','lesson list','suite results','suite diff'].includes(command));
     const examples=root==='compare'?['wombat compare --suite api-checks --change ID --agent codex --model MODEL --repetitions 3 --dry-run']:[];
-    const text=[leaf?'':t(`cli.native.help.${root}`),...usage.map(usageLines),...planning||!leaf&&root==='suite'?[t('cli.runOptions')]:[],...examples,t('cli.native.help'),
-      list&&t('cli.native.lists'),!leaf&&moreCommands(subcommands(root))].filter(Boolean).join('\n');
+    const text=[leaf?'':t(`cli.catalog.help.${root}`),...usage.map(usageLines),...planning||!leaf&&root==='suite'?[t('cli.runOptions')]:[],...examples,t('cli.catalog.help'),
+      list&&t('cli.catalog.lists'),!leaf&&moreCommands(subcommands(root))].filter(Boolean).join('\n');
     terminal().stdout.write((argv.includes('--json')?JSON.stringify({outputVersion:1,command:'wombat '+root,help:text,
       commands:[...Object.keys(commands).filter(k=>k.startsWith(root+' ')),...subcommands(root)],examples,next:[]}):text)+'\n');
     return 0;

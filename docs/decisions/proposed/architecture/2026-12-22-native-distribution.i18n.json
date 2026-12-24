@@ -1,37 +1,25 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-choose-native-distribution-by-host": {
-      "zh": "f6f5cbcdd0646e06b8526aac7b7130a77a852deb0cc0a860ebd9f3cc7c3e12ec",
-      "en": "f1e9554818539c081c1e9dbd1fbacb24dab014ae348c49e26528b7d844dcc742"
+    "/decision-note-one-installation-package-and-an-optional-skill": {
+      "zh": "bb32615071fbdec9711e705e51af7d318c1e46d46edd33d05644aa91a5fc80ea",
+      "en": "4c77f32b3f0510b86682eb5f8a81bbfadfa9fdd51e2386cf2dfda5cd6173a32e"
     },
-    "/decision-note-choose-native-distribution-by-host/problem": {
+    "/decision-note-one-installation-package-and-an-optional-skill/problem": {
       "zh": "48983c3577297bae5ec87c8c1989a71cb3b7a5d2fdb10ac6d0b3750d79e43837",
       "en": "d3ce15b36cab819753d837d7cb416f78e95a14d4379125a7040d80f3f24c73ee"
     },
-    "/decision-note-choose-native-distribution-by-host/proposal": {
-      "zh": "0162faca83c984bbb40924d6c3cab6f77cfbe16fc4366777f64fdb3d8d88c149",
-      "en": "3f74aec03ae835064721ed5a6c28f45c9a18e6576596f6e3ebb46b3519fa57b9"
+    "/decision-note-one-installation-package-and-an-optional-skill/proposal": {
+      "zh": "07e82ae6d01f1bc42b85f62f4beaea7fcbaa7e4ae45fba99cc60eee7c7c6a704",
+      "en": "6dd0b4748d1f2be922cd9cdf94ca192539ab5e140b505a04fe526996c5127e62"
     },
-    "/decision-note-choose-native-distribution-by-host/proposal/host-adaptation": {
-      "zh": "b3d332236cc81796e5b212a3d1cba40c01bab077d87015dd9e09ca45d659a92e",
-      "en": "52ae75a8093c310007b03a4a6cfd5146238a2e655b257a21d01bfddc2b649072"
+    "/decision-note-one-installation-package-and-an-optional-skill/alternatives-considered": {
+      "zh": "82d089147067d1bf7c35b73524c5cd7b25cc18ae1a40a5966e687be16ecf1c0f",
+      "en": "2701eea062f9a193d043607b5c849243100d4463639cc0d29951bb2db54ba389"
     },
-    "/decision-note-choose-native-distribution-by-host/proposal/installation-and-availability": {
-      "zh": "5228bef385be8adc1b385cd9df49b86fe24e82df3eea7c44e5351eb9eb797d3d",
-      "en": "ce15c8e8c5abd1c45048e083d8bc3b360668bf922fbac3c6b7f468179d732146"
-    },
-    "/decision-note-choose-native-distribution-by-host/proposal/entry-count": {
-      "zh": "cb109da925ceda14de990539647ca7dc6f1740335b3d401175fc15982957158a",
-      "en": "6d41b0c0815fa734a94e00c692637fcf276c9f4a81b36fe9344c9e90d2d5398a"
-    },
-    "/decision-note-choose-native-distribution-by-host/alternatives-considered": {
-      "zh": "85d87f6fb50b44ff6133bfa212905a93512dd14b474041d310d0fd1166f2bbae",
-      "en": "003806f0c184b0c0b0244a75b27ae56fce5356c1c24f72229f3b7001215ee86a"
-    },
-    "/decision-note-choose-native-distribution-by-host/acceptance-criteria": {
-      "zh": "4607d951d4a6b2e4f58332e430fd72dda3613d11f2fb6e81c984ace4c14cf760",
-      "en": "b054e62b4123b53555ddf0e190fa00b0af8a817a16751f08755596d603ea6384"
+    "/decision-note-one-installation-package-and-an-optional-skill/acceptance-criteria": {
+      "zh": "b07e932441abf3ba72dd7581d4f195d10b5d387108b032a1582843bc0e8e4890",
+      "en": "79e7a112f4fa15ba52ef296110579330bd25934069e02d8264e56705dc0c2084"
     }
   }
 }

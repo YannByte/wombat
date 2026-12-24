@@ -61,7 +61,7 @@ export async function diagnoseCli(argv:string[]){
     const help=[topic?t(`cli.diagnosis.help.${topic}`):t('cli.diagnosis.help'),usageLines(usage),
       '--project  '+t('cli.diagnosis.help.project'),
       ...keys.includes('cursor')?['--cursor  '+t('cli.diagnosis.help.cursor')]:[],
-      ...sub?[]:['--dry-run  '+t('cli.preview'),'--cwd  '+t('cli.diagnosis.help.cwd'),'--agent  '+t('cli.diagnosis.help.agent'),
+      ...sub?[]:['wombat diagnose review --help','--dry-run  '+t('cli.preview'),'--cwd  '+t('cli.diagnosis.help.cwd'),'--agent  '+t('cli.diagnosis.help.agent'),
         '--rule  '+t('cli.diagnosis.help.rule'),'--skill-root  '+t('cli.diagnosis.help.skill'),
         '--history  '+t('cli.diagnosis.help.history'),'--source-ref  '+t('cli.diagnosis.help.source'),
         '--receipt  '+t('cli.diagnosis.help.receipt'),

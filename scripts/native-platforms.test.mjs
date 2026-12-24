@@ -7,7 +7,7 @@ import { inspectNative, nativeTargets, nativeNotices, nodeRuntimeBinary, sha256 
 import { releaseNodeVersion } from './github-release.ts';
 
 test('native assembly rejects missing, corrupt, mislabelled and mixed-revision artifacts', () => {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-native-test-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'wombat-platform-test-'));
   const target = 'darwin-arm64', version = '0.3.0', source = 'synthetic-commit';
   const folder = path.join(root, target); mkdirSync(folder);
   const runtimeFolder = path.join(folder, 'runtime'); mkdirSync(runtimeFolder);

@@ -47,7 +47,7 @@ export async function taskCli(command:Command,args:string[]) {
     command==='agents'||command==='models'?valued[command]:['--project','--fields',...valued[command]],[...fast,...extra,...command==='status'?['--brief']:[]]);
   if (help) {
     const text=[t(`cli.task.help.${command}`),...taskUsage.filter(line=>line.split(' ')[1]===command).map(usageLines),
-      ...planning?[t('cli.runOptions')]:[],...command==='agents'||command==='models'?[]:[t('cli.native.help')],moreCommands(subcommands(command))].filter(Boolean).join('\n');
+      ...planning?[t('cli.runOptions')]:[],...command==='agents'||command==='models'?[]:[t('cli.catalog.help')],moreCommands(subcommands(command))].filter(Boolean).join('\n');
     terminal().stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:subcommands(command),help:text,examples:[],next:[]}):text)+'\n');
     return 0;
   }

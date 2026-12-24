@@ -15,7 +15,7 @@ import {commandEvidence} from './command-evidence.js';
 import {taskDesign} from './design.js';
 import {invalid,conflict,replan} from './records.js';
 
-import {boundaries,changeOutcome,criteria,verification,type Task} from './native-checks.js';
+import {boundaries,changeOutcome,criteria,verification,type Task} from './instruction-checks.js';
 
 type Plan={changeId:string;revision:string;goal:string;model:string;scope:'once'|'reuse';files:string[];requires:string[];tasks:Task[]};
 type Result={profileSha256?:string;harnessSha256?:string|null;traceSha256?:string;trialId:string;key:string;thread:string;checks:EvaluationCriterionResult[];outputSha256:string;violations:string[];complete:boolean;assignmentVerified:boolean;loaded:boolean;events:{commandSha256:string;exitCode?:number}[]};
@@ -59,7 +59,7 @@ function decode(db:RecordStore,project:string,id:string){
       ['baseline','candidate'].includes(String(s.side))&&text(s.key))||
     v.active!==undefined&&(!object(v.active)||!text(v.active.trialId)||!scopedId.test(v.active.trialId)||
       !v.active.trialId.startsWith(id.slice(0,13))||!Number.isSafeInteger(v.active.index)))
-    throw new CoreError('INVALID_RECORD','Damaged or unsupported Native trial record.');
+    throw new CoreError('INVALID_RECORD','Damaged or unsupported instruction trial record.');
   const tasks=trialPlan(v.plan).tasks;
   const seen=new Set<string>();
   const malformed=()=>new CoreError('INVALID_RECORD','Inconsistent trial evidence.');
@@ -134,7 +134,7 @@ function summary(record:RecordData){
     recommendation,tasks,active:active?.trialId};
 }
 
-export function nativeReport(store:EvaluationStorage,project:string,id:string){
+export function instructionReport(store:EvaluationStorage,project:string,id:string){
   if(!scopedId.test(id))return;
   const ws=store.files.locate(id);
   if(!ws||ws.project!==project)return;
@@ -153,11 +153,11 @@ export function trialSearch(store:EvaluationStorage,project:string,goal?:string,
 }
 
 
-export type NativeSummary=ReturnType<typeof summary>;
+export type TrialSummary=ReturnType<typeof summary>;
 
 // Select only the reviewed activation. A later veto or incomplete additional scope cannot
 // be hidden by passing an older successful reference.
-export function nativeProof(store:EvaluationStorage,project:string,changeId:string,revision:string,activationVersion:number){
+export function instructionProof(store:EvaluationStorage,project:string,changeId:string,revision:string,activationVersion:number){
   const ws=store.files.locate(changeId);
   if(!ws||ws.project!==project)return;
   return store(ws,db=>{
@@ -184,7 +184,7 @@ export function nativeProof(store:EvaluationStorage,project:string,changeId:stri
   });
 }
 
-export async function nativeTrial(store:EvaluationStorage,ports:Ports,project:string,verb:string,body:Record<string,unknown>,signal:AbortSignal){
+export async function instructionTrial(store:EvaluationStorage,ports:Ports,project:string,verb:string,body:Record<string,unknown>,signal:AbortSignal){
   const io=store.files;
   outsideProject(io,project);
   const ws=io.open(project);

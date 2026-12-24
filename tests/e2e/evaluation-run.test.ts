@@ -22,7 +22,7 @@ const criteria = [
   { id: 'started', purpose: 'improve', kind: 'command', command: 'make pending' },
 ] as const;
 
-function fixture(t: TestContext,nativeEntry?:string) {
+function fixture(t: TestContext) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'wombat-task-eval-test-')));
   const project = path.join(root, 'project'), data = path.join(root, 'data');
   const agent = path.join(root, 'agent.cjs'), marks = path.join(root, 'turns.log'), control = path.join(root, 'control');
@@ -116,46 +116,33 @@ function fixture(t: TestContext,nativeEntry?:string) {
     });
     return { child, done };
   };
-  function native(command:string,input:object){
-    assert(nativeEntry);
-    const child=spawnSync(process.execPath,[nativeEntry,...command.split(' '),'--stdin'],{
-      cwd:project,env,timeout:25000,encoding:'utf8',input:JSON.stringify(input)});
-    assert.ifError(child.error);
-    assert.equal(child.status,0,child.stdout+child.stderr);
-    const result=JSON.parse(child.stdout);
-    assert.equal(result.protocol,1);
-    return result.data;
-  }
   const draft={project, path: target, expectedSha256: null,
     content: '---\nname: release\ndescription: Prepare a synthetic release.\n---\n\nRun the installation verification.\n',
     goal: 'Preserve packaging and include installation verification.' };
-  const change=(nativeEntry?native('change propose',draft):call({action:'propose',...draft})) as ChangeResult;
+  const change=call({action:'propose',...draft}) as ChangeResult;
   const spec = { action: 'evaluation_plan' as const, changeId: change.changeId, revision: change.revision, agent: 'codex' as const,
     model: 'fixture-model', prompt: 'Prepare the synthetic release.', files: ['Makefile', 'out/previous.tgz'],
     source: { path: 'correction.md', line: 1 }, criteria: [...criteria], trialTimeoutMs: 4000, runTimeoutMs: 25000, maxAttempts: 5 };
   const setMode = (mode: string) => writeFileSync(control, mode);
   const turns = () => existsSync(marks) ? readFileSync(marks, 'utf8').trim().split('\n') : [];
-  return { call, launch, project, agent, change, spec, setMode, turns, write, native, env };
+  return { call, launch, project, agent, change, spec, setMode, turns, write, env };
 }
 
-test('Native registers a revision, CLI verifies it once and Native reads the same run',async t=>{
-  const dir=mkdtempSync(path.join(tmpdir(),'wombat-cross-entry-'));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const entry=path.join(dir,'native.mjs');
-  const {buildNativeProgram}=await import('../../scripts/build-codex-plugin.ts');
-  await buildNativeProgram(entry);
-  const {native,change,call,spec,turns,project,env}=fixture(t,entry);
+test('CLI registers a revision and reopens the same verified run',async t=>{
+  const {change,call,spec,turns,project,env}=fixture(t);
   const {changeId,revision,agent,model,prompt}=spec;
-  const estimate=native('evaluation preview',{changeId,revision,agent,model,prompt,criteria:spec.criteria.slice(0,3)});
+  const preview=spawnSync(process.execPath,[cli,...nativeArgs({...spec,criteria:spec.criteria.slice(0,3)},env.WOMBAT_DATA_HOME),'--dry-run'],{cwd:project,env,encoding:'utf8',timeout:15000});
+  const estimate=JSON.parse(preview.stdout).data;
   assert.equal(estimate.revision,revision);
   assert.deepEqual(turns(),[]);
   const {plan}=call({...spec,criteria:spec.criteria.slice(0,3)}) as EvaluationResult;
   const {evaluationId}=plan;
   const {run}=call({action:'evaluation_run',evaluationId,requestId:'cross-entry'}) as EvaluationResult;
   assert.equal(run?.status,'completed');
-  const saved=native('evaluation status',{evaluationId,runId:run.runId});
+  const saved=call({action:'evaluation_status',evaluationId,runId:run.runId});
   assert.deepEqual(saved.run,run);
-  const report=native('report show',{id:evaluationId,runId:run.runId,sections:['details']});
+  const report=JSON.parse(spawnSync(process.execPath,[cli,'report',evaluationId,'--run',run.runId,'--details','--json'],
+    {cwd:project,env,encoding:'utf8',timeout:15000}).stdout).data;
   assert.equal(report.runId,run.runId);
   assert.equal(report.revision,revision);
   const printed=spawnSync(process.execPath,[cli,'report',evaluationId,'--run',run.runId,'--details','--json'],
@@ -188,29 +175,30 @@ test('Native registers a revision, CLI verifies it once and Native reads the sam
     assert.doesNotMatch(page,/探索过程|Exploration/);
   }
   assert(!html.includes(project));
-  const score=native('evaluation rescore',{reference:run.candidate,requestId:'second-score'});
+  assert.ok(run.candidate);
+  const score=call({action:'evaluation_rescore',reference:run.candidate,requestId:'second-score'});
   assert.equal(score.comparisons[0].outcome,run.comparisons[0].outcome);
-  assert.equal(native('change review',{changeId,revision}).treeSha256,change.treeSha256);
+  assert.equal(call({action:'change_review',changeId,revision}).treeSha256,change.treeSha256);
   assert(!existsSync(path.join(project,target)));
   assert.deepEqual(turns().sort(),['baseline','candidate']);
   const requestId='cross-rerun';
-  const again=native('evaluation rerun',{evaluationId,requestId}) as EvaluationResult;
+  const again=call({action:'evaluation_rerun',evaluationId,requestId}) as EvaluationResult;
   assert.ok(again.run);
   assert.notEqual(again.run.runId,run.runId);
   assert.equal((call({action:'evaluation_rerun',evaluationId,requestId}) as EvaluationResult).run?.runId,again.run.runId);
-  assert.deepEqual(native('evaluation status',{evaluationId,runId:run.runId}).run,run);
+  assert.deepEqual(call({action:'evaluation_status',evaluationId,runId:run.runId}).run,run);
   assert.deepEqual(turns().sort(),['baseline','baseline','candidate','candidate']);
   const alternate=call({action:'propose',changeId,activationVersion:change.activationVersion,
     content:'---\nname: release\ndescription: Prepare a synthetic release.\n---\n\nAlternative.\n'}) as ChangeResult;
-  const previous=native('change reselect',{authorize:'change.reselect',changeId,revision,verification:run.candidate,
+  const previous=call({action:'change_reselect',changeId,revision,verification:run.candidate,
     activationVersion:alternate.activationVersion,reason:'Return to the tested revision.',requestId:'original'});
   assert.equal(previous.activeRevision,revision);
   assert.equal((call({action:'change_review',changeId,revision}) as ChangeResult).activeRevision,revision);
-  const applied=native('change apply',{authorize:'change.apply',changeId,revision,
+  const applied=call({action:'change_apply',changeId,revision,
     activationVersion:previous.activationVersion,verification:run.candidate});
   assert.equal(applied.status,'applied');
   assert(existsSync(path.join(project,target)));
-  const undone=native('change undo',{authorize:'change.undo',receiptId:applied.receiptId});
+  const undone=call({action:'change_undo',receiptId:applied.receiptId});
   assert.equal(undone.status,'undone');
   assert(!existsSync(path.join(project,target)));
 });

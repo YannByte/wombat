@@ -1,37 +1,25 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill": {
-      "zh": "82a2a7462b5001e3d15ed5e3be0f058acb520642e21cacc1674d451e1ca55084",
-      "en": "89f8063851192a14785df3791269ff399d33c78dcc7c06405b68844e2ffa063e"
+    "/decision-note-on-demand-command-help-for-the-skill": {
+      "zh": "22eb76b0fba40bebb41028ea7bbd514d9b6e78cf62c568de653a3925bc93e01a",
+      "en": "76681be1013165962a7b37d743eb3e5a82f12e2389a217a3e0a0c4ac17cc7648"
     },
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill/problem": {
+    "/decision-note-on-demand-command-help-for-the-skill/problem": {
       "zh": "2208e07a35281837f33d328d86a67721a7a4d1ee0f047039cb3ac6edc13acbbf",
       "en": "c7d584ae06fbb655dee613bbf2ed1e69ccb19cbe41f209b86f49fa2e0cd89f20"
     },
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill/proposal": {
-      "zh": "113690fe0b8adfd54cc3daad81fa1eaa1612703d1cd2b6172a6b8679cabb90ec",
-      "en": "4bfd7e312f6fbf7962513a3ce3d4fdfc671a2bf907ffb992167288fb52503841"
+    "/decision-note-on-demand-command-help-for-the-skill/proposal": {
+      "zh": "41ff5d72aab612c84d2f3bc460fe8bc23cd2172ab1753b38cd6423efd5b743a3",
+      "en": "a4bf23ed2140aed58d9e63c72645493214d479541719d9b369ac2ce6d3a906e5"
     },
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill/proposal/content-and-execution": {
-      "zh": "dd33c74d6c71d45921bdddeb5243269b04a8819132cf241787d6d99811bdd79e",
-      "en": "eea458fd617d0cf3ddf1d3470fdfd29b96f3349fc3dacb43352747a5834334f5"
+    "/decision-note-on-demand-command-help-for-the-skill/alternatives-considered": {
+      "zh": "82d089147067d1bf7c35b73524c5cd7b25cc18ae1a40a5966e687be16ecf1c0f",
+      "en": "2701eea062f9a193d043607b5c849243100d4463639cc0d29951bb2db54ba389"
     },
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill/proposal/sources-of-the-five-guides": {
-      "zh": "a7a61c31a7b43e50e242d798cd2ea43566399dc59ca4f6fdc90fdabce6835e1e",
-      "en": "54d6de1e82ee0e8f3af83e66a4feabb37bd426b0913375f8294a99baa520d000"
-    },
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill/proposal/independent-updates-and-failures": {
-      "zh": "52b762dad60b539f99f2fbab3dc5b166ef4f092a15783460a312e6ddda09561d",
-      "en": "05c683e17bbe86f4749ca59a8664ec9d0ed1293cfd77a94769a8af27ca0979fa"
-    },
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill/alternatives-considered": {
-      "zh": "e23d4aa36eacfb04427a9396fe7906f3ef8a3119c339ea644deb39744e31a63f",
-      "en": "4076aed2e20a8a864246d0696aec9970982385d59e7b897f1831f1da20249cb3"
-    },
-    "/decision-note-bundle-scenario-guides-with-the-wombat-skill/acceptance-criteria": {
-      "zh": "df7f0af7028e72a6178049ac2cc1c000805d02d9d32cb5f314126448eaa3b458",
-      "en": "d2d93b31697ebe21b9ebebffb25b831f0624e0e086cebfa183f0ecd18f8281c6"
+    "/decision-note-on-demand-command-help-for-the-skill/acceptance-criteria": {
+      "zh": "f583bf7de7191e2ad59eb851efe05249befc172e49594266dbff97b44f0d5753",
+      "en": "47e4ed05cae26a438feb9e61698166d355188e6f4220605ebd7399b8d9225bac"
     }
   }
 }

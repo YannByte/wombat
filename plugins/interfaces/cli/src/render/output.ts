@@ -18,7 +18,7 @@ function project(data:unknown,fields?:Set<string>) {
   return row;
 }
 function fieldValue(key:string,value:unknown){
-  if(value===null)return t(key==='passRate'?'cli.native.rateUnknown':'cli.field.unknown');
+  if(value===null)return t(key==='passRate'?'cli.catalog.rateUnknown':'cli.field.unknown');
   if(key==='passRate'&&typeof value==='number')return Math.round(value*100)+'%';
   if(typeof value==='boolean')return t(value?'cli.field.yes':'cli.field.no');
   if(typeof value==='string'&&['state','status','execution','verdict','unit','side','outcome','caseType','kind','health'].includes(key))
@@ -51,7 +51,7 @@ function humanRecord(row:unknown,compact:boolean){
   const {verdict,planned,executed,unconfirmed}=record;
   const hasCounts=isReport&&typeof verdict==='string'&&typeof planned==='number'&&
     typeof executed==='number'&&typeof unconfirmed==='number';
-  if(hasCounts)lines.push(t('cli.native.reportDetail',{verdict:label(verdict),planned,executed,unknown:unconfirmed}));
+  if(hasCounts)lines.push(t('cli.catalog.reportDetail',{verdict:label(verdict),planned,executed,unknown:unconfirmed}));
   for(const [key,value] of entries){
     if(isReport&&['execution','passRate'].includes(key))continue;
     if(hasCounts&&['verdict','planned','executed','unconfirmed'].includes(key))continue;
@@ -97,9 +97,9 @@ export function printResult(result:Result<unknown>,json:boolean,fields?:Set<stri
   else {
     const rows=array?data:detail&&selected&&result.status!=='failed'?[selected]:[];
     const lines=rows.map(row=>humanRecord(row,!array&&!fields));
-    if (meta.omitted) lines.push(t('cli.native.omitted',{count:String(meta.omitted)}));
+    if (meta.omitted) lines.push(t('cli.catalog.omitted',{count:String(meta.omitted)}));
     output=clean([result.summary,...lines].join('\n')+more);
-    if (output.length>8192) output=clean(output.slice(0,7900)+'…\n'+t('cli.native.more')+more);
+    if (output.length>8192) output=clean(output.slice(0,7900)+'…\n'+t('cli.catalog.more')+more);
   }
   if (!array&&json&&Buffer.byteLength(output)+1>OUTPUT_BYTES) {
     const record=selected&&typeof selected==='object'?Object.entries(selected):[];

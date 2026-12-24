@@ -39,7 +39,15 @@ export type Result<T> = {
 type Workspace = typeof import('@wombat/workspace');
 type Evaluation = typeof import('@wombat/evaluation');
 type Improvement = typeof import('@wombat/improvement');
+type Investigation={role:'trace'|'diagnoser'}|{role:'triage';others:string[]}|{role:'consolidator';others:string[];layer:string};
+type Review={project:string;reply?:unknown}&(
+  {kind:'eval';id:string;runId:string}|
+  {kind:'diagnose';id:string;execution:string;stage:Investigation;agent:AgentId}|
+  {kind:'reflection';request:Extract<OperationInput,{action:'reflection'}>});
+export type TrialOutput=Awaited<ReturnType<Evaluation['instructionTrial']>>|{records:ReturnType<Evaluation['trialSearch']>};
 export interface Operations {
+  trial(verb:'preview'|'start'|'next'|'status'|'cancel'|'find',body:Record<string,unknown>,signal:AbortSignal):Promise<TrialOutput>;
+  review(input:Review,signal:AbortSignal):Promise<Record<string,unknown>>;
   references?:{
     remember(project:string,references:Reference[]):string[];
     resolve(project:string,ref:string):Reference;

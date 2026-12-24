@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {Writable} from 'node:stream';
 import {parseLanguageArgs} from '../src/locale.js';
 import {runCli} from '../src/cli.js';
-import {routes,taskValues,nativeCommands} from '../src/commands/routes.js';
+import {routes,taskValues,catalogCommands} from '../src/commands/routes.js';
 import {withTerminal} from '../src/session.js';
 import type {Operations} from '../src/ports.js';
 import {inLanguage} from '../src/copy/index.js';
@@ -49,7 +49,7 @@ async function invoke(args:string[],operations:Partial<Operations>={},columns=80
 test('all help topics have local bilingual guidance with identical command identifiers',async()=>{
   const topics=new Set(['','diagnose','diagnose issues','diagnose draft','diagnose show','diagnose findings','diagnose recheck',
     'view','change','explore','reflection','skill','system','system review','system doctor','system update',
-    ...Object.keys(taskValues),...Object.keys(nativeCommands),...Object.keys(routes)]);
+    ...Object.keys(taskValues),...Object.keys(catalogCommands),...Object.keys(routes)]);
   for(const topic of topics){
     const args=[...topic?topic.split(' '):[],'--json','--help','--lang'];
     const [zh,en]=await Promise.all(['zh','en'].map(async lang=>JSON.parse(await invoke([...args,lang]))));

@@ -20,6 +20,8 @@ export async function runCli(args: string[]): Promise<number> {
 
 async function dispatch(argv:string[]){
     const name=argv.slice(0,2).join(' ');
+    if(argv[0]==='trial'||name==='diagnose review'||name==='eval review')
+      return (await import('./commands/verification.js')).verificationCli(argv);
     if (argv.length>=2 && routeName(name)) return await (await import('./commands/detail-cli.js')).detailCli(name,argv.slice(2));
     if(argv[0]==='diagnose')return await (await import('./commands/diagnose-cli.js')).diagnoseCli(argv.slice(1));
     if (['change','explore','reflection','skill'].includes(argv[0]) && (!argv[1]||argv.includes('--help')||argv.includes('-h'))) {
@@ -29,7 +31,7 @@ async function dispatch(argv:string[]){
       terminal().stdout.write((argv.includes('--json')?JSON.stringify({outputVersion:1,command:'wombat '+argv[0],commands,help,examples:[],next:[]}):help)+'\n');
       return 0;
     }
-    if (['task','case','suite','lesson','compare','report'].includes(argv[0])) return await (await import('./commands/native-cli.js')).nativeCli(argv);
+    if (['task','case','suite','lesson','compare','report'].includes(argv[0])) return await (await import('./commands/catalog-cli.js')).catalogCli(argv);
     if (argv[0]==='view') return await (await import('./commands/workspace-cli.js')).workspaceCli(argv[0],argv.slice(1));
     if (argv[0] === 'system') return await (await import('./commands/system-cli.js')).runSystemCli(argv.slice(1));
     if (argv[0]&&!argv[0].startsWith('-')) {

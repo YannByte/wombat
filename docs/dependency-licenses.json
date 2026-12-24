@@ -6,7 +6,7 @@
   },
   "scope": "Installed Node dependencies across all workspace importers, including development dependencies. First-party packages are excluded. Optional Node binaries absent on this host are listed separately.",
   "lockfiles": {
-    "pnpm-lock.yaml": "068e86a174b64038b0d5a4d02a3814396bcdb49a6b3272f3a87f7a0445ddfc38"
+    "pnpm-lock.yaml": "86268492c0ba55db5cbda78378d55f032a85a4d6a1f1ac3dc413dfff5a84b9c0"
   },
   "node": [
     {

@@ -10,12 +10,12 @@
       "en": "3322200e380fd1c9f687fdacf67f26fb21f8a8e219f0559cf247ddd9588675cc"
     },
     "/decision-note-use-the-maintenance-plugin-for-managed-installations/proposal": {
-      "zh": "d0001a7d4ecf052f50dcaeb9e42b00180ad0071c4101f0743be1d666fe8eb815",
-      "en": "f6005dbbe03d3dd17beda897e1c411e99c82eebde4c93dc91c49053e8620c518"
+      "zh": "fc7d748fdbf7b171336db73d2212a19f6ae265f11e34ab7502c76e6dbc66fac7",
+      "en": "bef0c4642c96480468afe664b5ee37fab067e246c11f8e165bda2737547e9f8f"
     },
     "/decision-note-use-the-maintenance-plugin-for-managed-installations/proposal/calls-and-permissions": {
-      "zh": "491441f4bf379cab0f9aed4a5e91515a2b8361733a804df816c0d0b506940987",
-      "en": "49b4062770fd7965d58bc3511e90f1493111674a93b6543a0a1b0ff2cf25dbe0"
+      "zh": "e1e17ad3860ac83573b1547478630a6ed32546d52f657aa6b15bd33de36daa17",
+      "en": "86aae856e9e7253af31224e50167e241358a11d7c71757c1c56d001a2abffc0a"
     },
     "/decision-note-use-the-maintenance-plugin-for-managed-installations/proposal/failure-and-recovery": {
       "zh": "f801b23debe39d00631ac45a49c110a2dd92f7519c131f124ad4b287d8ce3e82",
@@ -26,8 +26,8 @@
       "en": "a8e3d0cb8a4b13ddaecbdbd62e8a7207a18a614c33b8920e7c66d0d77641bf05"
     },
     "/decision-note-use-the-maintenance-plugin-for-managed-installations/acceptance-criteria": {
-      "zh": "42cc0c0d7837c57682dccb3b70bbf71b2da318f61d14e281735e04ee532454f8",
-      "en": "6422dded7702cc240fcaebfa282a7cc9c6a4342aeaa74876e250c3c102d26440"
+      "zh": "82cb031581bf9b74d123ad65f9d348b34accc5232bd4204ddb55a7e139b9c1c4",
+      "en": "82404fc6881cdd8d7a6e1945d6cbba87cddba298901f6e9621bdb80d5649f3bd"
     }
   }
 }

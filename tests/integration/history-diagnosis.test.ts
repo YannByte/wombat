@@ -4,20 +4,41 @@ import {mkdtempSync,mkdirSync,writeFileSync,truncateSync,readFileSync,realpathSy
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {buildNativeProgram} from '../../scripts/build-codex-plugin.js';
+
 
 function fixture(t:TestContext){
   const root=realpathSync(mkdtempSync(join(tmpdir(),'diagnosis-history-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
-  const cwd=join(root,'project'),dir=join(root,'sessions'),program=join(root,'native.mjs');
+  const cwd=join(root,'project'),dir=join(root,'sessions'),program=join(process.cwd(),'dist/wombat.js');
   mkdirSync(cwd);mkdirSync(dir);
   writeFileSync(join(cwd,'package.json'),'{"scripts":{"test":"node --test"}}');
   const bin=join(root,'unexpected.cjs'),marker=join(root,'started');
   writeFileSync(bin,"require('node:fs').writeFileSync("+JSON.stringify(marker)+",'started');process.exit(1)");
   const env={...process.env,HOME:root,CODEX_HOME:root,DSH_HOME:root,WOMBAT_DATA_HOME:join(root,'data'),WOMBAT_CODEX_BIN:bin};
   function run(verb:string,body:object,error?:string){
-    const child=spawnSync(process.execPath,[program,'diagnosis',verb,'--stdin'],{
-      cwd,env,timeout:15000,input:JSON.stringify(body),encoding:'utf8'});
+    const b=body as Record<string,any>;
+    const args=['diagnose'];
+    if(verb==='issues')args.push('issues',b.diagnosisId);
+    else if(verb==='show')args.push('show',b.diagnosisId+':'+b.issueId);
+    else if(verb==='prepare'||verb==='submit'){
+      args.push('review',b.diagnosisId,'--agent','codex','--execution',b.execution,'--delegate');
+      if(b.role)args.push('--role',b.role);
+      for(const other of b.others??[])args.push('--other',other);
+      if(b.layer)args.push('--layer',b.layer);
+      if(b.reply){
+        const file=join(root,'reply.json');
+        writeFileSync(file,JSON.stringify(b.reply));args.push('--reply',file);
+      }
+    }else{
+      args.push('--agent',b.configurationAgents?.[0]??'codex');
+      for(const ref of b.sourceRefs??[])args.push('--source-ref',ref);
+      for(const rule of b.rules??[])args.push('--rule',rule);
+      if(b.model)args.push('--model',b.model);
+      if(b.maxSessions)args.push('--sessions',String(b.maxSessions));
+      if(b.history)args.push('--history',b.history);
+      if(b.receiptId)args.push('--receipt',b.receiptId);
+    }
+    const child=spawnSync(process.execPath,[program,...args,'--json'],{cwd,env,timeout:15000,encoding:'utf8'});
     assert.ifError(child.error);
     assert.doesNotMatch(child.stdout,/PRIVATE_MARKER/);
     assert.equal(child.status,error?1:0,child.stdout.slice(0,500)+child.stderr);
@@ -40,9 +61,8 @@ function fixture(t:TestContext){
   return {run,record,msg,call,history,cwd,program,dir,env};
 }
 
-test('Native and CLI retain the same bounded project overview without history or model access',async t=>{
+test('JSON and text retain the same bounded project overview without history or model access',async t=>{
   const {run,cwd,env,program,record}=fixture(t);
-  await buildNativeProgram(program);
   record('unselected','PRIVATE_MARKER',[]);
   run('collect',{receiptId:'receipt'},'INVALID_ARGUMENT');
   const empty=run('collect',{});
@@ -88,7 +108,6 @@ test('Native and CLI retain the same bounded project overview without history or
 
 test('history recommends review of independent tasks without model calls or attribution',async t=>{
   const {run,record,call,history,cwd,program,env}=fixture(t);
-  await buildNativeProgram(program);
   writeFileSync(join(cwd,'package.json'),JSON.stringify({scripts:{build:'node build.js'}}));
   writeFileSync(join(cwd,'build.js'),'runBuild();');
   const refs=['first','next'].map(id=>record(id,'Prepare artifacts',call(id,'npm run build',{exit_code:1})));
@@ -113,9 +132,8 @@ test('history recommends review of independent tasks without model calls or attr
   assert.equal(existsSync(join(cwd,'..','started')),false);
 });
 
-test('Native and CLI give one scoped priority and open its evidence without another model',async t=>{
+test('JSON and text give one scoped priority and open its evidence without another model',async t=>{
   const {run,record,call,history,cwd,program,env}=fixture(t);
-  await buildNativeProgram(program);
   const refs=Array.from({length:5},(_,i)=>record('task'+i,'Run tests',[
     ...call('bad','npm test',{exit_code:1}),...call('ok','pnpm test',{exit_code:0})]));
   assert.equal(history(...refs).priority.focus,undefined);
@@ -156,7 +174,6 @@ test('Native and CLI give one scoped priority and open its evidence without anot
 
 test('failed full verification and green subset stay separate in the evidence and replay criteria',async t=>{
   const {msg,record,call,history,cwd,program,env,run}=fixture(t);
-  await buildNativeProgram(program);
   writeFileSync(join(cwd,'AGENTS.md'),'Report full and partial results separately.\n');
   const report=history(record('scope','Review the changes',[
     ...call('a','pnpm verify',{exit_code:1,output:'Error: EPERM'}),
@@ -182,7 +199,6 @@ test('failed full verification and green subset stay separate in the evidence an
 
 test('Codex direct and delegated calls have identical coverage and recovery with single and multipart receipts',async t=>{
   const {msg,history,cwd,program,dir,run}=fixture(t);
-  await buildNativeProgram(program);
   const json=JSON.stringify({cmd:'npm test'});
   const formats=[false,true].flatMap(wrapped=>['','Script completed'].map(header=>({wrapped,header,args:json})));
   for(const args of [json,'{cmd:"npm test"}','{cmd:`npm test`}'])for(const colon of [':',''])
@@ -226,7 +242,6 @@ test('Codex direct and delegated calls have identical coverage and recovery with
 
 test('ambiguous or dynamic Codex wrappers never contribute a confirmed result',async t=>{
   const {record,history,program}=fixture(t);
-  await buildNativeProgram(program);
   const direct='text(await tools.exec_command({cmd:"npm test"}))';
   const cases=[
     direct+';'+direct,
@@ -254,7 +269,6 @@ test('ambiguous or dynamic Codex wrappers never contribute a confirmed result',a
 
 test('a byte limit offers scoped record selection and static findings survive unknown results',async t=>{
   const {run,record,call,history,cwd,program,dir,env}=fixture(t);
-  await buildNativeProgram(program);
   const oversized=join(dir,'over-limit.jsonl');
   writeFileSync(oversized,'');
   truncateSync(oversized,512*1024*1024+1);
@@ -310,9 +324,8 @@ test('a byte limit offers scoped record selection and static findings survive un
   }
 });
 
-test('Native skips unusable evidence before binding and preserves inner failures in on-demand evidence',async t=>{
+test('CLI skips unusable evidence before binding and preserves inner failures in on-demand evidence',async t=>{
   const {run,record,call,history,program}=fixture(t);
-  await buildNativeProgram(program);
   // A complete turn also has a start, a goal and an end. Exercise 809 steps in 22 synthetic turns.
   const sourceRefs=Array.from({length:22},(_,i)=>record('empty'+i,'Investigate',
     Array.from({length:i<17?34:33},(_,j)=>call('call'+j,'tool','unknown')).flat()));
@@ -368,7 +381,6 @@ test('Native skips unusable evidence before binding and preserves inner failures
 test('Repeated autonomous detours are distinct from retries, recovery and shared causes',async t=>{
   const {record,call,history,run,msg,program,cwd}=fixture(t);
   writeFileSync(join(cwd,'AGENTS.md'),'# Workflow\nRun task start before changing files.\n');
-  await buildNativeProgram(program);
   const failures=(id:string)=>call('a','task start '+id,{exit_code:1,stderr:'Error: active task in review PRIVATE_MARKER',duration_ms:50});
   const inspect=call('b','task show',{exit_code:0,output:'review'});
   const a=record('a','Implement search',[...failures('foo'),...inspect,
@@ -396,7 +408,6 @@ test('Repeated autonomous detours are distinct from retries, recovery and shared
 
 test('a used placeholder outranks retries only while its script matches the inspected root',async t=>{
   const {record,call,history,run,msg,program,cwd}=fixture(t);
-  await buildNativeProgram(program);
   const manifest=join(cwd,'package.json');
   function script(body:string){
     writeFileSync(manifest,JSON.stringify({name:'example',scripts:{test:body}}));
@@ -419,7 +430,6 @@ test('a used placeholder outranks retries only while its script matches the insp
 
 test('workspace exploration freezes declared implementations and verifies proposed experiments',async t=>{
   const {record,call,history,run,program,cwd,env}=fixture(t);
-  await buildNativeProgram(program);
   const script=join(cwd,'validate.ts');
   writeFileSync(script,'// PRIVATE_MARKER\nprocess.stdout.write(result)\n');
   writeFileSync(join(cwd,'other.ts'),'const privateValue = 1;');
@@ -468,7 +478,6 @@ test('workspace exploration freezes declared implementations and verifies propos
 
 test('A checked fresh subagent reply publishes a queryable report and preserves the original',async t=>{
   const {record,call,history,run,msg,program,cwd}=fixture(t);
-  await buildNativeProgram(program);
   const [request]=call('a','npm test','');
   const lifecycle=(key:string)=>record(key,'Run tests',[request,msg('exec_command_begin',{call_id:'a',cwd,command:['sh','-c','npm test']}),
     msg('exec_command_end',{call_id:'a',exit_code:1,stdout:'> example@1.0.0 test\n> exit 1\n'})]);
@@ -521,9 +530,8 @@ test('A checked fresh subagent reply publishes a queryable report and preserves 
   assert.equal(run('show',{diagnosisId:d.diagnosisId,issueId}).details[0].mechanism,undefined);
 });
 
-test('Native rejects unsupported omissions, then saves a gaps-only review without inventing a finding',async t=>{
+test('CLI rejects unsupported omissions, then saves a gaps-only review without inventing a finding',async t=>{
   const {record,call,history,run,program}=fixture(t);
-  await buildNativeProgram(program);
   const original=history(record('dual','Run npm test and npm run typecheck',call('a','npm test',{exit_code:0})));
   const [task]=original.history.tasks;
   assert.equal(task.requirements[1].status,'not_observed');
@@ -543,9 +551,8 @@ test('Native rejects unsupported omissions, then saves a gaps-only review withou
   assert.equal(report.total,original.total);
 });
 
-test('Native screens then records a fresh subagent hypothesis for successful operations only',async t=>{
+test('CLI screens then records a fresh subagent hypothesis for successful operations only',async t=>{
   const {record,call,history,run,program}=fixture(t);
-  await buildNativeProgram(program);
   const source=(id:string)=>record(id,'Run tests',[...call('a','npm test',{exit_code:0,output:'PRIVATE_MARKER'}),
     ...call('b','npm test',{exit_code:0})]);
   const original=history(source('check'),source('other'));

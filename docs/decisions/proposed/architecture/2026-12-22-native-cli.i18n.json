@@ -1,45 +1,29 @@
 {
   "version": 2,
   "sections": {
-    "/decision-note-ship-separate-user-and-host-native-clis": {
-      "zh": "d956eee1c99aeffe7ee26c328ebdbcee61ff018b057b3f5479823db46afa3c97",
-      "en": "b3936469023602cee32ef78090e07be66368b8c37bcd99705073b6cbb322e489"
+    "/decision-note-one-command-for-terminals-and-agents": {
+      "zh": "0226d9f93c296056385f14d27f9d7752d67b937682312e5c9db252fdfbe8e71b",
+      "en": "671623cbc77846403fc2648aa36d5d0ead4dad58420ce828a4434030eb6f5a3c"
     },
-    "/decision-note-ship-separate-user-and-host-native-clis/problem": {
+    "/decision-note-one-command-for-terminals-and-agents/problem": {
       "zh": "0273a8208205818df964342f6fdb9aee5d5fbf9c54c9a58bed2c0ecbefa30e60",
       "en": "a370dc8b6837ee774333fcaf1482dffcdf7d9fb5da88abbbc1fd6c851cc1630e"
     },
-    "/decision-note-ship-separate-user-and-host-native-clis/proposal": {
-      "zh": "59caae2a2a2b902e8cc593e195dcc95026c98fd62d4d69c5ea918ead76aa52ca",
-      "en": "00df66c1ac5c26ab56030c66917dcb0086aa5bdcc83b6d80baf25e15ec9c42fb"
+    "/decision-note-one-command-for-terminals-and-agents/proposal": {
+      "zh": "e39bc74387b48bdcc9ffc75da595f94d04147ad1c97088845004b09979293d0b",
+      "en": "f27a4016107bdbf040c8ae808d241cb6bd44150e438e7d36a7c3061c3a269310"
     },
-    "/decision-note-ship-separate-user-and-host-native-clis/proposal/five-principles": {
+    "/decision-note-one-command-for-terminals-and-agents/proposal/five-principles": {
       "zh": "5a5e027299efdbb961ed4bbfda1e5a7f4d50da6822d34572e11e0243c4be80ce",
       "en": "36fea9fd6d43675fdf0f6007f0089d8a47e68b904c13f383b546285c63ada0cb"
     },
-    "/decision-note-ship-separate-user-and-host-native-clis/proposal/two-executables": {
-      "zh": "977cd59a0de4e999b637b7a4170e126fe6e05ac6ed16112f458f3446fa924637",
-      "en": "b0818e35821d9783a4311db46852362973c4bb17799f26034a91fdd9a4e38bb0"
+    "/decision-note-one-command-for-terminals-and-agents/alternatives-considered": {
+      "zh": "82d089147067d1bf7c35b73524c5cd7b25cc18ae1a40a5966e687be16ecf1c0f",
+      "en": "2701eea062f9a193d043607b5c849243100d4463639cc0d29951bb2db54ba389"
     },
-    "/decision-note-ship-separate-user-and-host-native-clis/proposal/business-capability-parity": {
-      "zh": "9e5aeeba6957dd46e8feef0f8acd5e5a1c3b4b633bf52055204044f94af18f81",
-      "en": "16e716f2d1ca76771c523f102473e1539ab39e964a427ac692fa68a2c08c4f37"
-    },
-    "/decision-note-ship-separate-user-and-host-native-clis/proposal/prompts-and-execution": {
-      "zh": "6f728a5e45c12b8db223add782974ebea0e1ba1f870890cfc0ac1a944bd009d6",
-      "en": "82c6a990fb869971f760502691c8a13ab57529277d21b41a6089d8dfe0aa59fc"
-    },
-    "/decision-note-ship-separate-user-and-host-native-clis/proposal/installation-and-recovery": {
-      "zh": "b3a37c6229c42a1f169b5b2a15a445470bc4e5908a7c8386ac230f4f5b98aaa6",
-      "en": "5c6de50667b709292ecaa2818133158dab8b3230ab134fd6502dff9421402fc3"
-    },
-    "/decision-note-ship-separate-user-and-host-native-clis/alternatives-considered": {
-      "zh": "465022b52b22d2eb5fe7de0da37a8ce31ea5d6da6fe766dd66a5a6f99f0ad2fc",
-      "en": "962db96db020278e3ed22b83be5e318299d3fd76ffaade3386401a8aa88f2819"
-    },
-    "/decision-note-ship-separate-user-and-host-native-clis/acceptance-criteria": {
-      "zh": "84912ae83b044ea6f835602d85d6135efeb17f2b0f428acb4ac894fd09673630",
-      "en": "e0f7fd1da194c0bffe8941e38f88697750e1b6136e7684dac14b31cd8a86f443"
+    "/decision-note-one-command-for-terminals-and-agents/acceptance-criteria": {
+      "zh": "d5811f0e8ee6bc5e40e5212b4821e366e3c146771115e128ab660b23ecba255a",
+      "en": "af2bd876ef182fdefccc4576f53e34c3beff69b1429ee914179d4930028d1e08"
     }
   }
 }

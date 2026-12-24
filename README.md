@@ -29,11 +29,7 @@ To use `wombat` in the terminal, run the following command.
 curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.11
 ```
 
-For Codex, install the plugin independently. Make sure `codex` is on your PATH, run the command below and select `$wombat:wombat` in a new conversation.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --codex --version 1.0.0-alpha.11
-```
+Agents can use the same CLI. The optional [Skill](plugins/interfaces/cli/skill/wombat/SKILL.md) helps them choose commands and explain results.
 
 ### Ask your agent to improve a workflow
 
@@ -140,7 +136,7 @@ Model-assisted diagnosis, trials, and model reviews can send selected materials 
 
 ## Update
 
-Rerun the corresponding installation command to update the Wombat CLI or the Codex plugin independently. Keep any options for a specific version or custom installation directory.
+Rerun the installation command to update the Wombat CLI. Keep any options for a specific version or custom installation directory.
 
 See the [installation guide](docs/guides/installation.en.md) for other update options.
 

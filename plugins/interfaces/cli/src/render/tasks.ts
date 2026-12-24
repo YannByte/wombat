@@ -61,12 +61,12 @@ export const action=(value:HarnessResult):Result<HarnessResult>=>{
   const result=present(value);
   if (value.kind==='suite'||value.kind==='evaluation') {
     const budget=value.kind==='evaluation'&&value.improvement?terminal().operations.facts.improvementBudget(value,value.improvement):terminal().operations.facts.evaluationBudget(value);
-    result.summary+='\n'+t('cli.native.budget',{minimum:String(budget.minimum??'N/A'),estimated:String(budget.estimated),allowed:String(budget.allowed)});
-    if (budget.warning) result.summary+='\n'+t('cli.native.short');
+    result.summary+='\n'+t('cli.catalog.budget',{minimum:String(budget.minimum??'N/A'),estimated:String(budget.estimated),allowed:String(budget.allowed)});
+    if (budget.warning) result.summary+='\n'+t('cli.catalog.short');
     const stats=terminal().operations.facts.outcomes(value);
-    result.summary+='\n'+t('cli.native.coverage',{unit:stats.unit==='criterion'?t('cli.native.criterion'):stats.unit==='probe'?t('cli.native.probe'):t('cli.native.mixed'),executed:String(stats.executed),planned:String(stats.planned),
+    result.summary+='\n'+t('cli.catalog.coverage',{unit:stats.unit==='criterion'?t('cli.catalog.criterion'):stats.unit==='probe'?t('cli.catalog.probe'):t('cli.catalog.mixed'),executed:String(stats.executed),planned:String(stats.planned),
       execution:label(stats.execution),verdict:label(stats.verdict),conclusive:String(stats.conclusive),unknown:String(stats.unconfirmed),
-      rate:stats.passRate===null?t('cli.native.rateUnknown'):Math.round(100*stats.passRate)+'%'});
+      rate:stats.passRate===null?t('cli.catalog.rateUnknown'):Math.round(100*stats.passRate)+'%'});
     Object.assign(result,{budget});
   }
   return result;

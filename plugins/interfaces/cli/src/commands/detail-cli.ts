@@ -45,10 +45,10 @@ function display(result:HarnessResult,json:boolean,project?:string) {
   switch (result.kind) {
     case 'change': {
       const summary=[t('cli.task.state',{state:label(result.status),id:result.changeId}),
-        t('cli.native.review',{revision:result.revision,activation:result.activationVersion}),
+        t('cli.catalog.review',{revision:result.revision,activation:result.activationVersion}),
         result.receiptId&&result.status==='applied'&&t('cli.receipt',{id:result.receiptId}),
-        result.unverifiedPaths?.length?t('cli.native.unverified',{paths:result.unverifiedPaths.join(', ')}):'',
-        ...result.diff&&result.status==='proposed'?[t('cli.native.viewDiff'),result.diff]:[]].filter(Boolean).join('\n');
+        result.unverifiedPaths?.length?t('cli.catalog.unverified',{paths:result.unverifiedPaths.join(', ')}):'',
+        ...result.diff&&result.status==='proposed'?[t('cli.catalog.viewDiff'),result.diff]:[]].filter(Boolean).join('\n');
       return printResult(identify({status:'completed',summary,data:result},result.project,false),false,undefined,false,false);
     }
     case 'check': return displayCheck(result,false,true);
@@ -58,7 +58,7 @@ function display(result:HarnessResult,json:boolean,project?:string) {
       const records=result.kind==='lesson'?result.lessons:result.item?[result.item]:result.cases;
       const data=records.map(row=>Object.fromEntries(Object.entries(row).filter(
         ([key])=>['caseId','lessonId','revision','title','topic','status','health'].includes(key))));
-      return printResult({status:'completed',summary:t(result.kind==='case'?'cli.native.casesCount':'cli.native.lessons',{count:data.length}),data},false);
+      return printResult({status:'completed',summary:t(result.kind==='case'?'cli.catalog.casesCount':'cli.catalog.lessons',{count:data.length}),data},false);
     }
   }
   const record=result.kind==='assessment'?result.reference:result;
@@ -92,12 +92,12 @@ function description(name:keyof typeof routes){
 
 export async function detailCli(name:keyof typeof routes, argv:string[]) {
   const {action,required,optional}=routes[name];
-  const keys=[...required,...optional];
+  const keys=[...required,...optional,...action==='reflection'?['current','reply']:[]];
   const options=parseOptions(argv,keys.filter(k=>fieldKinds[k]!=='boolean').map(flag),
-    keys.filter(k=>fieldKinds[k]==='boolean').map(flag),keys.filter(k=>fieldKinds[k]==='many').map(flag));
+    [...keys.filter(k=>fieldKinds[k]==='boolean').map(flag),...name==='eval plan'?['--dry-run']:[]],keys.filter(k=>fieldKinds[k]==='many').map(flag));
   if (options.help) {
     const format=(k:string)=>flag(k)+(fieldKinds[k]==='boolean'?'':fieldKinds[k]==='many'?' VALUE…':' VALUE');
-    const usage=['wombat '+name,...required.map(format),...optional.map(k=>'['+format(k)+']'),'[--json]'].join(' ');
+    const usage=['wombat '+name,...required.map(format),...optional.map(k=>'['+format(k)+']'),...name==='eval plan'?['[--dry-run]']:[],'[--json]'].join(' ');
     const help=[description(name),usageLines(usage),t('cli.fields')].join('\n');
     terminal().stdout.write((options.json?JSON.stringify({outputVersion:1,command:'wombat '+name,help,commands:[],examples:[],next:[]}):help)+'\n');
     return 0;
@@ -118,7 +118,27 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
   if (keys.includes('project')&&!(action==='evaluation_plan'&&input.changeId||
       action==='improvement_start'&&input.baseline||action==='reflection'&&!input.source)) input.project??=process.cwd();
   if (keys.includes('requestId')&&(action!=='improvement_start'||input.baseline)) input.requestId??=randomUUID();
+  if(action==='reflection'&&(input.current||input.reply!==undefined)){
+    const {current,reply,...base}=input;
+    const request={...base,handoff:'current'};
+    if(!current||input.suggestion||input.reflectorModel||input.model||!validateCommand(request)||request.action!=='reflection')invalidInput('--current');
+    const data=await terminal().operations.review({kind:'reflection',project:String(input.project??process.cwd()),request,reply},terminal().signal);
+    printResult({status:data.handoff?'waiting':'completed',summary:t(data.handoff?'cli.verify.pending':'cli.verify.done'),data},options.json);
+    return 0;
+  }
   if (!validateCommand(input)) invalidInput('wombat '+name+' --help');
+  if(options.flags.has('--dry-run')){
+    if(input.action!=='evaluation_plan'||!('changeId' in input)||!input.changeId||!input.revision)invalidInput('--change-id');
+    const {signal,operations}=terminal();
+    operations.checkPreview();
+    const review=await requestHarness({action:'change_review',project:resolve(options.get('--project')??process.cwd()),
+      changeId:input.changeId,revision:input.revision},{signal});
+    if(review.kind!=='change'||review.revision!==input.revision)invalidInput('--revision');
+    const data={kind:'preview',changeId:review.changeId,revision:review.revision,target:review.path,diff:review.diff,
+      criteria:input.criteria.map(c=>c.id),estimated:await operations.previewComparison(input.criteria,signal)};
+    printResult({status:'completed',summary:t('cli.preview'),data},options.json);
+    return 0;
+  }
   return withCancellation(async signal=>{
     try {
       const result=await requestHarness(input,{signal});

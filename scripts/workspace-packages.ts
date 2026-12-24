@@ -19,7 +19,6 @@ export const workspacePackages = [
   'plugins/improvers/rules',
   'plugins/maintenance',
   'plugins/interfaces/cli',
-  'plugins/interfaces/native',
   'packages/wombat',
 ] as const;
 
@@ -42,7 +41,6 @@ export const workspacePackageNames: Record<(typeof workspacePackages)[number], s
   'plugins/improvers/rules': '@wombat/improver-rules',
   'plugins/maintenance': '@wombat/maintenance',
   'plugins/interfaces/cli': '@wombat/interface-cli',
-  'plugins/interfaces/native': '@wombat/interface-native',
   'packages/wombat': '@wombat/host',
 };
 

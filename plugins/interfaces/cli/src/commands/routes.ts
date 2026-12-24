@@ -59,6 +59,7 @@ export const routes = {
 } as const;
 
 export const fieldKinds:Readonly<Record<string,string>> = {
+  current:'boolean',reply:'file',
   materials: 'file',
   tags: 'many',
   files: 'many', companions: 'many',
@@ -145,7 +146,7 @@ export function detailCommand(action:OperationInput['action']) {
 const task=['task','input','file'];
 const criteria=[...task,'requires','target','name','artifact','artifact-sha256','check','expect','preserve'];
 const run=['agent','model','reviewer-model','sessions','change','revision','repetitions','trial-timeout-ms'];
-export const nativeCommands:Record<string,[number,string[],string[]?]>={
+export const catalogCommands:Record<string,[number,string[],string[]?]>={
   'task list':[0,[]],'task import':[0,task],'task show':[1,[]],
   'case list':[0,['target']],'case show':[1,[]],'case save':[0,[...criteria,'from','run','from-task']],
   compare:[0,[...criteria.filter(k=>k!=='target'),...run,'case','suite','lesson','lesson-revision','task-key'],['apply-lesson']],

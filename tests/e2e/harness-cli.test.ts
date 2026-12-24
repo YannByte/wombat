@@ -28,7 +28,39 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
     assert.equal(child.status, status, child.stdout + child.stderr);
     return JSON.parse(child.stdout);
   };
-  assert.deepEqual(cli(['--help']).commands, ['agents','models','task','case','compare','suite','lesson','report','diagnose','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','change','explore','reflection','skill','system']);
+  assert.deepEqual(cli(['--help']).commands, ['agents','models','task','case','compare','trial','suite','lesson','report','diagnose','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','change','explore','reflection','skill','system']);
+  assert.equal(cli(['diagnose','review','D1'],1).error.code,'AUTHORIZATION_REQUIRED');
+  assert.equal(cli(['trial','cancel','R1'],1).error.code,'AUTHORIZATION_REQUIRED');
+  assert.equal(cli(['native'],1).error.code,'INVALID_ARGUMENT');
+  for(const lang of ['zh','en']){
+    const run=(args:string[],status=0)=>{
+      const child=spawnSync(process.execPath,[entry,'--lang',lang,...args],{cwd:project,env,encoding:'utf8',timeout:15000});
+      assert.ifError(child.error);
+      assert.equal(child.status,status,child.stderr+child.stdout);
+      return (child.stderr+child.stdout).trim();
+    };
+    for(const args of [['eval','review'],['diagnose','review'],['trial']]){
+      const text=run([...args,'--help']);
+      const json=JSON.parse(run([...args,'--help','--json']));
+      assert.equal(json.help,text);
+      if(args[0]==='eval'){
+        assert.doesNotMatch(text,/--delegate/);
+        for(const part of ['comparator','--run RUN','--reply FILE','ID','R '])assert.ok(text.includes(part));
+      }else if(args[0]==='diagnose')assert.match(text,/--delegate/);
+      else{
+        for(const part of ['once','reuse','protectedText','forbiddenCommands'])assert.ok(text.includes(part));
+        assert.equal(json.examples[0].plan.tasks.length,1);
+        assert.ok(text.includes(JSON.stringify(json.examples[0].plan)));
+      }
+    }
+    for(const json of [false,true]){
+      const args=['diagnose','review','D1',...json?['--json']:[]];
+      const denied=run(args,1);
+      assert.match(json?JSON.parse(denied).summary:denied,/--delegate/);
+    }
+    for(const args of [['eval','review','ID'],['eval','review','ID','--run','RUN','--delegate']])
+      assert.equal(JSON.parse(run([...args,'--json'],1)).error.code,'INVALID_ARGUMENT');
+  }
   const reportHelp=cli(['report','--help']).help;
   assert.match(reportHelp,/--html/);
   assert.doesNotMatch(reportHelp,/report render/);
@@ -85,7 +117,7 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
 });
 
 test('native records need no model, terminal or request envelope',t=>{
-  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-native-')));
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-cli-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const cwd=path.join(root,'project');
   mkdirSync(cwd);

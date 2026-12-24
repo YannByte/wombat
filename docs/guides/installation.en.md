@@ -12,29 +12,21 @@ Open a new terminal and run `wombat --version` to verify the version. If the com
 
 Run `wombat system doctor --json` to check the installation. This command checks only the CLI installation, PATH and runtime. Exit code 0 means success, 2 means a warning and 1 means failure. Follow the repair instructions and repeat the check.
 
-## Use Native in Codex (preview)
+## Optional Skill
 
-Use a Codex CLI that supports local plugin marketplaces. Run the [quick start](../../README.md#quick-start) command with `--codex`. The installer verifies the plugin archive for your Mac, registers a local marketplace at `~/.local/share/wombat/codex` by default and installs the plugin through Codex. It includes one Skill, five guides, `wombat-native` and its runtime. You can use it without the user CLI. Installation leaves PATH unchanged.
+Agents with shell access can run `wombat` directly. To enable guidance, copy [SKILL.md](../../plugins/interfaces/cli/skill/wombat/SKILL.md) from the matching revision or `skills/wombat` in the installed version into a host Skill directory such as `.agents/skills/wombat/SKILL.md`. Preserve existing files. Remove only your copy to disable it. Installation does not register a marketplace.
 
-To update, rerun the command with `--codex` and the same installation prefix. If `wombat-local` points to a source build or another directory, review it with `codex plugin list -m wombat-local --json`. Only if you decide to switch, run `codex plugin remove wombat@wombat-local` and `codex plugin marketplace remove wombat-local` before installing the release.
-
-Start a new session in your project. Select `$wombat:wombat` and enter “Check the test instructions in this project. Use static diagnosis only.” Check the findings, evidence and gaps. If the entry is missing, check whether the Plugin is enabled. If the program is missing, cannot run or has an incompatible protocol, stop the affected steps and check the installation source and platform. You can still discuss visible information. To uninstall the Plugin, run `codex plugin remove wombat@wombat-local`. Keep the local marketplace directory for future use.
-
-To improve project instructions, ask in the original conversation, “Draft a rule to prevent missed tests. Preview the comparison of both versions without running trials.” The current Agent can draft directly. An authorized host subagent can investigate or review the draft and seek counterevidence. Isolated trials use the Codex CLI separately and may incur model charges. Check the model, both revisions, tasks, files and remaining trial count. Review permission alone starts no trial.
-
-If the preflight reports a missing Codex CLI, login or isolation tool, keep the draft. Restore the prerequisite and preview again. After an interruption, check the saved run first. When cancelling, confirm that the independent session stopped. Find the report later by project and goal. Reading it never reruns trials. Authorize apply and undo separately.
+Check `wombat --version` and the relevant command’s `--help`. If a command is unavailable, keep the draft and install a compatible CLI before continuing. Missing delegation or isolation leaves that step pending.
 
 ## Install from local source
 
-On macOS, use the Node version in [github-release.ts](../../scripts/github-release.ts). From the repository root, run `corepack pnpm install --frozen-lockfile` and then `corepack pnpm install:local`. The command uses the version in the root `package.json`. It builds and verifies both archives in `dist/github`, then installs the Codex plugin and the CLI. It defaults to `~/.local`, leaves PATH unchanged and does not publish.
+On macOS, use the Node version in [github-release.ts](../../scripts/github-release.ts). From the repository root run `corepack pnpm install --frozen-lockfile` followed by `corepack pnpm install:local`. This builds and verifies one local CLI archive in `dist/github` and installs it under `~/.local` without changing PATH or publishing.
 
-To install one entry, append `-- --target cli` or `-- --target codex`. Use `--prefix` with an absolute path to change the destination. For an isolated plugin test, also set `CODEX_HOME` to a temporary directory. If the Node license is missing, the command can reuse the notice from a managed CLI with the same Node binary. Otherwise append `-- --runtime-license <file>` with the matching Node distribution license.
-
-Check `wombat system doctor --json` and `codex plugin list -m wombat-local --json`. If one installation fails, fix the error and retry that entry.
+Append `-- --prefix <path>` for an absolute installation path. If no matching Node license is available, use `-- --runtime-license <file>`. Verify with `wombat system doctor --json`.
 
 ## Update
 
-CLI updates preserve your existing Agent configuration and plugins. Remove `--plugin` and `--plugin-only` from older installer commands.
+Updating the CLI preserves your Agent configuration and any Skill you copied.
 
 Replace `VERSION` with the target preview version. Check for the update first.
 

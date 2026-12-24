@@ -10,9 +10,11 @@ A user who asks “Monthly reports keep missing refunds. Can you fix that?” wa
 
 ## Proposal
 
+The [single CLI decision](../product/2026-12-24-single-cli.en.md) unifies access to operations. Business operations, permissions and recovery rules remain. Conflicting proposals and acceptance criteria below no longer apply.
+
 Under [CLI-only delivery](2026-12-17-cli-only.en.md), users, scripts and Agents call the CLI directly. The current Agent interprets natural language when the user delegates a task. This decision supersedes the [standalone Agent proposal](../../rejected/architecture/2026-12-12-wombat-agent-runtime.en.md). Defer a separate chat process, a second model call to interpret intent, and a Wombat session tree.
 
-[Host Native](2026-12-22-host-native.en.md) allows direct collaboration by the current Agent. The [separate CLI decision](2026-12-22-native-cli.en.md) limits the commands, help and output conventions below to the user CLI. The official Skill uses a separate executable with the same effect checks, authorization and recovery rules.
+[Host collaboration](2026-12-22-host-native.en.md) allows direct explanation and drafting. For business operations call `wombat` with the same effect checks, authorization and recovery as the terminal.
 
 ### Select commands by task
 

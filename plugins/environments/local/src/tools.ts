@@ -19,8 +19,7 @@ export const invalid=(name='mapping')=>new CoreError('ENVIRONMENT_UNAVAILABLE',
 export type Tool={name:string;binary:string;sha256:string;read:string[];version:string};
 
 function installed(name:string) {
-  if (name==='node' && path.basename(process.execPath)==='node' && path.basename(path.dirname(process.execPath))==='bin'
-      && !existsSync(path.join(path.dirname(process.execPath),'wombat-native'))) return process.execPath;
+  if (name==='node' && path.basename(process.execPath)==='node' && path.basename(path.dirname(process.execPath))==='bin') return process.execPath;
   // The macOS system Python launcher can prompt for installation.
   for (const dir of ['/opt/homebrew/bin','/usr/local/bin']) {
     const file=path.join(dir,name);

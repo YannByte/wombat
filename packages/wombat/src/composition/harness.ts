@@ -21,7 +21,7 @@ import {
 import {
   reviewer,caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
 } from '@wombat/evaluation';
-import {nativeProof} from '@wombat/evaluation';
+import {instructionProof} from '@wombat/evaluation';
 import {scopeFor,checkPolicy,enforce} from './policy.js';
 import type { QueryOptions } from './query-options.js';
 import { lessonBridge } from './lessons.js';
@@ -295,7 +295,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           throw new CoreError('CHANGE_UNVERIFIED','The selected repair no longer has verified check evidence.');
       }
       if(request.action==='change_apply'){
-        const proof=nativeProof(storage.evaluation,storage.entry.files.projectRoot(request.project),
+        const proof=instructionProof(storage.evaluation,storage.entry.files.projectRoot(request.project),
           request.changeId,request.revision,request.activationVersion);
         if(proof){
           if(request.verification&&fingerprint(request.verification)!==fingerprint(proof.reference))

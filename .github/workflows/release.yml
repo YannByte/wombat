@@ -80,9 +80,9 @@ jobs:
           github-token: ${{ github.token }}
           digest-mismatch: error
           path: candidate
-      - name: Verify CLI and Codex plugin archive identities and hashes
+      - name: Verify CLI archive identities and hashes
         run: node scripts/check-release-assets.ts candidate
-      - name: Attest CLI and Codex plugin archives
+      - name: Attest CLI archives
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: candidate/wombat-*.tar.gz

@@ -1,8 +1,8 @@
-import type {NativeSummary} from '@wombat/evaluation';
+import type {TrialSummary} from '@wombat/evaluation';
 import {label,t} from '../copy/index.js';
 import {esc,paragraphs,references} from './report-html.js';
 
-type Task=NativeSummary['tasks'][number];
+type Task=TrialSummary['tasks'][number];
 type Sample=NonNullable<Task['baseline']>;
 const sides=['baseline','candidate'] as const;
 const order=['regressed','unconfirmed','unchanged_failure','improved','preserved'];
@@ -44,7 +44,7 @@ function notes(sample?:Sample){
 }
 
 // Pair only by the frozen criterion identity. Evaluation owns all comparisons.
-function presentation(trial:NativeSummary){
+function presentation(trial:TrialSummary){
   const heading=trial.recommendation==='adopt'?t('cli.report.adopt'):
     trial.recommendation==='keep_original'?t('cli.report.keep'):t('cli.report.more');
   const counts=t('cli.report.hostCounts',{tasks:trial.taskCount,checks:trial.checkCount,done:trial.executed,total:trial.planned});
@@ -66,7 +66,7 @@ function presentation(trial:NativeSummary){
   return {heading,counts,cost,rows,gaps,warnings};
 }
 
-export function hostTrialLines(trial:NativeSummary,details:boolean){
+export function hostTrialLines(trial:TrialSummary,details:boolean){
   const {heading,counts,cost,rows,gaps,warnings}=presentation(trial);
   const lines=[heading,counts,...warnings.map(w=>w.text),...gaps,cost,
     ...rows.map(r=>[direction(r.outcome),r.task.title,r.name,r.before+' → '+r.after].join(' · '))];
@@ -103,7 +103,7 @@ function taskProof(task:Task,i:number,revision:boolean,rows:Rows){
     (revision?'<a href="#revision">'+t('cli.report.viewRevision')+'</a>':'')+'</nav></article>';
 }
 
-export function hostTrialView(trial:NativeSummary){
+export function hostTrialView(trial:TrialSummary){
   const {heading,counts,cost,rows,gaps,warnings}=presentation(trial);
   const link=(i:number,text:string)=>'<a href="#task'+i+'">'+esc(text)+'</a>';
   const first=rows[0];

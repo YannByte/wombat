@@ -5,8 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { verifyCodexRelease } from './verify-codex-release.ts';
-import { codexArchive, releaseArchive } from './github-release.ts';
+import { releaseArchive } from './github-release.ts';
 import { currentNativeTarget, nativeTargets, type NativeTarget } from './native-platforms.ts';
 import { releaseVersion, validateVersion } from './release-version.ts';
 import { consistencyErrors } from './prepare-release.ts';
@@ -100,7 +99,7 @@ export function parsePublishArgs(argv: string[], canonicalVersion = releaseVersi
 
 export function expectedReleaseAssets(): string[] {
   return [
-    ...nativeTargets.map(releaseArchive), ...nativeTargets.map(codexArchive),
+    ...nativeTargets.map(releaseArchive),
     'SHA256SUMS', 'release-set.json', 'install.sh',
   ].sort();
 }
@@ -324,8 +323,6 @@ async function cleanInstall(version: string, source: string, repository: string,
   writeFileSync(installer, await readPublicInstaller(repository, 'install.sh', expected));
   const script = publicDownload ? installer : path.join(releaseDirectory, 'install.sh');
   const args = installSourceArgs(version, baseUrl, publicDownload);
-  verifyCodexRelease(scratch, releaseDirectory, JSON.parse(readFileSync(path.join(releaseDirectory, 'release-set.json'), 'utf8')),
-    {installer: script, args});
   run('sh', [script, ...args, '--prefix', prefix, '--no-modify-path'], 10 * 60_000);
   const installRoot = path.join(prefix, 'lib', 'wombat');
   const releaseId = readFileSync(path.join(installRoot, 'current.txt'), 'utf8').trim();
@@ -485,7 +482,7 @@ async function main(): Promise<void> {
 
 export function verificationDownloads(view: ReleaseView, target: NativeTarget): PublishedAsset[] {
   if (!nativeTargets.includes(target)) throw new Error('Unsupported verification target');
-  const names = new Set(['install.sh', 'release-set.json', 'SHA256SUMS', releaseArchive(target), codexArchive(target)]);
+  const names = new Set(['install.sh', 'release-set.json', 'SHA256SUMS', releaseArchive(target)]);
   const errors = publishedReleaseErrors(view, view.tagName.replace(/^v/, ''));
   if (errors.length) throw new Error(errors.join('\n'));
   return view.assets.filter(asset => names.has(asset.name));

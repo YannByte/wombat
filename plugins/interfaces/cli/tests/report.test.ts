@@ -1,6 +1,6 @@
 import {Writable} from 'node:stream';
 import {withTerminal} from '../src/session.js';
-import {nativeCli} from '../src/commands/native-cli.js';
+import {catalogCli} from '../src/commands/catalog-cli.js';
 import {renderDiagnosis} from '../src/render/diagnose.js';
 import {CoreError,type DiagnosisResult} from '../src/contracts.js';
 import type {Operations} from '../src/ports.js';
@@ -263,7 +263,7 @@ test('report D_REF resolves within the project, reads only the elected issue and
   const run=(...extra:string[])=>{
     output='';
     return withTerminal({stdin:process.stdin,stdout,stderr:stdout,signal:new AbortController().signal,operations:ports as Operations},
-      ()=>nativeCli(['report',reference,'--html','--json',...extra]));
+      ()=>catalogCli(['report',reference,'--html','--json',...extra]));
   };
   assert.equal(await run('--project','/another/project'),1);
   assert.equal(await run('--run','foreign'),1);
