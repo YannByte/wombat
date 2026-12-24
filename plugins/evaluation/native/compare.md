@@ -1,5 +1,7 @@
 # Compare revisions
 
+For “Did this change break anything?”, reuse the two supplied versions and their dependencies. Identify protected behavior before comparing results. Keep working tree edits intact. If the current executor cannot bind both revisions, explain the gap and limit conclusions to observed facts. For a Skill distinguish natural activation, false activation on a related task, explicit loading and output quality. A missed required check blocks adoption even when total scores rise. Check matched repetitions. Without a baseline or matched conditions, do not claim regression or gain.
+
 For a saved report, lead with the adoption decision. Distinguish execution status from the acceptance verdict. Use task titles and check names. Show the original and candidate counts for each required check and the affected rounds. Cite omissions only on complete traces. Distinguish a failed command from an omitted one. Missing evidence remains unknown. Show the exact recorded change when available. State that an association does not establish cause. Do not count skipped work as savings.
 
 Inspect existing versions and reports first. Use change review for a known candidate and evaluation status for an existing run. Distinguish textual differences from verified behavior. With one version report only current behavior. Identify required checks and gaps. Keep inputs, permissions, models and criteria comparable. A missing pair is unknown.

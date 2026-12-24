@@ -1,4 +1,5 @@
 import type {DiagnosisDetail} from '../contracts.js';
+import {reportingRisk} from './reporting.js';
 import {backtrack,hash,type ExecutionTrace} from './trace.js';
 
 type Call=ExecutionTrace['calls'][number];
@@ -85,6 +86,16 @@ export function observe(view:ExecutionTrace) {
       omission:rule.action,evidence:[boundary.id],recovery:[],candidates:[],responsible:[],layers:[],counterevidence:[],
       expectation:'Run '+rule.action+'.',observation:'Required command omitted: '+rule.action+'.',
       gaps:[...view.gaps,'CAUSE_UNKNOWN'],test:'Replay the same task and verify a recorded invocation and result for '+rule.action+'.'});
+  }
+  const risk=reportingRisk(view);
+  if(risk){
+    const item=observations.find(d=>d.evidence.includes(risk.failed));
+    if(item){
+      item.reporting=risk;
+      item.followup=[...new Set([...item.followup??[],risk.passed,risk.submission])];
+      item.suggestion='Check whether the current delivery guidance already covers partial verification.';
+      item.test='Repeat the full verification on the final revision. Report which checks passed and any remaining failures.';
+    }
   }
   return observations;
 

@@ -187,11 +187,19 @@ Agent 需要分段执行时，用 `wombat resume ID --step-budget-ms 150000 --js
 
 Codex 能从结构化嵌套结果中区分外层成功和内部命令失败。在 `data.history.tasks` 中分别查看调用数 `calls`、已知结果数 `knownResults`、是否具备分析条件 `eligible` 和已归因数 `attributed`。任务结束后仍可查看过程中的失败。失败后查询状态只算后续操作，不能证明重试成功。`turnTokens` 统计本轮可观察的用量。问题消耗只计有独立用量证据的失败步骤。
 
+选择历史后，首页的 `data.priority` 最多给出一个优先项。状态为 `selected` 时，按 `focus.issueId` 查看代表证据。若 `verifyFirst` 为真，先复测，暂不改项目。`none` 表示已核对的任务中没有优先改进项，`insufficient` 表示证据不足，`no_history` 表示没有可供判断的已结束任务。切换测试入口后成功只能提示你对照两个入口的覆盖范围。
+
+`data.overview` 分列检查发现、待复核项和其他执行记录。用 `wombat diagnose issues <id>` 回查首页折叠的记录。待复核项可能只涉及一次交付。例如，整体验证失败后局部复测通过，需要对照原答复和当前交付规范。重复读取、宿主报错或切换命令本身不足以支持修改工作区。
+
+用 `--model` 深查时，模型可按需查阅与任务相关的指令、Skill、Hook、工作流脚本和指引。`data.history.tasks[].inspections` 记录核对过的实现和判断。`data.priority.focus.kind` 为 `investigate` 时，用 `wombat diagnose show <ref>` 查看建议改动和要保留的行为。先用原任务和对照任务复测。当前实现无法证明历史任务用了同一版本。
+
 用 `diagnose show` 查看步骤、当前配置线索、排查建议和验证方法。当前配置不能证明历史使用情况。匹配的 npm 生命周期记录可以佐证当时的脚本片段。不同目标的任务可以出现相同现象，不能据此认定共同根因或推算发生率。`analysis.skipped` 列出缺少有效证据的记录，`analysis.uncovered` 列出未完成复核的记录。即使所有调用结果已知，仍会单列模型上下文和独立验收的证据缺口。
 
 Native 主会话解释事实并协调任务。正式复核需授权宿主为各角色启动新上下文子 Agent。无法委派时保留待办。用返回的 `diagnosisId` 查询复核报告，原报告仍可查询。仅在明确要求独立模型分析时使用 `diagnosis analyze`。
 
-例如，运行 `wombat diagnose --agent codex --history 30d --model MODEL --mode selective --sessions 5 --max-turns 6 --timeout-ms 90000`。初筛每批最多 32 条执行，消耗一个会话。对比 `analysis.screened` 和 `analysis.selected` 可查暂缓项。只给一个会话时，初筛可能用完预算。默认 `--mode full` 直接逐条调查。成功记录也可入选。缺少可核实结果、效果和验收判定时跳过。
+历史诊断先在本机比较任务，不消耗模型会话。`analysis.shortlist` 列出参与比较的独立任务数、有线索的任务数和最多三个优先调查项。每项附入选理由、步骤和可用的实现路径。相似线索的任务数不能证明共同原因。Native 可用 `analysis.reviewed` 核对已复核记录，CLI 用 `analysis.investigations` 查看实际调查及停止原因。
+
+例如，运行 `wombat diagnose --agent codex --history 30d --model MODEL --mode selective --sessions 5 --max-turns 6 --timeout-ms 90000`。`--mode selective` 先把可用会话留给入选任务，再按余量用模型补筛，每批最多 32 条执行。没有本地线索时，一个会话可能全部用于初筛。默认 `--mode full` 直接逐条调查。成功任务也可入选。缺少可核实结果、效果和验收判定时跳过。
 
 每次调查复用一个只读 Codex 线程，默认最多 6 轮，含最终答复。`--max-turns` 最多设为 20。提供方不支持续轮时，在请求补证时停止。整次分析默认限时 90 秒。可选的 `--max-tokens` 和 `--task-tokens` 分别限制总体和单次调查。已报告用量达到阈值或无法计量时停止相应的后续调用，单轮可能超过阈值。查看 `analysis.investigations` 核对轮次、证据读取和停止原因。
 

@@ -15,7 +15,7 @@ const conflict=()=>new CoreError('CHECK_CONFLICT','The selected task or attribut
 const invalid=()=>new CoreError('INVALID_ARGUMENT','Select a saved execution and use its role contract.');
 
 export async function attributionHandoff(storage:DiagnosisStorage,signal:AbortSignal,
-  saved:{project:string;run:DiagnosisResult;sources:string[]},source:HistorySource,files:AttributionFiles,
+  saved:{project:string;run:DiagnosisResult;sources:string[];snapshot?:import('../domain/explore.js').Snapshot},source:HistorySource,files:AttributionFiles,
   execution:string,stage:Stage,reply?:unknown){
   const {project,run,sources}=saved;
   const batch:ExecutionTrace[]=[];
@@ -57,18 +57,18 @@ export async function attributionHandoff(storage:DiagnosisStorage,signal:AbortSi
       attachSemanticLinks(view,result.review);
     }else if(stage.role==='trace')throw invalid();
     const hints=configurationEvidence(view,run.details?.filter(d=>d.execution===execution)??[],run.currentConfiguration);
-    const inquiry=investigation(view,hints);
+    const inquiry=investigation(view,hints,saved.snapshot);
     const pack=hostEvidence(inquiry);
     const attribution=hostTask(storage,files,project,{freshSubagent:true,identity,role:'diagnoser',...pack,
       contract:delivery(inquiry.contract),
       evidence:[execution,...view.steps.map(step=>step.id)],lookup:stage.role==='consolidator',accept:value=>{
-        const checked=attribute(view,observe(view),value);
+        const checked=attribute(view,observe(view),value,inquiry.inspection);
         if(!checked||checked.incomplete)return;
         for(const d of checked.output)if(d.hypothesis){
           const action=d.steps.find(s=>s.id===d.evidence[0])?.action;
           d.leads=run.currentConfiguration?.find(c=>c.action===action)?.leads;
         }
-        return {...identity,details:checked.output.map(reportEvidence),reviewGaps:checked.gaps,
+        return {...identity,details:checked.output.map(reportEvidence),reviewGaps:checked.gaps,inspections:checked.inspections,
           additions:consolidate(run.diagnosisId,[],[view],checked.output.filter(d=>d.hypothesis))};
       }},stage.role==='diagnoser'?reply:undefined);
     if(stage.role==='diagnoser')return attribution;

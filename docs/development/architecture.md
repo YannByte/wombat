@@ -61,7 +61,7 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 
 [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 请求唯一修法和候选复查。Evaluation 核验静态前提。
 
-[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 的获准证据。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示与校验。Native 由新上下文子 Agent 复核，CLI 在预算内按调查复用只读线程。复核另存报告，重读时核验来源版本。
+[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 授权证据并冻结实现。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示和按需取证校验。Native 用独立子 Agent，CLI 限额复用只读线程。复核另存，回查核验来源版本。
 
 ## 独立评测
 

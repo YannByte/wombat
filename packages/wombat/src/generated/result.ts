@@ -521,6 +521,37 @@ export interface DiagnosisResult {
   cursor?: string;
   additionalCritical: number;
   affectedTasks: number;
+  overview?: {
+    findings: number;
+    reviews: number;
+    signals: number;
+  };
+  priority?: {
+    status: "selected" | "insufficient" | "none" | "no_history";
+    experiments?: number;
+    focus?: {
+      kind: "omission" | "detour" | "reviewed" | "inactive_test" | "active_task" | "reporting" | "investigate";
+      issueId: string;
+      detailId: string;
+      execution: string;
+      step: string;
+      action: string;
+      recovery?: string;
+      alternative?: string;
+      affected: number;
+      comparable?: number;
+      inconclusive: number;
+      counterexample?: string;
+      source?: string;
+      line?: number;
+      verifyFirst: boolean;
+      expectedChange?: string;
+      verification?: string;
+      summary?: string;
+      submission?: string;
+      followup?: string;
+    };
+  };
   /**
    * @maxItems 64
    */
@@ -534,6 +565,7 @@ export interface DiagnosisResult {
       line?: number;
       version: string;
       basis: string;
+      relation?: "directive" | "coverage" | "entry" | "manager";
     }[];
   }[];
   /**
@@ -569,6 +601,10 @@ export interface DiagnosisResult {
       outcome: string;
       steps: number;
       unconfirmedFailures: number;
+      /**
+       * @maxItems 3
+       */
+      inspections?: DiagnosisInspection[];
       /**
        * @maxItems 12
        */
@@ -625,6 +661,20 @@ export interface DiagnosisResult {
      * @maxItems 2048
      */
     skipped?: string[];
+    shortlist?: {
+      considered: number;
+      candidates: number;
+      /**
+       * @maxItems 3
+       */
+      picks: {
+        execution: string;
+        step: string;
+        source?: string;
+        tasks: number;
+        reason: "requirement" | "reporting" | "interrupted" | "repeated" | "recurring";
+      }[];
+    };
     /**
      * @maxItems 2048
      */
@@ -848,6 +898,14 @@ export interface Evidence {
   line?: number;
   column?: number;
 }
+export interface DiagnosisInspection {
+  asset: string;
+  source: string;
+  version: string;
+  line: number;
+  quote: string;
+  conclusion: string;
+}
 export interface DiagnosisRequirement {
   action: string;
   mode: "required" | "forbidden";
@@ -860,6 +918,7 @@ export interface DiagnosisRequirement {
 export interface DiagnosisIssue {
   id: string;
   title: string;
+  category?: "finding" | "review" | "signal";
   fact?: StaticObservation;
   verificationAction?: string;
   location?: {
@@ -923,6 +982,24 @@ export interface DiagnosisDetail {
   version: string;
   ended?: string;
   outcome: string;
+  opportunity?: {
+    asset: string;
+    step: string;
+    source: string;
+    version: string;
+    line: number;
+    quote: string;
+    change: string;
+    protect: string;
+  };
+  reporting?: {
+    failed: string;
+    passed: string;
+    submission: string;
+    scope: string;
+    subset: string;
+    claim: string;
+  };
   omission?: string;
   hypothesis?: boolean;
   expectation: string;
@@ -947,7 +1024,12 @@ export interface DiagnosisDetail {
     line?: number;
     version: string;
     basis: string;
+    relation?: "directive" | "coverage" | "entry" | "manager";
   }[];
+  matchedScript?: {
+    step: string;
+    suiteNotStarted: boolean;
+  };
   /**
    * @maxItems 16
    */

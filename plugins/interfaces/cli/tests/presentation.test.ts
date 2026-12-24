@@ -94,6 +94,47 @@ test('partial history, mixed recovery and stale drafts keep evidence boundaries 
   assert.doesNotMatch(render(mixed),/wombat (improve|diagnose (show|draft))/);
 });
 
+test('an unconfirmed exit stays available without being counted as a confirmed issue',()=>{
+  const input=example('unresolved');
+  input.issues[0].category='signal';
+  input.overview={findings:0,reviews:0,signals:1};
+  input.analysis.reviewed=['0'.repeat(64)];
+  for(const lang of ['zh','en'] as const)inLanguage(lang,()=>{
+    const out=renderDiagnosis(input,true,process.cwd(),'issues');
+    assert.ok(typeof out!=='string');
+    assert.match(out.summary,lang==='zh'?/其他执行记录 1 条/:/Other execution records 1/);
+    assert.equal(out.data.issues.length,1);
+    const text=String(renderDiagnosis(input,false,process.cwd(),'issues'));
+    assert.match(text,/npm test/);
+    assert.doesNotMatch(text,/未请求独立模型分析|No independent model analysis/);
+    input.priority={status:'insufficient'};
+    const result=String(renderDiagnosis(input,false,process.cwd(),'issues'));
+    assert.match(result,/Harness/);
+    assert.doesNotMatch(result,/先补全验收说明|Clarify the verification results/);
+    input.priority=undefined;
+  });
+});
+
+test('an off-page priority opens the correct issue without hiding critical risks or losing pagination',()=>{
+  const value=example('mixed');
+  value.cursor='next';
+  value.truncated=true;
+  value.additionalCritical=1;
+  value.total=4;
+  value.priority={status:'selected',focus:{kind:'omission',action:'npm run typecheck',execution:'a'.repeat(64),
+    step:'b'.repeat(64),issueId:'offscreen',detailId:'detail',affected:1,comparable:2,inconclusive:1,verifyFirst:true}};
+  for(const lang of ['zh','en'] as const)inLanguage(lang,()=>{
+    const text=String(renderDiagnosis(value,false,process.cwd(),'',['short','short:1']));
+    assert.match(text,/wombat diagnose show demo:offscreen/);
+    assert.match(text,/npm run typecheck/);
+    assert.match(text,lang==='zh'?/关键|高严重|高风险|高优先级/:/critical|high/i);
+    const json=renderDiagnosis(value,true,process.cwd());
+    assert.ok(typeof json!=='string');
+    assert.match(json.next[0],/show demo:offscreen/);
+    assert.ok(json.next.some(cmd=>cmd.includes('--cursor next')));
+  });
+});
+
 test('static issues explain the rule without translating raw findings or taking action',()=>{
   const input=example('empty');
   input.history.status='not_requested';

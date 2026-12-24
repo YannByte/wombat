@@ -1,4 +1,6 @@
-import {inquiryLoop,type Investigation} from '../src/domain/inquiry.js';
+import {digest} from '@wombat/runtime';
+import {proposal,validSnapshot} from '../src/domain/explore.js';
+import {inquiryLoop,investigation,type Investigation} from '../src/domain/inquiry.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {trace,hash,facets,backtrack,contextMatches,semanticInput,semanticLinks} from '../src/domain/trace.js';
@@ -14,6 +16,40 @@ import type {Observation,HistorySource,ExecutionRecord} from '@wombat/workspace'
 function fixture(id:string,events:Observation[],goal='Run tests'){
   return trace({id,version:hash(id),reference:'native.jsonl',goal,ended:1000,outcome:'completed',events,gaps:[]});
 }
+test('CLI inspections require an exact section, a linked step and an observed read',()=>{
+  const view=fixture('opportunity',[{location:'1',phase:'request',call:'x',command:'pnpm verify',directory:'/project'},
+    {location:'2',phase:'result',call:'x',exit:0}]);
+  const text='runChecks(input);';
+  const snapshot={project:'/project',partial:false,sources:[
+    {source:'scripts/check.ts',version:digest(text),kind:'workflow' as const,text,entries:['verify']},
+    {source:'scripts/other.ts',version:digest(text),kind:'workflow' as const,text,entries:['verify:other']}]};
+  assert.ok(validSnapshot(snapshot,'/project'));
+  assert.equal(validSnapshot(snapshot,'/elsewhere'),false);
+  const {blocks,inspection,data}=investigation(view,new Map(),snapshot);
+  const log:Investigation={execution:view.execution,reads:[],bytes:0,turns:0};
+  const read=inquiryLoop(blocks,log,4);
+  const id=data.harness[0].sections[0].id,step=view.steps[0].id;
+  const idea={asset:id,step,line:1,quote:text,change:'Check input first',protect:'Retain all checks'};
+  const inspected={asset:id,line:1,quote:text,conclusion:'The command already runs checks.'};
+  const verdict=(...inspections:unknown[])=>attribute(view,[],{diagnoses:[],gaps:[],inspections},inspection,log.reads);
+  assert.equal(verdict(inspected),undefined);
+  assert.equal(proposal(idea,inspection,[step],log.reads),undefined);
+  assert.deepEqual(read({inspect:id},{status:'observed',total:1})?.evidence.lines,[text]);
+  assert.equal(verdict(inspected)?.inspections[0].version,digest(text));
+  assert.deepEqual(verdict(inspected)?.output,[]);
+  for(const patch of [{line:2},{quote:'wrong quote'},{source:'x'},{asset:'other'}])assert.equal(verdict({...inspected,...patch}),undefined);
+  assert.equal(verdict(inspected,inspected),undefined);
+  assert.equal(proposal(idea,inspection,[step],log.reads)?.source,'scripts/check.ts');
+  assert.equal(proposal({...idea,asset:data.harness[1].sections[0].id},inspection,[step]),undefined);
+  assert.equal(read({inspect:'../files'},{status:'observed',total:2}),undefined);
+  assert.equal(log.stop,'INVALID_EVIDENCE');
+  snapshot.sources[0].text='edited';
+  assert.equal(validSnapshot(snapshot,'/project'),false);
+  const other=fixture('reading',[{location:'1',phase:'request',call:'x',command:'cat scripts/check.ts',directory:'/project'},
+    {location:'2',phase:'result',call:'x',exit:0}]);
+  assert.ok(investigation(other,new Map(),snapshot).data.harness.every(f=>!f.steps.length));
+});
+
 function attempts(n:number,used=false){
   const events:Observation[]=[];
   for(let i=0;i<=n;i++){
@@ -174,6 +210,18 @@ test('six of twelve, ten retries, separate supported mechanism and unverifiable 
   assert.equal(verifyGrouping(enriched,{flaws:[],unmerged:enriched.map(d=>d.id)},'C',accepted),true);
   assert.equal(verifyGrouping(enriched,{flaws:[],unmerged:enriched.map(()=>enriched[0].id)},'C',accepted),false);
 });
+test('overlapping failures in separate tasks count both tasks and one interval',()=>{
+  const views=[100,120].map(start=>{
+    const events=attempts(1);
+    events[0].time=start;
+    events[1].time=start+100;
+    return fixture(String(start),events);
+  });
+  const [issue]=consolidate('run',[],views,views.flatMap(observe));
+  assert.equal(issue.affected,2);
+  assert.equal(issue.durationMs,120);
+});
+
 test('parallel failures are not retries and overlapping intervals count once',()=>{
   const events=attempts(2);
   events[0].time=1;events[2].time=21;

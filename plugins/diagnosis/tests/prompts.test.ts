@@ -18,5 +18,8 @@ test('workspace diagnosis has a single six-step base and separate evidence quest
   assert.deepEqual([...contract.matchAll(/\*\*Step (\d+)\*\*/g)].map(match=>Number(match[1])),[1,2,3,4,5,6]);
   const instructions=JSON.stringify([contract,questions,screeningContract,semanticContract,groupingContract]);
   assert.doesNotMatch(instructions,/250 API calls|Focus for (unresolved|empty_patch)|COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT|DEFAULT_MAX_STEPS_MANAGER/);
-  assert.equal(digest(instructions),'1c113c419f51325e0e71877ff39e37c4f81d265ecb1fb210f8514da6a9cfd0d2');
+  assert.match(contract,/workspace Harness/);
+  assert.match(contract,/A declared entry alone proves no defect/);
+  assert.match(questions.completion,/An identical read alone is not a defect/);
+  assert.equal(digest(instructions),'9fa491fe671be3ddeb6657ace7a5ff44feb7a5cd9955d2adeee5d2278b33475b');
 });

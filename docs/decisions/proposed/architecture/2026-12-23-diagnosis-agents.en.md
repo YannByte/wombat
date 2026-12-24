@@ -17,14 +17,14 @@ This decision replaces the single call per execution in the [analysis method](20
 | D1 Shared method | Diagnosis supplies common role prompts, approved evidence, citation checks and report semantics. The entry point controls dispatch and evidence delivery. |
 | D2 Local processing | Pair calls and results. Preserve wrapper and inner status, time, measured usage, retries, detours and recoveries. Report static findings and similar symptoms separately. |
 | D3 Open discovery | An Agent can identify new deviations even if all steps succeeded. Separate observations, interpretations and verified attribution. |
-| D4 Individual inquiry | One diagnoser identifies behavior, traces causes and checks counterevidence in one execution. It can return several observations. Optional trace analysis supplies candidate links only. |
+| D4 Individual inquiry | One diagnoser identifies behavior, traces causes and checks counterevidence in one execution. It can report several observations. Trace analysis only supplies candidate links. Inspect workspace sections on demand. Check each section ID, line and quote. Require an observable step for proposed experiments and keep them separate from historical attribution. |
 | D5 Native | The main session explains, scopes, delegates and reports. Use an authorized host subagent with fresh context for each formal role. Keep the task pending if unavailable. Never start an independent model as a fallback. |
 | D6 CLI | Explicit model selection enables session and time limits plus optional total usage limits. Limit turns and optional usage for each inquiry. Screening, linking and grouping consume sessions too. |
 | D7 Context | Reuse a read-only thread within an inquiry. Isolate executions. Report unsupported continuation. Keep original references in derived reports and return the same result for identical submissions. |
 | D8 Evidence | Use step IDs to read approved event fields, links, effects, version anchors and current configuration leads. Deny arbitrary paths and commands. Current files cannot prove past use. |
 | D9 Across tasks | A separate consolidator checks mechanisms, historical anchors and counterevidence by layer across tasks. Count similar symptoms separately when a common cause lacks support. |
 | D10 Evidence check | An observable result, effect or verdict suffices. Stop before model binding if all results are unknown and no other observation is available. |
-| D11 Scope | In full mode investigate each eligible execution. In selective mode triage screens summaries and selects or defers each execution exactly once. Distinguish missing evidence, deferral and unfinished work. |
+| D11 Scope | Rank all eligible tasks locally before dispatch. In selective mode investigate the shortlist first. Triage can screen the remaining summaries within budget. Separate local leads, model selection, deferrals and actual reviews. Full mode investigates eligible executions directly. |
 
 Usage limits depend on cumulative counts after a turn. A turn can exceed the threshold. When a configured limit requires a missing count, stop further dispatch in that scope. Native delegates and cancels through the host. Reported provenance cannot certify independent trials or actual consumption.
 

@@ -367,6 +367,24 @@ test('diagnosis screens successful traces, then investigates in one isolated thr
   assert.equal(limited.stop,'TOKEN_LIMIT');
   assert.equal(limited.uncovered.length,2);
   assert.equal(diagnose('--task-tokens','27').analysis.investigations[1].stop,'TOKEN_LIMIT');
+
+  // With a single session available, dispatch the actionable case even when
+  // it appears after a successful case. Do not spend it on another summary.
+  const last=path.join(dir,'two.jsonl');
+  const event=(type:string)=>JSON.stringify({type:'event_msg',timestamp:new Date(1000).toISOString(),payload:{type,turn_id:'two'}});
+  const [meta,...actions]=readFileSync(last,'utf8').replace('"exit_code":0','"exit_code":1').trim().split('\n');
+  writeFileSync(last,[meta,event('task_started'),...actions,event('task_complete')].join('\n')+'\n');
+  mode('normal');
+  const before=events().length;
+  const one=spawnSync(process.execPath,[...cli,'diagnose','--agent','codex','--model','fixture','--sessions','1',
+    '--source-ref','one.jsonl#1','--source-ref','two.jsonl','--mode','selective','--json'],
+    {cwd:project,env:{...env,CODEX_HOME:env.HOME},encoding:'utf8',timeout:20000});
+  assert.equal(one.status,0,one.stderr+one.stdout.slice(0,300));
+  const a=JSON.parse(one.stdout).data.analysis;
+  assert.deepEqual(events().slice(before).map(e=>e.role),['diagnoser'],JSON.stringify(JSON.parse(one.stdout).data.history.tasks));
+  assert.equal(a.shortlist.picks[0].reason,'requirement');
+  assert.deepEqual(a.selected,[a.shortlist.picks[0].execution]);
+  assert.equal(a.uncovered.length,1);
 });
 
 test('diagnosis limits model sessions, preserves original goals and keeps evidence after invalid output',async t=>{

@@ -15,6 +15,7 @@ export type {Component,ComponentFile} from './domain/components.js';
 export { skillTarget, type Layout } from './domain/workspace-target.js';
 export type { ImportFact, ImportResolver, TaskObservation, InstructionDiscovery, SkillDiscoveryResult, AgentTask, Hook, AgentConfiguration, SkillRoot, StaticAgentAdapter, WorkspaceAgentProvider, StaticWorkspaceAgent } from './ports/agent.js';
 export { scanDocument, type Reference } from './domain/markdown.js';
+export type {HarnessSource} from './services/implementation-sources.js';
 export type {WorkspaceFacts} from './services/observations.js';
 export {commandFact,equivalentName,type CommandFact} from './domain/command.js';
 export { staticHarness } from './services/static-harness.js';

@@ -1,5 +1,7 @@
 # Improve a workflow
 
+For a repeated correction, reuse the visible facts or the selected diagnosis. Check the requirement, last edit, verification and delivery claim. Separate a skipped check, failure, partial coverage, edits after the check and missing evidence. Draft the original task and a related case that protects the other checks. Include a case outside the scope. Ask only for facts that change the repair or its test. A diagnosis draft with missing inputs is not ready for a trial. Do not add rules for external failures.
+
 Identify the target behavior, protected requirements, authorized files and evidence. Use visible facts to draft a minimal change. Keep existing candidates. Show the diff, risks and unverified behavior. For advice only, stop there.
 
 Before drafting a lasting rule, ask whether it still holds for the next task with a different option or deliverable. Keep the trigger, repeatable behavior, protected scope and exceptions. Leave the one-time option explanation, sample and output in this task. Show the original sentence, suggested wording, scope, and that the project is unchanged. Never turn a single requested edit into a permanent requirement. For an implicit correction, offer verification at most once. Wait for consent before invoking Wombat.

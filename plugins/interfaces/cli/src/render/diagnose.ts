@@ -93,6 +93,8 @@ function issueHeadline(value:DiagnosisResult){
   const {total,returned,partial,history}=value;
   if(!total)return t(partial||history.status==='partial'||history.status==='unavailable'?
     'cli.diagnosis.summary.partialEmpty':'cli.diagnosis.summary.none');
+  if(value.overview&&(value.overview.signals||value.overview.reviews))
+    return t('cli.diagnosis.summary.overview',value.overview);
   if(returned<total)return t(value.check?'cli.diagnosis.summary.first':'cli.diagnosis.summary.page',{total,returned});
   const pending=value.issues.filter(i=>i.findingId&&i.severity==='unknown').length;
   if(pending===total)return t('cli.diagnosis.summary.pending');
@@ -121,6 +123,7 @@ function context({history,analysis,scope}:DiagnosisResult){
   const attributed=measured.reduce((n,task)=>n+(task.attributed??0),0);
   const unseen=[...new Set(history.tasks.flatMap(task=>task.requirements?.filter(r=>r.mode==='required'&&r.status==='not_observed').map(r=>r.action)??[]))];
   const prohibited=new Set(history.tasks.flatMap(task=>task.requirements?.filter(r=>r.status==='violated').map(r=>r.action)??[]));
+  const inspected=history.tasks.flatMap(task=>task.inspections??[]);
   const open=[...new Set(history.tasks.flatMap(task=>task.reviewGaps??[]))];
   const agents=scope.map(s=>s.agent).join(', ');
   const lines=[agents&&t('cli.diagnosis.scope',{agents})];
@@ -135,7 +138,12 @@ function context({history,analysis,scope}:DiagnosisResult){
     commands?t('cli.diagnosis.commandResults',{commands,exits,nonzero}):'',
     ...[...prohibited].map(action=>[t('cli.diagnosis.review.violated'),action].join(' · ')),
     unseen.length?t('cli.diagnosis.review.unseen',{actions:unseen.join(', ')}):'',
+    ...inspected.length?[t('cli.diagnosis.review.inspected'),...inspected.slice(0,3).map(i=>i.source+':'+i.line+' · '+i.conclusion)]:[],
     ...open.length?[t('cli.diagnosis.review.openQuestions'),...open.slice(0,3)]:[],
+    ...analysis.shortlist?.picks.length?[t('cli.diagnosis.shortlist',{total:analysis.shortlist.considered,
+      candidates:analysis.shortlist.candidates,picks:analysis.shortlist.picks.length}),
+      ...analysis.shortlist.picks.map(p=>[t(`cli.diagnosis.shortlist.${p.reason}`),p.source,
+        t('cli.diagnosis.shortlist.tasks',{count:p.tasks}),p.execution.slice(0,12)].filter(Boolean).join(' · '))]:[],
     analysis.screened?t('cli.diagnosis.selection',{screened:analysis.screened.length,selected:analysis.selected?.length??0}):'',
     analysis.budget?t('cli.diagnosis.budget',{sessions,limit:analysis.budget.sessions,
       turns:analysis.investigations?.reduce((n,i)=>n+i.turns,0)??0,reads:analysis.investigations?.reduce((n,i)=>n+i.reads.length,0)??0}):'',
@@ -146,20 +154,53 @@ function context({history,analysis,scope}:DiagnosisResult){
     failures?t(`cli.diagnosis.issue.unknown.${plural(failures)}`,{count:failures}):'',
     ...history.outcomes.map(o=>evidenceLabel(o.outcome)+'  '+o.tasks),
     analysis.reviewed?.length?t('cli.diagnosis.reviewed',{count:analysis.reviewed.length}):'',
-    analysis.status==='not_requested'?t('cli.diagnosis.analysis.none'):
+    analysis.status==='not_requested'?(analysis.reviewed?.length?'':t('cli.diagnosis.analysis.none')):
       [analysis.model,t(`cli.diagnosis.analysis.${analysis.status}`),sessions?
         t(`cli.diagnosis.model.${plural(sessions)}`,{count:sessions}):t('cli.diagnosis.model.zero')].filter(Boolean).join(' · ')];
 }
 
-function impact(i:Issue){
-  const {affected:count,comparable:total,recovered,unresolved,retries,inconclusive}=i;
+function priority(value:DiagnosisResult){
+  const p=value.priority;
+  if(!p)return [];
+  if(p.status==='insufficient'&&p.experiments)return [t('cli.diagnosis.priority.experiments',{count:p.experiments})];
+  if(p.status!=='selected')return [t(`cli.diagnosis.priority.${p.status}`)];
+  const f=p.focus;
+  if(!f)return [];
+  const {action}=f;
+  if(f.kind==='reporting')return [
+    t('cli.diagnosis.priority.reporting',{action,alternative:f.alternative??''}),
+    t('cli.diagnosis.priority.claim',{claim:f.summary??''}),
+    t('cli.diagnosis.priority.step',{step:[f.step,f.followup,f.submission].map(id=>id?.slice(0,12)).join(' → ')}),
+    t('cli.diagnosis.priority.checkReporting')];
+  if(f.kind==='investigate')return [t('cli.diagnosis.priority.investigate',{summary:f.summary??''}),
+    f.source&&t('cli.diagnosis.priority.lead',{location:[f.source,f.line].filter(Boolean).join(':')}),
+    f.alternative&&t('cli.diagnosis.experiment',{change:f.alternative}),
+    t('cli.diagnosis.priority.step',{step:f.step.slice(0,12)}),f.verification,f.expectedChange];
+  const reason=f.kind==='detour'?t('cli.diagnosis.priority.detour',{action,alternative:f.alternative??''}):
+    t(`cli.diagnosis.priority.${f.kind}`,{action});
+  return [reason,f.summary,...population(f),f.expectedChange,
+    f.source&&t('cli.diagnosis.priority.lead',{location:[f.source,f.line].filter(Boolean).join(':')}),
+    t('cli.diagnosis.priority.step',{step:[f.step,f.recovery].flatMap(id=>id?[id.slice(0,12)]:[]).join(' → ')}),
+    f.counterexample&&t('cli.diagnosis.counterexample',{id:f.counterexample.slice(0,12)}),
+    f.verifyFirst&&t('cli.diagnosis.priority.verify'),
+    f.kind==='detour'?t('cli.diagnosis.priority.checkDetour'):f.kind==='omission'?
+      t('cli.diagnosis.priority.checkOmission',{action}):f.kind==='reviewed'?f.verification:
+        t(`cli.diagnosis.priority.check.${f.kind}`)];
+}
+
+function population({affected:count,comparable:total,inconclusive}:Pick<Issue,'affected'|'comparable'|'inconclusive'>){
   return [!total&&count?t('cli.diagnosis.observed',{count}):!total?t('cli.diagnosis.issue.noBase'):total===1&&count===1?t('cli.diagnosis.issue.affected.only',{count}):
       t(`cli.diagnosis.issue.affected.${plural(total)}`,{count,total}),
+    inconclusive?t(`cli.diagnosis.issue.inconclusive.${plural(inconclusive)}`,{count:inconclusive}):''];
+}
+
+function impact(i:Issue,alreadyShown:boolean){
+  const {recovered,unresolved,retries}=i;
+  return [...alreadyShown?[]:population(i),
     recovered&&unresolved?t('cli.diagnosis.recovery',{recovered,unresolved}):
       recovered?t(`cli.diagnosis.issue.recovered.${plural(recovered)}`,{count:recovered}):
       unresolved?t(`cli.diagnosis.issue.unresolved.${plural(unresolved)}`,{count:unresolved}):'',
     retries?t(`cli.diagnosis.issue.retry.${plural(retries)}`,{count:retries}):'',
-    inconclusive?t(`cli.diagnosis.issue.inconclusive.${plural(inconclusive)}`,{count:inconclusive}):'',
     i.durationMs!==undefined?t('cli.diagnosis.issue.duration',{duration:i.durationMs}):'',
     i.tokens!==undefined?t('cli.diagnosis.issue.tokens',{tokens:i.tokens}):''];
 }
@@ -175,7 +216,12 @@ function evidence(d:Detail,history:DiagnosisResult['history']){
         s.started,s.ended,s.locations.join(', '),s.id].filter(Boolean).join(' · '),
       ...s.calls?.map(c=>['  '+(c.command??c.action),label(c.result),c.exit===undefined?'':t('cli.diagnosis.evidence.exit',{exit:c.exit}),
         c.transport,c.locations.join(', '),c.id].filter(Boolean).join(' · '))??[]]),
+    d.reporting&&t('cli.diagnosis.priority.claim',{claim:d.reporting.claim}),
+    d.reporting&&t(d.leads?.some(l=>l.relation==='coverage')?'cli.diagnosis.guard':'cli.diagnosis.priority.checkReporting'),
     d.interpretation&&t('cli.diagnosis.interpretation'),d.interpretation,
+    ...d.opportunity?[t('cli.diagnosis.experiment',{change:d.opportunity.change}),
+      d.opportunity.source+':'+d.opportunity.line+' · '+d.opportunity.quote+' · '+d.opportunity.version,
+      t('cli.diagnosis.preserve',{behavior:d.opportunity.protect})]:[],
     d.severity&&[t('cli.diagnosis.review.declaredImpact'),t(`cli.diagnosis.${d.severity}`)].join(' · '),
     (d.confidence==='low'||d.confidence==='medium'||d.confidence==='high')&&[t('cli.diagnosis.review.confidence'),t(`cli.diagnosis.${d.confidence}`)].join(' · '),
     ...d.reviewCandidates?.length?[t('cli.diagnosis.review.candidate'),...d.reviewCandidates]:[],
@@ -200,14 +246,19 @@ export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:strin
   }
   const issues=value.issues.map(i=>({...i,next:issueCommands(value,i,project),
     location:i.location&&{...i.location,source:location(i.location.source)}}));
-  if(json)return {outputVersion:1,references,status:'completed',summary,data:{...value,issues},
-    next:[...issues.flatMap(i=>i.next),...actions.map(a=>a.command)]};
+  const focus=value.priority?.focus;
+  if(json){
+    const next=[...issues.flatMap(i=>i.next),...actions.map(a=>a.command)];
+    if(focus)next.unshift(actions[0].command);
+    return {outputVersion:1,references,status:'completed',summary,data:{...value,issues},next:[...new Set(next)]};
+  }
 
   // Keep every continuation in JSON. In the terminal, choose one relevant action.
   const first=value.issues[0];
   function nextAction(){
     if(draft&&draft.missing.includes('SOURCE_UNAVAILABLE'))return;
-    if(value.cursor||draft)return actions[0];
+    const pending=!details&&first?.category==='review'&&value.priority?.status==='insufficient';
+    if(focus||value.cursor&&!pending||draft||value.check&&first?.category==='signal')return actions[0];
     if(!first)return history.status==='unavailable'?actions[0]:undefined;
     const operation=first.repairable?'improvement_start':details?'diagnosis_draft':'diagnosis_show';
     const index=first.next.indexOf(operation);
@@ -219,9 +270,10 @@ export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:strin
   const selection=actions.find(a=>a.kind==='select');
   const next=nextAction();
   if(next&&references){
-    if(first&&references[1]){
-      next.command=next.command.replace(diagnosisId+':'+first.id,references[1]);
-      if(first.findingId)next.command=next.command.replace(checkId+':'+first.findingId,references[1]);
+    const index=focus?value.issues.findIndex(i=>i.id===focus.issueId):0;
+    if(index>=0&&first&&references[index+1]){
+      next.command=next.command.replace(diagnosisId+':'+(focus?.issueId??first.id),references[index+1]);
+      if(!focus&&first.findingId)next.command=next.command.replace(checkId+':'+first.findingId,references[1]);
     }
     if(!next.command.includes(diagnosisId+':'))next.command=next.command.replace(diagnosisId,references[0]);
   }
@@ -230,18 +282,21 @@ export function renderDiagnosis(value:DiagnosisResult,json:boolean,project:strin
   const exclusions=history.excluded.filter(e=>!selection||e.reason!=='DISCOVERY_LIMIT');
   if(value.analysis.status==='partial')gaps.delete('MODEL_INCOMPLETE');
   const lines=[summary,(sub==='show'||sub==='issues')&&t('cli.diagnosis.summary.saved'),
-    value.partial&&value.total>0&&t('cli.diagnosis.partial'),...context(value),
+    ...priority(value),value.partial&&value.total>0&&t('cli.diagnosis.partial'),...context(value),
     additionalCritical?t(`cli.diagnosis.critical.${plural(additionalCritical)}`,{count:additionalCritical}):'',
     ...issues.flatMap((i,issueIndex)=>{
+      if(value.check&&!details&&i.category==='signal'&&i.id!==focus?.issueId)return [];
       const src=i.location?.source;
       const rule=i.rule&&label(i.rule,'rule');
       const title=rule&&rule!==i.rule?rule:undefined;
       const where=src&&[src,i.location?.line].filter(Boolean).join(':');
-      return [[references?.[issueIndex+1],where,'['+t(`cli.diagnosis.${i.severity}`)+'] '+(i.verificationAction?
-        t('cli.diagnosis.verification',{action:i.verificationAction}):title??i.title)].filter(Boolean).join('  '),
+      const badge=i.category==='signal'?t('cli.diagnosis.signal'):i.category==='review'?
+        t('cli.diagnosis.pendingReview'):t(`cli.diagnosis.${i.severity}`);
+      return [[references?.[issueIndex+1],where,'['+badge+'] '+(i.verificationAction?
+        t('cli.diagnosis.verification',{action:i.verificationAction}):title??(i.title==='Check the reported scope of verification.'?t('cli.diagnosis.priority.scope'):i.title))].filter(Boolean).join('  '),
         i.fact?findingText(i.fact,i.rule):title&&t('cli.diagnosis.ruleEvidence',{message:i.title}),
         details&&i.fact&&!i.fact.target&&t('cli.diagnosis.ruleEvidence',{message:i.title}),
-        ...i.diagnoses.length?[...impact(value.issues[issueIndex]),...i.flaws.map(f=>[diagnosisId+':'+f.id,f.mechanism,f.tasks,f.layers.map(layer).join(', ')].join(' · ')),
+        ...i.diagnoses.length?[...impact(value.issues[issueIndex],focus?.issueId===i.id&&focus.affected===i.affected),...i.flaws.map(f=>[diagnosisId+':'+f.id,f.mechanism,f.tasks,f.layers.map(layer).join(', ')].join(' · ')),
           ...details?i.counterexamples.slice(0,3).map(id=>t('cli.diagnosis.counterexample',{id})):[]]:
           [details&&i.basis,details&&i.findingId&&t('cli.diagnosis.summary.finding',{ref:checkId+':'+i.findingId})],
         !references?.[issueIndex+1]&&(details||issues.length>1)&&t('cli.diagnosis.summary.ref',{ref:diagnosisId+':'+i.id})];

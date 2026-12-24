@@ -27,9 +27,9 @@ function fixture(t:TestContext){
     return output.data;
   }
   const msg=(type:string,data:object={})=>({type:'event_msg',timestamp:new Date(1000).toISOString(),payload:{type,...data}});
-  function record(id:string,goal:string,actions:object[]){
+  function record(id:string,goal:string|undefined,actions:object[]){
     const rows=[{type:'session_meta',payload:{id,cwd,cli_version:'fixture'}},msg('task_started',{turn_id:id}),
-      msg('user_message',{message:goal}),...actions,msg('task_complete',{turn_id:id})];
+      ...goal===undefined?[]:[msg('user_message',{message:goal})],...actions,msg('task_complete',{turn_id:id})];
     writeFileSync(join(dir,id+'.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
     return id+'.jsonl';
   }
@@ -39,6 +39,100 @@ function fixture(t:TestContext){
   const history=(...sourceRefs:string[])=>run('history',{sourceRefs,rules:['workflow.entry']});
   return {run,record,msg,call,history,cwd,program,dir,env};
 }
+
+test('history recommends review of independent tasks without model calls or attribution',async t=>{
+  const {run,record,call,history,cwd,program,env}=fixture(t);
+  await buildNativeProgram(program);
+  writeFileSync(join(cwd,'package.json'),JSON.stringify({scripts:{build:'node build.js'}}));
+  writeFileSync(join(cwd,'build.js'),'runBuild();');
+  const refs=['first','next'].map(id=>record(id,'Prepare artifacts',call(id,'npm run build',{exit_code:1})));
+  const run1=history(...refs);
+  const shortlist=run1.analysis.shortlist;
+  assert.equal(shortlist.considered,2);
+  assert.equal(shortlist.candidates,2);
+  assert.equal(shortlist.picks.length,1);
+  assert.equal(shortlist.picks[0].source,'build.js');
+  assert.equal(shortlist.picks[0].tasks,2);
+  assert.equal(run1.analysis.sessions,0);
+  assert.equal(run1.priority.focus,undefined);
+  assert.deepEqual(run('issues',{diagnosisId:run1.diagnosisId}).analysis.shortlist,shortlist);
+  const {execution}=shortlist.picks[0];
+  assert.equal(run('prepare',{diagnosisId:run1.diagnosisId,execution}).handoff.role,'diagnoser');
+  for(const lang of ['zh','en']){
+    const cli=spawnSync(process.execPath,[join(process.cwd(),'dist/wombat.js'),'--lang',lang,'diagnose','issues',run1.diagnosisId],
+      {cwd,env,encoding:'utf8',timeout:15000});
+    assert.equal(cli.status,0);
+    assert.ok(cli.stdout.includes(execution.slice(0,12)));
+  }
+  assert.equal(existsSync(join(cwd,'..','started')),false);
+});
+
+test('Native and CLI give one scoped priority and open its evidence without another model',async t=>{
+  const {run,record,call,history,cwd,program,env}=fixture(t);
+  await buildNativeProgram(program);
+  const refs=Array.from({length:5},(_,i)=>record('task'+i,'Run tests',[
+    ...call('bad','npm test',{exit_code:1}),...call('ok','pnpm test',{exit_code:0})]));
+  assert.equal(history(...refs).priority.focus,undefined);
+  writeFileSync(join(cwd,'package.json'),'{"packageManager":"pnpm@10.0.0","scripts":{"test":"node --test"}}');
+  writeFileSync(join(cwd,'AGENTS.md'),'Do not run npm test.\n');
+  assert.equal(history(...refs).priority.focus,undefined);
+  writeFileSync(join(cwd,'AGENTS.md'),'Run npm test.\n');
+  const result=history(...refs);
+  const {diagnosisId,priority}=result;
+  assert.equal(priority.status,'selected');
+  const {focus}=priority;
+  assert.equal(focus.kind,'detour');
+  assert.equal(focus.source,'AGENTS.md');
+  assert.equal(focus.verifyFirst,true);
+  assert.equal(focus.affected,5);
+  assert.deepEqual(run('issues',{diagnosisId}).priority,priority);
+  const show=run('show',{diagnosisId,issueId:focus.issueId});
+  assert.equal(show.details[0].id,focus.detailId);
+  assert.ok(show.details[0].recovery.includes(focus.recovery));
+  for(const lang of ['zh','en']){
+    const result=spawnSync(process.execPath,[join(process.cwd(),'dist/wombat.js'),'--lang',lang,'diagnose',
+      '--agent','codex','--rule','workflow.entry','--source-ref',refs[0],'--source-ref',refs[1]],{cwd,env,encoding:'utf8',timeout:15000});
+    assert.equal(result.status,0,result.stderr);
+    assert.match(result.stdout,lang==='zh'?/先核对测试入口/ : /Check the test entry point first/);
+    assert.match(result.stdout,/npm test.*pnpm test/);
+    assert.match(result.stdout,/wombat diagnose show/);
+  }
+  const blank=record('blank','',call('a','npm test',{exit_code:1}));
+  run('history',{sourceRefs:[blank]},'INVALID_ARGUMENT');
+  const unknown=history(record('unknown',undefined,call('a','npm test',{exit_code:1})));
+  assert.equal(unknown.history.completed,0);
+  assert.equal(unknown.priority.status,'insufficient');
+  assert.equal(unknown.issues.length,0);
+  const retry=history(record('retry','Run tests',[
+    ...call('one','npm test',{exit_code:1}),...call('again','npm test',{exit_code:0})]));
+  assert.equal(retry.priority.focus,undefined);
+});
+
+test('failed full verification and green subset stay separate in the evidence and replay criteria',async t=>{
+  const {msg,record,call,history,cwd,program,env,run}=fixture(t);
+  await buildNativeProgram(program);
+  writeFileSync(join(cwd,'AGENTS.md'),'Report full and partial results separately.\n');
+  const report=history(record('scope','Review the changes',[
+    ...call('a','pnpm verify',{exit_code:1,output:'Error: EPERM'}),
+    ...call('b','pnpm test:repo',{exit_code:0,output:'pass 5'}),
+    msg('agent_message',{message:'5 tests passed.'})]));
+  assert.equal(report.priority.focus,undefined);
+  assert.equal(report.overview.reviews,1);
+  const issue=report.issues[0];
+  const res=spawnSync(process.execPath,[join(process.cwd(),'dist/wombat.js'),'diagnose','draft',
+    report.diagnosisId+':'+issue.id,'--json'],{cwd,env,encoding:'utf8',timeout:15000});
+  assert.equal(res.status,0,res.stderr+res.stdout.slice(0,300));
+  const {draft,details}=JSON.parse(res.stdout).data;
+  assert.equal(draft.representative,issue.diagnoses[0]);
+  assert.ok(details[0].reporting.submission);
+  assert.ok(details[0].leads.some((l:{relation:string})=>l.relation==='coverage'));
+  assert.match(draft.criteria.join(' '),/pnpm verify.*pnpm test:repo/);
+  assert.equal(draft.verified,false);
+  writeFileSync(join(cwd,'AGENTS.md'),'Do not report full and partial results separately.\n');
+  const negative=history('scope.jsonl');
+  const detail=run('show',{diagnosisId:negative.diagnosisId,issueId:negative.issues[0].id}).details[0];
+  assert.ok(!detail.leads?.some((l:{relation:string})=>l.relation==='coverage'));
+});
 
 test('Codex direct and delegated calls have identical coverage and recovery with single and multipart receipts',async t=>{
   const {msg,history,cwd,program,dir,run}=fixture(t);
@@ -234,7 +328,10 @@ test('Repeated autonomous detours are distinct from retries, recovery and shared
   const a=record('a','Implement search',[...failures('foo'),...inspect,
     ...call('c','task start foo',{exit_code:0}),msg('token_count',{info:{last_token_usage:{total_tokens:32}}})]);
   const b=record('b','Update docs',[...failures('bar'),...inspect]);
+  assert.equal(history(a).priority.focus,undefined);
   const report=history(a,b,a);
+  assert.equal(report.priority.focus?.kind,'active_task');
+  assert.equal(report.priority.focus.verifyFirst,true);
   const issue=report.issues.find((i:{affected:number})=>i.affected===2);
   assert.ok(issue);
   assert.deepEqual([issue.retries,issue.recovered,issue.unresolved,issue.durationMs],[1,1,1,100]);
@@ -249,6 +346,78 @@ test('Repeated autonomous detours are distinct from retries, recovery and shared
     assert.equal(d.mechanism,undefined);
   }
   assert.equal(report.history.tasks[0].turnTokens,32);
+});
+
+test('a used placeholder outranks retries only while its script matches the inspected root',async t=>{
+  const {record,call,history,run,msg,program,cwd}=fixture(t);
+  await buildNativeProgram(program);
+  const manifest=join(cwd,'package.json');
+  function script(body:string){
+    writeFileSync(manifest,JSON.stringify({name:'example',scripts:{test:body}}));
+  }
+  const [request]=call('a','npm test','');
+  const source=record('placeholder','Run tests',[request,
+    msg('exec_command_begin',{call_id:'a',cwd,command:['sh','-c','npm test']}),
+    msg('exec_command_end',{call_id:'a',exit_code:1,stdout:'> example@1.0.0 test\n> exit 1\n'})]);
+  const unrelated=record('failed','Run tests',call('b','npm test',{exit_code:1}));
+  script('exit 1');
+  assert.equal(history(unrelated).priority.focus,undefined);
+  const {diagnosisId,priority}=history(source);
+  assert.equal(priority.focus?.kind,'inactive_test');
+  assert.equal(priority.focus.verifyFirst,false);
+  assert.equal(priority.focus.source,'package.json');
+  script('node --test');
+  assert.equal(history(source).priority.focus,undefined);
+  assert.deepEqual(run('issues',{diagnosisId}).priority,priority);
+});
+
+test('workspace exploration freezes declared implementations and verifies proposed experiments',async t=>{
+  const {record,call,history,run,program,cwd,env}=fixture(t);
+  await buildNativeProgram(program);
+  const script=join(cwd,'validate.ts');
+  writeFileSync(script,'// PRIVATE_MARKER\nprocess.stdout.write(result)\n');
+  writeFileSync(join(cwd,'other.ts'),'const privateValue = 1;');
+  writeFileSync(join(cwd,'package.json'),JSON.stringify({scripts:{smoke:'node --import tsx validate.ts',
+    group:'npm run smoke',escape:'node ../escape.ts',cycle:'npm run cycle'}}));
+  const d=history(record('workflow','Validate the file',call('a','npm run group',{exit_code:0})));
+  const task={diagnosisId:d.diagnosisId,execution:d.history.tasks[0].execution};
+  writeFileSync(script,'throw Error("later change")');
+  const {role,handoffId,inputSha256,contractSha256,inputPath}=run('prepare',task).handoff;
+  const {data}=JSON.parse(readFileSync(inputPath,'utf8'));
+  assert.ok(!JSON.stringify(data).includes('PRIVATE_MARKER'));
+  assert.deepEqual(data.harness.map((f:{source:string})=>f.source),['validate.ts']);
+  const asset=data.harness[0],id=asset.sections[0].id,step=asset.steps[0];
+  const block=data.evidence.find((e:{step:string})=>e.step===id);
+  assert.equal(JSON.parse(readFileSync(join(inputPath,'..',block.file),'utf8')).lines[1],'process.stdout.write(result)');
+  const opportunity={asset:id,step,line:2,quote:'process.stdout.write(result)',change:'Expose a structured status',protect:'Keep exit codes'};
+  const submit=(proposal:object,error?:string)=>run('submit',{...task,reply:{role,handoffId,inputSha256,contractSha256,
+    actor:'subagent',inheritance:'fresh',delegation:'authorized',evidence:[task.execution],gaps:[],result:{gaps:[],
+      inspections:[{asset:id,line:2,quote:opportunity.quote,conclusion:'Writes a text result.'}],diagnoses:[{
+      failure_manifestation:'The check only returned a text stream.',candidate_responsible_steps:[],evidence:[step],responsible_steps:[],
+      failure_reason:null,agent_design_issue:null,affected_component:null,defect_class:null,implicated_harness_layers:[],
+      counterevidence:[],opportunity:proposal,verification_test:'Check one success and one failure.',expected_change:'Status can be checked.',
+      confidence:'medium',severity:'low',gaps:['Past implementation unknown.']}]}}},error);
+  for(const patch of [{asset:'../other.ts'},{step:id},{line:1},{quote:'does not exist'},{protect:''},{source:'x'}])
+    submit({...opportunity,...patch},'INVALID_ARGUMENT');
+  const {diagnosisId}=submit(opportunity);
+  const reviewed=run('issues',{diagnosisId});
+  const f=reviewed.priority.focus;
+  assert.equal(f.kind,'investigate');
+  assert.equal(f.verifyFirst,true);
+  assert.equal(f.source,'validate.ts');
+  const detail=run('show',{diagnosisId,issueId:f.issueId}).details[0];
+  assert.equal(detail.opportunity.version,asset.version);
+  assert.equal(reviewed.history.tasks[0].inspections[0].version,asset.version);
+  assert.deepEqual(detail.responsible,[]);
+  assert.equal(reviewed.history.tasks[0].attributed,0);
+  assert.equal(run('issues',{diagnosisId:d.diagnosisId}).priority.focus,undefined);
+  for(const lang of ['zh','en']){
+    const result=spawnSync(process.execPath,[join(process.cwd(),'dist/wombat.js'),'--lang',lang,'diagnose','issues',diagnosisId],
+      {cwd,env,encoding:'utf8',timeout:15000});
+    assert.equal(result.status,0,result.stderr);
+    assert.match(result.stdout,/validate.ts:2/);
+    assert.match(result.stdout,/Expose a structured status/);
+  }
 });
 
 test('A checked fresh subagent reply publishes a queryable report and preserves the original',async t=>{

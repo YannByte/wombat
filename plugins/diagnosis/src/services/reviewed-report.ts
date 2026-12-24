@@ -1,17 +1,18 @@
 import {randomUUID} from 'node:crypto';
 import {object} from '@wombat/runtime';
 import type {DiagnosisStorage} from '../storage.js';
-import {CoreError,type DiagnosisResult,type DiagnosisDetail} from '../contracts.js';
+import {CoreError,type DiagnosisResult,type DiagnosisDetail,type DiagnosisInspection} from '../contracts.js';
 import {isDiagnosisResult} from '../generated/validate-records.js';
-import {addFlaw,issueOrder} from '../domain/consolidate.js';
+import {classify} from '../domain/priority.js';
+import {addFlaw} from '../domain/consolidate.js';
 import type {Grouping} from '../domain/attribution.js';
 
-type Review={outputSha256:string}&({execution:string;details:DiagnosisDetail[];reviewGaps:string[];additions:DiagnosisResult['issues']}|{screened:string[];selected:string[]}|{groups:Grouping[]});
+type Review={outputSha256:string}&({execution:string;details:DiagnosisDetail[];reviewGaps:string[];inspections?:DiagnosisInspection[];additions:DiagnosisResult['issues']}|{screened:string[];selected:string[]}|{groups:Grouping[]});
 const conflict=()=>new CoreError('CHECK_CONFLICT','The frozen diagnosis or its review changed.');
 
 // Accept only verified additions. Preserve the frozen observations and denominators.
 // Keep a series per original run so simultaneous reviews cannot erase one another.
-export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResult;project:string;sources:string[]},
+export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResult;project:string;sources:string[];snapshot?:import('../domain/explore.js').Snapshot},
   review:Review,submit:boolean){
   const {project,sources}=saved;
   const base=saved.run.diagnosisId;
@@ -49,8 +50,9 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
           if(!d.hypothesis||!issue||run.issues.some(i=>i.id===d.id))throw conflict();
           run.issues.push(issue);
         }else if(previous.execution!==review.execution)throw conflict();
-        byId.set(d.id,{...d,leads:previous?.leads??d.leads});
+        byId.set(d.id,{...d,leads:previous?.leads??d.leads,matchedScript:previous?.matchedScript});
       }
+      if(review.inspections?.length)task.inspections=review.inspections;
       if(review.reviewGaps.length){
         task.reviewGaps=review.reviewGaps;
         run.partial=true;
@@ -69,7 +71,6 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
       for(const issue of run.issues)if(issue.diagnoses.some(id=>group.ids.includes(id)))
         addFlaw(issue.flaws,base,group,affected.size);
     }
-    run.issues.sort(issueOrder);
     run.details=[...byId.values()];
     run.total=run.returned=run.issues.length;
     run.affectedTasks=new Set(run.details.filter(d=>d.ended&&!tasks.get(d.execution)?.trial)
@@ -77,12 +78,13 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
     for(const row of run.coverage)row.attributed=run.details.filter(d=>d.layers.includes(row.layer)).length;
     for(const issue of run.issues)if(issue.diagnoses.length)
       issue.gaps=[...new Set(issue.diagnoses.flatMap(id=>byId.get(id)?.gaps??[]))];
+    classify(run);
     const id=randomUUID();
     run.diagnosisId=id;
     run.analysis.parentDiagnosisId=base;
     if(!isDiagnosisResult(run)||Buffer.byteLength(JSON.stringify(run))>32*1024*1024)
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
-    db.save('diagnosis',id,{version:2,project,run,sources},0);
+    db.save('diagnosis',id,{version:2,project,run,sources,snapshot:saved.snapshot},0);
     db.save('review-report',review.outputSha256,id,0);
     db.save('review-head',base,id,head?.version??0);
     return id;

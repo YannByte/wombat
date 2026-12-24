@@ -17,7 +17,7 @@ export function consolidate(id:string,findings:Finding[],views:ExecutionTrace[],
   for(const item of details){
     const view=byExecution.get(item.execution)!;
     const step=item.steps.find(s=>s.id===item.evidence[0]);
-    const key=item.omission?hash('omitted',view.goal,view.conditions,view.trial,item.omission):item.hypothesis?item.id:item.signature?hash('symptom',view.conditions,view.trial,step?.directory,item.signature):
+    const key=item.reporting?item.id:item.omission?hash('omitted',view.goal,view.conditions,view.trial,item.omission):item.hypothesis?item.id:item.signature?hash('symptom',view.conditions,view.trial,step?.directory,item.signature):
       hash(view.goal,view.conditions,view.trial,step?.command??step?.action,step?.directory,item.expectation,step?.result,
         step?.action.startsWith('task ')?view.calls.find(c=>c.step.id===step.id)?.objective:undefined);
     const group=groups.get(key)??[];
@@ -93,16 +93,14 @@ export function consolidate(id:string,findings:Finding[],views:ExecutionTrace[],
     const failed=[...new Map(group.flatMap(d=>d.steps.filter(s=>d.evidence.includes(s.id))).map(s=>[s.id,s])).values()];
     function duration(){
       if(failed.some(s=>s.durationMs===undefined))return;
-      let total=0;
-      for(const d of group){
-        let until=0;
-        const steps=failed.filter(s=>d.evidence.includes(s.id)).sort((a,b)=>(a.started??'').localeCompare(b.started??''));
-        for(const s of steps){
-          if(!s.started){total+=s.durationMs!;continue;}
-          const start=Date.parse(s.started),end=start+s.durationMs!;
-          total+=Math.max(0,end-Math.max(start,until));
-          until=Math.max(end,until);
-        }
+      // Independent tasks can overlap. Count each known time interval once
+      // across the issue. Durations without timestamps remain observed work.
+      let total=0,until=Number.NEGATIVE_INFINITY;
+      for(const s of failed.sort((a,b)=>(a.started??'').localeCompare(b.started??''))){
+        if(!s.started){total+=s.durationMs!;continue;}
+        const start=Date.parse(s.started),end=start+s.durationMs!;
+        total+=Math.max(0,end-Math.max(start,until));
+        until=Math.max(end,until);
       }
       return total;
     }

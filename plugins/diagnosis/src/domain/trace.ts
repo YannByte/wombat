@@ -1,7 +1,7 @@
 import {assess,deny,requirements,matches as matchesRule} from './requirements.js';
 import {digest,object} from '@wombat/runtime';
 import type {ExecutionRecord,Observation} from '@wombat/workspace';
-import type {DiagnosisDetail} from '../contracts.js';
+import type {DiagnosisDetail,DiagnosisInspection} from '../contracts.js';
 
 export const layers=['E','T','C','L','O','V','G'];
 export const staticLayers=(rule:string)=>({
@@ -272,7 +272,7 @@ export function trace(record:ExecutionRecord,agent?:string) {
     exit:e.exit,transport:e.transport,terminal:e.terminal,acknowledgement:e.acknowledgement,
     durationMs:e.durationMs,nested:e.nested,signal:e.diagnostic?.summary}));
   const scope=assess(record,calls,gaps,projected);
-  return {execution,source,task,conditions,host:{agent,conditions:record.conditions},reviewGaps:[] as string[],constraints:scope.constraints,requirements:scope.checks,corrections:scope.updates,complete:scope.complete,evidenceEvents,turnTokens:record.turnTokens,trial:!!record.trial,version:record.version,steps,links,calls,anchors,spans,outcomeCandidates,gaps:[...gaps],
+  return {execution,source,task,conditions,host:{agent,conditions:record.conditions},inspections:[] as DiagnosisInspection[],reviewGaps:[] as string[],constraints:scope.constraints,requirements:scope.checks,corrections:scope.updates,complete:scope.complete,evidenceEvents,turnTokens:record.turnTokens,trial:!!record.trial,version:record.version,steps,links,calls,anchors,spans,outcomeCandidates,gaps:[...gaps],
     outcome:record.outcome,ended:record.ended===undefined?undefined:new Date(record.ended).toISOString(),
     description:record.goal,goal:scope.identity,expectsTests:goal.expectsTests,unconfirmedFailures};
 }

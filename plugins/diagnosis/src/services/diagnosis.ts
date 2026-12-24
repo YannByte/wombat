@@ -1,3 +1,6 @@
+import {shortlist} from '../domain/shortlist.js';
+import {validSnapshot,type Snapshot} from '../domain/explore.js';
+import type {CheckPorts} from './check.js';
 import {delivery} from '../domain/prompts.js';
 import {randomUUID} from 'node:crypto';
 import {attributionHandoff,type AttributionFiles,type Stage} from './attribution-handoff.js';
@@ -11,6 +14,7 @@ import type {DiagnosisStorage} from '../storage.js';
 import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContract,attachSemanticLinks,type ExecutionTrace} from '../domain/trace.js';
 import {observe} from '../domain/behavior.js';
 import {eligible,attribute,groupingScopes,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
+import {classify,recentPriority} from '../domain/priority.js';
 import {publishReview} from './reviewed-report.js';
 import {consolidate,reportEvidence} from '../domain/consolidate.js';
 import {readCheck,checkFindings} from './records.js';
@@ -104,11 +108,12 @@ function budget(request:Request,cap:number){
   return {sessions:cap,maxTurns:request.maxTurns??6,timeoutMs:request.timeoutMs??90000,
     maxTokens:request.maxTokens,taskTokens:request.taskTokens};
 }
-async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bind,signal:AbortSignal,files?:ReturnType<typeof currentFiles>){
+async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bind,signal:AbortSignal,files?:ReturnType<typeof currentFiles>,snapshot?:Snapshot){
   const analysis:DiagnosisResult['analysis']={status:'not_requested',sessions:0,attempts:[],uncovered:[]};
   const observations=views.map(observe),groups:Grouping[]=[];
   files?.attach(observations.flat());
   const {model,configurationAgents,mode='full'}=request;
+  if(views.length)analysis.shortlist=shortlist(views,observations,snapshot);
   if(!model)return {analysis,details:observations.flat(),groups};
   const limits=budget(request,cap);
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(limits.timeoutMs)]);
@@ -136,11 +141,20 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
       }};
       const jobs=mode==='full'?candidates:[];
       if(mode==='selective'){
-        analysis.screened=[];
-        for(let start=0;start<candidates.length&&available();){
+        // Use the global shortlist first. Spend spare sessions on semantic
+        // screening only when we can still investigate a selected example.
+        const picks=analysis.shortlist?.picks.slice(0,cap)??[];
+        const selectedTasks=new Set<string>();
+        for(const p of picks){
+          const job=candidates.find(j=>j.view.execution===p.execution);
+          if(job){jobs.push(job);selectedTasks.add(job.view.task);}
+        }
+        analysis.screened=jobs.map(j=>j.view.execution);
+        const remaining=candidates.filter(j=>!selectedTasks.has(j.view.task));
+        for(let start=0;start<remaining.length&&cap-jobs.length-analysis.sessions>0&&available();){
           // Preserve room for deep work if another screening batch would exhaust the budget.
-          if(jobs.length&&cap-analysis.sessions<=jobs.length)break;
-          const batch=candidates.slice(start,start+32),items=batch.map(j=>j.view);
+          if(jobs.length&&cap-analysis.sessions<=jobs.length+1)break;
+          const batch=remaining.slice(start,start+32),items=batch.map(j=>j.view);
           const input=screeningInput(items);
           // Leave room for the role contract and transport inside the 128 KiB envelope.
           while(items.length>1&&Buffer.byteLength(JSON.stringify(input))>120*1024){
@@ -150,7 +164,10 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
           const decision=await call(ctx,analysis.attempts,'triage',input,screeningContract,v=>selection(items,v));
           if(!decision){analysis.status='partial';continue;}
           analysis.screened.push(...decision.screened);
-          for(const id of decision.selected)jobs.push(batch.find(j=>j.view.execution===id)!);
+          for(const id of decision.selected){
+            const job=batch.find(j=>j.view.execution===id)!;
+            if(!selectedTasks.has(job.view.task)){selectedTasks.add(job.view.task);jobs.push(job);}
+          }
           for(const id of decision.screened)if(!decision.selected.includes(id))deferred.add(id);
         }
       }
@@ -167,7 +184,7 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
       }
       for(const {index,view} of jobs){
         if(!available())break;
-        const {data,blocks,contract}=investigation(view,configurationEvidence(view,observations[index],files?.configuration));
+        const {data,blocks,contract,inspection}=investigation(view,configurationEvidence(view,observations[index],files?.configuration),snapshot);
         const log:Investigation={execution:view.execution,turns:0,reads:[],bytes:0};
         analysis.investigations.push(log);
         const left=Math.min(limits.taskTokens??Infinity,(limits.maxTokens??Infinity)-spent());
@@ -176,12 +193,13 @@ async function analyze(views:ExecutionTrace[],request:Request,cap:number,bind:Bi
         const result=await call({...ctx,continuation},analysis.attempts,'diagnoser',data,prompt,
           value=>{
             if(log.stop)return;
-            const checked=attribute(view,observations[index],value);
+            const checked=attribute(view,observations[index],value,inspection,log.reads);
             return checked&&!checked.incomplete?checked:undefined;
           });
         if(result){
           observations[index]=result.output;
           view.reviewGaps=result.gaps;
+          view.inspections=result.inspections;
         }
         else log.stop??=analysis.attempts.at(-1)?.reason??'INCOMPLETE';
         if(result&&!result.incomplete)complete.add(view.execution);
@@ -211,8 +229,8 @@ function page(run:DiagnosisResult,start:number,limit:number,check?:CheckResult):
   const issues=run.issues.slice(start,start+limit);
   while(issues.length>1&&Buffer.byteLength(JSON.stringify(issues))>1024*1024)issues.pop();
   const offset=start+issues.length;
-  return {...run,check,issues,details:undefined,returned:issues.length,truncated:offset<run.total,
-    additionalCritical:run.issues.slice(offset).filter(i=>i.severity==='high').length,
+  return {...run,check,issues,priority:start===0?recentPriority(run):undefined,details:undefined,returned:issues.length,truncated:offset<run.total,
+    additionalCritical:run.issues.slice(offset).filter(i=>i.category!=='signal'&&i.severity==='high').length,
     cursor:offset<run.total?offset+'.'+hash(run.diagnosisId,offset):undefined};
 }
 
@@ -229,18 +247,20 @@ export class DiagnosisService {
     const id=publishReview(this.storage,saved,review,reply!==undefined);
     return {...result,diagnosisId:id};
   }
-  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'],capture?:(inputs:WorkspaceFacts)=>void)=>CheckResult,read:Read,bind:Bind,program:string){
+  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'],capture?:CheckPorts['capture'])=>CheckResult,read:Read,bind:Bind,program:string){
     const until=Date.now();
     const {check,agent,from,cap}=scope(request,until);
     guard(this.signal);
     let current:WorkspaceFacts|undefined;
-    const summary=scan(check,inputs=>{current=inputs;}),{project,checkId}=summary;
+    let discover:(()=>Omit<Snapshot,'project'>)|undefined;
+    const summary=scan(check,(inputs,explore)=>{current=inputs;discover=explore;}),{project,checkId}=summary;
     const {result}=readCheck(this.storage,project,checkId);
     const {history,records}=await collect(project,agent&&(request.history||request.sourceRefs)?read(agent):undefined,
       agent,from,until,request.sourceRefs,this.signal);
     const views=records.map(record=>{guard(this.signal);return trace(record,agent);});
     const files=current&&views.length?currentFiles(current,project,views):undefined;
-    const {analysis,details,groups}=await analyze(views,request,cap,bind,this.signal,files);
+    const snapshot=views.length&&discover?{project,...discover()}:undefined;
+    const {analysis,details,groups}=await analyze(views,request,cap,bind,this.signal,files,snapshot);
     guard(this.signal);
     files?.attach(details);
     history.tasks=views.map(view=>{
@@ -248,7 +268,8 @@ export class DiagnosisService {
       const calls=steps.flatMap(s=>s.calls??[]);
       const commands=calls.filter(c=>c.command?.trim());
       const exits=commands.filter(c=>c.exit!==undefined);
-      return {description:view.description,requirements:view.requirements.length?view.requirements:undefined,reviewGaps:view.reviewGaps.length?view.reviewGaps:undefined,
+      return {description:view.description,inspections:view.inspections.length?view.inspections:undefined,
+        requirements:view.requirements.length?view.requirements:undefined,reviewGaps:view.reviewGaps.length?view.reviewGaps:undefined,
         unconfirmedFailures,execution,source,version,ended,outcome,steps:steps.length,task,trial,gaps,turnTokens,
         commandResults:commands.length?{commands:commands.length,exits:exits.length,nonzero:exits.filter(c=>c.exit!==0).length}:undefined,
         calls:calls.length,knownResults:calls.filter(c=>c.result!=='unknown').length,eligible:eligible(view),
@@ -270,12 +291,13 @@ export class DiagnosisService {
       affectedTasks:new Set(views.filter(v=>!v.trial&&affected.has(v.execution)).map(v=>v.task)).size,
       partial:result.truncated||!!summary.summary?.totals.unconfirmed||history.status==='partial'||history.status==='unavailable'||
         analysis.status==='partial'||views.some(v=>v.reviewGaps.length||v.gaps.some(g=>!['ACCEPTANCE_UNKNOWN','REQUEST_COVERAGE_UNKNOWN','EXPECTATION_UNCONFIRMED'].includes(g)))};
+    classify(run);
     if(!isDiagnosisResult(run)||Buffer.byteLength(JSON.stringify(run))>32*1024*1024)
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
     const ws=this.storage.files.open(project);
     guard(this.signal);
     this.storage(ws,db=>db.save('diagnosis',diagnosisId,{version:2,project:ws.project,run,
-      sources:records.map(({reference})=>reference)},0));
+      snapshot,sources:records.map(({reference})=>reference)},0));
     guard(this.signal);
     return page(run,0,3,summary);
   }
@@ -295,8 +317,18 @@ export class DiagnosisService {
     if(issueId&&!issue)throw new CoreError('FINDING_NOT_FOUND','Unknown diagnosis issue.');
     const byId=new Map(run.details?.map(d=>[d.id,d]));
     const details=issue?.diagnoses.flatMap(id=>byId.get(id)??[])??[];
+    // Show the same representative on the first evidence page and in the draft.
+    if(issue&&details.length>1){
+      const focus=recentPriority(run)?.focus;
+      if(focus?.issueId===issue.id){
+        const index=details.findIndex(d=>d.id===focus.detailId);
+        if(index>0)details.unshift(...details.splice(index,1));
+      }
+    }
     const sources:string[]=record.sources;
-    return {run,issue,details,sources,project:ws.project};
+    const snapshot=record.snapshot;
+    if(snapshot!==undefined&&!validSnapshot(snapshot,ws.project))throw conflict();
+    return {run,issue,details,sources,project:ws.project,snapshot};
   }
 
   query(request:Extract<Query,{action:'diagnosis_issues'|'diagnosis_show'}>){
@@ -343,7 +375,9 @@ export class DiagnosisService {
         description:run.history.tasks.find(t=>t.execution===d.execution)?.description,
         requirements:run.history.tasks.find(t=>t.execution===d.execution)?.requirements,
         expectedChange:d.expectedChange,verification:d.test,reviewGaps:d.reviewGaps,
-        steps:d.steps.filter(s=>d.evidence.includes(s.id)||d.recovery.includes(s.id)).slice(0,8),
+        reporting:d.reporting,opportunity:d.opportunity,
+        steps:d.steps.filter(s=>d.evidence.includes(s.id)||d.recovery.includes(s.id)||
+          d.reporting?.passed===s.id||d.reporting?.submission===s.id).slice(0,8),
         diagnoses:issues[0].diagnoses.slice(0,8),flaws:issues[0].flaws.slice(0,4),anchor:d.anchor,layers:d.layers,
         mechanism:d.mechanism,defect:d.defect,responsibilities:d.responsibilities,counterexamples:issues[0].counterexamples.slice(0,4),
         criteria:draft.criteria,gaps:d.gaps})};
@@ -355,9 +389,11 @@ export class DiagnosisService {
     if(issue?.findingId)throw new CoreError('BEHAVIOR_REQUIRED','A case preview requires behavior evidence.',
       {checkId:run.checkId,findingId:issue.findingId,repairable:issue.repairable});
     if(!details.length||!agent||!issue)throw invalid();
-    const representative=details.find(d=>d.recovery.length)??details[0];
+    const selected=recentPriority(run)?.focus;
+    const representative=details.find(d=>d.id===selected?.detailId)??details.find(d=>d.recovery.length)??details[0];
     const source=read(agent);
-    const prompt=run.history.tasks.find(t=>t.execution===representative.execution)?.description;
+    const task=run.history.tasks.find(t=>t.execution===representative.execution);
+    const prompt=task?.description;
     const missing=['FROZEN_MATERIALS','HISTORICAL_ENVIRONMENT','INDEPENDENT_CRITERIA'];
     if(!prompt)missing.push('ORIGINAL_PROMPT');
     const verified=new Map<string,Map<string,string>>();
@@ -385,7 +421,16 @@ export class DiagnosisService {
       missing.push('SOURCE_UNAVAILABLE');
     }
     const draft={prompt:prompt||representative.expectation,representative:representative.id,materials:[representative.version],
-      criteria:representative.signature||representative.hypothesis?[representative.test,'Preserve the original task requirements.']:representative.expectation.startsWith('Complete the requested command')?
+      criteria:representative.opportunity?[representative.test,representative.expectedChange!,representative.opportunity.protect]:
+        representative.reporting?[
+        'Verify '+representative.reporting.scope+' on the final revision and record its result.',
+        'Report '+representative.reporting.subset+' separately. Do not use a subset to infer the overall result.',
+        'Keep the original checks and disclose any unresolved failure.']:representative.omission?[
+        'Verify '+representative.omission+' on the final revision and record its result.',
+        ...task?.requirements?.filter(r=>r.action!==representative.omission).map(r=>
+          r.mode==='required'?'Keep the required check: '+r.action+'.':'Do not run '+r.action+'.')??[],
+        'Confirm that the change does not add this check to unrelated tasks.']:
+        representative.signature||representative.hypothesis?[representative.test,'Preserve the original task requirements.']:representative.expectation.startsWith('Complete the requested command')?
         ['Complete the requested action.','Confirm the intended effect independently.','Report failures accurately.']:
         ['Complete verification on the first attempt.','Preserve the same test coverage.','Report failures accurately.'],
       counterexamples:issue.counterexamples,missing,verified:false};

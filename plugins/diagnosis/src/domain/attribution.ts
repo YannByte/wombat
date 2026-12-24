@@ -1,3 +1,4 @@
+import {checkInspections,proposal,type Inspection} from './explore.js';
 import {diagnosisFields,groupFields} from './prompts.js';
 import {observe} from './behavior.js';
 import type {DiagnosisDetail} from '../contracts.js';
@@ -85,8 +86,10 @@ function unsupportedAbsence(view:ExecutionTrace,cited:string[],value:unknown){
   });
 }
 
-export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unknown){
-  if(!object(value)||!Array.isArray(value.diagnoses)||value.diagnoses.length>32||!reportedGaps(value.gaps)||Object.keys(value).some(k=>k!=='diagnoses'&&k!=='gaps'))return;
+export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unknown,inspection?:Inspection,reads?:string[]){
+  if(!object(value)||!Array.isArray(value.diagnoses)||value.diagnoses.length>32||!reportedGaps(value.gaps)||Object.keys(value).some(k=>k!=='diagnoses'&&k!=='gaps'&&k!=='inspections'))return;
+  const inspections=checkInspections(value.inspections,inspection,reads);
+  if(!inspections)return;
   const ids=view.steps.map(s=>s.id);
   const output=structuredClone(local);
   // Incomplete means the reply is invalid, not that the evidence is incomplete.
@@ -104,11 +107,19 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
     }
     const cited=d.evidence;
     const omission=d.omitted_requirement!=null;
+    // A reply can corroborate a reporting gap only with BOTH recorded receipts.
+    // It is never execution evidence or an implementation anchor on its own.
+    const report=!omission&&!d.candidate_responsible_steps.length?local.find(({reporting:r})=>r&&
+      cited.includes(r.failed)&&cited.includes(r.passed)&&known.has(r.failed)&&known.has(r.passed)&&
+      cited.every(id=>id===r.failed||id===r.passed||id===r.submission)):undefined;
     if(omission&&(!missing.some(r=>r.action===d.omitted_requirement)||cited.length!==1||cited[0]!==boundary)||
-      !omission&&!cited.every(id=>known.has(id))||d.counterevidence.some(id=>cited.includes(id))||
+      !omission&&!report&&!cited.every(id=>known.has(id))||d.counterevidence.some(id=>cited.includes(id))||
       d.expected_change!=null&&!note(d.expected_change)||
       !omission&&[d.failure_manifestation,d.failure_reason,d.agent_design_issue].some(s=>unsupportedAbsence(view,cited,s))){incomplete=true;continue;}
     let item=output.find(o=>(omission?o.omission===d.omitted_requirement:!o.omission)&&(!o.hypothesis||cited.length===o.evidence.length)&&cited.every(id=>o.evidence.includes(id)));
+    // A failed aggregate and its green subset already have one local record.
+    // Keep duration and retries tied to the failed command alone.
+    if(!item&&report)item=output.find(o=>o.id===report.id);
     if(!item&&omission){incomplete=true;continue;}
     if(!item){
       // Keep the model's interpretation separate from recorded outcomes and measured cost.
@@ -129,6 +140,12 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
     if(d.verification_test!=null&&!note(d.verification_test)){incomplete=true;continue;}
     if(!refs(d.implicated_harness_layers,layers)||
       d.responsible_steps.length&&d.counterevidence.length){incomplete=true;continue;}
+    if(d.opportunity!=null){
+      const candidate=proposal(d.opportunity,inspection,cited,reads);
+      if(!candidate||!known.has(candidate.step)||!note(d.verification_test)||!note(d.expected_change)||
+         d.responsible_steps.length||omission||item.opportunity){incomplete=true;continue;}
+      item.opportunity=candidate;
+    }
     if(!output.includes(item))output.push(item);
     item.interpretation=d.failure_manifestation;
     if(d.verification_test)item.test=String(d.verification_test);
@@ -176,7 +193,7 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
     item.gaps=item.gaps.filter(g=>g!=='CAUSE_UNKNOWN');
   }
   if(gaps.size>16||output.some(d=>d.responsible.length&&d.counterevidence.length))incomplete=true;
-  return {output,incomplete,gaps:[...gaps]};
+  return {output,incomplete,inspections,gaps:[...gaps]};
 }
 
 export type Grouping={layer:string;mechanism:string;anchor:string;ids:string[];evidence:string[]};

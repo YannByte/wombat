@@ -1,4 +1,10 @@
-# Diagnose repeated behavior
+# Diagnose Agent behavior
+
+For “What should we improve first?” or “最近最值得优化什么？”, use the selected project and completed tasks only. If the user has not selected history, give current facts and ask for the smallest useful scope. Do not assume a time window. Start from priority on the first history or issues page. For selected, use focus.issueId with diagnosis show, even when it is outside the first page. Check focus.detailId, the cited step, the latest counterexample and the inspected version before giving one suggestion. A partial window limits the conclusion. Keep critical risks visible.
+
+The improvement target is the workspace Harness. Lead with at most one project-controlled change or a check of a concrete current instruction, Skill, hook, tool, workflow or lesson. Cite the location, observed impact, applicable version, competing explanations and a minimal test that preserves required behavior. With verifyFirst propose verification only. For inactive_test check the suite actually starts. For detour or active_task check the current directive against the declared runner or pending work. For reviewed verify the used component and expected change.
+
+Separate static findings, delivery deviations and execution records. A missed check, incomplete reply, repeated read, recovered command or host fault alone does not establish a project defect. If current guidance already covers a deviation, verify how it is applied before proposing additions. For insufficient name the missing evidence. For no_history state the missing scope. For none say no priority change was found. Keep confirmed delivery risks visible even when no change is recommended. Never infer historical use, a shared cause or savings from a match.
 
 Explain visible facts in the current conversation. Scope the investigation, coordinate independent reviews and summarize their results here. Do not change the project or start an external model by default.
 
@@ -8,10 +14,12 @@ For historical records start with diagnosis history. Limit project, host, dates 
 
 For formal analysis use diagnosis prepare with the original diagnosisId and an eligible completed execution. Keep that ID for every submission. Use these roles:
 
-- For a broad window screen first with triage. Include up to 31 other eligible execution IDs in others. Track selected and deferred IDs. For full coverage skip triage and investigate each eligible execution.
+- For automatic selection, start with analysis.shortlist.picks in order. Use each execution directly with diagnosis prepare, up to the authorized count. Skip already reviewed executions. Compare considered tasks with candidates and actual reviews. Each reason describes a lead. The tasks count represents a shared signal only. If priority.experiments is present, inspect unresolved evidence before proposing a change.
+- When more coverage is authorized, use triage on other eligible executions in batches of up to 32. Track selected and deferred IDs. For full coverage investigate every eligible execution directly.
 - Use trace for offered semantic pairs when necessary. Cite original span IDs.
 - Compare the projected requirements, prohibitions, corrections and verdicts with the actual steps. A successful command does not establish task completion. Treat not_observed as a coverage gap, never an omission. Report reviewGaps even when no issue was confirmed. Keep the trigger, historical mechanism, expected change and minimal check distinct.
 - Use one diagnoser per selected execution for both behavior discovery and attribution. Let it inspect only listed evidence files relative to the input directory as needed.
+- Inspect relevant harness sections by ID. Explain inspections even when they rule out a change. For investigate, cite the task step and current file and line, the proposed experiment, its control and behavior to preserve. Keep historical cause and measured gains unknown without independent evidence.
 - Use a separate consolidator with layer and others for compatible reviewed executions. Require a shared mechanism and historical anchor. Repeated symptoms alone cannot establish a shared defect.
 
 For each pending role use an authorized fresh host subagent. Give it only the role contract from contractPath and data at inputPath. Wait for its answer. If unavailable, unauthorized or cancelled, keep the pending task and explain the gap. Never answer a pending role yourself or inherit this conversation. Submit through diagnosis submit with original IDs, digests, actor subagent, inheritance fresh, authorized delegation, evidence and gaps. Reopen the saved task after interruption. Read the returned diagnosisId with diagnosis issues or diagnosis show. Host opinions do not count as trials.

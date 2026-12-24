@@ -26,6 +26,10 @@ export function diagnosisActions(value:DiagnosisResult,project:string){
   const {history,diagnosisId,cursor}=value;
   const next:{label:string;command:string;kind?:'recheck'|'select'}[]=[];
   const add=(label:string,command:string)=>next.push({label,command});
+  const focus=value.priority?.focus;
+  if(focus)add(t('cli.diagnosis.action.show'),projectCommand(project,'diagnose','show',diagnosisId+':'+focus.issueId));
+  if(value.check&&value.issues.some(i=>i.category==='signal'))
+    add(t('cli.diagnosis.action.records'),projectCommand(project,'diagnose','issues',diagnosisId));
   if(cursor){
     const args=value.details?['show',diagnosisId+':'+value.issues[0].id]:['issues',diagnosisId];
     add(t('cli.diagnosis.action.more'),projectCommand(project,'diagnose',...args,'--cursor',cursor));

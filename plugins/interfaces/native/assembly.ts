@@ -1,5 +1,5 @@
 export const guides={
-  diagnose:['diagnosis','diagnose-agent-behavior','Repeated mistakes, omissions, workflow diagnosis, 反复漏测'],
+  diagnose:['diagnosis','diagnose-agent-behavior','Recent priorities, repeated mistakes, omissions, workflow diagnosis, 最近最值得优化什么、反复漏测'],
   improve:['improvement','improve-agent-workflow','Improve an Agent workflow or instructions, 改进工作流'],
   compare:['evaluation','compare-instruction-versions','Compare instruction revisions and verify behavior, 对照验证'],
   skill:['evaluation','debug-skill-triggers','Investigate Skill activation, Skill 误触发'],

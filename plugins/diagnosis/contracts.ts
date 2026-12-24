@@ -31,7 +31,8 @@ export const actions = [
     path: optional(text), rule: optional(text), status: optional(status) }),
 ];
 
-const leads=list(shape({source:text,line:optional(integer),version:digest,basis:note}),4);
+const leads=list(shape({source:text,line:optional(integer),version:digest,basis:note,
+  relation:optional(enumOf('directive','coverage','entry','manager'))}),4);
 
 export const definitions = {
   StaticObservation:shape({
@@ -54,16 +55,28 @@ export const definitions = {
     scope:list(shape({agent,window:bool})),
     taxonomy:note,program:note,partial:bool,gaps:list(note,256),total:count,returned:count,truncated:bool,
     cursor:optional(note),additionalCritical:count,affectedTasks:count,
+    overview:optional(shape({findings:count,reviews:count,signals:count})),
+    // Derived from the complete frozen run, independent of the visible page.
+    priority:optional(shape({status:enumOf('selected','insufficient','none','no_history'),experiments:optional(count),
+      focus:optional(shape({kind:enumOf('omission','detour','reviewed','inactive_test','active_task','reporting','investigate'),issueId:note,detailId:note,
+        execution:digest,step:note,action:note,recovery:optional(note),alternative:optional(note),
+        affected:count,comparable:optional(count),inconclusive:count,counterexample:optional(digest),
+        source:optional(text),line:optional(integer),verifyFirst:bool,
+        expectedChange:optional(note),verification:optional(note),summary:optional(note),submission:optional(digest),followup:optional(digest)}))})),
     currentConfiguration:optional(list(shape({action:note,leads}),64)),
     coverage:list(shape({layer:note,staticRules:list(note),historySteps:count,attributed:count}),7),
     history:shape({status:enumOf('not_requested','unavailable','empty','partial','observed'),agent:optional(agent),
       from:optional(note),until:optional(note),zone:optional(note),completed:count,excerpts:count,trials:optional(count),
       tasks:list(shape({description:optional(text),execution:digest,source:digest,version:digest,ended:optional(note),outcome:note,steps:count,unconfirmedFailures:count,
+        inspections:optional(list(ref('DiagnosisInspection'),3)),
         requirements:optional(list(ref('DiagnosisRequirement'),12)),reviewGaps:optional(list(note,16)),
         calls:optional(count),knownResults:optional(count),commandResults:optional(shape({commands:count,exits:count,nonzero:count})),turnTokens:optional(count),eligible:optional(bool),attributed:optional(count),trial:optional(bool),task:optional(digest),gaps:list(note)}),2048),
       outcomes:list(shape({outcome:note,tasks:count})),excluded:list(shape({reason:note,count}))}),
     analysis:shape({model:optional(note),sessions:count,status:enumOf('not_requested','partial','completed'),
       attempts:list(ref('RoleAttempt'),100),uncovered:list(note,2048),skipped:optional(list(digest,2048)),
+      shortlist:optional(shape({considered:count,candidates:count,picks:list(shape({
+        execution:digest,step:digest,source:optional(text),tasks:count,
+        reason:enumOf('requirement','reporting','interrupted','repeated','recurring')}),3)})),
       reviewed:optional(list(digest,2048)),parentDiagnosisId:optional(note),
       mode:optional(enumOf('selective','full')),screened:optional(list(digest,2048)),selected:optional(list(digest,2048)),
       stop:optional(note),budget:optional(shape({sessions:count,maxTurns:count,timeoutMs:count,maxTokens:optional(count),taskTokens:optional(count)})),
@@ -73,16 +86,19 @@ export const definitions = {
     draft:optional(shape({prompt:optional(text),representative:note,materials:list(note),criteria:list(note),
       counterexamples:list(note,2048),missing:list(note),verified:bool})),
   }),
+  DiagnosisInspection:shape({asset:digest,source:text,version:digest,line:integer,quote:note,conclusion:note}),
   DiagnosisRequirement:shape({action:note,mode:enumOf('required','forbidden'),status:enumOf('passed','failed','unknown','not_observed','omitted','violated','respected'),steps:list(digest,16)}),
-  DiagnosisIssue:shape({id:note,title:text,fact:optional(ref('StaticObservation')),verificationAction:optional(note),
+  DiagnosisIssue:shape({id:note,title:text,category:optional(enumOf('finding','review','signal')),fact:optional(ref('StaticObservation')),verificationAction:optional(note),
     location:optional(shape({source:text,line:optional(integer)})),recovered:count,unresolved:count,severity:enumOf('unknown','low','medium','high'),basis:note,
     findingId:optional(note),rule:optional(note),repairable:optional(bool),diagnoses:list(note,2048),
     flaws:list(shape({id:note,mechanism:note,diagnoses:list(note,2048),layers:list(note),tasks:count,evidence:list(note,2048)}),2048),
     affected:count,retries:count,comparable:optional(count),inconclusive:count,counterexamples:list(note,2048),
     gaps:list(note),next:list(enumOf('diagnosis_show','diagnosis_draft','improvement_start')),durationMs:optional(count),tokens:optional(count)}),
   DiagnosisDetail:shape({id:note,execution:note,source:digest,version:digest,ended:optional(note),outcome:note,
+    opportunity:optional(shape({asset:digest,step:digest,source:text,version:digest,line:integer,quote:note,change:note,protect:note})),
+    reporting:optional(shape({failed:digest,passed:digest,submission:digest,scope:note,subset:note,claim:note})),
     omission:optional(note),hypothesis:optional(bool),expectation:note,observation:note,evidence:list(note,512),recovery:list(note,512),gaps:list(note),
-    leads:optional(leads),
+    leads:optional(leads),matchedScript:optional(shape({step:digest,suiteNotStarted:bool})),
     reviewGaps:optional(list(note,16)),reviewCandidates:optional(list(digest,512)),expectedChange:optional(note),severity:optional(enumOf('low','medium','high')),
     followup:optional(list(digest,512)),interpretation:optional(note),suggestion:optional(note),signature:optional(digest),
     candidates:list(note,512),responsible:list(note,512),counterevidence:list(note,512),test:note,

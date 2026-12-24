@@ -1,0 +1,184 @@
+import type {DiagnosisResult,DiagnosisDetail} from '../contracts.js';
+import {issueOrder} from './consolidate.js';
+import {hash} from './trace.js';
+
+type Priority=NonNullable<DiagnosisResult['priority']>;
+type Focus=NonNullable<Priority['focus']>;
+type Task=DiagnosisResult['history']['tasks'][number];
+type Candidate={rank:number;ended:string;focus:Focus};
+const testEntry=/^(?:npm|pnpm|yarn|bun)(?: run)? test$/;
+
+function opportunity(d:DiagnosisDetail,task:Task){
+  const step=d.steps.find(s=>s.id===(d.opportunity?.step??d.evidence[0]));
+  if(!step||d.counterevidence.length)return;
+  const idea=d.opportunity;
+  if(idea&&d.interpretation&&d.expectedChange&&d.test&&d.confidence!=='low'&&d.evidence.includes(idea.step)){
+    return {rank:3,kind:'investigate' as const,action:step.action,step:idea.step,lead:idea,
+      summary:d.interpretation,alternative:idea.change,expectedChange:d.expectedChange,verification:d.test};
+  }
+  if(d.reviewGaps?.length||task.reviewGaps?.length)return;
+  const checks=task.requirements??[];
+  const lead=d.leads?.find(l=>l.relation==='directive'&&l.line);
+  const manifest=d.leads?.find(l=>l.source==='package.json'&&l.relation==='entry');
+  // A missed command or incomplete reply can still be reviewed as an outcome.
+  // Neither one identifies what the maintainer should change.
+  if(manifest&&d.matchedScript?.step===step.id&&d.matchedScript.suiteNotStarted&&
+    checks.some(r=>r.mode==='required'&&['tests','npm test','npm run test'].includes(r.action))){
+    return {rank:0,kind:'inactive_test' as const,step:step.id,action:step.action,
+      lead:manifest};
+  }
+  if(step.action==='task start'&&step.signal==='Active task reported'&&lead&&
+    d.steps.some(s=>d.followup?.includes(s.id)&&s.action==='task show'&&s.result==='success')){
+    return {rank:3,kind:'active_task' as const,action:step.action,step:step.id,lead};
+  }
+
+  // Only promote a reviewed explanation if the used asset still matches the
+  // snapshot. A matching file name or a current mention is not a load event.
+  if(d.anchor&&d.mechanism&&d.expectedChange&&d.test&&d.responsible.length&&!d.recovery.length){
+    for(const s of d.steps){
+      if(!d.responsible.includes(s.id))continue;
+      for(const a of s.anchors??[]){
+        if(a.role!=='used'||hash(a.asset,a.version,a.location)!==d.anchor)continue;
+        const current=d.leads?.find(l=>d.matchedScript?.step===s.id?l.source==='package.json':
+          l.source===a.asset&&l.version===a.version);
+        if(current)return {rank:d.severity==='high'?1:2,kind:'reviewed' as const,action:s.action,step:s.id,
+          lead:current,summary:d.mechanism,expectedChange:d.expectedChange,verification:d.test};
+      }
+    }
+    return;
+  }
+
+  // Investigate a different entrance to the same requested suite. An ordinary
+  // retry, a mandated first command or an unrelated later success does not qualify.
+  if(!lead||!manifest||!checks.some(r=>r.mode==='required'&&r.action==='tests'&&r.status==='passed')||
+    checks.some(r=>testEntry.test(r.action))||step.result!=='failure'||!testEntry.test(step.action)||
+    d.gaps.includes('UNRESOLVED_FAILURE')||step.signal||task.gaps.includes('INTENT_PARTIAL'))return;
+  const next=d.steps.find(s=>d.recovery.includes(s.id)&&s.result==='success'&&s.directory===step.directory&&
+    testEntry.test(s.action)&&s.action.split(' ')[0]!==step.action.split(' ')[0]);
+  const manager=d.leads?.find(l=>l.relation==='manager'&&l.version===manifest.version);
+  if(!next||!manager||manager.basis!==next.action.split(' ')[0]||task.steps!==d.steps.length||d.steps.indexOf(next)<=d.steps.indexOf(step))return;
+  const between=d.steps.slice(d.steps.indexOf(step)+1,d.steps.indexOf(next));
+  if(between.some(s=>s.effects?.length||s.callCount))return;
+  return {rank:3,kind:'detour' as const,action:step.action,step:step.id,lead,recovery:next.id,alternative:next.action};
+}
+
+// Classify both CLI and Native reviews before saving. Observations stay
+// queryable, but nonzero exits alone do not count as diagnosed failures.
+export function classify(run:Pick<DiagnosisResult,'history'|'issues'|'details'|'partial'|'analysis'|'overview'>){
+  if(run.history.status==='not_requested')return;
+  const byId=new Map(run.details?.map(d=>[d.id,d]));
+  const overview={findings:0,reviews:0,signals:0};
+  for(const issue of run.issues){
+    const details=issue.diagnoses.flatMap(id=>byId.get(id)??[]);
+    const delivery=details.find(d=>d.reporting)?.reporting;
+    const review=details.find(d=>d.interpretation);
+    if(delivery){
+      issue.title=review?.interpretation??'Check the reported scope of verification.';
+      issue.severity=review?.severity??'unknown';
+      issue.verificationAction=undefined;
+      issue.category='review';
+    }else if(review){
+      if(details.length===1){
+        issue.title=review.interpretation??issue.title;
+        issue.verificationAction=undefined;
+        if(issue.severity==='unknown'&&review.severity)issue.severity=review.severity;
+      }
+      issue.category=details.some(d=>d.opportunity||d.anchor&&d.responsible.length&&d.mechanism||d.omission)?'review':'signal';
+    }else issue.category=issue.findingId?'finding':details.some(d=>d.omission||d.matchedScript?.suiteNotStarted)?'review':'signal';
+    if(issue.category==='signal')overview.signals++;
+    else if(issue.category==='review')overview.reviews++;
+    else overview.findings++;
+  }
+  run.overview=overview;
+  const order={finding:0,review:1,signal:2};
+  run.issues.sort((a,b)=>order[a.category!]-order[b.category!]||issueOrder(a,b));
+  const focus=recentPriority(run)?.focus;
+  if(focus){
+    const index=run.issues.findIndex(i=>i.id===focus.issueId);
+    if(index>=0&&run.issues[index].category==='signal'){
+      run.issues[index].category='review';
+      overview.signals--;overview.reviews++;
+    }
+    if(index>0)run.issues.unshift(...run.issues.splice(index,1));
+  }
+}
+
+// Work from the full snapshot before pagination. Never reread history on a
+// saved query, and recompute from the new evidence after a Native review.
+export function recentPriority(run:Pick<DiagnosisResult,'history'|'issues'|'details'|'partial'|'analysis'>):Priority|undefined{
+  const {history}=run;
+  if(history.status==='not_requested')return;
+  if(!history.completed)return {status:history.excluded.some(e=>e.reason==='GOAL_UNKNOWN')?'insufficient':'no_history'};
+  const tasks=new Map(history.tasks.map(t=>[t.execution,t]));
+  const details=new Map(run.details?.map(d=>[d.id,d]));
+  const uncovered=new Set(run.analysis.uncovered);
+  const choices:Candidate[]=[];
+  function assess(d:DiagnosisDetail){
+    const task=tasks.get(d.execution);
+    // An interrupted run can expose a recovery or verification opportunity.
+    // It cannot establish a completed task, a missing action or a historical cause.
+    const interrupted=task?.outcome==='aborted'&&d.opportunity&&!d.responsible.length&&!d.omission;
+    if(!d.ended||!task?.description?.trim()||task.trial||task.outcome!=='completed'&&!interrupted||uncovered.has(d.execution)||
+      task.gaps.some(g=>/GOAL_UNKNOWN|TRACE_LIMIT|AMBIGUOUS|CONFLICT|INCOMPLETE|DIRECTORY_UNCONFIRMED/.test(g)))return;
+    const choice=opportunity(d,task);
+    if(choice)return {choice,task:task.task??task.execution};
+  }
+  for(const issue of run.issues){
+    if(!issue.affected)continue;
+    const group=issue.diagnoses.flatMap(id=>details.get(id)??[]);
+    const ordered=group.filter(d=>d.ended&&!tasks.get(d.execution)?.trial)
+      .sort((a,b)=>b.ended!.localeCompare(a.ended!)||a.id.localeCompare(b.id));
+    const d=ordered.find(d=>d.opportunity&&assess(d))??ordered[0];
+    if(!d?.ended)continue;
+    const choice=assess(d)?.choice;
+    if(!choice)continue;
+    // A shared failure signature does not imply the same recovery or cause.
+    // Count only independently supported examples of the selected behavior.
+    const supported=new Set<string>();
+    const retries=new Map<string,string>();
+    for(const other of group){
+      const task=tasks.get(other.execution);
+      if(choice.kind==='detour'&&task?.outcome==='completed'&&!task.trial&&task.steps===other.steps.length&&
+        !other.gaps.includes('UNRESOLVED_FAILURE')&&other.recovery.length&&other.recovery.every(id=>
+          other.steps.some(s=>s.id===id&&s.action===choice.action&&s.result==='success'))){
+        retries.set(task.task??task.execution,other.execution);
+      }
+      const peer=assess(other);
+      if(!peer||peer.choice.kind!==choice.kind||peer.choice.action!==choice.action)continue;
+      if(peer.choice.lead.source!==choice.lead.source||peer.choice.lead.version!==choice.lead.version||
+        peer.choice.lead.line!==choice.lead.line)continue;
+      if(choice.kind==='investigate'&&peer.choice.alternative!==choice.alternative)continue;
+      if(choice.kind==='detour'&&peer.choice.alternative!==choice.alternative)continue;
+      if(choice.kind==='reviewed'&&(other.anchor!==d.anchor||other.mechanism!==d.mechanism))continue;
+      supported.add(peer.task);
+    }
+    const affected=supported.size;
+    for(const task of supported)retries.delete(task);
+    const uncertain=issue.affected-affected-retries.size;
+    if(choice.kind==='active_task'||choice.kind==='detour'){
+      if(affected<2)continue;
+    }else if(issue.severity==='unknown'&&choice.kind!=='reviewed')continue;
+    const {rank,lead,...evidence}=choice;
+    const counter=[...issue.counterexamples,...retries.values()].flatMap(id=>tasks.get(id)??[])
+      .sort((a,b)=>(b.ended??'').localeCompare(a.ended??''))[0];
+    // A later success warrants a recheck, not a claim that the fault persists.
+    if(counter?.ended&&counter.ended>d.ended)continue;
+    const verifyFirst=choice.kind==='investigate'||choice.kind==='detour'||choice.kind==='active_task'||
+      history.status!=='observed'||run.analysis.status==='partial';
+    choices.push({rank,ended:d.ended,focus:{...evidence,issueId:issue.id,detailId:d.id,execution:d.execution,
+      affected,comparable:issue.comparable===undefined?undefined:issue.comparable-uncertain,
+      inconclusive:issue.inconclusive+uncertain,counterexample:counter?.execution,
+      source:lead?.source,line:lead?.line,verifyFirst}});
+  }
+  const best=choices.sort((a,b)=>a.rank-b.rank||Number(a.focus.verifyFirst)-Number(b.focus.verifyFirst)||
+    b.focus.affected-a.focus.affected||b.ended.localeCompare(a.ended)||a.focus.issueId.localeCompare(b.focus.issueId))[0];
+  if(best)return {status:'selected',focus:best.focus};
+  // A concrete experiment may still have contradictory evidence. Surface the
+  // need for review without promoting a disputed interpretation to a recommendation.
+  const experiments=run.details?.filter(d=>d.opportunity).length;
+  if(experiments)return {status:'insufficient',experiments};
+  const incomplete=run.partial||history.status!=='observed'||run.issues.some(i=>i.diagnoses.length)||
+    history.tasks.some(t=>!t.trial&&(!t.eligible||t.outcome!=='completed'||t.unconfirmedFailures||
+      !t.requirements?.length||t.requirements.some(r=>r.status!=='passed'&&r.status!=='respected')));
+  return {status:incomplete?'insufficient':'none'};
+}

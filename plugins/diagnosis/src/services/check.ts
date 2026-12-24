@@ -14,7 +14,7 @@ type Check = Extract<Action, { action: 'check' }>;
 type Recheck = Extract<Action, { action: 'recheck' }>;
 export type CheckPorts = {
   facts:WorkspaceFactReader;
-  capture?:(inputs:WorkspaceFacts)=>void;
+  capture?:(inputs:WorkspaceFacts,explore:ReturnType<WorkspaceFactReader['observe']>['explore'])=>void;
   rules:ReadonlyMap<string,Rule>;
   assembly(agents:Agent[]):string;
   repairs?:Map<string,Repair>;
@@ -53,11 +53,11 @@ export function checked(query: Check, ports: CheckPorts, signal?: AbortSignal): 
   if (query.candidate && (query.task || query.evidenceFile))
     throw invalid('Runtime observations cannot describe an unapplied revision.');
   const rules=[...ports.rules.values()].filter(rule=>requested.has(rule.id));
-  const {agents,views,excluded,readFiles}=ports.facts.observe(query,new Set(rules.map(rule=>rule.input)),signal);
+  const {agents,views,excluded,readFiles,explore}=ports.facts.observe(query,new Set(rules.map(rule=>rule.input)),signal);
   const findings: Finding[] = [];
   const scan: Scan = { harnesses:[], roots: [], documents: new Set(), navigation: new Set(), limits: new Set() };
   for (const {scope,inputs,harness,documents,navigation,limits,roots} of views) {
-    ports.capture?.(inputs);
+    ports.capture?.(inputs,explore);
     scan.harnesses.push(harness);
     for (const file of documents) scan.documents.add(file);
     for (const file of navigation) scan.navigation.add(file);

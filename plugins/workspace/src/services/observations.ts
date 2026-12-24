@@ -5,6 +5,7 @@ import type {StaticWorkspaceAgent} from '../ports/agent.js';
 import type {WorkspaceStorage} from '../domain/workspace-target.js';
 import {object,scopedPath,type Files,type Scope,type Source} from '../domain/workspace-inventory.js';
 import {checkFiles} from '../domain/change/index.js';
+import {implementationSources} from './implementation-sources.js';
 import {staticHarness,type FactSource} from './static-harness.js';
 
 type Query=Omit<Extract<Command,{action:'check'}>,'rules'|'action'>;
@@ -87,5 +88,6 @@ export function observeWorkspace(storage:WorkspaceStorage,agent:StaticWorkspaceA
   if ((needs.has('manifests')||needs.has('references')||needs.has('workflows')) &&
       !roots.includes(conventional) && files.reference(conventional).state!=='missing') roots.unshift(conventional);
   const views=agents.map(id=>observeAgent(files,{project,cwd,agent:id,agentVersion:agentVersions[id]},agent,query,roots,needs));
-  return {agents,views,excluded:files.exclusions(),readFiles:files.readFiles()};
+  const explore=()=>implementationSources(files,project,views[0].inputs);
+  return {agents,views,excluded:files.exclusions(),readFiles:files.readFiles(),explore};
 }

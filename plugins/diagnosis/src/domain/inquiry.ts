@@ -1,3 +1,4 @@
+import {explore,type Snapshot} from './explore.js';
 import {selectionFields,investigationContract} from './prompts.js';
 import {object,digest,type SessionUsage} from '@wombat/runtime';
 import type {DiagnosisResult} from '../contracts.js';
@@ -7,6 +8,37 @@ import {modelInput,observable,taskEvidence,usedAnchors} from './attribution.js';
 export {screeningContract} from './prompts.js';
 function excerpt(text:string,limit:number){
   return text.length<=limit?text:text.slice(0,limit/2)+'\n[…]\n'+text.slice(-limit/2);
+}
+
+// Reserve space for the failing check and its first diagnostic, even when
+// thousands of passing cases separate them from the command and the footer.
+export function failureExcerpt(text:string,limit:number){
+  if(text.length<=limit)return text;
+  const lines=text.split(/\r?\n/);
+  const check=/(?:^|\s)(?:✖|×|FAIL\b(?!\s+0\b)|FAILED\b|not ok\b|X Verify\b)|\btest at .+:\d+/i;
+  const reason=/\b(?:AssertionError|Error(?: \[[^\]\n]{1,80}\])?:|TypeError:|ReferenceError:|SyntaxError:|CoreError|EPERM|EACCES|ENOENT|ERR_[A-Z_]+|error TS\d+|fatal:|expected:|actual:|timed out|Permission denied)/i;
+  const hits=new Set<number>();
+  const add=(i:number)=>{if(i>=0&&i<lines.length)hits.add(i);};
+  const first=lines.findIndex(l=>/(?:✖|×|^FAIL |^FAILED |not ok |^X Verify )/.test(l));
+  add(first<0?lines.findIndex(l=>check.test(l)):first);
+  add(lines.findIndex(l=>reason.test(l)));
+  if(!hits.size)return excerpt(text,limit);
+  add(lines.findIndex(l=>/\b(?:EPERM|EACCES|ENOENT|ERR_ASSERTION|ENVIRONMENT_UNAVAILABLE|AUTHORIZATION_REQUIRED)\b/.test(l)));
+  for(let i=0;i<lines.length&&hits.size<14;i++)if(check.test(lines[i])||reason.test(lines[i]))add(i);
+  let room=Math.floor(limit*0.72);
+  const picked=new Map<number,string>();
+  for(const i of hits){
+    if(room<48)break;
+    const line=lines[i],pos=Math.max(0,line.search(reason)-64);
+    const piece=line.slice(pos,pos+Math.min(room-16,Math.floor(limit/3)));
+    const cited='L'+(i+1)+' '+piece;
+    if([...picked.values()].some(v=>v.endsWith(' '+piece)))continue;
+    picked.set(i,cited);
+    room-=cited.length+1;
+  }
+  const middle=[...picked].sort(([a],[b])=>a-b).map(([,s])=>s).join('\n');
+  const edge=Math.max(0,Math.floor((limit-middle.length-10)/2));
+  return text.slice(0,edge)+'\n[…]\n'+middle+'\n[…]\n'+text.slice(text.length-edge);
 }
 
 export function screeningInput(views:ExecutionTrace[]){
@@ -30,11 +62,12 @@ export function selection(views:ExecutionTrace[],value:unknown){
   return {screened:views.map(v=>v.execution),selected:value.selected as string[]};
 }
 
-type ConfigurationEvidence=Pick<NonNullable<DiagnosisResult['currentConfiguration']>[number]['leads'][number],'source'|'basis'|'version'|'line'>;
+type ConfigurationEvidence=Pick<NonNullable<DiagnosisResult['currentConfiguration']>[number]['leads'][number],'source'|'basis'|'version'|'line'|'relation'>;
 export type Investigation=NonNullable<DiagnosisResult['analysis']['investigations']>[number];
 
 // Both frontends use the same frozen projection. No caller can request a filesystem path.
-export function investigation(view:ExecutionTrace,configuration=new Map<string,ConfigurationEvidence[]>()){
+export function investigation(view:ExecutionTrace,configuration=new Map<string,ConfigurationEvidence[]>(),snapshot?:Snapshot){
+  const inspection=explore(view,snapshot);
   const input=modelInput(view);
   const blocks=new Map<string,string>();
   const targets=new Map<string,number>();
@@ -51,9 +84,13 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
     if(Buffer.byteLength(raw)>32768){
       const part=(text?:string)=>text&&excerpt(text,2048);
       const events=detail.events.map(e=>({location:e.location,phase:e.phase,name:e.name,exit:e.exit,
-        command:part(e.command),text:part(e.text),output:part(e.output)}));
+        command:part(e.command),text:part(e.text),output:e.output&&s.result==='failure'?failureExcerpt(e.output,4096):part(e.output)}));
       block=JSON.stringify({step:s.id,gap:'STEP_LIMIT',events});
-      if(Buffer.byteLength(block)>32768)block=JSON.stringify({step:s.id,gap:'STEP_LIMIT'});
+      if(Buffer.byteLength(block)>32768){
+        const failed=detail.events.find(e=>e.output&&e.exit!==undefined&&e.exit!==0);
+        block=JSON.stringify({step:s.id,gap:'STEP_LIMIT',events:failed?[{location:failed.location,
+          phase:failed.phase,exit:failed.exit,output:failureExcerpt(failed.output!,2048)}]:[]});
+      }
     }
     blocks.set(s.id,block);
     // A wrapper's log describes transport and may include other operations.
@@ -62,7 +99,7 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
     const outcome=results.length===1?results[0]:undefined;
     return {id:s.id,action:s.action,tool:events.find(e=>e.name)?.name,
       command:s.command&&excerpt(s.command,512),directory:s.directory,result:s.result,exit:s.exit,
-      failureOutput:s.result==='failure'&&outcome?.output&&!outcome.nested?excerpt(outcome.output,640):undefined,
+      failureOutput:s.result==='failure'&&outcome?.output&&!outcome.nested?failureExcerpt(outcome.output,640):undefined,
       nested:outcome?.nested||undefined,packageName:call?.diagnostic?.packageName,
       signal:s.signal,verdict:s.verdict,criterion:s.criterion,
       status:s.status,observable:observed.has(s.id)||undefined,transport:s.transport,pending:s.pending,forbidden:call?.forbidden||undefined,
@@ -70,11 +107,15 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
       target:call?.start?targets.get(call.objective):undefined,requested:call?.explicit||call?.requestedTest||undefined,
       importer:call?.diagnostic?.skillImporter?'Skill':undefined};
   });
-  const data={execution:view.execution,goal:input.goal,outcome:input.outcome,steps,anchors:input.anchors,
+  // Surface a bounded index even when the raw event block needs truncation.
+  const currentOnly=[...configuration].filter(([,leads])=>leads.length)
+    .sort((a,b)=>Number(b[1].some(l=>l.relation==='coverage'))-Number(a[1].some(l=>l.relation==='coverage')))
+    .slice(0,8).map(([step,leads])=>({step,leads}));
+  const data={execution:view.execution,harness:inspection.index,harnessPartial:inspection.partial,currentOnly:Buffer.byteLength(JSON.stringify(currentOnly))<=8192?currentOnly:undefined,goal:input.goal,outcome:input.outcome,steps,anchors:input.anchors,
     layers:input.layers,defects:input.defects,gaps:input.gaps,outcomeCandidates:input.outcomeCandidates};
   // Keep the whole trajectory when it fits. For very long runs, preserve the
   // investigation targets before filling remaining space in chronological order.
-  const important=new Set([...input.outcomeCandidates,...input.anchors.map(a=>a.id),
+  const important=new Set([...currentOnly.map(c=>c.step),...input.outcomeCandidates,...input.anchors.map(a=>a.id),
     ...input.goal.requirements.flatMap(r=>r.steps),...input.goal.recovery.flatMap(r=>[...r.failed,...r.recovered])]);
   const priority=(s:typeof steps[number])=>important.has(s.id)?0:
     s.result==='failure'||s.verdict||s.forbidden||s.signal||s.effect?1:2;
@@ -90,13 +131,14 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
     data.steps=steps.filter(s=>retained.has(s.id));
     data.gaps=[...data.gaps,'TRAJECTORY_SUMMARY_LIMIT'];
   }
-  return {data:{...data,omittedSteps:steps.length-data.steps.length},blocks,contract:investigationContract(view)};
+  for(const [id,raw] of inspection.blocks)blocks.set(id,raw);
+  return {data:{...data,omittedSteps:steps.length-data.steps.length},blocks,inspection,contract:investigationContract(view)};
 }
 
 export function hostEvidence(pack:ReturnType<typeof investigation>){
   const materials:Record<string,string>={};
   let bytes=0;
-  const visible=new Set(pack.data.steps.map(s=>s.id));
+  const visible=new Set([...pack.inspection.blocks.keys(),...pack.data.steps.map(s=>s.id)]);
   const ordered=[...pack.blocks].sort(([a],[b])=>Number(visible.has(b))-Number(visible.has(a)));
   const evidence=ordered.map(([step,raw],i)=>{
     const size=Buffer.byteLength(raw);
