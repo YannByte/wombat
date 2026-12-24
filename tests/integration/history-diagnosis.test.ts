@@ -14,7 +14,7 @@ function fixture(t:TestContext){
   writeFileSync(join(cwd,'package.json'),'{"scripts":{"test":"node --test"}}');
   const bin=join(root,'unexpected.cjs'),marker=join(root,'started');
   writeFileSync(bin,"require('node:fs').writeFileSync("+JSON.stringify(marker)+",'started');process.exit(1)");
-  const env={...process.env,HOME:root,CODEX_HOME:root,WOMBAT_DATA_HOME:join(root,'data'),WOMBAT_CODEX_BIN:bin};
+  const env={...process.env,HOME:root,CODEX_HOME:root,DSH_HOME:root,WOMBAT_DATA_HOME:join(root,'data'),WOMBAT_CODEX_BIN:bin};
   function run(verb:string,body:object,error?:string){
     const child=spawnSync(process.execPath,[program,'diagnosis',verb,'--stdin'],{
       cwd,env,timeout:15000,input:JSON.stringify(body),encoding:'utf8'});
@@ -117,26 +117,31 @@ test('a byte limit offers scoped record selection and static findings survive un
   await buildNativeProgram(program);
   const oversized=join(dir,'over-limit.jsonl');
   writeFileSync(oversized,'');
-  truncateSync(oversized,512*1024*1024+1); // Sparse, never read.
-  const args=['diagnose','--project',cwd,'--agent','codex','--rule','workflow.entry'];
-  const cli=(lang:string,...options:string[])=>{
+  truncateSync(oversized,512*1024*1024+1);
+  // Codex charges streamed bytes. A malformed file is rejected before
+  // reaching its window limit. DSH charges the full file size before reading.
+  const malformed=run('history',{history:'1d'});
+  assert.equal(malformed.history.status,'partial');
+  assert.deepEqual(malformed.history.excluded,[{reason:'UNVERIFIED_SOURCE_OR_PROJECT',count:1}]);
+  const cli=(agent:string,lang:string,...options:string[])=>{
+    const args=['diagnose','--project',cwd,'--agent',agent,'--rule','workflow.entry'];
     const result=spawnSync(process.execPath,[join(process.cwd(),'dist/wombat.js'),'--lang',lang,...args,...options],
       {cwd:dir,env,encoding:'utf8',timeout:15000});
     assert.equal(result.status,0,result.stderr+result.stdout.slice(0,500));
     return result.stdout;
   };
-  const limited=run('history',{history:'1d'});
+  const limited=run('history',{history:'1d',configurationAgents:['dsh']});
   assert.equal(limited.history.completed,0);
   assert.ok(limited.history.from&&limited.history.until);
   assert.equal(limited.history.status,'partial');
   assert.deepEqual(limited.history.excluded,[{reason:'DISCOVERY_LIMIT',count:1},{reason:'BYTE_LIMIT',count:1}]);
   assert.equal(limited.analysis.sessions,0);
   const window=['--history','1d'];
-  const response=JSON.parse(cli('en',...window,'--json'));
+  const response=JSON.parse(cli('dsh','en',...window,'--json'));
   const hint=response.next.find((line:string)=>line.includes('--source-ref REF'));
-  assert.ok(hint.includes('--agent codex')&&hint.includes('--project '+cwd));
+  assert.ok(hint.includes('--agent dsh')&&hint.includes('--project '+cwd));
   for(const lang of ['zh','en']){
-    const text=cli(lang,...window);
+    const text=cli('dsh',lang,...window);
     assert.ok(text.includes(hint));
     assert.match(text,/UTC/);
     assert.match(text,/读取字节上限|Read byte limit/);
@@ -148,9 +153,9 @@ test('a byte limit offers scoped record selection and static findings survive un
   const native=history(ref,ref);
   const selected=['--source-ref',ref,'--source-ref',ref];
   for(const lang of ['zh','en']){
-    const out=JSON.parse(cli(lang,...selected,'--json'));
+    const out=JSON.parse(cli('codex',lang,...selected,'--json'));
     assert.match(out.summary,/0\/1/);
-    const text=cli(lang,...selected);
+    const text=cli('codex',lang,...selected);
     assert.match(text,/AGENTS\.md:1/);
     assert.match(text,/暂时无法判断|Recurring behavior is unknown/);
     for(const data of [native,out.data]){
@@ -206,6 +211,10 @@ test('Native skips unusable evidence before binding and preserves inner failures
   assert.match(input,/"importer":"Skill"/);
   assert.doesNotMatch(input,/PRIVATE_MARKER/);
   const {data:packet}=JSON.parse(input);
+  const failed=packet.steps.find((s:{id:string})=>s.id===step.id);
+  assert.equal(failed.nested,true);
+  assert.equal(failed.packageName,'playwright-core');
+  assert.equal(failed.failureOutput,undefined);
   assert.ok(packet.evidence.some((e:{file:string})=>readFileSync(join(handoff.inputPath,'..',e.file),'utf8').includes('PRIVATE_MARKER')));
   assert.equal(history(record('json','Run tests',call('a','npm test',nested))).affectedTasks,1);
   const read=record('read','Read test fixture',call('a','cat saved.json','Exit code: 0\nOutput:\n'+JSON.stringify(nested)));

@@ -56,10 +56,14 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
       if(Buffer.byteLength(block)>32768)block=JSON.stringify({step:s.id,gap:'STEP_LIMIT'});
     }
     blocks.set(s.id,block);
-    const outcome=events.find(e=>e.exit!==undefined&&e.output);
+    // A wrapper's log describes transport and may include other operations.
+    // Only quote an unambiguous failure here. Keep full receipts in the step.
+    const results=events.filter(e=>e.exit!==undefined&&e.exit!==0);
+    const outcome=results.length===1?results[0]:undefined;
     return {id:s.id,action:s.action,tool:events.find(e=>e.name)?.name,
       command:s.command&&excerpt(s.command,512),directory:s.directory,result:s.result,exit:s.exit,
-      failureOutput:s.result==='failure'&&outcome?.output?excerpt(outcome.output,640):undefined,
+      failureOutput:s.result==='failure'&&outcome?.output&&!outcome.nested?excerpt(outcome.output,640):undefined,
+      nested:outcome?.nested||undefined,packageName:call?.diagnostic?.packageName,
       signal:s.signal,verdict:s.verdict,criterion:s.criterion,
       status:s.status,observable:observed.has(s.id)||undefined,transport:s.transport,pending:s.pending,forbidden:call?.forbidden||undefined,
       effect:view.steps[i].effect==='unknown'?undefined:view.steps[i].effect,

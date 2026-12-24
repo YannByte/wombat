@@ -77,6 +77,12 @@ async function collect(project:string,source:HistorySource|undefined,agent:Agent
   if(ambiguous.size)excluded.AMBIGUOUS_VERSION=ambiguous.size;
   for(const [id,item] of seen){
     if(ambiguous.has(id))continue;
+    // A known command result alone cannot identify a comparable task. Count
+    // missing goals once, after window selection and version deduplication.
+    if(!item.goal.trim()||item.gaps.includes('GOAL_UNKNOWN')){
+      excluded.GOAL_UNKNOWN=(excluded.GOAL_UNKNOWN??0)+1;
+      continue;
+    }
     if(records.length>=2048){excluded.TASK_LIMIT=(excluded.TASK_LIMIT??0)+1;continue;}
     records.push(item);
     if(item.trial){history.trials=(history.trials??0)+1;continue;}
