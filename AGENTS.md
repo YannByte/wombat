@@ -5,7 +5,7 @@ Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-1
 ## Read by task
 
 1. Identify the requested change, paths relative to the repository root and behavior to preserve. Keep user edits intact.
-2. Follow every `AGENTS.md` from the root to each target directory. Reuse unchanged instructions. Reading a file for guidance does not authorize editing it.
+2. Follow every `AGENTS.md` from the root to each target directory. Reuse complete, unchanged inputs while still available. Reading a file for guidance does not authorize editing it.
 3. Before architecture changes or after switching revisions, reread applicable instructions, the relevant [architecture](docs/development/architecture.en.md) section and the owning decision. Verify current behavior against checked-out source and tests.
 
 | Task | Guidance |
@@ -37,6 +37,6 @@ Match each criterion to implementation and verification evidence, including path
 
 ## Verify and finish
 
-Choose [checks](docs/development/workflow.en.md#verification) from the requested behavior, acceptance criteria and actual diff. Use existing `corepack pnpm` entries. Report observed outcomes, checks and limits. Passing repository checks alone cannot establish product acceptance.
+Choose [checks](docs/development/workflow.en.md#verification) from the requested behavior, acceptance criteria and actual diff. Use existing `corepack pnpm` entries. On failure, keep the first diagnostic and retry the affected check before repeating required checks. Report full and partial results separately. A wrapper's exit alone cannot prove each check passed. Passing repository checks alone cannot establish product acceptance.
 
 After success or failure, stop task-owned processes. Once all consumers finish, remove only task-created intermediates and disposable installs. Preserve user files, dependencies, deliverables, failure evidence and inputs needed to resume. Report cleanup and retained artifacts.
