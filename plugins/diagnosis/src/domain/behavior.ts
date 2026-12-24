@@ -103,10 +103,12 @@ export function observe(view:ExecutionTrace) {
     const followup=followups(view,failed);
     const advice=recommendation(view,first,followup);
     const symptom=problem?.summary+(problem?.packageName?' '+problem.packageName:'');
-    // Different log messages do not change which exact check was attempted.
-    // Preserve the per-attempt diagnostic, but group the observable failed operation.
+    // Generic log text may vary between attempts. A specific diagnostic
+    // identifies a separate symptom even when the command and exit match.
+    const specific=problem&&problem.summary!=='Error reported';
     const signature=first.verification&&first.step.command?
-      hash(first.objective,first.step.command,first.step.result):
+      hash(first.objective,first.step.command,first.step.result,...specific?
+        [problem.summary,problem.identity,problem.packageName,problem.skillImporter]:[]):
       problem?hash(first.family??first.objective,problem.summary,problem.identity,problem.skillImporter):undefined;
     const evidence=[...new Set(failed.map(c=>c.step.id))],recovery=[...new Set(recovered.map(c=>c.step.id))];
     const {execution,source,version,ended,outcome,steps,links}=view;
