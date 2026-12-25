@@ -19,7 +19,7 @@ Wombat 是一款开源工具，帮你持续改进 **Agent Harness**，也就是�
 
 ## 快速开始
 
-**Alpha 开发者预览版：[`v1.0.0-alpha.11`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.11)。**
+**Alpha 开发者预览版：[`v1.0.0-alpha.12`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.12)。**
 
 ### 安装 Wombat
 
@@ -28,7 +28,7 @@ Wombat 是一款开源工具，帮你持续改进 **Agent Harness**，也就是�
 在终端使用 `wombat`，运行以下命令。
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.11
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.12
 ```
 
 Agent 可直接使用同一个 CLI。可选的 [Skill](plugins/interfaces/cli/skill/wombat/SKILL.md) 帮助 Agent 选择命令并解释结果。

@@ -1,9 +1,10 @@
 {
-  "summary": "Use recent Codex tasks to decide which part of your project workflow to check first. Review the evidence before changing an instruction, Skill or tool.",
+  "summary": "Open Wombat in your terminal to investigate a project workflow, inspect the evidence and decide what to test before changing a file.",
   "highlights": [
-    "Run `wombat diagnose --agent codex --history 7d` to look for one priority in recent work. The CLI distinguishes a missing history selection, insufficient evidence and a review with no recommended change.",
-    "Follow the suggested `wombat diagnose show` command to inspect the relevant step, counterexamples and what to test next. A later success can rule out a stale recommendation.",
-    "History diagnosis shortlists up to three tasks locally. With `--model` and `--mode selective`, Wombat reviews these leads first and can inspect related workspace instructions, scripts and guides on demand."
+    "Run `wombat` in an interactive terminal. Press S to check project files only, or review the project and choose diagnosis to include completed Codex tasks from the last seven days. Press E to switch between English and Chinese.",
+    "Use the same `wombat` CLI from your terminal and your agent. The optional Skill guides the conversation. Scripts that used the separate Native executable need to switch to the CLI.",
+    "Inspect a finding and export the full local report without rerunning diagnosis. When a workflow stops late, Wombat can suggest testing an earlier check while preserving prerequisites and required coverage.",
+    "Review the proposed comparison and session limits before starting model work. Wombat checks the relevant inputs again before applying a candidate and stops if they changed."
   ],
   "knownLimitations": [
     "A repeated symptom does not establish a shared cause. Current files cannot prove which version ran in the past. Verify suggested changes on the original task and a control.",

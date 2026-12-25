@@ -17,7 +17,7 @@ Start with one Skill or an entire workflow. Ask Wombat to find problems and sugg
 
 ## Quick start
 
-**Alpha: [`v1.0.0-alpha.11`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.11).**
+**Alpha: [`v1.0.0-alpha.12`](https://github.com/YannByte/wombat/releases/tag/v1.0.0-alpha.12).**
 
 ### Install Wombat
 
@@ -26,7 +26,7 @@ Packages are available only for macOS arm64/x64 (Apple Silicon and Intel Macs).
 To use `wombat` in the terminal, run the following command.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.11
+curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/install/install.sh | sh -s -- --version 1.0.0-alpha.12
 ```
 
 Agents can use the same CLI. The optional [Skill](plugins/interfaces/cli/skill/wombat/SKILL.md) helps them choose commands and explain results.
