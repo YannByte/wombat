@@ -1,5 +1,5 @@
 import { workspacePackages } from './workspace-packages.ts';
-import { createHash } from 'node:crypto';
+import { hashFile as sha256 } from './artifact-files.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,7 @@ export function currentNativeTarget(): NativeTarget {
   if (!(nativeTargets as readonly string[]).includes(target)) throw new Error('Unsupported native target: ' + target);
   return target as NativeTarget;
 }
-export function sha256(file: string): string { return createHash('sha256').update(readFileSync(file)).digest('hex'); }
+export {sha256};
 export const nativeNotices = ['node-dependencies.txt', 'inventory.json', nodeRuntimeNotice] as const;
 export interface NativeManifest { target: NativeTarget; version: string; source: string; runtime: {name: 'node'; version: string; sha256: string}; notices: Record<string,string>; }
 export function inspectNative(directory: string, target: NativeTarget, version: string, source: string): NativeManifest {

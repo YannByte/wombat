@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { type GitHubReleaseSet } from './github-release.ts';
 import { validateReleaseSet } from './generate-release-notes.ts';
 import { releaseVersion } from './release-version.ts';
@@ -39,8 +39,7 @@ export function verifyReleaseAssets(directory: string, version: string, source: 
   return files;
 }
 
-const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
-if (entry === import.meta.url) {
+if (import.meta.main) {
   try {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     if (process.argv.length !== 3 || !process.env.GITHUB_SHA) throw new Error('Pass a release directory and GITHUB_SHA');

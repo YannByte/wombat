@@ -2,7 +2,7 @@ import { workspaceManifests } from './workspace-packages.ts';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { toolCommand } from './run-tool.ts';
 import { actionPinErrors, repositorySlug, rootReadmeReleaseErrors } from './release-policy.ts';
@@ -169,8 +169,7 @@ function main(): void {
   checkRepository();
 }
 
-const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
-if (entry === import.meta.url) {
+if (import.meta.main) {
   try {
     main();
   } catch (error) {

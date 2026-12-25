@@ -1,6 +1,6 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {releaseArchive, type GitHubReleaseSet} from './github-release.ts';
 import {nativeTargets} from './native-platforms.ts';
@@ -80,7 +80,6 @@ function main(): void {
   console.log(`Generated English release notes for v${set.version}: ${path.resolve(values.output)}`);
 }
 
-const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
-if (entry === import.meta.url) {
+if (import.meta.main) {
   try { main(); } catch (error) { console.error(error instanceof Error ? error.message : error); process.exit(1); }
 }

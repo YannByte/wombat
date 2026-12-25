@@ -97,10 +97,10 @@ test('isolated published installation preserves public version routes without re
 test('preliminary status and verification checks never publish missing releases or hide network failures', () => {
   const file = fileURLToPath(new URL('./publish-release.ts', import.meta.url));
   for (const mode of ['--status', '--verify-published']) for (const networkFailure of [false, true]) {
-    const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    // Install the offline command guard before Node loads the real entry.
+    const guard = `
       import childProcess from 'node:child_process';
       import {syncBuiltinESMExports} from 'node:module';
-      import {pathToFileURL} from 'node:url';
       childProcess.spawnSync = (program, args) => {
         const key = program + ' ' + args.join(' ');
         const ok = stdout => ({status: 0, stdout, stderr: '', error: undefined});
@@ -115,9 +115,8 @@ test('preliminary status and verification checks never publish missing releases 
         throw new Error('Forbidden status operation: ' + key);
       };
       syncBuiltinESMExports();
-      process.argv = [process.execPath, ${JSON.stringify(file)}, ${JSON.stringify(mode)}];
-      await import(pathToFileURL(${JSON.stringify(file)}).href);
-    `], {encoding: 'utf8', timeout: 10_000, maxBuffer: 1024 * 1024});
+    `;
+    const result = spawnSync(process.execPath, ['--import', 'data:text/javascript,'+encodeURIComponent(guard),file,mode], {encoding: 'utf8', timeout: 10_000, maxBuffer: 1024 * 1024});
     assert.ifError(result.error);
     assert.doesNotMatch(result.stderr, /Forbidden status operation/);
     if (networkFailure) {

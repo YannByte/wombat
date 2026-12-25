@@ -1,7 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import {nativeTargets} from './native-platforms.ts';
 
@@ -49,8 +47,7 @@ export function readCiCandidate(repository: string, runId: number, source: strin
     read(`repos/${repository}/actions/runs/${runId}/jobs?filter=latest&per_page=100`), repository, source, branch);
 }
 
-const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
-if (entry === import.meta.url) {
+if (import.meta.main) {
   try {
     const {values} = parseArgs({args: process.argv.slice(2), options: {run: {type: 'string'}, output: {type: 'string'}}});
     if (!values.run || !values.output || !process.env.GITHUB_REPOSITORY || !process.env.GITHUB_SHA || !process.env.DEFAULT_BRANCH) throw new Error('CI candidate verification requires run, output and GitHub source environment');

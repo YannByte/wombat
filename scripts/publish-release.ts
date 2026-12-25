@@ -1,5 +1,5 @@
 import { workspaceManifests } from './workspace-packages.ts';
-import { spawnSync } from 'node:child_process';
+import {record,releaseTools,releaseOptions} from './release-tools.ts';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,7 +16,6 @@ import { cacheReleaseAssets, releaseCacheDirectory, type PublishedAsset } from '
 import { installSourceArgs } from './release-installation.ts';
 import { repositorySlug } from './release-policy.ts';
 import { readRemoteRef } from './github-release-ref.ts';
-import { toolCommand } from './run-tool.ts';
 
 export { installSourceArgs } from './release-installation.ts';
 
@@ -61,37 +60,10 @@ function usage(): never {
 }
 
 export function parsePublishArgs(argv: string[], canonicalVersion = releaseVersion(root)): PublishOptions & {status: boolean; verifyPublished: boolean; hosted: boolean} {
-  const args = argv.filter(arg => arg !== '--');
-  let version = '';
-  let branch = 'main';
-  let repository: string | undefined;
-  let status = false;
-  let verifyPublished = false;
-  let hosted = false;
-  const seen = new Set<string>();
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index];
-    if (seen.has(arg)) throw new Error(`Duplicate release option: ${arg}`);
-    seen.add(arg);
-    if (arg === '--status') { status = true; continue; }
-    if (arg === '--verify-published') { verifyPublished = true; continue; }
-    if (arg === '--hosted') { hosted = true; continue; }
-    if (arg !== '--version' && arg !== '--branch' && arg !== '--repo') usage();
-    const value = args[++index];
-    if (!value || value.startsWith('-')) usage();
-    if (arg === '--version') version = value;
-    else if (arg === '--branch') branch = value;
-    else repository = value;
-  }
-  version ||= canonicalVersion;
+  const {version=canonicalVersion,branch,repository,flags}=releaseOptions(argv,['status','verify-published','hosted'],usage);
+  const status=flags.has('status'),verifyPublished=flags.has('verify-published'),hosted=flags.has('hosted');
   validateVersion(version);
   if (version !== canonicalVersion) throw new Error(`Requested version ${version} differs from package.json ${canonicalVersion}; run release:prepare -- --version ${version} first.`);
-  if (!/^[A-Za-z0-9._/-]+$/.test(branch) || branch.startsWith('/') || branch.endsWith('/')) {
-    throw new Error(`Invalid release branch: ${branch}`);
-  }
-  if (repository && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
-    throw new Error(`Invalid GitHub repository: ${repository}`);
-  }
   if (status && verifyPublished) throw new Error('Choose status inspection or published verification');
   if (hosted && !verifyPublished) throw new Error('Hosted execution requires --verify-published');
   return { version, branch, repository, status, verifyPublished, hosted };
@@ -156,58 +128,7 @@ function stage(name: string): void {
   console.log(`\n=== ${name} ===`);
 }
 
-function command(program: string, args: string[], timeout = 60_000, inherit = false) {
-  return spawnSync(...toolCommand(program, args), {
-    cwd: root,
-    encoding: inherit ? undefined : 'utf8',
-    stdio: inherit ? 'inherit' : 'pipe',
-    timeout,
-    maxBuffer: 32 * 1024 * 1024,
-  });
-}
-
-function failure(program: string, args: string[], result: ReturnType<typeof command>): string {
-  const stderr = typeof result.stderr === 'string' ? result.stderr.trim() : '';
-  return result.error?.message || stderr || `exit ${String(result.status)}`;
-}
-
-function required(program: string, args: string[], timeout?: number): string {
-  const result = command(program, args, timeout);
-  if (result.error || result.status !== 0) {
-    throw new Error(`${program} ${args.join(' ')} failed: ${failure(program, args, result)}`);
-  }
-  return String(result.stdout ?? '').trim();
-}
-
-function run(program: string, args: string[], timeout = 60_000): void {
-  console.log(`+ ${program} ${args.join(' ')}`);
-  const result = command(program, args, timeout, true);
-  if (result.error || result.status !== 0) {
-    throw new Error(`${program} ${args.join(' ')} failed: ${failure(program, args, result)}`);
-  }
-}
-
-function parsedJson(program: string, args: string[], timeout?: number): unknown {
-  const output = required(program, args, timeout);
-  try {
-    return JSON.parse(output);
-  } catch {
-    throw new Error(`${program} returned invalid JSON for ${args.join(' ')}`);
-  }
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function packageMetadata(): { version: string; repository: string } {
-  const value: unknown = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-  if (!record(value) || typeof value.version !== 'string') throw new Error('package.json version is missing');
-  const repository = typeof value.repository === 'string' ? value.repository
-    : record(value.repository) && typeof value.repository.url === 'string' ? value.repository.url : undefined;
-  if (!repository) throw new Error('package.json repository URL is missing');
-  return { version: value.version, repository };
-}
+const {command,required,parsedJson,packageMetadata,failure,run}=releaseTools(root,32*1024*1024);
 
 function changedFiles(): string[] {
   const values = [
@@ -529,8 +450,7 @@ export async function verifyPublishedRelease(repository: string, version: string
   return view;
 }
 
-const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
-if (entry === import.meta.url) {
+if (import.meta.main) {
   try {
     await main();
   } catch (error) {

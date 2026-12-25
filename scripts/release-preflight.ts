@@ -1,7 +1,7 @@
-import { spawnSync } from 'node:child_process';
+import {record,releaseTools,releaseOptions} from './release-tools.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { consistencyErrors, validateVersion } from './prepare-release.ts';
 import { readRemoteRef } from './github-release-ref.ts';
@@ -35,72 +35,14 @@ function usage(): never {
 }
 
 export function parseArgs(argv: string[]): Options {
-  const args = argv.filter(arg => arg !== '--');
-  let version = '';
-  let branch = 'main';
-  let repository: string | undefined;
-  let json = false;
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index];
-    if (arg === '--json') json = true;
-    else if (arg === '--version' || arg === '--branch' || arg === '--repo') {
-      const value = args[++index];
-      if (!value || value.startsWith('-')) usage();
-      if (arg === '--version') version = value;
-      else if (arg === '--branch') branch = value;
-      else repository = value;
-    } else usage();
-  }
+  const {version,branch,repository,flags}=releaseOptions(argv,['json'],usage);
+  const json=flags.has('json');
   if (!version) usage();
   validateVersion(version);
-  if (!/^[A-Za-z0-9._/-]+$/.test(branch) || branch.startsWith('/') || branch.endsWith('/')) {
-    throw new Error(`Invalid release branch: ${branch}`);
-  }
-  if (repository && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
-    throw new Error(`Invalid GitHub repository: ${repository}`);
-  }
   return { version, branch, repository, json };
 }
 
-function command(program: string, args: string[], timeout = 60_000) {
-  return spawnSync(program, args, {
-    cwd: root,
-    encoding: 'utf8',
-    timeout,
-    maxBuffer: 16 * 1024 * 1024,
-  });
-}
-
-function required(program: string, args: string[], timeout?: number): string {
-  const result = command(program, args, timeout);
-  if (result.error || result.status !== 0) {
-    const detail = result.error?.message || result.stderr.trim() || `exit ${result.status}`;
-    throw new Error(`${program} ${args.join(' ')} failed: ${detail}`);
-  }
-  return result.stdout.trim();
-}
-
-function parsedJson(program: string, args: string[]): unknown {
-  const output = required(program, args);
-  try {
-    return JSON.parse(output);
-  } catch {
-    throw new Error(`${program} returned invalid JSON for ${args.join(' ')}`);
-  }
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function packageMetadata(): { version: string; repository: string } {
-  const pkg: unknown = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-  if (!record(pkg) || typeof pkg.version !== 'string') throw new Error('package.json version is missing');
-  const repository = typeof pkg.repository === 'string' ? pkg.repository
-    : record(pkg.repository) && typeof pkg.repository.url === 'string' ? pkg.repository.url : undefined;
-  if (!repository) throw new Error('package.json repository URL is missing');
-  return { version: pkg.version, repository };
-}
+const {command,required,parsedJson,packageMetadata}=releaseTools(root,16*1024*1024);
 
 function repositoryView(repository: string): RepositoryView {
   const value = parsedJson('gh', [
@@ -152,7 +94,7 @@ function assertReleaseAbsent(repository: string, tag: string): void {
   if (result.status === 0) throw new Error(`GitHub Release already exists: ${tag}`);
   const detail = `${result.stdout}\n${result.stderr}`;
   if (!/HTTP 404|Not Found/i.test(detail)) {
-    throw new Error(`Cannot confirm that GitHub Release ${tag} is absent: ${result.error?.message || result.stderr.trim() || `exit ${result.status}`}`);
+    throw new Error(`Cannot confirm that GitHub Release ${tag} is absent: ${result.error?.message || String(result.stderr??'').trim() || `exit ${result.status}`}`);
   }
 }
 
@@ -232,8 +174,7 @@ function main(): void {
   }
 }
 
-const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
-if (entry === import.meta.url) {
+if (import.meta.main) {
   try {
     main();
   } catch (error) {
