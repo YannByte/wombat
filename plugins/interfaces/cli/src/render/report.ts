@@ -254,7 +254,7 @@ export function offlineReport(data:Data,projectId:string){
   const comparison=c&&comparisonView(c);
   const improvement=data.attempts!==undefined?improvementView(data):undefined;
   const host=data.nativeTrial?hostTrialView(data as TrialSummary):undefined;
-  const diagnosis=data.kind==='diagnosis'?diagnosisView(data.diagnosis as DiagnosisResult):undefined;
+  const diagnosis=data.kind==='diagnosis'?diagnosisView(data.diagnosis as DiagnosisResult,data.selected as {id:string;lines:string[]}|undefined):undefined;
   const heading=diagnosis?.heading??host?.heading??(c?advice(c):improvement?.heading??t('cli.report.notAssessed'));
   const coverage=host?'':['planned','executed','conclusive','unconfirmed'].filter(k=>typeof data[k]==='number')
     .map(k=>esc(label(k,'field'))+' '+numeric(data[k])).join(' · ');

@@ -59,10 +59,4 @@ export function indexedObservations(data:object,files:ReviewFiles) {
   return {data:{...data,evidence},files:{...files,...materialIndex('observations',{evidence:data.evidence})}};
 }
 
-export function changedLines(before:string|null,after:string) {
-  const a=before===null?[]:before.split('\n'),b=after.split('\n');
-  let start=0,end=0;
-  while (start<a.length && start<b.length && a[start]===b[start]) start++;
-  while (end<a.length-start && end<b.length-start && a[a.length-end-1]===b[b.length-end-1]) end++;
-  return {line:start+1,removed:a.length-start-end,added:b.length-start-end};
-}
+export {changedLines} from '@wombat/workspace';

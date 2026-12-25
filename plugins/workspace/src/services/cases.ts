@@ -131,6 +131,16 @@ export function frozenCase(io:AssetFiles, project:string,row:{caseId:string;revi
   return item;
 }
 
+// A snapshot establishes what ran, not whether a workspace-linked Case
+// still describes this project. This check is also used under the write lock.
+export function verifyCaseInputs(io:AssetFiles,project:string,ref:{caseId:string;revision:string}) {
+  const original=frozenCase(io,project,ref);
+  if(original.inputMode==='frozen_fixture')return;
+  const current=load(io,io.open(project)).items.find(item=>item.caseId===ref.caseId);
+  if(!current || current.revision!==ref.revision || current.status!=='active' || caseHealth(io,current).health!=='ready')
+    throw conflict('The Case or its workspace inputs changed. Review the current version and plan again.');
+}
+
 export function validateDraft(layout:WorkspaceLayout,draft:Draft,source?:string) {
   if (!draft.title.trim() || draft.tags?.some(tag=>!tag.trim())) throw invalid('Choose a title and nonempty tags.');
   if (source) safeFile(source);

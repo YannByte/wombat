@@ -1,13 +1,14 @@
+import {scanSkillRoot as readRoot} from '@wombat/workspace';
+import {extractYamlFrontmatter} from '@wombat/workspace';
 import path from 'node:path';
-import type { Evidence } from '@wombat/workspace/contracts';
+import {observedTask,instructionImports} from '@wombat/workspace';
 import {
-  ancestors, evidence, nativeFact, object, documentPath, scopedPath, skillTarget,
-  type AgentConfiguration, type AgentTask, type Files, type Hook, type ImportFact,
-  type ImportResolver, type InstructionDiscovery, type NativeFact, type Scope,
+  ancestors, nearestGitRoot, skillOverrides, nativeFact, object, scopedPath, skillTarget,
+  type AgentConfiguration, type Files, type Hook,
+  type InstructionDiscovery, type NativeFact, type Scope,
   type SkillDiscoveryResult, type SkillRoot, type Source, type StaticAgentAdapter,
-  type TaskObservation,
 } from '@wombat/workspace';
-import { extractYamlFrontmatter, parseJsonStrict, utf8ByteLength } from '@wombat/agent-support';
+import { parseJsonStrict, utf8ByteLength } from '@wombat/agent-support';
 
 export const ANTIGRAVITY_DEFAULT_INSTRUCTION_MAX_BYTES = 24000;
 export const ANTIGRAVITY_DEFAULT_RULES_TOKEN_BUDGET = 20000;
@@ -42,38 +43,8 @@ interface DiscoveredPlugin {
   disabled: boolean;
 }
 
-export function resolveAntigravityProjectRoot(files: Files, scope: Scope): {
-  root: string;
-  markerFound: boolean;
-  uncertain: boolean;
-  gap?: string;
-} {
-  const chain = ancestors(scope.project, scope.cwd);
-  for (let i = chain.length - 1; i >= 0; i--) {
-    const dir = chain[i]!;
-    const marker = files.reference(path.join(dir, '.git'));
-    if (marker.state === 'present') {
-      return { root: dir, markerFound: true, uncertain: false };
-    }
-    if (marker.state === 'unknown') {
-      return {
-        root: scope.cwd,
-        markerFound: false,
-        uncertain: true,
-        gap: `Antigravity project root could not be confirmed because ${marker.source} is unreadable.`,
-      };
-    }
-  }
-  const atFilesystemRoot = path.dirname(scope.project) === scope.project;
-  if (atFilesystemRoot) {
-    return { root: scope.cwd, markerFound: false, uncertain: false };
-  }
-  return {
-    root: scope.cwd,
-    markerFound: false,
-    uncertain: true,
-    gap: 'No .git root was found within the authorized workspace scope; outer directories above the authorized root were not searched.',
-  };
+export function resolveAntigravityProjectRoot(files:Files,scope:Scope){
+  return nearestGitRoot(files,scope,'Antigravity');
 }
 
 function stringList(value: unknown): string[] | undefined {
@@ -147,7 +118,7 @@ function matchesLiteralFilter(itemName: string, relativePath: string, patterns: 
   return false;
 }
 
-function parseAntigravityHooksFile(file: Source, facts: NativeFact[], hooks: Hook[]): Record<string, unknown> | undefined {
+function configurationObject(file:Source,facts:NativeFact[],name:string){
   let value: unknown;
   let duplicateKeys = false;
   if (file.text !== undefined) {
@@ -161,13 +132,19 @@ function parseAntigravityHooksFile(file: Source, facts: NativeFact[], hooks: Hoo
       file,
       state,
       state === 'invalid'
-        ? 'Antigravity hooks.json has invalid syntax.'
+        ? 'Antigravity '+name+' has invalid syntax.'
         : duplicateKeys
-          ? 'The agent interpretation of repeated JSON keys in hooks.json is unconfirmed.'
-          : 'Antigravity hooks.json could not be read.',
+          ? 'The agent interpretation of repeated JSON keys in '+name+' is unconfirmed.'
+          : 'Antigravity '+name+' could not be read.',
     ));
     return undefined;
   }
+  return value;
+}
+
+function parseAntigravityHooksFile(file: Source, facts: NativeFact[], hooks: Hook[]): Record<string, unknown> | undefined {
+  const value=configurationObject(file,facts,'hooks.json');
+  if(!value)return;
 
   let hasInvalid = false;
   let offset = 0;
@@ -275,26 +252,8 @@ function validateHookHandler(
 }
 
 function parseAntigravityMcpFile(file: Source, facts: NativeFact[]): Record<string, unknown> | undefined {
-  let value: unknown;
-  let duplicateKeys = false;
-  if (file.text !== undefined) {
-    const parsed = parseJsonStrict(file.text);
-    if (parsed.ok) value = parsed.value;
-    else if (parsed.reason === 'duplicate_keys') duplicateKeys = true;
-  }
-  if (!object(value) || duplicateKeys) {
-    const state = file.state === 'present' && !duplicateKeys ? 'invalid' : 'unknown';
-    facts.push(nativeFact(
-      file,
-      state,
-      state === 'invalid'
-        ? 'Antigravity mcp_config.json has invalid syntax.'
-        : duplicateKeys
-          ? 'The agent interpretation of repeated JSON keys in mcp_config.json is unconfirmed.'
-          : 'Antigravity mcp_config.json could not be read.',
-    ));
-    return undefined;
-  }
+  const value=configurationObject(file,facts,'mcp_config.json');
+  if(!value)return;
 
   const servers = value.mcpServers;
   if (!object(servers)) {
@@ -533,67 +492,7 @@ function parseAntigravityConfiguration(files: Files, scope: Scope): {
   return { records, facts, hooks };
 }
 
-export const antigravityRuleImports: ImportResolver = (files, project, roots) => {
-  const facts: ImportFact[] = [];
-  const sources = [...roots];
-  const visited = new Set<string>();
-
-  const scan = (file: Source, stack: string[]) => {
-    if (visited.has(file.source) || file.text === undefined) return;
-    visited.add(file.source);
-    let code = false;
-    let index = 0;
-    let line = 0;
-    for (const text of file.text.split('\n')) {
-      line++;
-      if (/^\s*(?:```|~~~)/.test(text)) {
-        code = !code;
-        continue;
-      }
-      if (code) continue;
-      const candidate = text.replace(/`[^`]*`/g, '');
-      const targets: string[] = [];
-      for (const match of candidate.matchAll(/@\[[^\]]*\]\(([^)\s]+)\)/g)) {
-        if (match[1]) targets.push(match[1]);
-      }
-      const withoutBracketed = candidate.replace(/@\[[^\]]*\]\([^)\s]+\)/g, ' ');
-      for (const match of withoutBracketed.matchAll(/(?:^|\s)@([^\s,;)]+)/g)) {
-        const name = match[1];
-        if (name && /[./$~]/.test(name)) targets.push(name);
-      }
-
-      for (const rawTarget of targets) {
-        const target = /^[\w./-]+$/.test(rawTarget) ? documentPath(project, file, rawTarget) : undefined;
-        const next = target ? files.file(target) : undefined;
-        const cycle = target && [...stack, file.source].includes(target);
-        const atLimit = stack.length >= 4;
-        const state = cycle ? 'invalid' : atLimit || !next ? 'unknown' : next.state;
-        const item = nativeFact(
-          file,
-          state,
-          cycle
-            ? 'The Antigravity rule include chain contains a cycle.'
-            : state === 'missing'
-              ? 'The Antigravity rule include target is absent.'
-              : state === 'present'
-                ? 'The Antigravity rule include target is readable.'
-                : 'The Antigravity rule include requires more scope, approval, or evidence.',
-          String(++index),
-          line,
-        );
-        if (next) item.evidence.push(evidence(next));
-        facts.push({ ...item, from: file.source, target: next, locator: 'import/' + index });
-        if (next && state === 'present' && /\.md$/i.test(next.source) && !visited.has(next.source)) {
-          sources.push(next);
-          scan(next, [...stack, file.source]);
-        }
-      }
-    }
-  };
-
-  roots.forEach(root => scan(root, []));
-  return { facts, sources };
-};
+export const antigravityRuleImports=instructionImports('Antigravity rule include',true);
 
 function isModelDecisionRule(file: Source): boolean {
   if (!file.text) return false;
@@ -721,7 +620,6 @@ function discoverAntigravitySkills(files: Files, scope: Scope, sourceRoots: stri
   const sources: Source[] = [];
   const facts: NativeFact[] = [];
   const roots: SkillRoot[] = [];
-  const overrides: Array<[string, string]> = [];
   const invocation = new Map<string, { userInvocable: boolean; modelInvocable: boolean }>();
   const gaps: string[] = [];
   if (rootGap) gaps.push(rootGap);
@@ -741,20 +639,7 @@ function discoverAntigravitySkills(files: Files, scope: Scope, sourceRoots: stri
     if (scannedDirs.has(key)) return;
     scannedDirs.add(key);
 
-    const inventory = files.list(directory);
-    roots.push({
-      agent: scope.agent,
-      path: directory,
-      origin,
-      status: !inventory ? 'unconfirmed' : inventory.absent ? 'absent' : inventory.complete ? 'scanned' : 'partial',
-    });
-    if (!inventory || !inventory.complete || (origin === 'source' && inventory.absent)) {
-      facts.push(nativeFact(
-        { source: directory, state: 'unknown', detail: 'Discovery scope is unreadable.' },
-        'unknown',
-        'The Antigravity Skill root could not be fully scanned.',
-      ));
-    }
+    const inventory=readRoot(files,scope,directory,origin,roots,facts,'The Antigravity Skill root could not be fully scanned.');
 
     for (const sub of (inventory?.directories ?? []).slice().sort()) {
       const subPath = path.join(directory, sub);
@@ -869,78 +754,11 @@ function discoverAntigravitySkills(files: Files, scope: Scope, sourceRoots: stri
     scanSkillRoot(directory, 'source', 'workspace');
   }
 
-  // Pass 2: Resolve duplicate names strictly among valid native candidates.
-  const winners = new Map<string, ValidatedSkill>();
-  for (const candidate of validCandidates) {
-    if (candidate.origin !== 'agent') continue;
-    const prior = winners.get(candidate.skillName);
-    if (!prior) {
-      winners.set(candidate.skillName, candidate);
-      continue;
-    }
-    overrides.push([prior.file.source, candidate.file.source]);
-    const reason = prior.tier === 'workspace' && candidate.tier !== 'workspace'
-      ? ' Workspace hierarchical Skill discovery takes precedence over this declared or plugin Skill.'
-      : ' Another higher-priority valid Antigravity Skill with the same name takes precedence.';
-    candidate.fact.detail += reason;
-    candidate.fact.evidence.push(evidence(prior.file));
-  }
+  const overrides=skillOverrides(validCandidates,(prior,candidate)=>prior.tier === 'workspace' && candidate.tier !== 'workspace'
+      ? 'Workspace hierarchical Skill discovery takes precedence over this declared or plugin Skill.'
+      : 'Another higher-priority valid Antigravity Skill with the same name takes precedence.');
 
   return { facts, sources, roots, overrides, invocation, gaps };
-}
-
-function observeAntigravityTask(
-  files: Files,
-  scope: Scope,
-  hooks: Hook[],
-  config: AgentConfiguration[],
-  task: AgentTask,
-  selected?: string,
-): TaskObservation[] {
-  const source = selected ? files.file(selected) : undefined;
-  const input = source ? files.json(source) : undefined;
-  const agent = object(input) && object(input.agents) ? input.agents[scope.agent] : undefined;
-  const observed = object(input) && input.project === scope.project && input.cwd === scope.cwd &&
-    object(agent) && Boolean(scope.agentVersion) && agent.version === scope.agentVersion
-    ? agent
-    : undefined;
-  const receipt = (detail: string) =>
-    source && observed ? [{ ...evidence(source), basis: 'agent_observation' as const, detail }] : [];
-
-  const result: TaskObservation[] = [];
-  if (task.hook) {
-    const target = hooks.find(hook => hook.name === task.hook || hook.name.split('/')[0] === task.hook);
-    const status = object(observed?.hooks) ? observed.hooks[task.hook] : undefined;
-    result.push({
-      kind: 'hook',
-      name: task.hook,
-      declared: !!target,
-      status: status === 'active' || status === 'unregistered' || status === 'disabled' || status === 'untrusted' ? status : undefined,
-      evidence: [...(target ? [evidence(target.source)] : []), ...receipt('Selected version-bound Antigravity hook observation.')],
-    });
-  }
-  for (const operation of task.operations) {
-    if (!operation) continue;
-    const policy = object(observed?.permissions) ? observed.permissions[operation] : undefined;
-    const value = object(policy) && typeof policy.source === 'string' ? policy.decision : undefined;
-    const decision = value === 'allow' || value === 'deny' || value === 'ask' ? value : undefined;
-    const configuredEvidence: Evidence[] = config.map(item => ({
-      ...evidence(item.source),
-      detail: 'Static Antigravity configuration only; runtime permissions are unconfirmed.',
-    }));
-    result.push({
-      kind: 'policy',
-      operation,
-      decision,
-      evidence: [
-        ...configuredEvidence,
-        ...receipt(decision && object(policy)
-          ? 'Observed policy source: ' + String(policy.source).slice(0, 240)
-          : 'Selected Antigravity policy observation.'),
-      ],
-    });
-  }
-  return result;
 }
 
 export const antigravityStaticAdapter: StaticAgentAdapter = {
@@ -967,5 +785,10 @@ export const antigravityStaticAdapter: StaticAgentAdapter = {
   configuration: parseAntigravityConfiguration,
   instructions: discoverAntigravityInstructions,
   skills: discoverAntigravitySkills,
-  observe: observeAntigravityTask,
+  observe: observedTask({
+    configured:()=>true,
+    hook:'Selected version-bound Antigravity hook observation.',
+    observation:'Selected Antigravity policy observation.',
+    staticNote:'Static Antigravity configuration only; runtime permissions are unconfirmed.',
+  }),
 };

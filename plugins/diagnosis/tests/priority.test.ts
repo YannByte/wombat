@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type {Observation} from '@wombat/workspace';
 import {hash,trace,type ExecutionTrace} from '../src/domain/trace.js';
 import {observe} from '../src/domain/behavior.js';
-import {consolidate} from '../src/domain/consolidate.js';
+import {consolidate,reportEvidence} from '../src/domain/consolidate.js';
 import {attribute} from '../src/domain/attribution.js';
 import {failureExcerpt} from '../src/domain/inquiry.js';
 import {classify,recentPriority} from '../src/domain/priority.js';
@@ -220,4 +220,90 @@ test('a reviewed hypothesis needs the used version, a current match and no contr
   d.leads[0].version=version;
   d.counterevidence=[s.id];
   assert.equal(recentPriority(run)?.focus,undefined);
+});
+
+test('a reporting omission is not an execution omission and a candidate is not an assignment',()=>{
+  const view=trace({id:'report',reference:'report',version:hash('report'),goal:'Check changes',ended:500,outcome:'completed',gaps:[],events:[
+    {location:'1',phase:'request',call:'all',command:'pnpm verify',name:'exec_command',directory:'/repo'},
+    {location:'2',phase:'result',call:'all',exit:1,output:'permission denied'},
+    {location:'3',phase:'request',call:'part',command:'pnpm test:small',name:'exec_command',directory:'/repo'},
+    {location:'4',phase:'result',call:'part',exit:0,output:'pass 7'},
+    {location:'5',phase:'submission',text:'7 tests passed.'}]});
+  const local=observe(view),evidence=view.steps.map(s=>s.id);
+  const [failed,passed,submission]=evidence;
+  assert.ok(local[0].reporting);
+  const row={failure_manifestation:'The final report omitted the failed verification result.',evidence,
+    candidate_responsible_steps:[],responsible_steps:[],failure_reason:null,agent_design_issue:null,affected_component:null,
+    defect_class:null,implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]};
+  const check=(fields:object)=>attribute(view,local,{diagnoses:[{...row,...fields}],gaps:[]})!;
+  for(const fields of [{},{candidate_responsible_steps:[failed],failure_manifestation:'The answer reports only the subset.'},
+    {failure_manifestation:'最终答复遗漏了全量验证失败的结果。'},
+    {failure_manifestation:'The response omitted the failure of the full check.'}]){
+    const checked=check(fields);
+    assert.equal(checked.incomplete,false);
+    assert.equal(checked.output.length,1);
+    assert.deepEqual(checked.output[0].evidence,[failed]);
+    assert.deepEqual(checked.output[0].responsible,[]);
+  }
+  for(const invalid of [{evidence:[passed,submission]},{evidence:[failed,submission]},{candidate_responsible_steps:['invented']},
+    {candidate_responsible_steps:[failed],responsible_steps:[failed]},
+    {failure_manifestation:'The full check was omitted.'},
+    {failure_manifestation:'最终答复遗漏了全量验证失败的结果，且漏跑了类型检查。'},
+    {failure_manifestation:'报告遗漏了执行验证。'},
+    {failure_manifestation:'The report omitted the failed check result and typecheck was skipped.'},
+    {failure_manifestation:'The report omitted the failure of the full check, tests never ran.'}])
+    assert.equal(check(invalid).incomplete,true);
+});
+
+test('compaction preserves witnessed detours and cannot hide an intervening action or a later retry',()=>{
+  const prelude=Array(20).fill('git status');
+  const sw=(id:string,middle:string[]=[],ended=500)=>task(id,'Run tests',[...prelude,'!npm test',...middle,'pnpm test'],ended);
+  function saved(...views:ExecutionTrace[]){
+    const run=mismatch(...views);
+    run.details=run.details!.map(reportEvidence);
+    assert.ok(run.details.every(d=>d.steps.length<12));
+    return recentPriority(run)?.focus;
+  }
+  const a=sw('a'),b=sw('b',[],400);
+  const expected=recentPriority(mismatch(a,b))?.focus;
+  assert.equal(expected?.kind,'detour');
+  assert.deepEqual(saved(a,b),expected);
+  for(const command of ['npm install','git status','npm run lint'])
+    assert.equal(saved(a,sw('other',[command])),undefined);
+  const retry=(end:number)=>task('retry','Run tests',[...prelude,'!npm test','npm test'],end);
+  assert.equal(saved(a,b,retry(300))?.counterexample,retry(300).execution);
+  assert.equal(saved(a,b,retry(600)),undefined);
+});
+
+test('the latest inconclusive occurrence does not erase two independently supported switches',()=>{
+  const uncertain=task('inconclusive','Run tests',['!npm test','npm install','pnpm test'],700);
+  for(const views of [[uncertain,detour,again],[again,detour,uncertain]]){
+    const run=mismatch(...views);
+    const focus=recentPriority(run)?.focus;
+    assert.ok(focus);
+    assert.equal(focus.execution,detour.execution);
+    assert.deepEqual([focus.affected,focus.comparable,focus.inconclusive],[2,2,1]);
+  }
+});
+
+test('a standalone state update on a native step survives grouping and prevents a false detour',()=>{
+  function edited(id:string,step:string,firstExit=1){
+    const events:Observation[]=[
+      {location:'1',step:'first',call:'a',phase:'request',command:'npm test'},
+      {location:'2',step:'first',call:'a',phase:'response',exit:firstExit},
+      {location:'3',step,phase:'update',effect:{target:'src.ts',scope:'project',status:'observed',before:'a',after:'b'}},
+    ];
+    if(firstExit)events.push({location:'4',step:'second',call:'b',phase:'request',command:'pnpm test'},
+      {location:'5',step:'second',call:'b',phase:'response',exit:0});
+    return trace({id,reference:id,version:hash(id),outcome:'completed',goal:'Run tests',events,ended:1000,gaps:[]});
+  }
+  for(const step of ['first','second']){
+    const views=['one','two'].map(id=>edited(id,step));
+    assert.equal(views[0].steps.length,2);
+    assert.equal(views[0].steps[step==='first'?0:1].effects?.[0]?.target,'src.ts');
+    assert.equal(recentPriority(mismatch(...views))?.focus,undefined);
+    assert.equal(taskBehavior(views,[])?.checks[0].passed,2);
+  }
+  const green=edited('green','first',0);
+  assert.equal(taskBehavior([green],[])?.checks[0].unknown,1);
 });

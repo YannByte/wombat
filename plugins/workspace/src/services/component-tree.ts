@@ -1,5 +1,5 @@
 import path from 'node:path';
-import {JSON_SCHEMA,load} from 'js-yaml';
+import {extractYamlFrontmatter} from '../domain/frontmatter.js';
 import {CoreError} from '@wombat/runtime/contracts';
 import {digest} from '@wombat/runtime';
 import {scanDocument} from '../domain/markdown.js';
@@ -80,13 +80,11 @@ export function treeSnapshot(io:AssetFiles,scope:Scope,prior?:CandidateSnapshot,
 type FileText={path:string;content:string};
 type Tree=ReturnType<typeof componentTree>;
 function frontmatter(content:string) {
-  const match=/^---\r?\n([\s\S]*?)\r?\n---\s*\n(\s*\S)/.exec(content);
-  if (!match) return;
-  try {
-    const meta=load(match[1],{schema:JSON_SCHEMA});
-    if (object(meta) && typeof meta.description==='string' && meta.description.trim())
-      return {description:meta.description.trim().replace(/\s+/g,' '),name:meta.name};
-  } catch { /* Invalid YAML is a repairable proposal error. */ }
+  const fm=extractYamlFrontmatter(content);
+  if(!fm.present||!fm.valid||!fm.body.trim())return;
+  const meta=fm.data;
+  if(typeof meta.description==='string'&&meta.description.trim())
+    return {description:meta.description.trim().replace(/\s+/g,' '),name:meta.name};
 }
 
 // Resolve omissions against the current branch. Only explicit, authorized text replacements are accepted.

@@ -16,10 +16,10 @@ Improvement → Workspace
 
 | Core plugin | Decisions | Records |
 |---|---|---|
-| Workspace | Which assets are effective and which revision can be applied or undone | Harness, HarnessAsset, Revision, Task, Case, Suite, Fixture, Lesson, Receipt |
-| Diagnosis | Interpret checks and authorized history | CheckResult, Finding, DiagnosisRun |
-| Evaluation | Manages evaluation runs and trials, verifies evidence and checks comparability | Plan, Trial, Assessment, Comparison, evidence and progress |
-| Improvement | Manage explorations and attempts, check authorization, budget and results, seal and return results | Exploration, Attempt and optional Selection |
+| Workspace | Resolve assets and sources, compute edits and check permission to apply or undo a revision | Harness, HarnessAsset, Revision, Task, Case, Suite, Fixture, Lesson, Receipt |
+| Diagnosis | Interpret checks and authorized history and identify the target | CheckResult, Finding, DiagnosisRun |
+| Evaluation | Match cases, run trials, verify evidence and check comparability | Plan, Trial, Assessment, Comparison, evidence and progress |
+| Improvement | Plan verification, manage explorations and attempts, check authorization, budget and results, seal and return results | Exploration, Attempt and optional Selection |
 
 Workspace reads selected tasks through the source Agent plugin. Each plugin owns its records. The entry passes references for the source to verify. Reassessment preserves prior verdicts.
 
@@ -27,7 +27,7 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 The [CLI plugin](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) exposes [one command](../decisions/proposed/product/2026-12-24-single-cli.en.md) for people and Agents. The optional Skill coordinates host tools. Plugins check permissions and replies.
 
-In the proposed flow, the menu and direct commands share Evaluation. Business plugins estimate sessions. The CLI or host explains the plan and obtains any missing permission. Runtime enforces declared effects. Plugins check scope and evidence. Apply and undo need separate permission.
+The menu and direct commands share Evaluation. Plugins estimate sessions. The CLI or host explains the plan and obtains permission. Runtime enforces declared effects. Workspace checks evidence and versions for both the apply preview and the write. Apply and undo need separate permission.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|

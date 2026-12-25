@@ -4,7 +4,7 @@ import {componentRuns} from './component-runs.js';
 import {accountModels,withAccount} from './account.js';
 import {accountClient} from './account-plugins.js';
 import { prepareRunner, withShell } from './shell.js';
-import { EventEmitter, on } from 'node:events';
+import {singleSession} from '@wombat/agent-support';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {CoreError} from '@wombat/runtime/contracts';
@@ -85,49 +85,15 @@ export const dshSessions: SessionProvider = {
     const matchers=components.hook?.groups.map(g=>g.matcher??'*')??[];
     writeFileSync(path.join(prepared.dshHome,'components.json'),JSON.stringify({roles,matchers}),{flag:'wx',mode:0o600});
     const runEnv = prepared.env;
-    const controller = new AbortController();
-    const signal = AbortSignal.any([options.signal, controller.signal]);
-    const stream = new EventEmitter();
-    let used = false;
-    let closed = false;
-    let activeRun: Promise<void> | undefined;
-
-    const close = async () => {
-      if (!closed) {
-        closed = true;
-        options.signal.removeEventListener('abort', onParentAbort);
-        controller.abort();
-        stream.emit('end');
-      }
-      if (activeRun) await activeRun.catch(() => {});
-    };
-    const onParentAbort = () => {
-      void close();
-    };
-    options.signal.addEventListener('abort', onParentAbort, { once: true });
-    if (options.signal.aborted) {
-      await close();
-      throw new CoreError('CANCELLED', 'The session was cancelled.');
-    }
-
+    const {signal,close,events,start,track,emit}=singleSession<SessionEvent>(options.signal);
     return {
-      close,
-      cancel: close,
-      async *events() {
-        if (closed) return;
-        for await (const [event] of on(stream, 'item', { close: ['end'] })) {
-          yield event as SessionEvent;
-        }
-      },
+      close,cancel:close,events,
       async send(message) {
-        if (used || closed || signal.aborted) {
-          throw new CoreError('CHANGE_CONFLICT', 'DSH sessions cannot be reused or invoked after closing.');
-        }
         if (message.skill) {
           throw new CoreError('CAPABILITY_UNAVAILABLE', 'DSH Skill trigger probes are not enabled.');
         }
         requireIsolatedWorkspace(cwd,home);
-        used = true;
+        start();
         // Snapshot candidate instruction files before execution so in-trial edits cannot spoof load verification.
         const frozenInstructions = snapshotFrozenInstructions(cwd);
         const execute = () => runDshHeadless({
@@ -137,12 +103,11 @@ export const dshSessions: SessionProvider = {
           prompt: message.text,
           signal,
           seatbeltProfile,
-          emit: event => stream.emit('item', event),
+          emit,
         });
         const run=withShell({...shell,root:cwd,exec,component:runs.handle},signal,()=>route.provider==='deepseek-account'?
           withAccount(binding.binary,home,route.model,shell.socket+'-model',signal,execute):execute());
-        activeRun = run.then(() => undefined, () => undefined);
-        const outcome = await run;
+        const outcome = await track(run);
         const sessionId = outcome.stream.openingSessionId ?? outcome.stream.closingSessionId;
         const nativeRecord = locateNativeSession(prepared.dshHome, sessionId, cwd);
         const turn = verifyDshTurn({

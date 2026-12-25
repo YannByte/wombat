@@ -16,10 +16,10 @@ Improvement → Workspace
 
 | 核心插件 | 负责的决定 | 保存的记录 |
 |---|---|---|
-| Workspace | 生效资产、任务来源与写入授权 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
-| Diagnosis | 解释检查与获准的历史证据 | CheckResult、Finding、DiagnosisRun |
-| Evaluation | 运行试跑，核验证据与可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
-| Improvement | 组织尝试，核验授权、预算与结果，封存交付 | Exploration、Attempt、可选 Selection |
+| Workspace | 资产、来源、差异及写权限 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
+| Diagnosis | 解释检查和获准的历史证据、定位目标 | CheckResult、Finding、DiagnosisRun |
+| Evaluation | 匹配用例、试跑、核对证据与可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
+| Improvement | 编排尝试与验证，核验授权、预算与结果，封存交付 | Exploration、Attempt、可选 Selection |
 
 来源方核验引用。
 
@@ -27,13 +27,13 @@ Improvement → Workspace
 
 [CLI 插件](../decisions/implemented/architecture/2026-12-22-cli-plugin.md)为用户与 Agent 提供[统一入口](../decisions/proposed/product/2026-12-24-single-cli.md)。可选 Skill 协调宿主工具，插件核验权限和答复。
 
-拟由菜单和直接命令共用评测。插件估算会话，CLI 或宿主告知并确认。Runtime 限制影响，插件核验范围与证据。写回与撤销分别授权。
+菜单和命令共用评测。插件估算会话，入口说明计划并确认，Runtime 限权。应用预览同样核验证据与版本。应用、撤销分别授权。
 
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|
 | 查看配置 | Workspace | Agent 插件、Storage |
 | 静态检查与复查 | Workspace、Diagnosis | Agent 插件、Storage |
-| 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。入口按需取确切修订的独立对照证据，核对权限、累计差异或回执 |
+| 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。按修订核验独立对照、权限、累计差异或回执 |
 | 状态与报告 | 记录所属插件 | Storage |
 | 重评归档证据 | Evaluation | Storage、Scorer，按需绑定评阅 Agent |
 | 触发验证、对照、回归 | Workspace、Evaluation | Evaluator、Scorer |
@@ -45,7 +45,7 @@ Improvement → Workspace
 
 [Runtime](../decisions/proposed/architecture/2026-12-13-cordis-host-plugins.md) 用 Cordis 装配服务。Binding 固定插件、行为修订号和有效配置。
 
-[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换和依赖划分。优先复用现成工具库。
+[插件包](../decisions/proposed/architecture/2026-12-19-plugin-packages.md)按职责、替换和依赖划分，优先复用工具库。
 
 请求用 `ctx.use` 按依赖启停组件，Fiber 就绪后派发。子作用域共享服务，隔离会话、进程和副本。RunContext 传递取消、时限、进度和预算。
 

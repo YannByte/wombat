@@ -1,3 +1,4 @@
+import {diagnosisFields} from '../src/domain/prompts.js';
 import {audit,type WindowLabel} from './opportunity-audit.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -24,16 +25,17 @@ function run(id:string,goal:string,commands:string[],ended=100,extra:Observation
   return trace({id,reference:id,version:hash(id),outcome:'completed',goal,events:[...events,...extra],ended,gaps});
 }
 function files(views:ExecutionTrace[],script='node --test',instruction='Run npm test.'){
-  const text=JSON.stringify({packageManager:'pnpm@10',scripts:{test:script},unrelated:'PRIVATE'});
+  const packageData={packageManager:'pnpm@10',scripts:{test:script},unrelated:'PRIVATE'};
+  const text=JSON.stringify(packageData);
   const source=(name:string,text:string)=>({source:'/p/'+name,text,fingerprint:digest(text),state:'present' as const,detail:'test'});
-  return currentFiles({workflows:{manifest:source('package.json',text),commands:[],scripts:{test:script}},
+  return currentFiles({workflows:{manifest:source('package.json',text),packageData,commands:[],scripts:packageData.scripts},
     references:[],instructions:{instructions:[source('AGENTS.md',instruction)]}},'/p',views);
 }
 function placeholder(id:string){
   return run(id,'Run tests',['!npm test'],1,[{location:'3',phase:'update',call:'0',
     anchor:{asset:hash('/p'),version:digest('exit 1'),location:'scripts.test',layers:['T','V'],role:'used',effect:'suite_not_started'}}]);
 }
-function offline(dispatch:string[],answer:unknown={diagnoses:[],gaps:[]}):Parameters<typeof analyze>[3]{
+function offline(dispatch:string[],answer:unknown={diagnoses:[],gaps:['Independent acceptance was not observed.']}):Parameters<typeof analyze>[3]{
   const call:StructuredCall=async (ctx,_attempts,role,data,_contract,accept)=>{
     assert.equal(role,'diagnoser');
     assert.ok('execution' in data&&typeof data.execution==='string');
@@ -196,7 +198,7 @@ test('manual screening remains available and automatic review never fills spare 
     return {context,call:async (ctx,_attempts,role,_data,_contract,accept)=>{
       roles.push(role);
       ctx.reserveSession?.();
-      return accept(role==='triage'?{selected:[one.execution],deferred:[]}:{diagnoses:[],gaps:[]});
+      return accept(role==='triage'?{selected:[one.execution],deferred:[]}:{diagnoses:[],gaps:['Independent acceptance was not observed.']});
     }};
   };
   const manual=await analyze([one],{...request,mode:'selective'},2,bind,signal);
@@ -278,4 +280,65 @@ test('a successful switch cannot promote a detour over an omitted required check
   assert.equal(report.analysis.shortlist!.picks[0].reason,'requirement');
   assert.equal(report.priority?.focus,undefined);
   assert.ok(report.details.some(d=>d.omission==='npm run lint'));
+});
+
+test('a rejected final response records its validation layer without accepting any claims',async()=>{
+  const view=run('stop','Run npm test',['!npm test']);
+  const diagnosis={...diagnosisFields,evidence:[view.steps[0].id]};
+  const cases:[unknown,string][]=[
+    [{wrong:true},'INVALID_FORMAT'],
+    [{gaps:[],diagnoses:[{}]},'INVALID_FORMAT'],
+    [{gaps:[],diagnoses:[],inspections:[{asset:'not-read',quote:'wrong quote',line:1,conclusion:'missing'}]},'INVALID_INSPECTION'],
+    [{gaps:[],diagnoses:[{...diagnosis,evidence:['fake']}]},'INVALID_STEP_REFERENCE'],
+    [{gaps:[],diagnoses:[{...diagnosis,opportunity:{asset:'fake',step:view.steps[0].id,line:1,quote:'wrong quote',
+      change:'change this',protect:'keep that'}}]},'INVALID_OPPORTUNITY'],
+    [{gaps:[],diagnoses:[{...diagnosis,failure_manifestation:'tests never ran'}]},'UNSUPPORTED_DIAGNOSIS']
+  ];
+  for(const [answer,reason] of cases){
+    const {analysis:a}=await analyze([view],{...request,mode:'full'},1,offline([],answer),signal);
+    assert.deepEqual(a.reviewed,[]);
+    assert.equal(a.sessions,1);
+    assert.equal(a.investigations![0].stop,reason);
+  }
+  const gap='The current workflow source is unavailable.';
+  const {analysis:a}=await analyze([view],{...request,mode:'full'},1,offline([],{diagnoses:[],gaps:[gap]}),signal);
+  assert.deepEqual(a.reviewed,[view.execution]);
+  assert.deepEqual(view.reviewGaps,[gap]);
+  assert.equal(a.investigations![0].stop,undefined);
+});
+
+test('a failure before final validation preserves the runtime reason and does not count as a review',async()=>{
+  const view=run('transport','Run npm test',['!npm test']);
+  for(const reason of ['ROLE_INVALID_OUTPUT','ROLE_TIMEOUT','INVALID_JSON']){
+    const bind:Parameters<typeof analyze>[3]=async (...args)=>{
+      const host=await offline([])(...args);
+      host.call=async(ctx,attempts,role)=>{
+        ctx.reserveSession?.();
+        if(reason==='INVALID_JSON')ctx.invalidOutput?.(reason);
+        attempts.push({role,attemptId:'test',inputSha256:digest('test'),status:'rejected',
+          reason:reason==='INVALID_JSON'?'ROLE_INVALID_OUTPUT':reason});
+        return undefined;
+      };
+      return host;
+    };
+    const {analysis:a}=await analyze([view],{...request,mode:'full'},1,bind,signal);
+    assert.deepEqual(a.reviewed,[]);
+    assert.equal(a.attempts[0].reason,reason==='INVALID_JSON'?'ROLE_INVALID_OUTPUT':reason);
+    assert.equal(a.investigations![0].turns,reason==='INVALID_JSON'?1:0);
+    assert.equal(a.investigations![0].stop,reason==='ROLE_INVALID_OUTPUT'?'NO_VALID_FINAL_RESULT':reason);
+  }
+});
+
+test('a blank review cannot take credit for a local finding or cover a clean task',async()=>{
+  for(const command of ['npm test','!npm test']){
+    const view=run('empty','Run npm test',[command]);
+    const dispatched:string[]=[];
+    const {analysis:a}=await analyze([view],{...request,mode:'full'},1,
+      offline(dispatched,{diagnoses:[],gaps:[],inspections:[]}),signal);
+    assert.deepEqual(dispatched,[view.execution]);
+    assert.deepEqual(a.reviewed,[]);
+    assert.deepEqual(a.uncovered,[view.execution]);
+    assert.equal(a.status,'partial');
+    assert.equal(a.investigations![0].stop,'EMPTY_REVIEW');
+  }
 });

@@ -1,3 +1,4 @@
+import {packageEntry} from '@wombat/workspace';
 import path from 'node:path';
 import {digest,note} from '@wombat/runtime';
 import {lineAt,object,type Source,type WorkspaceFacts} from '@wombat/workspace';
@@ -7,18 +8,16 @@ import type {ExecutionTrace} from './trace.js';
 // Only use the files already examined by this check. No log-derived paths are opened.
 // A matching instruction today is an investigation lead, not a historical use anchor.
 export function currentFiles(inputs:{
-  workflows:Pick<WorkspaceFacts['workflows'],'manifest'|'scripts'|'commands'>;
+  workflows:Pick<WorkspaceFacts['workflows'],'manifest'|'packageData'|'scripts'|'commands'>;
   instructions:Pick<WorkspaceFacts['instructions'],'instructions'>;
   references:WorkspaceFacts['references'];
 },project:string,views:ExecutionTrace[]){
-  const {manifest,commands}=inputs.workflows;
+  const {manifest,commands,packageData:pkg}=inputs.workflows;
   const documents=new Set([...inputs.instructions.instructions,...commands.map(c=>c.file),
     ...inputs.references.map(r=>r.file)]);
   const instructions=new Set(inputs.instructions.instructions);
   const calls=new Map(views.flatMap(v=>v.calls.map(c=>[c.step.id,c] as const)));
   const anchors=new Map(views.flatMap(v=>[...v.anchors]));
-  let pkg:unknown;
-  if(manifest?.text)try{pkg=JSON.parse(manifest.text);}catch{ /* Malformed configuration supplies no declaration evidence. */ }
   const matches=new Map<string,NonNullable<DiagnosisDetail['leads']>>();
   function lookup(action:string,name?:string,reporting=false){
     const key=JSON.stringify([action,name,reporting]);
@@ -44,7 +43,8 @@ export function currentFiles(inputs:{
         'Current root declaration in '+field+'. Verify the install scope.':
         'No direct declaration in the current root manifest. Check the owning workspace before adding a dependency.');
     }
-    const script=/^(?:corepack )?(?:npm|pnpm|yarn|bun) (?:run )?([\w:-]+)$/.exec(action)?.[1];
+    const entry=packageEntry(action);
+    const script=entry?.exact?entry.name:undefined;
     if(script&&manifest?.text&&typeof inputs.workflows.scripts?.[script]==='string'){
       const start=manifest.text.indexOf('"scripts"');
       const offset=start<0?-1:manifest.text.indexOf('"'+script+'"',start);
@@ -78,12 +78,22 @@ export function currentFiles(inputs:{
     const leads=lookup(action);
     if(leads.length)configuration.push({action,leads});
   }
-  return {configuration,attach(details:DiagnosisDetail[]){
+  // Only a literal script target in the checked root manifest can corroborate
+  // a child name missing from the implementation inventory. Never open it.
+  const declaredChildren=new Set<string>();
+  if(manifest?.state==='present'&&manifest.text&&manifest.fingerprint===digest(manifest.text)&&object(pkg)&&object(pkg.scripts)){
+    for(const script of Object.values(pkg.scripts)){
+      if(typeof script!=='string')continue;
+      const target=/^node (?:\.\/)?([\w.-]+(?:\/[\w.-]+)+\.[cm]?[jt]s)(?:\s|$)/.exec(script)?.[1];
+      if(target&&!target.split('/').includes('..'))declaredChildren.add(target);
+    }
+  }
+  return {configuration,declaredChildren,attach(details:DiagnosisDetail[]){
     for(const detail of details){
       const call=calls.get(detail.evidence[0]);
       // The boundary of a complete trace is not the command that was omitted.
       // Match a literal root script invocation only. Never execute or open a path from a trace.
-      const command=call?.step.command?.trim().match(/^(?:corepack )?(?:pnpm|npm|yarn|bun) (?:run )?[\w:-]+(?=\s|$)/)?.[0];
+      const command=call?.step.command?packageEntry(call.step.command.trim())?.entry:undefined;
       const local=call?.step.directory===project;
       const action=local&&command&&call.step.action==='command'?command:call?.step.action;
       const leads=detail.omission?lookup(detail.omission):action&&call?

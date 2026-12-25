@@ -36,6 +36,10 @@ export const workspaceOperations = {
   lesson_suspend: operation('confirm','lesson.suspend', 'Suspend a lesson', 'lesson_suspend', 'LessonResult', 'asset'),
   lesson_holdout: operation('confirm','lesson.holdout', 'Check transfer on held-out evidence', 'lesson_holdout', 'LessonResult', 'read','asset'),
 };
+export function workspacePolicy(input:WorkspaceRequest){
+  return workspaceOperations[input.action==='change_apply'&&input.preview?'change_review':input.action];
+}
+
 export type WorkspaceRequest = Extract<Command, {action: keyof typeof workspaceOperations}>;
 
 
@@ -54,7 +58,7 @@ export function workspaceOperationsFor(storage:WorkspaceStorage,scopeFor:ScopePr
     async invoke(request: Exclude<WorkspaceRequest,{action:'case_draft'}>,{
       proof,lessons,repair,source,
     }:{proof?:ChangeEvidence;lessons?:LessonEvidence;repair?:Parameters<typeof changeAction>[1];source?:TaskSource}={}): Promise<TaskList|TaskResult|CaseResult|ChangeResult|LessonResult> {
-      const authorize=scopeFor(workspaceOperations[request.action],fingerprint);
+      const authorize=scopeFor(workspacePolicy(request),fingerprint);
       switch (request.action) {
         case 'task_list': case 'task_read': case 'task_resolve': return taskAction(request,authorize,signal,
           source);

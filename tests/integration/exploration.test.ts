@@ -1,3 +1,5 @@
+import {terminal} from './terminal.js';
+import {controlledHistory} from './controlled-history.js';
 import {nativeArgs,type OperationInput} from '../commands.js';
 import {reviewInput,saveHumanReview,type HumanReview} from '@wombat/host/operations';
 import {inFixture} from '../workspace-fixture.js';
@@ -92,6 +94,14 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     const body = /later/.test(current) || (mode==='single-winner' && current==='domain-specific') ? 'Short' : 'Monthly figures';
     const appendix = (mode === 'monthly' ? !current.includes('- Check sources') : mode==='holdout'? !current.includes('Add sources.'):current === 'original') ? '' : '\nSources ledger';
     fs.writeFileSync('report.txt',body + appendix + (mode==='direct' && current==='domain-specific'?'\nDetailed explanation':'') + (mode === 'identity' ? '\nAuthor: Person' : ''));
+    if (mode.startsWith('entry')) {
+      if(mode==='entry-stop')return;
+      const fixed=current.includes('pnpm test');
+      if(mode==='entry-candidate'&&fixed)return;
+      const cmd={type:'commandExecution',id:'tool',cwd,command:fixed?'pnpm test':'npm test',commandActions:[]};
+      event('item/started',{...scope,item:{...cmd,status:'inProgress'}});
+      event('item/completed',{...scope,item:{...cmd,status:fixed?'completed':'failed',exitCode:fixed?0:1,aggregatedOutput:fixed?'1 passing':'Wrong package manager'}});
+    }
     if (mode === 'missing') event('item/started',{...scope,item:{type:'commandExecution',id:'tool',cwd,command:'verify'}});
   } else {
     const {role,data,attemptId,contract:body} = JSON.parse(text);
@@ -139,6 +149,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     if (mode==='pause-second-grader' && role==='grader' &&
         fs.readFileSync(path.join(root,'events'),'utf8').split('\n').filter(Boolean)
           .map(line=>JSON.parse(line)).filter(item=>item.role==='executor').at(-1)?.current==='domain-specific') return;
+    if (mode==='entry-proposal'&&role==='proposer')return;
     if (mode === 'pause-' + role || (mode==='pause-second'||mode==='pause-concurrent-advice')&&role==='proposer'&&data.direction==='domain-specific') return;
     let result;
     if(role==='triage')result={selected:[data.executions[0].execution],deferred:data.executions.slice(1).map(r=>r.execution)};
@@ -147,7 +158,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       candidate_responsible_steps:[],responsible_steps:[],failure_reason:null,agent_design_issue:null,
       affected_component:null,defect_class:null,implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]
     }],gaps:['Typecheck outcome not observed']}:{inspect:data.steps.find(s=>s.result==='success').id};
-    else if(role==='diagnoser')result=mode==='malformed'?{diagnoses:'bad'}:{diagnoses:[],gaps:[]};
+    else if(role==='diagnoser')result=mode==='malformed'?{diagnoses:'bad'}:{diagnoses:[],gaps:mode==='blank-review'?[]:['Typecheck outcome not observed']};
     if (role === 'grader') {
       if (mode === 'timeout') return;
       result = data.checks.map(({id,text,preserve}) => ({
@@ -162,6 +173,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     if (role === 'comparator') result = mode==='bad-selector'?{}:data.labels ? {label:data.labels[0],alternative:data.labels[1],quote:excerpt(data.labels[0]),alternativeQuote:excerpt(data.labels[1]),reason:'Clearer report'} : data.dimensions.map(dimension => ({dimension,
       preference:mode==='direct' && (data.A.includes('Detailed')||data.B.includes('Detailed')) ? (data.A.includes('Detailed')?'A':'B') : (data.A.includes('Sources')?'A':'B'),quoteA:data.A.split('\n')[0],quoteB:data.B.split('\n')[0],reason:'Clearer'}));
     if (role === 'proposer') result = proposal((harness === 'original'?'':'later ') + data.direction,data.evidence[0].id);
+    if (role==='proposer' && mode.startsWith('entry'))result={...proposal('Run pnpm test.',data.evidence[0].id),hypothesis:'Use the workspace test entry',scope:'Project tests',counterexample:'Other package managers'};
     if (role === 'proposer' && mode === 'finding')
       result=proposal('Run \x60pnpm run verify:install\x60.',data.evidence[0].id);
     if (role === 'proposer' && mode === 'repair') {
@@ -480,6 +492,13 @@ test('diagnosis limits model sessions, preserves original goals and keeps eviden
   assert.equal(mixed.analysis.skipped.length,1);
   assert.equal(mixed.analysis.uncovered.length,0);
   assert.equal(events().length,5);
+  mode('blank-review');
+  const blank=diagnose();
+  assert.equal(blank.analysis.sessions,1);
+  assert.equal(blank.analysis.investigations[0].stop,'EMPTY_REVIEW');
+  assert.deepEqual(blank.analysis.reviewed,[]);
+  assert.equal(blank.analysis.uncovered.length,2);
+  assert.equal(events().length,6);
 });
 
 test('Local blocks missing requirements and ignores unrelated overrides even after planning',t=>{
@@ -4085,4 +4104,181 @@ test('CLI reopens a composer handoff without launching trials, explicit CLI cont
   assert.equal(events().filter(e=>e.role==='composer').length,0);
   call(resume);
   assert.equal(events().length,done.sessions);
+});
+
+
+for(const scenario of ['original','compare','stop','proposal','candidate','stale','manifestOriginal','manifestPlan','filePlan','fileApply','manifestApply','changed','optional','different','unrelated'])test('interactive diagnosis gates test entry verification · '+scenario,async t=>{
+  const {project,env,cli,call,spec,events,cwd,mode,command}=taskCliFixture(t);
+  mode(scenario==='stop'?'entry-stop':'entry');
+  mkdirSync(path.join(project,'.git'));
+  const dir=path.join(cwd,'sessions');
+  mkdirSync(dir);
+  const trace=controlledHistory(project,dir,Date.now()-30000);
+  const drift=()=>writeFileSync(path.join(project,scenario.startsWith('file')?'test.js':'package.json'),
+    scenario.startsWith('file')?'throw new Error("changed");':'{"packageManager":"npm@10.0.0","scripts":{}}');
+  const prompt='Run tests';
+  const text='Run npm test.\n';
+  writeFileSync(path.join(project,'AGENTS.md'),text);
+  writeFileSync(path.join(project,'package.json'),'{"packageManager":"pnpm@10.0.0","scripts":{"test":"node --test"}}');
+  for(const id of ['task1','task2'])trace.record(id,prompt,[...trace.call('bad','npm test',{exit_code:1}),...trace.call('ok','pnpm test',{exit_code:0})]);
+  writeFileSync(path.join(project,'test.js'),'require("node:assert").ok(true)');
+  call({action:'case_save',project,title:'Original task',prompt:scenario==='unrelated'?'Translate a title.':prompt,criteria:[
+    {id:'entry',purpose:'improve',kind:'command',command:scenario==='different'?'pnpm run test':'pnpm test',...(scenario==='optional'?{mandatory:false}:{})},
+    {id:'extra',purpose:'improve',kind:'artifact',path:'report.txt'},
+    {id:'report',purpose:'preserve',kind:'artifact',path:'report.txt'}],
+    target:spec.target,files:['package.json','test.js']});
+  const app=terminal(t,cli[0],project,{...env,CODEX_HOME:cwd},'en',110,48);
+  await app.see(/Files only/);
+  app.press('1');
+  if(['optional','different','unrelated'].includes(scenario)){
+    const page=await app.see(/Trial blocked/);
+    assert.doesNotMatch(page,/M Model|Y Check original/);
+    assert.deepEqual(events(),[]);
+    return;
+  }
+  await app.see(/M Model/);
+  app.press('m');
+  await app.see(/Enter a Codex model/);
+  app.press('fixture');
+  await app.see(/fixture/);
+  app.press('\r');
+  const plan=await app.see(/Y Check original/);
+  const limit=Number(plan.match(/up to (\d+) new sessions/)?.[1]);
+  assert.ok(limit>0);
+  assert.match(plan,/Original task/);
+  assert.deepEqual(events(),[]);
+  assert.match(plan,/isolated copies/);
+  assert.match(plan,/Estimate 1 new session\./);
+  const stopAndRead=async(count:number)=>{
+    const end=Date.now()+8000;
+    while(events().length<count&&Date.now()<end)await pause(40);
+    assert.equal(events().length,count);
+    app.press('\x1b');
+    const stopped=await app.see(/Session usage unknown|Sessions used this run/);
+    assert.doesNotMatch(stopped,/Apply now|Draft and test/);
+    const ref=stopped.match(/wombat report (R[a-f0-9]{10})/)?.[1];
+    assert.ok(ref,stopped);
+    const result=command(['report',ref]);
+    assert.notEqual(result.data.execution,'completed');
+    if(count===1)assert.match(JSON.stringify(result.data),/interrupted|CANCELLED|cancelled/);
+    else {
+      assert.equal(result.data.stage,'cancelled');
+      assert.equal(result.data.reason,'CANCELLED');
+    }
+    assert.equal(events().length,count);
+    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
+  };
+  if(scenario==='manifestOriginal'){
+    drift();app.press('y');await app.see(/Press Esc/);assert.deepEqual(events(),[]);return;
+  }
+  if(scenario==='changed'){
+    writeFileSync(path.join(project,'AGENTS.md'),'New instruction.');
+    app.press('y');await app.see(/Press Esc/);
+    assert.deepEqual(events(),[]);
+    return;
+  }
+  app.press('y');
+  if(scenario==='stop')return stopAndRead(1);
+  const response=await app.see(/Original only/);
+  assert.doesNotMatch(response,/Apply now/);
+  assert.ok(events().some(row=>row.role==='executor'));
+  assert.ok(events().every(row=>row.role!=='proposer'));
+  assert.ok(events().length<=limit);
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
+  if(scenario==='original')return;
+  assert.match(response,/Y Draft and test/);
+  assert.match(response,/Drafter gets/);
+  const initial=events().length;
+  if(scenario.endsWith('Plan')){
+    drift();app.press('y');await app.see(/Press Esc/);
+    assert.equal(events().length,initial);
+    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
+    return;
+  }
+  if(scenario==='proposal'||scenario==='candidate'){
+    mode('entry-'+scenario);app.press('y');return stopAndRead(scenario==='proposal'?3:4);
+  }
+  app.press('y');
+  const review=await app.see(/Same task · Original/);
+  assert.match(review,/Drafting the candidate/);
+  assert.match(review,/Testing the candidate/);
+  assert.match(review,/entry .*Improved/);
+  assert.match(review,/report .*Preserved/);
+  assert.match(review,/Apply now/);
+  assert.ok(events().some(row=>row.role==='proposer'));
+  assert.equal(events().filter(row=>row.role==='executor').length,3);
+  assert.match(review,new RegExp('Sessions used this run · '+(events().length-initial)));
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
+  if(scenario.endsWith('Apply')){
+    const ref=review.match(/wombat report (R[a-f0-9]{10})/)?.[1];
+    assert.ok(ref);
+    const info=command(['report',ref,'--details']).data;
+    const {evaluationId,runId}=info.evidence.find((e:{evidence?:unknown})=>e.evidence).evidence;
+    const verification=call({action:'evaluation_status',evaluationId,runId}).run.candidate;
+    assert.ok(verification);
+    drift();
+    app.press('a');const rejected=await app.see(/Press Esc/);
+    assert.doesNotMatch(rejected,/U[a-f0-9]{10}|Applied\./);
+    const {changeId,revision,activationVersion}=info;
+    const request={action:'change_apply' as const,project,changeId,revision,activationVersion,verification};
+    call({...request,preview:true},'CHANGE_CONFLICT');
+    const preview=command(['apply',changeId,'--revision',revision,'--activation-version',String(activationVersion),
+      '--evaluation',evaluationId,'--run',runId,'--assessment',verification.assessmentId,'--dry-run'],1);
+    assert.equal(preview.data.code,'CHANGE_CONFLICT');
+    call(request,'CHANGE_CONFLICT');
+    const unchanged=call({action:'change_review',project,changeId,revision});
+    assert.equal(unchanged.status,'proposed');
+    assert.equal(unchanged.receiptId,undefined);
+    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
+    assert.equal(events().length,4);
+    return;
+  }
+  writeFileSync(path.join(project,'notes.txt'),'Independent edit');
+  if(scenario==='stale')writeFileSync(path.join(project,'AGENTS.md'),'Keep this edit.');
+  app.press('a');
+  if(scenario==='stale'){
+    await app.see(/diagnose again/);
+    app.press('\x1b');await app.see(/diagnose again/);
+    assert.doesNotMatch(app.plain(),/Apply now/);
+    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'Keep this edit.');
+  }else{
+    await app.see(/U[a-f0-9]{10}/);
+    assert.match(readFileSync(path.join(project,'AGENTS.md'),'utf8'),/Run pnpm test/);
+    assert.equal(readFileSync(path.join(project,'notes.txt'),'utf8'),'Independent edit');
+  }
+});
+
+for(const scenario of ['unrelated','optional','exact'])test('interactive missing script cannot be made executable by a prompt · '+scenario,async t=>{
+  const {project,env,cli,call,spec,events,cwd}=taskCliFixture(t);
+  mkdirSync(path.join(project,'.git'));mkdirSync(path.join(cwd,'sessions'));
+  writeFileSync(path.join(project,'AGENTS.md'),'Run `pnpm run monthly-report`.\n');
+  writeFileSync(path.join(project,'package.json'),'{"scripts":{}}');
+  call({action:'case_save',project,title:'Review report',prompt:scenario==='unrelated'?'Translate the title into French.':spec.prompt,
+    criteria:[...spec.criteria,{kind:'command',purpose:'improve',id:'monthly',command:scenario==='unrelated'?'npm run monthly-report':'pnpm run monthly-report',
+    ...(scenario==='optional'?{mandatory:false}:{})}],target:spec.target,files:spec.files});
+  const app=terminal(t,cli[0],project,{...env,CODEX_HOME:cwd},'en',108,42);
+  await app.see(/Files only/);
+  app.press('1');
+  const summary=await app.see(/No unique repair/);
+  assert.doesNotMatch(summary,/M Model|Y Draft/);
+  app.press('m');app.press('y');await pause(120);
+  assert.deepEqual(events(),[]);
+});
+
+test('workspace-linked CLI plans check the live inputs before starting even with intact archives',t=>{
+  const {call,project,spec,events}=taskCliFixture(t);
+  const {item}=call({action:'case_save',project,target:spec.target,prompt:spec.prompt,title:'Report',
+    files:spec.files,criteria:spec.criteria});
+  const {plan}=call({action:'improvement_plan',project,agent:spec.agent,model:spec.model,
+    caseId:item.caseId,revision:item.revision,goal:'Cite the ledger',options:{directions:['invariant']}});
+  const run={action:'evaluation_run' as const,evaluationId:plan.evaluationId,requestId:'verify-current'};
+  const input=path.join(project,'ledger.txt');
+  const saved=readFileSync(input);
+  writeFileSync(input,'Current ledger has changed.');
+  call(run,'CHANGE_CONFLICT');
+  assert.deepEqual(events(),[]);
+  writeFileSync(input,saved);
+  writeFileSync(path.join(project,'notes.txt'),'Unrelated');
+  assert.equal(call(run).run.status,'completed');
+  assert.ok(events().length);
 });

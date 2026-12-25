@@ -1,3 +1,4 @@
+import {parseReply} from '@wombat/runtime/contracts';
 import {identify} from './references.js';
 import {usageLines} from './help.js';
 import {label,t} from '../copy/index.js';
@@ -9,9 +10,8 @@ import { CoreError, type HarnessResult } from '../contracts.js';
 import { displayCheck } from './workspace-cli.js';
 import {present} from '../render/tasks.js';
 import {requestHarness} from '../session.js';
-import { cliErrorOutput } from '../render/cli-error.js';
-import { invalidInput, parseOptions, withCancellation } from './human-input.js';
-import { executionExit, OUTPUT_BYTES, printResult } from '../render/output.js';
+import { invalidInput, integer,parseOptions, withCancellation } from './human-input.js';
+import {printFailure, executionExit, writeOutput, printResult } from '../render/output.js';
 import { flag,fieldKinds, routes } from './routes.js';
 
 // Files contain one named value. They cannot select a command or supply sibling flags.
@@ -30,18 +30,16 @@ export function readValue(path:string, name:string, text:boolean) {
     }
     if (count!==stat.size) invalidInput(name);
     const value=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes.subarray(0,count));
-    return text?value:JSON.parse(value);
+    if(text)return value;
+    if(name!=='--reply')return JSON.parse(value);
+    const reply=parseReply(value);
+    return 'error' in reply?invalidInput(name):reply.value;
   } catch {return invalidInput(name);}
   finally {if (fd!==undefined) closeSync(fd);}
 }
 
 function display(result:HarnessResult,json:boolean,project?:string) {
-  if (json) {
-    const encoded=JSON.stringify(result)+'\n';
-    if (Buffer.byteLength(encoded)>OUTPUT_BYTES) throw new CoreError('OUTPUT_LIMIT','OUTPUT_LIMIT');
-    terminal().stdout.write(encoded);
-    return;
-  }
+  if(json)return writeOutput(result);
   switch (result.kind) {
     case 'change': {
       const summary=[t('cli.task.state',{state:label(result.status),id:result.changeId}),
@@ -111,7 +109,7 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
       if (required.includes(key)) invalidInput(option);
     } else if (kind==='many') input[key]=options.all(option);
     else if (kind==='file'||kind==='text') input[key]=readValue(value,option,kind==='text');
-    else if (kind==='integer') input[key]=/^\d+$/.test(value)?Number(value):invalidInput(option);
+    else if (kind==='integer') input[key]=integer(value,option,0);
     else if (kind==='hash'&&value==='absent') input[key]=null;
     else input[key]=key==='project'?resolve(value):value;
   }
@@ -127,7 +125,7 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
     return 0;
   }
   if (!validateCommand(input)) invalidInput('wombat '+name+' --help');
-  if(options.flags.has('--dry-run')){
+  if(name==='eval plan'&&options.flags.has('--dry-run')){
     if(input.action!=='evaluation_plan'||!('changeId' in input)||!input.changeId||!input.revision)invalidInput('--change-id');
     const {signal,operations}=terminal();
     operations.checkPreview();
@@ -149,10 +147,7 @@ export async function detailCli(name:keyof typeof routes, argv:string[]) {
       }
       return 0;
     } catch (error) {
-      const failure=cliErrorOutput(error,signal.aborted);
-      if (options.json) terminal().stdout.write(JSON.stringify(failure)+'\n');
-      else terminal().stderr.write(failure.error.message+'\n');
-      return failure.error.code==='CANCELLED'?130:1;
+      return printFailure(error,signal,options.json);
     }
   });
 }

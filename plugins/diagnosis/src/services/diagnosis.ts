@@ -1,3 +1,4 @@
+import {indexDiagnosis} from './latest.js';
 import {shortlist} from '../domain/shortlist.js';
 import {validSnapshot,type Snapshot} from '../domain/explore.js';
 import type {CheckPorts} from './check.js';
@@ -51,7 +52,7 @@ export function previewDiagnosis(request:Request) {
   return {project,configurationAgents,rules,history,sourceRefs:sourceRefs?.length,receiptId:request.receiptId,model,maxSessions:cap,...model?{mode:diagnosisMode(request),budget:budget(request,cap)}:{}};
 }
 async function collect(project:string,source:HistorySource|undefined,agent:AgentId|undefined,from:number|undefined,
-    until:number,refs:string[]|undefined,signal:AbortSignal){
+    until:number,refs:string[]|undefined,signal:AbortSignal,completedOnly=false){
   const history:DiagnosisResult['history']={status:'not_requested',tasks:[],completed:0,excerpts:0,excluded:[],outcomes:[]};
   const records:ExecutionRecord[]=[];
   if(from===undefined&&!refs)return {history,records};
@@ -79,6 +80,10 @@ async function collect(project:string,source:HistorySource|undefined,agent:Agent
   for(const item of input){
     if(item.trial&&from!==undefined){excluded.TRIAL_OR_SUBAGENT=(excluded.TRIAL_OR_SUBAGENT??0)+1;continue;}
     if(from!==undefined&&(item.ended===undefined||item.ended<from||item.ended>=until))throw invalid();
+    if(completedOnly&&from!==undefined&&item.outcome!=='completed'){
+      excluded.NOT_COMPLETED=(excluded.NOT_COMPLETED??0)+1;
+      continue;
+    }
     const prior=seen.get(item.id);
     if(prior&&prior.version!==item.version)ambiguous.add(item.id);
     else if(!prior)seen.set(item.id,item);
@@ -104,7 +109,7 @@ async function collect(project:string,source:HistorySource|undefined,agent:Agent
     if(total)total.tasks++;else history.outcomes.push({outcome:item.outcome,tasks:1});
   }
   history.excluded=Object.entries(excluded).map(([reason,count])=>({reason,count}));
-  if(history.status!=='unavailable')history.status=history.excerpts||history.excluded.some(e=>!['OUTSIDE_WINDOW','ACTIVE','TRIAL_OR_SUBAGENT'].includes(e.reason))
+  if(history.status!=='unavailable')history.status=history.excerpts||history.excluded.some(e=>!['OUTSIDE_WINDOW','ACTIVE','TRIAL_OR_SUBAGENT','NOT_COMPLETED'].includes(e.reason))
     ?'partial':records.length?'observed':'empty';
   return {history,records};
 }
@@ -120,7 +125,7 @@ export async function analyze(views:ExecutionTrace[],request:Request,cap:number,
   const {model,configurationAgents}=request;
   const mode=diagnosisMode(request);
   const automatic=mode==='selective'&&!request.mode;
-  if(request.history||request.sourceRefs)analysis.shortlist=shortlist(views,observations,snapshot);
+  if(request.history||request.sourceRefs)analysis.shortlist=shortlist(views,observations,snapshot,files?.declaredChildren);
   if(!model)return {analysis,details:observations.flat(),groups};
   const limits=budget(request,cap);
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(limits.timeoutMs)]);
@@ -194,16 +199,22 @@ export async function analyze(views:ExecutionTrace[],request:Request,cap:number,
       }
       for(const {index,view} of jobs){
         if(!available())break;
-        const {data,blocks,contract,inspection}=investigation(view,configurationEvidence(view,observations[index],files?.configuration),snapshot);
+        const pick=picks.find(p=>p.execution===view.execution);
+        const {data,blocks,contract,inspection}=investigation(view,configurationEvidence(view,observations[index],files?.configuration),snapshot,pick);
         const log:Investigation={execution:view.execution,turns:0,reads:[],bytes:0};
         analysis.investigations.push(log);
         const left=Math.min(limits.taskTokens??Infinity,(limits.maxTokens??Infinity)-spent());
         const continuation=inquiryLoop(blocks,log,limits.maxTurns,Number.isFinite(left)?left:undefined);
         const prompt=delivery(contract,limits.maxTurns);
-        const result=await call({...ctx,continuation},analysis.attempts,'diagnoser',data,prompt,
+        // An invalid envelope never reached inquiryLoop. Account for this
+        // response once without saving untrusted output or issuing a retry.
+        const result=await call({...ctx,continuation,invalidOutput(reason){
+          log.turns++;
+          log.stop??=reason;
+        }},analysis.attempts,'diagnoser',data,prompt,
           value=>{
             if(log.stop)return;
-            const checked=attribute(view,observations[index],value,inspection,log.reads);
+            const checked=attribute(view,observations[index],value,inspection,log.reads,reason=>{log.stop??=reason;});
             return checked&&!checked.incomplete?checked:undefined;
           });
         if(result){
@@ -211,7 +222,10 @@ export async function analyze(views:ExecutionTrace[],request:Request,cap:number,
           view.reviewGaps=result.gaps;
           view.inspections=result.inspections;
         }
-        else log.stop??=analysis.attempts.at(-1)?.reason??'INCOMPLETE';
+        else if(!log.stop){
+          const reason=analysis.attempts.at(-1)?.reason;
+          log.stop=reason==='ROLE_INVALID_OUTPUT'?'NO_VALID_FINAL_RESULT':reason??'INCOMPLETE';
+        }
         if(result&&!result.incomplete)complete.add(view.execution);
       }
       const scopes=groupingScopes(views);
@@ -260,7 +274,7 @@ export class DiagnosisService {
     const id=publishReview(this.storage,saved,review,reply!==undefined);
     return {...result,diagnosisId:id};
   }
-  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'],capture?:CheckPorts['capture'])=>CheckResult,read:Read,bind:Bind,program:string,verifyReceipt?:(id:string)=>Promise<Adoption>){
+  async run(request:Request,scan:(q:ReturnType<typeof scope>['check'],capture?:CheckPorts['capture'])=>CheckResult,read:Read,bind:Bind,program:string,verifyReceipt?:(id:string)=>Promise<Adoption>,progress?:(phase:string)=>void,completedOnly=false){
     const until=Date.now();
     const {check,agent,from,cap}=scope(request,until);
     guard(this.signal);
@@ -269,11 +283,19 @@ export class DiagnosisService {
     guard(this.signal);
     let current:WorkspaceFacts|undefined;
     let discover:(()=>Omit<Snapshot,'project'>)|undefined;
+    progress?.("diagnosis.files");
     const summary=scan(check,(inputs,explore)=>{current=inputs;discover=explore;}),{project,checkId}=summary;
     const {result}=readCheck(this.storage,project,checkId);
+    if(from!==undefined||request.sourceRefs)progress?.("diagnosis.history");
     const {history,records}=await collect(project,agent&&(request.history||request.sourceRefs)?read(agent):undefined,
-      agent,from,until,request.sourceRefs,this.signal);
-    const views=records.map(record=>{guard(this.signal);return trace(record,agent);});
+      agent,from,until,request.sourceRefs,this.signal,completedOnly);
+    progress?.("diagnosis.evidence");
+    const views:ExecutionTrace[]=[];
+    for(const record of records){
+      if(progress&&views.length%16===0)await new Promise<void>(resolve=>setImmediate(resolve));
+      guard(this.signal);
+      views.push(trace(record,agent));
+    }
     const files=current&&views.length?currentFiles(current,project,views):undefined;
     const snapshot=views.length&&discover?{project,...discover()}:undefined;
     const {analysis,details,groups}=await analyze(views,request,cap,bind,this.signal,files,snapshot);
@@ -313,8 +335,10 @@ export class DiagnosisService {
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
     const ws=this.storage.files.open(project);
     guard(this.signal);
-    this.storage(ws,db=>db.save('diagnosis',diagnosisId,{version:2,project:ws.project,run,
-      snapshot,sources:records.map(({reference})=>reference)},0));
+    this.storage(ws,db=>{db.save('diagnosis',diagnosisId,{version:2,project:ws.project,run,
+      snapshot,sources:records.map(({reference})=>reference)},0);
+      indexDiagnosis(db,run);
+    });
     guard(this.signal);
     return page(run,0,3,summary);
   }
@@ -336,7 +360,7 @@ export class DiagnosisService {
     const details=issue?.diagnoses.flatMap(id=>byId.get(id)??[])??[];
     // Show the same representative on the first evidence page and in the draft.
     if(issue&&details.length>1){
-      const focus=recentPriority(run)?.focus;
+      const focus=recentPriority({...run,issues:[issue]})?.focus;
       if(focus?.issueId===issue.id){
         const index=details.findIndex(d=>d.id===focus.detailId);
         if(index>0)details.unshift(...details.splice(index,1));
@@ -369,7 +393,7 @@ export class DiagnosisService {
     }
     if(details.length&&!included.length)throw new CoreError('RESOURCE_LIMIT','Evidence exceeds the output limit.');
     const offset=start+included.length,truncated=offset<details.length;
-    return {...run,check,details:included,issues:[issue!],returned:1,truncated,cursor:truncated?cursor(offset):undefined,
+    return {...run,priority:issue?recentPriority({...run,issues:[issue]}):undefined,check,details:included,issues:[issue!],returned:1,truncated,cursor:truncated?cursor(offset):undefined,
       gaps:truncated?[...run.gaps,'DETAIL_LIMIT']:run.gaps};
   }
 
@@ -386,7 +410,7 @@ export class DiagnosisService {
     if(run.history.agent!==agent)throw invalid();
     const {issues,details,draft}=await this.draft(request,read,true);
     const d=details.find(item=>item.id===draft.representative)!;
-    const focus=recentPriority(run)?.focus;
+    const focus=recentPriority({...run,issues})?.focus;
     return {id:'issue/'+ref.diagnosisId+'/'+ref.issueId,subject:'behavior',layers:d.layers,defect:d.defect,
       program:run.program,flaws:issues[0].flaws.filter(f=>f.diagnoses.includes(d.id)).slice(0,4).map(f=>f.id),
       observation:JSON.stringify({observation:d.observation,expectation:d.expectation,version:d.version,
@@ -408,7 +432,7 @@ export class DiagnosisService {
     if(issue?.findingId)throw new CoreError('BEHAVIOR_REQUIRED','A case preview requires behavior evidence.',
       {checkId:run.checkId,findingId:issue.findingId,repairable:issue.repairable});
     if(!details.length||!agent||!issue)throw invalid();
-    const selected=recentPriority(run)?.focus;
+    const selected=recentPriority({...run,issues:[issue]})?.focus;
     const representative=details.find(d=>d.id===selected?.detailId)??details.find(d=>d.recovery.length)??details[0];
     const source=read(agent);
     const task=run.history.tasks.find(t=>t.execution===representative.execution);

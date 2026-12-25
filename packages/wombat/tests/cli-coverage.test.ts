@@ -1,3 +1,4 @@
+import {taskRoute,taskValues} from '../../../plugins/interfaces/cli/src/commands/routes.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import ts from 'typescript';
@@ -59,4 +60,14 @@ test('a missing route, weakened grant, undeclared operation or invalid projectio
   const read=registeredOperations.find(o=>o.input==='change_review')!;
   assert.throws(()=>validateCatalog({change_review:read,change_apply:{...op,
     exposure:{via:'change_review',reason:'Missing write'}}}),/projection/);
+});
+
+test('task help only advertises options understood by its route',()=>{
+  for(const name of Object.keys(taskValues) as Array<keyof typeof taskValues>){
+    const {usage,valued,booleans}=taskRoute(name);
+    assert.ok(usage.length,name);
+    const known=new Set([...valued,...booleans,'--json','--no-input']);
+    for(const line of usage)for(const option of line.match(/--[a-z-]+/g)??[])
+      assert.ok(known.has(option),name+' '+option);
+  }
 });

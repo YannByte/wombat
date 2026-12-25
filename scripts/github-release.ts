@@ -2,32 +2,13 @@ import type {NativeTarget} from './native-platforms.ts';
 
 export const releaseNodeVersion = '26.4.0';
 
-export interface GitHubReleaseAsset {
-  target: NativeTarget;
-  archive: string;
-  sha256: string;
-  bytes: number;
-}
+import type {ReleaseAsset, ReleaseMetadata, ReleaseSet} from '../plugins/maintenance/src/version.ts';
+// Keep the bootstrap path free of runtime imports outside scripts/.
+export const releaseArchive = (target:NativeTarget) => 'wombat-'+target+'.tar.gz';
 
-export interface GitHubReleaseMetadata {
-  format: 1;
-  version: string;
-  source: string;
-  sourceSha256: string;
-  target: NativeTarget;
-  runtime: { name: 'node'; version: string };
-}
-
-export interface GitHubReleaseSet {
-  format: 1;
-  version: string;
-  source: string;
-  sourceSha256: string;
+export type GitHubReleaseAsset = ReleaseAsset<NativeTarget>;
+export type GitHubReleaseMetadata = ReleaseMetadata<NativeTarget>;
+export interface GitHubReleaseSet extends ReleaseSet<NativeTarget> {
   candidateOnly: boolean;
   targets: NativeTarget[];
-  assets: GitHubReleaseAsset[];
-}
-
-export function releaseArchive(target: NativeTarget): string {
-  return `wombat-${target}.tar.gz`;
 }

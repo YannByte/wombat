@@ -74,6 +74,16 @@ function matchesTarget(item:EvaluationCase,selected?:string) {
   return item.status==='active' && (!selected || item.target==='*' || item.target===selected);
 }
 
+// The same selection and ordering apply to read-only previews and frozen runs.
+function selectedCases(cases:EvaluationCase[],target?:string,ids?:string[],tags?:string[]){
+  const items=cases.filter(item=>matchesTarget(item,target)&&(!ids||ids.includes(item.caseId))&&
+    tags?.every(tag=>item.tags.includes(tag))!==false);
+  if(!items.length||ids&&items.length!==ids.length)
+    throw new CoreError('NO_MATCHING_CASES','Select active Cases for the target.',
+      {missing:ids?.filter(id=>!items.some(i=>i.caseId===id)),target});
+  return ids?items.sort((a,b)=>ids.indexOf(a.caseId)-ids.indexOf(b.caseId)):items;
+}
+
 // All facts come from read operations. No snapshot, session or plan is created.
 export function previewSuite(input:SuitePreviewInput,method:import('../ports/evaluator.js').Evaluator,facts:CaseFacts) {
   const {cases,model,candidate}=input;
@@ -82,11 +92,11 @@ export function previewSuite(input:SuitePreviewInput,method:import('../ports/eva
   const change=changeTarget!==undefined;
   const {pairing}=suiteDesign(method,{mode,change,model});
   let estimated=0;
-  const rows=cases.map(result=>{
-    const item=result.item;
-    const health=result.cases.find(row=>row.caseId===item?.caseId);
-    if(!item || !health || !matchesTarget(item,changeTarget))
-      throw new CoreError('NO_MATCHING_CASES','Select active Cases for the target.',{missing:item?[item.caseId]:[],target:changeTarget});
+  const selected=cases.map(result=>result.item??invalidCase());
+  function invalidCase():never { throw invalid('Missing saved Case.'); }
+  const rows=selectedCases(selected,changeTarget,selected.map(c=>c.caseId)).map(item=>{
+    const health=cases.find(c=>c.item?.caseId===item.caseId)?.cases.find(row=>row.caseId===item.caseId);
+    if(!health||health.revision!==item.revision)return invalidCase();
     const {target,reason,sessions}=caseEstimate(item,health.stalePaths,facts,{pairing,selected:changeTarget});
     const {repetitions}=caseDesign(method,{mode,caseType:item.caseType,repetitions:input.repetitions});
     if(!reason) estimated+=sessions*repetitions;
@@ -110,10 +120,7 @@ function plan(transaction: EvaluationStorage, r:Extract<Request,{action:'suite_p
   if (r.suiteId && (r.caseIds || r.tags)) throw invalid('Select a saved Suite or a Case filter.');
   const definition=r.suiteId?ports.assets.readSuiteDefinition(project,r.suiteId):undefined;
   const caseIds=definition?.caseIds??r.caseIds;
-  const items=ports.assets.caseSnapshot(project).filter(item=>matchesTarget(item,selected) &&
-    (!caseIds || caseIds.includes(item.caseId)) && r.tags?.every(tag=>item.tags.includes(tag))!==false);
-  if (!items.length || (caseIds && items.length!==caseIds.length)) throw new CoreError('NO_MATCHING_CASES','Select active Cases for the target.',{missing:caseIds?.filter(id=>!items.some(i=>i.caseId===id)),target:r.target});
-  if (caseIds) items.sort((a,b)=>caseIds.indexOf(a.caseId)-caseIds.indexOf(b.caseId));
+  const items=selectedCases(ports.assets.caseSnapshot(project),selected,caseIds,r.tags);
   const overrides=new Map(r.caseSettings?.map(option=>[option.caseId,option]));
   if (overrides.size!==(r.caseSettings?.length??0) || [...overrides.keys()].some(id=>!items.some(item=>item.caseId===id)))
     throw invalid('Each Case override must refer to one distinct selected Case.');

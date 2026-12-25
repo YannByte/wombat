@@ -25,7 +25,7 @@ export function nativeArgs(input:OperationInput,root:string) {
       const file=join(root,randomUUID()+(key==='content'?'.txt':'.json'));
       writeFileSync(file,key==='content'?String(value):JSON.stringify(value),{mode:0o600});
       args.push(option,file);
-    } else if (key==='descriptionOnly') {
+    } else if (fieldKinds[key]==='boolean') {
       if (value) args.push(option);
     } else args.push(option+'='+(value===null?'absent':value));
   }

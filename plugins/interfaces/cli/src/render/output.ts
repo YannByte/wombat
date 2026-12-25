@@ -1,3 +1,4 @@
+import {cliErrorOutput} from './cli-error.js';
 import {commandText} from '../commands/command.js';
 import {terminal} from '../session.js';
 import {resolve} from 'node:path';
@@ -107,6 +108,23 @@ export function printResult(result:Result<unknown>,json:boolean,fields?:Set<stri
       .filter(([,value])=>typeof value==='string'||typeof value==='number'));
     output=JSON.stringify({...header,summary:header.summary.slice(0,1024),data:references,meta:{complete:false,reason:'OUTPUT_LIMIT'}});
   }
-  if (Buffer.byteLength(output)+1>OUTPUT_BYTES) throw new CoreError('OUTPUT_LIMIT','OUTPUT_LIMIT');
-  terminal().stdout.write(output+'\n');
+  writeLine(output);
+}
+
+function writeLine(text:string){
+  if(Buffer.byteLength(text)+1>OUTPUT_BYTES)throw new CoreError('OUTPUT_LIMIT','OUTPUT_LIMIT');
+  terminal().stdout.write(text+'\n');
+}
+
+export function writeOutput(value:unknown,json=true){
+  writeLine(json?JSON.stringify(value):clean(String(value)));
+}
+
+export function printFailure(error:unknown,signal:AbortSignal,json:boolean,context?:{project?:string}){
+  const response=cliErrorOutput(error,signal.aborted);
+  const {error:failure}=response;
+  if(context)printResult({status:'failed',summary:failure.message,data:failure},json,undefined,false,false,context.project);
+  else if(json)writeOutput(response);
+  else terminal().stderr.write(failure.message+'\n');
+  return failure.code==='CANCELLED'?130:1;
 }

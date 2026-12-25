@@ -21,12 +21,10 @@
   "dependencies": {
     "cordis": "4.0.0-rc.15",
     "@wombat/runtime": "workspace:*",
-    "@wombat/workspace": "workspace:*",
-    "js-yaml": "4.3.2"
+    "@wombat/workspace": "workspace:*"
   },
   "license": "MIT",
   "devDependencies": {
-    "@types/js-yaml": "4.0.9",
     "tsx": "4.23.15"
   }
 }

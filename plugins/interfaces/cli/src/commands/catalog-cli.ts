@@ -14,7 +14,7 @@ import {action,previewResult,summarize} from '../render/tasks.js';
 import {terminal} from '../session.js';
 import {parseOptions,invalidInput,withCancellation} from './human-input.js';
 import {outputFields} from './fields.js';
-import {executionExit,printResult} from '../render/output.js';
+import {printFailure,executionExit,printResult} from '../render/output.js';
 import {cliErrorOutput} from '../render/cli-error.js';
 
 function summary(command:string,label:Extract<CatalogReply,{kind:'record'}>['label']){
@@ -156,9 +156,7 @@ export async function catalogCli(argv:string[]) {
       printResult(summarize(result),options.json,fields,jsonl,!planning&&!(command==='report'&&options.flags.has('--summary')&&!options.json),options.get('--project'));
       return executionExit(result.status);
     } catch (error) {
-      const {error:failure}=cliErrorOutput(error,signal.aborted);
-      printResult({status:'failed',summary:failure.message,data:failure},options.json||jsonl,undefined,false,false,options.get('--project'));
-      return failure.code==='CANCELLED'?130:1;
+      return printFailure(error,signal,options.json||jsonl,{project:options.get('--project')});
     }
   });
 }

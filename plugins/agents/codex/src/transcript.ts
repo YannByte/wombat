@@ -22,7 +22,7 @@ export function transcript(turn:NativeTurn,cwd:string,restricted:boolean,allowCo
   const timeline:unknown[]=[];
   const details: NonNullable<SessionTurn['details']> = {commands:[],timeline};
   const reads:NonNullable<SessionTurn['reads']>=[];
-  const messages:string[]=[];
+  const messages:{phase:unknown;text:unknown}[]=[];
   let traceComplete=turn.status==='completed', observationComplete=traceComplete;
   for (const { method, params } of turn.events) {
     if (!object(params) || !object(params.item) || typeof params.item.id !== 'string' || params.item.id.length > 128) {
@@ -33,7 +33,7 @@ export function transcript(turn:NativeTurn,cwd:string,restricted:boolean,allowCo
     const itemId = params.item.id;
     const { item } = params;
     if (item.type==='agentMessage' || item.type==='fileChange' || item.type==='plan') timeline.push({method,item});
-    if (item.type==='agentMessage' && method==='item/completed' && typeof item.text==='string') messages.push(item.text);
+    if (item.type==='agentMessage' && method==='item/completed') messages.push({phase:item.phase,text:item.text});
     if (!['userMessage','agentMessage','reasoning','plan'].some(type=>type===item.type)) {
       observationComplete=false;
       if (restricted && !(allowCommands && item.type==='commandExecution'))
@@ -68,7 +68,23 @@ export function transcript(turn:NativeTurn,cwd:string,restricted:boolean,allowCo
     events.push({...event,kind:'command',tool,durationMs:Number.isSafeInteger(item.durationMs) &&
       Number(item.durationMs)>=0 ? Number(item.durationMs) : undefined});
   }
-  if (restricted && !allowCommands && messages.length>1) throw new CoreError('ROLE_INVALID_OUTPUT','Expected a single answer.');
-  return {componentRuns:turn.componentRuns,response:messages.at(-1),reads,observationComplete:observationComplete&&!!messages.length,usage:turn.usage, status: turn.status, threadId: turn.threadId, turnId: turn.turnId, reason: turn.reason,
-    traceComplete: traceComplete && !!messages.length, commands, events, details };
+  // Phases belong to the native protocol. Never parse progress as an answer
+  // or select between competing answers based on which one looks like JSON.
+  let response=messages.findLast(m=>typeof m.text==='string')?.text;
+  let {status,reason}=turn;
+  if (restricted && !allowCommands) {
+    const answers=messages.filter(m=>m.phase!=='commentary'&&m.phase!=='partial_answer');
+    const [only]=answers;
+    const valid=answers.length===1&&(only.phase==='final_answer'||only.phase==null&&messages.length===1);
+    response=status==='completed'&&valid?only.text:undefined;
+    // Preserve observed usage and an existing interruption even on rejection.
+    if(status==='completed'&&typeof response!=='string'){
+      status='failed';
+      reason='ROLE_INVALID_OUTPUT';
+    }
+  }
+  const text=typeof response==='string'?response:undefined;
+  return {componentRuns:turn.componentRuns,response:text,reads,observationComplete:observationComplete&&text!==undefined,
+    usage:turn.usage,status,threadId:turn.threadId,turnId:turn.turnId,reason,
+    traceComplete:traceComplete&&text!==undefined,commands,events,details};
 }

@@ -10,7 +10,7 @@ import {
   type SkillDiscoveryResult, type SkillEvaluation,
 } from '../contracts.js';
 import path from 'node:path';
-import { JSON_SCHEMA, load } from 'js-yaml';
+import {extractYamlFrontmatter} from '@wombat/workspace';
 import type {NativeSkill} from '@wombat/runtime';
 import type { SkillObservation } from '../ports/execution.js';
 
@@ -24,13 +24,10 @@ const portable = (file: string) => file.split(path.sep).join('/');
 const invalid = (message: string) => new CoreError('INVALID_ARGUMENT', message);
 
 function manifest(contents: string): { metadata: Record<string, unknown>; body: string } {
-  const match = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(contents);
-  if (!match) throw invalid('The Skill requires a YAML frontmatter block.');
-  let fields: unknown;
-  try { fields = load(match[1], { schema: JSON_SCHEMA }); }
-  catch { throw invalid('The Skill frontmatter is invalid.'); }
-  if (!object(fields)) throw invalid('The Skill frontmatter must contain named fields.');
-  return { metadata: fields, body: contents.slice(match[0].length) };
+  const fm=extractYamlFrontmatter(contents);
+  if(!fm.present)throw invalid('The Skill requires a YAML frontmatter block.');
+  if(!fm.valid)throw invalid('The Skill frontmatter is invalid.');
+  return {metadata:fm.data,body:fm.body};
 }
 
 function sameDescriptionScope(before: string | null, after: string): boolean {

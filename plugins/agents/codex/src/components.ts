@@ -1,5 +1,6 @@
+import {extractYamlFrontmatter} from '@wombat/workspace';
 import {object,type ComponentFile} from '@wombat/workspace';
-import {extractYamlFrontmatter,parseJsonStrict,parseTomlSafe} from '@wombat/agent-support';
+import {parseJsonStrict,parseTomlSafe} from '@wombat/agent-support';
 import {CODEX_HOOK_EVENTS} from './static.js';
 
 const filled=(value:unknown):value is string=>typeof value==='string' && !!value.trim() && !value.includes('\0');

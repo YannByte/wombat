@@ -60,3 +60,26 @@ test('post-adoption counts require a later, matching used version and check, nev
   assert.equal(mixed?.status,'unconfirmed');
   assert.equal(mixed?.matched,0);
 });
+
+test('the last rerun after an edit counts even when earlier results fill the requirement links',()=>{
+  const edit=(location:string):Observation=>({phase:'update',location,effect:{target:'code',scope:'project',status:'observed'}});
+  const exits=Array(17).fill(0);
+  const before=task('before',exits,{extra:[edit('32.5')]});
+  const after=task('after',exits,{extra:[edit('35')]});
+  assert.equal(before.steps.at(-1)?.action,'npm test');
+  assert.equal(metrics(before).checks[0].passed,1);
+  assert.equal(metrics(after).checks[0].unknown,1);
+});
+
+test('native durations without timestamps survive aggregation, missing or conflicting costs stay unknown',()=>{
+  const measured=(id:string,durations:(number|undefined)[])=>trace({id,reference:id,version:hash(id),
+    goal:'Run npm test',ended:500,outcome:'completed',gaps:[],events:[
+      {location:'1',phase:'request',name:'exec_command',call:'a',command:'npm test'},
+      ...durations.map((durationMs,i)=>({location:String(i+2),phase:'response' as const,call:'a',exit:1,durationMs}))]});
+  const one=measured('single',[55,55]);
+  assert.equal(metrics(one).durationMs,55);
+  assert.equal(metrics(one,one).durationMs,55);
+  assert.equal(metrics(one,task('second',[1])).durationMs,115);
+  assert.equal(metrics(one,measured('missing',[undefined])).durationMs,undefined);
+  assert.equal(metrics(one,measured('conflicting',[12,13])).durationMs,undefined);
+});

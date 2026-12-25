@@ -1,3 +1,4 @@
+import {indexDiagnosis} from './latest.js';
 import {randomUUID} from 'node:crypto';
 import {object} from '@wombat/runtime';
 import type {DiagnosisStorage} from '../storage.js';
@@ -86,6 +87,7 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
     if(!isDiagnosisResult(run)||Buffer.byteLength(JSON.stringify(run))>32*1024*1024)
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');
     db.save('diagnosis',id,{version:2,project,run,sources,snapshot:saved.snapshot},0);
+    indexDiagnosis(db,run);
     db.save('review-report',review.outputSha256,id,0);
     db.save('review-head',base,id,head?.version??0);
     return id;

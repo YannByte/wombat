@@ -130,7 +130,7 @@ test('C. Verified placeholder effects are not absent calls. Gaps do not license 
     assert.ok(attribute(view,observe(view),{diagnoses:[{...row,...invalid}],gaps:[]})!.incomplete);
   assert.ok(attribute(unbound,observe(unbound),{diagnoses:[row],gaps:[]})!.incomplete);
   for(const failure_manifestation of ['未调用测试运行器','测试套件未启动','未执行测试用例','The test runner was not invoked.',
-    'npm test did not invoke the test runner.','The test suite did not run.']){
+    'npm test did not invoke the test runner.','The test suite did not run.','Tests never ran.','No tests ran.']){
     const result=(v:typeof view)=>attribute(v,observe(v),{diagnoses:[{...conclusion(v.steps[0].id),failure_manifestation}],gaps:[]});
     assert.equal(result(view)?.incomplete,false,failure_manifestation);
     assert.equal(result(unbound)?.incomplete,true,failure_manifestation);
@@ -170,4 +170,20 @@ test('E. Equivalent goals keep clean peers. Extra requirements, prohibitions and
     fixture('Run npm test','9',0,{gaps:['TRACE_LIMIT']}),fixture('Run npm test','10',0,{conditions:'other'}));
   const [issue]=consolidate('example',[],views,views.flatMap(observe));
   assert.deepEqual([issue.affected,issue.comparable,issue.counterexamples.length,issue.inconclusive],[3,6,3,1]);
+});
+
+test('uncertainty about a cause cannot excuse an unsupported execution claim',()=>{
+  const view=fixture('Run npm test');
+  assert.equal(view.steps[1].result,'success');
+  const check=(failure_manifestation:string)=>attribute(view,[],{
+    diagnoses:[{...conclusion(view.steps[1].id),failure_manifestation}],gaps:[]})?.incomplete;
+  for(const claim of ['Tests never ran. Root cause unknown.','Root cause unknown and tests never ran.',
+    'Tests never ran because the cause is unclear.','未运行测试且原因尚不清楚','无法确认原因但未运行测试',
+    'It is unclear whether lint was skipped and tests never ran.','尚不清楚是否跳过了检查，未运行测试。',
+    'It is unclear whether lint was skipped because tests never ran.','未运行测试的原因无法确认。',
+    '无法确认是否有日志，因为未运行测试。','尚不清楚是否有日志所以未运行测试。'])
+    assert.equal(check(claim),true,claim);
+  for(const question of ['It is unknown whether typecheck was skipped.','Whether typecheck was skipped is unclear.',
+    '无法确认是否跳过了类型检查。','是否跳过了类型检查尚不清楚。'])
+    assert.equal(check(question),false,question);
 });

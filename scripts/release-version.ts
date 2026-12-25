@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+// Asset verification runs from scripts/ alone before pnpm install. The repository
+// tests check this dependency-free grammar against node-semver and the updater.
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?$/;
 
 export function validateVersion(version: string): void {
-  if (!semver.test(version)) throw new Error(`Invalid release version: ${version}. Use SemVer without a leading v or build metadata.`);
+  if (version.length>256 || !semver.test(version) || version.split('-')[0].split('.').some(n=>!Number.isSafeInteger(+n))) throw new Error(`Invalid release version: ${version}. Use SemVer without a leading v or build metadata.`);
 }
 
 export function releaseVersion(projectRoot: string, requested?: string): string {

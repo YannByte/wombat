@@ -351,7 +351,8 @@ test('verified host trace and grouping consume only approved tasks and preserve 
       {location:'6',phase:'model',request:{summary:'Execute the test suite'}}]}));
   const source:HistorySource={supportsWindow:false,selected:async()=>({records,excluded:{}}),window:async()=>assert.fail()};
   const tasks=records.map(r=>({execution:hash(r.id),version:r.version,source:hash(r.reference),ended:r.ended}));
-  const run={diagnosisId:'saved',history:{agent:'codex',tasks,completed:2}} as unknown as DiagnosisResult;
+  const run={diagnosisId:'saved',history:{agent:'codex',tasks,completed:2},
+    analysis:{status:'not_requested',attempts:[],sessions:0,uncovered:[]}} as unknown as DiagnosisResult;
   const saved={project:'/fixture',run,sources:['native.jsonl']};
   const entries=new Map<string,{version:number;value:unknown}>();
   const db:RecordStore={ids:()=>[],read:(kind,id)=>entries.get(kind+id),save(kind,id,value){

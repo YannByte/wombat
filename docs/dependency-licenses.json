@@ -6,14 +6,14 @@
   },
   "scope": "Installed Node dependencies across all workspace importers, including development dependencies. First-party packages are excluded. Optional Node binaries absent on this host are listed separately.",
   "lockfiles": {
-    "pnpm-lock.yaml": "77681d87e7caddadb50a45d2926e68530a4ac985ba302a7d1efc67edfb7b3c33"
+    "pnpm-lock.yaml": "646c5fd9c5cae5cc229df4c4eb6e530df42ada340bd2e378047c1f23e30c14bb"
   },
   "node": [
     {
       "name": "@alcalzone/ansi-tokenize",
       "version": "0.3.2",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -208,6 +208,19 @@
       "name": "@types/react",
       "version": "19.3.0",
       "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
+      "name": "@types/semver",
+      "version": "7.8.0",
+      "license": "MIT",
       "role": "development",
       "licenseSource": "installed package",
       "files": [
@@ -244,6 +257,32 @@
       ]
     },
     {
+      "name": "@xterm/headless",
+      "version": "6.0.0",
+      "license": "MIT",
+      "role": "development",
+      "licenseSource": "https://github.com/xtermjs/xterm.js/blob/6.0.0/LICENSE",
+      "files": [
+        {
+          "name": "xterm-headless-6.0.0.txt",
+          "sha256": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd"
+        }
+      ]
+    },
+    {
+      "name": "acorn",
+      "version": "8.19.2",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "76a876cf886ff9be2a8b5e2e86514fed06223c8c9f0c1e9ee9606e93841e00b7"
+        }
+      ]
+    },
+    {
       "name": "ajv",
       "version": "8.18.0",
       "license": "MIT",
@@ -260,7 +299,7 @@
       "name": "ansi-escapes",
       "version": "7.3.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -273,7 +312,7 @@
       "name": "ansi-regex",
       "version": "6.6.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -286,7 +325,7 @@
       "name": "ansi-styles",
       "version": "6.2.3",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -299,7 +338,7 @@
       "name": "ansi-styles",
       "version": "7.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -325,7 +364,7 @@
       "name": "auto-bind",
       "version": "5.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -351,7 +390,7 @@
       "name": "chalk",
       "version": "6.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -377,7 +416,7 @@
       "name": "cli-boxes",
       "version": "4.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -390,7 +429,7 @@
       "name": "cli-cursor",
       "version": "4.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -403,7 +442,7 @@
       "name": "cli-truncate",
       "version": "6.2.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -416,7 +455,7 @@
       "name": "code-excerpt",
       "version": "4.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -429,7 +468,7 @@
       "name": "convert-to-spaces",
       "version": "2.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -481,7 +520,7 @@
       "name": "csstype",
       "version": "3.2.4",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -543,10 +582,23 @@
       ]
     },
     {
+      "name": "diff",
+      "version": "10.0.1",
+      "license": "BSD-3-Clause",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "eda81a415869e67809f6a9f3fd6056062cb83a462118e07eec5e92b2e0c40ce9"
+        }
+      ]
+    },
+    {
       "name": "environment",
       "version": "1.1.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -559,7 +611,7 @@
       "name": "es-toolkit",
       "version": "1.54.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -602,7 +654,7 @@
       "name": "escape-string-regexp",
       "version": "2.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -621,6 +673,19 @@
         {
           "name": "license",
           "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
+        }
+      ]
+    },
+    {
+      "name": "fast-check",
+      "version": "5.0.1",
+      "license": "MIT",
+      "role": "development",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "b2bd24f5c975f659433271170b17e0a769b12ef8065bbca6dcd5511d57e94ce0"
         }
       ]
     },
@@ -680,7 +745,7 @@
       "name": "get-east-asian-width",
       "version": "1.7.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -693,7 +758,7 @@
       "name": "indent-string",
       "version": "5.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -719,7 +784,7 @@
       "name": "ink",
       "version": "8.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -745,7 +810,7 @@
       "name": "is-fullwidth-code-point",
       "version": "5.1.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -771,7 +836,7 @@
       "name": "is-in-ci",
       "version": "2.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1395,7 +1460,7 @@
       "name": "mimic-fn",
       "version": "2.1.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1431,10 +1496,36 @@
       ]
     },
     {
+      "name": "node-addon-api",
+      "version": "8.9.2",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE.md",
+          "sha256": "89024017b88a9f2b763f79b941a4f2db3b4428edfcacdc0b23866b2da633ad0c"
+        }
+      ]
+    },
+    {
+      "name": "node-gyp-build",
+      "version": "4.8.4",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "7b3638496004b2daed183a91c4ba45d3ef6331db6c9d0eb1dd882a505630c172"
+        }
+      ]
+    },
+    {
       "name": "onetime",
       "version": "5.1.2",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1447,7 +1538,7 @@
       "name": "patch-console",
       "version": "2.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1496,10 +1587,23 @@
       ]
     },
     {
+      "name": "pure-rand",
+      "version": "8.4.2",
+      "license": "MIT",
+      "role": "development",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "e9d6a94ab01c6c9ab68c099d3ba8dd9f8aca60f2e2250c2302275405fca9e806"
+        }
+      ]
+    },
+    {
       "name": "quick-lru",
       "version": "7.3.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1512,7 +1616,7 @@
       "name": "react-reconciler",
       "version": "0.34.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1525,7 +1629,7 @@
       "name": "react",
       "version": "19.3.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1551,7 +1655,7 @@
       "name": "restore-cursor",
       "version": "4.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1564,12 +1668,25 @@
       "name": "scheduler",
       "version": "0.28.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
           "name": "LICENSE",
           "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+        }
+      ]
+    },
+    {
+      "name": "semver",
+      "version": "7.8.6",
+      "license": "ISC",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
         }
       ]
     },
@@ -1603,7 +1720,7 @@
       "name": "signal-exit",
       "version": "3.0.7",
       "license": "ISC",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1616,7 +1733,7 @@
       "name": "slice-ansi",
       "version": "10.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1642,7 +1759,7 @@
       "name": "stack-utils",
       "version": "2.0.6",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1655,7 +1772,7 @@
       "name": "string-width",
       "version": "8.3.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1668,7 +1785,7 @@
       "name": "string-width",
       "version": "9.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1681,7 +1798,7 @@
       "name": "strip-ansi",
       "version": "7.2.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1694,7 +1811,7 @@
       "name": "tagged-tag",
       "version": "1.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1707,7 +1824,7 @@
       "name": "terminal-size",
       "version": "4.0.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1730,6 +1847,32 @@
       ]
     },
     {
+      "name": "tree-sitter-bash",
+      "version": "0.25.1",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559"
+        }
+      ]
+    },
+    {
+      "name": "tree-sitter",
+      "version": "0.25.1",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "d39420a108609f487bece31800015cccabdb531fee4d543d66595459b3812d9a"
+        }
+      ]
+    },
+    {
       "name": "tsx",
       "version": "4.23.15",
       "license": "MIT",
@@ -1746,7 +1889,7 @@
       "name": "type-fest",
       "version": "5.10.0",
       "license": "(MIT OR CC0-1.0)",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1851,6 +1994,19 @@
       ]
     },
     {
+      "name": "web-tree-sitter",
+      "version": "0.25.10",
+      "license": "MIT",
+      "role": "runtime",
+      "licenseSource": "installed package",
+      "files": [
+        {
+          "name": "LICENSE",
+          "sha256": "5f9cf9fb6acb1972b35ae29119ce563bb60ec097656bc4b69b9bac2d04c7a147"
+        }
+      ]
+    },
+    {
       "name": "which",
       "version": "2.0.2",
       "license": "ISC",
@@ -1867,7 +2023,7 @@
       "name": "widest-line",
       "version": "6.0.0",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1880,7 +2036,7 @@
       "name": "wrap-ansi",
       "version": "10.0.2",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "installed package",
       "files": [
         {
@@ -1906,7 +2062,7 @@
       "name": "yoga-layout",
       "version": "3.2.1",
       "license": "MIT",
-      "role": "development",
+      "role": "runtime",
       "licenseSource": "https://github.com/facebook/yoga/blob/v3.2.1/LICENSE",
       "files": [
         {

@@ -1,3 +1,7 @@
+import valid from 'semver/functions/valid.js';
+import {releaseArchive as installedArchive,releaseVersionValid} from '../plugins/maintenance/src/version.ts';
+import {nativeTargets as publishedTargets} from './native-platforms.ts';
+import {releaseArchive as publishedArchive} from './github-release.ts';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -156,5 +160,16 @@ test('release copy preserves installer fences and CLI update guidance in the que
     assert.ok(stable.endsWith('Retained scope.\n'));
     assert.equal(applyReleaseCopy(file,stable,'0.4.0'),stable);
     assert.throws(()=>applyReleaseCopy(file,original.replace(/^## (更新|Update)$/m,'Update text'),'0.4.0'),/cannot locate release copy section/);
+  }
+});
+
+test('bootstrap and updater agree on archive names and release versions',()=>{
+  for(const target of publishedTargets)assert.equal(installedArchive(target),publishedArchive(target));
+  const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+  for(const v of [version,'v0.1.0','01.0.0','0.1','0.1.0+build','1.0.0-rc.1','1.0.0-01','9007199254740992.0.0']){
+    const expected=valid(v)===v;
+    assert.equal(releaseVersionValid(v),expected);
+    if(expected)validateVersion(v);
+    else assert.throws(()=>validateVersion(v), /Invalid release version/);
   }
 });

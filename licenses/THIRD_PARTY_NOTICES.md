@@ -7,7 +7,7 @@ Wombat's original code is licensed under [MIT](../LICENSE). Third-party componen
 - Versions, declared licenses, and notice hashes: [inventory](../docs/dependency-licenses.json).
 - GitHub Release archives also include the exact Node.js 26.4.0 distribution license as `lib/licenses/node-runtime.txt`; each platform export hashes that file together with the bundled runtime binary.
 
-The inventory covers 147 installed Node packages (41 runtime). Node optional platform packages not installed here are recorded as unverified; their presence is not a platform support claim. Development dependencies are included conservatively.
+The inventory covers 159 installed Node packages (91 runtime). Node optional platform packages not installed here are recorded as unverified; their presence is not a platform support claim. Development dependencies are included conservatively.
 
 Binary Node packages without their own license text retain the same-version upstream package notice.
 

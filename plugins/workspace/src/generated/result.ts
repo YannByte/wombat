@@ -599,6 +599,22 @@ export interface ChangeResult {
   beforeHash: string | null;
   afterHash: string;
   diff: string;
+  /**
+   * @maxItems 131072
+   */
+  edits?: {
+    file: string;
+    start: number;
+    next: number;
+    /**
+     * @maxItems 131072
+     */
+    before: string[];
+    /**
+     * @maxItems 131072
+     */
+    after: string[];
+  }[];
   checkEvidence?: {
     checkId: string;
     findingId: string;

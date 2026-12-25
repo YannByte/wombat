@@ -1,3 +1,4 @@
+import {shellInvocations} from '../domain/shell.js';
 import path from 'node:path';
 import {within} from '@wombat/runtime';
 import {localScript} from '../domain/command.js';
@@ -37,9 +38,12 @@ export function implementationSources(files:Files,project:string,inputs:Workspac
     if(typeof body!=='string'||!/^[\w:.-]{1,100}$/.test(entry))continue;
     const refs:string[]=[];
     declared.set(entry,refs);
-    for(const part of body.slice(0,4096).split(/&&|\|\||;/).slice(0,12)){
-      const cmd=part.trim();
-      const child=/^(?:corepack\s+)?(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?([\w:.-]+)(?:\s|$)/.exec(cmd)?.[1];
+    const view=body.length<=4096?shellInvocations(body):undefined;
+    if(!view||view.relocated||view.commands.length>12){partial=true;continue;}
+    for(const call of view.commands){
+      if(call.uncertain)continue;
+      const cmd=[call.executable,...call.args].join(' ');
+      const child=call.script?.name;
       if(child&&Object.hasOwn(scripts,child))refs.push(child);
       const target=localScript(cmd.replace(/^node (?:--(?:import|require) [\w./-]+ )+/,'node '))?.[1];
       if(!target||!/^(?:\.\/)?(?:[\w-]+\/)*[\w.-]+\.(?:mjs|cjs|js|ts|sh|py|ps1)$/.test(target))continue;

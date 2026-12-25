@@ -168,7 +168,7 @@ export const present=(value:HarnessResult):Result<HarnessResult>=>{
 };
 
 
-export async function workspaceCommand(command:Command,options:Options,query:{signal:AbortSignal},json=false):Promise<Result<unknown>> {
+export async function workspaceCommand(command:Command,options:Options,query:{signal:AbortSignal;progress?:(phase:string)=>void},json=false):Promise<Result<unknown>> {
   const reply=await dispatchTask(command,options,query);
   if(reply.kind==='preview')return previewResult(reply);
   if(reply.kind==='waiting'){

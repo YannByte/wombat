@@ -13,7 +13,13 @@ export async function runCli(args: string[]): Promise<number> {
   try {
     const {argv,locale}=parseLanguageArgs(args);
     return await inLanguage(locale,async()=>{
-      try{return await dispatch(argv);}catch(error){return failureExit(args,error);}
+      try{
+        const io=terminal();
+        if(!argv.length&&io.stdin.isTTY&&io.stdout.isTTY&&
+          !io.operations.currentAgent()&&io.operations.home)
+          return await (await import('./tui/main.js')).interactive(io,locale);
+        return await dispatch(argv);
+      }catch(error){return failureExit(args,error);}
     });
   } catch(error){return failureExit(args,error);}
 }

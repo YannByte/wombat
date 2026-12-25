@@ -86,6 +86,11 @@ for (const [key, { folder, metadata }] of [...installed].sort(([a], [b]) => a.lo
     files = [path.join(root, 'licenses/cordis-4.0.0-rc.15.txt')];
     licenseSource = 'https://github.com/cordiverse/cordis/blob/09f7b8f857b75aab7034398b69d943f46e61eba5/LICENSE';
   }
+  // The headless distribution omits the MIT notice in the tagged source.
+  if (!files.length && key === '@xterm/headless@6.0.0' && metadata.license === 'MIT') {
+    files = [path.join(root, 'licenses/xterm-headless-6.0.0.txt')];
+    licenseSource = 'https://github.com/xtermjs/xterm.js/blob/6.0.0/LICENSE';
+  }
   // Yoga publishes the layout bindings without the root license.
   if (!files.length && key === 'yoga-layout@3.2.1' && metadata.license === 'MIT') {
     files = [path.join(root, 'licenses/yoga-layout-3.2.1.txt')];

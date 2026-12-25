@@ -1,3 +1,5 @@
+import {defaultTestEntry as nodeTest} from '@wombat/workspace';
+import {runnerCommands,runnerEvidence} from './runner.js';
 import {assess,deny,requirements,matches as matchesRule} from './requirements.js';
 import {digest,object} from '@wombat/runtime';
 import type {ExecutionRecord,Observation} from '@wombat/workspace';
@@ -66,7 +68,6 @@ export function contextMatches(earlier:Observation[],target:Observation) {
 
 // Keep the goal local. Project only supported intent and opaque target identities.
 const tests = /\b(?:run|execute|pass|verify|repeat|rerun)\b.{0,60}\b(?:tests?|testing|pytest)\b|(?:运行|执行|通过|重跑|跑).{0,12}测试/i;
-const nodeTest = /^(?:npm|pnpm|yarn|bun)(?: run)? test$/;
 const otherTest = /^(?:cargo test|go test|pytest|python -m pytest|make test)$/;
 
 function intent(goal:string) {
@@ -191,7 +192,9 @@ export function trace(record:ExecutionRecord,agent?:string) {
     const suite=check?hash('check',check):packageTest&&requestedTest?'package-test':
       command?hash(command):hash(request?.name,request?.request??id);
     const objective=hash(suite,directory,directories.length>1?id:undefined);
-    return {step,thread,explicit,requestedTest,objective,forbidden,diagnostic,
+    const invocation=runnerCommands(command);
+    const runner=result==='failure'||result==='success'?runnerEvidence(invocation,group):undefined;
+    return {step,thread,invocation,explicit,requestedTest,objective,forbidden,diagnostic,progress:runner?.progress,scriptError:runner?.scriptError,
       invoked:!!(request?.name||request?.eventType==='ToolCallEvent'||group.some(e=>e.phase==='start'&&e.command)),
       noMatch:exits[0]===1&&!diagnostic&&/^(?:[\w./-]+\/)?(?:rg|grep|git grep|diff|git diff --quiet)\s/.test(command)&&!/[;&|$\x60<>\n]/.test(command),
       family:label.startsWith('task ')?hash(command.split(/\s+start\b/)[0]):undefined,check:check?hash(check):undefined,verification:verification(label)||requestedTest,start:request?.location,end:end?.location,transport:end?.transport,
@@ -204,7 +207,13 @@ export function trace(record:ExecutionRecord,agent?:string) {
     if(!prior){grouped.set(step.id,{...step});continue;}
     if(step.action==='update'&&!step.calls?.length||prior.action==='update'&&!prior.calls?.length){
       const base=step.action==='update'&&!step.calls?.length?prior:step;
-      grouped.set(step.id,{...base,locations:[...prior.locations,...step.locations]});
+      // A state delta may share a native step with the call but have no call ID.
+      // Preserve it whether it appears before the request or after the receipt.
+      const effects=[...prior.effects??[],...step.effects??[]];
+      const states=unique(effects.map(e=>e.status));
+      grouped.set(step.id,{...base,locations:[...prior.locations,...step.locations],
+        effects,effect:states.length===1?states[0]:'unknown',
+        anchors:[...prior.anchors??[],...step.anchors??[]],candidates:unique([...prior.candidates,...step.candidates])});
       continue;
     }
     grouped.set(step.id,{...prior,action:'multiple',callCount:(step.callCount??0)+(prior.callCount??0),
@@ -272,7 +281,8 @@ export function trace(record:ExecutionRecord,agent?:string) {
     exit:e.exit,transport:e.transport,terminal:e.terminal,acknowledgement:e.acknowledgement,
     durationMs:e.durationMs,nested:e.nested,signal:e.diagnostic?.summary}));
   const scope=assess(record,calls,gaps,projected);
-  return {execution,source,task,conditions,host:{agent,conditions:record.conditions},inspections:[] as DiagnosisInspection[],reviewGaps:[] as string[],constraints:scope.constraints,requirements:scope.checks,corrections:scope.updates,complete:scope.complete,evidenceEvents,turnTokens:record.turnTokens,trial:!!record.trial,version:record.version,steps,links,calls,anchors,spans,outcomeCandidates,gaps:[...gaps],
+  const lastChange=events.findLast(e=>e.effect&&e.effect.status!=='none')?.location;
+  return {execution,source,task,conditions,lastChange,host:{agent,conditions:record.conditions},inspections:[] as DiagnosisInspection[],reviewGaps:[] as string[],constraints:scope.constraints,requirements:scope.checks,corrections:scope.updates,complete:scope.complete,evidenceEvents,turnTokens:record.turnTokens,trial:!!record.trial,version:record.version,steps,links,calls,anchors,spans,outcomeCandidates,gaps:[...gaps],
     outcome:record.outcome,ended:record.ended===undefined?undefined:new Date(record.ended).toISOString(),
     description:record.goal,goal:scope.identity,expectsTests:goal.expectsTests,unconfirmedFailures};
 }

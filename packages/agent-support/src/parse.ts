@@ -55,21 +55,3 @@ export function parseYamlSafe(text: string, options?: { allowJsTag?: boolean }):
     return { ok: false };
   }
 }
-
-export type FrontmatterResult =
-  | { present: false; body: string }
-  | { present: true; valid: false; body: string }
-  | { present: true; valid: true; data: Record<string, unknown>; body: string };
-
-export function extractYamlFrontmatter(text: string): FrontmatterResult {
-  const normalized = text.startsWith('\uFEFF') ? text.slice(1) : text;
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(normalized);
-  if (!match) {
-    if (normalized.startsWith('---')) return { present: true, valid: false, body: '' };
-    return { present: false, body: normalized };
-  }
-  const body = normalized.slice(match[0].length);
-  const parsed = parseYamlSafe(match[1]!);
-  if (!parsed.ok || !object(parsed.value)) return { present: true, valid: false, body };
-  return { present: true, valid: true, data: parsed.value, body };
-}

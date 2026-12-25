@@ -1,3 +1,4 @@
+import {packageEntry} from './shell.js';
 import path from 'node:path';
 import { evidence,lineAt,object,scopedPath,type Files,type Source,type Scope,type NativeFact } from './workspace-inventory.js';
 import type {Reference} from './markdown.js';
@@ -31,9 +32,10 @@ export function localScript(statement:string) {
 }
 
 export function literalCommand(statement:string) {
-  const pkg = /^((?:corepack\s+pnpm|npm|pnpm)\s+run\s+)([a-zA-Z0-9_.:-]+)(?:\s|$)/.exec(statement);
+  const entry=packageEntry(statement);
+  const pkg = entry && /^((?:corepack\s+pnpm|npm|pnpm)\s+run\s+)([a-zA-Z0-9_.:-]+)(?:\s|$)/.exec(statement);
   const script = localScript(statement);
-  return {pkg,script};
+  return {pkg:pkg&&pkg[2]===entry?.name?pkg:null,script};
 }
 
 export function commandDirectory(project:string,cwd:string,ref:Reference) {

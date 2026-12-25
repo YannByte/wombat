@@ -1,5 +1,9 @@
+import {entryComparison} from '@wombat/improver-harness2';
+import {verificationService} from '@wombat/improvement';
 import {report} from './report.js';
-import {previewDiagnosis} from '@wombat/diagnosis';
+import {lstatSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {latestDiagnosis,previewDiagnosis} from '@wombat/diagnosis';
 import {previews} from './preview.js';
 import {validate as validateRequest} from '../generated/validate-command.js';
 import {localStorage} from '@wombat/storage';
@@ -16,6 +20,31 @@ import metadata from '../../package.json' with {type:'json'};
 
 export const operations:Operations={
   references,validateRequest,report,
+  verification:verificationService({
+    entryComparison,
+    material:(project,name)=>operations.material(project,name),
+    async request(input,query){
+      const result=await operations.request(input,query);
+      if(result.kind==='case'||result.kind==='evaluation'||result.kind==='suite'||result.kind==='exploration')return result;
+      throw new CoreError('PROTOCOL_ERROR','Unexpected verification result.');
+    },
+  }),
+  home(cwd,selection){
+    enforce('home.read',['read']);
+    const storage=localStorage();
+    let project=selection;
+    if(!project){
+      let dir=cwd;
+      for(;;){
+        const git=lstatSync(join(dir,'.git'),{throwIfNoEntry:false});
+        if(git?.isDirectory()||git?.isFile()){project=dir;break;}
+        if(dirname(dir)===dir)return;
+        dir=dirname(dir);
+      }
+    }
+    project=storage.entry.files.projectRoot(project);
+    return {project,latest:latestDiagnosis(storage.diagnosis,project)};
+  },
   trial:async(...args)=>(await import('./trial.js')).trial(...args),
   review:async(...args)=>(await import('./reviews.js')).review(...args),
   request:async(...args)=>(await import('./harness.js')).runHarness(...args),
@@ -25,6 +54,12 @@ export const operations:Operations={
   projectRoot:project=>localStorage().entry.files.projectRoot(project),
   saveSnapshot(project,html){enforce('report.snapshot',['read','export']);return localStorage().entry.files.saveSnapshot(project,html);},
   checkPreview:()=>enforce('plan.preview',['read']),
+  async previewRepair(source,signal){
+    return (await import('./harness.js')).withHarness({signal},async({inspectRepair})=>{
+      const edit=await inspectRepair(source);
+      if(edit)return changeDiff(edit.path,source.project,edit);
+    });
+  },
   previewDiagnosis(input) {
     enforce('plan.preview',['read']);
     return previewDiagnosis(input);

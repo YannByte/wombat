@@ -1,5 +1,5 @@
 import type {WorkspaceStorage} from './domain/workspace-target.js';
-import { caseHealth, caseSnapshot, freezeCases, frozenCase, readSuiteDefinition, caseAction } from './services/cases.js';
+import { caseHealth, caseSnapshot, verifyCaseInputs, freezeCases, frozenCase, readSuiteDefinition, caseAction } from './services/cases.js';
 import {discoverComponents} from './services/discovery.js';
 import { componentTree, treeSnapshot } from './services/component-tree.js';
 import { baselineSnapshot, sourceIdentity, correctionText } from './services/snapshot.js';
@@ -18,6 +18,7 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
     layout:transaction.files.layout,
     confirmedLessons: confirmedLessons.bind(null,transaction),
     caseHealth: caseHealth.bind(null, transaction.files),
+    verifyCaseInputs: verifyCaseInputs.bind(null, transaction.files),
     caseSnapshot: caseSnapshot.bind(null, transaction.files),
     freezeCases: freezeCases.bind(null, transaction.files),
     frozenCase: frozenCase.bind(null, transaction.files),

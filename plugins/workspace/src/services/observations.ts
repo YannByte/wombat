@@ -63,7 +63,7 @@ export function observeAgent(files:Files,scope:Scope,agent:StaticWorkspaceAgent,
         ignored:source?manifests.ignored?.get(source):undefined};
     }),
     references:dependencies.links,
-    workflows:{manifest,scripts,commands:dependencies.workflows,
+    workflows:{manifest,packageData:data,scripts,commands:dependencies.workflows,
       guards:[...config.records.map(r=>r.source),...imports.sources,...manifests.sources]},
     hooks,
     hookTargets:{config:hooks,targets:needs.has('hookTargets')?config.hooks.map(hook=>dependencies.hookTarget(hook)):[]},

@@ -1,3 +1,5 @@
+import {parseOptions,invalidInput} from './human-input.js';
+import {updateVersionValid} from '@wombat/maintenance/version';
 import {CoreError} from '@wombat/runtime/contracts';
 import {t} from '../copy/index.js';
 import {terminal} from '../session.js';
@@ -10,34 +12,13 @@ export function parseUpdateArgs(argv: string[]): {
   json: boolean;
   help: boolean;
 } {
-  let version = 'latest',
-    check = false,
-    json = false,
-    help = false;
-  for (let index = 0; index < argv.length; index++) {
-    const arg = argv[index];
-    if (arg === '--check') {
-      if (check) throw new CoreError('INVALID_ARGUMENT', t('cli.update.repeated', { value: arg }));
-      check = true;
-    } else if (arg === '--json') {
-      if (json) throw new CoreError('INVALID_ARGUMENT', t('cli.update.repeated', { value: arg }));
-      json = true;
-    } else if (arg === '--help' || arg === '-h') help = true;
-    else if (arg === '--version' || arg.startsWith('--version=')) {
-      if (version !== 'latest')
-        throw new CoreError('INVALID_ARGUMENT', t('cli.update.repeated', { value: '--version' }));
-      version = arg === '--version' ? argv[++index] : arg.slice('--version='.length);
-      if (
-        !version ||
-        version.startsWith('-') ||
-        !/^v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)
-      )
-        throw new CoreError('INVALID_ARGUMENT', t('cli.update.invalidVersion'));
-    } else throw new CoreError('INVALID_ARGUMENT', t('cli.update.invalidArgument', { value: arg }));
-  }
-  return { version, check, json, help };
+  const {get,flags,positionals,json,help}=parseOptions(argv,['--version'],['--check']);
+  if(positionals.length||flags.has('--no-input'))invalidInput(positionals[0]??'--no-input');
+  const version=get('--version');
+  if(version!==undefined&&!updateVersionValid(version))
+    throw new CoreError('INVALID_ARGUMENT',t('cli.update.invalidVersion'));
+  return {version:version??'latest',check:flags.has('--check'),json,help};
 }
-
 
 export async function runUpdateCli(argv: string[]): Promise<number> {
   const invocation = parseUpdateArgs(argv);

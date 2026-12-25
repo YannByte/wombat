@@ -51,7 +51,10 @@ function activity(value:DiagnosisResult){
     ...b.checks.flatMap(row=>[row.example,row.counterexample]),b.recoveryExample,b.correctionExample,b.followUp?.example]);
 }
 
-export function diagnosisView(value:DiagnosisResult){
+export function diagnosisView(value:DiagnosisResult,selected?:{id:string;lines:string[]}){
+  const selection=selected?section('issue-'+esc(selected.id),t('cli.tui.selected'),
+    paragraphs(selected.lines)+references([value.diagnosisId+':'+selected.id])):'';
+  if(selected&&value.priority?.focus?.issueId!==selected.id)value={...value,priority:undefined};
   const scope=value.environment;
   const [decision,...rationale]=priority(value);
   const summary=headline({...value,details:undefined});
@@ -68,7 +71,7 @@ export function diagnosisView(value:DiagnosisResult){
   const {from,until,zone}=value.history;
   const window=from&&until&&zone?t('cli.diagnosis.history.window',{from,until,zone}):undefined;
   const scopeLine=value.history.status==='not_requested'?t('cli.diagnosis.scope.static'):window;
-  const lead=paragraphs([...factsAtTop,scopeLine,summary,value.partial&&t('cli.diagnosis.partial')])+
+  const lead=selection+paragraphs([...factsAtTop,scopeLine,summary,value.partial&&t('cli.diagnosis.partial')])+
     (decision?'<p class="decision">'+esc(decision)+'</p>':'')+'<nav>'+nav+'</nav>';
   // Retain the same counts as the terminal. Unselected task text and model
   // inspections are not part of the snapshot, even inside collapsed sections.

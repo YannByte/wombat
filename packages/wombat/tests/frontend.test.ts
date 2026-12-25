@@ -81,3 +81,63 @@ test('read-only task references survive frontend replacement without maintenance
   }},[],capture().terminal,ports);
   assert.equal(alternate,0);
 });
+
+test('interactive diagnosis propagates cancellation and never falls through to another operation',async t=>{
+  const {PassThrough}=await import('node:stream');
+  const {setTimeout:pause}=await import('node:timers/promises');
+  const io=capture();
+  const stream=new PassThrough();
+  Object.assign(stream,{isTTY:true,setRawMode(){},ref(){},unref(){}});
+  Object.assign(io.terminal,{stdin:stream});
+  Object.assign(io.terminal.stdout,{isTTY:true,columns:84,rows:24});
+  let cancelled=0;
+  const actions:string[]=[];
+  const ports:Operations={...operations,currentAgent:()=>undefined,home:cwd=>({project:cwd}),
+    async request(input,query){
+      actions.push(input.action);
+      if(input.action!=='diagnose'||input.history!=='7d'||input.model||!query.completedOnly||!query.signal)
+        throw new Error('Unexpected action');
+      const signal=query.signal;
+      query.progress?.('diagnosis.history');
+      return new Promise((_,reject)=>signal.addEventListener('abort',()=>{
+        cancelled++;
+        reject(signal.reason);
+      },{once:true}));
+    }};
+  const running=start(cliPlugin,['--lang','en'],io.terminal,ports);
+  t.after(async()=>{io.controller.abort();await running;stream.destroy();});
+  async function until(ready:()=>boolean){
+    const end=Date.now()+8000;
+    while(!ready()&&Date.now()<end)await pause(15);
+    assert.ok(ready(),io.out().slice(-500)+io.err());
+  }
+  await until(()=>io.out().includes('Files only'));
+  assert.deepEqual(actions,[]);
+  for(const stop of ['\x1b','\x03']){
+    const start=io.out().length;
+    stream.write('1');
+    await until(()=>io.out().slice(start).includes('Reading tasks in scope'));
+    stream.write('y');
+    stream.write(stop);
+    await until(()=>io.out().slice(start).includes('Files only'));
+  }
+  assert.equal(cancelled,2);
+  assert.deepEqual(actions,['diagnose','diagnose']);
+  stream.write('q');
+  assert.equal(await running,0);
+});
+
+test('a recognized Agent, direct command, or non-interactive stream bypasses the home menu',async()=>{
+  for(const [agent,tty,args] of [[true,true,[]],[false,true,['--help']],[false,false,[]],[false,true,['--json']]] as const){
+    const io=capture();
+    const input=Object.assign(Object.create(process.stdin),{});
+    Object.defineProperty(input,'isTTY',{value:tty});
+    io.terminal.stdin=input;
+    Object.assign(io.terminal.stdout,{isTTY:tty});
+    let home=false;
+    const ports:Operations={...operations,currentAgent:()=>agent?'codex':undefined,home(){home=true;return undefined;}};
+    assert.equal(await start(cliPlugin,[...args],io.terminal,ports),0);
+    assert.match(io.out(),/wombat/);
+    assert.equal(home,false);
+  }
+});

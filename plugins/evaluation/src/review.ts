@@ -30,7 +30,7 @@ function proof(source:EvaluationResult|undefined,ref:Ref,key:string) {
 }
 
 export {commandEdit} from './review-edits.js';
-export async function reviewComparison(result:Result,load?:Load,diff?:string){
+export async function reviewComparison(result:Result,load?:Load,diff?:readonly import('@wombat/workspace').Edit[]){
   const links=new Map<string,ReturnType<typeof commandEdit>>();
   function link(command?:string){
     if(!command||!diff)return;

@@ -57,7 +57,8 @@ export async function attributionHandoff(storage:DiagnosisStorage,signal:AbortSi
       attachSemanticLinks(view,result.review);
     }else if(stage.role==='trace')throw invalid();
     const hints=configurationEvidence(view,run.details?.filter(d=>d.execution===execution)??[],run.currentConfiguration);
-    const inquiry=investigation(view,hints,saved.snapshot);
+    const pick=run.analysis.shortlist?.picks.find(p=>p.execution===execution);
+    const inquiry=investigation(view,hints,saved.snapshot,pick);
     const pack=hostEvidence(inquiry);
     const attribution=hostTask(storage,files,project,{freshSubagent:true,identity,role:'diagnoser',...pack,
       contract:delivery(inquiry.contract),

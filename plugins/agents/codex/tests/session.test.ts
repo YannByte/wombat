@@ -57,3 +57,37 @@ test('Codex maps the supplied tool mount into native read-only grants',()=>{
   assert.match(config,/inherit = "none"/);
   assert.match(config,/enabled = false/);
 });
+
+test('a restricted turn separates explicit progress from the unique terminal answer',()=>{
+  const answer='{"attemptId":"a","result":{"diagnoses":[],"gaps":["No receipt"]}}';
+  const item=(id:string,phase:string|null,text:string)=>({method:'item/completed',params:{item:{id,type:'agentMessage',phase,text}}});
+  const final=item('answer','final_answer',answer);
+  const progress=item('status','commentary','checking evidence');
+  const partial=item('draft','partial_answer','{"attemptId":"a","result":{"inspect":"wrong"}}');
+  const turn={status:'completed' as const,usage:{status:'observed' as const,total:28},events:[progress,partial,final]};
+  const result=transcript(turn,'/copy',true,false);
+  assert.equal(result.response,answer);
+  assert.equal(result.details?.timeline?.length,3);
+  assert.equal(result.usage?.total,28);
+  const legacy=item('legacy',null,answer);
+  assert.equal(transcript({...turn,events:[legacy]},'/copy',true,false).response,answer);
+  const tool={method:'item/completed',params:{item:{id:'tool',type:'commandExecution'}}};
+  assert.throws(()=>transcript({...turn,events:[progress,tool,final]},'/copy',true,false),{code:'ROLE_UNEXPECTED_EVENT'});
+});
+
+test('ambiguous and intermediate messages never stand in for a final response or erase interruption',()=>{
+  const message=(id:string,phase?:string)=>({method:'item/completed',params:{item:{id,type:'agentMessage',phase,text:'{}'}}});
+  const first=message('a','final_answer'),second=message('b','final_answer');
+  const turn={status:'completed' as const,usage:{status:'observed' as const,total:42},events:[first,second]};
+  for(const events of [[message('a','commentary')],[message('a','partial_answer')],[first,second],
+    [message('a'),second],[message('a'),message('b')],[message('a','unrecognized')]]){
+    const result=transcript({...turn,events},'/copy',true,false);
+    assert.equal(result.response,undefined);
+    assert.equal(result.reason,'ROLE_INVALID_OUTPUT');
+    assert.equal(result.status,'failed');
+    assert.equal(result.usage?.total,42);
+  }
+  const interrupted=transcript({...turn,status:'interrupted',reason:'NATIVE_INTERRUPTED'},'/copy',true,false);
+  assert.equal(interrupted.reason,'NATIVE_INTERRUPTED');
+  assert.equal(interrupted.status,'interrupted');
+});

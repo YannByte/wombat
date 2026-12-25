@@ -1,12 +1,14 @@
+import {scanSkillRoot} from '@wombat/workspace';
+import {extractYamlFrontmatter} from '@wombat/workspace';
 import path from 'node:path';
 import type { Evidence } from '@wombat/workspace/contracts';
 import {
-  ancestors, evidence, lineAt, nativeFact, object, scopedPath, skillTarget,
+  ancestors, nearestGitRoot, skillOverrides, evidence, lineAt, nativeFact, object, scopedPath, skillTarget,
   type AgentConfiguration, type AgentTask, type FactState, type Files, type Hook,
   type InstructionDiscovery, type NativeFact, type Scope, type SkillDiscoveryResult,
   type SkillRoot, type Source, type StaticAgentAdapter, type TaskObservation,
 } from '@wombat/workspace';
-import { extractYamlFrontmatter, parseJsonStrict, parseYamlSafe, utf8ByteLength } from '@wombat/agent-support';
+import { parseJsonStrict, parseYamlSafe, utf8ByteLength } from '@wombat/agent-support';
 
 export const DSH_DEFAULT_INSTRUCTION_MAX_BYTES = 65536;
 const DSH_SKILL_DIRS = ['.dsh/skills', '.agents/skills'] as const;
@@ -43,39 +45,8 @@ export function declaresDsh(manifest: unknown): boolean {
  * authorized scope, fall back to cwd and flag an outer-boundary uncertainty if the
  * authorized scope does not reach the filesystem root.
  */
-export function resolveDshProjectRoot(files: Files, scope: Scope): {
-  root: string;
-  markerFound: boolean;
-  uncertain: boolean;
-  gap?: string;
-} {
-  const chain = ancestors(scope.project, scope.cwd);
-  // Walk from cwd upward to scope.project to pick the nearest .git root.
-  for (let i = chain.length - 1; i >= 0; i--) {
-    const dir = chain[i]!;
-    const marker = files.reference(path.join(dir, '.git'));
-    if (marker.state === 'present') {
-      return { root: dir, markerFound: true, uncertain: false };
-    }
-    if (marker.state === 'unknown') {
-      return {
-        root: scope.cwd,
-        markerFound: false,
-        uncertain: true,
-        gap: `DSH project root could not be confirmed because ${marker.source} is unreadable.`,
-      };
-    }
-  }
-  const atFilesystemRoot = path.dirname(scope.project) === scope.project;
-  if (atFilesystemRoot) {
-    return { root: scope.cwd, markerFound: false, uncertain: false };
-  }
-  return {
-    root: scope.cwd,
-    markerFound: false,
-    uncertain: true,
-    gap: 'No .git root was found within the authorized workspace scope; outer directories above the authorized root were not searched.',
-  };
+export function resolveDshProjectRoot(files:Files,scope:Scope){
+  return nearestGitRoot(files,scope,'DSH');
 }
 
 function patchStructure(file: Source): { state: FactState; message: string } {
@@ -286,7 +257,6 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
   const roots: SkillRoot[] = [];
   const facts: NativeFact[] = [];
   const sources: Source[] = [];
-  const overrides: [string, string][] = [];
   const invocation = new Map<string, { userInvocable: boolean; modelInvocable: boolean }>();
   const ignored = new Map<string, string>();
   const gaps: string[] = resolved.gap ? [resolved.gap] : [];
@@ -295,20 +265,7 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
 
   // Pass 1: Discover and validate manifests before resolving duplicate-name precedence.
   for (const [directory, origin] of directories) {
-    const inventory = files.list(directory);
-    roots.push({
-      agent: scope.agent,
-      path: directory,
-      origin,
-      status: !inventory ? 'unconfirmed' : inventory.absent ? 'absent' : inventory.complete ? 'scanned' : 'partial',
-    });
-    if (!inventory || !inventory.complete || (origin === 'source' && inventory.absent)) {
-      facts.push(nativeFact(
-        { source: directory, state: 'unknown', detail: 'Discovery scope is unreadable.' },
-        'unknown',
-        'The Skill root could not be fully scanned.',
-      ));
-    }
+    const inventory=scanSkillRoot(files,scope,directory,origin,roots,facts);
 
     const entries: { entry: string; flat: boolean }[] = [
       ...(inventory?.directories ?? []).slice().sort().map(name => ({ entry: path.join(name, 'SKILL.md'), flat: false })),
@@ -394,23 +351,9 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
     }
   }
 
-  // Pass 2: Resolve duplicate names strictly among valid native candidates.
-  // Invalid candidates are never registered as winners and cannot shadow valid ones.
-  const winners = new Map<string, ValidatedSkill>();
-  for (const candidate of validCandidates) {
-    if (candidate.origin !== 'agent') continue;
-    const prior = winners.get(candidate.skillName);
-    if (!prior) {
-      winners.set(candidate.skillName, candidate);
-      continue;
-    }
-    overrides.push([prior.file.source, candidate.file.source]);
-    const reason = prior.rootDir === preferredRoot && candidate.rootDir !== preferredRoot
-      ? ' The DSH-specific project root takes precedence over this shared Skill.'
-      : ' Another valid DSH Skill with the same name takes precedence.';
-    candidate.fact.detail += reason;
-    candidate.fact.evidence.push(evidence(prior.file));
-  }
+  const overrides=skillOverrides(validCandidates,(prior,candidate)=>prior.rootDir === preferredRoot && candidate.rootDir !== preferredRoot
+      ? 'The DSH-specific project root takes precedence over this shared Skill.'
+      : 'Another valid DSH Skill with the same name takes precedence.');
 
   return { facts, sources, roots, overrides, invocation, ignored, gaps };
 }

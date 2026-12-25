@@ -2,14 +2,8 @@ import {existsSync,lstatSync,readFileSync} from 'node:fs';
 import path from 'node:path';
 import {CoreError} from '@wombat/runtime/contracts';
 
-export interface ReleaseMetadata {
-  format: number;
-  version: string;
-  source: string;
-  sourceSha256: string;
-  target: string;
-  runtime: {name:string;version:string};
-}
+import type {ReleaseMetadata} from './version.js';
+export type {ReleaseMetadata} from './version.js';
 export const fault=(reason:string,value?:string)=>new CoreError('UPDATE_'+reason,reason,{value});
 export function safeIdentity(value:string) {
   return /^[0-9A-Za-z][0-9A-Za-z._-]{0,127}$/.test(value);

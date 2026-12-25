@@ -6,15 +6,15 @@
       "en": "1a56cc3aab5cf753e0004f65f911ce7b54962b0d5bffef43e03e47dec3101427"
     },
     "/wombat-architecture/core-modules-and-dependency-direction": {
-      "zh": "b8044b342ca9fbbc0f65d1ad636ed112f31b04f736f934d61c5c960942b0576b",
-      "en": "9ce2b74753ab18a28b89bdc378ccdc07b666d49ca9c4d1e848906dc54618be46"
+      "zh": "b256e58bdbb127ffde21f7b837641426dd4b80ab2b3733cb3663a2aeda8c9653",
+      "en": "888c1d4ad0e8a2dd9f732235a02493758a0f7fe534bd5c10b89fc37654fbb191"
     },
     "/wombat-architecture/composition-by-task": {
-      "zh": "f24935cf249e8e1e07968f11bcaa22369e8153e9d56704866ddec1655ed59151",
-      "en": "5eea9ac6f4286c96a030a598d6c6c9faf883c288a4883a8682529d45d6f58df9"
+      "zh": "bd73334307630ae5c544e6e8467292066c510911d0f1cfabf6815d81afcda8cd",
+      "en": "2ce60b0195bbd2741fb1eb5b1e1953c7b1407ec035b50bb1155c07986ced5cc8"
     },
     "/wombat-architecture/runtime-and-plugins": {
-      "zh": "b6f729a748bb93b90af93e60666e458c74c2ad2075df4084b747f128ac1c68be",
+      "zh": "c2db475de48b5749142a1a6cb3b2a57352a1b3393f045ff32365a7cc428fc168",
       "en": "a7d32a64fd8be9ecc5e4005e7a29361b6538039907e0f54dab3b20a58dab6f75"
     },
     "/wombat-architecture/runtime-and-plugins/choosing-agents-and-models": {

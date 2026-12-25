@@ -1,3 +1,4 @@
+import {integer,isRepetitionCount} from './human-input.js';
 import {terminal} from '../session.js';
 import {preview,previewCases} from './preview.js';
 import type {CatalogReply} from '../ports.js';
@@ -13,6 +14,10 @@ const taskFields=['task','inputs'];
 const caseFields=[...taskFields,'requires','target','name','expect','preserve','check','artifact','artifact-sha256'];
 export async function catalog(command:string,args:string[],values:Map<string,string[]>,flags:Set<string>,signal:AbortSignal):Promise<CatalogReply> {
   const get=(key:string)=>values.get(key)?.[0];
+  const number=(key:string)=>{
+    const value=get(key);
+    return value===undefined?undefined:integer(value,key,1,inputError);
+  };
   const requireField=(key:string)=>get(key)??inputError(key);
   const {currentAgent,isAgent,instructionTarget,request,projectRoot,previewComparison,facts:{definition,digest,scopedId,changeDiff,validateCriterion}}=terminal().operations;
   const project=projectRoot(path.resolve(get('project')??process.cwd()));
@@ -33,11 +38,10 @@ export async function catalog(command:string,args:string[],values:Map<string,str
     return isAgent(selected)?selected:inputError('agent');
   };
   const execution=()=>{
-    const maxSessions=Number(get('sessions')??0);
-    if (get('sessions')&&(!Number.isSafeInteger(maxSessions)||maxSessions<1)) inputError('sessions');
-    const trialTimeoutMs=get('trial-timeout-ms')===undefined?undefined:Number(get('trial-timeout-ms'));
-    if (trialTimeoutMs!==undefined&&(!Number.isSafeInteger(trialTimeoutMs)||trialTimeoutMs<1000||trialTimeoutMs>300000)) inputError('trial-timeout-ms');
-    return {trialTimeoutMs,agent:agent(),model:requireField('model'),reviewerModel:get('reviewer-model'),maxSessions:maxSessions||undefined};
+    const maxSessions=number('sessions');
+    const trialTimeoutMs=number('trial-timeout-ms');
+    if(trialTimeoutMs!==undefined&&(trialTimeoutMs<1000||trialTimeoutMs>300000))inputError('trial-timeout-ms');
+    return {trialTimeoutMs,agent:agent(),model:requireField('model'),reviewerModel:get('reviewer-model'),maxSessions};
   };
   const files=values.get('input')??[];
   const criteria=()=>{
@@ -99,15 +103,16 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       const applyLesson=flags.has('apply-lesson');
       if (applyLesson && (caseId||suiteId||!get('lesson')||!get('task-key')||scopedId.test(change!))) inputError('apply-lesson');
       if ((caseId||suiteId)&&[...caseFields,'input','lesson','lesson-revision','task-key'].some(key=>get(key))) inputError('case');
-      const repetitions=get('repetitions')===undefined?undefined:Number(get('repetitions'));
-      if (repetitions!==undefined&&repetitions!==1&&repetitions!==3&&repetitions!==5) return inputError('repetitions');
+      const repetitions=number('repetitions');
+      if (repetitions!==undefined&&!isRepetitionCount(repetitions)) return inputError('repetitions');
       if (suiteId||caseId) {
         const review=change?await call({action:'change_review',project,changeId:change,revision:get('revision')}):undefined;
         if (review&&(review.kind!=='change'||review.project!==project||review.activeRevision!==review.revision)) return inputError('change');
-        if(dry)return previewCases(project,call,{...settings,timeoutMs:get('timeout-ms')?Number(get('timeout-ms')):undefined},
+        const timeoutMs=number('timeout-ms');
+        if(dry)return previewCases(project,call,{...settings,timeoutMs},
           {caseId,suiteId,repetitions,change,candidate:review,revision:review?.revision,diff:review?.diff});
         return action(await call({action:'suite_plan',project,mode:'regression',...settings,repetitions,
-          timeoutMs:get('timeout-ms')===undefined?undefined:Number(get('timeout-ms')),
+          timeoutMs,
           caseIds:caseId?[caseId]:undefined,suiteId,changeId:change,revision:review?.revision}));
       }
       const prompt=requireField('task'),rules=criteria();

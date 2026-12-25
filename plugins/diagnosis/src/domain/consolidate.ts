@@ -1,6 +1,6 @@
 import type {DiagnosisIssue,DiagnosisDetail,Finding} from '../contracts.js';
 import {hash,type ExecutionTrace} from './trace.js';
-import {retryCount} from './behavior.js';
+import {failedCall,observedCost,retryCount} from './behavior.js';
 import type {Grouping} from './attribution.js';
 import {actionable} from '../services/records.js';
 
@@ -64,7 +64,8 @@ export function consolidate(id:string,findings:Finding[],views:ExecutionTrace[],
       continue;
     }
     const original=first.steps.find(s=>s.id===first.evidence[0]);
-    const target=view.calls.find(c=>c.step.id===original?.id)?.objective;
+    const call=view.calls.find(c=>c.step.id===original?.id);
+    const target=call?.objective;
     const comparable=!!target&&group.every(d=>{
       const v=byExecution.get(d.execution)!;
       return v.goal===view.goal&&v.calls.find(c=>c.step.id===d.evidence[0])?.objective===target;
@@ -79,7 +80,7 @@ export function consolidate(id:string,findings:Finding[],views:ExecutionTrace[],
       !uncovered.includes(v.execution)&&!v.gaps.includes('INCOMPLETE_TRACE')&&!v.gaps.includes('REQUIREMENT_UNOBSERVED')&&
       !v.requirements.some(r=>r.status==='violated'||r.status==='omitted')&&!v.gaps.some(g=>/LIMIT|AMBIGUOUS|RESULT_UNKNOWN|CONFLICT|ORPHAN|DIRECTORY_UNCONFIRMED/.test(g))&&
       v.calls.some(c=>c.step.result==='success'&&c.objective===target&&c.step.action===original?.action)&&
-      !v.calls.some(c=>c.objective===target&&c.step.result!=='success'))).map(list=>list.map(v=>v.execution).sort()[0]).sort();
+      !v.calls.some(c=>c.objective===target&&(c.step.result!=='success'||failedCall(c))))).map(list=>list.map(v=>v.execution).sort()[0]).sort();
     const diagnoses=group.map(d=>d.id);
     const flaws:DiagnosisIssue['flaws']=[];
     for(const {ids,layer,evidence,mechanism,anchor} of accepted){
@@ -90,37 +91,17 @@ export function consolidate(id:string,findings:Finding[],views:ExecutionTrace[],
       if(tasks<2)continue;
       addFlaw(flaws,id,{ids,layer,evidence,mechanism,anchor},tasks);
     }
-    const failed=[...new Map(group.flatMap(d=>d.steps.filter(s=>d.evidence.includes(s.id))).map(s=>[s.id,s])).values()];
-    function duration(){
-      if(failed.some(s=>s.durationMs===undefined))return;
-      // Independent tasks can overlap. Count each known time interval once
-      // across the issue. Durations without timestamps remain observed work.
-      let total=0,until=Number.NEGATIVE_INFINITY;
-      for(const s of failed.sort((a,b)=>(a.started??'').localeCompare(b.started??''))){
-        if(!s.started){total+=s.durationMs!;continue;}
-        const start=Date.parse(s.started),end=start+s.durationMs!;
-        total+=Math.max(0,end-Math.max(start,until));
-        until=Math.max(end,until);
-      }
-      return total;
-    }
-    const usage=new Map<string,number>();
-    const known=failed.every(s=>{
-      const key=s.usageRef??s.id;
-      if(s.tokens===undefined||usage.has(key)&&usage.get(key)!==s.tokens)return false;
-      usage.set(key,s.tokens);return true;
-    });
-    const tokens=known?[...usage.values()].reduce((a,b)=>a+b,0):undefined;
-    const problem=view.calls.find(c=>c.step.id===original?.id)?.diagnostic;
+    const failed=group.flatMap(d=>d.steps.filter(s=>d.evidence.includes(s.id)));
+    const problem=call?.diagnostic;
     const signal=problem?.packageName?problem.summary+' '+problem.packageName:original?.signal;
     const goalLinked=group.some(d=>byExecution.get(d.execution)!.calls.some(c=>
       d.evidence.includes(c.step.id)&&(c.explicit||c.requestedTest||c.verification||c.step.verdict==='fail')));
-    const title=group.length===1?first.observation:(original?.action??'Operation')+' failed'+
+    const title=group.length===1?first.observation:call?.progress?'Log reports a stop at '+call.progress.stopped+'.':(original?.action??'Operation')+' failed'+
       (signal&&failed.every(s=>s.signal===original?.signal)?' ('+signal+')':'')+'.';
     issues.push({id:key,title,verificationAction:original?.signal||original?.action==='command'||original?.action.startsWith('task ')?undefined:original?.action,recovered:affected.size-unresolved.size,unresolved:unresolved.size,severity:!goalLinked?'unknown':group.every(d=>d.recovery.length&&!d.gaps.includes('UNRESOLVED_FAILURE'))?'medium':'high',
-      basis:first.signature?'Repeated symptoms do not establish a shared cause.':'Observed operation results',affected:affected.size,comparable:comparable?affected.size+counterexamples.length||undefined:undefined,
+      basis:call?.progress?'Duration covers the whole command. A reported stop does not establish its cause or potential savings.':first.signature?'Repeated symptoms do not establish a shared cause.':'Observed operation results',affected:affected.size,comparable:comparable?affected.size+counterexamples.length||undefined:undefined,
       inconclusive:peers.size-counterexamples.length,counterexamples,diagnoses,flaws,
-      retries:group.reduce((n,d)=>n+retryCount(byExecution.get(d.execution)!,d),0),durationMs:duration(),tokens,
+      retries:group.reduce((n,d)=>n+retryCount(byExecution.get(d.execution)!,d),0),...observedCost(failed),
       gaps:[...new Set(group.flatMap(d=>d.gaps))],next:['diagnosis_show','diagnosis_draft']});
   }
   return issues.sort(issueOrder);
@@ -140,6 +121,16 @@ export function addFlaw(flaws:DiagnosisIssue['flaws'],id:string,{ids,layer,evide
   } else flaws.push({id:flawId,mechanism,diagnoses:ids,layers:[layer],tasks,evidence});
 }
 
+// The projected report may omit intervening actions. Only the full trajectory
+// can establish this interval. A normal temporal edge alone proves no such thing.
+const uninterrupted='native step order without intervening calls, effects or context';
+export function directRecovery(d:DiagnosisDetail,from:string,to:string,total:number){
+  const start=d.steps.findIndex(s=>s.id===from),end=d.steps.findIndex(s=>s.id===to);
+  if(start<0||end<=start||d.steps[start].effects?.length||d.steps[end].effects?.some(e=>e.status!=='none'))return false;
+  if(d.steps.length!==total)return d.links.some(l=>l.family==='temporal'&&l.basis===uninterrupted&&l.from===from&&l.to===to);
+  return !d.steps.slice(start+1,end).some(s=>s.effects?.length||s.callCount||s.action==='context');
+}
+
 // Full trajectories remain available by replaying the frozen source reference.
 // A report can contain hundreds of findings from the same long execution.
 // Keep every referenced step and the links between them without serializing the
@@ -149,6 +140,9 @@ export function reportEvidence(d:DiagnosisDetail):DiagnosisDetail {
     ...d.responsible,...d.counterevidence,...d.responsibilities?.flatMap(r=>r.steps)??[]]);
   const steps=d.steps.length>12?d.steps.filter(s=>cited.has(s.id)):d.steps;
   const links=steps===d.steps?d.links:d.links.filter(l=>cited.has(l.from)&&cited.has(l.to));
+  const from=d.evidence[0],to=d.recovery[0];
+  if(steps.length<d.steps.length&&from&&to&&links.length<4096&&directRecovery(d,from,to,d.steps.length))
+    links.push({from,to,family:'temporal',basis:uninterrupted});
   let truncated=false;
   function command(value?:string){
     if(!value||value.length<=4096)return value;

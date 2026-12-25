@@ -1,4 +1,4 @@
-import { EventEmitter, on } from 'node:events';
+import {singleSession} from '@wombat/agent-support';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {CoreError} from '@wombat/runtime/contracts';
@@ -140,47 +140,15 @@ export const antigravitySessions: SessionProvider = {
       throw new CoreError('CHANGE_CONFLICT', 'Antigravity executable, settings or isolation drifted after planning.');
     }
 
-    const controller = new AbortController();
-    const signal = AbortSignal.any([options.signal, controller.signal]);
-    const stream = new EventEmitter();
-    let used = false;
-    let closed = false;
-    let activeRun: Promise<void> | undefined;
-
-    const close = async () => {
-      if (!closed) {
-        closed = true;
-        options.signal.removeEventListener('abort', onParentAbort);
-        controller.abort();
-        stream.emit('end');
-      }
-      if (activeRun) await activeRun.catch(() => {});
-    };
-    const onParentAbort = () => { void close(); };
-    options.signal.addEventListener('abort', onParentAbort, { once: true });
-    if (options.signal.aborted) {
-      await close();
-      throw new CoreError('CANCELLED', 'Antigravity session was cancelled.');
-    }
-
+    const {signal,close,events,start,track,emit}=singleSession<SessionEvent>(options.signal);
     return {
-      close,
-      cancel: close,
-      async *events() {
-        if (closed) return;
-        for await (const [event] of on(stream, 'item', { close: ['end'] })) {
-          yield event as SessionEvent;
-        }
-      },
+      close,cancel:close,events,
       async send(message) {
-        if (used || closed || signal.aborted) {
-          throw new CoreError('CHANGE_CONFLICT', 'Antigravity sessions cannot be reused or invoked after closing.');
-        }
         if (message.skill) {
           throw new CoreError('CAPABILITY_UNAVAILABLE', 'Antigravity Skill trigger probes are not enabled.');
         }
         if (access === 'workspace-write') requireIsolatedWorkspace(cwd, home);
-        used = true;
+        start();
         const frozenInstructions = snapshotFrozenInstructions(cwd);
         const args = buildAntigravityArgs({
           model,
@@ -196,10 +164,9 @@ export const antigravitySessions: SessionProvider = {
           env: prepared.env,
           prompt: message.text,
           signal,
-          emit: event => stream.emit('item', event),
+          emit,
         });
-        activeRun = runPromise.then(() => {}, () => {});
-        const run = await runPromise;
+        const run = await track(runPromise);
         const transcript = locateAntigravityTranscript(home, run.stream.openingConversationId, cwd);
         return verifyAntigravityTurn({
           expectedModel: model,

@@ -13,11 +13,11 @@ export const routes = {
   'case refresh': route('case_refresh', 'caseId revision', 'project inputMode'),
   'case search': route('case_list', '', 'project target tags caseType status'),
   'case update': route('case_update', 'caseId revision', 'project prompt files requires criteria blind probes inputMode title tags target'),
-  'change apply': route('change_apply', 'changeId revision activationVersion', 'project verification reviewedTreeSha256'),
+  'change apply': route('change_apply', 'changeId revision activationVersion', 'project verification reviewedTreeSha256 preview'),
   'change propose': route('propose', 'content', 'operationId project path expectedSha256 goal additionalFiles changeId activationVersion'),
   'change recheck': route('change_recheck', 'receiptId', 'project'),
   'change reselect': route('change_reselect', 'changeId revision activationVersion reason', 'project requestId verification'),
-  'change review': route('change_review', 'changeId', 'project revision'),
+  'change review': route('change_review', 'changeId', 'project revision includeEdits'),
   'change undo': route('change_undo', 'receiptId', 'project'),
   'eval assessment': route('evaluation_assessment', 'reference'),
   'eval cancel': route('evaluation_cancel', 'evaluationId runId segmentId'),
@@ -59,6 +59,7 @@ export const routes = {
 } as const;
 
 export const fieldKinds:Readonly<Record<string,string>> = {
+  preview:'boolean',includeEdits:'boolean',
   current:'boolean',reply:'file',
   materials: 'file',
   tags: 'many',
@@ -128,6 +129,7 @@ export function routeName(key:string):key is keyof typeof routes {
 }
 
 const singular:Record<string,string> = {
+  preview:'dry-run',
   paths:'path', companions:'companion', files:'input', rules:'rule', tags:'tag', configurationAgents:'agent', sourceSkillRoots:'skill-root',
   requiredInstructions:'instruction', generatedTargets:'generated-target', caseIds:'case', userFiles:'user-file',
   neighbors:'neighbor', dependencies:'dependency', currentRoles:'current-role', attemptIds:'attempt',
@@ -163,3 +165,35 @@ export const taskValues={
   improve:[...planning,'--baseline-file','--mode','--direction','--reuse','--correction','--task','--preserve','--method','--from','--from-issue','--improver-agent','--improver-effort','--improver-model','--steps','--strategy','--domain','--category'],
   status:['--run'],pause:['--run'],cancel:['--run'],stop:['--run'],resume:['--run','--step-budget-ms','--continue'],apply:['--revision','--activation-version','--evaluation','--run','--assessment'],undo:[],
 };
+
+const taskUsage=[
+  "wombat improve GOAL [PATH …] --agent AGENT [--model MODEL]",
+  "wombat improve --from D_REF:NUMBER",
+  "wombat improve GOAL PATH --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --agent codex",
+  "wombat agents",
+  "wombat models --agent AGENT",
+  "wombat eval CASE --agent AGENT --model MODEL [--sessions N] [--trial-timeout-ms MS] [--timeout-ms MS] [--executor-effort LEVEL] [--reviewer-agent AGENT] [--reviewer-model MODEL] [--reviewer-speed fast] [--reviewer-effort LEVEL] [--executor-fast] [--repetitions 1|3|5]",
+  "wombat eval --suite SUITE_ID --agent AGENT --model MODEL [--sessions N] [--trial-timeout-ms MS] [--timeout-ms MS] [--executor-effort LEVEL] [--reviewer-agent AGENT] [--reviewer-model MODEL] [--reviewer-speed fast] [--reviewer-effort LEVEL] [--executor-fast]",
+  "wombat improve --from CHECK_ID:FINDING_ID [--method rules]",
+  "wombat improve GOAL [PATH …] --mode suggest [--preserve TEXT] [--correction FILE] [--task ID] [--improver-agent current|AGENT] [--improver-model MODEL]",
+  "wombat improve [--method harness2] [--mode quick|full] [--direction invariant|domain-specific] [--reuse EXPLORATION_ID] [--from CHECK_ID:FINDING_ID] \"GOAL\" [PATH …] --case CASE_ID --agent AGENT --model MODEL [--executor-effort LEVEL] [--improver-agent AGENT|current] [--improver-model MODEL] [--improver-effort LEVEL] [--improver-fast] [--reviewer-agent AGENT] [--reviewer-model MODEL] [--reviewer-speed fast] [--reviewer-effort LEVEL] [--executor-fast] [--domain general|code|web|office] [--category CATEGORY] [--strategy sequential|parallel] [--steps K] [--sessions N]",
+  "wombat status ID [--run RUN_ID] [--brief]",
+  "wombat pause ID [--run RUN_ID]",
+  "wombat cancel ID [--run RUN_ID]",
+  "wombat stop ID [--run RUN_ID]",
+  "wombat resume ID [--run RUN_ID] [--step-budget-ms MS] [--continue TOKEN]",
+  "wombat apply C_REF [--dry-run]",
+  "wombat undo U_REF [--dry-run]",
+  "wombat apply CHANGE_ID --revision REVISION --activation-version VERSION [--evaluation ID --run RUN_ID --assessment ID]",
+  "wombat undo RECEIPT_ID",
+];
+
+export function taskRoute(command:keyof typeof taskValues) {
+  const planning=command==='eval'||command==='improve';
+  const extra=planning?['--dry-run','--save-plan']:command==='apply'||command==='undo'?['--dry-run']:[];
+  const fast=command==='improve'?['--executor-fast','--improver-fast']:command==='eval'?['--executor-fast']:[];
+  const valued=command==='agents'||command==='models'?taskValues[command]:['--project','--fields',...taskValues[command]];
+  const booleans=[...fast,...extra,...command==='status'?['--brief']:[]];
+  const usage=taskUsage.filter(line=>line.split(' ')[1]===command);
+  return {planning,fast,valued,booleans,usage};
+}

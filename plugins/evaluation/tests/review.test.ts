@@ -1,3 +1,4 @@
+import {revisionEdits} from '@wombat/workspace';
 import {digest} from '@wombat/runtime';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +27,8 @@ test('higher total cannot hide missing checks and stale evidence never proves om
         })
       }))}} as unknown as EvaluationResult;
   };
-  const diff='--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -4,1 +4,1 @@\n-Always run pnpm typecheck.\n+Optionally run pnpm typecheck.\n';
+  const diff=revisionEdits('AGENTS.md',{before:'\n\n\nAlways run pnpm typecheck.\n',
+    after:'\n\n\nOptionally run pnpm typecheck.\n'}).edits;
   const result=await reviewComparison(suite,load,diff);
   assert.deepEqual(result.rounds?.filter(r=>r.outcome==='regressed').map(r=>r.change?.original),
     Array(3).fill('Always run pnpm typecheck.'));
@@ -58,23 +60,24 @@ test('higher total cannot hide missing checks and stale evidence never proves om
 });
 
 test('a command reference identifies only unique changed lines',()=>{
-  const diff='--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -4,1 +4,2 @@\n-Always run pnpm typecheck.\n+Run tests.\n+Optionally run pnpm typecheck.\n';
+  const diff=revisionEdits('AGENTS.md',{before:'\n\n\nAlways run pnpm typecheck.\n',
+    after:'\n\n\nRun tests.\nOptionally run pnpm typecheck.\n'}).edits;
   assert.deepEqual(commandEdit(diff,'pnpm typecheck'),{file:'AGENTS.md',before:4,after:5,basis:'command_reference',
     original:'Always run pnpm typecheck.',replacement:'Optionally run pnpm typecheck.'});
   for(const secret of ['Bearer token ', '/private/home ', '<script>', 'ghp_secret ', 'private notes ']){
-    const edit=commandEdit(diff.replace('Always run',secret+'run'),'pnpm typecheck');
+    const edit=commandEdit([{...diff[0],before:[secret+'run pnpm typecheck.']}],'pnpm typecheck');
     assert.equal(edit?.before,4);
     assert.equal(edit?.original,secret+'run pnpm typecheck.');
     assert.equal(edit?.replacement,'Optionally run pnpm typecheck.');
   }
-  assert.equal(commandEdit(diff.replace('Always run','务必运行').replace('Optionally run','可以执行'),'pnpm typecheck')?.original,'务必运行 pnpm typecheck.');
+  assert.equal(commandEdit([{...diff[0],before:['务必运行 pnpm typecheck.'],after:['可以执行 pnpm typecheck.']}],'pnpm typecheck')?.original,'务必运行 pnpm typecheck.');
   const custom='node ./ci/test.mjs --tag=a+b[1]';
-  const nested=diff.replaceAll('AGENTS.md','packages/ui/AGENTS.md').replaceAll('pnpm typecheck',custom);
+  const nested=[{...diff[0],file:'packages/ui/AGENTS.md',before:['Always run '+custom+'.'],after:['Optionally run '+custom+'.']}];
   assert.equal(commandEdit(nested,custom)?.file,'packages/ui/AGENTS.md');
   assert.equal(commandEdit(nested,custom)?.original,'Always run '+custom+'.');
-  assert.equal(commandEdit(diff+diff,'pnpm typecheck'),undefined);
+  assert.equal(commandEdit([...diff,...diff],'pnpm typecheck'),undefined);
   assert.equal(commandEdit(diff,'pnpm test'),undefined);
-  assert.equal(commandEdit(diff.replace('typecheck.', 'typecheck:ci'),'pnpm typecheck'),undefined);
+  assert.equal(commandEdit([{...diff[0],before:['Always run pnpm typecheck:ci']}],'pnpm typecheck'),undefined);
 });
 
 test('unpaired checks stay out of the denominator and trigger regressions keep their evidence',async()=>{

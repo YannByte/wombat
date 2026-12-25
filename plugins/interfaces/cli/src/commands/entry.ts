@@ -1,3 +1,4 @@
+import {isRepetitionCount} from './human-input.js';
 import {terminal} from '../session.js';
 import {preview,previewCases} from './preview.js';
 import {CoreError,type AgentId,type HarnessResult,type OperationInput} from '../contracts.js';
@@ -109,7 +110,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     if (!agent||!model) return {kind:'waiting',reason:'model'};
     const {speed,effort,reviewerEffort,improverEffort,reviewerModel,repetitions}=options;
     if (speed!==undefined && speed!=='fast') throw invalid();
-    if (repetitions!==undefined && repetitions!==1 && repetitions!==3 && repetitions!==5) throw invalid();
+    if (repetitions!==undefined && !isRepetitionCount(repetitions)) throw invalid();
     if(options.dryRun)return previewCases(project,call,{agent,model,reviewerModel,maxSessions:options.sessions,
       trialTimeoutMs:options.trialTimeoutMs,timeoutMs:options.timeoutMs},{suiteId:suite,caseId:selected?.caseId,repetitions,
         mode:options.mode,steps:options.steps,paths:options.paths,improverModel:options.improverModel,
@@ -128,9 +129,9 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
   if (command==='apply'||command==='undo') {
     if (command==='apply'&&!options.revision) throw new CoreError('INVALID_DEFINITION','Pin a revision.',{field:'revision'});
     const changeId=command==='undo'?value.split('.')[0]:value;
-    const review=await call({action:'change_review',project,changeId,revision:options.revision});
-    if (review.kind!=='change'||review.project!==project) throw invalid();
     if(command==='undo'&&options.dryRun){
+      const review=await call({action:'change_review',project,changeId,revision:options.revision});
+      if(review.kind!=='change'||review.project!==project)throw invalid();
       if(review.receiptId!==value||review.status!=='applied')throw invalid();
       return preview({receiptId:value,paths:review.files.map(f=>f.path+' · '+f.afterHash+' → '+(f.beforeHash??'/dev/null'))});
     }
@@ -141,14 +142,13 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       throw new CoreError('INVALID_DEFINITION','Pin the complete evidence reference.',{field:'evaluation'});
     const verification=options.evaluationId?(await evaluation(options.evaluationId)).run?.candidate:undefined;
     if (options.evaluationId&&!verification) throw invalid();
-    if(options.dryRun){
-      if(review.activationVersion!==options.activationVersion||review.activeRevision!==review.revision)throw invalid();
-      return preview({changeId,revision:review.revision,activationVersion:review.activationVersion,
-        unverifiedPaths:review.unverifiedPaths,diff:review.diff});
-    }
-    return action(await call({action:'change_apply',project,changeId,revision:review.revision,reviewedTreeSha256:options.reviewedTreeSha256,
+    const result=await call({action:'change_apply',project,changeId,revision:options.revision!,
+      ...(options.dryRun?{preview:true}:{}),reviewedTreeSha256:options.reviewedTreeSha256,
       activationVersion:options.activationVersion,verification:verification&&{
-        ...verification,assessmentId:options.assessmentId??verification.assessmentId}}));
+        ...verification,assessmentId:options.assessmentId??verification.assessmentId}});
+    if(result.kind!=='change')throw invalid();
+    return options.dryRun?preview({changeId,revision:result.revision,activationVersion:result.activationVersion,
+        unverifiedPaths:result.unverifiedPaths,diff:result.diff}):action(result);
   }
   const control=command==='pause'||command==='cancel'||command==='stop'?command:undefined;
   if (/^[a-f0-9]{64}$/.test(value)) {

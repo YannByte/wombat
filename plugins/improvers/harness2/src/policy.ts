@@ -5,6 +5,9 @@ import {resolveDomain} from './prompts/domains/index.js';
 type Settings={goal?:string;steps?:number;options?:MethodOptions};
 export type Direction='invariant'|'domain-specific';
 
+// A diagnosed entry needs one independently graded workflow comparison.
+export const entryComparison = ():MethodOptions => ({directions:['invariant']});
+
 export function settingsFor(input:Settings) {
   const options=input.options??{};
   // Explicit search controls request Full. A single pinned direction without a

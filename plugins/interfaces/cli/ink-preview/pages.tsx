@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 import {
-  Brand,
+  Brand, Menu,
   Header,
   Rule,
   Keys,
@@ -42,38 +42,7 @@ function Home({ s, w, space }: { s: State; w: number; space: number }) {
   return (
     <Box flexDirection="column" paddingTop={1} paddingBottom={spare >= 2 ? 1 : 0}>
       <Brand compact={compact} />
-      <Box flexDirection="column" marginTop={spare >= 3 ? 2 : 1} gap={rowGap}>
-        {menu.map(([name, description], i) => {
-          const on = i === s.selected;
-          return (
-            <Box
-              key={name}
-              backgroundColor={on ? t.active : undefined}
-              height={rowHeight}
-              alignItems="center"
-            >
-              <Box width={w >= 56 ? 9 : 6} alignItems="center">
-                <Box width={1} height={rowHeight}>
-                  <Text color={t.orange}>{on ? (rowHeight === 3 ? '▎\n▎\n▎' : '▎') : ' '}</Text>
-                </Box>
-                <Text color={on ? t.orange : t.dim} bold={on}>
-                  {w >= 56 ? ' ' : ''}
-                  {on ? '❯ ' : '  '}
-                  {i + 1}
-                </Text>
-              </Box>
-              <Box width={nameWidth}>
-                <Text bold color={on ? t.orange : t.ink}>
-                  {name}
-                </Text>
-              </Box>
-              <Text bold={on} color={on ? t.pale : t.dim}>
-                {description}
-              </Text>
-            </Box>
-          );
-        })}
-      </Box>
+      <Menu {...{menu, w, nameWidth, rowHeight, rowGap, spare, selected:s.selected}} />
       <Box flexDirection="column" marginTop={spare >= 1 ? 1 : 0}>
         <Text color={t.dim}>
           {withProject ? prefix : ''}

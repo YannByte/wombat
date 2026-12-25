@@ -1,3 +1,5 @@
+import {fileEdits} from '../edits.js';
+import {verifyCaseInputs} from '../../services/cases.js';
 import type { AssetFiles } from '../workspace-target.js';
 import type { WorkspaceStorage } from '../workspace-target.js';
 import {lookup,remember} from '../../services/receipt.js';
@@ -35,7 +37,7 @@ type TrialReference = NonNullable<ApplyRequest['verification']>;
 type Lineage = { companions?:string[]; unverifiedPaths?:string[]; lessonUses?: ChangeResult['lessonUses']; baseline: TrialReference; parents: NonNullable<ChangeResult['parents']> };
 type WriteRequest=Extract<ChangeAction,{action:'change_apply'|'change_reselect'}>;
 export type ChangeEvidence = ChangeRequirement & {
-  verified: Pick<import('../../contracts.js').EvaluationPlan,'project'|'changeId'|'revision'|'evaluationId'|'activationVersion'>;
+  verified: Pick<import('../../contracts.js').EvaluationPlan,'project'|'changeId'|'revision'|'evaluationId'|'activationVersion'|'fixture'>;
 };
 type ChangeRequirement = {
   action:WriteRequest['action']; reference:TrialReference; changeId:string; project:string;
@@ -315,33 +317,24 @@ function candidateOf(change: Change, revision = change.activeRevision): Candidat
 }
 
 export function diff(target: string, project: string, candidate:Pick<Candidate,'before'|'after'>): string {
-  const keepNewline = (s: string) => s.match(/[^\n]*\n|[^\n]+$/g) ?? [];
-  const before = keepNewline(candidate.before ?? ''), after = keepNewline(candidate.after);
-  let start = 0, end = 0;
-  while (start < Math.min(before.length, after.length) && before[start] === after[start]) start++;
-  while (end < Math.min(before.length, after.length) - start && before.at(-1 - end) === after.at(-1 - end)) end++;
-  const previous = before.slice(start, before.length - end);
-  const next = after.slice(start, after.length - end);
-  const name = path.relative(project, target).split(path.sep).join('/');
-  const lines = (items: string[], prefix: string) => items.map(line => prefix + line +
-    (line.endsWith('\n') ? '' : '\n\\ No newline at end of file\n')).join('');
-  const oldFile = candidate.before === null ? '/dev/null' : 'a/' + name;
-  return '--- ' + oldFile + '\n+++ b/' + name + '\n@@ -' + (start + Number(previous.length > 0)) + ',' +
-    previous.length + ' +' + (start + Number(next.length > 0)) + ',' + next.length + ' @@\n' +
-    lines(previous, '-') + lines(next, '+');
+  return fileEdits(target,project,candidate).diff;
 }
 
-function result(change: Change, candidate = candidateOf(change), supplied?: Application): ChangeResult {
+function result(change: Change, candidate = candidateOf(change), supplied?: Application, view:{includeEdits?:boolean;reviewedDiff?:string}={}): ChangeResult {
   const application = supplied ?? change.applications.find(item =>
     item.revision === candidate.revision && item.phase === 'applied');
   const status = application?.phase ?? 'proposed';
   const entries=targets(change,candidate);
+  // Reuse the exact diff approved before a write. Never run a bounded
+  // comparison for the first time after a successful mutation.
+  const patches=view.reviewedDiff===undefined?entries.map(item=>fileEdits(item.path,change.project,item)):[];
   const files=entries.map((item,index)=>({path:path.relative(change.project,item.path).split(path.sep).join('/'),
     beforeHash:digestOrAbsent(item.before),afterHash:digest(item.after),written:index<(application?.written??0)}));
   const { revision, goal, origin, before, after, checkEvidence } = candidate;
   return { outputVersion: 3, kind: 'change', changeId: change.id, revision, activeRevision: change.activeRevision,
     activationVersion: change.activationVersion, project: change.project, path: change.path, origin, goal,
-    beforeHash: digestOrAbsent(before), afterHash: digest(after), diff:entries.map(item=>diff(item.path,change.project,item)).join(''), status, files,
+    beforeHash: digestOrAbsent(before), afterHash: digest(after), diff:view.reviewedDiff??patches.map(p=>p.diff).join(''), status, files,
+    ...(view.includeEdits?{edits:patches.flatMap(p=>p.edits)}:{}),
     treeSha256:treeFingerprint(files.map(item=>({root:'workspace',path:item.path,sha256:item.afterHash,executable:false}))),
     ...(candidate.parentRevision?{parents:[{changeId:change.id,revision:candidate.parentRevision}]}:{}),
     ...(checkEvidence ? { checkEvidence } : {}),
@@ -386,7 +379,7 @@ function verifyLocation(io:AssetFiles, project: string): void {
   io.assertDataOutside(project, 'workspace-locks-v1');
 }
 
-function update(transaction: WorkspaceStorage, selected: string, id: string, work: (change: Change, file: ChangeStore) => ChangeResult, receiptId?: string): ChangeResult {
+function update(transaction: WorkspaceStorage, selected: string, id: string, work: (change: Change, file: ChangeStore) => ChangeResult, receiptId?: string, preview=false): ChangeResult {
   const file = changeStore(transaction.files, id);
   const initial = readChange(transaction, file, id);
   const project = transaction.files.projectRoot(selected);
@@ -398,7 +391,9 @@ function update(transaction: WorkspaceStorage, selected: string, id: string, wor
     // Recovery can persist progress. Verify ownership before it touches the record.
     if (change.project !== project || transaction.files.projectRoot(selected) !== project) throw conflict();
     if (receiptId && !change.applications.some(application => application.receiptId === receiptId)) throw missing();
-    recover(transaction, file, change);
+    if(preview){
+      if(change.applications.some(a=>a.phase==='applying'||a.phase==='undoing'))throw conflict();
+    }else recover(transaction, file, change);
     return work(change, file);
   });
 }
@@ -427,8 +422,9 @@ export function proposeChange(transaction: WorkspaceStorage, edit: Omit<Edit, 'g
     const change: Change = { version: 2, id, project, path: target, activeRevision: candidate.revision, activationVersion: 1,
       revisions: [candidate], applications: [], selections: [] };
     verifyBefore(transaction.files, change, candidate,0,true);
+    const review=result(change, candidate);
     save(transaction, file, change, op);
-    return result(change, candidate);
+    return review;
   });
 }
 
@@ -477,8 +473,9 @@ export function proposeWorkspaceEdit(transaction: WorkspaceStorage, request: Pro
       if (!change.revisions.some(item => item.revision === next.revision)) change.revisions.push(next);
       change.activeRevision = next.revision;
       change.activationVersion++;
+      const review=result(change);
       save(transaction, file, change, op);
-      return result(change);
+      return review;
     });
   }
   if (!path.isAbsolute(request.project) || !validText(request.goal, 512)) throw invalid('Specify an absolute workspace and a goal.');
@@ -545,7 +542,7 @@ export function evidenceForWrite(transaction: WorkspaceStorage, request:WriteReq
     activationVersion:action==='change_apply'&&!reselected?activationVersion:undefined,baseline:candidate.lineage?.baseline};
 }
 
-function requireEvidence(file:ChangeStore,change:Change,candidate:Candidate,request:WriteRequest,proof?:ChangeEvidence) {
+function requireEvidence(io:AssetFiles,file:ChangeStore,change:Change,candidate:Candidate,request:WriteRequest,proof?:ChangeEvidence) {
   if (!proof || proof.verified.evaluationId!==proof.reference.evaluationId ||
       proof.verified.changeId!==change.id || proof.verified.project!==change.project ||
       proof.verified.revision!==candidate.revision ||
@@ -554,6 +551,7 @@ function requireEvidence(file:ChangeStore,change:Change,candidate:Candidate,requ
       proof.revision!==candidate.revision || !sameReference(proof.reference,request.verification) ||
       !sameReference(proof.baseline,candidate.lineage?.baseline))
     throw new CoreError('CHANGE_UNVERIFIED','The verification does not cover this revision.');
+  if(proof.verified.fixture)verifyCaseInputs(io,change.project,proof.verified.fixture);
   if (proof.version!==file.version || proof.activationVersion!==undefined && proof.activationVersion!==change.activationVersion)
     throw conflict();
 }
@@ -573,16 +571,17 @@ function reselect(transaction: WorkspaceStorage, change: Change, file: ChangeSto
   if (candidate.checkEvidence && !request.verification) verifyCheckEvidence(change, candidate, repair);
   else {
     if (!request.verification) throw new CoreError('CHANGE_UNVERIFIED', 'Select a verified candidate trial.');
-    requireEvidence(file,change,candidate,request,proof);
+    requireEvidence(transaction.files,file,change,candidate,request,proof);
   }
   verifyBefore(transaction.files, change, candidate);
-  authorize({effects:['asset'],operation:'change.reselect',project:change.project,details:{request,diff:result(change,candidate).diff}});
+  const {diff}=result(change,candidate);
+  authorize({effects:['asset'],operation:'change.reselect',project:change.project,details:{request,diff}});
   change.activeRevision = candidate.revision;
   change.activationVersion++;
   change.selections.push({ requestId: request.requestId, expected: request.activationVersion,
     revision: request.revision, reason: request.reason, verification: request.verification });
   save(transaction, file, change);
-  return result(change, candidate);
+  return result(change, candidate, undefined, {reviewedDiff:diff});
 }
 
 function createDirectories(transaction: WorkspaceStorage, change: Change, application: Application, file: ChangeStore,target:string): void {
@@ -607,25 +606,26 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
   const { revision, activationVersion, verification } = request;
   if (change.activeRevision !== revision || change.activationVersion !== activationVersion) throw conflict();
   const candidate = candidateOf(change);
+  const review=result(change,candidate);
   // A manual review cannot substitute for a failed or missing trial on a runnable revision.
   const manual=(candidate.lineage??candidate.joint)?.unverifiedPaths;
   if (manual) {
-    if (verification || request.reviewedTreeSha256!==result(change,candidate).treeSha256)
+    if (verification || request.reviewedTreeSha256!==review.treeSha256)
       throw new CoreError('CHANGE_UNVERIFIED','Review the untested components and pin the entire tree.');
   } else if (request.reviewedTreeSha256) throw invalid('This revision requires its normal evidence.');
   const currentApplication = change.applications.find(item => item.phase === 'applied');
   if (currentApplication) {
     if (currentApplication.activationVersion !== activationVersion || !sameReference(currentApplication.verification,verification) ||
         observedProgress(transaction.files, change,candidate)!==targets(change,candidate).length) throw conflict();
-    return result(change, candidate, currentApplication);
+    return result(change, candidate, currentApplication, {reviewedDiff:review.diff});
   }
   if (candidate.origin === 'check') verifyCheckEvidence(change, candidate, repair);
   if (candidate.lineage && !verification && !manual) throw new CoreError('CHANGE_UNVERIFIED', 'An exploration requires verified improvement.');
-  if (verification) requireEvidence(file,change,candidate,request,proof);
+  if (verification) requireEvidence(transaction.files,file,change,candidate,request,proof);
   const pending=change.applications.find(a=>a.phase==='applying'||a.phase==='undoing');
   if (pending && (pending.phase!=='applying'||!sameReference(verification,pending.verification))) throw conflict();
   verifyBefore(transaction.files, change,candidate,pending?.written);
-  const review=result(change,candidate);
+  if(request.preview)return review;
   const executionScopeSha256=authorize({effects:['write'],operation:'change.apply',project:change.project,details:{
     changeId:change.id,revision,activationVersion,goal:candidate.goal,treeSha256:review.treeSha256,
     files:review.files,diff:review.diff,unverifiedPaths:manual,checkEvidence:candidate.checkEvidence,verification,
@@ -639,7 +639,10 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
   const entries=targets(change,candidate);
   for (let i=application.written;i<entries.length;i++) {
     const item=entries[i];
-    const validate=()=>verifyBefore(transaction.files, change,candidate,i);
+    const validate=()=>{
+      if(proof?.verified.fixture)verifyCaseInputs(transaction.files,change.project,proof.verified.fixture);
+      verifyBefore(transaction.files, change,candidate,i);
+    };
     validate();
     if (item.before===null) {
       createDirectories(transaction, change,application,file,item.path);
@@ -655,7 +658,7 @@ function apply(transaction: WorkspaceStorage, change: Change, file: ChangeStore,
     save(transaction, file,change);
   }
   if (recover(transaction, file, change) !== 'applied') throw conflict();
-  return result(change, candidate, application);
+  return result(change, candidate, application, {reviewedDiff:review.diff});
 }
 
 function undo(transaction: WorkspaceStorage, change: Change, file: ChangeStore, receiptId: string, authorize:Authorize): ChangeResult {
@@ -700,7 +703,7 @@ function undo(transaction: WorkspaceStorage, change: Change, file: ChangeStore, 
   application.phase='undone';
   change.activationVersion++;
   save(transaction, file,change);
-  return result(change, candidate, application);
+  return result(change, candidate, application, {reviewedDiff:review.diff});
 }
 
 export function changeAction(transaction: WorkspaceStorage, request: ChangeAction, repair: RepairProof, proof: ChangeEvidence|undefined,
@@ -721,12 +724,12 @@ export function changeAction(transaction: WorkspaceStorage, request: ChangeActio
       case 'change_review': {
         const candidate = candidateOf(change, request.revision);
         const last = [...change.applications].reverse().find(item => item.revision === candidate.revision);
-        return result(change, candidate, last);
+        return result(change, candidate, last, {includeEdits:request.includeEdits});
       }
       case 'change_reselect': return reselect(transaction, change, file, request, repair, proof,authorize);
       case 'change_apply': return apply(transaction, change, file, request, repair, proof,authorize);
     }
-  });
+  },undefined,request.action==='change_apply'&&request.preview);
 }
 
 // Rules may report unresolved requirements, but must never silently

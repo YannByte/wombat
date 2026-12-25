@@ -40,7 +40,7 @@ export function requirements(text:string){
   return {rules,partial,identity,constraints};
 }
 
-type Call={start?:string;step:{action:string;id:string;result:string};end?:string};
+type Call={start?:string;progress?:unknown;step:{action:string;id:string;result:string};end?:string};
 export function matches(rule:Rule,label:string){
   if(rule.action==='tests')return /(?:^| )test$|pytest$/.test(label);
   if(rule.action==='typecheck')return /(?:^| )typecheck$/.test(label);
@@ -55,10 +55,13 @@ export function assess(record:ExecutionRecord,calls:Call[],gaps:Set<string>,goal
     calls.some(c=>c.start&&c.end)&&!calls.some(c=>c.start&&(!c.end||c.step.action==='command'));
   const checks=goal.rules.map((rule):DiagnosisRequirement=>{
     const seen=calls.filter(c=>c.start&&matches(rule,c.step.action));
-    const steps=[...new Set(seen.map(c=>c.step.id))].slice(0,16);
+    // Keep the first attempt and the result that actually determines status.
+    const ids=[...new Set(seen.map(c=>c.step.id))];
+    const steps=ids.length>16?[...ids.slice(0,8),...ids.slice(-8)]:ids;
+    const last=seen.at(-1);
     const status=rule.mode==='forbidden'?seen.length?'violated':complete?'respected':'not_observed':
-      !seen.length?complete&&rule.action!=='tests'&&rule.action!=='typecheck'?'omitted':'not_observed':
-      seen.at(-1)!.step.result==='success'?'passed':seen.at(-1)!.step.result==='unknown'?'unknown':'failed';
+      !last?complete&&rule.action!=='tests'&&rule.action!=='typecheck'?'omitted':'not_observed':
+      last.step.result==='success'&&!last.progress?'passed':last.step.result==='unknown'||last.step.result==='success'?'unknown':'failed';
     if(seen.length>16)gaps.add('REQUIREMENT_LINK_LIMIT');
     return {...rule,status,steps};
   });

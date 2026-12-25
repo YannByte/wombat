@@ -24,7 +24,7 @@ const publicDependencies = {
   'plugins/improvers/harness2': ['@wombat/runtime', '@wombat/improvement'],
   'plugins/improvers/rules': ['@wombat/improvement', '@wombat/runtime'],
   'plugins/maintenance': ['@wombat/runtime'],
-  'plugins/interfaces/cli': ['@wombat/workspace','@wombat/runtime','@wombat/maintenance','@wombat/evaluation','@wombat/improvement'],
+  'plugins/interfaces/cli': ['@wombat/maintenance/version','@wombat/workspace','@wombat/runtime','@wombat/maintenance','@wombat/evaluation','@wombat/improvement'],
   'packages/wombat': [
     '@wombat/maintenance/installation',
     ...workspacePackages

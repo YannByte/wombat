@@ -1,5 +1,5 @@
 import type {DiagnosisBehavior,DiagnosisDetail,DiagnosisRequirement} from '../contracts.js';
-import {failedCall} from './behavior.js';
+import {failedCall,observedCost} from './behavior.js';
 import {matches,requirements} from './requirements.js';
 import type {ExecutionTrace} from './trace.js';
 
@@ -29,6 +29,11 @@ function outcome(v:ExecutionTrace,r:DiagnosisRequirement):Outcome{
   if(r.status==='respected')return 'passed';
   if(r.status!=='passed')return 'unknown';
   // A green command is evidence about its input, not about later edits.
+  // Native step grouping can put a later edit on the check's own step.
+  if(v.lastChange){
+    const last=v.calls.findLast(c=>c.start&&matches(r,c.step.action));
+    if(!last?.end||v.lastChange.localeCompare(last.end,'en',{numeric:true})>0)return 'unknown';
+  }
   const i=v.steps.findLastIndex(s=>r.steps.includes(s.id));
   if(i<0||v.steps.slice(i+1).some(s=>s.effects?.some(e=>e.status!=='none')))return 'unknown';
   return 'passed';
@@ -39,31 +44,17 @@ function verdict(values:Outcome[]):Outcome{
   return values.includes('failed')?'failed':values.length&&values.every(s=>s==='passed')?'passed':'unknown';
 }
 
-// A single failed step may occur in several findings. Token samples may
-// describe several steps, and commands from different tasks can overlap.
-function observedCost(views:ExecutionTrace[]){
-  const steps=new Map(views.flatMap(v=>v.calls.filter(failedCall).map(c=>[c.step.id,c.step] as const)));
-  if(!steps.size)return {};
-  let duration=0,until=-Infinity,tokens=0;
-  const usage=new Map<string,number>();
-  for(const s of [...steps.values()].sort((a,b)=>(a.started??'').localeCompare(b.started??''))){
-    const start=Date.parse(s.started??''),end=start+(s.durationMs??NaN);
-    duration+=Math.max(0,end-Math.max(start,until));
-    until=Math.max(until,end);
-    const key=s.usageRef??s.id;
-    if(s.tokens===undefined||usage.has(key)&&usage.get(key)!==s.tokens)tokens=NaN;
-    else if(!usage.has(key)){usage.set(key,s.tokens);tokens+=s.tokens;}
-  }
-  return {durationMs:Number.isSafeInteger(duration)?duration:undefined,tokens:Number.isSafeInteger(tokens)?tokens:undefined};
-}
-
 export function taskBehavior(all:ExecutionTrace[],details:DiagnosisDetail[],receipt?:Adoption,coverage?:string):DiagnosisBehavior|undefined{
   const views=all.filter(v=>v.ended&&!v.trial);
   if(!views.length&&!receipt)return;
   const tasks=Map.groupBy(views,v=>v.task);
   const checks=new Map<string,Check>();
+  const failures=views.flatMap(v=>{
+    const ids=new Set(v.calls.filter(failedCall).map(c=>c.step.id));
+    return v.steps.filter(s=>ids.has(s.id));
+  });
   const summary:DiagnosisBehavior={completed:tasks.size,conclusive:0,unknown:0,checks:[],omitted:0,
-    recovered:0,corrections:0,...observedCost(views)};
+    recovered:0,corrections:0,...observedCost(failures)};
   const recovered=new Set(details.filter(d=>d.recovery.length&&!d.gaps.includes('UNRESOLVED_FAILURE')).map(d=>d.execution));
   for(const executions of tasks.values()){
     const correction=executions.find(v=>correctionSignals(v).length);

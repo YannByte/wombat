@@ -125,3 +125,70 @@ test('structured follow-ups stay in one thread, verify identity and never restar
     assert.equal(attempts[0].reason,mode==='valid'?undefined:mode==='wrong-id'?'ROLE_INVALID_OUTPUT':'CAPABILITY_UNAVAILABLE');
   }
 });
+
+test('the same envelope decoder handles intermediate and final BOMs without relaxing identity checks',async()=>{
+  for(const [mode,expected] of [['bom',undefined],['wrong','ATTEMPT_ID_MISMATCH'],['bad','INVALID_JSON'],
+    ['extra','INVALID_ENVELOPE'],['native','SESSION_INVALID_OUTPUT'],['missing','EMPTY_RESPONSE'],['large','RESPONSE_LIMIT'],['multiple','INVALID_JSON']] as const){
+    const attempts:RoleAttempt[]=[],failures:string[]=[];
+    let turns=0,reads=0,validated=0;
+    const session=readTurn(work=>work('home','work'),{async open(){
+      return {cumulativeTurns:true,async close(){},async cancel(){},async *events(){},
+        async send({text}){
+          const {attemptId}=JSON.parse(text);
+          const result=++turns===1?{inspect:'step'}:{done:true};
+          const reply=JSON.stringify({attemptId:turns===2&&mode==='wrong'?'wrong':attemptId,result,
+            ...(turns===2&&mode==='extra'?{other:1}:{})});
+          if(turns===2&&mode==='native')
+            return {status:'failed' as const,reason:'ROLE_INVALID_OUTPUT',traceComplete:false,commands:[],usage:{status:'observed' as const,total:20}};
+          const response=mode==='bom'?'\uFEFF'+reply:turns===1?reply:
+            mode==='bad'?'{':mode==='large'?'中'.repeat(22000):mode==='missing'?'':mode==='multiple'?reply+reply:reply;
+          return {status:'completed' as const,traceComplete:true,commands:[],response,usage:{status:'observed' as const,total:turns*10}};
+        }};
+    }},{binary:'test',isolation:'test',version:'test'},{model:'fixture'});
+    const output=await call({model:'fixture',agent:'codex',maxAttempts:1,binding:{isolation:'test',version:'test'},
+      timeoutMs:10000,signal:new AbortController().signal,session,invalidOutput:reason=>failures.push(reason),
+      continuation(value){
+        if(value&&typeof value==='object'&&'inspect' in value){reads++;return {evidence:'test'};}
+      }},attempts,'diagnoser',{},'test',value=>{validated++;return value;});
+    assert.equal(turns,2,mode);
+    assert.equal(reads,1);
+    assert.equal(attempts.length,1);
+    assert.equal(attempts[0].usage?.total,20);
+    assert.equal(attempts[0].reason,expected?'ROLE_INVALID_OUTPUT':undefined);
+    assert.equal(validated,expected?0:1);
+    assert.deepEqual(failures,expected?[expected]:[]);
+    assert.deepEqual(output,expected?undefined:{done:true});
+  }
+});
+
+test('duplicate JSON keys cannot authorize a read or overwrite a final result',async()=>{
+  for(const [extra,body,valid=false] of [
+    ['"attemptId":"wrong",','{"inspect":"x"}'],
+    ['"\\u0061ttemptId":"wrong",','{"inspect":"x"}'],
+    ['"result":false,','{"inspect":"x"}'],
+    ['','{"inspect":"x","inspect":"x"}'],
+    ['','{"items":[{"a":1,"\\u0061":2}]}'],
+    ['','{"items":[{"a":1},{"a":2}],"note":"\\"a\\":{}"}',true]
+  ] as const){
+    const attempts:RoleAttempt[]=[],failures:string[]=[];
+    let reads=0,validated=0,sends=0;
+    const output=await call({model:'fixture',agent:'codex',maxAttempts:1,binding:{isolation:'test',version:'test'},
+      timeoutMs:1000,signal:new AbortController().signal,invalidOutput:reason=>failures.push(reason),
+      session:{reviewFiles:false,bundleReview:false,async send(text,_signal,_files,_prefix,next){
+        sends++;
+        const response='{'+extra+'"attemptId":"'+JSON.parse(text).attemptId+'","result":'+body+'}';
+        const turn={status:'completed' as const,response,traceComplete:true,commands:[]};
+        next?.(turn);
+        return turn;
+      }},continuation(value){
+        if(value&&typeof value==='object'&&'inspect' in value){reads++;return {evidence:'test'};}
+      }
+    },attempts,'diagnoser',{},'test',value=>{validated++;return value;});
+    assert.equal(sends,1);
+    assert.deepEqual(failures,valid?[]:['DUPLICATE_JSON_KEY'],extra+body);
+    assert.equal(reads,0);
+    assert.equal(validated,valid?1:0);
+    assert.deepEqual(output,valid?JSON.parse(body):undefined);
+    assert.equal(attempts[0].status,valid?'accepted':'rejected');
+  }
+});

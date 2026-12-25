@@ -24,15 +24,16 @@
     "@wombat/evaluation": "workspace:*",
     "@wombat/improvement": "workspace:*",
     "@wombat/maintenance": "workspace:*",
-    "@wombat/workspace": "workspace:*"
+    "@wombat/workspace": "workspace:*",
+    "ink": "8.0.0",
+    "react": "19.3.0",
+    "string-width": "9.0.0",
+    "wrap-ansi": "10.0.2"
   },
   "devDependencies": {
     "@types/node": "22.20.4",
     "@types/react": "19.3.0",
-    "ink": "8.0.0",
     "ink-testing-library": "4.0.0",
-    "react": "19.3.0",
-    "string-width": "9.0.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   },

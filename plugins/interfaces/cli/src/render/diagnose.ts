@@ -43,6 +43,7 @@ export function evidenceLabel(code:string){
     case 'INSUFFICIENT_EVIDENCE':return t('cli.diagnosis.INSUFFICIENT_EVIDENCE');
     case 'NO_MODEL_INPUT':return t('cli.diagnosis.NO_MODEL_INPUT');
     case 'ACTIVE':return t('cli.diagnosis.ACTIVE');
+    case 'NOT_COMPLETED':return t('cli.tui.incomplete');
     case 'OUTSIDE_WINDOW':return t('cli.diagnosis.OUTSIDE_WINDOW');
     case 'UNVERIFIED_SOURCE_OR_PROJECT':return t('cli.diagnosis.UNVERIFIED_SOURCE_OR_PROJECT');
     case 'TRIAL_OR_SUBAGENT':return t('cli.diagnosis.TRIAL_OR_SUBAGENT');

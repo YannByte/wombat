@@ -12,7 +12,7 @@ function follows(before:Call,after:Call) {
   return before.objective===after.objective&&later(before,after);
 }
 export function failedCall(c:Call){
-  return (!c.noMatch&&['failure','timeout','blocked'].includes(c.step.result))||c.step.verdict==='fail';
+  return !!c.progress||(!c.noMatch&&['failure','timeout','blocked'].includes(c.step.result))||c.step.verdict==='fail';
 }
 
 // A check of the current state can explain a detour, but does not complete the failed operation.
@@ -22,7 +22,7 @@ function followups(view:ExecutionTrace,failed:Call[]){
     for(const c of view.calls){
       if(!c.start||!later(f,c))continue;
       if(follows(f,c))break;
-      if(c.step.result==='success'&&(f.directory===c.directory||f.step.action===c.step.action))ids.add(c.step.id);
+      if(c.step.result==='success'&&!failedCall(c)&&(f.directory===c.directory||f.step.action===c.step.action))ids.add(c.step.id);
       break;
     }
   }
@@ -52,6 +52,28 @@ function recommendation(view:ExecutionTrace,call:Call,followup:string[]){
     test:'Repeat the same operation under the original conditions and independently check the expected effect.'};
 }
 
+// Count overlapping measured intervals once. Native durations without a clock
+// origin are observed command work, not elapsed wall time or potential savings.
+export function observedCost(steps:DiagnosisDetail['steps']){
+  if(!steps.length)return {};
+  let duration=0,until=-Infinity,tokens=0;
+  const usage=new Map<string,number>();
+  const unique=new Map(steps.map(s=>[s.id,s]));
+  for(const s of [...unique.values()].sort((a,b)=>(a.started??'').localeCompare(b.started??''))){
+    if(s.durationMs===undefined)duration=NaN;
+    else if(!s.started)duration+=s.durationMs;
+    else{
+      const start=Date.parse(s.started),end=start+s.durationMs;
+      duration+=Math.max(0,end-Math.max(start,until));
+      until=Math.max(until,end);
+    }
+    const key=s.usageRef??s.id;
+    if(s.tokens===undefined||usage.has(key)&&usage.get(key)!==s.tokens)tokens=NaN;
+    else if(!usage.has(key)){usage.set(key,s.tokens);tokens+=s.tokens;}
+  }
+  return {durationMs:Number.isSafeInteger(duration)?duration:undefined,tokens:Number.isSafeInteger(tokens)?tokens:undefined};
+}
+
 export function retryCount(view:ExecutionTrace,detail:DiagnosisDetail){
   const failed=view.calls.filter(c=>detail.evidence.includes(c.step.id)&&failedCall(c));
   const recovered=view.calls.filter(c=>detail.recovery.includes(c.step.id)&&c.step.result==='success');
@@ -73,7 +95,7 @@ export function observe(view:ExecutionTrace) {
   for(const calls of groups.values()){
     // A retry can reach a different failure. Keep the exact target for recovery,
     // but never attribute the second error to the first one's diagnostic.
-    const failures=Map.groupBy(calls.filter(failedCall),c=>hash(c.step.result,c.diagnostic));
+    const failures=Map.groupBy(calls.filter(failedCall),c=>hash(c.step.result,c.diagnostic,c.progress,c.scriptError));
     for(const failed of failures.values())record(calls,failed);
   }
   // Absence can only be checked over a bounded, complete execution. Cite the
@@ -117,7 +139,10 @@ export function observe(view:ExecutionTrace) {
     // Generic log text may vary between attempts. A specific diagnostic
     // identifies a separate symptom even when the command and exit match.
     const specific=problem&&problem.summary!=='Error reported';
-    const signature=first.verification&&first.step.command?
+    const {progress,scriptError}=first;
+    const receipt=progress?'Log reports a stop at '+progress.stopped+
+      (progress.completed.length?' after '+progress.completed.join(', '):'')+'. Outer result '+first.step.result:undefined;
+    const signature=progress?hash('runner-stop',progress,scriptError):scriptError?hash('child-error',scriptError):first.verification&&first.step.command?
       hash(first.objective,first.step.command,first.step.result,...specific?
         [problem.summary,problem.identity,problem.packageName,problem.skillImporter]:[]):
       problem?hash(first.family??first.objective,problem.summary,problem.identity,problem.skillImporter):undefined;
@@ -127,8 +152,8 @@ export function observe(view:ExecutionTrace) {
     const unresolved=failed.some(f=>!recovered.some(c=>follows(f,c)));
     observations.push({id:hash(execution,evidence),execution,source,version,ended,outcome,steps,links,evidence,recovery,followup,signature,
       expectation:!expected?'Operation attempted during the task. Its relationship to the user goal is unconfirmed.':failed[0].check?'Run the required verification command.':requestedTest?'Run the requested tests.':'Complete the requested command '+failed[0].step.action+'.',
-      observation:first.step.action+' '+(first.step.verdict==='fail'?'failed verification':first.step.result==='failure'?'failed':first.step.result)+
-        (problem?' ('+symptom+')':'')+(advice.inspected?' followed by task show':'')+
+      observation:(receipt??first.step.action+' '+(first.step.verdict==='fail'?'failed verification':first.step.result==='failure'?'failed':first.step.result)+
+        (problem?' ('+symptom+')':''))+(scriptError?' ('+scriptError.code+')':'')+(advice.inspected?' followed by task show':'')+
         (recovery.length?' before '+recovered[0].step.action+' succeeded.':'.'),
       candidates:candidates.steps,responsible:[],layers:[],counterevidence:[],
       gaps:[...new Set([...view.gaps,...candidates.gaps,...unresolved&&recovery.length?['UNRESOLVED_FAILURE']:[],'CAUSE_UNKNOWN'])],

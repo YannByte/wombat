@@ -22,11 +22,15 @@
     "cordis": "4.0.0-rc.15",
     "@wombat/runtime": "workspace:*",
     "js-yaml": "4.3.2",
-    "mdast-util-from-markdown": "2.0.2"
+    "mdast-util-from-markdown": "2.0.2",
+    "diff": "10.0.1",
+    "tree-sitter-bash": "0.25.1",
+    "web-tree-sitter": "0.25.10"
   },
   "license": "MIT",
   "devDependencies": {
     "@types/js-yaml": "4.0.9",
-    "tsx": "4.23.15"
+    "tsx": "4.23.15",
+    "fast-check": "5.0.1"
   }
 }

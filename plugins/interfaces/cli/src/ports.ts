@@ -28,7 +28,7 @@ export type TaskReply = Preview
 export type CatalogReply = Preview
   | {kind:'result';value:HarnessResult}
   | {kind:'record';subject?:{changeId:string;revision:string;id:string;runId?:string};review?:Extract<HarnessResult,{kind:'change'}>;data:unknown;label:string|{state:string;count:number}|{left:string;right:string}|{execution:string;passRate:number|null};waiting?:boolean};
-export type Query = Partial<Pick<RunContext,'progress'|'step'|'signal'>>;
+export type Query = Partial<Pick<RunContext,'progress'|'step'|'signal'>>&{completedOnly?:boolean};
 type Async<F> = F extends (...args:infer A)=>infer R ? (...args:A)=>Promise<Awaited<R>> : never;
 export type Result<T> = {
   status: 'completed' | 'in_progress' | 'waiting' | 'failed' | 'blocked' | 'partial';
@@ -46,6 +46,8 @@ type Review={project:string;reply?:unknown}&(
   {kind:'reflection';request:Extract<OperationInput,{action:'reflection'}>});
 export type TrialOutput=Awaited<ReturnType<Evaluation['instructionTrial']>>|{records:ReturnType<Evaluation['trialSearch']>};
 export interface Operations {
+  verification:ReturnType<Improvement['verificationService']>;
+  home?(cwd:string,selection?:string):{project:string;latest?:{id:string;total:number}}|undefined;
   trial(verb:'preview'|'start'|'next'|'status'|'cancel'|'find',body:Record<string,unknown>,signal:AbortSignal):Promise<TrialOutput>;
   review(input:Review,signal:AbortSignal):Promise<Record<string,unknown>>;
   references?:{
@@ -62,6 +64,7 @@ export interface Operations {
   saveSnapshot(project:string,html:string):string;
   material(project:string,path:string,optional?:boolean):string|null;
   suiteCases(project:string,id:string):string[];
+  previewRepair?(source:{project:string;checkId:string;findingId:string},signal:AbortSignal):Promise<string|undefined>;
   previewDiagnosis(input:Extract<OperationInput,{action:'diagnose'}>):Record<string,unknown>;
   previewComparison(criteria:Parameters<Evaluation['previewComparison']>[0],signal:AbortSignal):Promise<number>;
   previewSuite(input:import('@wombat/evaluation').SuitePreviewInput,signal:AbortSignal):Promise<ReturnType<Evaluation['previewSuite']>>;

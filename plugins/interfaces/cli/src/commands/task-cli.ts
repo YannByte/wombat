@@ -3,50 +3,24 @@ import {execute} from './execution.js';
 import {moreCommands,usageLines} from './help.js';
 import {terminal} from '../session.js';
 import {readValue} from './detail-cli.js';
-import {subcommands,taskValues as valued} from './routes.js';
+import {subcommands,taskRoute,taskValues} from './routes.js';
 import {checkReference} from './finding.js';
 import {resolve} from 'node:path';
 import {workspaceCommand,summarize} from '../render/tasks.js';
 import type {Command} from '../ports.js';
 import {t} from '../copy/index.js';
 
-import {cliErrorOutput} from '../render/cli-error.js';
 import {outputFields} from './fields.js';
-import {executionExit,printResult} from '../render/output.js';
-import {invalidInput,parseOptions,withCancellation} from './human-input.js';
+import {printFailure,executionExit,printResult} from '../render/output.js';
+import {invalidInput,integer,parseOptions,withCancellation} from './human-input.js';
 
-export function isCommand(value:string):value is Command {return Object.hasOwn(valued,value);}
-
-const taskUsage=[
-  "wombat improve GOAL [PATH …] --agent AGENT [--model MODEL]",
-  "wombat improve --from D_REF:NUMBER",
-  "wombat improve GOAL PATH --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --agent codex",
-  "wombat agents",
-  "wombat models --agent AGENT",
-  "wombat eval CASE --agent AGENT --model MODEL [--sessions N] [--trial-timeout-ms MS] [--timeout-ms MS] [--executor-effort LEVEL] [--reviewer-agent AGENT] [--reviewer-model MODEL] [--reviewer-speed fast] [--reviewer-effort LEVEL] [--executor-fast] [--repetitions 1|3|5]",
-  "wombat eval --suite SUITE_ID --agent AGENT --model MODEL [--sessions N] [--trial-timeout-ms MS] [--timeout-ms MS] [--executor-effort LEVEL] [--reviewer-agent AGENT] [--reviewer-model MODEL] [--reviewer-speed fast] [--reviewer-effort LEVEL] [--executor-fast]",
-  "wombat improve --from CHECK_ID:FINDING_ID [--method rules]",
-  "wombat improve GOAL [PATH …] --mode suggest [--preserve TEXT] [--correction FILE] [--task ID] [--improver-agent current|AGENT] [--improver-model MODEL]",
-  "wombat improve [--method harness2] [--mode quick|full] [--direction invariant|domain-specific] [--reuse EXPLORATION_ID] [--from CHECK_ID:FINDING_ID] \"GOAL\" [PATH …] --case CASE_ID --agent AGENT --model MODEL [--executor-effort LEVEL] [--improver-agent AGENT|current] [--improver-model MODEL] [--improver-effort LEVEL] [--improver-fast] [--reviewer-agent AGENT] [--reviewer-model MODEL] [--reviewer-speed fast] [--reviewer-effort LEVEL] [--executor-fast] [--domain general|code|web|office] [--category CATEGORY] [--strategy sequential|parallel] [--steps K] [--sessions N]",
-  "wombat status ID [--run RUN_ID] [--brief]",
-  "wombat pause ID [--run RUN_ID]",
-  "wombat cancel ID [--run RUN_ID]",
-  "wombat stop ID [--run RUN_ID]",
-  "wombat resume ID [--run RUN_ID] [--step-budget-ms MS] [--continue TOKEN]",
-  "wombat apply C_REF [--dry-run]",
-  "wombat undo U_REF [--dry-run]",
-  "wombat apply CHANGE_ID --revision REVISION --activation-version VERSION [--evaluation ID --run RUN_ID --assessment ID]",
-  "wombat undo RECEIPT_ID",
-];
+export function isCommand(value:string):value is Command {return Object.hasOwn(taskValues,value);}
 
 export async function taskCli(command:Command,args:string[]) {
-  const planning=command==='eval'||command==='improve';
-  const extra=planning?['--dry-run','--save-plan']:command==='apply'||command==='undo'?['--dry-run']:[];
-  const fast=command==='improve'?['--executor-fast','--improver-fast']:command==='eval'?['--executor-fast']:[];
-  const {get,positionals,json,help,flags,values}=parseOptions(args,
-    command==='agents'||command==='models'?valued[command]:['--project','--fields',...valued[command]],[...fast,...extra,...command==='status'?['--brief']:[]]);
+  const {planning,fast,valued,booleans,usage}=taskRoute(command);
+  const {get,positionals,json,help,flags,values}=parseOptions(args,valued,booleans);
   if (help) {
-    const text=[t(`cli.task.help.${command}`),...taskUsage.filter(line=>line.split(' ')[1]===command).map(usageLines),
+    const text=[t(`cli.task.help.${command}`),...usage.map(usageLines),
       ...planning?[t('cli.runOptions')]:[],...command==='agents'||command==='models'?[]:[t('cli.catalog.help')],moreCommands(subcommands(command))].filter(Boolean).join('\n');
     terminal().stdout.write((json?JSON.stringify({outputVersion:1,command:'wombat '+command,commands:subcommands(command),help:text,examples:[],next:[]}):text)+'\n');
     return 0;
@@ -92,8 +66,7 @@ export async function taskCli(command:Command,args:string[]) {
   const number=(key:string)=>{
     const value=get(key);
     if (!value) return;
-    if (!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))) invalidInput(key);
-    return Number(value);
+    return integer(value,key);
   };
   return withCancellation(async signal=>{
     try {
@@ -119,9 +92,7 @@ export async function taskCli(command:Command,args:string[]) {
       printResult(summarize(result,flags.has('--brief')),json,fields,false,false,get('--project'));
       return command==='status'?0:executionExit(result.status);
     } catch(error) {
-      const {error:failure}=cliErrorOutput(error,signal.aborted);
-      printResult({status:'failed',summary:failure.message,data:failure},json,undefined,false,false,get('--project'));
-      return failure.code==='CANCELLED'?130:1;
+      return printFailure(error,signal,json,{project:get('--project')});
     }
   });
 }

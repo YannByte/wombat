@@ -161,3 +161,19 @@ export function scanDocument(file: Partial<Source>): { commands: Reference[]; li
   }
   return { commands, links };
 }
+
+// Use the original offsets for host import syntax. Preserve whitespace and
+// line numbers while excluding code examples and raw HTML.
+export function proseLines(content:string) {
+  const fragments:string[]=[];
+  let offset=0;
+  function visit(node:MarkdownNode){
+    const start=node.position?.start.offset,end=node.position?.end.offset;
+    if(start!==undefined&&end!==undefined&&['code','inlineCode','html'].includes(node.type)){
+      fragments.push(content.slice(offset,start),content.slice(start,end).replace(/[^\r\n]/g,' '));
+      offset=end;
+    }else node.children?.forEach(visit);
+  }
+  visit(fromMarkdown(content));
+  return (fragments.join('')+content.slice(offset)).split('\n');
+}

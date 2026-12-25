@@ -196,3 +196,38 @@ export const ancestors = (root: string, cwd: string): string[] => {
 export const nativeFact = (source:Source,state:FactState,detail:string,key='',location?:number):NativeFact => ({
   identity:source.source+'#'+key,state,detail,evidence:[evidence(source,location)],
 });
+
+// Only for hosts that select the nearest Git marker within the project.
+export function nearestGitRoot(files: Files, scope: Scope, label:string): {
+  root: string;
+  markerFound: boolean;
+  uncertain: boolean;
+  gap?: string;
+} {
+  const chain = ancestors(scope.project, scope.cwd);
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const dir = chain[i]!;
+    const marker = files.reference(path.join(dir, '.git'));
+    if (marker.state === 'present') {
+      return { root: dir, markerFound: true, uncertain: false };
+    }
+    if (marker.state === 'unknown') {
+      return {
+        root: scope.cwd,
+        markerFound: false,
+        uncertain: true,
+        gap: `${label} project root could not be confirmed because ${marker.source} is unreadable.`,
+      };
+    }
+  }
+  const atFilesystemRoot = path.dirname(scope.project) === scope.project;
+  if (atFilesystemRoot) {
+    return { root: scope.cwd, markerFound: false, uncertain: false };
+  }
+  return {
+    root: scope.cwd,
+    markerFound: false,
+    uncertain: true,
+    gap: 'No .git root was found within the authorized workspace scope; outer directories above the authorized root were not searched.',
+  };
+}

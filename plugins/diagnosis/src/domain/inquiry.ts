@@ -1,3 +1,4 @@
+import {stopLine} from './runner.js';
 import {explore,type Snapshot} from './explore.js';
 import {selectionFields,investigationContract} from './prompts.js';
 import {object,digest,type SessionUsage} from '@wombat/runtime';
@@ -19,6 +20,7 @@ export function failureExcerpt(text:string,limit:number){
   const reason=/\b(?:AssertionError|Error(?: \[[^\]\n]{1,80}\])?:|TypeError:|ReferenceError:|SyntaxError:|CoreError|EPERM|EACCES|ENOENT|ERR_[A-Z_]+|error TS\d+|fatal:|expected:|actual:|timed out|Permission denied)/i;
   const hits=new Set<number>();
   const add=(i:number)=>{if(i>=0&&i<lines.length)hits.add(i);};
+  add(lines.findIndex(l=>stopLine.test(l)));
   const first=lines.findIndex(l=>/(?:✖|×|^FAIL |^FAILED |not ok |^X Verify )/.test(l));
   add(first<0?lines.findIndex(l=>check.test(l)):first);
   add(lines.findIndex(l=>reason.test(l)));
@@ -66,8 +68,9 @@ type ConfigurationEvidence=Pick<NonNullable<DiagnosisResult['currentConfiguratio
 export type Investigation=NonNullable<DiagnosisResult['analysis']['investigations']>[number];
 
 // Both frontends use the same frozen projection. No caller can request a filesystem path.
-export function investigation(view:ExecutionTrace,configuration=new Map<string,ConfigurationEvidence[]>(),snapshot?:Snapshot){
-  const inspection=explore(view,snapshot);
+export function investigation(view:ExecutionTrace,configuration=new Map<string,ConfigurationEvidence[]>(),snapshot?:Snapshot,
+  target?:{step:string;source?:string}){
+  const inspection=explore(view,snapshot,target);
   const input=modelInput(view);
   const blocks=new Map<string,string>();
   const targets=new Map<string,number>();
@@ -84,10 +87,10 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
     if(Buffer.byteLength(raw)>32768){
       const part=(text?:string)=>text&&excerpt(text,2048);
       const events=detail.events.map(e=>({location:e.location,phase:e.phase,name:e.name,exit:e.exit,
-        command:part(e.command),text:part(e.text),output:e.output&&s.result==='failure'?failureExcerpt(e.output,4096):part(e.output)}));
+        command:part(e.command),text:part(e.text),output:e.output&&(s.result==='failure'||call?.progress)?failureExcerpt(e.output,4096):part(e.output)}));
       block=JSON.stringify({step:s.id,gap:'STEP_LIMIT',events});
       if(Buffer.byteLength(block)>32768){
-        const failed=detail.events.find(e=>e.output&&e.exit!==undefined&&e.exit!==0);
+        const failed=detail.events.find(e=>e.output&&e.exit!==undefined&&(e.exit!==0||call?.progress&&e.output.includes('Stopped at ')));
         block=JSON.stringify({step:s.id,gap:'STEP_LIMIT',events:failed?[{location:failed.location,
           phase:failed.phase,exit:failed.exit,output:failureExcerpt(failed.output!,2048)}]:[]});
       }
@@ -98,6 +101,7 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
     const results=events.filter(e=>e.exit!==undefined&&e.exit!==0);
     const outcome=results.length===1?results[0]:undefined;
     return {id:s.id,action:s.action,tool:events.find(e=>e.name)?.name,
+      reportedProgress:call?.progress,reportedScriptError:call?.scriptError,commandDurationMs:call?.progress||call?.scriptError?view.steps[i].durationMs:undefined,
       command:s.command&&excerpt(s.command,512),directory:s.directory,result:s.result,exit:s.exit,
       failureOutput:s.result==='failure'&&outcome?.output&&!outcome.nested?failureExcerpt(outcome.output,640):undefined,
       nested:outcome?.nested||undefined,packageName:call?.diagnostic?.packageName,
@@ -117,8 +121,8 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
   // investigation targets before filling remaining space in chronological order.
   const important=new Set([...currentOnly.map(c=>c.step),...input.outcomeCandidates,...input.anchors.map(a=>a.id),
     ...inspection.index.flatMap(asset=>asset.steps),...input.goal.requirements.flatMap(r=>r.steps),...input.goal.recovery.flatMap(r=>[...r.failed,...r.recovered])]);
-  const priority=(s:typeof steps[number])=>important.has(s.id)?0:
-    s.result==='failure'||s.verdict||s.forbidden||s.signal||s.effect?1:2;
+  const priority=(s:typeof steps[number])=>s.id===target?.step?-1:important.has(s.id)?0:
+    s.result==='failure'||s.reportedProgress||s.verdict||s.forbidden||s.signal||s.effect?1:2;
   let remaining=108*1024-Buffer.byteLength(JSON.stringify({...data,steps:[]}));
   const retained=new Set<string>();
   for(const step of steps.toSorted((a,b)=>priority(a)-priority(b))){

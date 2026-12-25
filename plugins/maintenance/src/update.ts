@@ -1,3 +1,4 @@
+import {updateVersionValid,releaseVersionValid,releaseArchive,type ReleaseSet} from './version.js';
 import { createHash } from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -29,19 +30,6 @@ const repository = 'YannByte/wombat';
 const maximumArchiveBytes = 400 * 1024 * 1024;
 const maximumMetadataBytes = 4 * 1024 * 1024;
 
-interface ReleaseAsset {
-  target: string;
-  archive: string;
-  sha256: string;
-  bytes: number;
-}
-interface ReleaseSet {
-  format: number;
-  version: string;
-  source: string;
-  sourceSha256: string;
-  assets: ReleaseAsset[];
-}
 export interface UpdateResult {
   outputVersion: 1;
   action: 'update';
@@ -205,7 +193,7 @@ export async function updateInstalled(options:UpdateOptions):Promise<UpdateResul
 
 async function perform(options:UpdateOptions,signal:AbortSignal):Promise<UpdateResult>{
   const version=options.version??'latest';
-  if(version!=='latest'&&!/^v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version))throw fault('INVALID_METADATA');
+  if(version!=='latest'&&!updateVersionValid(version))throw fault('INVALID_METADATA');
   const installed=installation(options.entryFile);
   const platform = target(),
     base = options.baseUrl ?? releaseBase(options.version ?? 'latest');
@@ -213,7 +201,7 @@ async function perform(options:UpdateOptions,signal:AbortSignal):Promise<UpdateR
   if (
     set?.format !== 1 || !Array.isArray(set.assets) || typeof set.version!=='string' ||
     version!=='latest' && version.replace(/^v/,'')!==set.version ||
-    !safeIdentity(set.version) || set.version.length>64 ||
+    !releaseVersionValid(set.version)||!safeIdentity(set.version) || set.version.length>64 ||
     !/^[0-9a-f]{40}$/.test(set.source) ||
     !/^[0-9a-f]{64}$/.test(set.sourceSha256)
   )
@@ -222,7 +210,7 @@ async function perform(options:UpdateOptions,signal:AbortSignal):Promise<UpdateR
   const asset=candidates.length===1?candidates[0]:undefined;
   if (
     !asset ||
-    asset.archive !== `wombat-${platform}.tar.gz` ||
+    asset.archive !== releaseArchive(platform) ||
     !/^[0-9a-f]{64}$/.test(asset.sha256) ||
     !Number.isSafeInteger(asset.bytes) ||
     asset.bytes <= 0 ||

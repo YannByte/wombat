@@ -5,16 +5,9 @@ import { requestHarness } from '../session.js';
 import { CoreError, type CheckResult } from '../contracts.js';
 import {evidenceLabel,findingText} from '../render/diagnose.js';
 import { label,t } from '../copy/index.js';
-import { cliErrorOutput } from '../render/cli-error.js';
 import { invalidInput, parseOptions, withCancellation } from './human-input.js';
 import {projectCommand} from './command.js';
-import { OUTPUT_BYTES } from '../render/output.js';
-
-function write(value: unknown) {
-  const encoded = JSON.stringify(value) + '\n';
-  if (Buffer.byteLength(encoded) > OUTPUT_BYTES) throw new CoreError('OUTPUT_LIMIT','OUTPUT_LIMIT');
-  terminal().stdout.write(encoded);
-}
+import {printFailure,writeOutput as write} from '../render/output.js';
 
 export function displayCheck(value: CheckResult, json: boolean, focused=false) {
   const totals = value.summary?.totals;
@@ -66,10 +59,7 @@ export async function workspaceCli(command:'view', args:string[]) {
       else throw new CoreError('PROTOCOL_ERROR', command);
       return 0;
     } catch (error) {
-      const response = cliErrorOutput(error,signal.aborted);
-      if (json) write(response);
-      else terminal().stderr.write(response.error.message+'\n');
-      return response.error.code==='CANCELLED'?130:1;
+      return printFailure(error,signal,json);
     }
   });
 }

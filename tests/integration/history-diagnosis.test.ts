@@ -1,6 +1,8 @@
+import {controlledHistory} from './controlled-history.js';
+import {terminal} from './terminal.js';
 import {test,type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,truncateSync,readFileSync,realpathSync,rmSync,existsSync} from 'node:fs';
+import {globSync,mkdtempSync,mkdirSync,writeFileSync,truncateSync,readFileSync,realpathSync,rmSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -27,7 +29,7 @@ function fixture(t:TestContext){
       if(b.layer)args.push('--layer',b.layer);
       if(b.reply){
         const file=join(root,'reply.json');
-        writeFileSync(file,JSON.stringify(b.reply));args.push('--reply',file);
+        writeFileSync(file,typeof b.reply==='string'?b.reply:JSON.stringify(b.reply));args.push('--reply',file);
       }
     }else{
       args.push('--agent',b.configurationAgents?.[0]??'codex');
@@ -47,16 +49,7 @@ function fixture(t:TestContext){
     assert.equal(existsSync(marker),false);
     return output.data;
   }
-  const msg=(type:string,data:object={})=>({type:'event_msg',timestamp:new Date(1000).toISOString(),payload:{type,...data}});
-  function record(id:string,goal:string|undefined,actions:object[]){
-    const rows=[{type:'session_meta',payload:{id,cwd,cli_version:'fixture'}},msg('task_started',{turn_id:id}),
-      ...goal===undefined?[]:[msg('user_message',{message:goal})],...actions,msg('task_complete',{turn_id:id})];
-    writeFileSync(join(dir,id+'.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
-    return id+'.jsonl';
-  }
-  const call=(call_id:string,cmd:string,output:unknown)=>[
-    {type:'response_item',payload:{type:'function_call',name:'exec_command',arguments:JSON.stringify({cmd,workdir:cwd}),call_id}},
-    {type:'response_item',payload:{type:'function_call_output',call_id,output}}];
+  const {msg,record,call}=controlledHistory(cwd,dir);
   const history=(...sourceRefs:string[])=>run('history',{sourceRefs,rules:['workflow.entry']});
   return {run,record,msg,call,history,cwd,program,dir,env};
 }
@@ -135,6 +128,7 @@ test('history recommends review of independent tasks without model calls or attr
 test('JSON and text give one scoped priority and open its evidence without another model',async t=>{
   const {run,record,call,history,cwd,program,env}=fixture(t);
   const refs=Array.from({length:5},(_,i)=>record('task'+i,'Run tests',[
+    ...Array.from({length:i<2?15:0},(_,j)=>call('read'+j,'git status',{exit_code:0})).flat(),
     ...call('bad','npm test',{exit_code:1}),...call('ok','pnpm test',{exit_code:0})]));
   assert.equal(history(...refs).priority.focus,undefined);
   writeFileSync(join(cwd,'package.json'),'{"packageManager":"pnpm@10.0.0","scripts":{"test":"node --test"}}');
@@ -544,7 +538,10 @@ test('CLI rejects unsupported omissions, then saves a gaps-only review without i
     responsible_steps:[],failure_reason:null,agent_design_issue:null,affected_component:null,defect_class:null,
     implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]};
   run('submit',{...input,reply:{...reply,result:{diagnoses:[row],gaps:[]}}},'INVALID_ARGUMENT');
+  run('submit',{...input,reply:{...reply,result:{diagnoses:[],gaps:[]}}},'INVALID_ARGUMENT');
   const gaps=['No typecheck record'];
+  const serialized=JSON.stringify({...reply,result:{diagnoses:[],gaps}});
+  run('submit',{...input,reply:'{"handoffId":"wrong",'+serialized.slice(1)},'INVALID_ARGUMENT');
   const {diagnosisId}=run('submit',{...input,reply:{...reply,result:{diagnoses:[],gaps}}});
   const report=run('issues',{diagnosisId});
   assert.deepEqual(report.history.tasks[0].reviewGaps,gaps);
@@ -598,4 +595,156 @@ test('CLI screens then records a fresh subagent hypothesis for successful operat
   assert.deepEqual(report.analysis.selected,[a.execution]);
   assert.deepEqual(report.analysis.reviewed,[a.execution]);
   for(const diagnosisId of [screened.diagnosisId,original.diagnosisId])run('show',{diagnosisId,issueId},'FINDING_NOT_FOUND');
+});
+
+
+test('interactive CLI uses the selected diagnosis, excludes interrupted turns and never runs a model on review',async t=>{
+  const {program,env,cwd,record,dir,call}=fixture(t);
+  mkdirSync(join(cwd,'.git'));
+  const name=record('finished','Run tests',call('a','npm test',JSON.stringify({exit_code:1})));
+  const time=new Date(Date.now()-30000).toISOString();
+  const data=readFileSync(join(dir,name),'utf8').replaceAll(new Date(1000).toISOString(),time);
+  writeFileSync(join(dir,name),data);
+  writeFileSync(join(dir,'interrupted.jsonl'),data.replaceAll('finished','interrupted').replace('task_complete','turn_aborted'));
+  const source=join(cwd,'AGENTS.md');
+  writeFileSync(source,'Run '+['verify:installation','build:application'].map(n=>'`pnpm run '+n+'`').join(' and ')+'\n');
+  writeFileSync(join(cwd,'package.json'),JSON.stringify({scripts:{'verify:install':'node --version','build:app':'node --version'}}));
+  const app=terminal(t,program,cwd,env,'en');
+  const home=await app.see(/Files only/);
+  assert.match(home,/completed Codex tasks/);
+  const visible=await app.screen();
+  assert.match(visible,/Files only/);
+  assert.match(visible,/completed Codex tasks/);
+  assert.doesNotMatch(home,/Last diagnosis|Demo/);
+  assert.ok(!existsSync(env.WOMBAT_DATA_HOME));
+  app.press('1');
+  const summary=await app.see(/Completed tasks 1/);
+  const id=summary.match(/D[a-f0-9]{10}/)?.[0];
+  assert.ok(id);
+  app.press('l');
+  const page=await app.see(/Enter Open/);
+  const second=page.split('\n').find(line=>/^\s*2\s+/.test(line))!;
+  const script=second.match(/verify:installation|build:application/)?.[0];
+  assert.ok(script,second);
+  app.press('2');
+  await app.see(new RegExp(script));
+  app.press('d');
+  await app.see(/Offline report saved/);
+  const files=Array.from(requireFiles(env.WOMBAT_DATA_HOME));
+  assert.equal(files.length,1);
+  const html=readFileSync(files[0],'utf8');
+  assert.ok(html.includes('Selected finding'));
+  const reopened=spawnSync(process.execPath,[program,'diagnose','issues',id,'--json'],{cwd,env,encoding:'utf8',timeout:10000});
+  const frozen=JSON.parse(reopened.stdout).data;
+  assert.equal(frozen.history.tasks.length,1);
+  assert.equal(frozen.history.tasks[0].outcome,'completed');
+  assert.ok(html.includes('issue-'+frozen.issues[1].id));
+  assert.ok(html.includes(frozen.diagnosisId));
+  assert.equal(frozen.analysis.sessions,0);
+  assert.equal(existsSync(join(env.HOME,'started')),false);
+  app.press('\x1b');
+  await app.see(new RegExp(script));
+  app.press('q');
+  await app.see(/Last diagnosis/);
+  app.press('v');
+  await app.see(/Saved diagnosis/);
+  assert.doesNotMatch(app.plain(),/Draft and test/);
+  assert.match(readFileSync(source,'utf8'),/verify:installation/);
+});
+
+function requireFiles(root:string){
+  return globSync('workspaces/*/reports/*.html',{cwd:root}).map(name=>join(root,name));
+}
+
+test('interactive file-only fixes are previewed locally, rechecked and applied only after review',async t=>{
+  const {cwd,program,env}=fixture(t);
+  mkdirSync(join(cwd,'.git'));
+  const path=join(cwd,'AGENTS.md');
+  const before='Run `pnpm run verify:installation`.\n';
+  writeFileSync(path,before);
+  writeFileSync(join(cwd,'package.json'),'{"scripts":{"verify:install":"node --version"}}');
+  const app=terminal(t,program,cwd,env,'zh');
+  await app.see(/只检查文件/);
+  app.press('s');
+  await app.see(/模型会话上限 0/);
+  assert.match(app.plain(),/未读历史/);
+  app.press('p');
+  await app.see(/\+Run .pnpm run verify:install./);
+  assert.equal(readFileSync(path,'utf8'),before);
+  app.press('y');
+  await app.see(/确认应用/);
+  assert.match(app.plain(),/规则复查通过/);
+  assert.equal(readFileSync(path,'utf8'),before);
+  app.press('a');
+  await app.see(/U[a-f0-9]{10}/);
+  assert.equal(readFileSync(path,'utf8'),before.replace('installation','install'));
+  assert.equal(existsSync(join(env.HOME,'started')),false);
+});
+
+test('interactive home switches locale and project without reusing a diagnosis or reading history',async t=>{
+  const {program,env,cwd}=fixture(t);
+  const other=join(env.HOME,'other');
+  mkdirSync(other);
+  const app=terminal(t,program,cwd,env,'zh',48,20);
+  await app.see(/输入项目目录/);
+  app.press('.');await app.see(/> \./);
+  app.press('\r');await app.see(/只检查文件/);
+  app.press('s');await app.see(/未读历史/);
+  app.press('q');await app.see(/上次诊断/);
+  app.press('p');await app.see(/输入项目目录/);
+  app.press('../other');await app.see(/other/);
+  app.press('\r');await app.see(/只检查文件/);
+  assert.doesNotMatch(app.plain(),/上次诊断/);
+  app.press('e');await app.see(/Files only/);
+  assert.match(app.plain(),/other/);
+  assert.doesNotMatch(app.plain(),/Last diagnosis/);
+  assert.equal(existsSync(join(env.HOME,'started')),false);
+});
+
+test('when scope cannot fit, history stays unavailable and direct help stays noninteractive',async t=>{
+  const {cwd,program,env}=fixture(t);
+  mkdirSync(join(cwd,'.git'));
+  const nested=join(cwd,'long-directory-'.repeat(12));
+  mkdirSync(nested);
+  const app=terminal(t,program,nested,env,'en',41,16);
+  await app.see(/Enlarge the terminal/);
+  app.press('1');
+  await app.see(/Esc Back/);
+  app.press('e');
+  await app.see(/放大窗口/);
+  assert.equal(existsSync(env.WOMBAT_DATA_HOME),false);
+  const help=terminal(t,program,cwd,env,'en',80,25,['--help','--json']);
+  assert.equal((await help.closed)[0],0);
+  assert.ok(JSON.parse(help.plain()).help);
+});
+
+test('interactive snapshots include every frozen page before and after opening the list',async t=>{
+  const {cwd,program,env}=fixture(t);
+  mkdirSync(join(cwd,'.git'));
+  const source=join(cwd,'AGENTS.md');
+  const scripts=Array.from({length:8},(_,i)=>'product-missing-'+(i+1));
+  writeFileSync(source,scripts.map(name=>'Run `pnpm run '+name+'`.').join('\n'));
+  writeFileSync(join(cwd,'package.json'),'{"scripts":{}}');
+  const app=terminal(t,program,cwd,env,'en');
+  await app.see(/Files only/);
+  app.press('s');await app.see(/Findings 8/);
+  writeFileSync(source,'Changed after diagnosis.');
+  async function save(){
+    app.press('d');await app.see(/Offline report saved/);
+    const files=Array.from(requireFiles(env.WOMBAT_DATA_HOME));
+    return files.map(f=>readFileSync(f,'utf8').replace(/\d{4}-\d\d-\d\d \d\d:\d\d UTC/g,'TIME'));
+  }
+  const [html]=await save();
+  for (const script of scripts)assert.ok(html.includes(script));
+  assert.doesNotMatch(html,/Showing the first|Changed after diagnosis/);
+  app.press('\x1b');await app.see(/Findings 8/);
+  app.press('l');const list=await app.see(/Enter Open/);
+  assert.ok((await save()).every(x=>x===html));
+  app.press('\x1b');await app.see(/Enter Open/);
+  const script=list.match(/\n\s*6 .*?(product-missing-\d+)/)?.[1];
+  assert.ok(script);
+  app.press('6');await app.see(new RegExp(script));
+  const another=(await save()).find(x=>x!==html);
+  assert.ok(another&&another.split('Selected finding')[1]?.split('</section>')[0]?.includes(script));
+  assert.equal(existsSync(join(env.HOME,'started')),false);
 });

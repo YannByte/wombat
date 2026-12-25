@@ -1,3 +1,4 @@
+import {matchingPlan} from './runner.js';
 import {digest,note,object} from '@wombat/runtime';
 import type {HarnessSource} from '@wombat/workspace';
 import type {DiagnosisDetail,DiagnosisInspection} from '../contracts.js';
@@ -20,12 +21,19 @@ export type Inspection={index:Asset[];blocks:Map<string,string>;partial:boolean}
 // can never request a path. Current files do not establish historical use.
 export function rankSources(view:ExecutionTrace,snapshot:Snapshot){
   const scripts=new Map<string,Set<string>>();
+  const specific=new Map<string,string>();
+  const calls=new Map(view.calls.map(c=>[c.step.id,c]));
   for(const step of view.steps){
     if(!step.command||step.directory!==snapshot.project||step.result==='unknown')continue;
-    for(const m of step.command.slice(0,4096).matchAll(/(?:^|[;&|]\s*)(?:corepack\s+)?(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?([a-zA-Z0-9_][\w:.-]*)(?=\s|[;&|]|$)/g)){
-      if(['run','exec','dlx','install','add','remove'].includes(m[1]))continue;
-      const hits=scripts.get(m[1])??new Set<string>();
-      hits.add(step.id);scripts.set(m[1],hits);
+    const invocation=calls.get(step.id)?.invocation;
+    if(!invocation||invocation.relocated)continue;
+    const call=calls.get(step.id);
+    const source=call?.scriptError?.source??(call?.progress&&matchingPlan(call.progress,snapshot.sources));
+    if(source)specific.set(step.id,source);
+    else if(call?.progress&&invocation.scripts.length>1)continue;
+    for(const {name} of invocation.scripts){
+      const hits=scripts.get(name)??new Set<string>();
+      hits.add(step.id);scripts.set(name,hits);
     }
   }
   return snapshot.sources.map(({text,...asset})=>{
@@ -33,12 +41,16 @@ export function rankSources(view:ExecutionTrace,snapshot:Snapshot){
     // version check separate from command mentions in the current inventory.
     const steps=new Set([...view.anchors].flatMap(([id,a])=>
       a.role==='used'&&a.asset===asset.source&&a.version===asset.version?[id]:[]));
-    for(const entry of asset.entries)for(const id of scripts.get(entry)??[])steps.add(id);
+    // A sibling in a composite script is not the failing implementation.
+    // Retain a verified use anchor but never substitute a sibling for an excluded file.
+    for(const entry of asset.entries)for(const id of scripts.get(entry)??[]){
+      if(!specific.has(id)||specific.get(id)===asset.source)steps.add(id);
+    }
     if(asset.kind==='workflow'||asset.kind==='hook'){
       for(const step of view.steps){
         if(step.result==='unknown'||step.directory!==snapshot.project||!step.command)continue;
         const entry=/^(?:(?:node|bash|sh|python3?|pwsh)\s+)?(?:\.\/)?([\w./-]+)(?:\s|$)/.exec(step.command)?.[1];
-        if(entry===asset.source)steps.add(step.id);
+        if((specific.get(step.id)??entry)===asset.source)steps.add(step.id);
       }
     }else{
       for(const m of text.matchAll(/\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?([a-zA-Z0-9_][\w:.-]*)/g)){
@@ -47,16 +59,22 @@ export function rankSources(view:ExecutionTrace,snapshot:Snapshot){
     }
     const related=asset.entries.some(e=>[...scripts.keys()].some(k=>e.split(':')[0]===k.split(':')[0]));
     const rank=steps.size?0:asset.kind==='instruction'?1:related?2:asset.kind==='skill'||asset.kind==='hook'?3:4;
-    return {asset,text,steps:[...steps].slice(0,12),rank};
+    return {asset,text,steps:[...steps],rank};
   }).sort((a,b)=>a.rank-b.rank||a.asset.source.localeCompare(b.asset.source));
 }
-export function explore(view:ExecutionTrace,snapshot?:Snapshot):Inspection{
+export function explore(view:ExecutionTrace,snapshot?:Snapshot,target?:{step:string;source?:string}):Inspection{
   const blocks=new Map<string,string>(),index:Asset[]=[];
   if(!snapshot)return {index,blocks,partial:true};
   let partial=snapshot.partial;
   const ranked=rankSources(view,snapshot);
+  // Limit only the delivered index. Local ranking needs all linked steps,
+  // including a late failure after many successes at the same entry point.
+  const important=new Set(view.calls.filter(c=>c.progress||c.scriptError||c.step.result==='failure').map(c=>c.step.id));
+  const priority=(id:string)=>id===target?.step?0:important.has(id)||view.anchors.has(id)?1:2;
+  if(target)ranked.sort((a,b)=>Number(b.steps.includes(target.step))-Number(a.steps.includes(target.step))||
+    Number(b.asset.source===target.source)-Number(a.asset.source===target.source));
   let remaining=384*1024;
-  for(const {asset,text,steps,rank} of ranked){
+  for(const {asset,text,steps:linked,rank} of ranked){
     if(index.length>=20||rank===4||remaining<1024){partial=true;continue;}
     const sections:Section[]=[];
     const lines=text.split(/\r?\n/);
@@ -76,7 +94,10 @@ export function explore(view:ExecutionTrace,snapshot?:Snapshot):Inspection{
       blocks.set(id,raw);
       sections.push({id,from,to:start});
     }
-    if(sections.length)index.push({...asset,steps,sections});
+    if(!sections.length)continue;
+    if(linked.length>12)partial=true;
+    const steps=linked.length<=12?linked:linked.toSorted((a,b)=>priority(a)-priority(b)).slice(0,12);
+    index.push({...asset,steps,sections});
   }
   return {index,blocks,partial};
 }

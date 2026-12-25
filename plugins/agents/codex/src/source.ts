@@ -2,7 +2,8 @@ import {completedItems,projectItems,scriptAnchor,userInput} from './completed-it
 import {historyResult,receipt} from './history-result.js';
 import type {Observation,ExecutionRecord} from '@wombat/workspace';
 import {historySource,type Row} from '@wombat/agent-support';
-import {parseJsonStrict,invalid,requireProject,row,sessionRoot,taskSource,turns} from '@wombat/agent-support';
+import {parse as parseScript} from 'acorn';
+import {invalid,requireProject,row,sessionRoot,taskSource,turns} from '@wombat/agent-support';
 
 function userText(p:Row){
   if(p.role!=='user'||p.type!=='message'||!Array.isArray(p.content))return;
@@ -70,47 +71,44 @@ function parse(rows:Row[],project:string){
 }
 const str=(value:unknown)=>typeof value==='string'?value:undefined;
 
-// Codex also serializes flat tool options as JS literals. Consume every token
-// without evaluating code. Only JSON strings can contain escape sequences.
-function literalOptions(source:string):Row|undefined {
-  const parsed=parseJsonStrict(source);
-  if(parsed.ok)return row(parsed.value);
-  if(parsed.reason==='duplicate_keys')return;
-  const options:Row=Object.create(null);
-  // A sticky match cannot skip an expression, a spread, or a second invocation.
-  const property=/\s*(?:"(\w+)"|'(\w+)'|([a-zA-Z_]\w*))\s*:\s*("(?:[^"\\\x00-\x1f]|\\.)*"|'[^'\\\r\n]*'|`[^`\\]*`|-?(?:0|[1-9]\d*)(?:\.\d+)?|true|false|null)\s*([,}])/y;
-  let offset=1;
-  while(offset<source.length){
-    property.lastIndex=offset;
-    const token=property.exec(source);
-    if(!token)return;
-    const key=token[1]??token[2]??token[3],raw=token[4];
-    if(key==='__proto__'||Object.hasOwn(options,key))return;
-    if(raw.startsWith('`')||raw.startsWith("'")){
-      if(raw.startsWith('`')&&raw.includes('${'))return;
-      options[key]=raw.slice(1,-1).replace(/\r\n?/g,'\n');
-    }else{
-      const value=parseJsonStrict(raw);
-      if(!value.ok)return;
-      options[key]=value.value;
-    }
-    offset=property.lastIndex;
-    if(token[5]==='}')return offset===source.length?options:undefined;
-    if(/^\s*}$/.test(source.slice(offset)))return options;
-  }
-}
-
-// Recognize a single, literal delegation. Never evaluate historical JavaScript,
-// computed arguments, extra statements, batches or a saved response printed by text().
+// Parse syntax, never evaluate archived source. Accept one direct wrapper
+// with literal, flat options. Extra statements and computed data stay unknown.
 function delegated(input:unknown) {
   if(typeof input!=='string'||input.length>32768)return;
-  const literal=/^\s*(?:\/\/ @exec: [^\r\n\u2028\u2029]*\r?\n)?\s*text\(\s*await\s+tools\.(exec_command|write_stdin)\(\s*(\{[\s\S]*\})\s*\)\s*\)\s*;?\s*$/.exec(input);
-  if(!literal)return;
-  const args=literalOptions(literal[2]);
-  if(!args||Object.hasOwn(args,'__proto__')||Object.hasOwn(args,'command'))return;
-  if(literal[1]==='exec_command'&&typeof args.cmd==='string'&&args.cmd.trim()&&
-      (args.workdir===undefined||typeof args.workdir==='string'))return {name:literal[1],args};
-  if(literal[1]==='write_stdin'&&Number.isSafeInteger(args.session_id)&&(args.chars===undefined||args.chars===''))return {name:literal[1],args};
+  try {
+    const {body}=parseScript(input,{ecmaVersion:'latest',sourceType:'module'});
+    const statement=body[0];
+    if(body.length!==1||statement.type!=='ExpressionStatement')return;
+    const outer=statement.expression;
+    if(outer.type!=='CallExpression'||outer.callee.type!=='Identifier'||outer.callee.name!=='text'||
+      outer.arguments.length!==1||outer.arguments[0].type!=='AwaitExpression')return;
+    const call=outer.arguments[0].argument;
+    if(call.type!=='CallExpression'||call.callee.type!=='MemberExpression'||call.callee.computed||
+      call.callee.object.type!=='Identifier'||call.callee.object.name!=='tools'||
+      call.callee.property.type!=='Identifier'||call.arguments.length!==1||
+      call.arguments[0].type!=='ObjectExpression')return;
+    const name=call.callee.property.name;
+    if(name!=='exec_command'&&name!=='write_stdin')return;
+    const args:Row=Object.create(null);
+    for(const prop of call.arguments[0].properties){
+      if(prop.type!=='Property'||prop.computed||prop.kind!=='init'||prop.method||prop.shorthand)return;
+      const key=prop.key.type==='Identifier'?prop.key.name:prop.key.type==='Literal'?prop.key.value:null;
+      if(typeof key!=='string'||key==='__proto__'||key==='command'||Object.hasOwn(args,key))return;
+      const v=prop.value;
+      if(v.type==='Literal'&&(v.value===null||typeof v.value==='boolean'||typeof v.value==='string'||
+        typeof v.value==='number'&&Number.isFinite(v.value)))args[key]=v.value;
+      else if(v.type==='TemplateLiteral'&&!v.expressions.length&&v.quasis[0].value.cooked!=null)
+        args[key]=v.quasis[0].value.cooked;
+      else if(v.type==='UnaryExpression'&&v.operator==='-'&&v.argument.type==='Literal'&&typeof v.argument.value==='number')
+        args[key]=-v.argument.value;
+      else return;
+    }
+    if(name==='exec_command'&&typeof args.cmd==='string'&&args.cmd.trim()&&
+        (args.workdir===undefined||typeof args.workdir==='string'))return {name,args};
+    if(name==='write_stdin'&&Number.isSafeInteger(args.session_id)&&(args.chars===undefined||args.chars===''))return {name,args};
+  } catch(error) {
+    if(!(error instanceof SyntaxError||error instanceof RangeError))throw error;
+  }
 }
 
 function projectTurn(events:Row[],offset=0):Observation[] {

@@ -9,11 +9,11 @@ import {CoreError} from '../contracts.js';
 import {t} from '../copy/index.js';
 import {requestHarness} from '../session.js';
 import {displayCheck} from './workspace-cli.js';
-import {OUTPUT_BYTES} from '../render/output.js';
+import {writeOutput as write} from '../render/output.js';
 import {checkReference} from './finding.js';
 import {readValue} from './detail-cli.js';
 import {cliErrorOutput} from '../render/cli-error.js';
-import {invalidInput,parseOptions,withCancellation} from './human-input.js';
+import {invalidInput,integer,parseOptions,withCancellation} from './human-input.js';
 import {flag,fieldKinds} from './routes.js';
 
 export const diagnosisCommands={
@@ -24,11 +24,6 @@ export const diagnosisCommands={
   issues:['diagnosis_issues','DIAGNOSIS_ID','cursor'],
   draft:['diagnosis_draft','DIAGNOSIS_ID:ISSUE_ID',''],
 } as const;
-function write(value:unknown,json:boolean){
-  const output=(json?JSON.stringify(value):String(value).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,''))+'\n';
-  if(Buffer.byteLength(output)>OUTPUT_BYTES)throw new CoreError('OUTPUT_LIMIT','Output too large.');
-  terminal().stdout.write(output);
-}
 function recoveryHints(error:unknown,code:string,project:string){
   const details=error instanceof CoreError?error.details:undefined;
   if(details&&typeof details==='object'){
@@ -92,8 +87,7 @@ export async function diagnoseCli(argv:string[]){
     if(value===undefined)continue;
     if(key==='receiptId')input[key]=lookup(project,value,'U')?.id??value;
     else if(['sessions','maxTurns','maxTokens','taskTokens','timeoutMs'].includes(key)){
-      if(!/^[1-9]\d*$/.test(value))throw new CoreError('INVALID_ARGUMENT',t('cli.diagnosis.error.sessionValue'));
-      input[key==='sessions'?'maxSessions':key]=Number(value);
+      input[key==='sessions'?'maxSessions':key]=integer(value,key,1,()=>{throw new CoreError('INVALID_ARGUMENT',t('cli.diagnosis.error.sessionValue'));});
     }
     else input[key]=many(key)?options.all(name):fieldKinds[key]==='file'?readValue(value,name,false):value;
   }

@@ -1,5 +1,6 @@
+import {defaultTestEntry as testEntry} from '@wombat/workspace';
 import type {DiagnosisResult,DiagnosisDetail} from '../contracts.js';
-import {issueOrder} from './consolidate.js';
+import {directRecovery,issueOrder} from './consolidate.js';
 import {hash} from './trace.js';
 
 type Priority=NonNullable<DiagnosisResult['priority']>;
@@ -7,7 +8,7 @@ type PriorityInput=Pick<DiagnosisResult,'history'|'issues'|'details'|'partial'|'
 type Focus=NonNullable<Priority['focus']>;
 type Task=DiagnosisResult['history']['tasks'][number];
 type Candidate={rank:number;ended:string;focus:Focus};
-const testEntry=/^(?:npm|pnpm|yarn|bun)(?: run)? test$/;
+
 
 function opportunity(d:DiagnosisDetail,task:Task){
   const step=d.steps.find(s=>s.id===(d.opportunity?.step??d.evidence[0]));
@@ -70,9 +71,7 @@ export function workflowDetour(d:DiagnosisDetail,task:Pick<Task,'steps'|'gaps'|'
   const next=d.steps.find(s=>d.recovery.includes(s.id)&&s.result==='success'&&s.directory===step.directory&&
     testEntry.test(s.action)&&s.action.split(' ')[0]!==step.action.split(' ')[0]);
   const manager=d.leads?.find(l=>l.relation==='manager'&&l.version===manifest.version);
-  if(!next||!manager||manager.basis!==next.action.split(' ')[0]||task.steps!==d.steps.length||d.steps.indexOf(next)<=d.steps.indexOf(step))return;
-  const between=d.steps.slice(d.steps.indexOf(step)+1,d.steps.indexOf(next));
-  if(between.some(s=>s.effects?.length||s.callCount||s.action==='context')||step.effects?.length)return;
+  if(!next||!manager||manager.basis!==next.action.split(' ')[0]||!directRecovery(d,step.id,next.id,task.steps))return;
   return {rank:3,kind:'detour' as const,action:step.action,step:step.id,lead,recovery:next.id,alternative:next.action,
     expectedChange:'Complete the same suite without switching package managers after failure.',
     verification:'Compare both entry points on the same revision and inspect the executed tests and exit codes.',
@@ -146,7 +145,7 @@ export function recentPriority(run:PriorityInput):Priority|undefined{
     const ordered=group.filter(d=>d.ended&&!tasks.get(d.execution)?.trial)
       .sort((a,b)=>b.ended!.localeCompare(a.ended!)||a.id.localeCompare(b.id));
     const d=ordered.find(d=>d.matchedScript?.suiteNotStarted&&assess(d))??
-      ordered.find(d=>d.opportunity&&assess(d))??ordered[0];
+      ordered.find(d=>d.opportunity&&assess(d))??ordered.find(assess);
     if(!d?.ended)continue;
     const choice=assess(d)?.choice;
     if(!choice)continue;
@@ -156,7 +155,8 @@ export function recentPriority(run:PriorityInput):Priority|undefined{
     const retries=new Map<string,string>();
     for(const other of group){
       const task=tasks.get(other.execution);
-      if(choice.kind==='detour'&&task?.outcome==='completed'&&!task.trial&&task.steps===other.steps.length&&
+      // All recovery steps are retained even when the rest of a long trace is compacted.
+      if(choice.kind==='detour'&&task?.outcome==='completed'&&!task.trial&&
         !other.gaps.includes('UNRESOLVED_FAILURE')&&other.recovery.length&&other.recovery.every(id=>
           other.steps.some(s=>s.id===id&&s.action===choice.action&&s.result==='success'))){
         retries.set(task.task??task.execution,other.execution);

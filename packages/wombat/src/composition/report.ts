@@ -1,3 +1,4 @@
+import {improvementSummary} from '@wombat/improvement';
 import {localStorage} from '@wombat/storage';
 import {instructionReport,uuid,outcomes,suiteRows,editSummary,reviewComparison,evaluationUsage} from '@wombat/evaluation';
 import {CoreError,type OperationInput,type HarnessResult} from '../contracts.js';
@@ -19,43 +20,26 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
   };
   async function revision(changeId?:string,hash?:string,proof?:Extract<HarnessResult,{kind:'change'}>['verification']){
     if(!show('diff')&&!show('evidence')||!changeId||!hash)return;
-    const review=await call({action:'change_review',project,changeId,revision:hash});
+    const review=await call({action:'change_review',project,changeId,revision:hash,includeEdits:true});
     if(review.kind!=='change'||review.project!==project||review.revision!==hash)return invalid('change');
     return {...review,verification:review.verification??proof};
   }
   function changes(review?:Extract<HarnessResult,{kind:'change'}>){
     if(!show('diff'))return {};
-    return {diff:review?.diff??null,...review?.diff?{edits:editSummary(review.diff)}:{},changeId:review?.changeId,revision:review?.revision,
+    return {diff:review?.diff??null,...review?.edits?{edits:editSummary(review.edits)}:{},changeId:review?.changeId,revision:review?.revision,
       activationVersion:review?.activationVersion,unverifiedPaths:review?.unverifiedPaths};
   }
   if (runId&&(uuid.test(id)||/^[a-f0-9]{64}$/.test(id))) invalid('run');
   if (/^[a-f0-9]{64}$/.test(id)) {
     const history=await call({action:'improvement_status',project,explorationId:id,includeUsage:show('usage')});
     if (history.kind!=='improvement') return invalid('report');
-    const candidate=history.selection?.revision??(history.candidates.length===1?history.candidates[0]:undefined);
+    const {candidate,verifiedRevision,stage,trial,regressions}=improvementSummary(history);
     const review=await revision(candidate?.changeId,candidate?.revision,
       history.verification?.status==='passed'?history.verification.reference:undefined);
-    const proof=history.verification;
-    const attempt=proof?.status==='passed'&&candidate&&history.attempts.find(a=>a.attemptId===proof.attemptId&&
-      a.revision?.changeId===candidate.changeId&&a.revision.revision===candidate.revision);
-    const verifiedRevision=attempt&&proof.kind==='static'&&proof.recheckId&&proof.recheckId===attempt.recheckId?'static':
-      attempt&&proof.kind==='behavioral'&&proof.reference&&attempt.evidence&&
-      proof.reference.trialId===attempt.evidence.trialId&&proof.reference.runId===attempt.evidence.runId&&
-      proof.reference.evaluationId===attempt.evidence.evaluationId?'behavioral':undefined;
     const subject=candidate&&{id,changeId:candidate.changeId,revision:candidate.revision};
-    const observations=history.observations??[];
-    const stage=history.reason==='CANCELLED'||history.reason==='STOPPED'?'cancelled':
-      history.runState?.status==='failed'?'failed':
-      history.reason==='TRIAL_READY'&&history.status==='stopped'?'trial_ready':history.status;
-    const trial=stage==='trial_ready'?{
-      preserved:observations.filter(o=>o.outcome==='preserved').length,
-      unconfirmed:observations.filter(o=>o.outcome==='unconfirmed').length,
-      observed:observations.length,
-      recommendation:observations.some(o=>o.outcome==='regressed')?'keep_original':'verify_independently',
-    }:undefined;
     return {review,subject,label:history.status,data:{id,state:history.status,reason:history.reason,
       stage,trial,
-      regressions:history.observations?.filter(o=>o.outcome==='regressed').length,
+      regressions,
       ...changes(review),...show('tasks')?{tasks:history.observations?.length?history.observations:null}:{},
       ...show('evidence')?{gaps:history.gaps,evidence:history.attempts.map(({attemptId,reason,evidence,recheckId,revision})=>
         ({attemptId,reason,evidence,recheckId,revision}))}: {},
@@ -97,7 +81,7 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
       }
     }
     return cache.get(key);
-  },review?.diff);
+  },review?.edits);
   const comparison=show('evidence')?detailed:{...detailed,rounds:undefined};
   const lessons=s.kind==='evaluation'?s.plan.lessons?.map(ref=>{
     const uses=s.plan.lessonUses?.filter(use=>use.lessonId===ref.lessonId && use.revision===ref.revision)??[];

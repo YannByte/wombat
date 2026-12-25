@@ -301,6 +301,9 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
 
 export function verifyWorkspace(io:EvaluationFiles, { plan, request }: EvaluationRecord, ports: EvaluationPorts) {
   try {
+    // A Suite replays its pinned inputs, including on resume. Using the
+    // result to change the current project still requires a live check.
+    if(plan.fixture && plan.parentRun?.kind!=='suite')ports.assets.verifyCaseInputs(plan.project,plan.fixture);
     const candidate = snapshot(request, ports);
     outsideProject(io, candidate.project);
     const staticCheck=prerequisite(request,candidate.project,ports.checkProof);

@@ -16,7 +16,7 @@ import {
 import { CoreError, type OperationInput, type HarnessResult, validateCommand, validateHarnessResult } from '../contracts.js';
 import { operation, assemblyFingerprint, mount, runRequest, stepWindow, validateCatalog } from '@wombat/runtime';
 import {
-  type WorkspaceRequest, workspaceOperations, workspacePlugin, workspaceFactsPlugin,
+  type WorkspaceRequest, workspacePolicy, workspaceOperations, workspacePlugin, workspaceFactsPlugin,
 } from '@wombat/workspace';
 import {
   reviewer,caseDraftPlugin,rescorePlugin,evaluationLookupPlugin,evaluationEvidencePlugin, evaluationOperations, evaluationPlugin, type EvaluationRequest,evaluationNeeds,type EvaluationNeeds,type EvaluationLookup,
@@ -125,6 +125,7 @@ function isLesson(request:WorkspaceRequest):request is Extract<WorkspaceRequest,
 
 interface HarnessOperations {
   call(request:Request):Promise<HarnessResult>;
+  inspectRepair(source:{project:string;checkId:string;findingId:string}):Promise<import('@wombat/workspace').Repair|undefined>;
   lookupPlan(id:string):Promise<{project:string}>;
 }
 
@@ -247,7 +248,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           const receipt=await dispatch({action:'change_recheck',project:request.project,receiptId},query);
           if(receipt.kind!=='change')throw new CoreError('INVALID_RECORD','Invalid application receipt.');
           return receipt;
-        });
+        },query.progress,query.completedOnly);
       }
       if (request.action==='check'||request.action==='recheck') {
         const scope=request.action==='check'?request:(await diagnosisReader()).scope(request.project,request.checkId);
@@ -469,7 +470,7 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
           (!('proposal' in resolved) || resolved.proposal.improverSource!=='current' ||
            resolved.proposal.agent!==options.currentProposalAgent))
         throw new CoreError('CHANGE_CONFLICT','Expected a current-session proposal.');
-      checkPolicy(operations[resolved.action],resolved);
+      checkPolicy(belongs<WorkspaceRequest>(resolved,workspaceOperations)?workspacePolicy(resolved):operations[resolved.action],resolved);
       let response=await dispatch(resolved,query);
       if (response.kind==='evaluation' && response.plan.contextSha256) {
         if (!ctx.get('improvementStorage')) await mount(ctx,[improvementStore]);
@@ -479,6 +480,11 @@ export function withHarness<T>(options:QueryOptions,invoke:(operations:HarnessOp
       if (!validateHarnessResult(response)) throw new CoreError('PROTOCOL_ERROR','Invalid Harness response');
       return response;
     }
-    return invoke({call,lookupPlan:async id=>{enforce(operations.evaluation_status.name,['read']);return {project:(await lookup()).plan(id).project};}});
+    return invoke({call,async inspectRepair(source){
+      enforce('plan.preview',['read']);
+      if(!ctx.get('workspace'))await mount(ctx,workspaceComponents);
+      const scope=(await diagnosisReader()).scope(source.project,source.checkId);
+      return (await diagnosisFor(scope)).inspect(source);
+    },lookupPlan:async id=>{enforce(operations.evaluation_status.name,['read']);return {project:(await lookup()).plan(id).project};}});
   });
 }

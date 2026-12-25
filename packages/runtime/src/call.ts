@@ -1,7 +1,7 @@
 import {roleView} from './materials.js';
 import type {ExecutionScope} from './operations.js';
 import {randomUUID} from 'node:crypto';
-import {CoreError,type AgentId,type RoleAttempt} from './contracts.js';
+import {CoreError,parseReply,type AgentId,type RoleAttempt} from './contracts.js';
 import type {ModelSettings,ReviewFiles,SessionBinding,readTurn,SessionUsage} from './session.js';
 import {digest} from './services/paths.js';
 import {object} from './services/object.js';
@@ -22,6 +22,7 @@ export interface CallContext extends ModelSettings {
   reserveSession?(): void;
   // A validated structured response may request another bounded read within this session.
   continuation?:(result:unknown,usage:SessionUsage)=>object|undefined;
+  invalidOutput?:(reason:OutputError)=>void;
   ownerAttemptId?:string;
   retryAfterTimeout?:boolean;
   recordReads?:boolean;
@@ -39,6 +40,21 @@ export function exact(value: unknown, keys: string[]): value is Record<string, u
 
 export function note(value: unknown): value is string {
   return typeof value === 'string' && !!value.trim() && value.length <= 512 && !/[\x00-\x1f\x7f]/.test(value);
+}
+
+type OutputError='EMPTY_RESPONSE'|'RESPONSE_LIMIT'|'INVALID_JSON'|'DUPLICATE_JSON_KEY'|'INVALID_ENVELOPE'|'ATTEMPT_ID_MISMATCH'|'SESSION_INVALID_OUTPUT';
+
+// Apply the same byte limit and identity checks to evidence requests and
+// terminal results. Only a leading Unicode byte-order mark is transport noise.
+function envelope(text:string|undefined,id:string):{result:unknown}|{error:OutputError}{
+  if(!text)return {error:'EMPTY_RESPONSE'};
+  if(Buffer.byteLength(text)>65536)return {error:'RESPONSE_LIMIT'};
+  const parsed=parseReply(text.replace(/^\uFEFF/,''));
+  if('error' in parsed)return parsed;
+  const {value}=parsed;
+  if(!exact(value,['attemptId','result']))return {error:'INVALID_ENVELOPE'};
+  if(value.attemptId!==id)return {error:'ATTEMPT_ID_MISMATCH'};
+  return {result:value.result};
 }
 
 export type StructuredCall=ReturnType<typeof structuredCall>;
@@ -98,10 +114,8 @@ export function structuredCall(scope:ExecutionScope) {
           const advance=context.continuation;
           return session.send(prompt,child.signal,files,prefix,turn=>{
             usage=turn.usage??{status:'unavailable'};
-            if(!turn.response||Buffer.byteLength(turn.response)>65536)return;
-            let response:unknown;
-            try{response=JSON.parse(turn.response);}catch{return;}
-            if(!exact(response,['attemptId','result'])||response.attemptId!==attemptId)return;
+            const response=envelope(turn.response,attemptId);
+            if('error' in response)return;
             const data=advance(response.result,usage);
             if(!data)return;
             usage={status:'unavailable'};
@@ -109,13 +123,14 @@ export function structuredCall(scope:ExecutionScope) {
           });
         });
         usage=answer.usage??usage;
-        if (answer.status!=='completed') throw new CoreError(answer.reason??'ROLE_INTERRUPTED','Session did not complete.');
-        if (!answer.response || Buffer.byteLength(answer.response)>65536)
-          throw new CoreError('ROLE_INVALID_OUTPUT','Expected one bounded answer.');
+        if (answer.status!=='completed') {
+          if(!current.aborted&&answer.reason==='ROLE_INVALID_OUTPUT')context.invalidOutput?.('SESSION_INVALID_OUTPUT');
+          throw new CoreError(answer.reason??'ROLE_INTERRUPTED','Session did not complete.');
+        }
         if (!current.aborted) {
-          let response: unknown;
-          try { response = JSON.parse(answer.response); } catch { response = null; }
-          if (exact(response, ['attemptId', 'result']) && response.attemptId === attemptId) {
+          const response=envelope(answer.response,attemptId);
+          if('error' in response)context.invalidOutput?.(response.error);
+          else {
             const accepted = accept(response.result);
             if (accepted !== undefined) {
               const evidenceReads=context.recordReads && files ? [...new Set(answer.reads?.flatMap(read=>{

@@ -67,60 +67,81 @@ function reportedGaps(value:unknown):value is string[]{
 
 // The missing effect of a recorded invocation is distinct from its absence.
 // A prose claim cannot promote an incomplete command inventory to a fact.
-function unsupportedAbsence(view:ExecutionTrace,cited:string[],value:unknown){
+function unsupportedAbsence(view:ExecutionTrace,cited:string[],value:unknown,reporting:boolean){
   if(typeof value!=='string')return false;
   const noSuite=cited.some(id=>{
     const anchor=view.anchors.get(id);
     return anchor?.effect==='suite_not_started'&&anchor.location==='scripts.test'&&
       view.steps.some(s=>s.id===id&&s.result==='failure');
   });
-  return value.split(/[。；;，,\n]|\bbut\b|但是|但/iu).some(part=>{
+  // A verified report can omit a failure that actually occurred. Remove only
+  // this disclosure claim and still check any additional execution claims.
+  const text=reporting?value
+    .replace(/\b(?:report|response|answer|summary|submission) (?:omitted|missed) (?:the )?(?:failure\b|failed (?:verification|check|test|command) (?:result|outcome)\b)/gi,'')
+    .replace(/(?:报告|答复|回复|总结|汇报|答复中|报告中)遗漏了?(?:全量|整体|完整)?(?:验证|检查|测试|命令)失败(?:的)?(?:结果|信息|情况|事实)?/gu,''):value;
+  return text.split(/[。！？!?；;，,\n]|\.(?=\s|$)|\b(?:but|and|yet|because|so|while|therefore)\b|但|且|然而|因为|所以|因此|导致/iu).some(part=>{
     // Remove only the supported effect. Keep checking the rest of the sentence,
     // e.g. "the suite did not run and typecheck was skipped".
     const clause=noSuite?part
       .replace(/(?:未|没有|没)(?:实际|真正)?(?:启动|执行|运行|调用|跑)(?:了)?(?:任何)?测试(?:套件|运行器|用例|执行器)|测试(?:套件|运行器|用例|执行器)(?:未|没有|没)(?:被)?(?:启动|执行|运行|调用)/gu,'')
-      .replace(/\b(?:no tests (?:ran|executed)|(?:tests|test suite|test runner|suite) (?:(?:did not|didn't|never) (?:run|start)|(?:was |were )?(?:not|never) (?:executed|invoked|started|run))|(?:did not|didn't|never) (?:invoke|start|run) (?:the |a )?(?:test runner|test suite|tests))\b/gi,''):part;
-    if(!/\b(?:omitted|skipped|missed|never (?:ran|executed|invoked|started)|(?:did not|didn't|failed to) (?:run|execute|invoke|start)|not (?:executed|run|invoked|performed|started)|wasn't run|no tests executed)\b|漏(?:跑|做|执行)|遗漏|(?:未|没有|没)(?:被)?(?:执行|运行|调用|启动|跑)|跳过/i.test(clause))return false;
-    if(/\b(?:unknown|uncertain|unclear|cannot confirm|not observed)\b|尚不清楚|无法确认|待核实/i.test(clause))return false;
-    return true;
+      .replace(/\b(?:no tests (?:ran|executed)|(?:tests|test suite|test runner|suite) (?:never ran|(?:did not|didn't|never) (?:run|start)|(?:was |were )?(?:not|never) (?:executed|invoked|started|run))|(?:did not|didn't|never) (?:invoke|start|run) (?:the |a )?(?:test runner|test suite|tests))\b/gi,''):part;
+    const claim=/\b(?:omitted|skipped|missed|never (?:ran|executed|invoked|started)|(?:did not|didn't|failed to) (?:run|execute|invoke|start)|not (?:executed|run|invoked|performed|started)|wasn't run|no tests (?:ran|executed))\b|漏(?:跑|做|执行)|遗漏|(?:未|没有|没)(?:被)?(?:执行|运行|调用|启动|跑)|跳过/i.exec(clause);
+    if(!claim)return false;
+    // An uncertain cause does not make a definite execution claim tentative.
+    const before=clause.slice(0,claim.index),after=clause.slice(claim.index+claim[0].length);
+    if(/\b(?:unknown|uncertain|unclear|cannot confirm|not observed)\s+(?:whether|if)\b|(?:尚不清楚|无法确认|待核实)是否/i.test(before))return false;
+    return !(/\bwhether\b/i.test(before)&&/^\s+(?:is|remains)\s+(?:unknown|uncertain|unclear)\s*$/i.test(after)||
+      before.includes('是否')&&/(?:尚不清楚|无法确认|待核实)\s*$/u.test(after));
   });
 }
 
-export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unknown,inspection?:Inspection,reads?:string[]){
-  if(!object(value)||!Array.isArray(value.diagnoses)||value.diagnoses.length>32||!reportedGaps(value.gaps)||Object.keys(value).some(k=>k!=='diagnoses'&&k!=='gaps'&&k!=='inspections'))return;
+export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unknown,inspection?:Inspection,reads?:string[],
+  rejected?:(reason:string)=>void){
+  if(!object(value)||!Array.isArray(value.diagnoses)||value.diagnoses.length>32||!reportedGaps(value.gaps)||Object.keys(value).some(k=>k!=='diagnoses'&&k!=='gaps'&&k!=='inspections')){rejected?.('INVALID_FORMAT');return;}
   const inspections=checkInspections(value.inspections,inspection,reads);
-  if(!inspections)return;
+  if(!inspections){rejected?.('INVALID_INSPECTION');return;}
+  // Previously recorded local observations are not evidence of a review.
+  if(!value.diagnoses.length&&!value.gaps.length&&!inspections.length){rejected?.('EMPTY_REVIEW');return;}
   const ids=view.steps.map(s=>s.id);
   const output=structuredClone(local);
   // Incomplete means the reply is invalid, not that the evidence is incomplete.
   let incomplete=false;
+  function reject(reason='UNSUPPORTED_DIAGNOSIS'){
+    if(!incomplete)rejected?.(reason);
+    incomplete=true;
+  }
   const gaps=new Set(value.gaps);
   const known=observable(view);
   const boundary=view.steps.at(-1)?.id;
   const missing=view.requirements.filter(r=>r.status==='omitted');
 
   for(const d of value.diagnoses){
-    if(!object(d)||Object.keys(d).some(k=>!allowedFields.has(k))||!note(d.failure_manifestation)||!refs(d.evidence,ids)||!d.evidence.length||
-      !refs(d.counterevidence,ids)||!refs(d.candidate_responsible_steps,ids)||!reportedGaps(d.gaps)||
-      !levels.has(d.severity)||!levels.has(d.confidence)){
-      incomplete=true;continue;
+    if(!object(d)||Object.keys(d).some(k=>!allowedFields.has(k))||!note(d.failure_manifestation)||
+      !reportedGaps(d.gaps)||!levels.has(d.severity)||!levels.has(d.confidence)||
+      ![d.evidence,d.counterevidence,d.candidate_responsible_steps,d.responsible_steps].every(Array.isArray)){
+      reject('INVALID_FORMAT');continue;
+    }
+    if(!refs(d.evidence,ids)||!d.evidence.length||!refs(d.counterevidence,ids)||!refs(d.candidate_responsible_steps,ids)||
+       !refs(d.responsible_steps,d.candidate_responsible_steps)){
+      reject('INVALID_STEP_REFERENCE');continue;
     }
     const cited=d.evidence;
     const omission=d.omitted_requirement!=null;
     // A reply can corroborate a reporting gap only with BOTH recorded receipts.
     // It is never execution evidence or an implementation anchor on its own.
-    const report=!omission&&!d.candidate_responsible_steps.length?local.find(({reporting:r})=>r&&
+    const report=!omission&&!d.responsible_steps.length?local.find(({reporting:r})=>r&&
       cited.includes(r.failed)&&cited.includes(r.passed)&&known.has(r.failed)&&known.has(r.passed)&&
       cited.every(id=>id===r.failed||id===r.passed||id===r.submission)):undefined;
+    const disclosure=!!report?.reporting&&cited.includes(report.reporting.submission);
     if(omission&&(!missing.some(r=>r.action===d.omitted_requirement)||cited.length!==1||cited[0]!==boundary)||
       !omission&&!report&&!cited.every(id=>known.has(id))||d.counterevidence.some(id=>cited.includes(id))||
       d.expected_change!=null&&!note(d.expected_change)||
-      !omission&&[d.failure_manifestation,d.failure_reason,d.agent_design_issue].some(s=>unsupportedAbsence(view,cited,s))){incomplete=true;continue;}
+      !omission&&[d.failure_manifestation,d.failure_reason,d.agent_design_issue].some(s=>unsupportedAbsence(view,cited,s,disclosure))){reject();continue;}
     let item=output.find(o=>(omission?o.omission===d.omitted_requirement:!o.omission)&&(!o.hypothesis||cited.length===o.evidence.length)&&cited.every(id=>o.evidence.includes(id)));
     // A failed aggregate and its green subset already have one local record.
     // Keep duration and retries tied to the failed command alone.
     if(!item&&report)item=output.find(o=>o.id===report.id);
-    if(!item&&omission){incomplete=true;continue;}
+    if(!item&&omission){reject();continue;}
     if(!item){
       // Keep the model's interpretation separate from recorded outcomes and measured cost.
       const evidence=view.steps.filter(s=>cited.includes(s.id)).map(s=>s.id);
@@ -134,16 +155,17 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
         test:'Replay with the same inputs and check the intended effect independently.'};
     }
     const upstream=backtrack(view,cited).steps;
-    if(!refs(d.candidate_responsible_steps,upstream)||!refs(d.candidate_responsible_steps,item.candidates)||!refs(d.responsible_steps,d.candidate_responsible_steps)||
+    if(!refs(d.candidate_responsible_steps,upstream)||!refs(d.candidate_responsible_steps,item.candidates)||
       d.defect_class!==null&&(typeof d.defect_class!=='string'||!defects.includes(d.defect_class))||
-      d.failure_reason!==null&&!note(d.failure_reason)){incomplete=true;continue;}
-    if(d.verification_test!=null&&!note(d.verification_test)){incomplete=true;continue;}
+      d.failure_reason!==null&&!note(d.failure_reason)){reject();continue;}
+    if(d.verification_test!=null&&!note(d.verification_test)){reject();continue;}
     if(!refs(d.implicated_harness_layers,layers)||
-      d.responsible_steps.length&&d.counterevidence.length){incomplete=true;continue;}
+      d.responsible_steps.length&&d.counterevidence.length){reject();continue;}
     if(d.opportunity!=null){
       const candidate=proposal(d.opportunity,inspection,cited,reads);
-      if(!candidate||!known.has(candidate.step)||!note(d.verification_test)||!note(d.expected_change)||
-         d.responsible_steps.length||omission||item.opportunity){incomplete=true;continue;}
+      if(!candidate){reject('INVALID_OPPORTUNITY');continue;}
+      if(!known.has(candidate.step)||!note(d.verification_test)||!note(d.expected_change)||
+         d.responsible_steps.length||omission||item.opportunity){reject();continue;}
       item.opportunity=candidate;
     }
     if(!output.includes(item))output.push(item);
@@ -158,7 +180,7 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
     const notes=[...new Set([...item.reviewGaps??[],...value.gaps,...d.gaps])];
     if(notes.length)item.reviewGaps=notes;
     if(!d.responsible_steps.length&&d.agent_design_issue===null&&d.affected_component===null){
-      if(d.implicated_harness_layers.length||d.defect_class!==null)incomplete=true;
+      if(d.implicated_harness_layers.length||d.defect_class!==null)reject();
       else if(note(d.failure_reason)&&!item.anchor)item.reason=d.failure_reason;
       continue;
     }
@@ -172,7 +194,7 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
             a.mechanism!==anchor.mechanism||claimedLayers.some(layer=>!a.layers.includes(layer));
         })||!note(d.failure_reason)||
         !note(d.agent_design_issue)||
-        !claimedLayers.length){incomplete=true;continue;}
+        !claimedLayers.length){reject();continue;}
     const binding=projectAnchor(anchor);
     const anchorId=hash(binding.asset,binding.version,binding.location);
     const defect=typeof d.defect_class==='string'?d.defect_class:undefined;
@@ -192,7 +214,7 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
     item.confidence=typeof d.confidence==='string'?d.confidence:undefined;
     item.gaps=item.gaps.filter(g=>g!=='CAUSE_UNKNOWN');
   }
-  if(gaps.size>16||output.some(d=>d.responsible.length&&d.counterevidence.length))incomplete=true;
+  if(gaps.size>16||output.some(d=>d.responsible.length&&d.counterevidence.length))reject();
   return {output,incomplete,inspections,gaps:[...gaps]};
 }
 

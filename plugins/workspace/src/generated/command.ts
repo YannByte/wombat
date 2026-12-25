@@ -281,6 +281,7 @@ export type Command =
     }
   | {
       action: "change_review";
+      includeEdits?: boolean;
       project: string;
       changeId: string;
       revision?: string;
@@ -302,6 +303,7 @@ export type Command =
     }
   | {
       action: "change_apply";
+      preview?: boolean;
       project: string;
       changeId: string;
       revision: string;

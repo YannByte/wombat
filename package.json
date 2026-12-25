@@ -65,7 +65,10 @@
     "micromark-extension-gfm": "3.0.0",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0",
-    "ws": "8.23.0"
+    "ws": "8.23.0",
+    "@xterm/headless": "6.0.0",
+    "semver": "7.8.6",
+    "@types/semver": "7.8.0"
   },
   "pnpm": {
     "overrides": {
