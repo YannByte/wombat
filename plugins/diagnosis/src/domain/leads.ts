@@ -1,4 +1,4 @@
-import {packageEntry} from '@wombat/workspace';
+import {packageEntry,manifestCommands,scriptTarget} from '@wombat/workspace';
 import path from 'node:path';
 import {digest,note} from '@wombat/runtime';
 import {lineAt,object,type Source,type WorkspaceFacts} from '@wombat/workspace';
@@ -82,10 +82,12 @@ export function currentFiles(inputs:{
   // a child name missing from the implementation inventory. Never open it.
   const declaredChildren=new Set<string>();
   if(manifest?.state==='present'&&manifest.text&&manifest.fingerprint===digest(manifest.text)&&object(pkg)&&object(pkg.scripts)){
-    for(const script of Object.values(pkg.scripts)){
+    for(const script of Object.values(pkg.scripts).slice(0,128)){
       if(typeof script!=='string')continue;
-      const target=/^node (?:\.\/)?([\w.-]+(?:\/[\w.-]+)+\.[cm]?[jt]s)(?:\s|$)/.exec(script)?.[1];
-      if(target&&!target.split('/').includes('..'))declaredChildren.add(target);
+      for(const call of manifestCommands(script)??[]){
+        const target=call.executable==='node'&&scriptTarget(call);
+        if(target&&target.includes('/')&&/\.[cm]?[jt]s$/.test(target))declaredChildren.add(target);
+      }
     }
   }
   return {configuration,declaredChildren,attach(details:DiagnosisDetail[]){

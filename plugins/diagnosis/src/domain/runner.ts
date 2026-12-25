@@ -23,9 +23,12 @@ export function runnerCommands(command:string){
   if(!/\b(?:npm|pnpm|yarn|bun)\b/.test(command))return;
   const view=shellInvocations(command);
   if(!view)return;
-  // Redirects are allowed here. A runner can capture its own log and print
-  // the footer in the same invocation. A footer is not an exit status.
-  return {scripts:view.commands.flatMap(c=>c.script&&!c.uncertain?[c.script]:[]),relocated:view.relocated};
+  const scripts=view.commands.flatMap(c=>c.script&&!c.uncertain&&!c.background?
+    [{...c.script,conditional:c.conditional}]:[]);
+  // A file reader can print an unrelated receipt even when a conditional
+  // runner never started. Keep the log observable, but withhold attribution.
+  const unlinked=view.commands.some(c=>c.unmatchedRead);
+  return {scripts,relocated:view.relocated,unlinked};
 }
 
 // A command can display a previous receipt. Only consider a runner invocation
@@ -56,7 +59,7 @@ export function runnerEvidence(invocation:ReturnType<typeof runnerCommands>,even
     const lines=log.split(/\r?\n/).filter(line=>stopLine.test(line));
     if(lines.length>1)return;
     if(lines.length)summaries.add(lines[0]);
-    if(e.exit!==0){
+    if(e.exit!==0&&!invocation?.unlinked){
       const fault=scriptFailure(log);
       if(fault)failures.set(JSON.stringify(fault),fault);
     }

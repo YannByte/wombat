@@ -54,7 +54,7 @@ export function workspaceAgentsPlugin(selected:readonly {readonly name:string;re
 
 // Bind discovery only for operations that need current workspace facts.
 export const workspaceFactsPlugin=defineComponent({
-  name:'workspace.facts',revision:5,inject:['workspace','workspaceAgent'],
+  name:'workspace.facts',revision:6,inject:['workspace','workspaceAgent'],
   apply(ctx) {
     ctx.provide('workspaceFacts',ctx.workspace.service.facts.forAgent(ctx.workspaceAgent.static));
   },

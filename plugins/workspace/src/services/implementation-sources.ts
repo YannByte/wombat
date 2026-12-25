@@ -1,7 +1,6 @@
-import {shellInvocations} from '../domain/shell.js';
+import {manifestCommands,scriptTarget} from '../domain/shell.js';
 import path from 'node:path';
 import {within} from '@wombat/runtime';
-import {localScript} from '../domain/command.js';
 import {scopedPath,type Files,type Source} from '../domain/workspace-inventory.js';
 import type {WorkspaceFacts} from './observations.js';
 
@@ -38,16 +37,13 @@ export function implementationSources(files:Files,project:string,inputs:Workspac
     if(typeof body!=='string'||!/^[\w:.-]{1,100}$/.test(entry))continue;
     const refs:string[]=[];
     declared.set(entry,refs);
-    const view=body.length<=4096?shellInvocations(body):undefined;
-    if(!view||view.relocated||view.commands.length>12){partial=true;continue;}
-    for(const call of view.commands){
-      if(call.uncertain)continue;
-      const cmd=[call.executable,...call.args].join(' ');
-      const child=call.script?.name;
+    const commands=manifestCommands(body);
+    if(!commands){partial=true;continue;}
+    for(const call of commands){
+      const child=call.uncertain?undefined:call.script?.name;
       if(child&&Object.hasOwn(scripts,child))refs.push(child);
-      const target=localScript(cmd.replace(/^node (?:--(?:import|require) [\w./-]+ )+/,'node '))?.[1];
-      if(!target||!/^(?:\.\/)?(?:[\w-]+\/)*[\w.-]+\.(?:mjs|cjs|js|ts|sh|py|ps1)$/.test(target))continue;
-      if(target.replace(/^\.\//,'').split('/').some(p=>p.startsWith('.')||['node_modules','vendor','dist'].includes(p)))continue;
+      const target=scriptTarget(call);
+      if(!target)continue;
       const name=scopedPath(project,project,target);
       if(!name||reads++>=96){partial=true;continue;}
       add(files.file(name),'workflow',entry);

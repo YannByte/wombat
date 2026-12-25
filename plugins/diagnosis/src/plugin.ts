@@ -41,7 +41,7 @@ declare module 'cordis' {
 }
 
 export const diagnosisReaderPlugin=defineComponent({
-  name:'diagnosis.read',revision:1,inject:['diagnosisStorage','requestSignal'],
+  name:'diagnosis.read',revision:2,inject:['diagnosisStorage','requestSignal'],
   apply(ctx){ctx.provide('diagnosisReader',reader(ctx.diagnosisStorage,ctx.requestSignal));},
 });
 

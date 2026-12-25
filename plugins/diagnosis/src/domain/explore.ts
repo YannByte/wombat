@@ -26,12 +26,13 @@ export function rankSources(view:ExecutionTrace,snapshot:Snapshot){
   for(const step of view.steps){
     if(!step.command||step.directory!==snapshot.project||step.result==='unknown')continue;
     const invocation=calls.get(step.id)?.invocation;
-    if(!invocation||invocation.relocated)continue;
+    if(!invocation||invocation.relocated||invocation.unlinked)continue;
     const call=calls.get(step.id);
     const source=call?.scriptError?.source??(call?.progress&&matchingPlan(call.progress,snapshot.sources));
     if(source)specific.set(step.id,source);
     else if(call?.progress&&invocation.scripts.length>1)continue;
-    for(const {name} of invocation.scripts){
+    for(const {name,conditional} of invocation.scripts){
+      if(conditional&&!call?.progress&&!call?.scriptError)continue;
       const hits=scripts.get(name)??new Set<string>();
       hits.add(step.id);scripts.set(name,hits);
     }

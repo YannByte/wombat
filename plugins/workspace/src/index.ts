@@ -1,7 +1,7 @@
 export {groupedHookConfiguration} from './domain/grouped-hooks.js';
 export {observedTask,instructionImports} from './domain/agent-evidence.js';
 export {scanSkillRoot,directorySkills,skillOverrides} from './domain/skill-roots.js';
-export {shellInvocations,packageEntry,defaultTestEntry,type Invocation} from './domain/shell.js';
+export {shellInvocations,manifestCommands,scriptTarget,packageEntry,defaultTestEntry,type Invocation} from './domain/shell.js';
 export {extractYamlFrontmatter,type FrontmatterResult} from './domain/frontmatter.js';
 export {changedLines,revisionEdits,type Edit} from './domain/edits.js';
 export {normalizeTree,treeEdit} from './services/component-tree.js';
