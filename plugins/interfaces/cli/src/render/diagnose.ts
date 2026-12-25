@@ -53,6 +53,10 @@ export function evidenceLabel(code:string){
     case 'AMBIGUOUS_VERSION':return t('cli.diagnosis.AMBIGUOUS_VERSION');
     case 'UNREADABLE':return t('cli.diagnosis.UNREADABLE');
     case 'ENTRY_LIMIT':return t('cli.diagnosis.entryLimit');
+    case 'MODEL_CONNECTION_FAILED':return t('cli.diagnosis.modelConnection');
+    case 'MODEL_STREAM_DISCONNECTED':return t('cli.diagnosis.modelStream');
+    case 'DEADLINE':return t('cli.diagnosis.deadline');
+    case 'TOKEN_LIMIT':return t('cli.diagnosis.tokenLimit');
     case 'TIME_LIMIT':return t('cli.diagnosis.timeLimit');
     case 'BYTE_LIMIT':return t('cli.diagnosis.byteLimit');
     case 'DISCOVERY_LIMIT':return t('cli.diagnosis.DISCOVERY_LIMIT');
@@ -206,7 +210,20 @@ export function context({history,analysis,scope,environment}:DiagnosisResult){
         t(`cli.diagnosis.model.${plural(sessions)}`,{count:sessions})].filter(Boolean).join(' · ')];
 }
 
+export function stageFollowup(f:Focus){
+  const order=f.stageOrder;
+  if(order&&f.followup)return t('cli.diagnosis.order.later',{step:f.step.slice(0,12),later:f.followup.slice(0,12),
+    standalone:order.standalone,scope:order.scope,count:order.outerSuccess});
+}
+
+export function protection(f:Focus){
+  if(f.stageOrder)return t('cli.diagnosis.order.keep');
+  return f.kind==='detour'||f.kind==='active_task'||f.kind==='inactive_test'||f.kind==='reviewed'?
+    t(`cli.diagnosis.priority.protect.${f.kind}`):f.protect;
+}
+
 export function verification(f:Focus){
+  if(f.stageOrder)return t('cli.diagnosis.order.test',{action:f.action});
   switch(f.kind){
     case 'detour':return t('cli.diagnosis.priority.checkDetour');
     case 'omission':return t('cli.diagnosis.priority.checkOmission',{action:f.action});
@@ -228,9 +245,14 @@ export function priority(value:DiagnosisResult){
   const {action}=f;
   const location=[f.source&&t('cli.diagnosis.priority.lead',{location:[f.source,f.line].filter(Boolean).join(':')}),
     f.version&&t('cli.diagnosis.priority.version',{version:f.version}),f.quote,
-    f.protect&&t('cli.diagnosis.preserve',{behavior:
-      f.kind==='detour'||f.kind==='active_task'||f.kind==='inactive_test'||f.kind==='reviewed'?
-        t(`cli.diagnosis.priority.protect.${f.kind}`):f.protect})];
+    f.stageOrder?protection(f):f.protect&&t('cli.diagnosis.preserve',{behavior:protection(f)??f.protect})];
+  const order=f.stageOrder;
+  if(order&&f.followup)return [
+    [t(value.analysis.status==='not_requested'&&!value.analysis.reviewed?.length?
+      'cli.diagnosis.order.local':'cli.diagnosis.order.unconfirmed'),t('cli.diagnosis.order.first',{action,observed:order.observed,completed:order.completed.join(' → '),
+      linked:f.affected,minutes:Math.round(order.durationMs/6000)/10})].join(' '),
+    ...location,
+    stageFollowup(f),verification(f)];
   if(f.kind==='reporting')return [
     t('cli.diagnosis.priority.reporting',{action,alternative:f.alternative??''}),
     ...location,...population(f),

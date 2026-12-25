@@ -133,8 +133,11 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
       cited.includes(r.failed)&&cited.includes(r.passed)&&known.has(r.failed)&&known.has(r.passed)&&
       cited.every(id=>id===r.failed||id===r.passed||id===r.submission)):undefined;
     const disclosure=!!report?.reporting&&cited.includes(report.reporting.submission);
+    if(d.counterevidence.some(id=>cited.includes(id))||d.responsible_steps.length&&d.counterevidence.length){
+      reject('CONTRADICTORY_EVIDENCE');continue;
+    }
     if(omission&&(!missing.some(r=>r.action===d.omitted_requirement)||cited.length!==1||cited[0]!==boundary)||
-      !omission&&!report&&!cited.every(id=>known.has(id))||d.counterevidence.some(id=>cited.includes(id))||
+      !omission&&!report&&!cited.every(id=>known.has(id))||
       d.expected_change!=null&&!note(d.expected_change)||
       !omission&&[d.failure_manifestation,d.failure_reason,d.agent_design_issue].some(s=>unsupportedAbsence(view,cited,s,disclosure))){reject();continue;}
     let item=output.find(o=>(omission?o.omission===d.omitted_requirement:!o.omission)&&(!o.hypothesis||cited.length===o.evidence.length)&&cited.every(id=>o.evidence.includes(id)));
@@ -159,8 +162,7 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
       d.defect_class!==null&&(typeof d.defect_class!=='string'||!defects.includes(d.defect_class))||
       d.failure_reason!==null&&!note(d.failure_reason)){reject();continue;}
     if(d.verification_test!=null&&!note(d.verification_test)){reject();continue;}
-    if(!refs(d.implicated_harness_layers,layers)||
-      d.responsible_steps.length&&d.counterevidence.length){reject();continue;}
+    if(!refs(d.implicated_harness_layers,layers)){reject('INVALID_FORMAT');continue;}
     if(d.opportunity!=null){
       const candidate=proposal(d.opportunity,inspection,cited,reads);
       if(!candidate){reject('INVALID_OPPORTUNITY');continue;}
@@ -194,7 +196,7 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
             a.mechanism!==anchor.mechanism||claimedLayers.some(layer=>!a.layers.includes(layer));
         })||!note(d.failure_reason)||
         !note(d.agent_design_issue)||
-        !claimedLayers.length){reject();continue;}
+        !claimedLayers.length){reject('UNSUPPORTED_ATTRIBUTION');continue;}
     const binding=projectAnchor(anchor);
     const anchorId=hash(binding.asset,binding.version,binding.location);
     const defect=typeof d.defect_class==='string'?d.defect_class:undefined;
@@ -214,8 +216,15 @@ export function attribute(view:ExecutionTrace,local:DiagnosisDetail[],value:unkn
     item.confidence=typeof d.confidence==='string'?d.confidence:undefined;
     item.gaps=item.gaps.filter(g=>g!=='CAUSE_UNKNOWN');
   }
-  if(gaps.size>16||output.some(d=>d.responsible.length&&d.counterevidence.length))reject();
-  return {output,incomplete,inspections,gaps:[...gaps]};
+  if(gaps.size>16)reject('INVALID_FORMAT');
+  if(output.some(d=>d.responsible.length&&d.counterevidence.length))reject('CONTRADICTORY_EVIDENCE');
+  // Use the submitted IDs, not the larger local observations they matched.
+  const evidence=new Set<string>(),assets=new Set(inspections.map(i=>i.asset));
+  if(!incomplete)for(const row of value.diagnoses){
+    for(const id of row.evidence)evidence.add(id);
+    if(row.opportunity)assets.add(row.opportunity.asset);
+  }
+  return {output,incomplete,inspections,gaps:[...gaps],evidence,assets};
 }
 
 export type Grouping={layer:string;mechanism:string;anchor:string;ids:string[];evidence:string[]};

@@ -567,6 +567,17 @@ export interface DiagnosisResult {
       version?: string;
       quote?: string;
       protect?: string;
+      stageOrder?: {
+        observed: number;
+        durationMs: number;
+        outerSuccess: number;
+        /**
+         * @maxItems 12
+         */
+        completed: string[];
+        scope: string;
+        standalone: string;
+      };
       expectedChange?: string;
       verification?: string;
       summary?: string;
@@ -695,6 +706,20 @@ export interface DiagnosisResult {
         step: string;
         source?: string;
         tasks: number;
+        order?: {
+          historicalTasks: number;
+          matchingRootTasks: number;
+          wholeCommandMs: number;
+          outerSuccesses: number;
+          scope: string;
+          currentLine: number;
+          currentVersion: string;
+          rootTasksWithLaterNarrowerWrapperSuccess: number;
+          narrowerWrapperSuccess?: {
+            scope: string;
+            step: string;
+          };
+        };
         reason: "requirement" | "reporting" | "interrupted" | "repeated" | "recurring" | "correction" | "detour";
       }[];
     };
@@ -732,6 +757,17 @@ export interface DiagnosisResult {
        */
       reads: string[];
       stop?: string;
+      firstRejection?: string;
+      corrections?: number;
+      inputBytes?: number;
+      inputDigest?: string;
+      dispatched?: number;
+      dispatchedBytes?: number;
+      firstDispatchMs?: number;
+      firstReplyMs?: number;
+      targetCited?: boolean;
+      sourceCited?: boolean;
+      outcome?: "diagnosis" | "inspected" | "gaps";
     }[];
   };
   /**

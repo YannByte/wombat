@@ -72,8 +72,12 @@ export function explore(view:ExecutionTrace,snapshot?:Snapshot,target?:{step:str
   // including a late failure after many successes at the same entry point.
   const important=new Set(view.calls.filter(c=>c.progress||c.scriptError||c.step.result==='failure').map(c=>c.step.id));
   const priority=(id:string)=>id===target?.step?0:important.has(id)||view.anchors.has(id)?1:2;
+  // A stack frame from a copy permits inspection of a namesake, never a
+  // historical link or a step eligible for attribution in this workspace.
+  const child=target&&view.calls.find(c=>c.step.id===target.step)?.scriptError?.source;
+  if(child)for(const row of ranked)if(row.asset.source===child&&row.asset.kind==='workflow')row.rank=0;
   if(target)ranked.sort((a,b)=>Number(b.steps.includes(target.step))-Number(a.steps.includes(target.step))||
-    Number(b.asset.source===target.source)-Number(a.asset.source===target.source));
+    Number(b.asset.source===(target.source??child))-Number(a.asset.source===(target.source??child)));
   let remaining=384*1024;
   for(const {asset,text,steps:linked,rank} of ranked){
     if(index.length>=20||rank===4||remaining<1024){partial=true;continue;}

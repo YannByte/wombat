@@ -21,14 +21,14 @@ function parseStop(line:string):Stop|undefined{
 
 export function runnerCommands(command:string){
   if(!/\b(?:npm|pnpm|yarn|bun)\b/.test(command))return;
-  const view=shellInvocations(command);
+  const view=shellInvocations(command,{history:true});
   if(!view)return;
   const scripts=view.commands.flatMap(c=>c.script&&!c.uncertain&&!c.background?
     [{...c.script,conditional:c.conditional}]:[]);
   // A file reader can print an unrelated receipt even when a conditional
   // runner never started. Keep the log observable, but withhold attribution.
-  const unlinked=view.commands.some(c=>c.unmatchedRead);
-  return {scripts,relocated:view.relocated,unlinked};
+  const unlinked=view.guarded||view.commands.some(c=>c.unmatchedRead);
+  return {scripts,relocated:view.relocated,unlinked,guarded:view.guarded};
 }
 
 // A command can display a previous receipt. Only consider a runner invocation
@@ -37,6 +37,7 @@ export function runnerEvidence(invocation:ReturnType<typeof runnerCommands>,even
   const scripts=invocation?.scripts;
   if(!scripts?.length)return;
   const summaries=new Set<string>();
+  let corroborated=false;
   const failures=new Map<string,{source:string;code:string}>();
   for(const e of events){
     if(!e.output||e.acknowledgement||e.nested||e.exit===undefined||e.phase!=='result'&&e.phase!=='response')continue;
@@ -58,7 +59,14 @@ export function runnerEvidence(invocation:ReturnType<typeof runnerCommands>,even
     log=log.replace(/\x1b\[[\d;]*m/g,'');
     const lines=log.split(/\r?\n/).filter(line=>stopLine.test(line));
     if(lines.length>1)return;
-    if(lines.length)summaries.add(lines[0]);
+    if(lines.length){
+      // A branch is only a possible writer. Require the same terminal receipt
+      // to identify the failed child independently, without linking a file.
+      const causes=[...log.matchAll(/^[ \t]*\[cause\]: Error: ([^;\r\n]{1,96}) failed \([1-9]\d*\)\r?$/gm)];
+      corroborated=!summaries.size&&causes.length===1&&causes[0][1]===stopLine.exec(lines[0])?.[1];
+      if(invocation?.guarded&&!corroborated)return;
+      summaries.add(lines[0]);
+    }
     if(e.exit!==0&&!invocation?.unlinked){
       const fault=scriptFailure(log);
       if(fault)failures.set(JSON.stringify(fault),fault);
@@ -68,7 +76,7 @@ export function runnerEvidence(invocation:ReturnType<typeof runnerCommands>,even
   const stop=summaries.size?parseStop([...summaries][0]):undefined;
   const progress=stop&&scripts.some(s=>s.manager===stop.manager)?stop:undefined;
   const scriptError=failures.values().next().value;
-  if(progress||scriptError)return {progress,scriptError};
+  if(progress||scriptError)return {progress,scriptError,corroborated:!!progress&&corroborated};
 }
 
 // A script banner alone says nothing about the outcome. Check the failing
@@ -94,12 +102,16 @@ function scriptFailure(log:string){
 // Added checks can separate past stages. Match only a unique literal order,
 // and only for retrieval. The current declaration cannot prove historical use.
 export function matchingPlan(stop:Stop,sources:HarnessSource[]){
+  return planLocation(stop,sources)?.source;
+}
+
+export function planLocation(stop:Stop,sources:HarnessSource[]){
   if(stop.completed.length<2)return;
   const order=[...stop.completed,stop.stopped];
-  let match:string|undefined;
+  let match:{source:string;version:string;line:number;quote:string;last:boolean}|undefined;
   for(const file of sources){
     if(file.kind!=='workflow'||!file.entries.length)continue;
-    for(const line of file.text.split(/\r?\n/)){
+    for(const [index,line] of file.text.split(/\r?\n/).entries()){
       const list=/^\s*(?:[\w-]+:|(?:const|let|var) \w+ =)\s*\[([^\]]{1,512})\][,;]?\s*$/.exec(line)?.[1];
       if(!list)continue;
       const names=list.split(',').map(s=>/^\s*(['"])([\w:.-]+)\1\s*$/.exec(s)?.[2]);
@@ -108,7 +120,7 @@ export function matchingPlan(stop:Stop,sources:HarnessSource[]){
       for(const name of names)if(name===order[next])next++;
       if(next!==order.length)continue;
       if(match)return;
-      match=file.source;
+      match={source:file.source,version:file.version,line:index+1,quote:line.trim(),last:names.at(-1)===stop.stopped};
     }
   }
   return match;

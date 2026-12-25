@@ -12,7 +12,17 @@ type Shortlist=NonNullable<DiagnosisResult['analysis']['shortlist']>;
 type Picked=Shortlist['picks'][number];
 type Lead=Omit<Picked,'tasks'>&{task:string;ended:string;key:string;rank:number;support:number;durationMs?:number};
 
-const environment=new Set(['EPERM','EACCES','ENOSPC','ETIMEDOUT','ECONNREFUSED','EADDRINUSE','EAGAIN']);
+export const environment=new Set(['EPERM','EACCES','ENOSPC','ETIMEDOUT','ECONNREFUSED','EADDRINUSE','EAGAIN']);
+
+function externalFailure(call:ExecutionTrace['calls'][number]){
+  return call.step.result==='blocked'||call.step.result==='timeout'||environment.has(call.scriptError?.code??'')||
+    environment.has(call.diagnostic?.summary??'');
+}
+
+export function eligibleHistory(view:ExecutionTrace){
+  return !!view.ended&&!view.trial&&!!view.description?.trim()&&
+    !view.gaps.some(g=>/GOAL_UNKNOWN|TRACE_LIMIT|AMBIGUOUS|CONFLICT|DIRECTORY_UNCONFIRMED|INCOMPLETE/.test(g));
+}
 
 // Compare the lower median of whole-command durations, never estimated savings.
 // One slow run or many executions of one task cannot dominate the comparison.
@@ -32,8 +42,7 @@ export function shortlist(views:ExecutionTrace[],observations:DiagnosisDetail[][
   const considered=new Set<string>(),leads:Lead[]=[];
   for(const [index,view] of views.entries()){
     const {ended,execution,task}=view;
-    if(!ended||view.trial||!view.description?.trim()||
-       view.gaps.some(g=>/GOAL_UNKNOWN|TRACE_LIMIT|AMBIGUOUS|CONFLICT|DIRECTORY_UNCONFIRMED|INCOMPLETE/.test(g)))continue;
+    if(!ended||!eligibleHistory(view))continue;
     const seen=observable(view);
     if(!seen.size)continue;
     considered.add(task);
@@ -58,6 +67,9 @@ export function shortlist(views:ExecutionTrace[],observations:DiagnosisDetail[][
       // For an omission the boundary is only evidence of scope. Never link
       // the last executed command's implementation to the absent command.
       if(step&&(missing||rule.status==='violated'||rule.status==='failed')){
+        // Preserve the failed requirement in the trace. A host refusal
+        // cannot by itself identify a project-controlled implementation.
+        if(rule.status==='failed'&&view.calls.some(c=>c.step.id===step&&externalFailure(c)))continue;
         const source=missing?observations[index].find(d=>d.omission===rule.action)?.leads?.find(l=>l.relation==='directive')?.source:
           related.get(step);
         add('requirement',step,rule.status+' '+rule.action,rule.status==='failed'?3:1,1,source);
@@ -80,8 +92,7 @@ export function shortlist(views:ExecutionTrace[],observations:DiagnosisDetail[][
       (files.has(c.step.id)||c.scriptError&&declaredChildren?.has(c.scriptError.source)));
     for(const group of Map.groupBy(calls,c=>JSON.stringify([c.objective,c.thread])).values()){
       const failures=group.filter(failedCall),last=failures.at(-1);
-      if(!last||last.step.result==='blocked'||last.step.result==='timeout'||
-         environment.has(last.scriptError?.code??last.diagnostic?.summary??''))continue;
+      if(!last||externalFailure(last))continue;
       const step=last.step.id,names=files.get(step);
       const observation=observations[index].find(d=>d.evidence.includes(step)&&!d.omission);
       if(!observation)continue;
@@ -101,7 +112,9 @@ export function shortlist(views:ExecutionTrace[],observations:DiagnosisDetail[][
       const compound=!last.progress&&!last.scriptError&&/[;&|\n]/.test(last.step.command??'');
       const source=!compound&&names.length===1?names[0]:undefined;
       const key=JSON.stringify([names,source?undefined:last.objective,last.progress,last.scriptError]);
-      if(view.outcome==='aborted'&&!recovery)add('interrupted',step,key,6,1,source);
+      // Prefer recurring, inspectable workflow evidence (even on completed
+      // tasks) to an interruption without a specific implementation.
+      if(view.outcome==='aborted'&&!recovery)add('interrupted',step,key,source?6:9,1,source);
       else if(failures.length>1){
         // Independent checks and reruns after edits do not establish repeated
         // obstruction. Count only consecutive failures against the same target.

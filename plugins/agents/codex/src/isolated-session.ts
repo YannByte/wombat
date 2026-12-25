@@ -1,4 +1,5 @@
 import {componentRuns,nativeActivity,verifyHooks,type Installation} from './session-components.js';
+import {desktopTransport} from './desktop-transport.js';
 import {codexBinary,loginMode} from './login.js';
 import {listModels} from './models.js';
 import {nativeUsage} from './usage.js';
@@ -59,7 +60,8 @@ export function prepareIsolation(home: string, config: string): void {
 export function isolationOptions(home: string, cwd: string, expectedBinary?: string): CodexOptions {
   const env: NodeJS.ProcessEnv = { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home, TMP: home };
   for (const key of ['PATH', 'SystemRoot', 'WINDIR', 'LANG', 'LC_ALL', 'OPENAI_API_KEY', 'CODEX_API_KEY',
-    'HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY', 'NO_PROXY', 'NODE_USE_ENV_PROXY'] as const) {
+    'HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY', 'NO_PROXY', 'NODE_USE_ENV_PROXY',
+    'https_proxy', 'http_proxy', 'all_proxy', 'no_proxy'] as const) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   return { codexHome: home, cwd, env, codexTimeoutMs: 15000, codexBinaryPath: expectedBinary };
@@ -67,6 +69,16 @@ export function isolationOptions(home: string, cwd: string, expectedBinary?: str
 
 export function isolatedVersion(home: string, cwd: string, signal: AbortSignal): Promise<string> {
   return nativeVersion({ signal }, isolationOptions(home, cwd));
+}
+
+// The native service can retry a lost stream until the outer deadline.
+// Retain only the category and the IDs needed to match this turn.
+function failureCode(error:unknown){
+  const info=object(error)?error.codexErrorInfo:undefined;
+  const category=typeof info==='string'?info:object(info)?Object.keys(info)[0]:undefined;
+  return category&&['usageLimitExceeded','unauthorized','badRequest','modelCap','serverOverloaded',
+    'httpConnectionFailed','responseStreamConnectionFailed','responseStreamDisconnected','contextWindowExceeded'].includes(category)
+    ?category:undefined;
 }
 
 type NativeNotification = { method: string; params: unknown };
@@ -149,7 +161,8 @@ async function startIsolatedThread(rpc: CodexRpc, cwd: string, model: string, pr
 
 export async function attestIsolation(home: string, cwd: string, model: string, binary: string, signal: AbortSignal,profile:IsolatedProfile,settings?:ModelSettings): Promise<void> {
   requireLogin(binary);
-  const rpc = await connectCodex({ signal }, isolationOptions(home, cwd, binary));
+  const options=isolationOptions(home,cwd,binary);
+  const rpc = await connectCodex({signal},profile===adviceProfile?await desktopTransport(options,signal):options);
   try { await startIsolatedThread(rpc, cwd, model, profile,[],settings); }
   finally { await rpc.close(); }
 }
@@ -168,8 +181,15 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
     emit({threadId,turnId,itemId:params.item.id,kind:params.item.type,phase:method==='item/started'?'started':'finished'});
   };
   requireLogin(expectedBinary);
-  const rpc=await connectCodex({signal},isolationOptions(home,cwd,expectedBinary),(method,params)=>{
-    if (!['thread/started','hook/completed','thread/tokenUsage/updated','item/completed','item/started','turn/completed'].includes(method)) return;
+  const options=isolationOptions(home,cwd,expectedBinary);
+  const transport=profile===adviceProfile?await desktopTransport(options,signal):options;
+  const rpc=await connectCodex({signal},transport,(method,params)=>{
+    if(method==='error'){
+      if(!object(params)||typeof params.threadId!=='string'||typeof params.turnId!=='string')return;
+      const failure=failureCode(params.error);
+      if(!failure)return;
+      params={threadId:params.threadId,turnId:params.turnId,failure};
+    }else if (!['thread/started','hook/completed','thread/tokenUsage/updated','item/completed','item/started','turn/completed'].includes(method)) return;
     if (events.length>=512) throw new CoreError('OUTPUT_LIMIT','Too many native events.');
     events.push({method,params});
     publish({method,params});
@@ -188,6 +208,8 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
     usage: nativeUsage(events.flatMap(({method,params})=>method==='thread/tokenUsage/updated' && object(params) &&
       params.threadId===threadId && params.turnId===turnId && object(params.tokenUsage) ? [params.tokenUsage.total] : []).at(-1)),
     status, threadId, turnId, ...(reason ? { reason } : {}),
+    failure:status==='completed'?undefined:events.flatMap(({method,params})=>method==='error'&&object(params)&&
+      params.threadId===threadId&&params.turnId===turnId&&typeof params.failure==='string'?[params.failure]:[]).at(-1),
     events: events.filter(({ method, params }) => (method==='item/started' || method==='item/completed') && threadId && turnId && object(params) &&
       params.threadId === threadId && params.turnId === turnId),
   });
@@ -225,14 +247,9 @@ export async function openThread(home:string,cwd:string,model:string,profile:Iso
         return reply;
       }
       if (completed.turn.status === 'interrupted') return result('interrupted', 'NATIVE_INTERRUPTED');
-      const error=object(completed.turn.error)?completed.turn.error:{};
-      const info=error.codexErrorInfo;
-      // Keep only a classified failure. Native messages can include private request data.
-      const category=typeof info==='string'?info:object(info)?Object.keys(info)[0]:undefined;
-      const failure=category&&['usageLimitExceeded','unauthorized','badRequest','modelCap','serverOverloaded',
-        'httpConnectionFailed','responseStreamConnectionFailed','responseStreamDisconnected','contextWindowExceeded'].includes(category)
-        ?category:undefined;
-      return {...result('failed', 'NATIVE_TURN_FAILED'),failure};
+      const failed=result('failed','NATIVE_TURN_FAILED');
+      failed.failure=failureCode(completed.turn.error)??failed.failure;
+      return failed;
     } catch (error) {
       if (signal.aborted) return result('aborted', 'CANCELLED');
       if (!(error instanceof CoreError)) throw error;

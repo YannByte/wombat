@@ -194,7 +194,7 @@ export function trace(record:ExecutionRecord,agent?:string) {
     const objective=hash(suite,directory,directories.length>1?id:undefined);
     const invocation=runnerCommands(command);
     const runner=result==='failure'||result==='success'?runnerEvidence(invocation,group):undefined;
-    return {step,thread,invocation,explicit,requestedTest,objective,forbidden,diagnostic,progress:runner?.progress,scriptError:runner?.scriptError,
+    return {step,thread,invocation,explicit,requestedTest,objective,forbidden,diagnostic,progress:runner?.progress,scriptError:runner?.scriptError,corroborated:runner?.corroborated,
       invoked:!!(request?.name||request?.eventType==='ToolCallEvent'||group.some(e=>e.phase==='start'&&e.command)),
       noMatch:exits[0]===1&&!diagnostic&&/^(?:[\w./-]+\/)?(?:rg|grep|git grep|diff|git diff --quiet)\s/.test(command)&&!/[;&|$\x60<>\n]/.test(command),
       family:label.startsWith('task ')?hash(command.split(/\s+start\b/)[0]):undefined,check:check?hash(check):undefined,verification:verification(label)||requestedTest,start:request?.location,end:end?.location,transport:end?.transport,

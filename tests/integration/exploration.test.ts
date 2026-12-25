@@ -440,7 +440,16 @@ test('diagnosis limits model sessions, preserves original goals and keeps eviden
   assert.equal(failed.analysis.status,'partial');
   assert.equal(failed.analysis.attempts[0].status,'rejected');
   assert.ok(failed.issues.some((i:{diagnoses:string[]})=>i.diagnoses.length));
-  assert.equal(events().length,2);
+  const turns=events();
+  assert.equal(turns.length,3);
+  assert.equal(failed.analysis.sessions,1);
+  assert.equal(failed.analysis.attempts.length,1);
+  assert.equal(failed.analysis.investigations[0].corrections,1);
+  assert.equal(failed.analysis.investigations[0].firstRejection,'INVALID_FORMAT');
+  assert.equal(turns[1].attemptId,turns[2].attemptId);
+  assert.equal(turns[1].cwd,turns[2].cwd);
+  assert.equal(turns[2].data.validationError,'INVALID_FORMAT');
+  const afterCancellation=turns.length+1;
   mode('pause-diagnoser');
   const worker=spawn(process.execPath,[...cli,'diagnose','--agent','codex','--source-ref','first.jsonl#1',
     '--model','fixture','--json'],{cwd:project,env:{...env,CODEX_HOME:env.HOME},timeout:15000});
@@ -452,8 +461,8 @@ test('diagnosis limits model sessions, preserves original goals and keeps eviden
   worker.stdout.on('data',chunk=>{response+=chunk;});
   try {
     const deadline=Date.now()+10000;
-    while(events().length<3&&Date.now()<deadline&&worker.exitCode===null)await pause(40);
-    assert.equal(events().length,3);
+    while(events().length<afterCancellation&&Date.now()<deadline&&worker.exitCode===null)await pause(40);
+    assert.equal(events().length,afterCancellation);
     worker.kill('SIGINT');
     assert.equal(await closed,130,response.slice(0,400));
     assert.equal(JSON.parse(response).error.code,'CANCELLED');
@@ -469,7 +478,7 @@ test('diagnosis limits model sessions, preserves original goals and keeps eviden
   const scope={configurationAgents:['codex'],sourceRefs:['first.jsonl#1','second.jsonl#1'],model:'fixture',maxSessions:1};
   const reviewArgs=['diagnose','--agent','codex','--model',scope.model,'--sessions','1',...scope.sourceRefs.flatMap(r=>['--source-ref',r])];
   queryCli([...reviewArgs,'--dry-run']);
-  assert.equal(events().length,3);
+  assert.equal(events().length,afterCancellation);
   mode('normal');
   const analyzed=queryCli(reviewArgs);
   assert.equal(analyzed.analysis.sessions,run.analysis.sessions);
@@ -486,19 +495,19 @@ test('diagnosis limits model sessions, preserves original goals and keeps eviden
   assert.equal(imported.origin,'agent');
   assert.equal(queryCli(['task','read','--task-id',imported.taskId]).sourceRef,selected.sourceRef);
   assert(queryCli(['task','list']).some((item:{taskId:string})=>item.taskId===imported.taskId));
-  assert.equal(events().length,4);
+  assert.equal(events().length,afterCancellation+1);
   const mixed=queryCli([...reviewArgs.slice(0,7),'--source-ref','missing-result.jsonl#1','--source-ref',scope.sourceRefs[0]]);
   assert.equal(mixed.analysis.sessions,1);
   assert.equal(mixed.analysis.skipped.length,1);
   assert.equal(mixed.analysis.uncovered.length,0);
-  assert.equal(events().length,5);
+  assert.equal(events().length,afterCancellation+2);
   mode('blank-review');
   const blank=diagnose();
   assert.equal(blank.analysis.sessions,1);
   assert.equal(blank.analysis.investigations[0].stop,'EMPTY_REVIEW');
   assert.deepEqual(blank.analysis.reviewed,[]);
   assert.equal(blank.analysis.uncovered.length,2);
-  assert.equal(events().length,6);
+  assert.equal(events().length,afterCancellation+3);
 });
 
 test('Local blocks missing requirements and ignores unrelated overrides even after planning',t=>{

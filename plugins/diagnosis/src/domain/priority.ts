@@ -4,7 +4,7 @@ import {directRecovery,issueOrder} from './consolidate.js';
 import {hash} from './trace.js';
 
 type Priority=NonNullable<DiagnosisResult['priority']>;
-type PriorityInput=Pick<DiagnosisResult,'history'|'issues'|'details'|'partial'|'analysis'|'behavior'>;
+type PriorityInput=Pick<DiagnosisResult,'history'|'issues'|'details'|'partial'|'analysis'|'behavior'|'priority'>;
 type Focus=NonNullable<Priority['focus']>;
 type Task=DiagnosisResult['history']['tasks'][number];
 type Candidate={rank:number;ended:string;focus:Focus};
@@ -195,6 +195,22 @@ export function recentPriority(run:PriorityInput):Priority|undefined{
   // A concrete experiment may still have contradictory evidence. Surface the
   // need for review without promoting a disputed interpretation to a recommendation.
   const experiments=run.details?.filter(d=>d.opportunity).length;
+  // Preserve a frozen experiment across interrupted or unrelated reviews.
+  // A competing interpretation of the same step, or an inspection of that
+  // implementation without a supported proposal, calls for manual resolution.
+  const local=run.priority?.focus;
+  if(local?.stageOrder&&local.kind==='investigate'&&local.verifyFirst&&local.followup){
+    const issue=run.issues.find(i=>i.id===local.issueId&&i.diagnoses.includes(local.detailId));
+    const d=details.get(local.detailId);
+    const cited=new Set([local.step,local.followup]);
+    const disputed=run.details?.some(row=>row.counterevidence.some(id=>cited.has(id))||
+      (issue?.diagnoses.includes(row.id)||row.evidence.some(id=>cited.has(id)))&&
+        (row.counterevidence.length||row.recovery.length||row.responsible.length||row.opportunity));
+    const inspected=tasks.get(local.execution)?.inspections?.some(i=>i.source===local.source&&i.version===local.version);
+    if(issue&&!issue.recovered&&!issue.counterexamples.length&&!issue.flaws.length&&!disputed&&!inspected&&
+      d?.execution===local.execution&&d.evidence.includes(local.step)&&d.followup?.includes(local.followup)&&
+      d.steps.some(s=>s.id===local.followup&&s.result==='success'))return run.priority;
+  }
   if(experiments)return {status:'insufficient',experiments};
   const pending=run.analysis.shortlist?.picks.some(p=>!run.analysis.reviewed?.includes(p.execution));
   // A later edit can leave the final revision unverified despite a successful command.

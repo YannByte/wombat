@@ -8,7 +8,7 @@ declare module 'cordis' {
   interface Context {frontend:Frontend}
 }
 export const cliPlugin=defineComponent({
-  name:'interface.cli',revision:1,
+  name:'interface.cli',revision:4,
   apply(ctx){
     ctx.provide('frontend',(args,terminal)=>withTerminal(terminal,()=>runCli(args)));
   },

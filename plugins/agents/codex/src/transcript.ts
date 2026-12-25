@@ -16,6 +16,11 @@ function commandText(item: Record<string, unknown>, cwd: string): string | undef
   return wrapped === "'" + declared + "'" ? declared.trim() : raw;
 }
 
+export function transportFailure(code:NativeTurn['failure']):SessionTurn['transportFailure']{
+  if(code==='responseStreamDisconnected')return 'MODEL_STREAM_DISCONNECTED';
+  if(code==='httpConnectionFailed'||code==='responseStreamConnectionFailed')return 'MODEL_CONNECTION_FAILED';
+}
+
 export function transcript(turn:NativeTurn,cwd:string,restricted:boolean,allowCommands:boolean):SessionTurn {
   const commands: NativeCommand[] = [];
   const events: SessionTurn['events'] = [];
@@ -84,7 +89,8 @@ export function transcript(turn:NativeTurn,cwd:string,restricted:boolean,allowCo
     }
   }
   const text=typeof response==='string'?response:undefined;
-  return {componentRuns:turn.componentRuns,response:text,reads,observationComplete:observationComplete&&text!==undefined,
+  return {componentRuns:turn.componentRuns,response:text,reads,
+    transportFailure:status!=='completed'?transportFailure(turn.failure):undefined,observationComplete:observationComplete&&text!==undefined,
     usage:turn.usage,status,threadId:turn.threadId,turnId:turn.turnId,reason,
     traceComplete:traceComplete&&text!==undefined,commands,events,details};
 }

@@ -51,6 +51,14 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
           if(!d.hypothesis||!issue||run.issues.some(i=>i.id===d.id))throw conflict();
           run.issues.push(issue);
         }else if(previous.execution!==review.execution)throw conflict();
+        const local=run.priority?.focus;
+        if(local?.stageOrder&&local.detailId===d.id&&local.followup&&previous){
+          const follow=previous.steps.find(s=>s.id===local.followup);
+          if(follow){
+            d.followup=[...new Set([follow.id,...d.followup??[]])].slice(0,512);
+            if(!d.steps.some(s=>s.id===follow.id))d.steps.push(follow);
+          }
+        }
         byId.set(d.id,{...d,leads:previous?.leads??d.leads,matchedScript:previous?.matchedScript});
       }
       if(review.inspections?.length)task.inspections=review.inspections;
@@ -80,6 +88,7 @@ export function publishReview(storage:DiagnosisStorage,saved:{run:DiagnosisResul
     for(const row of run.coverage)row.attributed=run.details.filter(d=>d.layers.includes(row.layer)).length;
     for(const issue of run.issues)if(issue.diagnoses.length)
       issue.gaps=[...new Set(issue.diagnoses.flatMap(id=>byId.get(id)?.gaps??[]))];
+    // Recheck the frozen local experiment against the merged evidence.
     classify(run);
     const id=randomUUID();
     run.diagnosisId=id;

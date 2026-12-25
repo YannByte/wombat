@@ -12,6 +12,7 @@ import {consolidate} from '../src/domain/consolidate.js';
 import {classify,recentPriority} from '../src/domain/priority.js';
 import {shortlist} from '../src/domain/shortlist.js';
 import {investigation} from '../src/domain/inquiry.js';
+import {sessionEvidence} from '../src/domain/session-evidence.js';
 import {analyze,previewDiagnosis} from '../src/services/diagnosis.js';
 
 const request:Parameters<typeof analyze>[1]={action:'diagnose',project:'/p',history:'7d',configurationAgents:['codex'],model:'offline'};
@@ -284,13 +285,16 @@ test('a successful switch cannot promote a detour over an omitted required check
 
 test('a rejected final response records its validation layer without accepting any claims',async()=>{
   const view=run('stop','Run npm test',['!npm test']);
-  const diagnosis={...diagnosisFields,evidence:[view.steps[0].id]};
+  const step=sessionEvidence(investigation(view)).summary.steps[0].id;
+  assert.notEqual(step,view.steps[0].id);
+  const diagnosis={...diagnosisFields,evidence:[step]};
   const cases:[unknown,string][]=[
     [{wrong:true},'INVALID_FORMAT'],
     [{gaps:[],diagnoses:[{}]},'INVALID_FORMAT'],
     [{gaps:[],diagnoses:[],inspections:[{asset:'not-read',quote:'wrong quote',line:1,conclusion:'missing'}]},'INVALID_INSPECTION'],
     [{gaps:[],diagnoses:[{...diagnosis,evidence:['fake']}]},'INVALID_STEP_REFERENCE'],
-    [{gaps:[],diagnoses:[{...diagnosis,opportunity:{asset:'fake',step:view.steps[0].id,line:1,quote:'wrong quote',
+    [{gaps:[],diagnoses:[{...diagnosis,evidence:[view.steps[0].id]}]},'INVALID_STEP_REFERENCE'],
+    [{gaps:[],diagnoses:[{...diagnosis,opportunity:{asset:'fake',step,line:1,quote:'wrong quote',
       change:'change this',protect:'keep that'}}]},'INVALID_OPPORTUNITY'],
     [{gaps:[],diagnoses:[{...diagnosis,failure_manifestation:'tests never ran'}]},'UNSUPPORTED_DIAGNOSIS']
   ];

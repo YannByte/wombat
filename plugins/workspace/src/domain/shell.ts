@@ -100,17 +100,55 @@ function withTree<T>(source: string, read: (root: Node) => T): T | undefined {
 }
 
 // Inventory of syntax only. A conditional branch, pipeline or redirected
-// command needs its own result to prove execution. Do not visit substitutions,
-// here-documents, function definitions or unselected control-flow bodies.
-function inventory(root: Node) {
+// command needs its own result to prove execution. Only history can look for
+// captured output across control flow. Never expose its branches as entries.
+function inventory(root: Node, history = false) {
   const commands: Invocation[] = [];
+  const guarded = history && root.namedChildren.some((n) => n?.type === 'if_statement' || n?.type === 'for_statement');
+  const displayed = new Set<Invocation>();
   let relocated = false;
   // Compare syntax only. Never resolve a variable or open a log path.
-  let capture: { writer: Invocation; path: string; variable?: string } | undefined;
+  let capture: { writers: Invocation[]; path: string; variable?: string } | undefined;
 
   function visit(node: Node, op?: string, redirected = false, depth = 0): boolean {
     if (depth > 48) return false;
     switch (node.type) {
+      case 'for_statement': {
+        // A setup loop may precede a captured command. Inspect its syntax
+        // once, never expand the values or count its body as an invocation.
+        if (!guarded || depth !== 1 || commands.some((c) => c.script)) return false;
+        const body = node.childForFieldName('body');
+        if (body?.type !== 'do_group' || body.children.some((n) => n?.type === '&') ||
+            node.childrenForFieldName('value').some((v) => !literal(v))) return false;
+        const start = commands.length;
+        for (const child of body.namedChildren) {
+          if (child?.type !== 'command' || !visit(child, undefined, false, depth + 1)) return false;
+        }
+        capture = undefined;
+        // Keep these nodes against the command limit, outside the displayed set.
+        return commands.slice(start).every((c) => !c.script && !c.unmatchedRead);
+      }
+      case 'if_statement': {
+        if (!guarded || depth !== 1 || node.children.some((n) => n?.type === '&')) return false;
+        const conditions = node.childrenForFieldName('condition').filter((n) => n?.isNamed);
+        const condition = conditions[0];
+        if (conditions.length !== 1 || !condition) return false;
+        capture = undefined;
+        if (condition.type !== 'test_command' &&
+            (condition.type !== 'redirected_statement' || !visit(condition, op, false, depth + 1))) return false;
+        // Both arms can display the condition's output. Neither can consume
+        // a log written exclusively by its sibling.
+        const before = capture;
+        for (const child of node.namedChildren) {
+          if (!child || child.type === 'elif_clause') return false;
+          if (child.id === condition.id) continue;
+          if (child.type === 'else_clause') capture = before;
+          if (!visit(child, ';', false, depth + 1)) return false;
+        }
+        capture = undefined;
+        return true;
+      }
+      case 'else_clause':
       case 'program':
       case 'list':
       case 'pipeline':
@@ -127,7 +165,12 @@ function inventory(root: Node) {
           }
           const background = children[i + 1]?.type === '&';
           const start = commands.length;
+          if (guarded && background) return false;
+          const before = capture;
           if (!visit(child, background ? '&' : operator, redirected, depth + 1)) return false;
+          // The failure handler exits. Only the original success path continues.
+          if (guarded && operator === '||' && child.type === 'compound_statement' &&
+              commands.at(-1)?.executable === 'exit') capture = before;
           if (background || operator === '&&' || operator === '||') {
             for (const call of commands.slice(start)) {
               if (background) call.background = true;
@@ -148,12 +191,13 @@ function inventory(root: Node) {
         if (!body || !visit(body, op, true, depth + 1)) return false;
         const first = redirects[0];
         const writer = commands[start];
-        if (commands.length === start + 1 && writer.script && !writer.uncertain &&
+        const single = commands.length === start + 1 && writer.script && !writer.uncertain;
+        if ((single || (guarded && commands.length > start)) &&
             first?.firstChild?.type === '>' && redirects.slice(1).every((r) => r?.text === '2>&1')) {
           const destination = first.childForFieldName('destination');
           const path = destination?.text;
           const variable = path?.match(/^"\$([a-zA-Z_]\w*)"$/)?.[1];
-          if (path && (literal(destination) || variable)) capture = { writer, path, variable };
+          if (path && (literal(destination) || variable)) capture = { writers: commands.slice(start), path, variable };
         }
         return true;
       }
@@ -189,15 +233,28 @@ function inventory(root: Node) {
           relocated = true;
         const reader = ['head', 'tail', 'cat'].includes(executable);
         const options = words.slice(0, -1);
-        const readsCapture = capture && !capture.writer.conditional && !capture.writer.background &&
-          reader && !redirected && node.childrenForFieldName('argument').at(-1)?.text === capture.path &&
+        const samePath = capture && !redirected && node.childrenForFieldName('argument').at(-1)?.text === capture.path;
+        const readsCapture = reader && samePath && capture &&
+          (guarded || capture.writers.every((w) => !w.conditional && !w.background)) &&
           (!options.length || (executable !== 'cat' && (
             (options.length === 1 && /^-\d+$/.test(options[0] ?? '')) ||
             (options.length === 2 && options[0] === '-n' && /^\d+$/.test(options[1] ?? ''))
           )));
         const unmatchedRead = reader && !readsCapture &&
           (words.some((arg) => !arg?.startsWith('-')) || (redirected && op !== '|' && op !== '|&'));
-        capture = undefined;
+        if (guarded && readsCapture && capture) {
+          for (const writer of capture.writers) displayed.add(writer);
+        }
+        // A diagnostic filter can precede a second display of the same file.
+        // An unrelated reader or arbitrary pipeline must not carry the binding.
+        const pipeline = op === '|' || op === '|&';
+        const filter = executable === 'grep' && samePath && options.length > 0 &&
+          options.slice(0, -1).every((arg) => arg?.startsWith('-'));
+        if (guarded && executable === 'grep' && !filter && !pipeline) return false;
+        const stream = pipeline && !redirected && (reader || executable === 'cut') &&
+          words.every((arg) => arg?.startsWith('-'));
+        const fallback = op === '||' && executable === 'true' && !words.length;
+        if (!guarded || !(readsCapture || filter || stream || fallback)) capture = undefined;
         commands.push({
           executable,
           unmatchedRead,
@@ -214,11 +271,16 @@ function inventory(root: Node) {
     }
   }
 
-  if (visit(root)) return { commands, relocated };
+  if (!visit(root)) return;
+  if (guarded) {
+    if (!displayed.size || commands.some((c) => c.unmatchedRead)) return;
+    return { commands: [...displayed], relocated, guarded };
+  }
+  return { commands, relocated, guarded };
 }
 
-export function shellInvocations(source: string) {
-  return withTree(source, inventory);
+export function shellInvocations(source: string, options?: { history: boolean }) {
+  return withTree(source, (root) => inventory(root, options?.history));
 }
 
 // Use the same bounds and project scope for implementation discovery and

@@ -4,6 +4,8 @@ import {within} from '@wombat/runtime';
 import {scopedPath,type Files,type Source} from '../domain/workspace-inventory.js';
 import type {WorkspaceFacts} from './observations.js';
 
+export const sensitiveEvidence=(text:string)=>/\x00|-----BEGIN [^\n]*PRIVATE KEY-----|(?:sk-|ghp_|github_pat_)[\w-]{24,}/.test(text);
+
 export type HarnessSource={source:string;kind:'instruction'|'skill'|'workflow'|'hook'|'guide';
   version:string;text:string;entries:string[]};
 
@@ -25,7 +27,7 @@ export function implementationSources(files:Files,project:string,inputs:Workspac
     }
     const {text,fingerprint}=file;
     if(!text||!fingerprint||file.state!=='present'||sources.size>=96||Buffer.byteLength(text)>remaining||
-        /\x00|-----BEGIN [^\n]*PRIVATE KEY-----|(?:sk-|ghp_|github_pat_)[\w-]{24,}/.test(text)){partial=true;return;}
+        sensitiveEvidence(text)){partial=true;return;}
     sources.set(source,{source,kind,version:fingerprint,text,entries:entry?[entry]:[]});
     remaining-=Buffer.byteLength(text);
   }

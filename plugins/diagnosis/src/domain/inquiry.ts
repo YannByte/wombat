@@ -1,3 +1,4 @@
+import {sensitiveEvidence} from '@wombat/workspace';
 import {stopLine} from './runner.js';
 import {explore,type Snapshot} from './explore.js';
 import {selectionFields,investigationContract} from './prompts.js';
@@ -69,7 +70,8 @@ export type Investigation=NonNullable<DiagnosisResult['analysis']['investigation
 
 // Both frontends use the same frozen projection. No caller can request a filesystem path.
 export function investigation(view:ExecutionTrace,configuration=new Map<string,ConfigurationEvidence[]>(),snapshot?:Snapshot,
-  target?:{step:string;source?:string}){
+  target?:NonNullable<DiagnosisResult['analysis']['shortlist']>['picks'][number]){
+  if(target?.execution!==view.execution||!view.steps.some(s=>s.id===target?.step))target=undefined;
   const inspection=explore(view,snapshot,target);
   const input=modelInput(view);
   const blocks=new Map<string,string>();
@@ -95,7 +97,7 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
           phase:failed.phase,exit:failed.exit,output:failureExcerpt(failed.output!,2048)}]:[]});
       }
     }
-    blocks.set(s.id,block);
+    blocks.set(s.id,sensitiveEvidence(block)?JSON.stringify({step:s.id,gap:'WITHHELD_EVIDENCE'}):block);
     // A wrapper's log describes transport and may include other operations.
     // Only quote an unambiguous failure here. Keep full receipts in the step.
     const results=events.filter(e=>e.exit!==undefined&&e.exit!==0);
@@ -115,15 +117,46 @@ export function investigation(view:ExecutionTrace,configuration=new Map<string,C
   const currentOnly=[...configuration].filter(([,leads])=>leads.length)
     .sort((a,b)=>Number(b[1].some(l=>l.relation==='coverage'))-Number(a[1].some(l=>l.relation==='coverage')))
     .slice(0,8).map(([step,leads])=>({step,leads}));
-  const data={execution:view.execution,harness:inspection.index,harnessPartial:inspection.partial,currentOnly:Buffer.byteLength(JSON.stringify(currentOnly))<=8192?currentOnly:undefined,goal:input.goal,outcome:input.outcome,steps,anchors:input.anchors,
+  const selected=steps.find(s=>s.id===target?.step);
+  const objective=view.calls.find(c=>c.step.id===target?.step)?.objective;
+  const source=inspection.index.find(a=>a.source===target?.source&&a.steps.includes(target!.step));
+  const order=target?.order;
+  const narrower=order?.narrowerWrapperSuccess?.step;
+  const comparable=order&&source?.version===order.currentVersion&&
+    (!narrower||steps.some(s=>s.id===narrower&&s.result==='success'))?order:undefined;
+  const focus=target&&selected&&{
+    reason:target.reason,step:target.step,matchingSymptomTasks:target.tasks,
+    orderedReceipts:comparable,
+    currentOnly:source&&{source:source.source,version:source.version,
+      section:source.sections.find(s=>!comparable||s.from<=comparable.currentLine&&s.to>=comparable.currentLine)?.id},
+    sameExecutionRecoveries:input.goal.recovery.filter(r=>r.failed.includes(target.step)).flatMap(r=>r.recovered).slice(0,8),
+    sameExecutionSuccesses:view.calls.filter(c=>objective&&c.objective===objective&&
+      c.step.result==='success'&&!c.progress&&!c.scriptError&&c.step.id!==target.step).slice(-4).map(c=>c.step.id),
+    unresolved:comparable?['stage prerequisites','later verification scope','time to first diagnostic','historical implementation']:
+      selected.reportedScriptError?['failing child versus completed siblings','working directory','current implementation link']:
+      ['recovery or counterexample','current safeguard','historical implementation']
+  };
+  const data={execution:view.execution,focus,harness:inspection.index,harnessPartial:inspection.partial,currentOnly:Buffer.byteLength(JSON.stringify(currentOnly))<=8192?currentOnly:undefined,goal:input.goal,outcome:input.outcome,steps,anchors:input.anchors,
     layers:input.layers,defects:input.defects,gaps:input.gaps,outcomeCandidates:input.outcomeCandidates};
   // Keep the whole trajectory when it fits. For very long runs, preserve the
   // investigation targets before filling remaining space in chronological order.
-  const important=new Set([...currentOnly.map(c=>c.step),...input.outcomeCandidates,...input.anchors.map(a=>a.id),
+  const important=new Set([narrower,...focus?.sameExecutionSuccesses??[],input.goal.answer?.step,input.goal.boundary,...currentOnly.map(c=>c.step),...input.outcomeCandidates,...input.anchors.map(a=>a.id),
     ...inspection.index.flatMap(asset=>asset.steps),...input.goal.requirements.flatMap(r=>r.steps),...input.goal.recovery.flatMap(r=>[...r.failed,...r.recovered])]);
-  const priority=(s:typeof steps[number])=>s.id===target?.step?-1:important.has(s.id)?0:
+  const priority=(s:typeof steps[number])=>s.id===target?.step||s.id===narrower?-1:important.has(s.id)?0:
     s.result==='failure'||s.reportedProgress||s.verdict||s.forbidden||s.signal||s.effect?1:2;
-  let remaining=108*1024-Buffer.byteLength(JSON.stringify({...data,steps:[]}));
+  // Keep the chronology and inspectable IDs. Long successful operations
+  // outside the question need no repeated command, directory or transport text.
+  const compact=!!focus&&Buffer.byteLength(JSON.stringify(data))>48*1024;
+  if(compact){
+    for(const s of steps){
+      if(priority(s)!==2||s.result!=='success'||s.requested||s.forbidden||s.reportedScriptError)continue;
+      s.command=s.command&&excerpt(s.command,80);
+      s.directory=undefined;
+      s.transport=undefined;
+    }
+    data.gaps=[...data.gaps,'ROUTINE_STEP_EXCERPTS'];
+  }
+  let remaining=(focus?56:108)*1024-Buffer.byteLength(JSON.stringify({...data,steps:[]}));
   const retained=new Set<string>();
   for(const step of steps.toSorted((a,b)=>priority(a)-priority(b))){
     const bytes=Buffer.byteLength(JSON.stringify(step))+1;
@@ -156,8 +189,46 @@ export function hostEvidence(pack:ReturnType<typeof investigation>){
   return {materials,data:{...pack.data,evidence}};
 }
 
+// Only repair representation errors once. A mismatch of identity, missing
+// evidence, repeated read or contradictory attribution is a terminal outcome.
+export function inquiryLimit(reason:string|undefined){
+  return reason==='TOKEN_LIMIT'||reason==='TURN_LIMIT'||reason==='USAGE_UNKNOWN'||reason==='EVIDENCE_LIMIT';
+}
+
+function correction(log:Investigation,usage:SessionUsage,maxTurns:number,limit?:number){
+  const reason=log.stop;
+  if(!reason||inquiryLimit(reason)||reason==='DEADLINE')return;
+  log.firstRejection??=reason;
+  if(log.corrections||log.turns>=maxTurns||
+    !['INVALID_JSON','INVALID_ENVELOPE','INVALID_FORMAT','INVALID_STEP_REFERENCE','INVALID_INSPECTION',
+      'INVALID_OPPORTUNITY'].includes(reason))return;
+  if(limit!==undefined&&(usage.status!=='observed'||usage.total===undefined||usage.total>=limit))return;
+  log.corrections=1;
+  delete log.stop;
+  return reason;
+}
+
+// The provider counts the whole thread on each turn, including cached
+// context. Estimate room at the latest marginal cost. Only measured use
+// stops dispatch, and the final reply can cross the configured threshold.
+export function remainingTurns(maxTurns:number,turns:number,total?:number,previous=0,limit?:number){
+  const left=maxTurns-turns;
+  if(limit===undefined||total===undefined||total<=previous)return left;
+  return Math.min(left,Math.max(1,Math.floor((limit-total)/(total-previous))));
+}
+
 export function inquiryLoop(blocks:Map<string,string>,log:Investigation,maxTurns:number,limit?:number){
-  return (value:unknown,usage:SessionUsage)=>{
+  let previous=0;
+  function remaining(usage:SessionUsage){
+    const turns=remainingTurns(maxTurns,log.turns,usage.total,previous,limit);
+    previous=usage.total??0;
+    return turns;
+  }
+  function repair(usage:SessionUsage){
+    const validationError=correction(log,usage,maxTurns,limit);
+    if(validationError)return {validationError,remainingTurns:remaining(usage)};
+  }
+  function advance(value:unknown,usage:SessionUsage){
     log.turns++;
     if(!object(value)||!Object.hasOwn(value,'inspect'))return;
     const id=value.inspect;
@@ -172,8 +243,9 @@ export function inquiryLoop(blocks:Map<string,string>,log:Investigation,maxTurns
     if(log.bytes+bytes>128*1024){log.stop='EVIDENCE_LIMIT';return;}
     log.bytes+=bytes;
     log.reads.push(id);
-    return {evidence:JSON.parse(raw),remainingTurns:maxTurns-log.turns};
-  };
+    return {evidence:JSON.parse(raw),remainingTurns:remaining(usage)};
+  }
+  return Object.assign(advance,{repair});
 }
 
 export function configurationEvidence(view:ExecutionTrace,details:NonNullable<DiagnosisResult['details']>,

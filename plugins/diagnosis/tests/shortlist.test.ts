@@ -195,8 +195,10 @@ test('a late stop still links the selected step after repeated clean calls to th
         const asset=input.harness.find(f=>f.source===pick.source)!;
         assert.equal(asset.steps.length,12);
         assert.ok(input.harnessPartial);
-        assert.ok(asset.steps.includes(pick.step));
-        assert.ok(input.steps.some(s=>s.id===pick.step&&s.reportedProgress?.stopped==='lint'));
+        const alias=input.focus?.step;
+        assert.ok(alias && alias.startsWith('s') && pick.step.startsWith(alias.slice(1)));
+        assert.ok(asset.steps.includes(alias));
+        assert.ok(input.steps.some(s=>s.id===alias&&s.reportedProgress?.stopped==='lint'));
         dispatched.push(input.execution);
         return accept({diagnoses:[],gaps:['No independent acceptance result.']});
       }}),new AbortController().signal,undefined,surface);

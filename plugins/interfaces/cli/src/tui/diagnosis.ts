@@ -1,7 +1,7 @@
 import { relative, isAbsolute, sep } from 'node:path';
 import { CoreError, type DiagnosisIssue, type DiagnosisResult, type OperationInput } from '../contracts.js';
 import type { Operations, Query } from '../ports.js';
-import { evidenceLabel, findingText, priority, verification } from '../render/diagnose.js';
+import { evidenceLabel, findingText, priority, protection, stageFollowup, verification } from '../render/diagnose.js';
 import { t, label } from '../copy/index.js';
 import { offlineReport } from '../render/report.js';
 
@@ -145,11 +145,7 @@ export function evidence(s: Selection) {
   const counts = f ?? issue;
   const counter = f ? f.counterexample : issue.counterexamples[0];
   const test = f ? verification(f) : d?.test;
-  const protect =
-    f?.protect &&
-    (f.kind === 'detour' || f.kind === 'active_task' || f.kind === 'inactive_test' || f.kind === 'reviewed'
-      ? t(('cli.diagnosis.priority.protect.' + f.kind) as 'cli.diagnosis.priority.protect.detour')
-      : f.protect);
+  const protect = f?.protect && protection(f);
   const action = d?.steps.find((step) => step.id === (f?.step ?? d.evidence[0]));
   const current = f && [f.source, f.line].filter(Boolean).join(':');
   return [
@@ -158,7 +154,7 @@ export function evidence(s: Selection) {
       t(('cli.diagnosis.' + issue.severity) as 'cli.diagnosis.high'),
     ].join(' · '),
     advice[0] || title(issue, run.environment?.project),
-    !issue.findingId &&
+    f?.stageOrder ? stageFollowup(f) : !issue.findingId &&
       t('cli.tui.impact', {
         affected: counts.affected,
         base: counts.comparable ?? '?',

@@ -40,7 +40,9 @@ export type SessionTraceEvent={
 };
 
 export type SessionComponent={path:string;text:string;sha256:string};
+export type TransportFailure='MODEL_CONNECTION_FAILED'|'MODEL_STREAM_DISCONNECTED';
 export interface SessionTurn {
+  transportFailure?:TransportFailure;
   componentRuns?:{path:string;sha256:string;event:string;id:string}[];
   instructionSources?:{path:string;sha256:string}[];
   actual?:{agent:AgentId;model:string;effort?:string;serviceTier?:string};
@@ -136,11 +138,13 @@ export function readTurn(probe:Probe,provider:ReadSessions,binding:SessionBindin
     ...provider.separateInstructions?{separateInstructions:true}:{},reviewFiles:provider.reviewFiles,
     bundleReview:provider.bundleReview,
     send(text:string,signal:AbortSignal,files?:ReviewFiles,instructionPrefix?:string,
-        next?:(answer:SessionTurn)=>string|undefined) {
+        next?:(answer:SessionTurn)=>string|undefined,dispatch?:(bytes:number)=>void) {
       return probe(async(home,cwd)=>{
         signal.throwIfAborted();
         const session=await provider.open({home,cwd,model,settings:{effort,speed},binding:{binary,version,isolation},signal,files,instructionPrefix});
         try {
+          signal.throwIfAborted();
+          dispatch?.(Buffer.byteLength(text));
           let answer=await session.send({text});
           for(let turns=1;next&&answer.status==='completed'&&!signal.aborted;turns++){
             const message=next(answer);
@@ -148,6 +152,8 @@ export function readTurn(probe:Probe,provider:ReadSessions,binding:SessionBindin
             if(!session.cumulativeTurns)return {...answer,status:'failed' as const,reason:'CAPABILITY_UNAVAILABLE'};
             if(turns>=20||Buffer.byteLength(message)>128*1024)
               return {...answer,status:'failed' as const,reason:'ROLE_INPUT_LIMIT'};
+            signal.throwIfAborted();
+            dispatch?.(Buffer.byteLength(message));
             answer=await session.send({text:message});
           }
           return answer;

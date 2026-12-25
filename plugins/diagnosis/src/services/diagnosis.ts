@@ -7,8 +7,9 @@ import {randomUUID} from 'node:crypto';
 import {attributionHandoff,type AttributionFiles,type Stage} from './attribution-handoff.js';
 import {CoreError,type Command,type DiagnosisResult,type DiagnosisDetail,type CheckResult,type AgentId} from '../contracts.js';
 import {isDiagnosisResult} from '../generated/validate-records.js';
-import {object,type StructuredCall,type CallContext} from '@wombat/runtime';
-import {selection,screeningInput,screeningContract,investigation,inquiryLoop,configurationEvidence,type Investigation} from '../domain/inquiry.js';
+import {digest,object,type SessionUsage,type StructuredCall,type CallContext} from '@wombat/runtime';
+import {sessionEvidence} from '../domain/session-evidence.js';
+import {selection,screeningInput,screeningContract,investigation,inquiryLoop,inquiryLimit,configurationEvidence,type Investigation} from '../domain/inquiry.js';
 import {currentFiles} from '../domain/leads.js';
 import type {HistorySource,ExecutionRecord,WorkspaceFacts} from '@wombat/workspace';
 import type {DiagnosisStorage} from '../storage.js';
@@ -16,6 +17,7 @@ import {hash,trace,layers,staticLayers,semanticInput,semanticLinks,semanticContr
 import {observe} from '../domain/behavior.js';
 import {taskBehavior,type Adoption} from '../domain/task-behavior.js';
 import {eligible,attribute,groupingScopes,groupingInput,groupingContract,verifyGrouping,type Grouping} from '../domain/attribution.js';
+import {stageExperiment,stageFacts} from '../domain/stage-experiment.js';
 import {classify,recentPriority} from '../domain/priority.js';
 import {publishReview} from './reviewed-report.js';
 import {consolidate,reportEvidence} from '../domain/consolidate.js';
@@ -126,6 +128,10 @@ export async function analyze(views:ExecutionTrace[],request:Request,cap:number,
   const mode=diagnosisMode(request);
   const automatic=mode==='selective'&&!request.mode;
   if(request.history||request.sourceRefs)analysis.shortlist=shortlist(views,observations,snapshot,files?.declaredChildren);
+  if(snapshot)for(const pick of analysis.shortlist?.picks??[]){
+    const order=stageFacts(pick,views,snapshot);
+    if(order)pick.order=order;
+  }
   if(!model)return {analysis,details:observations.flat(),groups};
   const limits=budget(request,cap);
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(limits.timeoutMs)]);
@@ -197,36 +203,97 @@ export async function analyze(views:ExecutionTrace[],request:Request,cap:number,
         observations[index]=observe(view);
         files?.attach(observations[index]);
       }
-      for(const {index,view} of jobs){
-        if(!available())break;
+      // Only run independent automatic picks together when each has a
+      // disjoint reservation. Keep explicit screening and shared budgets serial.
+      const parallel=automatic&&jobs.length>1&&jobs.length<=cap-Math.max(analysis.sessions,analysis.attempts.length)&&
+        (limits.maxTokens===undefined||limits.taskTokens!==undefined&&
+          limits.taskTokens*jobs.length<=limits.maxTokens-spent());
+      const usage=new Map<string,number>();
+      const attempts=jobs.map(():typeof analysis.attempts=>[]);
+      const investigate=async({index,view}:typeof jobs[number],position:number)=>{
+        if(!available())return;
         const pick=picks.find(p=>p.execution===view.execution);
-        const {data,blocks,contract,inspection}=investigation(view,configurationEvidence(view,observations[index],files?.configuration),snapshot,pick);
-        const log:Investigation={execution:view.execution,turns:0,reads:[],bytes:0};
-        analysis.investigations.push(log);
+        const pack=investigation(view,configurationEvidence(view,observations[index],files?.configuration),snapshot,pick);
+        const {blocks,contract,inspection}=pack;
+        const session=sessionEvidence(pack);
+        const data=session.summary;
+        const serialized=JSON.stringify(data);
+        const log:Investigation={execution:view.execution,turns:0,reads:[],bytes:0,
+          inputDigest:digest(serialized),inputBytes:Buffer.byteLength(serialized)};
+        analysis.investigations!.push(log);
         const left=Math.min(limits.taskTokens??Infinity,(limits.maxTokens??Infinity)-spent());
-        const continuation=inquiryLoop(blocks,log,limits.maxTurns,Number.isFinite(left)?left:undefined);
+        const limit=Number.isFinite(left)?left:undefined;
+        const advance=inquiryLoop(blocks,log,limits.maxTurns,limit);
         const prompt=delivery(contract,limits.maxTurns);
-        // An invalid envelope never reached inquiryLoop. Account for this
-        // response once without saving untrusted output or issuing a retry.
-        const result=await call({...ctx,continuation,invalidOutput(reason){
-          log.turns++;
+        const records=parallel?attempts[position]:analysis.attempts;
+        const canContinue=(turn:SessionUsage)=>{
+          if(deadline.aborted)return false;
+          if(!parallel||limits.maxTokens===undefined)return true;
+          if(turn.status!=='observed'||turn.total===undefined)analysis.stop='USAGE_UNKNOWN';
+          else{
+            usage.set(view.execution,turn.total);
+            if(spent()+[...usage.values()].reduce((sum,n)=>sum+n,0)>=limits.maxTokens)analysis.stop='TOKEN_LIMIT';
+          }
+          return !analysis.stop;
+        };
+        const start=performance.now();
+        const result=await call({...ctx,dispatch(bytes){
+          log.firstDispatchMs??=Math.ceil(performance.now()-start);
+          log.dispatched=(log.dispatched??0)+1;
+          log.dispatchedBytes=(log.dispatchedBytes??0)+bytes;
+        },continuation(value,turn){
+          log.firstReplyMs??=Math.ceil(performance.now()-start);
+          if(!canContinue(turn)&&object(value)&&Object.hasOwn(value,'inspect')){
+            log.turns++;
+            log.stop=analysis.stop??'DEADLINE';
+            throw new CoreError(log.stop,'Investigation cannot continue.');
+          }
+          const next=advance(session.request(value),turn);
+          // An inspect request stopped by policy is not a malformed final
+          // reply. Keep the last observed usage and close the same session.
+          if(inquiryLimit(log.stop))throw new CoreError(log.stop!,'Investigation limit reached.');
+          if(next)return {...next,evidence:session.evidence(next.evidence)};
+        },transportFailure(reason){
           log.stop??=reason;
-        }},analysis.attempts,'diagnoser',data,prompt,
-          value=>{
-            if(log.stop)return;
-            const checked=attribute(view,observations[index],value,inspection,log.reads,reason=>{log.stop??=reason;});
-            return checked&&!checked.incomplete?checked:undefined;
-          });
+        },invalidOutput(reason){
+          if(reason!=='SESSION_INVALID_OUTPUT'){
+            log.firstReplyMs??=Math.ceil(performance.now()-start);
+            log.turns++;
+          }
+          log.stop??=reason;
+        },correction(turn){
+          if(canContinue(turn))return advance.repair(turn);
+        }},records,'diagnoser',data,prompt,value=>{
+          if(log.stop)return;
+          const checked=attribute(view,observations[index],session.result(value),inspection,log.reads,reason=>{log.stop??=reason;});
+          return checked&&!checked.incomplete?checked:undefined;
+        });
         if(result){
           observations[index]=result.output;
           view.reviewGaps=result.gaps;
           view.inspections=result.inspections;
+          log.outcome=result.evidence.size?'diagnosis':result.inspections.length?'inspected':'gaps';
+          if(pick){
+            log.targetCited=result.evidence.has(pick.step);
+            log.sourceCited=inspection.index.some(a=>a.source===pick.source&&a.sections.some(s=>result.assets.has(s.id)));
+          }
+          complete.add(view.execution);
+        }else{
+          const attempt=records.at(-1);
+          if(deadline.aborted&&!signal.aborted&&attempt?.reason==='CANCELLED')attempt.reason='ROLE_TIMEOUT';
+          const reason=attempt?.reason;
+          if(reason==='ROLE_INVALID_OUTPUT'&&log.stop)log.firstRejection??=log.stop;
+          log.stop??=deadline.aborted?'DEADLINE':reason==='ROLE_INVALID_OUTPUT'?'NO_VALID_FINAL_RESULT':reason??'INCOMPLETE';
         }
-        else if(!log.stop){
-          const reason=analysis.attempts.at(-1)?.reason;
-          log.stop=reason==='ROLE_INVALID_OUTPUT'?'NO_VALID_FINAL_RESULT':reason??'INCOMPLETE';
-        }
-        if(result&&!result.incomplete)complete.add(view.execution);
+      };
+      if(parallel){
+        const results=await Promise.allSettled(jobs.map(investigate));
+        analysis.attempts.push(...attempts.flat());
+        const failed=results.find(r=>r.status==='rejected');
+        if(failed)throw failed.reason;
+      }else for(const [position,job] of jobs.entries()){
+        if(!available())break;
+        await investigate(job,position);
       }
       const scopes=groupingScopes(views);
       const byExecution=new Map(views.map(v=>[v.execution,v]));
@@ -244,7 +311,7 @@ export async function analyze(views:ExecutionTrace[],request:Request,cap:number,
     analysis.status='partial';
   }
   if(deadline.aborted)analysis.stop='DEADLINE';
-  analysis.reviewed=[...complete];
+  analysis.reviewed=jobs.map(j=>j.view.execution).filter(id=>complete.has(id));
   if(automatic&&picks.length>cap&&!analysis.stop)analysis.stop='SESSION_LIMIT';
   analysis.uncovered=(automatic?picks.map(p=>p.execution):candidates.map(j=>j.view.execution))
     .filter(id=>!complete.has(id)&&!deferred.has(id));
@@ -326,10 +393,12 @@ export class DiagnosisService {
     const run:DiagnosisResult={kind:'diagnosis',diagnosisId,checkId,program,scope:scopeAgents,taxonomy:'ETCLOVG-1',history,analysis,coverage,
       environment:summary.summary?.environment,behavior:taskBehavior(views,details,receipt,history.status),
       currentConfiguration:files?.configuration.length?files.configuration:undefined,
-      gaps,issues,details:details.map(reportEvidence),total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
+      gaps,issues,details,total:issues.length,returned:issues.length,truncated:false,additionalCritical:0,
       affectedTasks:new Set(views.filter(v=>!v.trial&&affected.has(v.execution)).map(v=>v.task)).size,
       partial:result.truncated||!!summary.summary?.totals.unconfirmed||history.status==='partial'||history.status==='unavailable'||
         analysis.status==='partial'||views.some(v=>v.reviewGaps.length||v.gaps.some(g=>!['ACCEPTANCE_UNKNOWN','REQUEST_COVERAGE_UNKNOWN','EXPECTATION_UNCONFIRMED'].includes(g)))};
+    if(snapshot&&request.history)run.priority=stageExperiment(run,views,snapshot);
+    run.details=details.map(reportEvidence);
     classify(run);
     if(!isDiagnosisResult(run)||Buffer.byteLength(JSON.stringify(run))>32*1024*1024)
       throw new CoreError('RESOURCE_LIMIT','Narrow the diagnosis scope.');

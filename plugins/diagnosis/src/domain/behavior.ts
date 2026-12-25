@@ -3,7 +3,7 @@ import {reportingRisk} from './reporting.js';
 import {backtrack,hash,type ExecutionTrace} from './trace.js';
 
 type Call=ExecutionTrace['calls'][number];
-function later(before:Call,after:Call) {
+export function later(before:Call,after:Call) {
   return before.thread===after.thread&&before.end&&after.start&&
     before.end.localeCompare(after.start,'en',{numeric:true})<0&&
     (!before.step.ended||!after.step.started||before.step.ended<=after.step.started);
