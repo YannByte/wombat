@@ -257,21 +257,18 @@ function setup(t: TestContext, stepClock:boolean|'advice'=false) {
   const clock=path.join(root,'clock.cjs');
   if (stepClock==='advice') writeFileSync(clock,`
     const fs=require('node:fs'), file=require('node:path').join(__dirname,'expire-advice');
-    // A finished proposer can still have a live timer. Clear the marker
-    // once per CLI invocation so it cannot consume the composer's timeout.
+    // The role and its child scope share one simulated deadline. Independent
+    // polls can observe the marker on different ticks and simulate a cancellation.
     fs.rmSync(file,{force:true});
     const timeout=AbortSignal.timeout.bind(AbortSignal);
-    AbortSignal.timeout=ms=>{
-      if (ms!==300000) return timeout(ms);
-      const controller=new AbortController();
-      const timer=setInterval(()=>{
-        if (!fs.existsSync(file)) return;
-        clearInterval(timer);
-        controller.abort(new DOMException('Expired','TimeoutError'));
-      },10);
-      timer.unref();
-      return controller.signal;
-    };
+    const controller=new AbortController();
+    const timer=setInterval(()=>{
+      if (!fs.existsSync(file)) return;
+      clearInterval(timer);
+      controller.abort(new DOMException('Expired','TimeoutError'));
+    },10);
+    timer.unref();
+    AbortSignal.timeout=ms=>ms===300000 ? controller.signal : timeout(ms);
   `);
   else if (stepClock) writeFileSync(clock,`
     const events = require('node:path').join(__dirname, 'events');
