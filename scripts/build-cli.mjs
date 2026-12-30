@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -13,21 +13,6 @@ let preserveStaging = false;
 try {
   const output = path.join(staging, 'next');
   await build({
-    loader: { '.wasm': 'binary' },
-    plugins: [{
-      name: 'embedded-bash',
-      setup(ctx) {
-        // Only JS chunks are distributed. Load the same assets as Workspace at build time.
-        ctx.onLoad({ filter: /[/\\]workspace[/\\](?:src|dist)[/\\]domain[/\\]bash-wasm\.[jt]s$/ }, async ({ path }) => {
-          const { runtime, grammar } = await import(pathToFileURL(path).href);
-          return { contents: `
-            export { default as runtime } from ${JSON.stringify(runtime)};
-            export { default as grammar } from ${JSON.stringify(grammar)};
-          ` };
-        });
-      },
-    },
-    ],
     define:{'process.env.NODE_ENV':'"production"'},
     absWorkingDir: root, entryPoints: { wombat: 'packages/wombat/src/index.ts' }, bundle: true, minify: true, splitting: true, platform: 'node', format: 'esm', target: 'node22', outdir: output, chunkNames: 'wombat-[name]-[hash]', banner: { js: '#!/usr/bin/env node\nimport {createRequire as wombatCreateRequire} from "node:module"; const require = wombatCreateRequire(import.meta.url);' } });
   chmodSync(path.join(output, 'wombat.js'), 0o755);

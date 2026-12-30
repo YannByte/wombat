@@ -98,7 +98,7 @@ Workspace derives relationships on demand from the file tree, provider declarati
 | `triggers` | Hook → validation script | Check events, matching conditions, and action entry points. |
 | `overrides` | Higher priority item → displaced item | Explain which item loses precedence under the current conditions. A merge retains contributions from both. |
 
-When a provider changes, follow `provides` to find affected capabilities. Trace consumers of the changes and affected capabilities, then check the dependencies of each entry point. Deduplicate by source, relationship type, target, and conditions. Stop repeated traversal at a cycle and report its path. Report a missing optional reference as a finding. If a required dependency is missing, unverifiable, or outside scope, block the affected trial and keep the draft for review. An unresolved dynamic reference remains unknown. It cannot justify deletion or broader permissions.
+When a provider changes, follow `provides` to find affected capabilities. Trace consumers of the changes and affected capabilities, then check the dependencies of each entry point. Deduplicate by source, relationship type, target, and conditions. Stop repeated traversal at a cycle and report its path. If a required dependency is missing, unverifiable, or outside scope, block the affected trial and keep the draft for review. An unresolved dynamic reference remains unknown. It cannot justify deletion or broader permissions.
 
 ### Improve one revision at a time
 
@@ -121,7 +121,7 @@ This decision details the multi-file design reserved by the [revision framework]
 
 1. Represent the same responsibilities in two Agent layouts. Cover one file with multiple responsibilities and a Skill with multiple files. Repeated resolution gives identical results for identical inputs. Changes after a rule version switch are explainable. Checks work without an executor.
 2. Vary the working directory and both layer selections. Verify duplicate names, merges, overrides, and read-only sources. New targets are reviewable. Reject edits outside scope. Unexpected instructions from outside scope block the trial.
-3. Exercise all six relationships with an extension, a report Skill, a Hook, and a shared script. Disabling the extension identifies the Skill that needs its tool. Changing the script identifies both callers. Test missing dependencies, cycles, dynamic references, and insufficient permissions. Static checks run no scripts.
+3. Exercise all six relationships with an extension, a report Skill, a Hook, and a shared script. Disabling the extension identifies the Skill that needs its tool. Changing the script identifies both callers. Test missing dependencies, cycles, dynamic references, and insufficient permissions. Dependency resolution runs no scripts.
 4. Test a Skill without files, incomplete discovery, user-only invocation, directory triggers, partial instruction loading, and trust restrictions. Simulate external tool drift. Exclude affected results from selection.
 5. Use a monthly report to distinguish a reference without loading, loading without activation, and successful script execution with an incorrect total. An improvement for the set alone cannot establish the effect of one edit.
 6. Simulate dependency drift, an occupied new path, interrupted writes, and user edits after application. Verify that a conflict detected during preflight prevents all writes. Partial progress is verifiable. Recovery avoids duplicate writes. Undo preserves subsequent edits.

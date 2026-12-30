@@ -2,8 +2,8 @@ import path from 'node:path';
 import { CoreError } from '@wombat/runtime/contracts';
 import { type Inventory } from '@wombat/runtime';
 import {commandDirectory,literalCommand} from '../command.js';
-import {documentsFrom,resolveImports} from '../documents.js';
-import { collectFiles, lineAt, scopedPath } from '../workspace-inventory.js';
+import {scanDocument} from '../markdown.js';
+import { collectFiles, documentPath, lineAt, scopedPath } from '../workspace-inventory.js';
 import { isSafeFile } from '../material-path.js';
 
 type Dependency={path:string;sha256:string|null;required?:boolean;executable?:boolean};
@@ -18,20 +18,6 @@ export class DependencyLimit extends CoreError {
   }
 }
 type RevisionFile={path:string;after:string};
-
-// Pin each frozen input in the inventory used by the groups. A later
-// read in the same check must not fetch a different copy from disk.
-export function revisionView(io:Inventory,project:string,edits:RevisionFile[],guards:Dependency[],signal?:AbortSignal) {
-  const files=collectFiles(io,project,signal,new Map(edits.map(edit=>[edit.path,edit.after])));
-  for (const guard of guards) {
-    const observed=files.reference(guard.path);
-    const matches=guard.sha256===null ? observed.state==='missing' :
-      observed.fingerprint===guard.sha256 && (guard.executable===undefined ||
-        Boolean(io.stat(guard.path).mode&0o111)===guard.executable);
-    if (!matches) throw new CoreError('CHANGE_CONFLICT','A revision dependency changed before checking.');
-  }
-  return files;
-}
 
 // The complete revision overlays disk, so two edited files can refer to each other.
 export function revisionDependencies(io:Inventory & {layout:import('../workspace-target.js').WorkspaceLayout},project:string,edits:RevisionFile[],explicit:Dependency[]=[]) {
@@ -78,23 +64,34 @@ export function revisionDependencies(io:Inventory & {layout:import('../workspace
       return entries.includes(io.layout.editEntry(name)??name);
     });
     if (!instructions.length) continue;
-    const imports=resolveImports(inventory,project,instructions,resolve);
-    for (const {from,observed,line} of imports.links) {
-      if (!observed || observed.state!=='present' && observed.state!=='missing') {
+    for (const {from,target,state,line} of resolve(inventory,project,instructions)) {
+      if (!target || state!=='present' && state!=='missing') {
         blocked.push({source:relative(from),line,reason:'unverified'});
         continue;
       }
-      const source=requireFile(from,observed.source,()=>line);
+      const source=requireFile(from,target.source,()=>line);
       if (source?.text!==undefined && /\.md$/i.test(source.source)) roots.push(source);
     }
   }
-  for (const {file,commands} of documentsFrom(inventory,project,roots,(file,dep)=>
-    // A session role receives task inputs and generated outputs through delegation.
-    // Inline filenames in its instructions are not files beside the role definition.
-    dep.required && !(io.layout.sessionRole(relative(file.source)) && file.text?.[dep.link.offset]==='`')
-      ?requireFile(file.source,dep.target,()=>lineAt(file.text??'',dep.link.offset)):undefined)) {
+  // Traverse only required documents. Overlay files take precedence over disk.
+  const queue=new Map(roots.map(file=>[file.source,file]));
+  for (const file of queue.values()) {
+    const {links,commands}=scanDocument(file);
+    const role=io.layout.sessionRole(relative(file.source));
+    for (const link of links) {
+      // A delegated role receives inline task inputs from the caller.
+      if (!link.dependency || link.conditional || (role && file.text?.[link.offset]==='`')) continue;
+      let value=link.target.split('#')[0];
+      let target:string|undefined;
+      try {
+        value=decodeURIComponent(value);
+        if (!value.includes('\\')) target=documentPath(project,file,value);
+      } catch { /* Record the unresolved path below. */ }
+      const next=requireFile(file.source,target,()=>lineAt(file.text??'',link.offset));
+      if (next?.text!==undefined && /\.md$/i.test(value)) queue.set(next.source,next);
+    }
     for (const ref of commands) {
-      if (!ref.knownCwd || /[\x00-\x1f`$;&|<>*?{}\\]/.test(ref.command)) continue;
+      if (!ref.knownCwd) continue;
       const {script,pkg}=literalCommand(ref.command);
       // A scoped instruction runs in its directory. Explicit project-relative references retain the root.
       const nested=io.layout.editEntry(relative(file.source))&&path.dirname(file.source)!==project;

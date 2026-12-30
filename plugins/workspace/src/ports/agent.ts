@@ -13,8 +13,8 @@ export interface SkillDiscoveryResult {
 }
 
 // Structured paths are dependency inputs. Display evidence is never parsed back into a path.
-export type ImportFact=NativeFact & {from:string;target?:Source;locator:string};
-export type ImportResolver=(files:Files,project:string,roots:Source[])=>{facts:ImportFact[];sources:Source[]};
+export type ImportFact={from:string;target?:Source;state:Source['state'];line:number};
+export type ImportResolver=(files:Files,project:string,roots:Source[])=>ImportFact[];
 
 export interface StaticAgentAdapter {
   readonly instructionTarget:string;

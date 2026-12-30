@@ -64,7 +64,7 @@ Improvement → Workspace
 Workspace 在操作内核对交接结果与实际目标、版本和授权是否一致，不读取上层存储，也不回调上层服务。无法核实必要依据时报告缺口，停止依赖它的操作。
 
 - **收藏用例。** Workspace 从选定真实任务取得材料，或由入口请 Evaluation 核验已完成试跑并交付获准快照和出处。按请求在允许范围内保存独立的 [Case](2026-12-12-evaluation-cases-design.md)。原记录保持只读。
-- **采用修订。** 入口核对候选修订及其证据。涉及交付物回选时读取 Improvement 封存的 Selection。按需请 Evaluation 核验确切的 Assessment 或 Comparison。重评后仅凭试跑标识无法定位用户审阅的判定。Workspace 按[修订规则](2026-12-13-harness-assets.md)展示累计差异。收到显式应用请求后，入口重新核验依据，Workspace 在锁内复核版本、目标和依赖后写入并生成回执。具有唯一修法的静态问题可以直接使用对应检查证据。
+- **采用修订。** 入口核对候选修订及其证据。涉及交付物回选时读取 Improvement 封存的 Selection。按需请 Evaluation 核验确切的 Assessment 或 Comparison。重评后仅凭试跑标识无法定位用户审阅的判定。Workspace 按[修订规则](2026-12-13-harness-assets.md)展示累计差异。收到显式应用请求后，入口重新核验依据，Workspace 在锁内复核版本、目标和依赖后写入并生成回执。
 - **确认与复用经验。** Improvement 依据封存结果起草经验，Workspace 登记草案并接受明确的确认操作。后续探索由 Improvement 取得适用经验，按需请 Evaluation 复核依据并将结果交给 Workspace。材料不足时拒绝复用。
 
 ### 操作范围与执行策略

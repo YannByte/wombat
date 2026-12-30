@@ -1,7 +1,7 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Source } from './workspace-inventory.js';
 
-export type Reference = { locator: string; offset: number; command: string; relative?: string; fromProject?: boolean; knownCwd: boolean };
+export type Reference = { offset: number; command: string; relative?: string; fromProject?: boolean; knownCwd: boolean };
 const example = /^(examples?|samples?|illustrations?|示例|例子|举例)(?:\b|[：:]|$)/i;
 const workflow = /releas|workflow|verification|checklist|verify|build|install|commands?|发布|验收|验证|步骤|构建|安装|命令|执行/i;
 type MarkdownNode = {
@@ -12,7 +12,7 @@ type MarkdownNode = {
   url?: string;
   identifier?: string;
 };
-type Link = { target: string; offset: number; locator: string; conditional: boolean; dependency: boolean };
+type Link = { target: string; offset: number; conditional: boolean; dependency: boolean };
 
 const shell = /^(?:sh|bash|shell|zsh|console|powershell|ps1)$/;
 const executed = /(?:\b(?:run|execute|invoke)\b|运行|执行|调用)\s*[:：]?\s*$/i;
@@ -62,13 +62,6 @@ export function scanDocument(file: Partial<Source>): { commands: Reference[]; li
   const commands: Reference[] = [], links: Link[] = [];
   let skip = false, exampleNext = false, heading = '';
   const outputs = new Set<string>();
-  const positions = new Map<string, number>();
-  const locator = (kind: string) => {
-    const key = heading + '/' + kind;
-    const i = (positions.get(key) ?? 0) + 1;
-    positions.set(key, i);
-    return key + '/' + i;
-  };
   let context = initial;
   const addCommand = (line: string, start: number, directory: Directory, explicit: boolean) => {
     let command = line.trim().replace(/^\$\s*/, '');
@@ -85,13 +78,13 @@ export function scanDocument(file: Partial<Source>): { commands: Reference[]; li
       command = rest;
     }
     if (toolCommand.test(command) || (explicit && /^(?:\.{1,2}\/|[^\s]+\/)[^\s]+/.test(command))) {
-      commands.push({ command, offset, locator: locator('command'), ...directory });
+      commands.push({ command, offset, ...directory });
     }
     return directory;
   };
   const addLink = (target: string, offset: number, context: string) => {
     if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) return;
-    links.push({ target, offset, locator: locator('link'), conditional: conditional.test(context) || (outputs.has(target) && afterSave.test(context)),
+    links.push({ target, offset, conditional: conditional.test(context) || (outputs.has(target) && afterSave.test(context)),
       dependency: dependency.test(context) });
   };
   // Markdown may fold an unindented declaration into the preceding list

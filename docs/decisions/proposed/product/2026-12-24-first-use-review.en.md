@@ -37,7 +37,7 @@ When users ask whether a problem has recurred, check the behavior to preserve, t
 
 ## Acceptance criteria
 
-1. Start timing when the result appears. Within 30 seconds, a developer who did not design the experience should identify the scope, one verified fact and a decision or limitation, and locate supporting evidence. If no assets are visible, the developer should identify the scope checked. Record completions, participants, elapsed time and misinterpretations per scenario. The 30-second target awaits validation.
-3. Use the same reproducible material to compare a conversation or terminal summary alone with the option to inspect a snapshot. Include a higher total score with a missed required check and an inconclusive result. Record whether users identify the risk, decide to keep the original or obtain evidence, and locate the step and related edit. All three presentations must agree on conclusions, counts and unknowns.
-4. Request a known repair and a comparison of two supplied revisions directly. Neither requires an overview. Open the snapshot offline and check for new execution or writes. Check follow-up conclusions with only a write receipt, an observed recurrence and incomparable conditions.
-6. Supply separate records for a missing check result, a failed check and a file edited after verification. Users can identify verified behavior, missing tests and the version to check. Viewing a result never starts a retest.
+1. Give a first-time user 30 seconds to identify the trial scope, one verified fact and one limitation, then locate supporting evidence.
+2. Use the same reproducible material to compare a conversation or terminal summary alone with the option to inspect a snapshot. Include a higher total score with a missed required check and an inconclusive result. Record whether users identify the risk, decide to keep the original or obtain evidence, and locate the step and related edit. All three presentations must agree on conclusions, counts and unknowns.
+3. Compare two supplied versions directly. Read the snapshot offline and confirm that it neither reruns the task nor writes to the project.
+4. Supply separate records for a missing check result, a failed check and a file edited after verification. Users can identify verified behavior, missing tests and the version to check. Viewing a result never starts a retest.

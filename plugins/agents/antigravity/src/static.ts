@@ -225,7 +225,7 @@ function discoverWorkspacePlugins(
   return plugins;
 }
 
-export const antigravityRuleImports=instructionImports('Antigravity rule include',true);
+export const antigravityRuleImports=instructionImports(true);
 
 interface ValidatedSkill {
   file: Source;

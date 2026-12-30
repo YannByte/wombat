@@ -28,7 +28,7 @@ An Attempt tracks one proposed change or decision. It can involve several role c
 |---|---|
 | Identity and origin | Assign a stable ID within the exploration. Reference the baseline or exact parent revisions. A merge can have several parents. List sources of inspiration as evidence |
 | Evidence and decision | Reference feedback and explain the change or why it could not proceed. Link method-specific proposals, composition decisions or predictions as needed |
-| Revision and verification | Link at most one exact revision and any number of check, trial, assessment or comparison references. Adopting a version unchanged can reuse its reference |
+| Revision and verification | Link at most one exact revision and any number of trial, assessment or comparison references. Adopting a version unchanged can reuse its reference |
 | Outcome | Record observed changes, failures, interruptions and gaps. Preserve actual progress if a revision or verification is missing |
 
 Add evidence to the same attempt when checking a change again. A new change or composition decision starts a new attempt even if it selects the same version. Each controlled operation has a separate ID. Use that ID to retrieve results on resume. Workspace and Evaluation retain their respective originals.
@@ -42,7 +42,7 @@ These domain operations describe collaboration. Public entry points follow the [
 | `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, trial evidence. `budget` limits only independent Wombat runs. Configuration selects the method and roles with explicit overrides |
 | `improvement_start` | Start from authorized materials, a completed baseline as the frozen plan requires. A proposal alone needs no baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
 | `improvement_status`, `improvement_resume`, `improvement_stop` | Look up a run by project and exploration ID. Resume and stop also require a segment ID. Resume only unfinished operations and account for started operations on stop |
-| `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `selection` identifies the selected trial and its files. Only static rechecks use `verification`. `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
+| `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `selection` identifies the selected trial and its files. `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
 
 Keep existing operations for suggestions from the current conversation, selection queries and reflection requests. Delivery selection grants no permission to change the active revision or write to the workspace.
 
@@ -63,12 +63,12 @@ Improver.improve(context) → ImprovementOutcome
 
 - **Plan.** Declare capabilities, session roles, estimated cost and verification mode before dispatch. Freeze the method version and requirements. The approved budget caps actual use.
 - **Input.** `ImprovementContext` contains a read-only exploration view, remaining budget, run controls and restricted operations for this run. Methods read evidence by reference. The context exposes no full core services, storage or session providers.
-- **Calls.** Methods schedule attempts, record progress and register revisions through restricted operations. They can request static rechecks, trials or comparisons as needed. Model roles read only authorized materials. Improvement checks access, reserves budget and commits result references for each call.
+- **Calls.** Methods schedule attempts, record progress and register revisions through restricted operations. They can request trials or comparisons as needed. Model roles read only authorized materials. Improvement checks access, reserves budget and commits result references for each call.
 - **Return.** A method submits attempt IDs, reasons, gaps and one decision. The core resolves candidates against committed history and rejects direct nomination of another exploration’s attempts, duplicate nominations and incomplete delivery pools. Verify the source before referencing earlier evidence in a local attempt. Methods cannot seal selections or authorize writes.
 
 | Decision | Checks and next action |
 |---|---|
-| `no_change` | Require an empty candidate list. Keep evidence of skipped attempts or failed rechecks |
+| `no_change` | Require an empty candidate list. Keep evidence of skipped attempts |
 | `review` | Review the attempt, evidence and exact revision. Mark behavior as unverified for a proposal alone. |
 | `verify` | Check execution evidence for one attempt against the frozen criteria. Return the revision and comparison. Leave unassessed items open |
 | `select` | Require the complete delivery pool from authorized roles, including controls. Compare, seal the selection and return references to the delivery |

@@ -34,7 +34,6 @@ Use these rules to write and review pages, dialogs, forms, notices, CLI help, an
 - Edit `zh.ts` and `en.ts` together in `plugins/interfaces/cli/src/copy/<feature>/`. Use `common/` for shared prompts. Keep keys and named parameters stable. Each template contains a complete message. Values are inserted once as data.
 - The CLI interprets language arguments and environment variables. Module-level labels resolve lazily to avoid capturing an old language at startup. UI operations use stable identifiers and must not infer business actions from translated text.
 - Language affects help, notices, labels, dates, and compact number display. JSON fields, error codes, model identifiers, source titles, user content, usage, and amounts are not translated. Known core and host progress signals are mapped at the presentation layer; unknown core diagnostics and source issues remain verbatim.
-- Count messages use complete templates and native `Intl.PluralRules` for singular/plural selection; zero, unknown values and two independent counts are handled separately. Month buckets show localized calendar months without converting calendar dates to the host timezone. Configuration instruction tokens are marked as estimates. Lists use KiB (1,024 B), retain exact byte evidence and sort by raw values.
 
 ## Verification and limits
 

@@ -695,8 +695,6 @@ export function changeAction(transaction: WorkspaceStorage, request: ChangeActio
   },undefined,request.action==='change_apply'&&request.preview);
 }
 
-// Rules may report unresolved requirements, but must never silently
-// substitute new contents for a dependency already bound to the revision.
 export function candidateForEvaluation(transaction: WorkspaceStorage, changeId:string, revision:string, skillOnly=false) {
   return readCandidate(transaction,changeId,revision,skillOnly?'skill':'task');
 }

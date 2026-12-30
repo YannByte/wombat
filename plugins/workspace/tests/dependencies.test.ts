@@ -3,9 +3,8 @@ import test from 'node:test';
 import {mkdirSync,lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {nativeFact} from '../src/index.js';
 import {workspaceLayout} from '../src/domain/workspace-target.js';
-import {revisionDependencies,revisionView} from '../src/domain/change/dependencies.js';
+import {revisionDependencies} from '../src/domain/change/dependencies.js';
 
 const io={
   layout:workspaceLayout([]),canonical:realpathSync,stat:lstatSync,
@@ -33,8 +32,7 @@ test('native imports pin nested materials, their absence and the candidate overl
     entries:['ENTRY.md'],revision:1,resolve(files,project,[first]) {
       assert.equal(first.text,'include guide');
       const target=files.file(path.join(project,'guide.md'));
-      const fact={...nativeFact(first,target.state,'import','1',1),from:first.source,target,locator:'1'};
-      return {facts:[fact],sources:[first,target]};
+      return [{from:first.source,target,state:target.state,line:1}];
     },
   }}]);
   const storage={...io,layout};
@@ -42,7 +40,6 @@ test('native imports pin nested materials, their absence and the candidate overl
   const missing=revisionDependencies(storage,root,edits);
   assert.deepEqual(missing.gaps,[{source:'ENTRY.md',line:1,path:'guide.md',reason:'missing',affected:['ENTRY.md']}]);
   writeFileSync(guide,'Read [input](input.md)');
-  assert.throws(()=>revisionView(storage,root,edits,missing.guards),{code:'CHANGE_CONFLICT'});
   assert.deepEqual(revisionDependencies(storage,root,edits).gaps,[{source:'guide.md',line:1,path:'input.md',reason:'missing',affected:['guide.md','ENTRY.md']}]);
   writeFileSync(input,'before');
   const {guards,gaps}=revisionDependencies(storage,root,edits);
@@ -51,11 +48,11 @@ test('native imports pin nested materials, their absence and the candidate overl
   assert.deepEqual(revisionDependencies(storage,root,[...edits,{path:guide,after:'no nested material'}]).guards,[]);
   assert.deepEqual(revisionDependencies(storage,root,[{...edits[0],path:path.join(root,'section','ENTRY.md')}]).guards,guards);
   writeFileSync(input,'after');
-  assert.throws(()=>revisionView(storage,root,edits,guards),{code:'CHANGE_CONFLICT'});
+  assert.notDeepEqual(revisionDependencies(storage,root,edits).guards,guards);
   assert.deepEqual(revisionDependencies(storage,root,[{path:path.join(root,'OTHER.md'),after:'include guide'}]).guards,[]);
 });
 
-test('the candidate view pins required dependencies and overlays every edited file',t=>{
+test('revision guards include transitive dependencies from the candidate overlay',t=>{
   const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-view-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const edits=[{path:path.join(root,'AGENTS.md'),after:'Read [guide](guide.md)'},
@@ -65,12 +62,19 @@ test('the candidate view pins required dependencies and overlays every edited fi
   const {guards,gaps}=revisionDependencies(io,root,edits);
   assert.equal(guards.length,2);
   assert.equal(gaps[0].path,'missing.md');
-  const view=revisionView(io,root,edits,guards);
-  for (const edit of edits) assert.equal(view.file(edit.path).text,edit.after);
-  assert.equal(view.file(path.join(root,'missing.md')).state,'missing');
+  assert.equal(guards.find(g=>g.path.endsWith('missing.md'))?.sha256,null);
   writeFileSync(input,'changed');
-  assert.equal(view.file(input).text,'original');
-  assert.throws(()=>revisionView(io,root,edits,guards),{code:'CHANGE_CONFLICT'});
+  assert.notDeepEqual(revisionDependencies(io,root,edits).guards,guards);
+});
+
+test('cyclic document imports pin each file once and retain nested failures',t=>{
+  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-cycle-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const entry=path.join(root,'AGENTS.md'),guide=path.join(root,'guide.md');
+  writeFileSync(guide,'Read [entry](AGENTS.md).\n\nRead [notes](missing.md).');
+  const {guards,gaps}=revisionDependencies(io,root,[{path:entry,after:'Read [guide](guide.md).'}]);
+  assert.deepEqual(guards.map(g=>path.basename(g.path)),['guide.md','missing.md']);
+  assert.deepEqual(gaps,[{source:'guide.md',line:3,path:'missing.md',reason:'missing',affected:['guide.md','AGENTS.md']}]);
 });
 
 test('revision guards use declared directories for scripts and package entries',t=>{
@@ -115,20 +119,7 @@ test('a post-save check of an explicitly created output does not require it as a
   assert.deepEqual(scan('读取 `input.md`。新建 `input.md`。').gaps.map(g=>g.path),['input.md']);
 });
 
-test('a missing dependency remains inspectable but cannot silently acquire a new version',t=>{
-  const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-missing-')));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
-  const edits=[{path:path.join(root,'AGENTS.md'),after:'Read [guide](guide.md)'}];
-  const guide=path.join(root,'guide.md');
-  const {guards}=revisionDependencies(io,root,edits);
-  const view=revisionView(io,root,edits,guards);
-  assert.equal(view.file(guide).state,'missing');
-  writeFileSync(guide,'new');
-  assert.equal(view.file(guide).state,'missing');
-  assert.throws(()=>revisionView(io,root,edits,guards),{code:'CHANGE_CONFLICT'});
-});
-
-test('a binary task material is pinned without decoding and later edits invalidate it',t=>{
+test('binary task materials are fingerprinted from their original bytes',t=>{
   const root=realpathSync(mkdtempSync(path.join(tmpdir(),'wombat-binary-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const file=path.join(root,'manual.pdf');
@@ -138,7 +129,6 @@ test('a binary task material is pinned without decoding and later edits invalida
   const {guards,gaps}=revisionDependencies(storage,root,edits);
   assert.deepEqual(gaps,[]);
   assert.equal(guards.length,1);
-  assert.equal(revisionView(storage,root,edits,guards).file(file).text,undefined);
   writeFileSync(file,Buffer.from([37,80,68,70,254]));
-  assert.throws(()=>revisionView(storage,root,edits,guards),{code:'CHANGE_CONFLICT'});
+  assert.notDeepEqual(revisionDependencies(storage,root,edits).guards,guards);
 });

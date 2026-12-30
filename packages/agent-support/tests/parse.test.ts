@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseJsonStrict, parseTomlSafe, parseYamlSafe, utf8ByteLength } from '../src/index.js';
+import { parseJsonStrict, parseTomlSafe, parseYamlSafe } from '../src/index.js';
 
 test('generic parsers handle JSON duplicate keys, TOML, YAML dynamic tags', () => {
-  assert.equal(utf8ByteLength('中文'), 6);
   assert.deepEqual(parseJsonStrict('{"a":1}'), { ok: true, value: { a: 1 } });
   assert.deepEqual(parseJsonStrict('{"a":1,"a":2}'), { ok: false, reason: 'duplicate_keys' });
   assert.deepEqual(parseJsonStrict('{bad'), { ok: false, reason: 'invalid' });

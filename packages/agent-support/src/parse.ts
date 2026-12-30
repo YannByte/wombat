@@ -2,10 +2,6 @@ import { load, JSON_SCHEMA, Type } from 'js-yaml';
 import { parse as parseToml } from 'smol-toml';
 import { object } from '@wombat/runtime/utilities';
 
-export function utf8ByteLength(text: string): number {
-  return Buffer.byteLength(text, 'utf8');
-}
-
 export type JsonParseResult =
   | { ok: true; value: unknown }
   | { ok: false; reason: 'invalid' | 'duplicate_keys' };

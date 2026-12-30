@@ -16,7 +16,7 @@ Each [project workspace](2026-12-12-wombat-workspace.en.md) uses one SQLite data
 
 ### Data ownership
 
-Runtime defines common transaction, record, file read, probe and lease interfaces. Each consumer defines the file operations that it needs, such as publishing a check, sealing a trial or saving a report. Storage provides these ports separately through Cordis. A new business file affects only the consumer and its storage implementation. Each business plugin has access only to its own storage port.
+Runtime defines common transaction, record, file read, probe and lease interfaces. Each consumer defines the file operations that it needs, such as sealing a trial or saving a report. Storage provides these ports separately through Cordis. A new business file affects only the consumer and its storage implementation. Each business plugin has access only to its own storage port.
 
 ```text
 workspaces/<slug>-<hash>/
@@ -102,6 +102,6 @@ Retain user assets and required business records for the long term. Keep full ex
 2. Change Suite membership, cases, inputs, or fixtures after freezing. The original run and resume use the original snapshots. New plans read new definitions or report drift. After snapshot tampering, never fall back to current files.
 3. Edit a Lesson's body and front matter before and after confirmation. Reject stale approvals and self-approval in files. Preserve earlier approvals and prevent reuse of unapproved versions.
 4. Interrupt before and after material publication and database commit. Verify partial outputs, unreferenced files, and idempotent recovery. Concurrent executions keep materials isolated. Short summaries preserve authorized access to full traces.
-5. Initialize an empty directory and complete checks, evaluation, improvement, and undo. Verify port isolation, continuation across requests, backup recovery, and reference protection. Report unsupported storage versions and leave original files unchanged.
+5. Initialize an empty directory and complete evaluation, improvement, and undo. Verify port isolation, continuation across requests, backup recovery, and reference protection. Report unsupported storage versions and leave original files unchanged.
 6. Let two processes resume the same run concurrently. Only one may advance. Exercise process exit, PID reuse, lease expiry, and late commits by the old holder. Interrupt before dispatch, after Agent acceptance, and before parent settlement. Check slots, elapsed time, references, and unresolved operations.
 7. Archive selected real tasks separately from controlled trials and leave source sessions read-only. After source removal, verify captured snapshots and report gaps for reference-only materials. On resume, check the original scope and current permissions without trusting a previous success flag.

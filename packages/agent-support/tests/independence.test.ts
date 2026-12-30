@@ -9,7 +9,7 @@ test('the built support library works without loading Cordis or a business plugi
   }});
   try {
     const support=await import('@wombat/agent-support');
-    assert.equal(support.utf8ByteLength('文'),3);
+    assert.deepEqual(support.parseJsonStrict('{}'),{ok:true,value:{}});
     assert.equal(typeof support.taskSource,'function');
   } finally {hooks.deregister();}
 });

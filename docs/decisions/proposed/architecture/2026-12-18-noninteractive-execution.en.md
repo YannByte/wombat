@@ -36,7 +36,7 @@ An explicit operation states intent and grants no permission. Before application
 
 ### Stopping and recovering
 
-If policy or the environment prohibits execution, return `failed`, a stable reason code, the affected step and a safe recovery action. Distinguish policy denial, environment denial, version conflict and insufficient budget. Keep committed progress. Read-only checks remain independently available. Use `waiting` for a plan that needs confirmation, missing input, independent review or explicit resume. Automated calls return the plan and continuation instructions, then exit without blocking. Only a time slice yield permits automatic continuation.
+If policy or the environment prohibits execution, return `failed`, a stable reason code, the affected step and a safe recovery action. Distinguish policy denial, environment denial, version conflict and insufficient budget. Keep committed progress. Saved results remain readable. Use `waiting` for a plan that needs confirmation, missing input, independent review or explicit resume. Automated calls return the plan and continuation instructions, then exit without blocking. Only a time slice yield permits automatic continuation.
 
 On resume, check both original scope and current restrictions. Tighter limits apply to subsequent dispatches immediately. Relaxing policy cannot extend a frozen plan. Changes to materials, services, permissions or budget require a new plan. Never reset usage, charge twice or repeat writes.
 

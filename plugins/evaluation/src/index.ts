@@ -1,4 +1,3 @@
-export {matchesEntry,requiredEntry,originalNeedsTest,assessedPair} from './services/verification.js';
 export {instructionTrial,instructionReport,trialSearch,instructionProof,type TrialSummary} from './services/instruction-trials.js';
 export {editSummary} from './review-edits.js';
 export {reviewComparison,type ComparisonReview} from './review.js';

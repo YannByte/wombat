@@ -23,16 +23,12 @@ export function inLanguage<T>(language:Locale,run:()=>T) {
 }
 
 export const locale=()=>(languages.getStore()??fallback).getLocale();
-const plurals={zh:new Intl.PluralRules('zh'),en:new Intl.PluralRules('en')};
-export function plural(count:number) {
-  return plurals[locale()].select(count)==='one'?'one':'other';
-}
 
 /** Translate only known display labels. Protocol values and external text stay intact. */
-export function label(value:string,category:'label'|'field'|'rule'='label') {
+export function label(value:string,category:'label'|'field'='label') {
   return knownLabel(value,category)??value;
 }
-export function knownLabel(value:string,category:'label'|'field'|'rule'='label') {
-  const key=`cli.${category}.${value}` as Extract<MessageKey,`cli.${'label'|'field'|'rule'}.${string}`>;
+export function knownLabel(value:string,category:'label'|'field'='label') {
+  const key=`cli.${category}.${value}` as Extract<MessageKey,`cli.${'label'|'field'}.${string}`>;
   return Object.hasOwn(zh,key)?t(key):undefined;
 }

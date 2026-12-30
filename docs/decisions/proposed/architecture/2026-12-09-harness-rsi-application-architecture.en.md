@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-Wombat needs to turn workspace problems and task experience into changes that users can review, verify, and undo. Coupling candidate content, execution stages, and acceptance verdicts inside a single trial record prevents candidates from Check, Skill generation, or user edits from sharing uniform review and write semantics. The architecture decouples candidate revisions from evaluation runs so candidates from any source can enter evaluation independently and complete review and application under the same revision.
+Wombat needs to turn workspace problems and task experience into changes that users can review, verify, and undo. Coupling candidate content, execution stages, and acceptance verdicts inside a single trial record prevents candidates from Skill generation or user edits from sharing uniform review and write semantics. The architecture decouples candidate revisions from evaluation runs so candidates from any source can enter evaluation independently and complete review and application under the same revision.
 
 ## Proposal
 
@@ -22,7 +22,7 @@ Users run Wombat directly or through an Agent. The project, working directory an
 
 ### Two levels of improvement
 
-Draw on Harness² for within-task comparisons and cross-task lesson feedback. The execution Harness consists of the instructions, Skills, scripts, tools, and settings that tasks in the current project actually use. The improvement Harness comprises the selected method, roles, capabilities and lessons, scheduling rule checks, candidate generation, trials, and review according to the user's goal. Checks, improvement, and evaluation can start independently. See the [references](../../REFERENCES.md) for the upstream method and implementation.
+The execution Harness includes the instructions, Skills, scripts, tools and settings used in the project. The improvement Harness combines a method, roles, capabilities and lessons to propose and test revisions. Existing revisions can go directly to evaluation. See the [references](../../REFERENCES.md) for Harness² comparisons and lesson reuse.
 
 Each step follows `Propose → Probe → Compose → Probe` in the [improvement loop](2026-12-13-harness-improvement-loop.en.md). Candidate trials inform composition. Composition trials inform later steps and final selection. Existing revisions can undergo independent verification. Retain applicability, reasons for acceptance or rejection and evidence across tasks. Freeze lesson references and acceptance conditions during a comparison. Update lessons afterward.
 
@@ -32,7 +32,7 @@ The [core plugin decision](2026-12-13-core-plugins.en.md) supersedes the origina
 
 ### Agent responsibilities and invocation
 
-The [improvement loop](2026-12-13-harness-improvement-loop.en.md) calls the roles below as needed. One Agent can serve multiple roles. TypeScript checks deterministic rules, command events and structured artifacts directly. Configuration checks and rechecks need no model. The current conversation can submit structured proposals, compositions and reflections. Task execution, semantic review and blind comparison each use an isolated session.
+The [improvement loop](2026-12-13-harness-improvement-loop.en.md) calls the roles below as needed. One Agent can serve multiple roles. TypeScript checks deterministic rules, command events and structured artifacts directly. The current conversation can submit structured proposals, compositions and reflections. Task execution, semantic review and blind comparison each use an isolated session.
 
 | Role | Inputs and outputs |
 |---|---|
@@ -51,7 +51,7 @@ CLI calls can specify the target or use the project default. An ambiguous target
 
 | Integration capability | Boundary |
 |---|---|
-| Static interpretation | A file adapter recognizes project instructions, Skills, hooks, and workflow entries for a configuration format. It returns facts with provenance from workspace files. |
+| Asset discovery | The Agent uses the project layout to locate editable instructions and Skills. Verify actual loading from trial evidence. |
 | Role suggestions and reviews | A session adapter takes the role task, authorized materials, edit scope, and output contract from the application service and returns proposals, grading, blind comparison, composition, or suggested lessons for domain validation. |
 | Load observation | An observation adapter collects evidence of actual discovery, loading, or triggering for the selected host and version. Bind the evidence to the session and file revision. |
 | Isolated task execution | An execution adapter runs the fixed task, returns execution events and deliverables, and handles cancellation and cleanup. A comparison fixes the host, version, model, configuration, and permissions. |

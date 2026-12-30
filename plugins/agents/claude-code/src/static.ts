@@ -8,7 +8,7 @@ import {
 } from '@wombat/workspace';
 
 const CLAUDE_SKILL_DIRS = ['.claude/skills'] as const;
-export const nativeImports=instructionImports('native import');
+export const nativeImports=instructionImports();
 function discoverClaudeSkills(files: Files, scope: Scope): SkillDiscoveryResult {
   return directorySkills(files,scope,CLAUDE_SKILL_DIRS[0],(fm)=>{
       const metadata = fm ? (!fm.present ? {} : fm.valid ? fm.data : undefined) : undefined;

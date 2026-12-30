@@ -68,8 +68,8 @@ export function directorySkills(
     }));
     for (const { name, entry } of bundles) {
       const file = files.file(path.join(directory, entry));
-      if (file.state === 'missing' || manifests.has(file.linkedTo ?? file.source)) continue;
-      manifests.add(file.linkedTo ?? file.source);
+      if (file.state === 'missing' || manifests.has(file.source)) continue;
+      manifests.add(file.source);
       const fm = file.text !== undefined ? extractYamlFrontmatter(file.text) : undefined;
       const valid = accepts(fm, name);
       facts.push(

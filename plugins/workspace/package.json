@@ -23,9 +23,7 @@
     "@wombat/runtime": "workspace:*",
     "js-yaml": "4.3.2",
     "mdast-util-from-markdown": "2.0.2",
-    "diff": "10.0.1",
-    "tree-sitter-bash": "0.25.1",
-    "web-tree-sitter": "0.25.10"
+    "diff": "10.0.1"
   },
   "license": "MIT",
   "devDependencies": {

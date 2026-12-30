@@ -1,6 +1,6 @@
 import { workspacePackages } from './workspace-packages.ts';
 import {spawnSync} from 'node:child_process';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {checkBuild} from './build-identity.ts';
@@ -30,6 +30,8 @@ export function reusableBuild(directory:string,context=buildContext()):boolean {
 }
 export function build(directory=root):void {
   if(reusableBuild(directory)){console.log('Build unchanged; verified bundled and module outputs reused.');return;}
+  // TypeScript leaves outputs for deleted sources. Rebuild only the packages' generated directories.
+  for (const name of workspacePackages) rmSync(path.join(directory,name,'dist'),{recursive:true,force:true});
   const stages:[string,string[]][]=[
     ['corepack',['pnpm','-r','build']],
     [process.execPath,['scripts/build-cli.mjs']],

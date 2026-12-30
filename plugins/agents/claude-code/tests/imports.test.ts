@@ -12,8 +12,8 @@ test('Claude Code resolves relative imports from each source and flags cycles an
     project,undefined,new Map([[entry,'@./rules/guide.md\n@../outside.md'],[guide,'@../CLAUDE.md']]));
   const {entries,resolve}=claudeCodePlugin.layout.imports;
   assert.ok(entries.includes('CLAUDE.md'));
-  const {facts,sources}=resolve(files,project,[files.file(entry)]);
-  assert.deepEqual(sources.map(item=>item.source),[entry,guide]);
+  const facts=resolve(files,project,[files.file(entry)]);
+  assert.deepEqual(facts.map(item=>item.line),[1,1,2]);
   assert.deepEqual(facts.map(item=>[item.from,item.target?.source,item.state]),[
     [entry,guide,'present'],[guide,entry,'invalid'],[entry,undefined,'unknown'],
   ]);

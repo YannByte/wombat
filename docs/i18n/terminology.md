@@ -221,7 +221,6 @@ A case can improve, remain unchanged, or regress on its primary metric. Insuffic
 | 探索策略 | exploration strategy | 方法内部安排尝试的方式。Full 支持顺序与并行。 | How a method schedules attempts. Full supports sequential and parallel strategies. |
 | 改进步骤 / 批次 | improvement step / batch | Full 的一步包括通用与领域提案、候选试跑、组合和组合试跑。批次是一组可并行调度的工作。 | A step in Full covers invariant and domain proposals, probes, composition and a composition trial. A batch groups work that can run concurrently. |
 | 尝试 | Attempt | 一次探索中针对一个改法或组合决定的记录。关联起点、依据、至多一个确切修订和零到多份验证记录。 | Record of one approach or composition decision within an exploration. Links origins, evidence, at most one exact revision and any number of verification records. |
-| 修复算子 | RepairOperator | 随 Harness² 发布的改动机制，说明适用条件、预期效果和风险，供提案参考。 | A change mechanism shipped with Harness² to inform proposals. It describes conditions, intended effects and risks. |
 | 提案 | Propose / Proposal | Propose 根据同一起点与证据提出改法。Proposal 记录假设、依据、拟议差异和验证方法，经核对后关联修订。 | Propose generates changes from a common origin and evidence. A Proposal records the hypothesis, evidence, intended diff and test method. It links to a revision after verification. |
 | 提案方向 / 提案方式 | direction / method | 方向指定通用流程（INV）或领域做法（DOM）。方式说明如何新建、修正或精简。 | The direction selects an invariant procedure (INV) or a domain practice (DOM). The method describes creation, refinement or simplification. |
 | 父版本 / 参考版本 | parent / reference | 修订从父版本继承或合并内容。仅启发改法的版本列为提案依据。 | A revision inherits or merges content from parents. The proposal cites versions that only inspired the change. |
@@ -267,7 +266,7 @@ A case can improve, remain unchanged, or regress on its primary metric. Insuffic
 | 修订回选 | revision reselection | 经确认后把同一改动的旧修订重新设为活跃修订。区别于交付物回选，文件保持原样。 | After confirmation, reactivate an earlier revision of a change. This differs from delivery selection and leaves files unchanged. |
 | 应用 | apply | 显式请求后，核验权限、确切版本和文件前提，将审阅过的差异写入真实工作区。 | On explicit request, check permissions, exact versions and file preconditions before writing the reviewed diff to the real workspace. |
 | 回执 | receipt | 记录一次实际写入的对象和前后状态，供复查或撤销使用。 | Records the target and states before and after an actual write for later checks or undo. |
-| 复查 / 撤销 | recheck / undo | 复查重新核实原问题或写入状态。撤销按回执逆转一次写入，遇到后续编辑须保护新内容。 | Recheck verifies a finding or write state. Undo reverses a recorded write while protecting later edits. |
+| 复查 / 撤销 | recheck / undo | 复查按回执核实写入状态。撤销按回执逆转一次写入，遇到后续编辑须保护新内容。 | Recheck verifies the written state against a receipt. Undo reverses a recorded write while protecting later edits. |
 | 反思 | reflection | 回看入选和落选修订，区分观察事实、可归因的改动与待检验假设。 | Examines selected and rejected revisions to separate observations, attributable effects, and hypotheses. |
 | 经验 | lesson | 有来源、适用范围和失效条件的可复用做法。草案须经用户确认，后续任务复用前还要核验证据。 | A reusable practice with provenance, scope, and invalidation conditions. A draft needs confirmation and later evidence checks. |
 | 留出验证 | holdout validation | 用没有参与提案或筛选的独立任务检验经验能否迁移。 | Tests whether a lesson transfers to a task kept out of proposal and selection. |

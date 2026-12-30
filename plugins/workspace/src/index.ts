@@ -1,6 +1,5 @@
 export {instructionImports} from './domain/agent-evidence.js';
 export {scanSkillRoot,directorySkills,skillOverrides} from './domain/skill-roots.js';
-export {shellInvocations,manifestCommands,scriptTarget,packageEntry,defaultTestEntry,type Invocation} from './domain/shell.js';
 export {extractYamlFrontmatter,type FrontmatterResult} from './domain/frontmatter.js';
 export {changedLines,revisionEdits,type Edit} from './domain/edits.js';
 export {normalizeTree,treeEdit} from './services/component-tree.js';
@@ -8,7 +7,7 @@ export {workspacePlugin,workspaceAgentsPlugin} from './plugin.js';
 export {workspacePolicy,workspaceOperations,type WorkspaceRequest,type WorkspaceAgent} from './operations.js';
 export { treeFingerprint, type Tree } from './harness.js';
 export {diff as changeDiff, type ChangeEvidence} from './domain/change/index.js';
-export { type FactState, type Files, type Agent, type Scope, type Source, type NativeFact, ancestors, nearestGitRoot, collectFiles, nativeFact, evidence, lineAt, object, scopedPath, documentPath } from './domain/workspace-inventory.js';
+export { type FactState, type Files, type Agent, type Scope, type Source, type NativeFact, ancestors, nearestGitRoot, collectFiles, nativeFact, evidence, lineAt, object, scopedPath } from './domain/workspace-inventory.js';
 export { type CandidateSnapshot, type SnapshotInput, collectInputs, inputIdentities, safeCandidate, outsideProject, safeFile, validateCriterion } from './services/snapshot.js';
 export { type CaseSource, readSuiteDefinition, matchingCases, validateDraft } from './services/cases.js';
 

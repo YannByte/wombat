@@ -224,7 +224,7 @@ Evaluation first provides references to individual trials and evidence. Improvem
 
 ### How Full follows Harness²
 
-Full uses `strategy` and `steps` to choose sequential or parallel exploration and a positive step count K. Concurrency limits only affect scheduling. Proposal and composition do not count as separate steps. Single-direction controls, direct verification of existing revisions and deterministic repairs can run independently.
+Full uses `strategy` and `steps` to choose sequential or parallel exploration and a positive step count K. Concurrency limits only affect scheduling. Proposal and composition do not count as separate steps. Single-direction controls and direct verification of existing revisions can run independently.
 
 1. **Establish the baseline.** Run the original K times independently on the same task under frozen conditions. Distinguish recurring defects from variation. Both strategies can share the complete matching baseline set. Charge actual usage once.
 2. **Propose in parallel.** Invariant proposals (INV) address the earliest execution error with a simple procedure such as checking formulas after saving. Domain proposals (DOM) use controlling sources and professional risks to specify rules such as the date for assigning a transaction to a period. Proposal methods include creation, refinement and simplification. Both directions state their hypotheses, evidence and protected behavior.
