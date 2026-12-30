@@ -7,7 +7,7 @@ import {invalidInput} from './human-input.js';
 import {projectCommand} from './command.js';
 
 export function lookup<K extends Reference['kind']>(project:string,value:string|undefined,kind:K){
-  if(!value||!new RegExp('^'+kind+'[a-f0-9]{10}(:[1-9][0-9]*)?$').test(value))return;
+  if(!value||!new RegExp('^'+kind+'[a-f0-9]{10}$').test(value))return;
   const ref=terminal().operations.references?.resolve(resolve(project),value);
   if(!ref||ref.kind!==kind)invalidInput(value);
   return ref as Extract<Reference,{kind:K}>;

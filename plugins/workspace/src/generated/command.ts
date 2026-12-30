@@ -486,45 +486,4 @@ export type Command =
         trialId: string;
         assessmentId: string;
       };
-    }
-  | {
-      action: "check";
-      project: string;
-      cwd?: string;
-      /**
-       * @maxItems 8
-       */
-      configurationAgents?: ("codex" | "claude-code" | "dsh" | "antigravity")[];
-      agentVersions?: {
-        codex?: string;
-        "claude-code"?: string;
-        dsh?: string;
-        antigravity?: string;
-      };
-      /**
-       * @maxItems 16
-       */
-      requiredInstructions?: string[];
-      /**
-       * @maxItems 32
-       */
-      generatedTargets?: string[];
-      /**
-       * @maxItems 16
-       */
-      sourceSkillRoots?: string[];
-      /**
-       * @maxItems 10
-       */
-      rules?: string[];
-      evidenceFile?: string;
-      task?: {
-        hook?: string;
-        requiredOperation?: string;
-        permissionLimit?: string;
-      };
-      candidate?: {
-        changeId: string;
-        revision: string;
-      };
     };

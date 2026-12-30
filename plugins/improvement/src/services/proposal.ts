@@ -10,12 +10,11 @@ import type {ImprovementStorage} from '../storage.js';
 import {indexedObservations,materialCatalog} from './materials.js';
 import {explorationId} from './identity.js';
 import {AwaitingAdvice,methodAdvice,type AdvicePorts} from './advice.js';
-import {bindImprover,improverProfile,proposalFindings,type ImprovementPorts} from './plan-exploration.js';
+import {bindImprover,improverProfile} from './plan-exploration.js';
 
 type State={evidenceSha256:string;proposal:Proposal;scope:string;report:ImprovementResult;calls:RoleAttempt[]};
 export type ProposalHandler=(request:Request,workspace:WorkspaceService,layout:StaticWorkspaceAgent,method:Improver,
-  assembly:string,authorize:Authorize,signal:AbortSignal,advice:AdvicePorts,readAgent?:ReadAgent,
-  finding?:ImprovementPorts['findingForProposal'],issueEvidence?:ImprovementPorts['issueEvidence'])=>Promise<ImprovementResult>;
+  assembly:string,authorize:Authorize,signal:AbortSignal,advice:AdvicePorts,readAgent?:ReadAgent)=>Promise<ImprovementResult>;
 type Request=Extract<Command|ResumeCommand,{proposal:object}>;
 const conflict=()=>new CoreError('CHANGE_CONFLICT','The authorized proposal inputs or binding changed.');
 function save(storage:ImprovementStorage,state:State,version:number) {
@@ -54,7 +53,7 @@ export function proposalBudget(source:'current'|'isolated',sessions?:number) {
 // No synthetic evaluation, trial, or execution authority for a proposal.
 export async function proposalExploration(storage:ImprovementStorage,request:Request,workspace:WorkspaceService,
     layout:StaticWorkspaceAgent,method:Improver,assemblySha256:string,authorize:Authorize,outer:AbortSignal,
-    advice:AdvicePorts,readAgent?:ReadAgent,findingForProposal?:ImprovementPorts['findingForProposal'],issueEvidence?:ImprovementPorts['issueEvidence']) {
+    advice:AdvicePorts,readAgent?:ReadAgent) {
   const project=storage.files.projectRoot(request.project);
   outsideProject(storage.files,project);
   const {proposal}=request;
@@ -77,11 +76,10 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   }
   if(!hosted)proposalBudget(proposal.improverSource,maxSessions);
   const correction=workspace.assets.sourceIdentity(proposal,project);
-  const findings=proposalFindings({findingForProposal,issueEvidence},project,agent,proposal);
   const task=taskId?await workspace.taskAction({action:'task_read',project,taskId},authorize,outer):undefined;
   if (task && task.kind!=='task') throw conflict();
   const resolve=(frozen=old?.report.preview?.editScope)=>resolveScope(workspace.assets,method,{project,...proposal},
-    [...findings.map(f=>f.subject),...task?.materials.filter(m=>m.available).map(m=>m.path)??[]],frozen,true);
+    [...task?.materials.filter(m=>m.available).map(m=>m.path)??[]],frozen,true);
   const {target,tree,asset,editScope,companions}=resolve();
   const allowed=editable(editScope);
   const entry=workspace.assets.layout.editEntry(target);
@@ -89,7 +87,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
       current && (proposal.improverModel||proposal.improverAgent||proposal.improverSpeed||proposal.improverEffort) ||
       !current && !proposal.improverModel?.trim()) throw new CoreError('INVALID_ARGUMENT','Check the proposal target and model.');
 
-  const feedback:import('../improver.js').FeedbackRef[]=(proposal.findings??[]).map(ref=>({kind:'finding',ref}));
+  const feedback:import('../improver.js').FeedbackRef[]=[];
   const input:ImprovementRequest={workspace:project,target,goal:{description:goal,preserve},scope:{editable:allowed},
     verification:'proposal',lessons:[],budget:hosted?{}:{timeoutMs,maxSessions},costs:{pair:0,currentRoles:[],currentByDefault:current},
     feedback};
@@ -102,10 +100,10 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   if (maxSessions<policy.estimate.sessions) throw new CoreError('SESSION_LIMIT','Insufficient proposal budget.');
   const profile={agent,model:proposal.improverModel??'',exploration:proposal};
   const role=current?undefined:await bindImprover(storage,readAgent,profile,outer);
-  const evidenceSha256=fingerprint({asset,editScope:editScope.sha256,correction,findings,binding:role?.fingerprint,task:task&&fingerprint(task),
+  const evidenceSha256=fingerprint({asset,editScope:editScope.sha256,correction,binding:role?.fingerprint,task:task&&fingerprint(task),
     agent,goal,preserve,source:proposal.improverSource,direction:policy.preview?.direction,
     profile:current?undefined:improverProfile(profile),version:layout.surface(agent),method:method.id,revision:method.revision});
-  const conditions={input,policy,asset,correction,findings,proposalId,task:task&&fingerprint(task),binding:role?.fingerprint,revision:method.revision};
+  const conditions={input,policy,asset,correction,proposalId,task:task&&fingerprint(task),binding:role?.fingerprint,revision:method.revision};
   const scope=authorize({operation:'improvement.start',project,effects:current?['read','asset']:['read','asset','model'],
     bindings:hosted?{}:{sessions:maxSessions,models:[proposal.improverModel]},details:conditions},old?.scope);
   const report:ImprovementResult=old?.report??{kind:'improvement',project,source,method:method.id,methodRevision:method.revision,
@@ -154,7 +152,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
   }
   Object.assign(files,materialIndex('task',{prompt:task?.prompt??goal,materials:documents,gaps:task?.gaps}));
   const observations=correction?[{id:'correction',observation:workspace.assets.correctionText(project,correction)}]:[];
-  const available=!!(editScope.source==='explicit'||initial.length||asset.baseline?.trim()||observations.length||findings.length||task||
+  const available=!!(editScope.source==='explicit'||initial.length||asset.baseline?.trim()||observations.length||task||
     editScope.files.some(f=>f.action==='create' && f.reason==='component'));
   const deny=():never=>{throw conflict();};
   try {
@@ -165,7 +163,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
       agents:{sessionCost:()=>Number(!current),async invoke(batch) {
         if (!batch.session || !policy.roles.includes(batch.session) || report.attempts.length) throw conflict();
         const [item,extra]=batch.prepare({tree:tree && {...treeAccess(tree,initial,allowed,editScope.dependencies),unchanged:files=>fingerprint(files)===fingerprint(initial)},
-          standing:!workspace.assets.layout.isSkill(target),current:asset.baseline,original:asset.baseline,findings,available:[],criteria:[],failures:[],
+          standing:!workspace.assets.layout.isSkill(target),current:asset.baseline,original:asset.baseline,available:[],criteria:[],failures:[],
           uncertain:true,correction:()=>observations,task:{id:'task',observation:'evidence/task-index.json'},content:deny,citations:()=>undefined,
           materials:{unverified:true,goal,preserve,target,targetAgent:agent,current:'evidence/current-index.json',task:'evidence/task-index.json',
             surface:{version:layout.surface(agent),instruction:workspace.assets.layout.isSkill(target)?layout.instructionTarget(agent):target,
@@ -179,7 +177,7 @@ export async function proposalExploration(storage:ImprovementStorage,request:Req
             usage.sessions++;checkpoint();}}:context,calls,batch.session,{...visible.data,slot:1},1,item.decode);
         if (!decision || decision.kind==='skip') {report.gaps.push(decision?.reason??'INVALID_PROPOSAL');return;}
         if (decision.kind!=='edit'||signal.aborted ||
-            ![...findings,...observations,{id:'task'}].some(item=>item.id===decision.edit.evidence) ||
+            ![...observations,{id:'task'}].some(item=>item.id===decision.edit.evidence) ||
             correction && workspace.assets.correctionText(project,correction)!==observations[0].observation ||
             storage(storage.files.open(project),db=>db.read('exploration',id)?.version)!==version) throw conflict();
         resolve(editScope);

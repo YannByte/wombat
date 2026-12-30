@@ -32,7 +32,6 @@ Status: proposed
 | 责任方 | 职责 |
 |---|---|
 | 宿主与 CLI | 可选 Skill 协调已获准的宿主委派。Agent 用 `wombat` 跟踪或取消独立试跑。专业提示和判定归业务插件。 |
-| Diagnosis | 按[诊断 Agent 决策](2026-12-23-diagnosis-agents.md)核验观察与引用。诊断意见可供拟稿，不能证明试跑结果。 |
 | Improvement 与 Improver | Improvement 约束目标、允许改动的范围和候选来源，按需请求验证。Improver 提供可复用规则的拟稿方法与专业指引。直接拟稿不强制启动探索。 |
 | Evaluation 与 Evaluator | Evaluation 持有计划、试跑、证据引用、交接状态和采用建议。Evaluator 决定必测范围、配对、重复、可比性和复核策略。沿用[评测边界](2026-12-19-evaluation-boundaries.md)。 |
 | Scorer | 按冻结标准核验命令和产物边界，生成语义评阅指引、材料视图和答复约束，校验引用与理由。无派发权。 |

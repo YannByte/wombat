@@ -3,13 +3,13 @@ import {
   list, note, optional, property, ref, role, runState, shape, stepBudgetMs, text,
 } from '../../scripts/schema-fields.ts';
 import {
-  evaluationRef, execution, prerequisiteRef, ratio, task, trialRef, trialTimeout,
+  evaluationRef, execution, ratio, task, trialRef, trialTimeout,
 } from '../evaluation/contract-fields.ts';
 import {
   identity, lessonRef, lessonRefs, parent, source,
 } from '../workspace/contract-fields.ts';
 import {
-  exploration, explorationTimeout, findingRefs, issueRef, methodData, methodPreview,
+  exploration, explorationTimeout, methodData, methodPreview,
   methodSettings, properties, steps, verification,
 } from './contract-fields.ts';
 
@@ -27,13 +27,12 @@ const tokenCounts={sessions:count,observed:count,input:optional(count),cached:op
 const tokenUsage=shape({total:shape(tokenCounts),roles:list(shape({role,...tokenCounts}),10000),
   currentSessionCalls:count,unattributedSessions:count});
 const allocation=shape({allocated:count,spent:count,closed:bool});
-const rechecks=optional(list(shape({checkId:note,findingId:digest,recheckId:note,passed:bool}),8));
 const attemptFields={proposalSha256:optional(digest),reusedFrom:optional(digest),
   attemptId:note,role,source:attemptSource,inputSha256:digest,action:note,explanation:note,reason:note,notes:optional(list(note)),
   parents:list(parent,100),metadata:optional(annotations),
 };
 const attempt={oneOf:[
-  shape({...attemptFields,kind:enumOf('edit','reuse'),rechecks,changeId:text,revision:digest,
+  shape({...attemptFields,kind:enumOf('edit','reuse'),changeId:text,revision:digest,
     allocation:optional(allocation),references:optional(list(evidenceRef,16)),
     citations:optional(list(shape({reference:evidenceRef,criterionId:note,attemptId:optional(text)}),16)),evidence:note,
     evaluationId:optional(text),probe:optional(trialRef),verification:optional(evaluationRef),eligible:bool}),
@@ -45,14 +44,13 @@ export const actions = [
   shape({action:property('improvement_status'),project:text,explorationId:digest,includeUsage:optional(bool)}),
   shape({action:property('improvement_stop'),project:text,explorationId:digest,segmentId:digest}),
   shape({action:property('improvement_start'),project:text,proposal:shape({
-    agent,target:note,paths:editPaths,goal:note,preserve:note,taskId:optional(note),source:optional(source),findings:findingRefs,issue:issueRef,options:methodData,
+    agent,target:note,paths:editPaths,goal:note,preserve:note,taskId:optional(note),source:optional(source),options:methodData,
     improverSource:adviceSource,improverAgent:optional(agent),improverModel:optional(note),improverEffort:effort,
     improverSpeed:generation.speed,timeoutMs:optional(explorationTimeout),maxSessions:optional(count),requestId:note})}),
-  shape({action:property('improvement_start'),stepBudgetMs,timeoutMs:optional(explorationTimeout),project:text,checkId:note,findingId:digest}),
   shape({action:property('improvement_resume'),project:text,explorationId:digest,segmentId:digest,stepBudgetMs,continueToken,handoffId:optional(digest),result:optional({type:'object',maxProperties:32,additionalProperties:true})}),
   shape({ action: property('improvement_plan'), mode: property('baseline'), project: text, target: note,
     ...task, exploration }),
-  shape({action:property('improvement_plan'),...identity,paths:editPaths,findings:findingRefs,issue:issueRef,staticCheck:optional(prerequisiteRef),goal:note,agent,model:note,...execution,
+  shape({action:property('improvement_plan'),...identity,paths:editPaths,goal:note,agent,model:note,...execution,
     taskKey:optional(note),lessons:optional(lessonRefs),
     trialTimeoutMs:optional(trialTimeout),
     improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,improverSource:optional(adviceSource),improverModel:optional(note),...methodSettings,steps,
@@ -75,22 +73,22 @@ export const actions = [
 ];
 
 const parentLabels={...list(note,100),uniqueItems:true};
-const capability=enumOf('evidence.read','evidence.correction','revision.register','check.recheck','evaluation.execute','evaluation.compare','agent.invoke');
+const capability=enumOf('evidence.read','evidence.correction','revision.register','evaluation.execute','evaluation.compare','agent.invoke');
 export const definitions = {
-  ImprovementPlan:shape({method:note,methodRevision:note,capabilities:{...list(capability,7),uniqueItems:true},
+  ImprovementPlan:shape({method:note,methodRevision:note,capabilities:{...list(capability,6),uniqueItems:true},
       reuseBaseline:optional(evaluationRef),reuseProposal:optional(digest),preview:methodPreview,
-      estimate:shape({sessions:count}),verification:enumOf('behavioral','static','proposal'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest}),
+      estimate:shape({sessions:count}),verification:enumOf('behavioral','proposal'),deliveryRoles:parentLabels,sessions:{...list(role,16),uniqueItems:true},budget:exploration,sessionBinding:optional(digest),improverGap:optional(note),assemblySha256:digest}),
   ImprovementResult:shape({
     kind:property('improvement'),hostReview:optional(ref('RoleAttempt')),tokenUsage:optional(tokenUsage),project:text,method:note,methodRevision:note,explorationId:digest,assemblySha256:digest,
     verification:optional(verification),gaps:list(note,256),lessons:list(lessonRef,4),decision:optional(enumOf('no_change','review','verify','select')),
-    source:{oneOf:[shape({baseline:evaluationRef,planId:optional(text)}),shape({checkId:note,findingId:digest}),shape({proposalId:digest})]},
+    source:{oneOf:[shape({baseline:evaluationRef,planId:optional(text)}),shape({proposalId:digest})]},
     preview:methodPreview,
     reuse:optional(digest),
     observations:optional(list(shape({criterionId:note,before:note,after:note,outcome:note}),8)),
     status:enumOf('ready','running','paused','awaiting_review','awaiting_proposal','stopped'),
     segmentId:optional(digest),reason:optional(note),runState,handoff,
     attempts:list(shape({attemptId:note,role:note,reason:note,metadata:optional(annotations),reusedFrom:optional(digest),revision:optional(parent),
-      evidence:optional(trialRef),recheckId:optional(note),rechecks}),10000),
+      evidence:optional(trialRef)}),10000),
     candidates:list(parent,10000),selection:optional(ref('DeliverySelection')),
   }),
   ExplorationResult: shape({runState,preview:methodPreview,planId:optional(text),observations:optional(list(shape({criterionId:note,before:note,after:note,outcome:note}),8)),

@@ -1,21 +1,14 @@
 import {scanSkillRoot} from '@wombat/workspace';
 import {extractYamlFrontmatter} from '@wombat/workspace';
 import path from 'node:path';
-import type { Evidence } from '@wombat/workspace/contracts';
 import {
-  ancestors, nearestGitRoot, skillOverrides, evidence, lineAt, nativeFact, object, scopedPath, skillTarget,
-  type AgentConfiguration, type AgentTask, type FactState, type Files, type Hook,
-  type InstructionDiscovery, type NativeFact, type Scope, type SkillDiscoveryResult,
-  type SkillRoot, type Source, type StaticAgentAdapter, type TaskObservation,
+  nearestGitRoot, skillOverrides, nativeFact, skillTarget,
+  type Files,
+  type NativeFact, type Scope, type SkillDiscoveryResult,
+  type SkillRoot, type Source, type StaticAgentAdapter,
 } from '@wombat/workspace';
-import { parseJsonStrict, parseYamlSafe, utf8ByteLength } from '@wombat/agent-support';
 
-export const DSH_DEFAULT_INSTRUCTION_MAX_BYTES = 65536;
 const DSH_SKILL_DIRS = ['.dsh/skills', '.agents/skills'] as const;
-const DSH_CANDIDATE_GROUPS = [
-  ['AGENTS.md', 'CLAUDE.md'],
-  ['AGENTS.local.md', 'CLAUDE.local.md'],
-] as const;
 const DSH_LEGACY_SKILL_KEYS = new Set(['userInvocable','disableModelInvocation','modelInvocable']);
 
 function invocationFlag(value: unknown, fallback: boolean): boolean | undefined {
@@ -32,13 +25,6 @@ function invocationFlag(value: unknown, fallback: boolean): boolean | undefined 
   return undefined;
 }
 
-export function declaresDsh(manifest: unknown): boolean {
-  return object(manifest) && (
-    Object.hasOwn(manifest, 'dsh') ||
-    (object(manifest.engines) && Object.hasOwn(manifest.engines, 'dsh'))
-  );
-}
-
 /**
  * Resolve DSH's project root by walking upward from cwd to the authorized project root
  * looking for the nearest .git marker (directory or file). If none exists within the
@@ -49,192 +35,8 @@ export function resolveDshProjectRoot(files:Files,scope:Scope){
   return nearestGitRoot(files,scope,'DSH');
 }
 
-function patchStructure(file: Source): { state: FactState; message: string } {
-  if (file.state === 'missing') return { state: 'missing', message: 'The declared DSH bundle patch is absent.' };
-  if (file.text === undefined) return { state: 'unknown', message: 'The declared DSH bundle patch could not be read.' };
-  const parsed = parseYamlSafe(file.text, { allowJsTag: true });
-  if (!parsed.ok) return { state: 'invalid', message: 'The DSH bundle patch has invalid YAML.' };
-  const patch = parsed.value;
-  if (!Array.isArray(patch) || patch.some(entry => !object(entry) ||
-      (Object.hasOwn(entry, 'insert') && (!Array.isArray(entry.insert) || entry.insert.some(row => !object(row)))))) {
-    return { state: 'invalid', message: 'A DSH bundle patch must contain a YAML list of patch mappings with mapping-only insert lists.' };
-  }
-  if (parsed.hasDynamicTag) {
-    return {
-      state: 'unknown',
-      message: 'The DSH bundle patch structure is valid. Embedded dynamic expressions were read as data, so effective configuration is unconfirmed.',
-    };
-  }
-  return { state: 'present', message: 'The DSH bundle patch structure is valid.' };
-}
-
-export function dshBundle(files: Files, scope: Scope, manifest: Source): NativeFact[] {
-  const data = files.json(manifest);
-  if (manifest.text !== undefined && !object(data)) {
-    return [nativeFact(manifest, 'invalid', 'The package manifest must contain a JSON object.')];
-  }
-  const declaration = object(data) ? data.dsh : undefined;
-  if (declaration === undefined) return [];
-  const line = (key: string) => {
-    const offset = manifest.text?.search(new RegExp('"' + key + '"\\s*:')) ?? -1;
-    return offset < 0 ? undefined : lineAt(manifest.text ?? '', offset);
-  };
-  if (!object(declaration)) {
-    return [nativeFact(manifest, 'invalid', 'The DSH declaration must be an object.', 'dsh', line('dsh'))];
-  }
-  if (!Object.hasOwn(declaration, 'bundle')) return [];
-  const patch = object(declaration.bundle) ? declaration.bundle.patch : undefined;
-  const entries: unknown[] = Array.isArray(patch) ? patch : [patch];
-  const location = line('patch') ?? line('bundle');
-  if (!entries.every((item): item is string => typeof item === 'string' && Boolean(item.trim()))) {
-    return [nativeFact(manifest, 'invalid', 'dsh.bundle.patch must declare a path or a list of paths.', 'dsh.bundle.patch', location)];
-  }
-  return entries.map((entry, index) => {
-    const locator = Array.isArray(patch) ? `dsh.bundle.patch/${index + 1}` : 'dsh.bundle.patch';
-    const target = !entry.includes('\\') && !/^[\w+.-]+:/.test(entry)
-      ? scopedPath(scope.project, path.dirname(manifest.source), entry)
-      : undefined;
-    if (!target) {
-      return nativeFact(manifest, 'unknown', 'The declared DSH bundle patch path is outside the readable workspace scope.', locator, location);
-    }
-    const file = files.reference(target);
-    const { state, message } = file.directory
-      ? { state: 'invalid' as const, message: 'The declared DSH bundle patch points to a directory.' }
-      : patchStructure(file);
-    const subject = nativeFact(manifest, state, message, locator, location);
-    subject.evidence.push(evidence(file));
-    return subject;
-  });
-}
-
-function parseDshConfiguration(files: Files, scope: Scope): {
-  records: AgentConfiguration[];
-  facts: NativeFact[];
-  hooks: Hook[];
-} {
-  const { root } = resolveDshProjectRoot(files, scope);
-  const records: AgentConfiguration[] = [];
-  const facts: NativeFact[] = [];
-  const hooks: Hook[] = [];
-
-  for (const name of ['.dsh/cordis.patch.yml', '.dsh/cordis.patch.yaml']) {
-    const file = files.file(path.join(root, name));
-    if (file.state === 'missing') continue;
-    const { state, message } = patchStructure(file);
-    facts.push(nativeFact(file, state, message + ' Profile declarations alone do not confirm runtime state.'));
-    if (state === 'present' || state === 'unknown') {
-      records.push({ source: file, value: { patch: name } });
-    }
-  }
-
-  for (const name of ['.dsh/config.json', '.dsh/settings.json']) {
-    const file = files.file(path.join(root, name));
-    if (file.state === 'missing') continue;
-    const parsed = file.text !== undefined ? parseJsonStrict(file.text) : undefined;
-    if (!parsed || !parsed.ok || !object(parsed.value)) {
-      const duplicate = parsed && !parsed.ok && parsed.reason === 'duplicate_keys';
-      const status = file.state === 'present' && !duplicate ? 'invalid' : 'unknown';
-      facts.push(nativeFact(
-        file,
-        status,
-        status === 'invalid'
-          ? 'DSH configuration has invalid JSON syntax.'
-          : duplicate
-            ? 'The DSH interpretation of repeated JSON keys is unconfirmed.'
-            : 'DSH configuration could not be observed.',
-      ));
-      continue;
-    }
-    records.push({ source: file, value: parsed.value });
-    facts.push(nativeFact(
-      file,
-      'unknown',
-      'DSH static profile declaration is structurally valid. Effective runtime profile state requires execution evidence.',
-    ));
-  }
-
-  return { records, facts, hooks };
-}
-
-// The native instruction frame includes a 235-byte introduction, opening
-// and closing tags, separators, headings and (when necessary) an omission notice.
-// Keep the source bytes intact. Only duplicate detection trims whitespace.
-function instructionBytes(root: string, chain: Source[], start: number) {
-  const name = (file: Source) => path.relative(root,file.source).split(path.sep).join('/');
-  const marker = start ? 'Workspace instruction budget ' + DSH_DEFAULT_INSTRUCTION_MAX_BYTES +
-    ' bytes: omitted ' + chain.slice(0,start).map(name).join(', ') + '\n\n' : '';
-  const blocks = chain.slice(start).map(file => 'Instructions from: ' + name(file) + '\n\n' + file.text);
-  const body = (marker + blocks.join('\n\n')).replaceAll('</system-reminder>', '<\\/system-reminder>');
-  return 235 + utf8ByteLength('<system-reminder>\n\n\n' + body + '\n</system-reminder>');
-}
-
-function discoverDshInstructions(files: Files, scope: Scope): InstructionDiscovery {
-  const resolved = resolveDshProjectRoot(files, scope);
-  const { root } = resolved;
-  const observed: Source[] = [];
-  const candidates: Source[] = [];
-  const equivalent = new Map<string, string>();
-  const shadowedBy = new Map<string, string>();
-  const truncated = new Set<string>();
-  const omitted = new Set<string>();
-  const reasons = new Map<string, string>();
-  const gaps: string[] = resolved.gap ? [resolved.gap] : [];
-
-  for (const directory of ancestors(root, scope.cwd)) {
-    for (const group of DSH_CANDIDATE_GROUPS) {
-      const seenTrimmed = new Map<string, Source>();
-      for (const name of group) {
-        const file = files.file(path.join(directory, name));
-        observed.push(file);
-        if (file.state === 'unknown') continue;
-        const trimmed = file.text?.trim();
-        if (!trimmed) continue;
-        const prior = seenTrimmed.get(trimmed);
-        if (prior) {
-          equivalent.set(file.source, prior.source);
-          reasons.set(file.source, `Deduplicated within candidate group; equivalent trimmed content to ${path.basename(prior.source)}.`);
-          continue;
-        }
-        seenTrimmed.set(trimmed, file);
-        candidates.push(file);
-      }
-    }
-  }
-
-  // Preserve the most specific suffix first. Only the last entry can
-  // be truncated, after all less specific sections have been omitted.
-  let start = 0;
-  while (start < candidates.length && instructionBytes(root,candidates,start) > DSH_DEFAULT_INSTRUCTION_MAX_BYTES) {
-    const file = candidates[start++]!;
-    const last = start === candidates.length;
-    (last ? truncated : omitted).add(file.source);
-    reasons.set(file.source, 'The ' + DSH_DEFAULT_INSTRUCTION_MAX_BYTES + '-byte DSH instruction budget ' +
-      (last ? 'truncates this entry.' : 'omits this entry to preserve more specific instructions.'));
-  }
-  const instructions = candidates.slice(start);
-  for (const [file,owner] of equivalent) {
-    if (!truncated.has(owner) && !omitted.has(owner)) continue;
-    equivalent.delete(file);
-    (truncated.has(owner) ? truncated : omitted).add(file);
-    reasons.set(file,'The equivalent entry is not fully included in the DSH instruction budget.');
-  }
-  return {
-    instructions,
-    observed,
-    equivalent,
-    dependencies: [],
-    truncated,
-    omitted,
-    shadowedBy,
-    reasons,
-    gaps,
-    uncertain: resolved.uncertain,
-  };
-}
-
 interface ValidatedSkill {
   file: Source;
-  origin: SkillRoot['origin'];
   rootDir: string;
   skillName: string;
   userInvocable: boolean;
@@ -242,16 +44,13 @@ interface ValidatedSkill {
   fact: NativeFact;
 }
 
-function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): SkillDiscoveryResult {
+function discoverDshSkills(files: Files, scope: Scope): SkillDiscoveryResult {
   const resolved = resolveDshProjectRoot(files, scope);
   const { root } = resolved;
   const preferredRoot = path.join(root, DSH_SKILL_DIRS[0]);
-  const directories = new Map<string, SkillRoot['origin']>();
+  const directories = new Set<string>();
   for (const folder of DSH_SKILL_DIRS) {
-    directories.set(path.join(root, folder), 'agent');
-  }
-  for (const directory of sourceRoots) {
-    if (!directories.has(directory)) directories.set(directory, 'source');
+    directories.add(path.join(root, folder));
   }
 
   const roots: SkillRoot[] = [];
@@ -264,14 +63,12 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
   const validCandidates: ValidatedSkill[] = [];
 
   // Pass 1: Discover and validate manifests before resolving duplicate-name precedence.
-  for (const [directory, origin] of directories) {
-    const inventory=scanSkillRoot(files,scope,directory,origin,roots,facts);
+  for (const directory of directories) {
+    const inventory=scanSkillRoot(files,scope,directory,roots,facts);
 
     const entries: { entry: string; flat: boolean }[] = [
       ...(inventory?.directories ?? []).slice().sort().map(name => ({ entry: path.join(name, 'SKILL.md'), flat: false })),
-      ...(origin === 'agent'
-        ? (inventory?.files ?? []).filter(name => name.endsWith('.md')).sort().map(name => ({ entry: name, flat: true }))
-        : []),
+      ...(inventory?.files ?? []).filter(name => name.endsWith('.md')).sort().map(name => ({ entry: name, flat: true }))
     ];
 
     for (const { entry, flat } of entries) {
@@ -341,7 +138,6 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
       sources.push(file);
       validCandidates.push({
         file,
-        origin,
         rootDir: directory,
         skillName,
         userInvocable,
@@ -358,59 +154,16 @@ function discoverDshSkills(files: Files, scope: Scope, sourceRoots: string[]): S
   return { facts, sources, roots, overrides, invocation, ignored, gaps };
 }
 
-function observeDshTask(
-  _files: Files,
-  _scope: Scope,
-  hooks: Hook[],
-  config: AgentConfiguration[],
-  task: AgentTask,
-): TaskObservation[] {
-  const result: TaskObservation[] = [];
-  if (task.hook) {
-    const target = hooks.find(hook => hook.name === task.hook || hook.name.split('/')[0] === task.hook);
-    result.push({
-      kind: 'hook',
-      name: task.hook,
-      declared: !!target,
-      status: undefined,
-      evidence: target ? [evidence(target.source)] : [],
-    });
-  }
-  for (const operation of task.operations) {
-    if (!operation) continue;
-    const configuredEvidence: Evidence[] = config.map(item => ({
-      ...evidence(item.source),
-      detail: 'Static DSH profile declaration only; runtime permissions are unconfirmed.',
-    }));
-    result.push({
-      kind: 'policy',
-      operation,
-      decision: undefined,
-      evidence: configuredEvidence,
-    });
-  }
-  return result;
-}
-
 export const dshStaticAdapter: StaticAgentAdapter = {
   instructionTarget: 'AGENTS.md',
   skillDirectories: DSH_SKILL_DIRS,
   surface: 'dsh.workspace@3',
   supportsOverlay: false,
-  matches(files, project, version) {
-    return declaresDsh(files.json(files.file(path.join(project, 'package.json')))) ||
-      files.reference(path.join(project, '.dsh')).directory ||
-      Boolean(version);
-  },
   matchesLayout(target) {
     return target === 'AGENTS.md' || (skillTarget.test(target) && DSH_SKILL_DIRS.some(root => target.startsWith(root + '/')));
   },
   skillConflict(target, others) {
     return target.startsWith('.agents/') && [...others].some(file => file.startsWith('.dsh/skills/'));
   },
-  bundle: dshBundle,
-  configuration: parseDshConfiguration,
-  instructions: discoverDshInstructions,
   skills: discoverDshSkills,
-  observe: observeDshTask,
 };

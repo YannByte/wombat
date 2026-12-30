@@ -1,27 +1,14 @@
 {
   "inventoryVersion": 1,
   "generationPlatform": {
-    "os": "darwin",
-    "arch": "arm64"
+    "os": "linux",
+    "arch": "x64"
   },
   "scope": "Installed Node dependencies across all workspace importers, including development dependencies. First-party packages are excluded. Optional Node binaries absent on this host are listed separately.",
   "lockfiles": {
-    "pnpm-lock.yaml": "646c5fd9c5cae5cc229df4c4eb6e530df42ada340bd2e378047c1f23e30c14bb"
+    "pnpm-lock.yaml": "d3a705936b0f986a99f70b18f4d456f060b6f2102e539aea14ca5c12c5c18041"
   },
   "node": [
-    {
-      "name": "@alcalzone/ansi-tokenize",
-      "version": "0.3.2",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "c60f722e431aa92d949775157b269851c9d0e2a1bc18f77dcbf0d95363734443"
-        }
-      ]
-    },
     {
       "name": "@apidevtools/json-schema-ref-parser",
       "version": "11.9.3",
@@ -32,32 +19,6 @@
         {
           "name": "LICENSE",
           "sha256": "c21f6ea22d94fe6b86c338ba2e57033c96fd202ad161fe6e1e0b12ab6e1aa7cc"
-        }
-      ]
-    },
-    {
-      "name": "@esbuild/darwin-arm64",
-      "version": "0.25.12",
-      "license": "MIT",
-      "role": "development",
-      "licenseSource": "same-version esbuild package",
-      "files": [
-        {
-          "name": "LICENSE.md",
-          "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
-        }
-      ]
-    },
-    {
-      "name": "@esbuild/darwin-arm64",
-      "version": "0.28.2",
-      "license": "MIT",
-      "role": "development",
-      "licenseSource": "same-version esbuild package",
-      "files": [
-        {
-          "name": "LICENSE.md",
-          "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
         }
       ]
     },
@@ -205,19 +166,6 @@
       ]
     },
     {
-      "name": "@types/react",
-      "version": "19.3.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-        }
-      ]
-    },
-    {
       "name": "@types/semver",
       "version": "7.8.0",
       "license": "MIT",
@@ -257,32 +205,6 @@
       ]
     },
     {
-      "name": "@xterm/headless",
-      "version": "6.0.0",
-      "license": "MIT",
-      "role": "development",
-      "licenseSource": "https://github.com/xtermjs/xterm.js/blob/6.0.0/LICENSE",
-      "files": [
-        {
-          "name": "xterm-headless-6.0.0.txt",
-          "sha256": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd"
-        }
-      ]
-    },
-    {
-      "name": "acorn",
-      "version": "8.19.2",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "76a876cf886ff9be2a8b5e2e86514fed06223c8c9f0c1e9ee9606e93841e00b7"
-        }
-      ]
-    },
-    {
       "name": "ajv",
       "version": "8.18.0",
       "license": "MIT",
@@ -292,58 +214,6 @@
         {
           "name": "LICENSE",
           "sha256": "a05350a88e318e4f5f2c2a1ff1e2e88daa4dd38e6e78b71cccae422bdc762cc3"
-        }
-      ]
-    },
-    {
-      "name": "ansi-escapes",
-      "version": "7.3.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "ansi-regex",
-      "version": "6.6.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "ansi-styles",
-      "version": "6.2.3",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "ansi-styles",
-      "version": "7.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
         }
       ]
     },
@@ -361,19 +231,6 @@
       ]
     },
     {
-      "name": "auto-bind",
-      "version": "5.0.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
       "name": "ccount",
       "version": "2.0.1",
       "license": "MIT",
@@ -387,19 +244,6 @@
       ]
     },
     {
-      "name": "chalk",
-      "version": "6.0.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
       "name": "character-entities",
       "version": "2.0.2",
       "license": "MIT",
@@ -409,71 +253,6 @@
         {
           "name": "license",
           "sha256": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-        }
-      ]
-    },
-    {
-      "name": "cli-boxes",
-      "version": "4.0.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "cli-cursor",
-      "version": "4.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "cli-truncate",
-      "version": "6.2.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "code-excerpt",
-      "version": "4.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "b53ca5a0db1b07785cbd9627341b6bd731ef6104bc3b74d44c15c5e7a8990f20"
-        }
-      ]
-    },
-    {
-      "name": "convert-to-spaces",
-      "version": "2.0.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "49810fde850fee8647c52ae2d5debb9272c3b26634b9f6a800242b8aa823bad2"
         }
       ]
     },
@@ -513,19 +292,6 @@
         {
           "name": "LICENSE",
           "sha256": "aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1"
-        }
-      ]
-    },
-    {
-      "name": "csstype",
-      "version": "3.2.4",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "11d55bd4541c75ee7879547ac49089c489163dae49551389713c3d026cab383e"
         }
       ]
     },
@@ -595,36 +361,6 @@
       ]
     },
     {
-      "name": "environment",
-      "version": "1.1.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "es-toolkit",
-      "version": "1.54.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "51f3674294d988d89dbebd31273baaeb3c697a15482d9699b14d1fded2e132a7"
-        },
-        {
-          "name": "NOTICE",
-          "sha256": "11ee5e3bce9b0a4dde7f73811caf98978e710228d891c3111ad8ef8d7d2a916f"
-        }
-      ]
-    },
-    {
       "name": "esbuild",
       "version": "0.25.12",
       "license": "MIT",
@@ -647,19 +383,6 @@
         {
           "name": "LICENSE.md",
           "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
-        }
-      ]
-    },
-    {
-      "name": "escape-string-regexp",
-      "version": "2.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
         }
       ]
     },
@@ -729,71 +452,6 @@
       ]
     },
     {
-      "name": "fsevents",
-      "version": "2.3.3",
-      "license": "MIT",
-      "role": "development",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1"
-        }
-      ]
-    },
-    {
-      "name": "get-east-asian-width",
-      "version": "1.7.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "indent-string",
-      "version": "5.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "ink-testing-library",
-      "version": "4.0.0",
-      "license": "MIT",
-      "role": "development",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "08ff96bcfe0cef81613a39660dc41efb49479419a543b54fa323ca45f3d4544c"
-        }
-      ]
-    },
-    {
-      "name": "ink",
-      "version": "8.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "de84e62e27d9a970b50446d0af1f713c1439a4180faa098adfa5da94f5158a55"
-        }
-      ]
-    },
-    {
       "name": "is-extglob",
       "version": "2.1.1",
       "license": "MIT",
@@ -807,19 +465,6 @@
       ]
     },
     {
-      "name": "is-fullwidth-code-point",
-      "version": "5.1.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
       "name": "is-glob",
       "version": "4.0.3",
       "license": "MIT",
@@ -829,19 +474,6 @@
         {
           "name": "LICENSE",
           "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150"
-        }
-      ]
-    },
-    {
-      "name": "is-in-ci",
-      "version": "2.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
         }
       ]
     },
@@ -1457,19 +1089,6 @@
       ]
     },
     {
-      "name": "mimic-fn",
-      "version": "2.1.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
       "name": "minimist",
       "version": "1.2.8",
       "license": "MIT",
@@ -1518,32 +1137,6 @@
         {
           "name": "LICENSE",
           "sha256": "7b3638496004b2daed183a91c4ba45d3ef6331db6c9d0eb1dd882a505630c172"
-        }
-      ]
-    },
-    {
-      "name": "onetime",
-      "version": "5.1.2",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "patch-console",
-      "version": "2.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "67726f6c8adeaf7d7e1a3af90fc88c76f7b9747552e5187a8ba62bf781297b49"
         }
       ]
     },
@@ -1600,45 +1193,6 @@
       ]
     },
     {
-      "name": "quick-lru",
-      "version": "7.3.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "react-reconciler",
-      "version": "0.34.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
-        }
-      ]
-    },
-    {
-      "name": "react",
-      "version": "19.3.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
-        }
-      ]
-    },
-    {
       "name": "require-from-string",
       "version": "2.0.2",
       "license": "MIT",
@@ -1648,32 +1202,6 @@
         {
           "name": "license",
           "sha256": "6ee0feb1f6ef996ff5a68600f8cf98909cf412d39ef3cdceaefd87d636fa1b7f"
-        }
-      ]
-    },
-    {
-      "name": "restore-cursor",
-      "version": "4.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "scheduler",
-      "version": "0.28.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
         }
       ]
     },
@@ -1717,32 +1245,6 @@
       ]
     },
     {
-      "name": "signal-exit",
-      "version": "3.0.7",
-      "license": "ISC",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE.txt",
-          "sha256": "e05b1eaf5b5f99b7ad75cd1f38858ff9a311780b97715ead67936d60bf96aa7e"
-        }
-      ]
-    },
-    {
-      "name": "slice-ansi",
-      "version": "10.0.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "c91d87c3bca16ab6d96d82da08edc54377d14b679547a331eecc4adef3c353c8"
-        }
-      ]
-    },
-    {
       "name": "smol-toml",
       "version": "1.9.0",
       "license": "BSD-3-Clause",
@@ -1752,84 +1254,6 @@
         {
           "name": "LICENSE",
           "sha256": "fa5659948374d4f555594f47f6da073b40dc503e921aeeece30df4362b3051a5"
-        }
-      ]
-    },
-    {
-      "name": "stack-utils",
-      "version": "2.0.6",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE.md",
-          "sha256": "9be2ec8089dfa4059a78e4e3e0443c416b2d63dedffb246c7473d0f3d763c6c4"
-        }
-      ]
-    },
-    {
-      "name": "string-width",
-      "version": "8.3.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "string-width",
-      "version": "9.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "strip-ansi",
-      "version": "7.2.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "tagged-tag",
-      "version": "1.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "terminal-size",
-      "version": "4.0.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
         }
       ]
     },
@@ -1860,19 +1284,6 @@
       ]
     },
     {
-      "name": "tree-sitter",
-      "version": "0.25.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "LICENSE",
-          "sha256": "d39420a108609f487bece31800015cccabdb531fee4d543d66595459b3812d9a"
-        }
-      ]
-    },
-    {
       "name": "tsx",
       "version": "4.23.15",
       "license": "MIT",
@@ -1882,23 +1293,6 @@
         {
           "name": "LICENSE",
           "sha256": "8dded67841a9261a622c739fb61c81785e93765de852828ceeb9403d20a74581"
-        }
-      ]
-    },
-    {
-      "name": "type-fest",
-      "version": "5.10.0",
-      "license": "(MIT OR CC0-1.0)",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license-cc0",
-          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
-        },
-        {
-          "name": "license-mit",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
         }
       ]
     },
@@ -2020,32 +1414,6 @@
       ]
     },
     {
-      "name": "widest-line",
-      "version": "6.0.0",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "wrap-ansi",
-      "version": "10.0.2",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "installed package",
-      "files": [
-        {
-          "name": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
       "name": "ws",
       "version": "8.23.0",
       "license": "MIT",
@@ -2055,19 +1423,6 @@
         {
           "name": "LICENSE",
           "sha256": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef"
-        }
-      ]
-    },
-    {
-      "name": "yoga-layout",
-      "version": "3.2.1",
-      "license": "MIT",
-      "role": "runtime",
-      "licenseSource": "https://github.com/facebook/yoga/blob/v3.2.1/LICENSE",
-      "files": [
-        {
-          "name": "yoga-layout-3.2.1.txt",
-          "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
         }
       ]
     },
@@ -2085,206 +1440,5 @@
       ]
     }
   ],
-  "uninstalledOptionalNodePackages": [
-    {
-      "name": "@esbuild/aix-ppc64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/aix-ppc64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/android-arm",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/android-arm",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/android-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/android-arm64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/android-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/android-x64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/darwin-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/darwin-x64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/freebsd-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/freebsd-arm64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/freebsd-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/freebsd-x64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-arm",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-arm",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-arm64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-ia32",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-ia32",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-loong64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-loong64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-mips64el",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-mips64el",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-ppc64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-ppc64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-riscv64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-riscv64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-s390x",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-s390x",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/linux-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/linux-x64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/netbsd-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/netbsd-arm64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/netbsd-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/netbsd-x64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/openbsd-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/openbsd-arm64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/openbsd-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/openbsd-x64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/openharmony-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/openharmony-arm64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/sunos-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/sunos-x64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/win32-arm64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/win32-arm64",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/win32-ia32",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/win32-ia32",
-      "version": "0.28.2"
-    },
-    {
-      "name": "@esbuild/win32-x64",
-      "version": "0.25.12"
-    },
-    {
-      "name": "@esbuild/win32-x64",
-      "version": "0.28.2"
-    }
-  ]
+  "uninstalledOptionalNodePackages": []
 }

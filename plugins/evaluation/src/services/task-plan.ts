@@ -9,50 +9,15 @@ import { digest, recordOperation as operation, type Authorize, type StepWindow }
 import { CoreError, type EvaluationPlan, type EvaluationTrial } from '../contracts.js';
 import { assessedTrial } from './assessment.js';
 import {bindingGap,bindReadSession,settings,type SessionBinder,type SessionBinding,type ReadProvider} from '@wombat/runtime';
-import { artifactsIntact, collectInputs, entryText, inputIdentities, outsideProject, safeCandidate, safeFile, snapshotDigest } from './task-files.js';
+import { artifactsIntact, collectInputs, inputIdentities, outsideProject, safeCandidate, snapshotDigest } from './task-files.js';
 import { overlay, fingerprints, verifiedOverlay } from './overlay.js';
 import {note} from '@wombat/runtime';
 import { conflict, invalid, readEvaluation, replan, result, saveEvaluation, storedPlan, type CandidateSnapshot, type EvaluationRecord, type PlanRequest } from './records.js';
-
-type CheckBinding=NonNullable<EvaluationPlan['staticCheck']>;
-type CheckEvidence=Readonly<{
-  project:string; agent:EvaluationPlan['agent']; agentVersion?:string;
-  candidate?:{changeId:string;revision:string};
-  binding:CheckBinding;
-}>;
-
-function prerequisite(request:PlanRequest,project:string,proof?:CheckEvidence):CheckBinding|undefined {
-  if (!request.staticCheck) return;
-  const candidate=request.mode==='baseline'?undefined:request;
-  if (!proof || project!==proof.project || request.agent!==proof.agent || request.effectiveScope==='workspace+user' ||
-      candidate?.changeId!==proof.candidate?.changeId || candidate?.revision!==proof.candidate?.revision ||
-      proof.binding.reference.checkId!==request.staticCheck.checkId ||
-      JSON.stringify(proof.binding.reference.rules)!==JSON.stringify(request.staticCheck.rules) ||
-      proof.binding.revisions.length!==request.staticCheck.rules.length ||
-      proof.binding.revisions.some(({rule,revision},index)=>!revision || rule!==request.staticCheck!.rules[index]))
-    throw conflict('The check does not cover this evaluation target, agent or scope.');
-  return proof.binding;
-}
-
-function verifyMaterials(check:CheckBinding|undefined,candidate:CandidateSnapshot,inputs:EvaluationPlan['inputs'],baseline:boolean) {
-  if (!check) return;
-  const mounted=new Map(inputs.map(file=>[file.path,file.sha256]));
-  const text=entryText(candidate,baseline);
-  if (text!==null) mounted.set(safeCandidate(candidate),digest(text));
-  for (const file of candidate.additionalFiles??[]) {
-    if (file.unsupported || file.session) continue;
-    const content=baseline?file.before:file.after;
-    if (content!==null) mounted.set(file.path,digest(content));
-  }
-  if (check.materials.some(file=>mounted.get(file.path)!==file.sha256))
-    throw new CoreError('CHECK_CONFLICT','Required check evidence is not mounted in the frozen trial.');
-}
 
 export type EvaluationOptions={
   reuseBaseline?:EvaluationPlan['baseline'];
   reviewPlanId?:string;
   prerequisiteGap?:string;
-  checkProof?:CheckEvidence;
   step?:StepWindow;
   probeOnly?:boolean;
   contextSha256?:string;
@@ -159,7 +124,6 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const candidate = snapshot(request, ports);
   if (candidate.companions) request={...request,companions:candidate.companions};
   outsideProject(transaction.files, candidate.project);
-  const staticCheck=prerequisite(request,candidate.project,ports.checkProof);
   const op=operation(ports.parentRun?'child.plan':'evaluation.plan',request.operationId,{
     request,probeOnly:ports.probeOnly,parent:ports.parentRun,fixture:ports.fixture?.revision,reviewer:ports.reviewerModel,edit:ports.edit,
     assembly:ports.assemblySha256,lessonBinding:request.lessons?.length?ports.lessonBinding:undefined,context:ports.contextSha256,
@@ -192,7 +156,6 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
   const userFiles = supported?fingerprints(overlay(transaction.files, ports.staticAgent,request.agent,effectiveScope, request.userFiles)):[];
   const files = collectInputs(transaction.files, candidate, request.files ?? [],ports.fixture,ports.staticAgent.directories(request.agent));
   const inputs = inputIdentities(files);
-  verifyMaterials(staticCheck,candidate,inputs,request.mode==='baseline');
   if (ports.parentRun) {
     const approved=new Set(request.files);
     if (request.mode!=='baseline' && request.baseline) for (const input of readEvaluation(transaction,request.baseline.evaluationId).plan.inputs) approved.add(input.path);
@@ -259,10 +222,7 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
     }
   }
   if (signal?.aborted) throw new CoreError('CANCELLED', 'Evaluation planning was cancelled.');
-  if (staticCheck && binding && ports.checkProof?.agentVersion && binding.version!==ports.checkProof.agentVersion)
-    throw conflict('The check was collected for another agent version.');
   const plan: EvaluationPlan = {
-    staticCheck,
     probeOnly:ports.probeOnly,contextSha256:ports.contextSha256,effort:request.effort,speed:request.speed,reviewerEffort:review.effort,reviewerSpeed:review.speed,
     ...(ports.fixture?{fixture:{caseId:ports.fixture.caseId,revision:ports.fixture.revision}}:{}),
     methodSha256:ports.methodSha256,interactionSha256:ports.interactionSha256,reviewPolicy,
@@ -289,7 +249,6 @@ export async function createPlan(transaction: EvaluationStorage, request: PlanRe
         !runs.some(run=>run.status==='completed' && run.runId===ports.reuseBaseline?.runId &&
           run.baseline?.assessmentId===ports.reuseBaseline?.assessmentId)||
         prior.methodSha256!==plan.methodSha256||prior.scoringSha256!==plan.scoringSha256||
-        JSON.stringify(prior.staticCheck)!==JSON.stringify(plan.staticCheck)||
         JSON.stringify(prior.fixture)!==JSON.stringify(plan.fixture))
       throw conflict('The referenced baseline belongs to different frozen conditions.');
     referencedBaseline(transaction,{...plan,baseline:ports.reuseBaseline});
@@ -306,16 +265,9 @@ export function verifyWorkspace(io:EvaluationFiles, { plan, request }: Evaluatio
     if(plan.fixture && plan.parentRun?.kind!=='suite')ports.assets.verifyCaseInputs(plan.project,plan.fixture);
     const candidate = snapshot(request, ports);
     outsideProject(io, candidate.project);
-    const staticCheck=prerequisite(request,candidate.project,ports.checkProof);
-    if (JSON.stringify(staticCheck?.materials)!==JSON.stringify(plan.staticCheck?.materials) || staticCheck?.factsSha256!==plan.staticCheck?.factsSha256 ||
-        staticCheck?.assemblySha256!==plan.staticCheck?.assemblySha256 ||
-        staticCheck?.revisions.length!==plan.staticCheck?.revisions.length ||
-        staticCheck?.revisions.some(({rule,revision},index)=>rule!==plan.staticCheck?.revisions[index]?.rule ||
-          revision!==plan.staticCheck.revisions[index].revision)) throw replan();
     if (plan.lessons?.length && plan.lessonBinding!==ports.lessonBinding) throw replan();
     if (plan.lessons) ports.lessons(plan, true);
     const inputs = collectInputs(io, candidate, request.files ?? [],plan.fixture && {...plan.fixture,inputs:plan.inputs},ports.staticAgent.directories(plan.agent));
-    verifyMaterials(staticCheck,candidate,inputIdentities(inputs),request.mode==='baseline');
     if (candidate.project !== plan.project || (plan.mode !== 'baseline' && candidate.activationVersion !== plan.activationVersion) || snapshotDigest(candidate, inputIdentities(inputs)) !== plan.snapshotSha256 ||
         JSON.stringify(ports.assets.sourceIdentity(request, candidate.project)) !== JSON.stringify(plan.source)) throw replan();
     const mounted = verifiedOverlay(io, ports.staticAgent,plan.agent,plan.effectiveScope,plan.userFiles,request.userFiles);

@@ -18,8 +18,7 @@
     "cordis": "4.0.0-rc.15",
     "@wombat/runtime": "workspace:*",
     "@wombat/workspace": "workspace:*",
-    "@wombat/agent-support": "workspace:*",
-    "acorn": "8.19.2"
+    "@wombat/agent-support": "workspace:*"
   },
   "devDependencies": {
     "tsx": "4.23.15"

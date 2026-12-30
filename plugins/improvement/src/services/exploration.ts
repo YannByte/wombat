@@ -5,7 +5,7 @@ import type {ImprovementStorage} from '../storage.js';
 import type { EvaluationEvidence, EvaluationReader } from '../service.js';
 import type { EvaluateTask } from '@wombat/evaluation';
 import type { WorkspaceService } from '@wombat/workspace';
-import { proposalFindings, type ImprovementPorts } from './plan-exploration.js';
+import { type ImprovementPorts } from './plan-exploration.js';
 import {readImprovement} from './improvement-plan.js';
 import {requestControl,watchCancellation} from '@wombat/evaluation';
 import {heartbeat} from '@wombat/runtime';
@@ -49,7 +49,6 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
   const previous=snapshot.report;
   const source=evaluation.taskInputs(frozen.evaluationId);
   const policy=readImprovement(transaction,frozen);
-  const findings=proposalFindings(ports,frozen.project,frozen.agent,policy.budget);
   const submission=request.action==='exploration_submit'?request:undefined;
   if (submission && submitted(previous,submission)) return previous;
   if (request.action==='improvement_resume' && request.continueToken && request.continueToken!==previous.runState?.continueToken) return previous;
@@ -72,7 +71,7 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
       const {version,current,sessions}=scope;
       const sha256=ports.authorize({effects:['read','asset','model','execute'],project:frozen.project,operation:'improvement.start',
         bindings:{models:[frozen.model,frozen.reviewerModel,policy.budget.improverModel],sessions:policy.budget.maxSessions},details:{
-        request:{action:'improvement_start',baseline,requestId},plan:frozen,budget:policy.budget,version,current,sessions,findings,
+        request:{action:'improvement_start',baseline,requestId},plan:frozen,budget:policy.budget,version,current,sessions,
         prompt:source.prompt,roles:[...policy.sessions,'executor',...!frozen.probeOnly && frozen.reviews?.content?['grader']:[],...frozen.reviews?.blind?['comparator']:[]],
         materials:['selected inputs','trace','deliverables','reviewed lessons','candidate revisions','completed attempts, assessment history and selections'],
         permissions:{executor:'isolated task workspace',review:'read-only evidence'},reflection:false,
@@ -110,21 +109,20 @@ export async function explore(transaction: ImprovementStorage, evaluation: Evalu
     checkpoint();
     if (report.status !== 'running') throw new CoreError('EXPLORATION_EXPIRED', 'The exploration time budget is exhausted.');
   };
-  const {inspectCandidate}=ports;
   const scoped = { ...ports.trial,reviewPlanId:request.planId,reviews:plan.reviews,checkCancellation:control.childBoundary,fixture:plan.fixture && {...plan.fixture,inputs:plan.inputs}, reviewerModel:plan.reviewerModel, parentRun:{kind:'exploration' as const,id:baseline.runId} };
   const stop = (reason: string) => { report.status = 'stopped'; report.reason = reason; };
   try {
     const shared={evaluation,plan,task:source,report,checkpoint,signal,progress};
-    const execution={...shared,inspectCandidate,reserveSession,ports:{...ports,trial:scoped},cancellation,remaining,evaluateTask,check:control.check,
+    const execution={...shared,reserveSession,ports:{...ports,trial:scoped},cancellation,remaining,evaluateTask,check:control.check,
       pendingReview:()=>{pendingChild=true;}};
     // Once the method hands off the pool, recovery only completes the owner's
     // outstanding comparison. Never reopen search.
     if (!report.decision) {
       const {decision:outcome,candidates}=await runTrials(transaction,execution,work.round,{
-        policy,registration,registerRevision,findings,submission,
+        policy,registration,registerRevision,submission,
         protect(sessions){protectedSessions=sessions;},
       });
-      if (outcome.kind==='review') throw new CoreError('CHANGE_UNVERIFIED','Unexpected static decision.');
+      if (outcome.kind==='review') throw new CoreError('CHANGE_UNVERIFIED','Unexpected review decision.');
       if (cancellation.aborted) return pause();
       if (outcome.kind==='verify' && plan.probeOnly) {
         const choice=work.round.attempts.find(a=>a.attemptId===outcome.attempt);

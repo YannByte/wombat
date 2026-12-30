@@ -7,7 +7,6 @@ import { randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CoreError, type HarnessResult } from '../contracts.js';
-import { displayCheck } from './workspace-cli.js';
 import {present} from '../render/tasks.js';
 import {requestHarness} from '../session.js';
 import { invalidInput, integer,parseOptions, withCancellation } from './human-input.js';
@@ -49,7 +48,6 @@ function display(result:HarnessResult,json:boolean,project?:string) {
         ...result.diff&&result.status==='proposed'?[t('cli.catalog.viewDiff'),result.diff]:[]].filter(Boolean).join('\n');
       return printResult(identify({status:'completed',summary,data:result},result.project,false),false,undefined,false,false);
     }
-    case 'check': return displayCheck(result,false,true);
     case 'evaluation': case 'improvement': case 'exploration': case 'suite':
       return printResult(present(result),false,undefined,false,false,project);
     case 'case': case 'lesson': {

@@ -123,14 +123,6 @@ export type Command =
        * @maxItems 7
        */
       companions?: string[];
-      staticCheck?: {
-        checkId: string;
-        /**
-         * @minItems 1
-         * @maxItems 32
-         */
-        rules: string[];
-      };
       operationId?: string;
       effectiveScope?: "workspace" | "workspace+user";
       /**
@@ -226,14 +218,6 @@ export type Command =
        * @maxItems 7
        */
       companions?: string[];
-      staticCheck?: {
-        checkId: string;
-        /**
-         * @minItems 1
-         * @maxItems 32
-         */
-        rules: string[];
-      };
       operationId?: string;
       effectiveScope?: "workspace" | "workspace+user";
       /**

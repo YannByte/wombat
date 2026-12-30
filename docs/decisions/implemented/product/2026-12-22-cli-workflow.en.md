@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-Workspace maintainers and Skill authors want to diagnose problems, improve settings or test a candidate. A separate resume step exposes internal planning states. Hiding evidence and write scope to shorten help makes adoption harder to judge.
+Workspace maintainers and Skill authors want to improve settings or test a candidate. A separate resume step exposes internal planning states. Hiding evidence and write scope to shorten help makes adoption harder to judge.
 
 ## Decision
 
@@ -14,8 +14,8 @@ The [single CLI](../../proposed/product/2026-12-24-single-cli.en.md) supersedes 
 
 ### Start with the goal
 
-- Diagnosis, improvement and evaluation have independent entry points. Diagnosis checks configuration locally by default. Select history and model analysis separately. `eval` checks one version. `compare` compares two. Reports lead with adoption risks.
-- The existing `improve` command uses Rules for explicit static repair, Suggest for a goal alone and Quick by default for a task case. Full requires explicit selection. The [goal-driven proposal](../../proposed/product/2026-11-20-harness-improvement.en.md#execution-and-adoption) supersedes the use of these defaults for user tiers or conversation routing. Stop when required verification is unavailable. Keep the requested standard.
+- Use `improve` to propose a revision, `eval` to assess one version and `compare` to compare two.
+- With a goal alone, `improve` defaults to Suggest. With a task case, it defaults to Quick. Select Full explicitly.
 - With sufficient inputs, permissions and budget, one command plans and runs in isolation. Return missing choices, materials or current-session responses to the caller. Only a time slice yield allows automatic continuation. Pausing, canceling a call and stopping a run retain distinct recovery rules.
 - `--dry-run` previews known scope, conditions and budget without model calls, trials, project writes or resumable jobs. Recheck on execution. Callers that need a process boundary can explicitly save a plan.
 - Apply and undo each require an explicit command. A short reference identifies an object in one project. A revision reference also pins the revision, activation state and applicable verification. References grant no permission. Preserve later edits on conflict.
@@ -34,6 +34,6 @@ Mandatory preview makes costs visible but adds a step to every run and conflates
 
 ## Impact and verification
 
-1. In a temporary project without models, diagnose, repair, review, apply and undo a static change. Preview creates no executable plan. Protect later edits and reject references from other projects.
+1. In a temporary project, register an edit with `change propose`, review it, apply it and undo it. Verify that previews create no plan and that conflicts and cross-project references are rejected.
 2. Use synthetic services to test single-command evaluations, comparisons, improvements and suites. Cover denied access, short budgets, recovery and current-session handoff.
 3. Check both languages, narrow terminals and automation. Make regressions, missing evidence and revisions discoverable from run summaries. See the [CLI guide](../../../guides/cli.en.md) for operations and limits.

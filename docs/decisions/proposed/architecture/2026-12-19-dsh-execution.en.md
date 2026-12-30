@@ -12,7 +12,7 @@ Wombat can inspect a DeepSeek Harness (DSH) workspace and read selected historic
 
 ### Responsibilities and scope
 
-Follow the [plugin package boundaries](2026-12-19-plugin-packages.en.md). Extend the existing `agent.dsh` in `@wombat/agent-dsh` under `plugins/agents/dsh/`. The first phase adds availability checks, model selection and isolated sessions for task execution. Keep [native static checks](2026-12-19-agent-static-checks.en.md) and TaskSource available independently of trials. Defer sessions for improvement, review and Skill activation checks.
+Under the [plugin package boundaries](2026-12-19-plugin-packages.en.md), provide availability checks, model selection and isolated execution in `@wombat/agent-dsh`.
 
 Reuse the [Runtime SessionProvider](2026-12-13-cordis-host-plugins.en.md) and the [trial runner in Evaluation](2026-12-19-evaluation-trial-lifecycle.en.md). Evaluation freezes the plan and checks comparability. The runner requests an isolated copy, submits the unchanged task through a bound DSH session, collects deliverables and ensures environment release. The DSH plugin manages native configuration, session processes and event parsing. It returns execution facts in SessionTurn. When native Bash uses `runnerCommand`, DSH checks workspace grants and command arguments. It delegates command isolation, tool access and command process cleanup to the [execution environment](2026-12-19-execution-environment.en.md) through SessionEnvironment. Improvement and the reviewer can each bind a read-only session from another Agent. Keep the Harness² proposal, trial, composition and selection policies unchanged.
 
@@ -53,7 +53,7 @@ Native Headless reuses DSH tools, permissions and instruction loading. It requir
 
 ## Acceptance criteria
 
-1. Test a missing executable, an unavailable model, configuration drift and unsupported parameters in the independent package. Start no task and never fall back to Codex. Preserve static checks, authorized trace access and historical queries.
+1. Reject a missing executable, unavailable model, configuration drift or unsupported parameters before starting a task. Never fall back to Codex.
 2. Use three synthetic tasks to check a baseline without instructions, file and tool operations after loading a specific revision, and cancellation and cleanup during long output. Check the actual model, session isolation and evidence completeness or explicit gaps. Verify independence under concurrency and no surviving processes after cancellation.
 3. Use native event fixtures to check mismatched sessions, sequence gaps, truncated instructions, failed commands and a failed terminal state with exit code zero. Reject incorrect attribution. Verify that reassessment adds no execution calls.
 4. Use the public CLI to verify separate bindings for DSH execution, Codex improvement and Codex review. Complete the three Office tasks in the benchmark decision before multi-step comparisons. Record product execution support and formal benchmark acceptance separately.

@@ -7,10 +7,9 @@ import { operation, type Effect, type ReadAgent,type ScopeProvider, type RunCont
 import { type ImprovementResult, type EvaluationResult, type ExplorationResult, type Command } from './contracts.js';
 import type {Improver} from './improver.js';
 
-export const repairEffects = ['read','asset'] as const;
 function improvementEffects(input:object):readonly Effect[] {
-  if ('proposal' in input) return (input as {proposal:{improverSource:string}}).proposal.improverSource==='current'?repairEffects:['read','asset','model'];
-  return 'checkId' in input?repairEffects:['read','asset','model','execute'];
+  if ('proposal' in input) return (input as {proposal:{improverSource:string}}).proposal.improverSource==='current'?['read','asset']:['read','asset','model'];
+  return ['read','asset','model','execute'];
 }
 
 export const improvementOperations = {
@@ -31,7 +30,7 @@ export type ImprovementCommand = Extract<Command, {action: keyof typeof improvem
 export type Proposal=Extract<Command,{action:'improvement_start';proposal:object}>['proposal'];
 export type ResumeCommand=Extract<Command,{action:'improvement_resume'}> &
   (Exclude<ImprovementResult['source'],{proposalId:string}>|{proposal:Proposal});
-export type TaskRequest=Exclude<ImprovementCommand,{proposal:object}|{checkId:string}|{action:'improvement_status'|'improvement_stop'|'improvement_resume'}>
+export type TaskRequest=Exclude<ImprovementCommand,{proposal:object}|{action:'improvement_status'|'improvement_stop'|'improvement_resume'}>
   | Extract<ResumeCommand,{baseline:object}>;
 
 export function improvementOperationsFor(workspace:Pick<WorkspaceService,'proposeExploration'|'assets'|'candidateForEvaluation'|'archivedRevision'>,
@@ -40,11 +39,9 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
   scopeFor:ScopeProvider,signal:AbortSignal,fingerprint:string,readAgent:ReadAgent|undefined,advice:import('./services/advice.js').AdvicePorts) {
   const {evaluationAction:evaluateTask}=evaluation;
   return {
-    async invoke(request: Exclude<TaskRequest,{action:'reflection'|'reflection_review'}>, query: Pick<RunContext,'progress'|'step'>,
-      evidence:Pick<import('@wombat/evaluation').EvaluationOptions,'checkProof'> & Pick<import('./services/plan-exploration.js').ImprovementPorts,'inspectCandidate'|'issueEvidence'|'findingForProposal'|'recheckFinding'>={}): Promise<EvaluationResult|ExplorationResult|ImprovementResult> {
-      const {checkProof,...staticCheck}=evidence;
+    async invoke(request: Exclude<TaskRequest,{action:'reflection'|'reflection_review'}>, query: Pick<RunContext,'progress'|'step'>): Promise<EvaluationResult|ExplorationResult|ImprovementResult> {
       const ports={assets:workspace.assets,candidateForEvaluation:workspace.candidateForEvaluation,archivedRevision:workspace.archivedRevision,layout,lessons,
-        assemblySha256:evaluation.assemblySha256,...staticCheck,readAgent,trial:{checkProof,step:query.step},
+        assemblySha256:evaluation.assemblySha256,readAgent,trial:{step:query.step},
         method,advice,improvementSha256:fingerprint,authorize:scopeFor(improvementOperations[request.action],fingerprint,{
           continues:request.action==='improvement_resume'||request.action==='exploration_submit'
             ?[improvementOperations.improvement_start]:undefined,
@@ -64,6 +61,6 @@ export function improvementOperationsFor(workspace:Pick<WorkspaceService,'propos
 export function sessionNeeds(sessions:readonly NonNullable<ExplorationResult['handoff']>['role'][],request:Proposal|Extract<ImprovementCommand,{action:'improvement_plan'}>|import('./services/improvement-plan.js').ImprovementPlan['budget']) {
   const plan='exploration' in request?request.exploration:request;
   const sources=sessions.map(role=>sessionSource(plan,role));
-  return {choice:{agent:plan.improverAgent,model:plan.improverModel,effort:plan.improverEffort,speed:plan.improverSpeed},isolated:sources.includes('isolated'),issue:plan.issue,findings:plan.findings,
+  return {choice:{agent:plan.improverAgent,model:plan.improverModel,effort:plan.improverEffort,speed:plan.improverSpeed},isolated:sources.includes('isolated'),
     handoff:sources.includes('current')};
 }

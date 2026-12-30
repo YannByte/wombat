@@ -28,8 +28,7 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
     assert.equal(child.status, status, child.stdout + child.stderr);
     return JSON.parse(child.stdout);
   };
-  assert.deepEqual(cli(['--help']).commands, ['agents','models','task','case','compare','trial','suite','lesson','report','diagnose','eval','improve','status','pause','cancel','stop','resume','view','apply','undo','change','explore','reflection','skill','system']);
-  assert.equal(cli(['diagnose','review','D1'],1).error.code,'AUTHORIZATION_REQUIRED');
+  assert.deepEqual(cli(['--help']).commands, ['agents','models','task','case','compare','trial','suite','lesson','report','eval','improve','status','pause','cancel','stop','resume','apply','undo','change','explore','reflection','skill','system']);
   assert.equal(cli(['trial','cancel','R1'],1).error.code,'AUTHORIZATION_REQUIRED');
   assert.equal(cli(['native'],1).error.code,'INVALID_ARGUMENT');
   for(const lang of ['zh','en']){
@@ -39,24 +38,18 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
       assert.equal(child.status,status,child.stderr+child.stdout);
       return (child.stderr+child.stdout).trim();
     };
-    for(const args of [['eval','review'],['diagnose','review'],['trial']]){
+    for(const args of [['eval','review'],['trial']]){
       const text=run([...args,'--help']);
       const json=JSON.parse(run([...args,'--help','--json']));
       assert.equal(json.help,text);
       if(args[0]==='eval'){
         assert.doesNotMatch(text,/--delegate/);
         for(const part of ['comparator','--run RUN','--reply FILE','ID','R '])assert.ok(text.includes(part));
-      }else if(args[0]==='diagnose')assert.match(text,/--delegate/);
-      else{
+      }else{
         for(const part of ['once','reuse','protectedText','forbiddenCommands'])assert.ok(text.includes(part));
         assert.equal(json.examples[0].plan.tasks.length,1);
         assert.ok(text.includes(JSON.stringify(json.examples[0].plan)));
       }
-    }
-    for(const json of [false,true]){
-      const args=['diagnose','review','D1',...json?['--json']:[]];
-      const denied=run(args,1);
-      assert.match(json?JSON.parse(denied).summary:denied,/--delegate/);
     }
     for(const args of [['eval','review','ID'],['eval','review','ID','--run','RUN','--delegate']])
       assert.equal(JSON.parse(run([...args,'--json'],1)).error.code,'INVALID_ARGUMENT');
@@ -64,7 +57,6 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
   const reportHelp=cli(['report','--help']).help;
   assert.match(reportHelp,/--html/);
   assert.doesNotMatch(reportHelp,/report render/);
-  assert.doesNotMatch(cli(['view','--help']).help,/--open|--evaluation|--change/);
   for (const args of [['report','id','--html','--usage'],['report','render','--evaluation-id','id'],['view','--change','id'],['view','--open']])
     assert.equal(cli(args,1).error.code,'INVALID_ARGUMENT');
   const config = '[marketplaces.broken]\nsource = "missing"\n';
@@ -83,9 +75,9 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
     assert.equal(cli(['system',verb,'--help'],1).error.code,'INVALID_ARGUMENT');
   }
   for (const flag of ['--action','--params','--method','--approved']) {
-    assert.equal(cli(['diagnose',flag,'check'],1).error.code,'INVALID_ARGUMENT');
+    assert.equal(cli(['improve',flag,'check'],1).error.code,'INVALID_ARGUMENT');
   }
-  for (const command of [['diagnose'],['change','propose'],['eval','rescore'],['explore','submit']]) {
+  for (const command of [['improve'],['change','propose'],['eval','rescore'],['explore','submit']]) {
     const help=cli([...command,'--help']);
     assert.equal(help.command,'wombat '+command.join(' '));
     assert.doesNotMatch(help.help,/--action|--params|--method|--output-schema/);
@@ -93,24 +85,14 @@ test('assembled runtime rejects generic dispatch and preserves legacy data', t =
   const file=path.join(root,'input.json');
   writeFileSync(file,JSON.stringify({action:'check',project}));
   assert.equal(cli(['eval','rescore','--reference-file',file],1).error.code,'INVALID_ARGUMENT');
-  assert.equal(cli(['diagnose','--candidate-file',file],1).error.code,'INVALID_ARGUMENT');
-  assert.equal(cli(['diagnose','--project',project,'--project',project],1).error.code,'INVALID_ARGUMENT');
   assert.equal(cli(['check','--host','codex'],1).error.code,'INVALID_ARGUMENT');
   assert.equal(cli(['improve','Goal','--proposer-model','old'],1).error.code,'INVALID_ARGUMENT');
   for(const args of [[],['scan'],['recheck'],['findings'],['--help']])
     assert.equal(cli(['check',...args],1).error.code,'INVALID_ARGUMENT');
-  const staticCheck = cli(['diagnose']);
-  assert.equal(staticCheck.status,'completed');
-  assert.equal(staticCheck.data.kind,'diagnosis');
-  assert.equal(staticCheck.data.check.project,realpathSync(project));
-  for (const command of ['usage', 'history', 'agent', 'clean']) {
+  for (const command of ['diagnose','view','usage', 'history', 'agent', 'clean']) {
     assert.equal(cli([command], 1).error.code, 'INVALID_ARGUMENT');
   }
   assert.equal(cli(['system', 'hook'], 1).error.code, 'INVALID_ARGUMENT');
-  const check = cli(['diagnose','--rule','workflow.entry']).data.check;
-  assert.equal(check.kind, 'check');
-  assert.ok(check.capabilities.every((item: { loadObservation: boolean; isolatedExecution: boolean }) =>
-    !item.loadObservation && !item.isolatedExecution));
   assert.equal(readFileSync(path.join(project, 'AGENTS.md'), 'utf8'), 'Original instructions.\n');
   assert.equal(readFileSync(path.join(legacy, 'sentinel'), 'utf8'), 'existing data');
   assert.deepEqual(readdirSync(legacy), ['sentinel']);

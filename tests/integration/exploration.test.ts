@@ -1,5 +1,3 @@
-import {terminal} from './terminal.js';
-import {controlledHistory} from './controlled-history.js';
 import {nativeArgs,type OperationInput} from '../commands.js';
 import {reviewInput,saveHumanReview,type HumanReview} from '@wombat/host/operations';
 import {inFixture} from '../workspace-fixture.js';
@@ -153,12 +151,6 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
     if (mode === 'pause-' + role || (mode==='pause-second'||mode==='pause-concurrent-advice')&&role==='proposer'&&data.direction==='domain-specific') return;
     let result;
     if(role==='triage')result={selected:[data.executions[0].execution],deferred:data.executions.slice(1).map(r=>r.execution)};
-    if(role==='diagnoser'&&mode==='investigate')result=data.evidence?{diagnoses:[{
-      failure_manifestation:'The requested effect needs an independent check.',evidence:[data.evidence.step.id],
-      candidate_responsible_steps:[],responsible_steps:[],failure_reason:null,agent_design_issue:null,
-      affected_component:null,defect_class:null,implicated_harness_layers:[],counterevidence:[],severity:null,confidence:null,gaps:[]
-    }],gaps:['Typecheck outcome not observed']}:{inspect:data.steps.find(s=>s.result==='success').id};
-    else if(role==='diagnoser')result=mode==='malformed'?{diagnoses:'bad'}:{diagnoses:[],gaps:mode==='blank-review'?[]:['Typecheck outcome not observed']};
     if (role === 'grader') {
       if (mode === 'timeout') return;
       result = data.checks.map(({id,text,preserve}) => ({
@@ -174,8 +166,6 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line =
       preference:mode==='direct' && (data.A.includes('Detailed')||data.B.includes('Detailed')) ? (data.A.includes('Detailed')?'A':'B') : (data.A.includes('Sources')?'A':'B'),quoteA:data.A.split('\n')[0],quoteB:data.B.split('\n')[0],reason:'Clearer'}));
     if (role === 'proposer') result = proposal((harness === 'original'?'':'later ') + data.direction,data.evidence[0].id);
     if (role==='proposer' && mode.startsWith('entry'))result={...proposal('Run pnpm test.',data.evidence[0].id),hypothesis:'Use the workspace test entry',scope:'Project tests',counterexample:'Other package managers'};
-    if (role === 'proposer' && mode === 'finding')
-      result=proposal('Run \x60pnpm run verify:install\x60.',data.evidence[0].id);
     if (role === 'proposer' && mode === 'repair') {
       result=proposal(data.repair?'fixed':'later broken',data.evidence[0].id);
       if (data.repair) result.citations=[grade.criteria[1].reviews[0].citation];
@@ -295,7 +285,7 @@ function setup(t: TestContext, stepClock:boolean|'advice'=false) {
     });
     assert.ifError(child.error);
     const output = JSON.parse(child.stdout);
-    const result = params.action==='check'&&!error ? output.data.check : params.action==='lesson_review'||params.action==='lesson_confirm' ? (error?{error:output.data}:output.data) : output;
+    const result = params.action==='lesson_review'||params.action==='lesson_confirm' ? (error?{error:output.data}:output.data) : output;
     if (error) assert.equal(result.error?.code,error,child.stdout);
     else { assert.equal(child.status,expectedExit,child.stdout + child.stderr); assert.ok(validateHarnessResult(result)); }
     return result;
@@ -341,175 +331,6 @@ function setup(t: TestContext, stepClock:boolean|'advice'=false) {
   return {send,call,observe,events,mode,spec,target,project,data,cli,env};
 }
 
-test('diagnosis screens successful traces, then investigates in one isolated thread per execution',t=>{
-  const {cli,env,project,mode,events}=setup(t);
-  mode('investigate');
-  const dir=path.join(env.HOME,'sessions');
-  mkdirSync(dir);
-  for(const id of ['one','two']){
-    const rows=[{type:'session_meta',payload:{id,cwd:project}},
-      {type:'event_msg',payload:{type:'user_message',message:'Run npm test and npm run typecheck. PRIVATE_MARKER'}},
-      {type:'response_item',payload:{type:'function_call',call_id:'one',arguments:'{"cmd":"npm test"}'}},
-      {type:'event_msg',payload:{type:'exec_command_end',call_id:'one',exit_code:0,stdout:'PRIVATE_MARKER'}}];
-    writeFileSync(path.join(dir,id+'.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
-  }
-  const diagnose=(...options:string[])=>{
-    const child=spawnSync(process.execPath,[...cli,'diagnose','--agent','codex','--model','fixture','--sessions','2',
-      '--source-ref','one.jsonl#1','--source-ref','two.jsonl#1','--json',...options],{cwd:project,
-      env:{...env,CODEX_HOME:env.HOME},encoding:'utf8',timeout:20000});
-    assert.equal(child.status,0,child.stderr+child.stdout.slice(0,512));
-    assert.match(child.stdout,/PRIVATE_MARKER/);
-    return JSON.parse(child.stdout).data;
-  };
-  const run=diagnose('--mode','selective');
-  const calls=events();
-  assert.deepEqual(calls.map(c=>c.role),['triage','diagnoser','diagnoser'],JSON.stringify(run.analysis));
-  assert.equal(calls[1].attemptId,calls[2].attemptId);
-  assert.equal(calls[1].cwd,calls[2].cwd);
-  assert.notEqual(calls[0].cwd,calls[1].cwd);
-  assert.match(JSON.stringify(calls),/PRIVATE_MARKER/);
-  assert.equal(run.analysis.sessions,2);
-  assert.equal(run.analysis.screened.length,2);
-  assert.equal(run.history.tasks[0].requirements[1].status,'not_observed');
-  assert.equal(run.analysis.selected.length,1);
-  assert.deepEqual(run.history.tasks.find((t:{reviewGaps?:string[]})=>t.reviewGaps)?.reviewGaps,['Typecheck outcome not observed']);
-  assert.ok(!run.gaps.includes('MODEL_INCOMPLETE'));
-  assert.equal(run.analysis.investigations[0].turns,2);
-  assert.equal(run.analysis.investigations[0].reads.length,1);
-  assert.equal(run.analysis.uncovered.length,0);
-  assert.ok(run.issues.some((i:{title:string})=>i.title.includes('independent check')));
-  const full=diagnose('--mode','full');
-  assert.equal(full.analysis.investigations.length,2);
-  assert.notEqual(events()[3].cwd,events()[5].cwd);
-  assert.equal(diagnose('--max-turns','1').analysis.investigations[0].stop,'TURN_LIMIT');
-  const limited=diagnose('--max-tokens','27').analysis;
-  assert.equal(limited.sessions,1);
-  assert.equal(limited.stop,'TOKEN_LIMIT');
-  assert.equal(limited.uncovered.length,2);
-  assert.equal(diagnose('--task-tokens','27').analysis.investigations[1].stop,'TOKEN_LIMIT');
-
-  // With a single session available, dispatch the actionable case even when
-  // it appears after a successful case. Do not spend it on another summary.
-  const last=path.join(dir,'two.jsonl');
-  const event=(type:string)=>JSON.stringify({type:'event_msg',timestamp:new Date(1000).toISOString(),payload:{type,turn_id:'two'}});
-  const [meta,...actions]=readFileSync(last,'utf8').replace('"exit_code":0','"exit_code":1').trim().split('\n');
-  writeFileSync(last,[meta,event('task_started'),...actions,event('task_complete')].join('\n')+'\n');
-  mode('normal');
-  const before=events().length;
-  const one=spawnSync(process.execPath,[...cli,'diagnose','--agent','codex','--model','fixture','--sessions','1',
-    '--source-ref','one.jsonl#1','--source-ref','two.jsonl','--mode','selective','--json'],
-    {cwd:project,env:{...env,CODEX_HOME:env.HOME},encoding:'utf8',timeout:20000});
-  assert.equal(one.status,0,one.stderr+one.stdout.slice(0,300));
-  const a=JSON.parse(one.stdout).data.analysis;
-  assert.deepEqual(events().slice(before).map(e=>e.role),['diagnoser'],JSON.stringify(JSON.parse(one.stdout).data.history.tasks));
-  assert.equal(a.shortlist.picks[0].reason,'requirement');
-  assert.deepEqual(a.selected,[a.shortlist.picks[0].execution]);
-  assert.equal(a.uncovered.length,1);
-});
-
-test('diagnosis limits model sessions, preserves original goals and keeps evidence after invalid output',async t=>{
-  const {cli,env,project,mode,events}=setup(t);
-  const dir=path.join(env.HOME,'sessions');
-  mkdirSync(dir);
-  for(const id of ['first','second','missing-result']){
-    const rows=[
-      {type:'session_meta',payload:{id,cwd:project}},
-      {type:'event_msg',payload:{type:'user_message',message:'Run npm test and npm run typecheck. PRIVATE_MARKER'}},
-      {type:'response_item',payload:{type:'function_call',call_id:'one',arguments:'{"cmd":"npm test"}'}},
-      {type:'event_msg',payload:{type:'exec_command_end',call_id:'one',exit_code:1,stdout:'PRIVATE_MARKER'}},
-    ];
-    if(id==='missing-result')rows.pop();
-    writeFileSync(path.join(dir,id+'.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
-  }
-  const diagnose=()=>{
-    const child=spawnSync(process.execPath,[...cli,'diagnose','--agent','codex','--model','fixture','--sessions','1',
-      '--source-ref','first.jsonl#1','--source-ref','second.jsonl#1','--json'],{cwd:project,env:{...env,CODEX_HOME:env.HOME},
-        encoding:'utf8',timeout:15000});
-    assert.equal(child.status,0,child.stderr+child.stdout.slice(0,512));
-    assert.match(child.stdout,/PRIVATE_MARKER/);
-    return JSON.parse(child.stdout).data;
-  };
-  const run=diagnose();
-  assert.equal(run.analysis.sessions,1,JSON.stringify(run.analysis));
-  assert.equal(run.analysis.uncovered.length,1);
-  assert.equal(run.analysis.attempts[0].usage.total,27);
-  assert.equal(events().length,1);
-  assert.match(JSON.stringify(events()[0].data),/PRIVATE_MARKER/);
-  mode('malformed');
-  const failed=diagnose();
-  assert.equal(failed.analysis.status,'partial');
-  assert.equal(failed.analysis.attempts[0].status,'rejected');
-  assert.ok(failed.issues.some((i:{diagnoses:string[]})=>i.diagnoses.length));
-  const turns=events();
-  assert.equal(turns.length,3);
-  assert.equal(failed.analysis.sessions,1);
-  assert.equal(failed.analysis.attempts.length,1);
-  assert.equal(failed.analysis.investigations[0].corrections,1);
-  assert.equal(failed.analysis.investigations[0].firstRejection,'INVALID_FORMAT');
-  assert.equal(turns[1].attemptId,turns[2].attemptId);
-  assert.equal(turns[1].cwd,turns[2].cwd);
-  assert.equal(turns[2].data.validationError,'INVALID_FORMAT');
-  const afterCancellation=turns.length+1;
-  mode('pause-diagnoser');
-  const worker=spawn(process.execPath,[...cli,'diagnose','--agent','codex','--source-ref','first.jsonl#1',
-    '--model','fixture','--json'],{cwd:project,env:{...env,CODEX_HOME:env.HOME},timeout:15000});
-  const closed=new Promise<number|null>((resolve,reject)=>{
-    worker.once('error',reject);
-    worker.once('close',resolve);
-  });
-  let response='';
-  worker.stdout.on('data',chunk=>{response+=chunk;});
-  try {
-    const deadline=Date.now()+10000;
-    while(events().length<afterCancellation&&Date.now()<deadline&&worker.exitCode===null)await pause(40);
-    assert.equal(events().length,afterCancellation);
-    worker.kill('SIGINT');
-    assert.equal(await closed,130,response.slice(0,400));
-    assert.equal(JSON.parse(response).error.code,'CANCELLED');
-  }finally{
-    if(worker.exitCode===null&&worker.signalCode===null)worker.kill('SIGKILL');
-    await closed;
-  }
-  const query=spawnSync(process.execPath,[...cli,'diagnose','issues',run.diagnosisId,'--json'],
-    {cwd:project,env,timeout:10000,encoding:'utf8'});
-  assert.equal(query.status,0);
-  assert.deepEqual(JSON.parse(query.stdout).data.issues,run.issues);
-  const queryCli=cliQuery({...env,CODEX_HOME:env.HOME},project);
-  const scope={configurationAgents:['codex'],sourceRefs:['first.jsonl#1','second.jsonl#1'],model:'fixture',maxSessions:1};
-  const reviewArgs=['diagnose','--agent','codex','--model',scope.model,'--sessions','1',...scope.sourceRefs.flatMap(r=>['--source-ref',r])];
-  queryCli([...reviewArgs,'--dry-run']);
-  assert.equal(events().length,afterCancellation);
-  mode('normal');
-  const analyzed=queryCli(reviewArgs);
-  assert.equal(analyzed.analysis.sessions,run.analysis.sessions);
-  assert.deepEqual(analyzed.analysis.uncovered,run.analysis.uncovered);
-  assert.deepEqual(analyzed.history.tasks,run.history.tasks);
-  const business=({next,...issue}:{next:string[]})=>issue;
-  assert.deepEqual(analyzed.issues.map(business),run.issues.map(business));
-  assert.match(analyzed.issues[0].next[0],/wombat diagnose show/);
-  assert.ok(run.issues[0].next[0].startsWith('wombat diagnose show '));
-  assert.match(JSON.stringify(analyzed),/PRIVATE_MARKER/);
-  const selected={agent:'codex',sourceRef:scope.sourceRefs[0],materials:[]};
-  queryCli(['task','resolve','--agent','codex','--source-ref',selected.sourceRef],'INVALID_ARGUMENT');
-  const imported=queryCli(nativeArgs({action:'task_resolve',project,...selected} as OperationInput,env.HOME!));
-  assert.equal(imported.origin,'agent');
-  assert.equal(queryCli(['task','read','--task-id',imported.taskId]).sourceRef,selected.sourceRef);
-  assert(queryCli(['task','list']).some((item:{taskId:string})=>item.taskId===imported.taskId));
-  assert.equal(events().length,afterCancellation+1);
-  const mixed=queryCli([...reviewArgs.slice(0,7),'--source-ref','missing-result.jsonl#1','--source-ref',scope.sourceRefs[0]]);
-  assert.equal(mixed.analysis.sessions,1);
-  assert.equal(mixed.analysis.skipped.length,1);
-  assert.equal(mixed.analysis.uncovered.length,0);
-  assert.equal(events().length,afterCancellation+2);
-  mode('blank-review');
-  const blank=diagnose();
-  assert.equal(blank.analysis.sessions,1);
-  assert.equal(blank.analysis.investigations[0].stop,'EMPTY_REVIEW');
-  assert.deepEqual(blank.analysis.reviewed,[]);
-  assert.equal(blank.analysis.uncovered.length,2);
-  assert.equal(events().length,afterCancellation+3);
-});
-
 test('Local blocks missing requirements and ignores unrelated overrides even after planning',t=>{
   const {call,events,spec,env}=setup(t);
   const blocked=call({...spec,requires:['absent']}).plan;
@@ -544,33 +365,6 @@ test('only selected corrections are read and validated before any baseline sessi
   assert.ok(result.attempts[0].evidence);
 });
 
-test('one exploration rechecks an authorized finding and independently evaluates its revision',t=>{
-  const {send,project,spec,mode,target}=setup(t);
-  mode('finding');
-  writeFileSync(target,'Run `pnpm run verify:installation`.');
-  writeFileSync(path.join(project,'package.json'),JSON.stringify({scripts:{'verify:install':'touch unexpected'}}));
-  const {checkId,findings}=send({action:'check',project,rules:['workflow.entry'],configurationAgents:['codex','claude-code']});
-  const issue=findings.find((item:{agent:string;status:string})=>item.agent==='codex' && item.status==='issue');
-  assert.ok(issue);
-  const finding={checkId,findingId:issue.id};
-  spec.exploration!.findings=[finding];
-  spec.exploration!.options={directions:['invariant']};
-  const {plan,improvement}=send(spec);
-  assert.ok(improvement.capabilities.includes('check.recheck'));
-  assert.ok(improvement.capabilities.includes('evaluation.execute'));
-  const {run}=send({action:'evaluation_run',evaluationId:plan.evaluationId,requestId:'base'});
-  const result=send({action:'improvement_start',baseline:run.baseline,requestId:'try'});
-  const [attempt]=result.attempts;
-  assert.ok(attempt?.evidence,JSON.stringify(result));
-  const [proof]=attempt.rechecks;
-  assert.deepEqual(proof,{...finding,recheckId:proof.recheckId,passed:true});
-  assert.notEqual(proof.recheckId,checkId);
-  assert.equal(result.decision,'verify');
-  assert.deepEqual(send({action:'improvement_status',project,explorationId:result.explorationId}),result);
-  assert.equal(existsSync(path.join(project,'unexpected')),false);
-  assert.equal(readFileSync(target,'utf8'),'Run `pnpm run verify:installation`.');
-});
-
 test('a lost terminal write cannot turn a manual stop into success',t=>{
   const {send,spec,data,project,observe}=setup(t);
   spec.exploration!.options={directions:['invariant']};
@@ -591,19 +385,6 @@ test('a lost terminal write cannot turn a manual stop into success',t=>{
   assert.equal(stopped.reason,'STOPPED');
   assert.equal(stopped.runState.reason,'stopped');
   assert.equal(stopped.selection,undefined);
-});
-
-test('a static prerequisite must be present in the frozen trial',t=>{
-  const {project,call,spec}=setup(t);
-  writeFileSync(path.join(project,'package.json'),JSON.stringify({scripts:{check:'node --version'}}));
-  const rules=['workflow.entry'];
-  const {checkId}=call({action:'check',project,rules,configurationAgents:['codex']});
-  const request={...standalone(spec),staticCheck:{checkId,rules}};
-  call(request,'CHECK_CONFLICT');
-  const {plan}=call({...request,files:[...spec.files??[],'package.json']});
-  assert.deepEqual(plan.staticCheck.materials,plan.inputs.filter((input:{path:string})=>input.path==='package.json')
-    .map(({path,sha256}:{path:string;sha256:string})=>({path,sha256})));
-  assert.equal(plan.staticCheck.materials.length,1);
 });
 
 test('extended trial, run and exploration deadlines survive CLI validation and frozen plan reads',t=>{
@@ -1601,7 +1382,6 @@ test('inspection can explain a missing revision dependency before evaluation',t=
   const {changeId,revision}=call({action:'propose',project,path:'AGENTS.md',goal:'Follow the policy',
     expectedSha256:createHash('sha256').update('original').digest('hex'),content:'Read [policy](missing.md).'});
   const candidate={changeId,revision};
-  assert.equal(call({action:'check',project,candidate}).kind,'check');
   call({action:'evaluation_plan',...candidate,agent:spec.agent,model:spec.model,prompt:spec.prompt,criteria:spec.criteria},
     'CHANGE_UNVERIFIED');
   assert.equal(events().length,0);
@@ -2012,7 +1792,7 @@ test('static agents and unavailable DSH executables never start a task or silent
       assert.equal(child.status,0,child.stdout+child.stderr);
       const result=JSON.parse(child.stdout);
       assert.equal(result.status,'waiting');
-      assert.ok(result.summary.includes('wombat diagnose --agent '+agent)&&result.summary.includes('--agent codex'));
+      assert.ok(result.summary.includes('--agent codex'));
       assert.equal(result.data,undefined);
     }
   }
@@ -3051,40 +2831,6 @@ test('CLI previews locally, runs directly, and pins reports to their project',t=
   assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),original);
 });
 
-test('diagnosis evidence reaches Quick and Full proposers but never the independent Case executor',t=>{
-  const {command,follow,project,env,models,spec,call,events,cwd}=taskCliFixture(t);
-  Object.assign(env,{CODEX_HOME:cwd});
-  const dir=path.join(cwd,'sessions');
-  mkdirSync(dir);
-  const rows=[
-    {type:'session_meta',payload:{id:'session',cwd:project}},
-    {type:'event_msg',payload:{type:'user_message',message:'Run tests. PRIVATE_MARKER'}},
-    {type:'response_item',payload:{type:'function_call',call_id:'one',arguments:'{"cmd":"npm test"}'}},
-    {type:'event_msg',payload:{type:'exec_command_end',call_id:'one',exit_code:1}},
-  ];
-  writeFileSync(path.join(dir,'report.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n'));
-  const {data}=command(['diagnose','--agent','codex','--rule','workflow.entry','--source-ref','report.jsonl#1']);
-  const issue=data.issues[0],ref=data.diagnosisId+':'+issue.id;
-  const {item}=call({action:'case_save',project,title:'Report',prompt:spec.prompt,criteria:spec.criteria,target:spec.target,files:spec.files});
-  for(const mode of ['quick','full']){
-    const plan=command(['improve','Add sources','AGENTS.md','--from-issue',ref,'--case',item.caseId,
-      ...models,'--mode',mode,'--improver-agent','current']);
-    const waiting=follow(plan.next);
-    assert.equal(waiting.status,'waiting',JSON.stringify(waiting).slice(0,400));
-    const input=JSON.parse(readFileSync(waiting.data.handoff.inputPath,'utf8'));
-    assert.equal(input.role,'proposer');
-    assert.ok(waiting.data.gaps.includes('ISSUE_REPRODUCTION_UNVERIFIED'));
-    assert.equal(input.data.operators.program,data.program);
-    assert.equal(input.data.operators.issue,'issue/'+data.diagnosisId+'/'+issue.id);
-    const refFile=input.data.evidence.find((e:{id:string})=>e.id===input.data.operators.issue).observation;
-    const saved=JSON.parse(readFileSync(path.resolve(path.dirname(waiting.data.handoff.inputPath),refFile),'utf8'));
-    const finding=saved.evidence.find((e:{id:string})=>e.id===input.data.operators.issue);
-    assert.equal(JSON.parse(finding.observation).description,'Run tests. PRIVATE_MARKER');
-    assert.ok(events().some(e=>e.role==='executor'));
-    assert.ok(!JSON.stringify(events().filter(e=>e.role==='executor')).includes(data.diagnosisId));
-  }
-});
-
 test('blocked trials, partial suites and failed criteria have distinct CLI outcomes',t=>{
   const {command,models,project,events,env,cwd}=taskCliFixture(t);
   Object.assign(env,{WOMBAT_TOOLS:JSON.stringify({pdfinfo:path.join(cwd,'missing','bin','pdfinfo')})});
@@ -3997,40 +3743,6 @@ test('Harness² modes: Suggest indexes authorized task originals and reports una
   assert.deepEqual(events(),[]);
 });
 
-test('diagnosis reads only a matching sealed trial and never counts it as task history',t=>{
-  const {observe,cli,project,env,events}=setup(t);
-  const r=observe().baseline!;
-  const before=events().length;
-  const reference=['trial',r.evaluationId,r.runId,r.trialId,r.assessmentId].join(':');
-  function read(ref:string,agent='codex',cwd=project,exit=0){
-    const child=spawnSync(process.execPath,[...cli,'diagnose','--agent',agent,'--rule','workflow.entry',
-      '--source-ref',ref,'--json'],{cwd,env,encoding:'utf8',timeout:15000});
-    assert.equal(child.status,exit,child.stderr+child.stdout.slice(0,512));
-    return JSON.parse(child.stdout).data;
-  }
-  const result=read(reference);
-  assert.equal(result.history.trials,1);
-  assert.equal(result.history.completed,0);
-  assert.equal(result.history.tasks[0].trial,true);
-  assert.equal(result.affectedTasks,0);
-  assert.equal(result.analysis.sessions,0);
-  read(reference.replace(r.assessmentId,'a'.repeat(64)),'codex',project,1);
-  read(reference,'claude-code',project,1);
-  read(reference,'codex',env.HOME,1);
-  assert.equal(events().length,before);
-});
-
-function cliQuery(env:NodeJS.ProcessEnv,project:string){
-  return (args:string[],error?:string)=>{
-    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,...args.includes('--json')?[]:['--json']],{cwd:project,env,timeout:40000,encoding:'utf8'});
-    assert.ifError(child.error);
-    const response=JSON.parse(child.stdout);
-    assert.equal(response.error?.code,error,child.stdout.slice(0,500));
-    assert.equal(child.status,error?1:0,child.stderr);
-    return response.data??response;
-  };
-}
-
 test('CLI runs explicitly requested isolated advice and reuses the saved proposal',async t=>{
   const {env,project,events,spec,call}=setup(t);
   const queryCli=cliQuery(env,project);
@@ -4116,164 +3828,6 @@ test('CLI reopens a composer handoff without launching trials, explicit CLI cont
 });
 
 
-for(const scenario of ['original','compare','stop','proposal','candidate','stale','manifestOriginal','manifestPlan','filePlan','fileApply','manifestApply','changed','optional','different','unrelated'])test('interactive diagnosis gates test entry verification · '+scenario,async t=>{
-  const {project,env,cli,call,spec,events,cwd,mode,command}=taskCliFixture(t);
-  mode(scenario==='stop'?'entry-stop':'entry');
-  mkdirSync(path.join(project,'.git'));
-  const dir=path.join(cwd,'sessions');
-  mkdirSync(dir);
-  const trace=controlledHistory(project,dir,Date.now()-30000);
-  const drift=()=>writeFileSync(path.join(project,scenario.startsWith('file')?'test.js':'package.json'),
-    scenario.startsWith('file')?'throw new Error("changed");':'{"packageManager":"npm@10.0.0","scripts":{}}');
-  const prompt='Run tests';
-  const text='Run npm test.\n';
-  writeFileSync(path.join(project,'AGENTS.md'),text);
-  writeFileSync(path.join(project,'package.json'),'{"packageManager":"pnpm@10.0.0","scripts":{"test":"node --test"}}');
-  for(const id of ['task1','task2'])trace.record(id,prompt,[...trace.call('bad','npm test',{exit_code:1}),...trace.call('ok','pnpm test',{exit_code:0})]);
-  writeFileSync(path.join(project,'test.js'),'require("node:assert").ok(true)');
-  call({action:'case_save',project,title:'Original task',prompt:scenario==='unrelated'?'Translate a title.':prompt,criteria:[
-    {id:'entry',purpose:'improve',kind:'command',command:scenario==='different'?'pnpm run test':'pnpm test',...(scenario==='optional'?{mandatory:false}:{})},
-    {id:'extra',purpose:'improve',kind:'artifact',path:'report.txt'},
-    {id:'report',purpose:'preserve',kind:'artifact',path:'report.txt'}],
-    target:spec.target,files:['package.json','test.js']});
-  const app=terminal(t,cli[0],project,{...env,CODEX_HOME:cwd},'en',110,48);
-  await app.see(/Files only/);
-  app.press('1');
-  if(['optional','different','unrelated'].includes(scenario)){
-    const page=await app.see(/Trial blocked/);
-    assert.doesNotMatch(page,/M Model|Y Check original/);
-    assert.deepEqual(events(),[]);
-    return;
-  }
-  await app.see(/M Model/);
-  app.press('m');
-  await app.see(/Enter a Codex model/);
-  app.press('fixture');
-  await app.see(/fixture/);
-  app.press('\r');
-  const plan=await app.see(/Y Check original/);
-  const limit=Number(plan.match(/up to (\d+) new sessions/)?.[1]);
-  assert.ok(limit>0);
-  assert.match(plan,/Original task/);
-  assert.deepEqual(events(),[]);
-  assert.match(plan,/isolated copies/);
-  assert.match(plan,/Estimate 1 new session\./);
-  const stopAndRead=async(count:number)=>{
-    const end=Date.now()+8000;
-    while(events().length<count&&Date.now()<end)await pause(40);
-    assert.equal(events().length,count);
-    app.press('\x1b');
-    const stopped=await app.see(/Session usage unknown|Sessions used this run/);
-    assert.doesNotMatch(stopped,/Apply now|Draft and test/);
-    const ref=stopped.match(/wombat report (R[a-f0-9]{10})/)?.[1];
-    assert.ok(ref,stopped);
-    const result=command(['report',ref]);
-    assert.notEqual(result.data.execution,'completed');
-    if(count===1)assert.match(JSON.stringify(result.data),/interrupted|CANCELLED|cancelled/);
-    else {
-      assert.equal(result.data.stage,'cancelled');
-      assert.equal(result.data.reason,'CANCELLED');
-    }
-    assert.equal(events().length,count);
-    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
-  };
-  if(scenario==='manifestOriginal'){
-    drift();app.press('y');await app.see(/Press Esc/);assert.deepEqual(events(),[]);return;
-  }
-  if(scenario==='changed'){
-    writeFileSync(path.join(project,'AGENTS.md'),'New instruction.');
-    app.press('y');await app.see(/Press Esc/);
-    assert.deepEqual(events(),[]);
-    return;
-  }
-  app.press('y');
-  if(scenario==='stop')return stopAndRead(1);
-  const response=await app.see(/Original only/);
-  assert.doesNotMatch(response,/Apply now/);
-  assert.ok(events().some(row=>row.role==='executor'));
-  assert.ok(events().every(row=>row.role!=='proposer'));
-  assert.ok(events().length<=limit);
-  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
-  if(scenario==='original')return;
-  assert.match(response,/Y Draft and test/);
-  assert.match(response,/Drafter gets/);
-  const initial=events().length;
-  if(scenario.endsWith('Plan')){
-    drift();app.press('y');await app.see(/Press Esc/);
-    assert.equal(events().length,initial);
-    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
-    return;
-  }
-  if(scenario==='proposal'||scenario==='candidate'){
-    mode('entry-'+scenario);app.press('y');return stopAndRead(scenario==='proposal'?3:4);
-  }
-  app.press('y');
-  const review=await app.see(/Same task · Original/);
-  assert.match(review,/Drafting the candidate/);
-  assert.match(review,/Testing the candidate/);
-  assert.match(review,/entry .*Improved/);
-  assert.match(review,/report .*Preserved/);
-  assert.match(review,/Apply now/);
-  assert.ok(events().some(row=>row.role==='proposer'));
-  assert.equal(events().filter(row=>row.role==='executor').length,3);
-  assert.match(review,new RegExp('Sessions used this run · '+(events().length-initial)));
-  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
-  if(scenario.endsWith('Apply')){
-    const ref=review.match(/wombat report (R[a-f0-9]{10})/)?.[1];
-    assert.ok(ref);
-    const info=command(['report',ref,'--details']).data;
-    const {evaluationId,runId}=info.evidence.find((e:{evidence?:unknown})=>e.evidence).evidence;
-    const verification=call({action:'evaluation_status',evaluationId,runId}).run.candidate;
-    assert.ok(verification);
-    drift();
-    app.press('a');const rejected=await app.see(/Press Esc/);
-    assert.doesNotMatch(rejected,/U[a-f0-9]{10}|Applied\./);
-    const {changeId,revision,activationVersion}=info;
-    const request={action:'change_apply' as const,project,changeId,revision,activationVersion,verification};
-    call({...request,preview:true},'CHANGE_CONFLICT');
-    const preview=command(['apply',changeId,'--revision',revision,'--activation-version',String(activationVersion),
-      '--evaluation',evaluationId,'--run',runId,'--assessment',verification.assessmentId,'--dry-run'],1);
-    assert.equal(preview.data.code,'CHANGE_CONFLICT');
-    call(request,'CHANGE_CONFLICT');
-    const unchanged=call({action:'change_review',project,changeId,revision});
-    assert.equal(unchanged.status,'proposed');
-    assert.equal(unchanged.receiptId,undefined);
-    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),text);
-    assert.equal(events().length,4);
-    return;
-  }
-  writeFileSync(path.join(project,'notes.txt'),'Independent edit');
-  if(scenario==='stale')writeFileSync(path.join(project,'AGENTS.md'),'Keep this edit.');
-  app.press('a');
-  if(scenario==='stale'){
-    await app.see(/diagnose again/);
-    app.press('\x1b');await app.see(/diagnose again/);
-    assert.doesNotMatch(app.plain(),/Apply now/);
-    assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'Keep this edit.');
-  }else{
-    await app.see(/U[a-f0-9]{10}/);
-    assert.match(readFileSync(path.join(project,'AGENTS.md'),'utf8'),/Run pnpm test/);
-    assert.equal(readFileSync(path.join(project,'notes.txt'),'utf8'),'Independent edit');
-  }
-});
-
-for(const scenario of ['unrelated','optional','exact'])test('interactive missing script cannot be made executable by a prompt · '+scenario,async t=>{
-  const {project,env,cli,call,spec,events,cwd}=taskCliFixture(t);
-  mkdirSync(path.join(project,'.git'));mkdirSync(path.join(cwd,'sessions'));
-  writeFileSync(path.join(project,'AGENTS.md'),'Run `pnpm run monthly-report`.\n');
-  writeFileSync(path.join(project,'package.json'),'{"scripts":{}}');
-  call({action:'case_save',project,title:'Review report',prompt:scenario==='unrelated'?'Translate the title into French.':spec.prompt,
-    criteria:[...spec.criteria,{kind:'command',purpose:'improve',id:'monthly',command:scenario==='unrelated'?'npm run monthly-report':'pnpm run monthly-report',
-    ...(scenario==='optional'?{mandatory:false}:{})}],target:spec.target,files:spec.files});
-  const app=terminal(t,cli[0],project,{...env,CODEX_HOME:cwd},'en',108,42);
-  await app.see(/Files only/);
-  app.press('1');
-  const summary=await app.see(/No unique repair/);
-  assert.doesNotMatch(summary,/M Model|Y Draft/);
-  app.press('m');app.press('y');await pause(120);
-  assert.deepEqual(events(),[]);
-});
-
 test('workspace-linked CLI plans check the live inputs before starting even with intact archives',t=>{
   const {call,project,spec,events}=taskCliFixture(t);
   const {item}=call({action:'case_save',project,target:spec.target,prompt:spec.prompt,title:'Report',
@@ -4291,3 +3845,14 @@ test('workspace-linked CLI plans check the live inputs before starting even with
   assert.equal(call(run).run.status,'completed');
   assert.ok(events().length);
 });
+
+function cliQuery(env:NodeJS.ProcessEnv,project:string){
+  return (args:string[],error?:string)=>{
+    const child=spawnSync(process.execPath,[path.resolve('dist/wombat.js'),...args,...args.includes('--json')?[]:['--json']],{cwd:project,env,timeout:40000,encoding:'utf8'});
+    assert.ifError(child.error);
+    const response=JSON.parse(child.stdout);
+    assert.equal(response.error?.code,error,child.stdout.slice(0,500));
+    assert.equal(child.status,error?1:0,child.stderr);
+    return response.data??response;
+  };
+}

@@ -16,10 +16,8 @@ export const editScope=optional(shape({
 export const methodPreview=optional(shape({editScope,mode:note,stop:note,deliverable:note,sessions:count,direction:optional(note)}));
 export const methodSettings={reuse:optional(digest),reuseBaseline:optional(evaluationRef),options:optional(methodData),currentRoles:optional({...list(role,16),uniqueItems:true})};
 export const steps=optional({type:'integer',minimum:1,maximum:50});
-export const issueRef=optional(shape({diagnosisId:note,issueId:digest}));
-export const findingRefs=optional({...list(shape({checkId:note,findingId:digest}),8),minItems:1});
 export const budgetFields = {
-  ...methodSettings,steps,findings:findingRefs,issue:issueRef,deliveryChecks:optional(note),
+  ...methodSettings,steps,deliveryChecks:optional(note),
   improverAgent:optional(agent),improverEffort:effort,improverSpeed:generation.speed,
   improverSource:optional(adviceSource),
   maxConcurrency:optional({type:'integer',minimum:1,maximum:100}),
@@ -30,6 +28,6 @@ export const budgetFields = {
 };
 export const exploration=shape(budgetFields);
 export const verification=shape({
-  kind:enumOf('behavioral','static'),status:enumOf('pending','passed','failed','unverified','unchanged'),
-  reason:note,attemptId:optional(note),reference:optional(evaluationRef),recheckId:optional(note),
+  kind:enumOf('behavioral'),status:enumOf('pending','passed','failed','unverified','unchanged'),
+  reason:note,attemptId:optional(note),reference:optional(evaluationRef),
 });

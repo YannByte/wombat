@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-Chinese CLI/TUI copy was spread across presentation functions, and some interactions inferred actions from button text. Whole-file document hashes could not directly identify stale sections and made independent edits prone to conflicts.
+Chinese CLI copy was spread across presentation functions, and some interactions inferred actions from button text. Whole-file document hashes could not directly identify stale sections and made independent edits prone to conflicts.
 
 ## Decision
 

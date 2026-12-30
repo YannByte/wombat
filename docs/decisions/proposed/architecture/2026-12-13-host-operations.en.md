@@ -22,17 +22,11 @@ Expose named task commands in the user CLI. JSON remains available for results a
 
 | Request in the Agent | Direct CLI command | First result |
 |---|---|---|
-| Check this project | `wombat diagnose` | Issues, locations, coverage gaps and finding references. Read-only checks start no model or exploration |
-| Suggest a fix for this finding | `wombat improve --from <finding>` | Diagnosis verifies the finding against the current version. Rules selects a unique repair. Return a minimal diff and recheck result or explain the uncertainty |
 | Include refunds in the monthly report | `wombat improve "Include refunds in the monthly report"` | Behaviors to improve and preserve, selected tasks, edit scope, and budget |
 | Check for omissions in the monthly report | `wombat eval monthly` | Evaluation plan for the current version, matching cases and gaps |
 | Did the Agent skip tests after we shortened the instructions? | `wombat compare --file validation.yaml` | Original and candidate versions, common task conditions, criteria and budget |
 
-Under the [Harness diagnosis proposal](../product/2026-11-20-harness-improvement.en.md#diagnosis), `diagnose` calls [Diagnosis](2026-12-21-diagnosis-plugin.en.md) for static checks by default. `diagnose show` reads stored evidence for an issue. `diagnose recheck` collects fresh static evidence and returns a new reference. A summary includes the next applicable command with its reference. Use `--agent` to select the target Agent. Static checks never call a model or execute a task.
-
-Improvement manages every `improve` request. A finding alone defaults to Rules. A task goal defaults to Harness². With both, the finding supplies evidence for the goal. Use `--method` to select an available method explicitly. Show the method, materials, permissions and budget before dispatch. Report unavailable methods, insufficient inputs and inapplicable options. Never switch methods, add trials or write changes implicitly. `eval` runs independently without starting an improvement.
-
-Bare `wombat` shows brief help and three common examples. Default to the current directory and match cases by task or materials. Use `status` for progress, `resume` for a paused run, `view` for evidence, diffs and reports, `apply` for a reviewed revision and `undo` for its receipt. Resolve references uniquely within the workspace. Never infer a target from recency. Keep maintenance and human reviews under `wombat system`.
+Bare `wombat` shows brief help and three common examples. Default to the current directory and match cases by task or materials. Use `status` for progress, `resume` for a paused run, `report` for evidence, diffs and reports, `apply` for a reviewed revision and `undo` for its receipt. Resolve references uniquely within the workspace. Never infer a target from recency. Keep maintenance and human reviews under `wombat system`.
 
 ### Select the Harness² edit scope
 
@@ -58,7 +52,7 @@ Start with a real task even if the workspace has no saved cases. Supply `--task`
 | Reuse a comparison | `case save --from <evaluation>` reuses verified materials and criteria. `case list` and `case show` identify versions and reasons for stale inputs. `compare --case <case> --change <change>` explicitly compares two versions. |
 | Run regression tests | `suite create <name> --cases <ids>` saves an ordered selection. `suite run` previews scope and repetitions first. `suite results <run> --failed` locates failures. `suite diff` explains why runs cannot be compared. |
 | Verify a lesson | `lesson suggest --from <run>`, `lesson list`, `lesson review` and `lesson confirm` distinguish drafts, review and confirmation. `lesson test` checks transfer on an independent held-out case. Confirmation alone cannot establish effectiveness. Writing a Skill requires an explicit `apply` operation. |
-| Recover progress | Use `status` for runs, `report` for conclusions and usage, and `view` for evidence by reference. Queries cannot start trials or writes. |
+| Recover progress | Use `status` for runs, `report` for conclusions and usage, and `report` for evidence by reference. Queries cannot start trials or writes. |
 
 Subcommand help gives a minimal example, required inputs, possible effects and recovery steps. Arguments and YAML or JSON files describe the task. Callers need no protocol envelope, internal action names or request IDs. Reject conflicting inputs, unknown fields and paths outside the scope. Identify the field location. Files cannot grant permissions or select internal handlers.
 
@@ -66,7 +60,7 @@ The CLI maps inputs to public operations. It connects steps with references from
 
 ### Configure only the roles the task needs
 
-Use two read-only queries. `wombat agents` lists registered Agents, availability, capabilities and gaps. `wombat models --agent codex` queries the selected product for available models, reasoning efforts and Fast support. Interactive and scripted calls use the same public operations. Neither query starts a trial. Static checks require no model selection.
+Use two read-only queries. `wombat agents` lists registered Agents, availability, capabilities and gaps. `wombat models --agent codex` queries the selected product for available models, reasoning efforts and Fast support. Interactive and scripted calls use the same public operations. Neither query starts a trial.
 
 For example, a user asks “Run with Codex using GPT-6.1 Terra at medium effort. Improve with GPT-6.3 Astra at high effort. Enable Fast for both.” Verify both choices and preview the [role selections](2026-12-13-plugin-responsibilities.en.md). Model names are illustrative. Users can also request improvement in the current conversation. Standalone evaluation asks only for the choices it needs. If an option cannot be verified, identify the affected role, show available choices and wait for an explicit selection.
 
@@ -83,7 +77,7 @@ Result<T>   { status, summary, data?: T, next? }
 status      completed | in_progress | waiting | failed
 ```
 
-The stable `name` identifies an operation such as `diagnosis.check`, `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Each command selects its operation in code. Reject external dispatch keys. Use `--help` for discovery.
+The stable `name` identifies an operation such as `evaluation.run`, or `change.apply`. A separate operation ID identifies an invocation. The `description` explains its purpose. The `input` and `output` schemas constrain arguments and result data. Each command selects its operation in code. Reject external dispatch keys. Use `--help` for discovery.
 
 The `effects` list can combine reads, model calls, task execution, durable asset changes, real workspace writes, and exports. Reject missing, empty, or unknown effects at registration. Block undeclared effects at execution. Effects inform the preview. Apply the [core plugin scope rules](2026-12-13-core-plugins.en.md) to actual arguments, materials, and scope at each dispatch. Callers cannot override declarations or grant themselves permission.
 
@@ -108,7 +102,7 @@ Business plugins persist RunState and checkpoints. Bind the token to the workspa
 
 ### Return details on demand
 
-Task commands return brief text by default. `--json` gives a versioned summary with the same conclusions, scope, references, gaps and next action. `--fields` selects only optional data. Use named detail commands for full records. Explicit bulk reads can use `--jsonl`. Write one complete record per line. The final line gives matched and returned counts and indicates completeness. A missing final line signals interruption. All formats follow the [Rules output limits](2026-12-14-rule-based-improvement.en.md). Limit each response to 2 MiB. Shorten previews before reaching the limit. Retain coverage, omitted counts and the report reference. Reading a record never reruns a task.
+Task commands return brief text by default. `--json` gives a versioned summary with the same conclusions, scope, references, gaps and next action. `--fields` selects only optional data. Use named detail commands for full records. Explicit bulk reads can use `--jsonl`. Write one complete record per line. The final line gives matched and returned counts and indicates completeness. A missing final line signals interruption. Limit each response to 2 MiB. Shorten previews before reaching the limit. Retain coverage, omitted counts and the report reference. Reading a record never reruns a task.
 
 Distinguish request status, run progress and assessment outcomes. Show separate counts for planned, executed, conclusive and unconfirmed criteria. Calculate the pass rate only over criteria with a pass or fail verdict. Identify the unit and coverage. With no such verdicts, display `N/A` and return `null` in structured output. Mark partial results as incomplete. Mark missing usage as unknown. Do the same for unavailable minimum or estimated session counts. Lower cost alone cannot justify application if required behavior regressed.
 
@@ -125,7 +119,7 @@ Distinguish request status, run progress and assessment outcomes. Show separate 
 
 A single command interface keeps discovery, validation and recovery consistent. Test each workflow through the installed CLI, including rejection of generic dispatch and forged authority.
 
-A standalone chat could handle natural language outside the Agent but would require separate context and recovery. Putting the loop in the Skill would duplicate scheduling across Agents. With shared operations, terminal users can start from a menu or command. No separate MCP server is required.
+A standalone chat could handle natural language outside the Agent but would require separate context and recovery. Putting the loop in the Skill would duplicate scheduling across Agents. With shared operations, terminal users can start from a command. No separate MCP server is required.
 
 ## Acceptance criteria
 
@@ -133,9 +127,8 @@ A standalone chat could handle natural language outside the Agent but would requ
 2. Register a new operation once. Reject duplicate names, missing effects, unknown operations, unauthorized arguments, and forged approvals. Offer a choice for multiple candidates or receipts. Scripts receive a structured waiting result without unintended writes.
 3. Switch callers while waiting for a choice and after a time slice yield. Test repeated continuation, cancellation, changed conditions, and exhausted budgets. Never double-count usage, dispatch or write twice, or restore permissions from conversation summaries.
 4. Test improvement, no gain, regression, and insufficient evidence. Keep review results after a declined change. Edit a target after review and verify that both apply and undo protect later edits.
-5. Verify that terminal output and JSON expose the same options and role settings for identical inputs. Cover different models on one product, different products, the current conversation and static checks alone. A missing capability must never cause an automatic Agent or model switch.
-6. Check a broken Hook, view the record, request a rule-based repair and recheck. Viewing never rescans, repairs leave the target untouched and rechecks return new references. Submit the same finding with a task goal and verify method selection and authorization. Removing the chosen method preserves historical reads and never triggers a fallback.
-7. Start in a project with no saved cases. Use only help and results to compare a patch, save cases, create and run a suite, and review and test a lesson. Use a defective patch, a valid patch and an independent held-out patch. Check for skipped consumer tests. The common path requires no full Schema reads or handwritten protocol JSON.
-8. Cover an empty suite, insufficient permissions, seven estimated sessions with six allowed, no conclusive verdicts, all failures and an oversized report. Compare text and structured results. Verify that the next action works, queries incur no repeat charges and shortened output indicates omissions.
-9. Fix the Agent, model, materials, permissions and criteria. Compare a temporary script, the archived alpha.5 release and task commands. Record completion rate, tool calls, context tokens, retries, human interventions, elapsed time and reuse cost. Separate the overhead of using Wombat from the cost of the task under test.
-10. Test explicit scope and automatic discovery in each mode. Reordering paths must preserve scope. Omit paths and verify that a preview precedes any proposal or trial. Add a discoverable file after confirmation. Resuming must not expand the list. Check that text and JSON show the same scope and limits.
+5. Verify that terminal output and JSON expose the same options and role settings for identical inputs. Cover different models on one product, different products, the current conversation. A missing capability must never cause an automatic Agent or model switch.
+6. Start in a project with no saved cases. Use only help and results to compare a patch, save cases, create and run a suite, and review and test a lesson. Use a defective patch, a valid patch and an independent held-out patch. Check for skipped consumer tests. The common path requires no full Schema reads or handwritten protocol JSON.
+7. Cover an empty suite, insufficient permissions, seven estimated sessions with six allowed, no conclusive verdicts, all failures and an oversized report. Compare text and structured results. Verify that the next action works, queries incur no repeat charges and shortened output indicates omissions.
+8. Fix the Agent, model, materials, permissions and criteria. Compare a temporary script, the archived alpha.5 release and task commands. Record completion rate, tool calls, context tokens, retries, human interventions, elapsed time and reuse cost. Separate the overhead of using Wombat from the cost of the task under test.
+9. Test explicit scope and automatic discovery in each mode. Reordering paths must preserve scope. Omit paths and verify that a preview precedes any proposal or trial. Add a discoverable file after confirmation. Resuming must not expand the list. Check that text and JSON show the same scope and limits.

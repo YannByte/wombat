@@ -12,7 +12,7 @@ function criterion(task:Task,id:string){
   const index=Number(id.slice(8));
   const command=task.commands?.[index-1];
   const text=task.comparisons?.find(c=>c.criterionId===id)?.label;
-  const name=id.startsWith('forbidden-')?t('cli.diagnosis.review.forbidden')+' · '+(text??id):
+  const name=id.startsWith('forbidden-')?t('cli.report.review.forbidden')+' · '+(text??id):
     id==='requested-change'?t('cli.report.requested'):
     id.startsWith('protected-')?t('cli.report.protected')+' '+id.slice(10):
     command==='default_help'?t('cli.report.defaultHelp'):command==='long_help'?'--help':
@@ -24,7 +24,7 @@ function criterion(task:Task,id:string){
     if(check?.gap==='EDIT_AFTER_CHECK')return t('cli.report.laterEdit');
     if(check?.gap==='FINAL_EDIT_UNCONFIRMED'||check?.gap==='FINAL_RESULT_UNCONFIRMED')return t('cli.report.finalUnknown');
     if(!check||check.status==='unconfirmed'||check.evidence==='insufficient')return t('cli.report.unknown');
-    if(id.startsWith('forbidden-'))return t(check.status==='pass'?'cli.diagnosis.review.respected':'cli.diagnosis.review.violated');
+    if(id.startsWith('forbidden-'))return t(check.status==='pass'?'cli.report.review.respected':'cli.report.review.violated');
     if(check.evidence==='complete_trace'){
       if(!sample.complete)return t('cli.report.partial');
       return command==='default_help'&&sample.pluginHelp?t('cli.report.pluginOnly'):t('cli.report.invocationMismatch');

@@ -15,7 +15,6 @@ export function scanSkillRoot(
   files: Files,
   scope: Scope,
   directory: string,
-  origin: SkillRoot['origin'],
   roots: SkillRoot[],
   facts: NativeFact[],
   message = 'The Skill root could not be fully scanned.',
@@ -24,7 +23,6 @@ export function scanSkillRoot(
   roots.push({
     agent: scope.agent,
     path: directory,
-    origin,
     status: !inventory
       ? 'unconfirmed'
       : inventory.absent
@@ -33,7 +31,7 @@ export function scanSkillRoot(
           ? 'scanned'
           : 'partial',
   });
-  if (!inventory || !inventory.complete || (origin === 'source' && inventory.absent)) {
+  if (!inventory || !inventory.complete) {
     facts.push(
       nativeFact(
         { source: directory, state: 'unknown', detail: 'Discovery scope is unreadable.' },
@@ -50,7 +48,6 @@ export function scanSkillRoot(
 export function directorySkills(
   files: Files,
   scope: Scope,
-  sourceRoots: string[],
   folder: string,
   accepts: (fm: FrontmatterResult | undefined, name: string) => boolean,
 ): SkillDiscoveryResult {
@@ -58,16 +55,13 @@ export function directorySkills(
   const facts: NativeFact[] = [];
   const roots: SkillRoot[] = [];
   const manifests = new Set<string>();
-  const directories = new Map<string, SkillRoot['origin']>();
+  const directories = new Set<string>();
   for (const base of ancestors(scope.project, scope.cwd)) {
-    directories.set(path.join(base, folder), 'agent');
-  }
-  for (const directory of sourceRoots) {
-    if (!directories.has(directory)) directories.set(directory, 'source');
+    directories.add(path.join(base, folder));
   }
 
-  for (const [directory, origin] of directories) {
-    const inventory = scanSkillRoot(files, scope, directory, origin, roots, facts);
+  for (const directory of directories) {
+    const inventory = scanSkillRoot(files, scope, directory, roots, facts);
     const bundles = (inventory?.directories ?? []).map((name) => ({
       name,
       entry: path.join(name, 'SKILL.md'),
@@ -95,7 +89,7 @@ export function directorySkills(
   return { facts, sources, roots };
 }
 
-type SkillCandidate = { file: Source; skillName: string; origin: SkillRoot['origin']; fact: NativeFact };
+type SkillCandidate = { file: Source; skillName: string; fact: NativeFact };
 
 export function skillOverrides<T extends SkillCandidate>(
   validated: readonly T[],
@@ -104,7 +98,6 @@ export function skillOverrides<T extends SkillCandidate>(
   const winners = new Map<string, T>();
   const overrides: [string, string][] = [];
   for (const candidate of validated) {
-    if (candidate.origin !== 'agent') continue;
     const prior = winners.get(candidate.skillName);
     if (!prior) {
       winners.set(candidate.skillName, candidate);

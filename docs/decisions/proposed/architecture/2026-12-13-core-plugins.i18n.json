@@ -10,28 +10,28 @@
       "en": "b29ea6645314a4b860b3bfb9680372fe20b7d820d53b3a6f827f1e4575227543"
     },
     "/decision-note-core-plugin-services-and-dependencies/proposal": {
-      "zh": "ae532b9a7b7bbd7c276a194af1eda60b253c1f8ef76bfdae3f088176194a4935",
-      "en": "bf42e6fe0113f74fe53f586842b445629ec81553c6f43ce818ea038de280b76c"
+      "zh": "41dc310ddee78afde615f584a740e3823ebf8b84088a89f51703d1a490f65691",
+      "en": "9f08e80e5859081544ae1af8821030830f154ce0c8ac2696c5fb74a1c777349c"
     },
     "/decision-note-core-plugin-services-and-dependencies/proposal/business-dependencies-and-record-ownership": {
-      "zh": "47bbefb8b6af070b9aa6760447b698e50cb8b626e825855374ba8aed9e3b5fd9",
-      "en": "3f531aa84d3a20ac3bfd6683663a896d400f79df822c17eb2193562445ea8449"
+      "zh": "9a4001c40a575c47b2b4a2bd95afb22400e873e27920a544d5da06440922b140",
+      "en": "c09ac5e82b40e2d7dd16f80274ff8bf26e2975cb6723cc2e870cc9ec97fdddf8"
     },
     "/decision-note-core-plugin-services-and-dependencies/proposal/object-identity-and-references": {
-      "zh": "00bdae73f21ae2b04a1fe26730c7073db430bee8000302438c6c65774d9dd29f",
-      "en": "8b1c91a556d2ad59da81a416f06e5aff1af09d60897075fbb9416f605b68fc59"
+      "zh": "cc9607d2d76155ee1576113fbe408da8b89545dbbeeb95a3104f7490d91ef366",
+      "en": "8056a855ffe9b08639722b24adc0d081eac727d5fa601272519f168cfee4aa54"
     },
-    "/decision-note-core-plugin-services-and-dependencies/proposal/core-services-and-the-optional-rules-operations": {
-      "zh": "6d5913fdb9fd33aa0aec5ec3412594cf6a0c75dd6a702042690d2c1f5918c6c9",
-      "en": "8c4146266f69d7c754e2bc85559b3aacbaf07133a2467a9590fae1e50adf0e91"
+    "/decision-note-core-plugin-services-and-dependencies/proposal/core-services": {
+      "zh": "aaba91361e85b76bd78378cba38965cc988d66b0f1537a670bc6f1ead956bc46",
+      "en": "d9631220c71be51be4b1c8bc48e5ff22c479d4bd38c2ddec1aca9b45be1c3c3d"
     },
     "/decision-note-core-plugin-services-and-dependencies/proposal/how-evidence-reaches-workspace": {
       "zh": "655534d1c1a447241af8b4cd6e9add2b6a7634a85a35e4666260198697f8b174",
-      "en": "7b418d047d3b865ccf9545546f5a1322fdce4ec32998d0ab87add916f3ae85f1"
+      "en": "07ebc466bda8ed97d0ec63d067f7fd7b7bd088a52f20200f2d9a7c9d3185c5bd"
     },
     "/decision-note-core-plugin-services-and-dependencies/proposal/operation-scope-and-execution-policy": {
-      "zh": "bbb15c77a566c42befeeaf26560e83013b25890fb39f5d7112ef9480353c99e0",
-      "en": "2b56c23d181db480d820eab7c0ce74906bf4df18373bcc26e5153829d043de5f"
+      "zh": "1625c7fb847a7d164a41f38dd84c1e0e94a37d4bf6c00ed68e38a9f70e6896d2",
+      "en": "4676d0cd17011ee95e71d2816f5a234fad53daabfa25ae3973521c827cd04843"
     },
     "/decision-note-core-plugin-services-and-dependencies/proposal/persistent-runs-and-checkpoints": {
       "zh": "5b03598fba21c7b1b0979c17bf05f91a55f3829daeb690d30fd4023bc9133bae",
@@ -58,8 +58,8 @@
       "en": "43e69e43eedcf28aeba33e1e924b847c6c2e6e912a76480719914c76a8206a83"
     },
     "/decision-note-core-plugin-services-and-dependencies/acceptance-criteria": {
-      "zh": "272407bd4d234f8b5a98684a3102c16ea654a9dbc9b6e2b25eff5778dcb8a933",
-      "en": "278220ee85abe371014598d37da9216c1dcbe52b372271413ab7e0d499c4baaa"
+      "zh": "c89ba98f2a9e43f3fd0dd201c88eaf6e2db799806e9fca44185f4bb7abf229e1",
+      "en": "8c8d177fc0cad8433e9cfc4e4b5f805365cd077c87402138b2fa4ffedd1c16a9"
     }
   }
 }

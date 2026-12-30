@@ -29,28 +29,7 @@ export type ImprovementPorts={
   advice:import('./advice.js').AdvicePorts;
   improvementSha256:string;
   readAgent?:ReadAgent;
-  inspectCandidate?(candidate:{changeId:string;revision:string}):NonNullable<EvaluationOptions['checkProof']>;
-  recheckFinding?(source:{project:string;checkId:string;findingId:string},operation:string,
-    revision:{changeId:string;revision:string}):{recheckId:string;passed:boolean};
-  issueEvidence?:{id:string;subject:string;observation:string};
-  findingForProposal?:(project:string,agent:EvaluationPlan['agent'],ref:{checkId:string;findingId:string})=>{id:string;rule:string;revision:string;subject:string;observation:string};
 };
-export function proposalFindings(ports:Pick<ImprovementPorts,'findingForProposal'|'issueEvidence'>,project:string,agent:EvaluationPlan['agent'],budget:Pick<ImprovementPlan['budget'],'findings'|'issue'>) {
-  if(budget.issue){
-    const {diagnosisId,issueId}=budget.issue;
-    if(budget.findings||ports.issueEvidence?.id!=='issue/'+diagnosisId+'/'+issueId)
-      throw invalid('Select verified behavioral evidence without a static finding.');
-    return [ports.issueEvidence];
-  }
-  const seen=new Set<string>();
-  return budget.findings?.map(ref=>{
-    const key=JSON.stringify([ref.checkId,ref.findingId]);
-    if (seen.has(key)) throw invalid('Select distinct findings.');
-    seen.add(key);
-    if (!ports.findingForProposal) throw invalid('Missing check evidence.');
-    return ports.findingForProposal(project,agent,ref);
-  })??[];
-}
 const invalid=(message:string)=>new CoreError('INVALID_ARGUMENT',message);
 
 export function improverProfile(plan:Plan) {
@@ -103,7 +82,6 @@ export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lesson
   if (fixture) for (const {path,sha256} of fixture.inputs)
     feedback.push({kind:'artifact',ref:{caseId:fixture.caseId,revision:fixture.revision,path,sha256}});
   if (plan.source) feedback.push({kind:'correction',ref:{path:plan.source.path,line:plan.source.line}});
-  for (const ref of settings.findings??[]) feedback.push({kind:'finding',ref});
   return structuredClone({workspace:plan.project,target:plan.target,goal:{description:goal,preserve},
     scope:{editable:scope?editable(scope):[plan.target,...plan.companions??[]]},feedback,lessons:plan.lessons??[],verification:'behavioral',budget:{steps,maxSessions,timeoutMs}});
 }
@@ -114,14 +92,13 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   if (!settings) throw invalid('Choose a task method and supply an exploration budget.');
   const lessons=discoverLessons(request,ports);
   const primary=ports.trial.fixture && ports.assets.frozenCase(request.project,ports.trial.fixture);
-  const findings=proposalFindings(ports,request.project,request.agent,settings);
   const prior=settings.reuse?explorationById(storage,request.project,settings.reuse):undefined;
   if ((paths || prior?.preview?.editScope) && request.companions) throw invalid('Choose one edit scope.');
   if (paths && !ports.method.selectFiles) throw invalid('The method cannot select files.');
   const frozen=prior?.preview?.editScope;
   const resolved=ports.method.selectFiles && (primary || paths || frozen) && !request.companions?
     resolveScope(ports.assets,ports.method,{...trial,goal:settings.goal,paths},
-      [...findings.map(f=>f.subject),...primary?.inputs.map(f=>f.path)??[]],frozen):undefined;
+      [...primary?.inputs.map(f=>f.path)??[]],frozen):undefined;
   if (resolved) trial.companions=resolved.companions;
   const editScope=resolved?.editScope;
   const pair=(item:Pick<typeof request,'criteria'|'blind'>)=>
@@ -132,8 +109,6 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   const {options,steps,probeOnly,blind,deliveryRoles,roles:sessions,capabilities,estimate,verification,preview}=
     planMethod(ports.method,{...trialRequest({...trial,lessons},settings,undefined,primary,editScope),costs},settings.options);
   if (preview && editScope) preview.editScope=editScope;
-  if (capabilities.includes('check.recheck') && (!settings.findings?.length || !ports.recheckFinding))
-    throw new CoreError('CAPABILITY_UNAVAILABLE','Select findings and bind Rules for candidate rechecks.');
   if (capabilities.includes('evidence.correction')) {
     const project=storage.files.projectRoot(request.project);
     const source=ports.assets.sourceIdentity(request,project);
@@ -185,7 +160,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     const correction=ports.assets.sourceIdentity(request,project);
     const asset=resolved?.asset??ports.assets.baselineSnapshot(project,target);
     const source=sessionSource(budget,sessions[0]);
-    const evidenceSha256=fingerprint({asset,editScope:editScope?.sha256,correction,findings,binding:sessionBinding,
+    const evidenceSha256=fingerprint({asset,editScope:editScope?.sha256,correction,binding:sessionBinding,
       agent,goal:budget.goal,preserve:budget.preserve,source,direction:preview.direction,
       profile:selected,version:ports.layout.surface(agent),method:ports.method.id,revision:ports.method.revision});
     if (saved.evidenceSha256===evidenceSha256 && prior.candidates.length===1) {
@@ -201,7 +176,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
   }
   if (prior?.kind==='exploration') {
     const priorBudget=prior.budget;
-    const common=(b:ImprovementPlan['budget'])=>fingerprint([b.goal,b.preserve,b.findings,b.issue,b.improverAgent,b.improverModel,b.improverSpeed,b.improverEffort,b.improverSource,b.currentRoles]);
+    const common=(b:ImprovementPlan['budget'])=>fingerprint([b.goal,b.preserve,b.improverAgent,b.improverModel,b.improverSpeed,b.improverEffort,b.improverSource,b.currentRoles]);
     if (prior.method===ports.method.id && prior.methodRevision===ports.method.revision &&
         (budget.steps??1)===1 && (priorBudget.steps??1)===1 && common(priorBudget)===common(budget)) {
       const committed=prior.batches[0];

@@ -14,7 +14,7 @@ export const selectFiles:NonNullable<Improver['selectFiles']>=({goal,entry,subje
     const name=file.path.toLowerCase();
     const stem=name.split('/').at(-1)!.replace(/\.[^.]+$/,'');
     const label=file.components.includes('script')?stem:name.match(/(?:skills|sub_agents)\/([^/]+)\//)?.[1]??stem;
-    if (subjects.includes(file.path)) selected.set(file.path,'finding');
+    if (subjects.includes(file.path)) selected.set(file.path,'input');
     else if (text.includes(name) || label.length>=3 && !['agents','hooks','skill','agent'].includes(label) &&
         text.split(/[^a-z0-9_-]+/).includes(label)) selected.set(file.path,'goal');
   }

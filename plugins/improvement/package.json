@@ -18,7 +18,6 @@
     "cordis": "4.0.0-rc.15",
     "@wombat/runtime": "workspace:*",
     "@wombat/workspace": "workspace:*",
-    "@wombat/diagnosis": "workspace:*",
     "@wombat/evaluation": "workspace:*"
   },
   "license": "MIT",

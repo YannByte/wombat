@@ -10,14 +10,12 @@ Wombat 在本地改进 Harness。[核心插件](../decisions/proposed/architectu
 
 ```text
 Improvement → Evaluation → Workspace
-Improvement → Diagnosis → Workspace
 Improvement → Workspace
 ```
 
 | 核心插件 | 负责的决定 | 保存的记录 |
 |---|---|---|
 | Workspace | 资产、来源、差异及写权限 | Harness、HarnessAsset、Revision、Task、Case、Suite、Fixture、Lesson、Receipt |
-| Diagnosis | 解释检查和获准的历史证据、定位目标 | CheckResult、Finding、DiagnosisRun |
 | Evaluation | 匹配用例、试跑、核对证据与可比性 | Plan、Trial、Assessment、Comparison、证据与进度 |
 | Improvement | 编排尝试与验证，核验授权、预算与结果，封存交付 | Exploration、Attempt、可选 Selection |
 
@@ -27,17 +25,16 @@ Improvement → Workspace
 
 [CLI 插件](../decisions/implemented/architecture/2026-12-22-cli-plugin.md)为用户与 Agent 提供[统一入口](../decisions/proposed/product/2026-12-24-single-cli.md)。可选 Skill 协调宿主工具，插件核验权限和答复。
 
-菜单和命令共用评测。插件估算会话，入口说明计划并确认，Runtime 限权。应用预览同样核验证据与版本。应用、撤销分别授权。
+插件估算会话，入口说明计划并确认，Runtime 限权。应用预览同样核验证据与版本。应用、撤销分别授权。
 
 | 任务 | 核心插件 | 按需绑定 |
 |---|---|---|
 | 查看配置 | Workspace | Agent 插件、Storage |
-| 静态检查与复查 | Workspace、Diagnosis | Agent 插件、Storage |
 | 审阅、应用、撤销 | Workspace | 存储、锁、受控文件操作。按修订核验独立对照、权限、累计差异或回执 |
 | 状态与报告 | 记录所属插件 | Storage |
 | 重评归档证据 | Evaluation | Storage、Scorer，按需绑定评阅 Agent |
 | 触发验证、对照、回归 | Workspace、Evaluation | Evaluator、Scorer |
-| 改进 | Workspace、Improvement，按需加 Evaluation | Rules 或 Harness² |
+| 改进 | Workspace、Improvement，按需加载 Evaluation | Harness² 提出候选方案，按预算试跑并比较结果 |
 
 报告只读已提交结果。提案方看不到外部评分。
 
@@ -55,14 +52,6 @@ Agent 声明可用性、模型、Harness、轨迹和会话能力。默认以执�
 
 Runtime 定义 Session 和结构化调用，核验各角色的 AgentSelection，禁止静默替换。改进与评阅分别只读。Codex 前置内置规则，当前对话按摘要复用指令。任务与证据独立传递。
 
-Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/proposed/architecture/2026-12-13-harness-assets.md)。修订固定改动与依赖，Evaluation 分记装配、加载和结果。
-
-## 静态检查与规则修复
-
-[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 请求唯一修法和候选复查。Evaluation 核验静态前提。
-
-[Diagnosis](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md)派发前核验 Workspace 授权证据并冻结实现。[诊断 Agent](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.md)共用提示和按需取证校验。宿主获准后委派独立子 Agent。显式模型分析限额复用只读线程。复核另存，回查核验来源版本。
-
 ## 独立评测
 
 [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.md) 规定采样、配对、评分、复核。Evaluation 核验约束、能力，冻结 [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.md)。未知项单列。[Local](../decisions/proposed/architecture/2026-12-19-execution-environment.md) 发现获准工具，路径仅由 `WOMBAT_TOOLS` 覆盖。Codex 核验原生隔离，DSH 可委托环境执行命令。
@@ -76,8 +65,6 @@ Agent 插件解析原生配置，Workspace 管理[资产及依赖](../decisions/
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.md) 冻结目标、编辑范围、保留项、反馈、验证要求、预算和改进 Harness 标识与指纹。Attempt 关联改法、修订与证据。
 
 Improver 组织尝试。Improvement 分记尝试与角色调用，核验归属、预算和验证条件。查询无需方法插件，可按角色汇总用量。
-
-Harness² 按证据选用内置修复算子。
 
 拟由当前 Agent 起草、子 Agent 复核，Agent CLI 隔离试跑。仅独立运行计预算。拟稿、提案共用修订核验。
 

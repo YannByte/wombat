@@ -14,8 +14,8 @@
       "en": "d46659f787c2d932a38aa1714d8ca07c6f40ddab83efef6432029703a7761f36"
     },
     "/decision-note-ship-only-the-wombat-cli/proposal/who-handles-the-next-step": {
-      "zh": "79cfc69d70626a765f1c9a82f55236c6a1ef1a6e6e1aad0a17ff7021eef11e04",
-      "en": "6fe617c06aefa0f1960cb81ad093d46e4c16157634ca731727c2506d0eba22d3"
+      "zh": "e3ad5b2a02a05195ed310f85e526d732728946cc92005c8bdf98d71652f99260",
+      "en": "53ce3dbd881de751be0cc71a991d60158bbe031b5f6650a0cbe854c23c6806d8"
     },
     "/decision-note-ship-only-the-wombat-cli/proposal/removal-and-retention": {
       "zh": "a3b877e5f24fe632110c1eab571caf91e367ce2b9be450d7c50234ed21a8cffe",
@@ -26,8 +26,8 @@
       "en": "dde1c78253922f76727601a46838f742f3210f0912f41ce0db99fa30b9d47021"
     },
     "/decision-note-ship-only-the-wombat-cli/acceptance-criteria": {
-      "zh": "d458762a86122c3aba73f954700617521f616a9bfe73ef68e3bf0cca6e538b0d",
-      "en": "682120b4b1d068268aacf1498b4a1e3444fdfd30ce8489eac72a41805ca9fbb3"
+      "zh": "fa7da4ec7cb26d9eca7d13bbdc1a79edd3593ef40961b5684e8f85f6029f09d0",
+      "en": "c1d2507c2e32f38bf3d5c248a7a2a5c9dff2d6cc4faebe1422134d44e911b24c"
     }
   }
 }

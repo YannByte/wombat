@@ -12,8 +12,6 @@ After an Agent change, shared code can still apply old layout rules. If reading 
 
 The [single CLI decision](../product/2026-12-24-single-cli.en.md) removes the separate Native frontend. Business responsibilities and execution isolation remain. Conflicting proposals and acceptance criteria below no longer apply.
 
-The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) transfers static checks, queries and rechecks from Rules to Diagnosis. Rules remains an Improver. The split criteria still apply.
-
 Keep the dependencies and record ownership of the [core plugins](2026-12-13-core-plugins.en.md). Follow the composition and lifetime rules for [Cordis and Agent plugins](2026-12-13-cordis-host-plugins.en.md). This decision originally separated Executor from the Agent. The [trial lifecycle decision](2026-12-19-evaluation-trial-lifecycle.en.md) supersedes that registration. Isolation, authorization and evidence requirements still apply.
 
 ### When to split
@@ -33,21 +31,20 @@ Follow the [shared CLI contract](2026-12-22-native-cli.en.md). Business plugins 
 | Role tasks | Plugins derive instructions and material views from frozen inputs for independent calls or [host handoffs](2026-12-22-host-native.en.md) | Authorized role executors |
 | Result verification | Plugins use the same type checks, evidence rules and deterministic calculations for both paths | The record owner decides whether to accept and commit |
 
-Plugins need only the applicable capabilities. Rules and deterministic scoring need no role tasks. Direct drafting by the host needs no Environment binding. Agent Support retains general utilities. Runtime manages calls, scopes and cancellation. No separate prompt plugin, subagent scheduler or workflow registry is required.
+Plugins need only the applicable capabilities. deterministic scoring need no role tasks. Direct drafting by the host needs no Environment binding. Agent Support retains general utilities. Runtime manages calls, scopes and cancellation. No separate prompt plugin, subagent scheduler or workflow registry is required.
 
 ### Core and capability plugins
 
 | Category | Registration and responsibility |
 |---|---|
 | Workspace | Manages Harness assets, Tasks, Cases, Suites, Lessons and revisions. Provides read-only facts and enforces authorization for writes and undo. |
-| Diagnosis | Owns static checks, history analysis, evidence queries and rechecks. No improvement run is required. |
 | Evaluation | Freezes plans under the [evaluation methods decision](2026-12-19-evaluation-methods.en.md). Manages runs and trials, dispatches execution and scoring, checks evidence and comparability, and commits assessments and comparisons. Can run independently. |
 | Improvement | Manage Exploration and Attempt under the [minimal contract](2026-12-14-improvement-contract.en.md). Freeze the goal, check access and the CLI run budget, dispatch work, stop, resume, seal and return results. |
 | Agents | Register one adapter per Agent product. Expose availability, model discovery, Harness interpretation, trace access and sessions under the [Runtime contract](2026-12-13-cordis-host-plugins.en.md). |
 | Environments | The [execution environment](2026-12-19-execution-environment.en.md) provider discovers and reuses approved local tools, isolates each trial according to its binding and supplies scoped file and command operations. |
 | Evaluator | Designs experiments, specifies scoring and review conditions, summarizes verified results and proposes conclusions. Cannot dispatch work. |
 | Scorer | Reads authorized evidence and returns verdicts or preferences with reasons. Under the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md), register deterministic checks, content grading and blind comparison separately in the standard scoring package. |
-| Improver | Each method provides one implementation. [Rules](2026-12-14-rule-based-improvement.en.md) selects a unique repair from a diagnostic finding. Harness² iterates on execution feedback. Both organize attempts through restricted operations and return results. |
+| Improver | Harness² uses trial feedback to propose revisions and organize subsequent attempts. |
 | Storage | Local storage manages files, the database, transactions, locks, leases and evidence files. Each record owner gets a restricted port. |
 
 ### Capabilities that stay with their owners
@@ -56,12 +53,11 @@ The [user CLI](../../implemented/architecture/2026-12-22-cli-plugin.en.md) owns 
 
 | Capability | Owner and limits | When to reconsider |
 |---|---|---|
-| RuleSet | Diagnosis applies versioned rules to authorized facts and stores evidence, findings and rechecks. Individual rules return judgments and reasons only. They cannot repair or write. | If a second standard needs independent selection or replacement, Diagnosis defines the rule inputs and judgment interface. Keep historical queries available if the selected set is missing. Never substitute another standard. |
 | Exporter | The CLI owns text and JSON. Snapshots in the [offline review proposal](../product/2026-11-20-harness-improvement.en.md#run-review) can use only authorized, committed results. | If formats need separate dependencies or replacement, the caller supplies the snapshot and output destination. The exporter cannot reassess, execute tasks or publish. Queries remain available without it. |
 | Lesson | Workspace owns content, revisions and confirmation. Evaluation supplies trial evidence. Improvement supplies reflection references. Business services verify references. The interface passes choices only. | Reconsider a core plugin if extraction, review, validation and reuse need independent governance. Identify a single record owner and preserve ordinary asset reads and independent evaluations. |
 | ArtifactReader | Evaluation determines the permitted materials and purpose. The [execution environment](2026-12-19-execution-environment.en.md) isolates tool calls. Follow the [reuse rules](2026-12-19-plugin-packages.en.md) to extract traceable content. Scorers grade it. | If readers need independent replacement or format dependencies need isolation, Evaluation defines the reading interface. One package can support several formats. Original evidence remains available without an optional reader. |
 
-Keep Runtime, contracts, localization utilities and common permission and budget checks outside replaceable business policies. Keep diagnosis stages, Harness² roles and [repair operators](2026-12-21-repair-operators.en.md) inside their plugins. Agents own native history access. Evaluation owns human review.
+Runtime enforces shared permission and budget constraints. Harness² owns its roles. Agents read selected tasks. Evaluation owns human review.
 
 ### Target Agent and role selection
 
@@ -95,7 +91,7 @@ Under the [method contract](2026-12-14-improvement-contract.en.md), Cordis injec
 
 ### Composition by operation
 
-Plugins declare the capabilities that each operation needs. Under the [CLI plugin decision](../../implemented/architecture/2026-12-22-cli-plugin.en.md), the application host maps these requirements to Cordis components. The CLI passes references and verification results. The selected Improver owns the exploration strategy. Diagnosis owns check rules. Scorer owns individual judgments. Evaluator owns experiment design and suite summaries. Workspace prepares a version-bound application request. Presentation code cannot infer eligibility or apply a change.
+Plugins declare the capabilities that each operation needs. Under the [CLI plugin decision](../../implemented/architecture/2026-12-22-cli-plugin.en.md), the application host maps these requirements to Cordis components. The CLI passes references and verification results. The selected Improver owns the exploration strategy. Scorer owns individual judgments. Evaluator owns experiment design and suite summaries. Workspace prepares a version-bound application request. Presentation code cannot infer eligibility or apply a change.
 
 Start with the smallest set of ports for the operation. A core plugin can expose read services independently of execution services. Status queries and reports read only committed results from their owners. Rescoring archived evidence uses the required Scorers and review capabilities. Bind the Evaluator for a new summary. Only new task trials require writable sessions. Block only the operations that require a missing capability. Never switch Agents or models silently.
 
@@ -103,14 +99,14 @@ On resume, check the fingerprint of the bindings selected for the original opera
 
 ## Alternatives considered
 
-- **One plugin per source package.** We valued a simple directory layout but expected static checks, execution and review to start and stop together. The later decision separates package boundaries from component lifetimes and retains explicit ports and selection rules for each implementation.
+- **One plugin per source package.** We valued a simple directory layout but expected execution and review to start and stop together. The later decision separates package boundaries from component lifetimes and retains explicit ports and selection rules for each implementation.
 - **Register each role, step or rule separately.** This eases replacement but adds bindings to check during assembly and recovery. Methods differ in when they propose, compose or reflect and what they return. Internal roles retain independently testable contracts. Rule groups and local storage also share implementations within their plugins.
 - **Manage trials in Evaluation.** Isolation and trial execution originally shared an implementation. We chose a separate Executor because an environment change could affect scheduling and assessment. The separate Environment package removed that dependency.
 - **Each Agent plugin implements a complete isolated trial.** This simplifies the first integration. Central trial management lets products share input validation and isolation rules. It requires a clear boundary between native calls and trial evidence.
 
 ## Acceptance criteria
 
-1. Add an Agent that supports only static checks through its implementation and trusted declaration. Inspect the same directory with two Agents and verify each layout and precedence. An unsupported trial preserves the candidate with zero model calls and target writes.
+1. Register an Agent that can only import tasks. Verify that trials stop when execution is unavailable.
 2. Remove the executing Agent, trial runner and Improver. Users can still query committed evaluation and exploration results and read CLI summaries. Deterministic rescoring starts no model and creates no trial.
 3. Replace one rule group and one assessment method separately. Unrelated operations retain their fingerprints. Changing the selected assessment order or role binding blocks continuation under the old plan. History remains readable.
 4. Register Harness² and its required capabilities. Switch between sequential and parallel strategies without registering roles separately. Stop before model calls if required session capabilities are missing. Verify fresh composition trials, temporary regressions and selection of earlier compositions. Reject attempts to bypass selection or exceed the budget.

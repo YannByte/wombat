@@ -40,7 +40,6 @@ export function cliErrorOutput(
   const data=error instanceof CoreError?error.details:undefined;
   const info:Record<string,unknown>=data&&typeof data==='object'?Object.fromEntries(Object.entries(data)):{};
   const safe=(value:unknown)=>typeof value==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(value)?value:'?';
-  if(code==='AUTHORIZATION_REQUIRED'&&info.field==='--delegate')message=t('cli.verify.delegate');
   if(code==='AUTHORIZATION_REQUIRED'&&info.field==='--confirm')message=t('cli.verify.confirm');
   switch(code){
     case 'UPDATE_UNSUPPORTED':message=t('cli.update.unsupported',{value:safe(info.value)});break;
@@ -60,11 +59,6 @@ export function cliErrorOutput(
   if (code==='NO_MATCHING_CASES') message=t('cli.catalog.cases')+(Array.isArray(info.missing)?' '+info.missing.slice(0,64).map(safe).join(', '):'');
   if (code==='INVALID_DEFINITION') message=t('cli.catalog.field',{field:safe(info.field)});
   if (code==='POLICY_DENIED') message=t('cli.catalog.policy',{step:safe(info.operation)+' / '+safe(info.effect)});
-  if (code==='CHECK_NOT_FOUND') message=t('cli.diagnosis.error.check');
-  if (code==='FINDING_NOT_FOUND') message=t('cli.diagnosis.error.missingFinding');
-  if (code==='CHECK_CONFLICT') message=t('cli.diagnosis.error.changed');
-  if (code==='HISTORY_REQUIRED') message=t('cli.diagnosis.historyRequired');
-  if (code==='BEHAVIOR_REQUIRED') message=t('cli.diagnosis.behaviorRequired');
   if (code==='INVALID_RECORD') message=t('cli.catalog.record');
   if (code==='INCOMPARABLE_RUNS') message=t('cli.catalog.diff');
   if (code==='CHANGE_CONFLICT') message=t('cli.catalog.conflict');

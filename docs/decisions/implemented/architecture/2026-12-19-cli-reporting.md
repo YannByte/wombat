@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决定
 
-由 [CLI](../../../guides/cli.md) 查询记录所属插件。用 `report` 查看摘要，用 `view` 查看检查发现，用 `change review` 审阅修订差异。CLI 输出文本或 JSON。读取结果不授予应用修订的权限。
+由 [CLI](../../../guides/cli.md) 查询记录所属插件。用 `report` 查看摘要，用 `change review` 审阅修订差异。CLI 输出文本或 JSON。读取结果不授予应用修订的权限。
 
 ## 考虑过的方案
 

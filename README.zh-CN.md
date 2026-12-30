@@ -11,7 +11,7 @@
 
 Wombat 是一款开源工具，帮你持续改进 **Agent Harness**，也就是项目中引导 Agent 工作的指令、Skill、Hook 和工具配置。
 
-从一份 Skill 到整套工作流，你可以让 Wombat 找出问题、提出改进方案，也可以直接验证自己的改法。用同一项真实任务对照新旧两版的表现，决定保留哪些改动，再复用有效的做法。
+给 Wombat 一个改进目标和一项真实任务。Harness² 会尝试修改指令或 Skill，用同一份输入对照原版和候选版。你可以审阅结果和差异，再决定是否应用。
 
 [快速开始](#quick-start) · [使用示例](#see-it-in-action) · [使用手册](docs/guides/cli.md) · [下载安装](https://github.com/YannByte/wombat/releases) · [反馈与建议](https://github.com/YannByte/wombat/issues)
 
@@ -45,11 +45,8 @@ Agent 可直接使用同一个 CLI。可选的 [Skill](plugins/interfaces/cli/sk
 
 | 你想做什么 | 从这里开始 |
 |---|---|
-| 找出当前配置中的问题 | `wombat diagnose` |
 | 已有改进目标，查看如何生成建议 | `wombat improve --help` |
 | 已有修改方案，查看如何对照两版 | `wombat compare --help` |
-
-`wombat diagnose` 默认在本机做静态检查，列出检查范围和优先处理的问题。无需安装 Agent 或配置 API Key。它不读取历史会话，不调用模型，也不执行项目中的 Hook 或脚本。
 
 若终端找不到 `wombat`，请按[安装指南](docs/guides/installation.md)检查 PATH。若缺少某条命令，请用 `wombat --help` 核对本机支持的操作。
 
@@ -57,15 +54,15 @@ Agent 可直接使用同一个 CLI。可选的 [Skill](plugins/interfaces/cli/sk
 
 ## 用 Wombat 做什么
 
-### 查找反复出现的问题
+### 从一项真实任务开始
 
-Agent 经常先跑错测试命令，换一条才成功。要知道这种情况在多少次任务中出现过，可以让 Wombat 在本机分析当前项目近 30 天内已结束的 Codex 任务。
+假设你已经保存了一条代码审查用例。把 `CASE_ID` 和 `MODEL` 换成本地用例和模型，先预览改进范围与预算。
 
 ```sh
-wombat diagnose --agent codex --history 30d
+wombat improve "Identify affected callers" AGENTS.md --case CASE_ID --agent dsh --model MODEL --improver-agent current --mode quick --dry-run
 ```
 
-先核对纳入和排除的任务，再查看失败和重试的记录。当前配置无法证明 Agent 当时加载了哪些指令。这条命令不调用模型。只有显式指定 `--model`，Wombat 才会把筛选后的步骤和结果交给模型分析。
+确认后去掉 `--dry-run` 运行。用 `wombat report ID` 查看两版表现。若执行端不支持只读提案，请在当前 Agent 中提供提案，或另选支持该能力的 Agent。
 
 ### 检查 Skill 是否在合适的时候触发
 
@@ -101,17 +98,12 @@ wombat diagnose --agent codex --history 30d
 
 | 你想知道什么 | 去哪里找答案 |
 |---|---|
-| 配置是否正确？ | 查看静态检查发现的文件、引用和依赖问题。 |
 | Agent 实际使用了什么？ | 查看执行记录中加载 Skill、调用工具或运行脚本的证据。 |
 | 任务完成得更好吗？ | 按验收条件对照两次试跑的实际操作和最终交付物。 |
-
-静态检查找到 Skill 文件后，仍需核实它在任务中是否生效。即使执行记录能确认 Agent 加载了它，也要看任务结果才能判断改动是否有效。
 
 ### 4. 决定保留哪些改动
 
 审阅差异和验证结果。证据不足时，可以保留原版，补充任务再试。
-
-Wombat 只在你明确执行应用命令后才把修订写回项目。如果审阅后文件或依赖发生变化，Wombat 会报告冲突。保留应用回执，以便需要时用 `wombat undo` 撤销。
 
 ### 5. 把经验带到下一次改进
 
@@ -121,20 +113,15 @@ Wombat 只在你明确执行应用命令后才把修订写回项目。如果审�
 
 ## 支持的 Agent
 
-| Agent | 静态检查 | 隔离试跑 |
-|---|:---:|:---:|
-| Codex | ✓ | ✓ |
-| DeepSeek Harness | ✓ | ✓ |
-| Antigravity | ✓ | ✓ |
-| Claude Code | ✓ | — |
+Codex、DeepSeek Harness 和 Antigravity 支持隔离试跑。Claude Code 支持导入指定任务。
 
-诊断 Claude Code 的历史任务时，只能手动选择记录。运行 `wombat agents` 查看本机可用的能力。
+运行 `wombat agents` 查看本机能力。
 
 ## 本地数据与模型调用
 
-Wombat 在本机保存检查结果、执行记录、报告和修改回执。
+Wombat 在本机保存执行记录、报告和修改回执。
 
-使用模型诊断、试跑和模型评阅可能把选定的材料发送给你使用的模型服务并产生费用。Wombat 直接使用原文。详见[本地数据与模型调用](docs/reference/privacy.md)。
+试跑和模型评阅可能把选定的材料发送给你使用的模型服务并产生费用。Wombat 直接使用原文。详见[本地数据与模型调用](docs/reference/privacy.md)。
 
 ## 更新
 

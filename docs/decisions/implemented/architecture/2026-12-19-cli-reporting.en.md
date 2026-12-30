@@ -10,7 +10,7 @@ The [offline report](../../rejected/architecture/2026-12-12-local-review-report.
 
 ## Decision
 
-Use the [CLI](../../../guides/cli.en.md) to query the record owner. Use `report` for summaries, `view` for check findings and `change review` for revision diffs. The CLI formats text or JSON. Reading a result grants no permission to apply a revision.
+Use the [CLI](../../../guides/cli.en.md) to query the record owner. Use `report` for summaries and `change review` for revision diffs. The CLI formats text or JSON. Reading a result grants no permission to apply a revision.
 
 ## Alternatives considered
 

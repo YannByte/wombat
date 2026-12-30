@@ -1,7 +1,6 @@
 packages:
   - 'packages/*'
   - 'plugins/workspace'
-  - 'plugins/diagnosis'
   - 'plugins/evaluation'
   - 'plugins/improvement'
   - 'plugins/storage'

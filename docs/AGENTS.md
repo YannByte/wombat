@@ -28,7 +28,7 @@ Add pages only for distinct tasks. Link from the parent.
 
 ## Instructions and Skills
 
-Capture the baseline before editing. Trace one affected task and one ordinary task through the applicable instructions and references before and after the change. When Wombat is installed, compare `wombat diagnose --json` under matching conditions. Check coverage of `.agents/skills` and each affected directory using [CLI scope options](guides/cli.en.md). Report static findings separately from observed loading and behavior. Hold the task, Agent, model and conditions fixed for behavior comparisons.
+Capture the baseline before editing. Trace one affected task and one ordinary task through the applicable instructions and references before and after the change. Hold the task, Agent, model and conditions fixed for behavior comparisons.
 
 ## Decisions
 

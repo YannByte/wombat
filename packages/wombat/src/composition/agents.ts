@@ -13,7 +13,7 @@ export {listAgents,modelsFor};
 
 export const sessionsFor=bindExecution.bind(undefined,'evaluation');
 const readers={
-  diagnoser:'diagnosis',review:'evaluation',draft:'evaluation',
+  review:'evaluation',draft:'evaluation',
   proposal:'improvement',reflection:'improvement',
 };
 export function readSessionsFor(id:Agent,role:keyof typeof readers,profile?:Parameters<typeof bindReader>[2]){

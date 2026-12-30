@@ -1,13 +1,12 @@
 {
-  "summary": "Open Wombat in your terminal to investigate a project workflow, inspect the evidence and decide what to test before changing a file.",
+  "summary": "Use Harness² to improve project instructions and Skills on real tasks. Compare a candidate against the original before applying it.",
   "highlights": [
-    "Run `wombat` in an interactive terminal. Press S to check project files only, or review the project and choose diagnosis to include completed Codex tasks from the last seven days. Press E to switch between English and Chinese.",
-    "Use the same `wombat` CLI from your terminal and your agent. The optional Skill guides the conversation. Scripts that used the separate Native executable need to switch to the CLI.",
-    "Inspect a finding and export the full local report without rerunning diagnosis. When a workflow stops late, Wombat can suggest testing an earlier check while preserving prerequisites and required coverage.",
+    "Run `wombat` to see CLI help. The interactive menu, diagnosis commands and rule-based repairs have been removed.",
+    "Start with `wombat improve --help` for proposals and trials or `wombat compare --help` for an existing revision.",
     "Review the proposed comparison and session limits before starting model work. Wombat checks the relevant inputs again before applying a candidate and stops if they changed."
   ],
   "knownLimitations": [
-    "A repeated symptom does not establish a shared cause. Current files cannot prove which version ran in the past. Verify suggested changes on the original task and a control.",
+    "A proposal alone does not demonstrate a gain. Run the same task against both versions and check for regressions.",
     "Model reviews and trials may send original prompts, commands, paths and tool output to your provider and consume your allowance. Exported cases and reports may contain original project material.",
     "The optional Wombat Skill uses the installed CLI. Review and isolated trials require a compatible host."
   ]

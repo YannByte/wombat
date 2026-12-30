@@ -59,7 +59,7 @@ test('Codex maps the supplied tool mount into native read-only grants',()=>{
 });
 
 test('a restricted turn separates explicit progress from the unique terminal answer',()=>{
-  const answer='{"attemptId":"a","result":{"diagnoses":[],"gaps":["No receipt"]}}';
+  const answer='{"attemptId":"a","result":{"suggestions":[],"gaps":["No receipt"]}}';
   const item=(id:string,phase:string|null,text:string)=>({method:'item/completed',params:{item:{id,type:'agentMessage',phase,text}}});
   const final=item('answer','final_answer',answer);
   const progress=item('status','commentary','checking evidence');

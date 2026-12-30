@@ -10,72 +10,40 @@
       "en": "8e8320d07a828785e928aff9dbf458fa841c0a97167735c0a30bdf1bd55a4fa9"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal": {
-      "zh": "328381b29b26c1a49424f69fe7c97bd4f1026f28f96fa6db77687e64bf7e3f08",
-      "en": "a75436b05b8e03de12354f3e7061fcca4c68cc07ef530aed43b5bfbdf511ac1c"
-    },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/diagnosis": {
-      "zh": "04e3d76103e237122b3864a3cecdf0d7ca90c0e5548384430083e28055bb8482",
-      "en": "ddb0237027912dc5531295c6b3473b53af877efa8f7864b23dc404bdfe43e421"
+      "zh": "f113950591a581eb8903a0b2fccd652f3aea3af5ecfcc79b57b3d0e862ff4646",
+      "en": "ef9c050d93fd3769d0a2e37f75f0195dd8edc9f14e28d718339031f868104ca4"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/improvement": {
-      "zh": "8a9e807de8153c6307434b691c6915fa8043c3276a0a38b555adbaf96014c56a",
-      "en": "573c1723a20dd8fd707e323ce576f6fe4ee28d2a05a60bb8bfbe481aa5d3a667"
+      "zh": "3229015a1625aee5f04d53d8718029ed476ef98c57282b9ada00a20b2740394f",
+      "en": "096ab654617a162aa72470a29df7879923d726223147b03c62e1296295ef549b"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/evaluation": {
-      "zh": "14571c0c8ee3d44645c7236448f9a1ad29e4ed1baa91e0bc865e80c5633c98c4",
-      "en": "d7436964fcfc77d9d970f6767d18fee3ceec7fe38586ec3b213a6ed78ad9a6e0"
+      "zh": "5b4028d83d419abadc340033a28b5cfe48221565bfeee1377bbc5f8c504f253e",
+      "en": "8bbe90249b6c963f8378b8b262dd36f07b95826fa3740be2077e746088bbd113"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/execution-and-adoption": {
-      "zh": "1da801261e01a1b796c1b5a66b9e957941721ce82319483ae6c94a6ba4369f48",
-      "en": "184f8c0779997edfe9b088196519e3740dcf01214899553fc9ef02a2b958e676"
-    },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/entry-points": {
-      "zh": "5050f68695725548c8a516168d7076ed0460beb61b8230c3a93b84be6ad7c413",
-      "en": "fbfd88055e136aa4b93936de18d1716b7121535953f9bd11d0b2563a8672163c"
-    },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/static-checks": {
-      "zh": "ef93e7039299dd843b2fbc6cd1b4e49824760d82355ac9e4973ecf9cb763966e",
-      "en": "02578c0fcd7ad1d786d720206dbac28be192c4135880c9c191fc2dc01d9c3bcb"
+      "zh": "dbadd7582868d964328152d33ebaff18e991b7480f37728cd4765539895989d2",
+      "en": "dc27c45fb24453d76f458263a8b5e1f06327a891d6acf31f4591154ec248f517"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/cases-and-suites": {
       "zh": "befb6fcc3d35ee52e7c5fba16adc6fba4da91f34f98529bf1d6bc0d436e11a4e",
       "en": "3cb4abad0cafc76ad1aebbf7b4cfabf150042fa80f97c785061ff5d141d01026"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/proposal/run-review": {
-      "zh": "50127fde72a32488becc6e09df65bf7d7ea8f040a326b35366e6a23031f42018",
-      "en": "a935fc8fcfb942d583738719390f4de8d8a93a8c5bee27b58c196ee968f07d84"
+      "zh": "2ea2ec7b4bbae8919b307c62574bd9b52ee31bb4cbf84ad8ac8e2e884e766bb2",
+      "en": "4ee4a6d424c68bd7d77ce1e3ec1aa35ebccdd7aa2758eab99f72000de1a20206"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/alternatives-considered": {
-      "zh": "59cbccd76d2d66a2ba1ca2ea93a456e46153919a81cbc75dca25b831146c423b",
-      "en": "69b432a68708ae5c2f86bb159d5db44a66559389d7c94e7363244f7c45c33ab5"
+      "zh": "13f644f675b7af4087281166a1bf3f8356982b587808984ae4b74cb6029d1739",
+      "en": "37130f38004cda00506d3452ffa95eacf56fe57921652413135f0c614acd65fd"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria": {
       "zh": "1c7a9e56d0fd24fc2214dc0a69fb3cfe5fde6939ba1902df4fde470ee5a2e01c",
       "en": "26911898ffeba8bead0ae6853d0820117e7c96c4f4c1bca98297d533c9a4e0bc"
     },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria/core-outcomes": {
-      "zh": "1a94449b7a1d894d9abb5a4663d11d5dca37c3938d877e824c7833e6697c0b5a",
-      "en": "55da8964f43274821ec9386fee64a44e3d3672706df34141d09cd43097fce746"
-    },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria/first-release-scenarios": {
-      "zh": "33e8a84f3e7d33d1b7f44180474f5fe5586552901b23b993fd517f6a2494ec84",
-      "en": "64c558fea94f67fd53a8c6d5fd469a8208a4a87f153fb5ab8dfc93f279788945"
-    },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria/from-advice-to-adoption": {
-      "zh": "afd27b4112d826fa2bc9968119e308d6b04ade30f3c090a627693c9be8eba022",
-      "en": "425f82eb26e252bb6aa8fe1089a7e5a94504aca3d0ef017472e2d6c2d4daed9e"
-    },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria/diagnosis-boundaries": {
-      "zh": "bd323ca88f59287c111c9d83e28b22ac6e11f38c3345fed8d174d25eef51ef08",
-      "en": "1a5a460b47c6552b355fafd7c4dc6069479ad52188fdee56b0b05fbba4fa1405"
-    },
-    "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria/conversation-and-handoff": {
-      "zh": "466104d6da548f74bce6c6948a342a286f3d05e69a7beee92c822e9d4141bb94",
-      "en": "c165badc356b1918a8013110e58b91e2c99074489bf714bd7794e80e1bbc21d4"
-    },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria/evaluation-and-reuse": {
-      "zh": "98a0ad961c7ba21d92c82a6b918d616e0cebeae45eca0d15865f9b90894e00b9",
-      "en": "32089e3d79b18dcfb8d5b53716c3371a99a291ea104fa09d9bfefe30ff4bae07"
+      "zh": "7bd87019c078ccaed9590600d9a4f6e1fb609ddabd19c23b65502b5cb416327d",
+      "en": "a2a4d50499567f0c88bc333580288a209e61a7bee4ec3688dd6f6ca743be47bc"
     },
     "/decision-note-continuous-improvement-of-a-project-s-agent-harness/acceptance-criteria/results-and-execution-boundaries": {
       "zh": "b26ebdf18b712ef1df01474981424d0f45be48e24f2721e0c0798495033ec1cf",

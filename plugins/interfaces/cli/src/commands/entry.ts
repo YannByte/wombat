@@ -48,26 +48,6 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     if (response.kind!=='evaluation') throw invalid();
     return response;
   };
-  if (command==='improve' && options.method==='rules') {
-    if (!options.finding) throw invalid();
-    if(options.dryRun){
-      const check=await call({action:'check_findings',project,...options.finding});
-      if(check.kind!=='check'||!check.findings.length)throw invalid();
-      const finding=check.findings.find(f=>f.id===options.finding?.findingId);
-      if(!finding?.repairable)throw invalid();
-      return preview({mode:'rules',target:finding.subject,rules:[finding.rule],...options.finding,maxSessions:0});
-    }
-    const result=await call({action:'improvement_start',project,...options.finding});
-    if (result.kind!=='improvement'||!('findingId' in result.source)) throw invalid();
-    if (result.status!=='stopped') return action(result);
-    const repair={kind:'repair' as const,record:result,findingId:result.source.findingId};
-    const [candidate]=result.candidates;
-    const recheckId=result.attempts[0]?.recheckId;
-    if (!candidate||!recheckId) return repair;
-    const review=await call({action:'change_review',project,...candidate});
-    if (review.kind!=='change' || review.project!==project) throw invalid();
-    return {...repair,review};
-  }
   if (command==='eval'||command==='improve') {
     const agent=product(options.agent)??currentAgent();
     const reviewerAgent=product(options.reviewerAgent),improverAgent=product(options.improverAgent);
@@ -89,7 +69,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
         model:options.improverModel,...budget});
       return action(await call({action:'improvement_start',project,proposal:{requestId:randomUUID(),agent,
         target:instructionTarget(agent),paths:options.paths,goal:value,preserve:options.preserve??'Preserve existing constraints and unrelated behavior',
-        taskId:options.taskId,source:options.correction?{path:options.correction}:undefined,issue:options.issue,findings:options.finding?[options.finding]:undefined,
+        taskId:options.taskId,source:options.correction?{path:options.correction}:undefined,
         options:methodOptions,improverSource,improverAgent,improverModel:options.improverModel,
         improverEffort:options.improverEffort,improverSpeed,...budget}}));
     }
@@ -119,7 +99,7 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
       const improverSource=options.improverSource;
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
       return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
-        caseId:selected.caseId,revision:selected.revision,issue:options.issue,findings:options.finding?[options.finding]:undefined,paths:options.paths,reviewerModel,speed,effort,reviewerEffort,improverEffort,
+        caseId:selected.caseId,revision:selected.revision,paths:options.paths,reviewerModel,speed,effort,reviewerEffort,improverEffort,
         improverModel:options.improverModel,reuse:options.reuse,reuseBaseline:options.reuseBaseline,options:methodOptions,steps:options.steps,maxSessions:options.sessions}));
     }
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,

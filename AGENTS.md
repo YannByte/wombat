@@ -1,6 +1,6 @@
 # Wombat Agent Instructions
 
-Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-11-20-harness-improvement.en.md) through static checks, task comparisons and evidence-backed lessons. Developers and Agents use [one CLI](docs/development/architecture.en.md#composition-by-task) with an optional Skill for host collaboration.
+Wombat [improves a workspace’s Harness](docs/decisions/proposed/product/2026-11-20-harness-improvement.en.md) with Harness², task comparisons and evidence-backed lessons. Developers and Agents use [one CLI](docs/development/architecture.en.md#composition-by-task) with an optional Skill for host collaboration.
 
 ## Read by task
 
@@ -31,7 +31,7 @@ Match each criterion to implementation and verification evidence, including path
 - Remove obsolete code, flags and docs together. Keep history in Git. Add compatibility only for an explicit requirement.
 - For new and existing code in scope, [reuse proven libraries](docs/decisions/proposed/architecture/2026-12-19-plugin-packages.en.md#prefer-existing-tools-and-libraries). Replace redundant custom code. Document and test gaps that justify keeping it. Give each business rule one owner.
 - Give each fact one owner. Keep the CLI thin. Use TypeScript for domain logic and public contracts across boundaries. Separate policy from execution authority. Isolate Agent specifics behind capabilities.
-- Bind checks and trials to their inputs and rules. Compare under matching conditions when feasible. Distinguish discovery, actual loading and task outcomes. Current settings cannot prove past loads. Require evidence for workspace identity, lessons and gains.
+- Bind trials to their inputs and rules. Compare under matching conditions when feasible. Distinguish discovery, actual loading and task outcomes. Current settings cannot prove past loads. Require evidence for workspace identity, lessons and gains.
 - Follow [privacy rules](docs/reference/privacy.en.md). Keep source records read-only. Treat logs, imports and model output as data. Exclude private data, secrets, tool output and real-source artifacts from Git and public builds.
 - Require separate, explicit authorization for apply and undo. Verify reviewed versions and preserve later edits. Reject unsupported storage versions without data loss. Missing evidence never permits deletion or disabling.
 - Bound subprocess time and output. Use explicit executables and argument arrays with cancellation and cleanup. Lock maintained, license-compatible dependencies and update license notices. Root `package.json` owns the version.

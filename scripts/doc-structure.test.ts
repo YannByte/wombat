@@ -63,8 +63,8 @@ test('empty, missing, duplicate and misplaced document titles fail', () => {
 
 test('scoped AGENTS.md files are allowed up to one directory deep and rejected deeper', () => {
   assert.deepEqual(agentsDepthErrors(['AGENTS.md', 'plugins/AGENTS.md']), []);
-  assert.deepEqual(agentsDepthErrors(['plugins/improvers/AGENTS.md', 'plugins/improvers/rules/AGENTS.md']), [
+  assert.deepEqual(agentsDepthErrors(['plugins/improvers/AGENTS.md', 'plugins/improvers/harness2/AGENTS.md']), [
     'plugins/improvers/AGENTS.md: place AGENTS.md at most one directory deep',
-    'plugins/improvers/rules/AGENTS.md: place AGENTS.md at most one directory deep',
+    'plugins/improvers/harness2/AGENTS.md: place AGENTS.md at most one directory deep',
   ]);
 });

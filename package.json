@@ -40,8 +40,6 @@
     "github:pack": "node scripts/prepare-github-release.ts",
     "github:verify": "node scripts/verify-github-release.ts",
     "native:export": "node scripts/export-native.ts",
-    "tui:preview": "node --import tsx plugins/interfaces/cli/ink-preview/main.tsx",
-    "copy:preview": "tsx --tsconfig plugins/interfaces/cli/tsconfig.preview.json plugins/interfaces/cli/preview.ts",
     "i18n:check": "node scripts/check-copy.ts",
     "test:repo": "node --import tsx --test scripts/*.test.mjs scripts/*.test.ts",
     "docs:structure": "node scripts/check-doc-structure.ts",
@@ -66,7 +64,6 @@
     "tsx": "^4.0.0",
     "typescript": "^5.0.0",
     "ws": "8.23.0",
-    "@xterm/headless": "6.0.0",
     "semver": "7.8.6",
     "@types/semver": "7.8.0"
   },
@@ -76,7 +73,7 @@
     }
   },
   "license": "MIT",
-  "description": "Make your agent work better. Wombat is an open-source tool for improving your Agent Harness. Find problems, compare changes on real tasks, and reuse what works.",
+  "description": "Make your agent work better. Wombat is an open-source tool for improving your Agent Harness. Use Harness² to compare revisions on real tasks and reuse what works.",
   "keywords": [
     "codex",
     "openai-codex",

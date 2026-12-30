@@ -8,7 +8,7 @@ import {
   tags,
 } from '../workspace/contract-fields.ts';
 import {
-  attemptsLimit, delta, evaluationRef, execution, prerequisiteRef, purpose, ratio, runTimeout,
+  attemptsLimit, delta, evaluationRef, execution, purpose, ratio, runTimeout,
   task, trialRef, trialTimeout,
 } from './contract-fields.ts';
 
@@ -109,8 +109,6 @@ export const definitions = {
     reviewPolicy:shape({discovery:bool,followup:bool,conflict:bool}),
     lessonBinding:optional(digest),
     reviews:shape({content:bool,blind:bool}),
-    staticCheck:optional(shape({materials:list(shape({path:text,sha256:digest})),reference:prerequisiteRef,factsSha256:digest,assemblySha256:digest,
-      revisions:list(shape({rule:note,revision:note}),32)})),
     ...execution,probeOnly:optional(bool),reviewerBinding:optional(digest),scoringSha256:digest,assemblySha256:optional(digest),contextSha256:optional(digest),
     parentRun:optional(shape({kind:enumOf('suite','exploration'),id:note})),effectiveScope:optional(loading),userFiles:optional(mounted),fixture:optional(shape({caseId:note,revision:digest})),
     evaluationId: text, changeId: optional(text), revision: optional(digest), activationVersion: optional(activationVersion), project: text, target: text,

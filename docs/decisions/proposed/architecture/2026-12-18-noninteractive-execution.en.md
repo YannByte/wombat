@@ -26,7 +26,7 @@ Host and operating system limits still apply. Workspace content, history and mod
 
 | Operation | Permitted behavior | Prohibited implicit effects |
 |---|---|---|
-| Queries and static checks | Read selected sources directly and report evidence and gaps | Start models, run inspected scripts or expand private material access |
+| Queries | Read selected sources directly and report evidence and gaps | Start models, run inspected scripts or expand private material access |
 | Local assets | Save requested Cases, Suites and Lesson drafts after ownership and version checks. Explicit `lesson confirm` binds exact content and evidence. Confirm again after edits | Reuse drafts automatically, treat confirmation as a successful holdout test or write a project Skill |
 | Planning and execution | A preview starts no trial. Run directly after disclosure, authorization and prerequisite checks. Cover all planned cases, roles, reviews and retries. Reserve budget before dispatch | Add models, reflection, materials, tools, retries or budget by default |
 | Candidates and deliverables | Generate, run and recheck in isolation. Archive candidates and deliverables | Modify the real project automatically after selection or successful evaluation |

@@ -1,12 +1,11 @@
 import {workspaceCommand as dispatchTask} from '../commands/entry.js';
-import {identify} from '../commands/references.js';
 import {commandText,projectCommand} from '../commands/command.js';
 import {detailCommand,flag} from '../commands/routes.js';
 import {CoreError,type AgentId,type HarnessResult} from '../contracts.js';
 import type {Result} from '../ports.js';
 import {label,t} from '../copy/index.js';
 import {terminal} from '../session.js';
-import type {Command,Options,TaskReply,Preview} from '../ports.js';
+import type {Command,Options,Preview} from '../ports.js';
 
 const invalid=()=>new CoreError('INVALID_ARGUMENT','Invalid command or workspace scope.');
 const wait=(summary:string,operation:string):Result<never>=>({status:'waiting',summary,next:{operation,arguments:operation==='case.list'?undefined:['--help']}});
@@ -29,7 +28,7 @@ function modeSummary(preview:Extract<HarnessResult,{kind:'improvement'}>['previe
   if (!scope) return mode;
   const reasons:Record<string,string>={
     entry:t('cli.scope.entry'),dependency:t('cli.scope.dependency'),explicit:t('cli.scope.explicit'),
-    finding:t('cli.scope.finding'),goal:t('cli.scope.goal'),component:t('cli.scope.component'),
+    input:t('cli.scope.input'),goal:t('cli.scope.goal'),component:t('cli.scope.component'),
   };
   return [mode,t('cli.task.scope',{source:scope.source}),
     ...scope.files.map(f=>'  '+label(f.action)+' · '+f.path+' · '+f.components.join(', ')+' · '+(reasons[f.reason]??f.reason)+' · '+label(f.trial)),
@@ -77,21 +76,17 @@ export const action=(value:HarnessResult):Result<HarnessResult>=>{
 export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
   const value=result.data as HarnessResult|undefined;
   if (!value||typeof value!=='object'||!('kind' in value)) return result;
-  const issueGap='ISSUE_REPRODUCTION_UNVERIFIED';
-  const unverified=value.kind==='exploration'&&value.batches.some(b=>b.gaps.includes(issueGap));
-  const issueStatus=unverified?{gaps:[issueGap]}:{};
-  const warning=unverified?'\n'+t('cli.diagnosis.unverified'):'';
   if (brief) {
     const evaluation=value.kind==='evaluation'?value:undefined;
     const id=evaluation?.plan.evaluationId??(value.kind==='suite'?value.suiteRunId:'explorationId' in value?value.explorationId:undefined);
     const state=evaluation?.run?.status??('status' in value?value.status:evaluation?.plan.status);
     const reason=evaluation?.run?.reason??('reason' in value?value.reason:evaluation?.plan.environmentError??evaluation?.plan.capabilityGap);
     const coverage=value.kind==='suite'||value.kind==='evaluation'?terminal().operations.facts.outcomes(value):undefined;
-    return {...result,summary:result.summary.split('\n')[0]+warning,data:{...issueStatus,id,state,reason,runId:evaluation?.run?.runId,handoff:'handoff' in value?value.handoff:undefined,outcomes:coverage}};
+    return {...result,summary:result.summary.split('\n')[0],data:{id,state,reason,runId:evaluation?.run?.runId,handoff:'handoff' in value?value.handoff:undefined,outcomes:coverage}};
   }
   if (value.kind==='evaluation') {
     const {plan,run,improvement}=value;
-    const {criteria,inputs,userFiles,staticCheck,...settings}=plan;
+    const {criteria,inputs,userFiles,...settings}=plan;
     const data={kind:value.kind,plan:{...settings,inputs:inputs.map(i=>i.path),userFiles:userFiles?.map(i=>i.path),
       criteria:criteria.map(({id,purpose,kind,mandatory})=>({id,purpose,kind,mandatory}))},
       improvement,run:run&&{runId:run.runId,status:run.status,reason:run.reason,recoverable:run.recoverable,usage:run.usage,sessions:run.sessions,elapsedMs:run.elapsedMs,
@@ -108,7 +103,7 @@ export function summarize(result:Result<unknown>,brief=false):Result<unknown> {
   }
   if (value.kind==='exploration') {
     const {batches,...summary}=value;
-    return {...result,summary:result.summary+warning,data:{...summary,...issueStatus,batches:batches.length}};
+    return {...result,summary:result.summary,data:{...summary,batches:batches.length}};
   }
   if (value.kind==='improvement') {
     if (value.preview?.direction) return result;
@@ -172,12 +167,11 @@ export async function workspaceCommand(command:Command,options:Options,query:{si
   const reply=await dispatchTask(command,options,query);
   if(reply.kind==='preview')return previewResult(reply);
   if(reply.kind==='waiting'){
-    const {reason,agent,data}=reply;
-    const message=reason==='agent'?t('cli.task.agent'):reason==='staticOnly'?t('cli.task.staticOnly',{command:projectCommand(options.project,'diagnose','--agent',agent!)}):
+    const {reason,data}=reply;
+    const message=reason==='agent'?t('cli.task.agent'):reason==='staticOnly'?t('cli.task.staticOnly'):
       reason==='select'?t('cli.task.select'):reason==='roleModel'?t('cli.task.roleModel'):t('cli.task.model');
     return {...wait(message,reason==='select'?'case.list':command),data};
   }
-  if(reply.kind==='repair') return identify(repair(reply,json),options.project,json,reply.review);
   const data=reply.value;
   if(data.kind==='agents'){
     const summary=data.agents.map(item=>[
@@ -198,22 +192,9 @@ export async function workspaceCommand(command:Command,options:Options,query:{si
   return result;
 }
 
-function repair({record:result,review,findingId}:Extract<TaskReply,{kind:'repair'}>,json:boolean):Result<unknown>{
-  const follow=(...args:string[])=>projectCommand(result.project,...args);
-  const statusHint=follow('status',result.explorationId);
-  if(!review) return {status:'completed',summary:[t('cli.task.noRepair',{reason:result.reason??''}),statusHint].join('\n'),data:result};
-  const summary=[t('cli.task.repaired'),...json?[statusHint]:[],review.diff,...json?[follow('view',result.attempts[0].recheckId+':'+findingId)]:[],
-    ...json||!terminal().operations.references?[follow('change','review','--change-id',review.changeId,'--revision',review.revision)]:[]].join('\n');
-  return {status:'completed',summary,data:{...result,diff:review.diff}};
-}
-
 export function previewResult(reply:Preview):Result<unknown>{
   const display=(key:string,value:unknown)=>{
     if(key==='skipped'&&Array.isArray(value))return value.map(reason=>label(String(reason))).join(', ');
-    if(key==='mode'&&reply.data.budget){
-      if(value==='full')return t('cli.diagnosis.full');
-      if(value==='selective')return t('cli.diagnosis.selective');
-    }
     if(key==='mode')return label(String(value));
     if(key==='improverAgent'&&value==='current')return t('cli.task.current');
     return Array.isArray(value)?value.join(', '):String(value);

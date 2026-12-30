@@ -1,5 +1,5 @@
 import {revisions,parentOf,type Choice,type ExecutionContext} from './batch-context.js';
-import {candidateEvidence,executionCandidate} from './prerequisite.js';
+import {executionCandidate} from './prerequisite.js';
 import {CoreError, type EvaluationRun, type ExplorationBatch} from '../contracts.js';
 import {sameAssessment} from '@wombat/evaluation';
 import {InputPending,settings} from '@wombat/runtime';
@@ -10,21 +10,21 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
   const {evaluation,plan,task,ports,report,checkpoint,signal,cancellation,remaining,progress,evaluateTask,check}=input;
   const scoped=ports.trial;
   const {baseline}=report;
-  const freeze=async (choice:Choice,evidence:NonNullable<ReturnType<typeof candidateEvidence>>,content:string)=>{
-    if (choice.evaluationId) return {evidence,choice,evaluationId:choice.evaluationId};
+  const freeze=async (choice:Choice,content:string)=>{
+    if (choice.evaluationId) return {choice,evaluationId:choice.evaluationId};
     const proposal={before:start,after:content};
     const {prompt,source}=task;
     // Removing a dependency from a proposal must not change the comparison inputs.
     const files=plan.inputs.map(input=>input.path);
-    const child = await evaluateTask({ action: 'evaluation_plan', operationId:choice.attemptId, companions:plan.companions, staticCheck:plan.staticCheck?.reference, ...parentOf(choice), agent: plan.agent, model: plan.model,
+    const child = await evaluateTask({ action: 'evaluation_plan', operationId:choice.attemptId, companions:plan.companions, ...parentOf(choice), agent: plan.agent, model: plan.model,
       ...settings(plan),reviewerAgent:plan.reviewerAgent,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,effectiveScope:plan.effectiveScope,userFiles:task.userFiles,requires:plan.requires,criteria: task.criteria, lessons: plan.lessons, taskKey: plan.taskKey, prompt, files, source, baseline, blind: plan.blind, trialTimeoutMs: plan.trialTimeoutMs,
-      runTimeoutMs: plan.runTimeoutMs, maxAttempts: plan.maxAttempts }, { ...scoped,...evidence,probeOnly:plan.probeOnly,edit:proposal }, signal);
+      runTimeoutMs: plan.runTimeoutMs, maxAttempts: plan.maxAttempts }, { ...scoped,probeOnly:plan.probeOnly,edit:proposal }, signal);
     choice.evaluationId = child.plan.evaluationId;
     checkpoint();
-    return { evidence,choice, evaluationId: child.plan.evaluationId };
+    return { choice, evaluationId: child.plan.evaluationId };
   };
   type Branch=Awaited<ReturnType<typeof freeze>> & {prior?:EvaluationRun};
-  const evaluate = async ({ evidence,choice, evaluationId, prior }: Branch) => {
+  const evaluate = async ({ choice, evaluationId, prior }: Branch) => {
     if (cancellation.aborted) return;
     if (signal.aborted || remaining()<=0) {
       settleBranch(report,choice,choice.allocation!.spent,true);
@@ -34,7 +34,7 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
     progress?.('execute '+choice.attemptId);
     const { run } = await evaluateTask(prior ?
       {action:'evaluation_resume',evaluationId,runId:prior.runId,requestId:'resume-'+prior.segmentId} :
-      {action:'evaluation_run',evaluationId,requestId:round.requestId},{...scoped,...evidence,sessionAllowance:choice.allocation!.allocated},signal);
+      {action:'evaluation_run',evaluationId,requestId:round.requestId},{...scoped,sessionAllowance:choice.allocation!.allocated},signal);
     if (!run) throw new CoreError('INVALID_RECORD','The child evaluation did not return a run.');
     recordOutcome(choice,run);
   };
@@ -43,8 +43,6 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
   for (const choice of revisions(round)) {
     if (signal.aborted) return;
     if (choice.reason!=='PENDING_EXECUTION') continue;
-    const evidence=candidateEvidence(plan,choice,input.inspectCandidate);
-    if (!evidence) {checkpoint();continue;}
     const revision=executionCandidate(ports.candidateForEvaluation,choice);
     if (!revision) {checkpoint();continue;}
     if (revision.additionalFiles?.some(f=>ports.assets.layout.component(plan.agent,f.path)?.trial==='unsupported')) {
@@ -53,7 +51,7 @@ export async function probe(input:ExecutionContext, round:ExplorationBatch, star
       checkpoint();
       continue;
     }
-    frozen.push(await freeze(choice,evidence,revision.candidate));
+    frozen.push(await freeze(choice,revision.candidate));
   }
   const dispatch=async (branches:typeof frozen)=>{
     // A child may have committed before its parent checkpoint. Recover its

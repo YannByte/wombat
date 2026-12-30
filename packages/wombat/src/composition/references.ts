@@ -6,9 +6,7 @@ import {enforce} from './policy.js';
 
 const invalid=()=>new CoreError('INVALID_DEFINITION','Invalid project reference.',{field:'reference'});
 function key(workspaceId:string,value:Reference){
-  const target=value.kind==='D'?{id:value.id,checkId:value.checkId}:value;
-  const suffix=value.kind==='D'&&value.position?':'+value.position:'';
-  return value.kind+fingerprint({workspaceId,target}).slice(0,10)+suffix;
+  return value.kind+fingerprint({workspaceId,target:value}).slice(0,10);
 }
 
 // Local shortcuts are immutable indexes. Domain operations still check the

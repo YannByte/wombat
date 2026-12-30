@@ -57,7 +57,7 @@ An Agent is a product that Wombat integrates with, such as Codex, Claude Code or
 | Native | Supply host guidance with the Skill for context use, delegation, material limits, inheritance, result collection and cancellation. The current Agent uses the tools available in that session. |
 | Installation | Under the [host distribution decision](2026-12-22-native-distribution.en.md), provide the Plugin manifest, layout and discovery rules or the permitted standalone Skill location. Declare versions and compatibility. [Maintenance](2026-12-22-maintenance-plugin.en.md) handles only managed components. |
 
-Check installation, model availability and session isolation separately. Static checks need only the relevant Harness capability. Read-only sessions can support improvement or review. Task execution also requires the isolation and write access in the plan. If a requirement is missing or unverified, explain which step is blocked and retain the candidate. Never silently switch products, models or settings. Reading stored results requires no Agent probe.
+Check installation, model availability and session isolation separately. Read-only sessions can support improvement or review. Task execution also requires the isolation and write access in the plan. If a requirement is missing or unverified, explain which step is blocked and retain the candidate. Never silently switch products, models or settings. Reading stored results requires no Agent probe.
 
 Declare, check and test [host collaboration](2026-12-22-host-native.en.md), TaskSource and Session independently. Reading history does not establish session support. Direct host drafting remains available without independent sessions. Guidance cannot prove delegation rights or subagent isolation in a particular conversation. The host retains its native scheduling authority.
 
@@ -73,7 +73,7 @@ Runtime defines the shared `AgentSelection` value. `agent` identifies the produc
 
 An Agent plugin may implement a read-only task source port (TaskSource) for Workspace. Resolve a selected source reference to the current session or a specified excerpt and return native records, verifiable coverage, and gaps. Workspace checks project identity and authorization and creates the [real task execution record](2026-12-11-harness-rsi-framework-design.en.md). If the Agent lacks read support, accept manual material with distinct provenance.
 
-Currently only the Codex adapter registers isolated execution and Skill activation checks. Claude Code and DSH support static checks, static Skill discovery and selected transcript access. The [DSH integration proposal](2026-12-19-dsh-execution.en.md) adds isolated task execution. Other session capabilities still require separate verification. If the target lacks execution support, the improver cannot run the trial in its place. Inject experiment adapters only in the experiment scope. They cannot affect concurrent CLI requests.
+Codex, [DSH](2026-12-19-dsh-execution.en.md) and Antigravity provide isolated execution. Verify session capabilities for each role. The improver cannot run a trial on behalf of an unsupported target.
 
 Agents invoke the [CLI](2026-12-17-cli-only.en.md) as callers. Runtime loads internal Agent plugins for the capabilities a task requires. Invoking the CLI does not register an adapter.
 
@@ -108,7 +108,7 @@ Sharing one Agent and one set of options simplifies configuration. It also chang
 ## Acceptance criteria
 
 1. Replace the Improver plugin and Agent plugin separately and run the same task. Keep the core loop and domain rules unchanged. Use module boundary checks to reject imports of concrete plugins by the core and direct implementation dependencies between plugins.
-2. Test missing dependencies, duplicate bindings, cycles, and an Agent with static checks only. Unrelated checks remain available. Blocked operations cause no model calls, implicit fallback, or workspace writes.
+2. Test missing dependencies, duplicate bindings, cycles and an import-only Agent. Unaffected operations remain available.
 3. Run two concurrent requests with different Agents and parallel trials within one request. Test cancellation of a branch and a whole request separately. Verify that only the target scope and its children receive cancellation. Cover partial initialization failure, execution errors, and pending user approval. Release each acquired resource exactly once.
 4. Rebuild the scope after interruption and complete only unfinished steps. Reordering configuration fields, updating unrelated plugins, or installing an unrelated patch must permit recovery. Reject reuse of the plan if a selected plugin's behavior revision, model, or review order changes. Verify the same evidence and authorization boundaries for direct and automated CLI calls and isolated experiments.
 5. Extend `scripts/check-module-boundaries.mjs` to enforce the composition and plugin import rules. Check single-file bundling with esbuild, measure cold startup, and simulate an unresponsive child and multiple cleanup errors.
@@ -116,4 +116,4 @@ Sharing one Agent and one set of options simplifies configuration. It also chang
 7. With a 30-minute allowance, run two overlapping four-minute branches from the same start, pause overnight, then resume with 26 minutes left. The parent clock continues while one branch is paused and the other runs. Verify that yielding, call timeout, cross-process cancellation, and crash takeover never reset the run limit.
 8. Bind two different products. Change the improver and verify that the execution binding, target layout and review binding stay fixed. A read-only adapter can propose changes but cannot acquire an execution port.
 9. Simulate an unavailable model, unsupported effort, unverified Fast support and a model withdrawn before resume. Block only operations that need the affected binding. Prevent downgrade and replay. Changes to unrelated models must not block recovery.
-10. Use an adapter with Native and TaskSource but no Session. Verify evidence retrieval and direct drafting. Report the missing capability for an independent trial. Remove TaskSource and verify that static checks still work without switching Agents.
+10. Read a selected task through an adapter with TaskSource and no Session. Remove TaskSource and verify that the Agent never switches automatically.

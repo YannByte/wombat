@@ -3,18 +3,13 @@ import { caseHealth, caseSnapshot, verifyCaseInputs, freezeCases, frozenCase, re
 import {discoverComponents} from './services/discovery.js';
 import { componentTree, treeSnapshot } from './services/component-tree.js';
 import { baselineSnapshot, sourceIdentity, correctionText } from './services/snapshot.js';
-import { revisionState, archivedRevision, candidateForEvaluation, changeAction, repairForWrite, evidenceForWrite, proposeChange, proposeSuggestion, proposeExploration, proposeWorkspaceEdit } from './domain/change/index.js';
+import { revisionState, archivedRevision, candidateForEvaluation, changeAction, evidenceForWrite, proposeSuggestion, proposeExploration, proposeWorkspaceEdit } from './domain/change/index.js';
 import { caseInputs, taskAction } from './domain/task/index.js';
 import { confirmedLessons, lessonRequirements, lessonAction, prepareLessons } from './domain/lesson/index.js';
-import type {StaticWorkspaceAgent} from './ports/agent.js';
-import {observeWorkspace,resolveScope} from './services/observations.js';
-import { registerRepair } from './services/repairs.js';
 
-import {staticHarness} from './services/static-harness.js';
 
 export function createWorkspaceService(transaction: WorkspaceStorage) {
   const assets=Object.freeze({
-    resolveHarness:staticHarness,
     layout:transaction.files.layout,
     confirmedLessons: confirmedLessons.bind(null,transaction),
     caseHealth: caseHealth.bind(null, transaction.files),
@@ -38,18 +33,9 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
     },
     revisionState: revisionState.bind(null, transaction),
     archivedRevision: archivedRevision.bind(null, transaction),
-    facts:Object.freeze({
-      canonical:transaction.files.canonical,
-      forAgent:(agent:StaticWorkspaceAgent)=>({
-        resolveScope:resolveScope.bind(null,transaction),
-        observe:observeWorkspace.bind(null,transaction,agent),
-      }),
-    }),
     candidateForEvaluation: candidateForEvaluation.bind(null, transaction),
     changeAction: changeAction.bind(null, transaction),
-    repairForWrite:repairForWrite.bind(null,transaction),
     evidenceForWrite: evidenceForWrite.bind(null, transaction),
-    registerRepair:registerRepair.bind(null,proposeChange.bind(null,transaction)),
     proposeSuggestion:proposeSuggestion.bind(null,transaction),
     proposeExploration: proposeExploration.bind(null, transaction),
     proposeWorkspaceEdit: proposeWorkspaceEdit.bind(null, transaction),
@@ -62,4 +48,3 @@ export function createWorkspaceService(transaction: WorkspaceStorage) {
 }
 
 export type WorkspaceService=ReturnType<typeof createWorkspaceService>;
-export type WorkspaceFactReader=ReturnType<WorkspaceService['facts']['forAgent']>;

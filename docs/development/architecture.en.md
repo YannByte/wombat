@@ -10,14 +10,12 @@ Arrows point to public services.
 
 ```text
 Improvement → Evaluation → Workspace
-Improvement → Diagnosis → Workspace
 Improvement → Workspace
 ```
 
 | Core plugin | Decisions | Records |
 |---|---|---|
 | Workspace | Resolve assets and sources, compute edits and check permission to apply or undo a revision | Harness, HarnessAsset, Revision, Task, Case, Suite, Fixture, Lesson, Receipt |
-| Diagnosis | Interpret checks and authorized history and identify the target | CheckResult, Finding, DiagnosisRun |
 | Evaluation | Match cases, run trials, verify evidence and check comparability | Plan, Trial, Assessment, Comparison, evidence and progress |
 | Improvement | Plan verification, manage explorations and attempts, check authorization, budget and results, seal and return results | Exploration, Attempt and optional Selection |
 
@@ -27,17 +25,16 @@ Workspace reads selected tasks through the source Agent plugin. Each plugin owns
 
 The [CLI plugin](../decisions/implemented/architecture/2026-12-22-cli-plugin.en.md) exposes [one command](../decisions/proposed/product/2026-12-24-single-cli.en.md) for people and Agents. The optional Skill coordinates host tools. Plugins check permissions and replies.
 
-The menu and direct commands share Evaluation. Plugins estimate sessions. The CLI or host explains the plan and obtains permission. Runtime enforces declared effects. Workspace checks evidence and versions for both the apply preview and the write. Apply and undo need separate permission.
+Plugins estimate sessions. The CLI or host explains the plan and obtains permission. Runtime enforces declared effects. Workspace checks evidence and versions for both the apply preview and the write. Apply and undo need separate permission.
 
 | Task | Core plugins | Capabilities bound as needed |
 |---|---|---|
 | Read configuration | Workspace | Agent plugin, Storage |
-| Check or recheck | Workspace, Diagnosis | Agent plugin, Storage |
 | Review, apply, undo | Workspace | Storage, locking and controlled file operations. The entry obtains independent comparison evidence for the exact revision as needed. Workspace checks permissions and the cumulative diff or undo receipt. |
 | Query status or generate reports | Read services of the record owners | Storage |
 | Rescore archived evidence | Evaluation | Storage, Scorer and a review Agent if needed |
 | Verify triggers, compare versions or run suites | Workspace and Evaluation | Bind the Evaluator and Scorers as needed |
-| Run an improvement | Workspace and Improvement, plus Evaluation as needed | Select Rules or Harness². Bind checks, execution and review as needed |
+| Improve a Harness | Workspace and Improvement with Evaluation for trials | Harness² proposes candidates, runs trials within budget and compares outcomes |
 
 The CLI summarizes committed results. External benchmarks score independently after selection is sealed. Proposers cannot see judge results.
 
@@ -55,14 +52,6 @@ Agent plugins declare availability, models, Harness, trace and session capabilit
 
 Runtime defines Session and StructuredCall and verifies each role’s AgentSelection. It prevents silent substitutions. Improvement and review use separate read-only sessions. Codex places fixed built-in rules before task data. The current conversation can reuse instructions by digest. Task data and evidence travel separately.
 
-Each Agent plugin interprets its native configuration for static checks. Workspace uses these facts to organize [assets and dependencies](../decisions/proposed/architecture/2026-12-13-harness-assets.en.md). Revisions fix edits and dependencies. Evaluation records assembly, loading and outcomes separately.
-
-## Static checks and rule-based repair
-
-[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) requests a unique repair and a candidate recheck. Evaluation verifies static prerequisites.
-
-The [Diagnosis plugin](../decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md) verifies authorized Workspace evidence and freezes implementations before dispatch. [Diagnosis Agents](../decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md) share prompts and validate citations from on-demand reads. Hosts delegate authorized reviews to fresh subagents. Explicit model analysis reuses a bounded read-only thread per inquiry. Save reviews separately and verify source versions on retrieval.
-
 ## Independent evaluation
 
 The [Evaluator](../decisions/proposed/architecture/2026-12-19-evaluation-boundaries.en.md) designs the experiment and specifies sampling, pairing, scoring and review rules. Evaluation checks user constraints and capabilities and freezes the [Plan](../decisions/proposed/architecture/2026-12-13-evaluation-model.en.md). List unknowns separately. [Local](../decisions/proposed/architecture/2026-12-19-execution-environment.en.md) discovers approved tools. Only `WOMBAT_TOOLS` can override paths. Codex checks native isolation. DSH can delegate commands to the environment.
@@ -76,8 +65,6 @@ The standard Scorer package binds deterministic checks, content grading and blin
 [Improvement](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) freezes the goal, edit scope, protected behaviors, feedback, verification requirements, budget and Improvement Harness per exploration. Each Attempt links an approach to its revision and evidence.
 
 One Improver organizes attempts. Improvement records attempts and role calls separately. It verifies ownership, budget and verification requirements. Queries need no method plugin. Improvement can aggregate usage by role.
-
-Harness² selects built-in repair operators using evidence of defects.
 
 The proposal assigns drafts to the current Agent, reviews to host subagents and isolated trials to the Agent CLI. Only independent runs have Wombat budgets. Drafts and proposals share revision checks.
 

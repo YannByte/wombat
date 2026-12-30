@@ -8,13 +8,12 @@
 
 ```sh
 wombat --lang en
-wombat diagnose --help --lang zh
+wombat improve --help --lang zh
 wombat system doctor --lang en
 WOMBAT_LANG=en wombat --help
 ```
 
 语言优先级为 `--lang`、`WOMBAT_LANG`、系统语言、中文兼容默认值。支持 `zh` / `en` 及其地区标签。系统语言依次取非空的 `LC_ALL`、`LC_MESSAGES`、`LANG`，均未设置时使用运行环境的语言；`C` / `POSIX` 使用英文。显式指定不支持的语言报参数错误，无法匹配的系统语言回退中文。
-
 
 ## 用户页面与文案规则
 
@@ -32,8 +31,7 @@ WOMBAT_LANG=en wombat --help
 ## 模块边界
 
 - `plugins/interfaces/cli/src/language.ts` 提供语言选择和类型化插值。CLI 每次调用都向 `LocaleRuntime` 提供自己的字典。
-- 在 `plugins/interfaces/cli/src/copy/<feature>/` 同时编辑 `zh.ts` 和 `en.ts`。诊断用 `diagnose/`，通用提示用 `common/`。保留键名和具名参数。每条模板写完整消息，参数值仅作为数据插入一次。
-- 运行 `corepack pnpm copy:preview diagnose --lang zh --scenario mixed`，再换成 `--lang en`。场景可选 `empty`、`partial`、`recovered`、`unresolved` 或 `mixed`。省略 `--scenario` 可查看全部五组合成示例。预览不读取历史，也不调用模型。
+- 在 `plugins/interfaces/cli/src/copy/<feature>/` 同时编辑 `zh.ts` 和 `en.ts`。通用提示用 `common/`。保留键名和具名参数。每条模板写完整消息，参数值仅作为数据插入一次。
 - CLI 负责解析语言参数和环境变量。模块级标签使用延迟读取，避免启动时捕获旧语言。界面操作使用稳定标识，不能根据翻译后的文字判断业务动作。
 - 语言影响帮助、提示、标签、日期和紧凑数字展示。JSON 字段、错误码、模型标识、来源标题、用户内容及用量/金额不翻译。已知内核与宿主进度在展示层映射；未知内核诊断与来源问题原样保留。
 - 数量消息使用完整模板及原生 `Intl.PluralRules` 选择单复数；零、未知及两个独立计数分别处理。月桶展示本地语言的年月，不将日历日期转为宿主时区。配置指令 Token 标为估算，列表大小使用 KiB（1,024 B），保留准确字节证据并按原始数值排序。

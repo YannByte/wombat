@@ -35,7 +35,6 @@ export interface BatchContext {
 }
 
 export interface ExecutionContext extends BatchContext {
-  inspectCandidate?:import('./plan-exploration.js').ImprovementPorts['inspectCandidate'];
   evaluateTask:EvaluateTask;
   cancellation:AbortSignal;
   remaining():number;

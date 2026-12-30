@@ -35,7 +35,5 @@ export function harness2Binding(input:Extract<ImprovementCommand,{action:'improv
 
 // Validate the method's evidence requirements before the host reads history.
 export function proposalBinding(proposal:Proposal):ReturnType<typeof harness2Binding> {
-  if(proposal.issue && (!proposal.paths?.length || proposal.findings || proposal.options.mode!=='suggest'))
-    throw new CoreError('INVALID_ARGUMENT','Select a behavioral issue and explicit edit scope.');
   return harness2Binding({budget:proposal});
 }

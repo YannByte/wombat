@@ -6,8 +6,6 @@ export type Model =
   | EvaluationCase
   | CaseResult
   | Evidence
-  | HarnessAsset
-  | Harness
   | LessonUse
   | Attribution
   | LessonRevision
@@ -17,7 +15,6 @@ export type Model =
   | ModelList
   | EvaluationPlan
   | SkillEvaluation
-  | CheckResult
   | EvaluationRun
   | EvaluationTrial
   | EvaluationComparison
@@ -310,35 +307,6 @@ export interface Evidence {
   line?: number;
   column?: number;
 }
-export interface HarnessAsset {
-  id: string;
-  kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
-  name: string;
-  provider: string;
-  layer: "workspace" | "user" | "managed" | "builtin" | "extension" | "runtime";
-  path?: string;
-  nativeId?: string;
-  fingerprint?: string;
-  activation: "always" | "on_demand" | "explicit" | "event" | "conditional";
-  availability: "expected" | "shadowed" | "unconfirmed" | "blocked";
-  reason?: string;
-}
-export interface Harness {
-  agent: AgentId;
-  surface: string;
-  fingerprint: string;
-  assets: HarnessAsset[];
-  relations: {
-    from: string;
-    to?: string;
-    path?: string;
-    condition?: string;
-    kind: "contains" | "provides" | "references" | "requires" | "triggers" | "overrides";
-    state: "present" | "missing" | "unknown" | "blocked";
-    fingerprint?: string;
-  }[];
-  gaps: string[];
-}
 export interface LessonUse {
   lessonId: string;
   revision: string;
@@ -571,7 +539,7 @@ export interface ChangeResult {
   activationVersion: number;
   project: string;
   path: string;
-  origin: "check" | "skill" | "workspace" | "exploration";
+  origin: "skill" | "workspace" | "exploration";
   baseline?: {
     evaluationId: string;
     runId: string;
@@ -615,10 +583,6 @@ export interface ChangeResult {
      */
     after: string[];
   }[];
-  checkEvidence?: {
-    checkId: string;
-    findingId: string;
-  };
   status: "proposed" | "applying" | "applied" | "undoing" | "undone";
   receiptId?: string;
   appliedAt?: string;
@@ -691,32 +655,6 @@ export interface EvaluationPlan {
   reviews: {
     content: boolean;
     blind: boolean;
-  };
-  staticCheck?: {
-    /**
-     * @maxItems 64
-     */
-    materials: {
-      path: string;
-      sha256: string;
-    }[];
-    reference: {
-      checkId: string;
-      /**
-       * @minItems 1
-       * @maxItems 32
-       */
-      rules: string[];
-    };
-    factsSha256: string;
-    assemblySha256: string;
-    /**
-     * @maxItems 32
-     */
-    revisions: {
-      rule: string;
-      revision: string;
-    }[];
   };
   effort?: string;
   speed?: "fast";
@@ -962,171 +900,6 @@ export interface SkillCaseResult {
   turnId?: string;
   itemId?: string;
   reason?: string;
-}
-export interface CheckResult {
-  candidate?: {
-    changeId: string;
-    revision: string;
-  };
-  assemblySha256: string;
-  factsSha256: string;
-  /**
-   * @maxItems 8
-   */
-  harnesses?: Harness[];
-  outputVersion: 2;
-  kind: "check";
-  checkId: string;
-  project: string;
-  cwd: string;
-  /**
-   * @maxItems 8
-   */
-  configurationAgents: AgentId[];
-  agentVersions: {
-    codex?: string;
-    "claude-code"?: string;
-    dsh?: string;
-    antigravity?: string;
-  };
-  /**
-   * @maxItems 8
-   */
-  capabilities: {
-    agent: AgentId;
-    discovery: boolean;
-    loadObservation: boolean;
-    isolatedExecution: boolean;
-  }[];
-  coverage?: {
-    skillRoots: {
-      agent: AgentId;
-      path: string;
-      origin: "agent" | "source";
-      status: "scanned" | "absent" | "partial" | "unconfirmed";
-    }[];
-    readFiles: string[];
-    documents: string[];
-    excluded: {
-      path: string;
-      reason: string;
-    }[];
-    /**
-     * @maxItems 16
-     */
-    limits: string[];
-  };
-  findings: Finding[];
-  truncated: boolean;
-  previousCheckId?: string;
-  /**
-   * @maxItems 64
-   */
-  incomparable?: string[];
-  changes?: {
-    new: number;
-    resolved: number;
-    removed: number;
-    open: number;
-    unmatched: number;
-  };
-  summary?: {
-    reportPath: string;
-    environment?: DiagnosisEnvironment;
-    totals: {
-      passed: number;
-      issue: number;
-      unconfirmed: number;
-      not_applicable: number;
-    };
-    matched: number;
-    returned: number;
-    coverage: {
-      skillRoots: number;
-      readFiles: number;
-      documents: number;
-      excluded: number;
-    };
-  };
-}
-export interface Finding {
-  id: string;
-  subject: string;
-  rule: string;
-  revision: string;
-  agent: AgentId;
-  agentVersion?: string;
-  cwd: string;
-  status: "passed" | "issue" | "unconfirmed" | "not_applicable";
-  effect: "defect" | "advice" | "policy";
-  severity: "info" | "warning" | "error";
-  maturity: "static" | "documented" | "observed";
-  scope: "workspace" | "task";
-  fact?: StaticObservation;
-  message: string;
-  /**
-   * @maxItems 12
-   */
-  evidence: Evidence[];
-  repairable?: boolean;
-  approval?: boolean;
-  causedBy?: string;
-  evidenceOmitted?: number;
-  previousStatus?: "passed" | "issue" | "unconfirmed" | "not_applicable";
-  correspondence?: "matched" | "removed" | "new" | "unmatched" | "revision_changed" | "scope_changed";
-}
-export interface StaticObservation {
-  state: "present" | "missing" | "unknown" | "invalid" | "irrelevant" | "blocked" | "shadowed";
-  target?: "package" | "script" | "make" | "reference" | "variable";
-  name?: string;
-  provider?: string;
-  host?: string;
-  approval?: boolean;
-  constraint?: "outside" | "truncated" | "omitted" | "generated" | "conditional";
-}
-export interface DiagnosisEnvironment {
-  project: string;
-  cwd: string;
-  /**
-   * @maxItems 8
-   */
-  configurationAgents: AgentId[];
-  agentVersions: {
-    codex?: string;
-    "claude-code"?: string;
-    dsh?: string;
-    antigravity?: string;
-  };
-  assets: number;
-  /**
-   * @maxItems 8
-   */
-  counts: {
-    kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
-    count: number;
-  }[];
-  /**
-   * @maxItems 8
-   */
-  examples: {
-    agent: AgentId;
-    id: string;
-    kind: "instruction" | "memory" | "skill" | "tool" | "agent" | "hook" | "extension" | "configuration";
-    name: string;
-    path?: string;
-    fingerprint?: string;
-    layer: "workspace" | "user" | "managed" | "builtin" | "extension" | "runtime";
-    activation: "always" | "on_demand" | "explicit" | "event" | "conditional";
-    availability: "expected" | "shadowed" | "unconfirmed" | "blocked";
-  }[];
-  /**
-   * @maxItems 8
-   */
-  gaps: string[];
-  excluded: number;
-  truncated: boolean;
-  omitted: boolean;
-  reportPath: string;
 }
 export interface EvaluationRun {
   runState?: RunState;

@@ -1,8 +1,7 @@
 import metadata from '../../package.json' with {type:'json'};
 import {esc,references} from './report-html.js';
 import {hostTrialLines,hostTrialView} from './report-trial.js';
-import {diagnosisView} from './report-diagnosis.js';
-import type {ImprovementResult,DiagnosisResult} from '../contracts.js';
+import type {ImprovementResult} from '../contracts.js';
 import {reportStyle} from './report-style.js';
 import type {TrialSummary,ComparisonReview,editSummary} from '@wombat/evaluation';
 import {label,locale,t,knownLabel} from '../copy/index.js';
@@ -219,15 +218,15 @@ function improvementView(data:Data){
   const [lead,...facts]=improvementLead(data);
   const heading=lead??(tasks?.some(task=>task.outcome==='regressed')?t('cli.report.keep'):
     data.verifiedRevision==='behavioral'?t('cli.report.verified'):
-    data.verifiedRevision==='static'?t('cli.report.staticOnly'):t('cli.report.notAssessed'));
+    t('cli.report.notAssessed'));
   const results=tasks?.length?'<h2>'+t('cli.report.preview')+'</h2><section>'+tasks.map(task=>
     side(code(task.criterionId),esc(translated(task.before))+' → '+esc(translated(task.after))+
       ' · <b class="'+(task.outcome==='regressed'?'risk':'')+'">'+esc(translated(task.outcome))+'</b>')).join('')+'</section>':'';
   const evidence=(attempts??[]).map((a,i)=>{
     const ref=a.evidence;
     return '<div class="round"><b>'+t('cli.report.attempt',{number:i+1})+'</b> · '+
-      (ref?t('cli.report.trial'):a.recheckId?t('cli.report.static'):t('cli.report.noMatch'))+
-      references([a.attemptId,ref?.evaluationId,ref?.runId,ref?.trialId,a.recheckId,a.revision?.changeId,a.revision?.revision])+'</div>';
+      (ref?t('cli.report.trial'):t('cli.report.noMatch'))+
+      references([a.attemptId,ref?.evaluationId,ref?.runId,ref?.trialId,a.revision?.changeId,a.revision?.revision])+'</div>';
   }).join('');
   const reason=translated(data.reason,'');
   const summary=[t('cli.field.attempts')+' '+numeric(data.attempts),lead?'':translated(data.state),lead?'':reason].filter(Boolean).join(' · ');
@@ -254,21 +253,20 @@ export function offlineReport(data:Data,projectId:string){
   const comparison=c&&comparisonView(c);
   const improvement=data.attempts!==undefined?improvementView(data):undefined;
   const host=data.nativeTrial?hostTrialView(data as TrialSummary):undefined;
-  const diagnosis=data.kind==='diagnosis'?diagnosisView(data.diagnosis as DiagnosisResult,data.selected as {id:string;lines:string[]}|undefined):undefined;
-  const heading=diagnosis?.heading??host?.heading??(c?advice(c):improvement?.heading??t('cli.report.notAssessed'));
+  const heading=host?.heading??(c?advice(c):improvement?.heading??t('cli.report.notAssessed'));
   const coverage=host?'':['planned','executed','conclusive','unconfirmed'].filter(k=>typeof data[k]==='number')
     .map(k=>esc(label(k,'field'))+' '+numeric(data[k])).join(' · ');
   const conditions=[data.agent,...Array.isArray(data.models)?data.models:[]].filter(Boolean).map(code);
-  const lead=diagnosis?.lead??host?.lead??(c?outcomeLines(data,c):improvement?.facts??[]).map(line=>'<p>'+esc(line)+'</p>').join('');
-  const identity=references([projectId,data.id,data.runId,data.changeId,data.revision,data.assemblySha256,data.inputsSha256,data.environmentSha256,...diagnosis?.ids??[]],t('cli.report.identity'));
+  const lead=host?.lead??(c?outcomeLines(data,c):improvement?.facts??[]).map(line=>'<p>'+esc(line)+'</p>').join('');
+  const identity=references([projectId,data.id,data.runId,data.changeId,data.revision,data.assemblySha256,data.inputsSha256,data.environmentSha256],t('cli.report.identity'));
   return '<!doctype html><html lang="'+locale()+'"><meta charset="utf-8">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'+
     '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Wombat · '+esc(heading)+'</title><style>'+reportStyle+'</style>'+
     '<main><header id="top" tabindex="-1"><small>Wombat '+esc(metadata.version)+' · '+t('cli.report.snapshot')+' · '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC</small>'+
     '<h1>'+esc(heading)+'</h1>'+lead+(coverage?'<p>'+coverage+'</p>':'')+identity+'<small>'+t('cli.report.frozen')+'</small></header>'+
-    (diagnosis?.summary??host?.summary??comparison?.summary??improvement?.summary??unknown())+
+    (host?.summary??comparison?.summary??improvement?.summary??unknown())+
     (c?.criteria.length?'<p class="muted">'+t('cli.report.association')+'</p>':'')+
     (host?.evidence??comparison?.evidence??improvement?.evidence??'')+changeView(data,comparison?.edits??'')+
     (conditions.length?'<h2>'+t('cli.report.conditions')+'</h2><p>'+conditions.join(' · ')+'</p>':'')+
-    (diagnosis?'':host?.usage??usageView(data,!!improvement))+'</main></html>';
+    (host?.usage??usageView(data,!!improvement))+'</main></html>';
 }

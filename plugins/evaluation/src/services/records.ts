@@ -63,8 +63,6 @@ export function decodeEvaluation(project:string,id:string,row:{value:unknown;ver
   const {plan,request,runs,requests}=value;
   if (!isEvaluationPlan(plan) || (plan.status==='ready' && !plan.environment) || plan.project!==project || plan.evaluationId!==id ||
       !isPlanRequest(request) || JSON.stringify(request.companions)!==JSON.stringify(plan.companions) || JSON.stringify(request.requires)!==JSON.stringify(plan.requires) ||
-      request.staticCheck?.checkId!==plan.staticCheck?.reference.checkId ||
-      JSON.stringify(request.staticCheck?.rules)!==JSON.stringify(plan.staticCheck?.reference.rules) ||
       (request.mode === 'baseline' ? plan.mode !== 'baseline' || request.target !== plan.target :
         request.changeId !== plan.changeId || request.revision !== plan.revision) ||
       typeof request.prompt !== 'string' || digest(request.prompt) !== plan.promptSha256 ||

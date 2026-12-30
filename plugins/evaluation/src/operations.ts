@@ -49,8 +49,8 @@ export function evaluationOperationsFor(workspace:{service:WorkspaceReader;agent
     agent: execution.task,role:execution.role,assemblySha256:fingerprint };
   return {
     client:evaluationClient(service,ports),evidence,fingerprint,
-    async invoke(request: Exclude<EvaluationRequest,{action:'evaluation_assessment'|'evaluation_rescore'|'suite_summarize'}>, query: Pick<RunContext,'progress'|'step'>,checkProof?:EvaluationPorts['checkProof']): Promise<SkillEvaluation|SuiteResult|EvaluationResult> {
-      const authorized={...ports,checkProof,step:query.step,authorize:scopeFor(evaluationOperations[request.action],fingerprint,{
+    async invoke(request: Exclude<EvaluationRequest,{action:'evaluation_assessment'|'evaluation_rescore'|'suite_summarize'}>, query: Pick<RunContext,'progress'|'step'>): Promise<SkillEvaluation|SuiteResult|EvaluationResult> {
+      const authorized={...ports,step:query.step,authorize:scopeFor(evaluationOperations[request.action],fingerprint,{
         continues:request.action==='evaluation_resume'?[evaluationOperations.evaluation_run,evaluationOperations.evaluation_rerun]:
           request.action==='suite_resume'?[evaluationOperations.suite_run]:undefined,
       })};

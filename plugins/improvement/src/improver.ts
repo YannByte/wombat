@@ -5,9 +5,7 @@ import type {Reflector} from './ports/reflector.js';
 
 export type RevisionRef = Readonly<ImprovementResult['candidates'][number]>;
 export type TrialRef = Readonly<NonNullable<ImprovementResult['attempts'][number]['evidence']>>;
-export type FindingRef = Extract<ImprovementResult['source'], {findingId:string}>;
 export type FeedbackRef =
-  | {kind:'finding'; ref:FindingRef}
   | {kind:'correction'; ref:{path:string; line?:number}}
   | {kind:'execution'; ref:{taskId:string}}
   | {kind:'evaluation'; ref:ExplorationResult['baseline']}
@@ -48,8 +46,6 @@ export type Attempt=Readonly<{
   revision?:RevisionRef;
   evidence?:TrialRef;
   reusedFrom?:string;
-  recheckId?:string;
-  rechecks?:ImprovementResult['attempts'][number]['rechecks'];
   role:string;
   metadata?:Readonly<Record<string,string>>;
   parents?:readonly RevisionRef[];
@@ -68,11 +64,7 @@ export interface ImprovementContext<State=MethodState,Options=MethodOptions> {
   // registering edits, and reuses their operation IDs after interruption.
   readonly attempts:{progress(completed:number):void};
   readonly revisions:{
-    register(batch:AttemptBatch | {finding:FindingRef}):Promise<void>;
-  };
-  readonly checks?:{
-    inspect(ref:FindingRef):boolean;
-    recheck(attemptId:string,ref?:FindingRef):boolean;
+    register(batch:AttemptBatch):Promise<void>;
   };
   readonly agents?:{
     sessionCost(role:string):number;

@@ -78,7 +78,7 @@ function makeSide(io:EvaluationFiles, sandbox:ReturnType<SkillProbeFactory>, lab
 
   const scope = { agent, project: root, cwd: root };
   const inventory = collectFiles(io, root);
-  const { facts, sources, roots } = staticAgent.skills(inventory, scope, []);
+  const { facts, sources, roots } = staticAgent.skills(inventory, scope);
   const file = path.join(root, target);
   const targetSubject = facts.find(subject => subject.evidence[0]?.source === file);
   const expectedName = path.basename(path.dirname(file));

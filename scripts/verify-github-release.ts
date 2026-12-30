@@ -95,9 +95,8 @@ try {
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Doctor changed product data');
 
 
-  assert.ok(query(['--help']).commands.includes('diagnose'));
+  assert.ok(query(['--help']).commands.includes('improve'));
   assert.ok(query(['trial','--help']).commands.includes('preview'));
-  assert.equal(query(['diagnose','review','D1'],1).error.code, 'AUTHORIZATION_REQUIRED');
   assert.equal(query(['usage'], 1).error.code, 'INVALID_ARGUMENT');
   assert.equal(query(['change','review','--change-id','invalid'],1).error.code, 'INVALID_ARGUMENT');
   assert.deepEqual(existsSync(dataHome) ? inventory(dataHome) : [], doctorDataBefore, 'Read-only commands changed product data');
@@ -110,27 +109,14 @@ try {
   const optional = path.join(scratch,'optional','wombat');
   mkdirSync(optional,{recursive:true});
   writeFileSync(path.join(optional,'SKILL.md'),readFileSync(path.join(skill,'SKILL.md')));
-  assert.match(readFileSync(path.join(optional,'SKILL.md'),'utf8'),/wombat diagnose/);
+  assert.match(readFileSync(path.join(optional,'SKILL.md'),'utf8'),/wombat improve/);
   rmSync(optional,{recursive:true});
-  const scan=['diagnose','--project',workspace,'--rule','workflow.entry'];
-  const check=query(scan).data.check;
-  assert.equal(check.findings[0].status,'issue');
-  const repair=query(['improve','start','--project',workspace,'--check-id',check.checkId,'--finding-id',check.findings[0].id]);
-  assert.equal(repair.reason,'RECHECK_PASSED');
-  const {changeId,revision}=repair.candidates[0];
+  const replacement=path.join(scratch,'candidate.md');
+  writeFileSync(replacement,readFileSync(instructions,'utf8').replace('verify:installation','verify:install'));
+  const {changeId,revision}=query(['change','propose','--project',workspace,'--path','AGENTS.md',
+    '--expected-sha256',hashFile(instructions),'--goal','Use the install script','--content-file',replacement]);
   const pin=['--project',workspace,'--change-id',changeId,'--revision',revision];
   const change=query(['change','review',...pin]);
-  const candidateFile=path.join(scratch,'candidate.json');
-  writeFileSync(candidateFile,JSON.stringify({changeId,revision}));
-  const candidate=query([...scan,'--candidate-file',candidateFile]).data.check;
-  // The default summary omits passed findings. Check the exact candidate
-  // through the installed CLI and reject an empty or inconclusive result.
-  assert.equal(candidate.summary.totals.issue, 0, 'Candidate still has an issue');
-  assert.equal(candidate.summary.totals.unconfirmed, 0, 'Candidate check is inconclusive');
-  const verified=query(['diagnose','findings','--project',workspace,'--check-id',candidate.checkId,'--rule','workflow.entry','--status','passed']).data;
-  assert.equal(verified.checkId, candidate.checkId);
-  assert.equal(verified.findings[0]?.rule, 'workflow.entry', 'Missing successful workflow entry check');
-  assert.equal(verified.findings[0].status, 'passed');
   const applied=query(['change','apply',...pin,'--activation-version',String(change.activationVersion)]);
   assert.equal(applied.status,'applied');
   assert.match(readFileSync(instructions,'utf8'),/verify:install`/);

@@ -41,8 +41,8 @@ export async function report({project,id,runId,sections=[]}:ReportRequest,call:R
       stage,trial,
       regressions,
       ...changes(review),...show('tasks')?{tasks:history.observations?.length?history.observations:null}:{},
-      ...show('evidence')?{gaps:history.gaps,evidence:history.attempts.map(({attemptId,reason,evidence,recheckId,revision})=>
-        ({attemptId,reason,evidence,recheckId,revision}))}: {},
+      ...show('evidence')?{gaps:history.gaps,evidence:history.attempts.map(({attemptId,reason,evidence,revision})=>
+        ({attemptId,reason,evidence,revision}))}: {},
       ...show('details')?{candidates:history.candidates,decision:history.decision,assemblySha256:history.assemblySha256,verifiedRevision,
         elapsedMs:history.runState?.usage.elapsedMs,sessions:history.runState?.usage.sessions??history.tokenUsage?.total.sessions}:{},
       attempts:history.attempts.length,verification:history.verification,selection:history.selection,

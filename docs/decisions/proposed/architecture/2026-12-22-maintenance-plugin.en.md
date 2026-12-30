@@ -28,7 +28,7 @@ Maintenance owns only the managed CLI. Check ownership, receipts, digests and co
 
 Compose local checks, release queries and updates separately within one package. The host and plugin share a standalone function that identifies the installation without writing to it. The host can use it to locate the compilation cache at startup without loading maintenance components. Start normally if the cache is unavailable. Before an update, verify the entry, directory ownership and current pointer again. A cache path grants no update permission.
 
-Maintenance reads no task history and needs no workspace database, Agent or model. Diagnosis owns Harness checks. Evaluation owns human review under `system review`. If a maintenance capability is missing, report it only for affected operations. Help, diagnosis, evaluation, improvement and existing result queries retain their own prerequisites.
+Maintenance reads no task history and needs no workspace database, Agent or model. Evaluation owns human review under `system review`. If a maintenance capability is missing, report it only for affected operations. Help, evaluation, improvement and existing result queries retain their own prerequisites.
 
 ### Failure and recovery
 

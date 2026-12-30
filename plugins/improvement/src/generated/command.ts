@@ -31,18 +31,6 @@ export type Command =
           path: string;
           line?: number;
         };
-        /**
-         * @minItems 1
-         * @maxItems 8
-         */
-        findings?: {
-          checkId: string;
-          findingId: string;
-        }[];
-        issue?: {
-          diagnosisId: string;
-          issueId: string;
-        };
         options: {
           [k: string]: string | string[];
         };
@@ -55,14 +43,6 @@ export type Command =
         maxSessions?: number;
         requestId: string;
       };
-    }
-  | {
-      action: "improvement_start";
-      stepBudgetMs?: number;
-      timeoutMs?: number;
-      project: string;
-      checkId: string;
-      findingId: string;
     }
   | {
       action: "improvement_resume";
@@ -86,14 +66,6 @@ export type Command =
        * @maxItems 7
        */
       companions?: string[];
-      staticCheck?: {
-        checkId: string;
-        /**
-         * @minItems 1
-         * @maxItems 32
-         */
-        rules: string[];
-      };
       operationId?: string;
       effectiveScope?: "workspace" | "workspace+user";
       /**
@@ -187,18 +159,6 @@ export type Command =
          */
         currentRoles?: string[];
         steps?: number;
-        /**
-         * @minItems 1
-         * @maxItems 8
-         */
-        findings?: {
-          checkId: string;
-          findingId: string;
-        }[];
-        issue?: {
-          diagnosisId: string;
-          issueId: string;
-        };
         deliveryChecks?: string;
         improverAgent?: "codex" | "claude-code" | "dsh" | "antigravity";
         improverEffort?: string;
@@ -222,26 +182,6 @@ export type Command =
        * @maxItems 8
        */
       paths?: string[];
-      /**
-       * @minItems 1
-       * @maxItems 8
-       */
-      findings?: {
-        checkId: string;
-        findingId: string;
-      }[];
-      issue?: {
-        diagnosisId: string;
-        issueId: string;
-      };
-      staticCheck?: {
-        checkId: string;
-        /**
-         * @minItems 1
-         * @maxItems 32
-         */
-        rules: string[];
-      };
       goal: string;
       agent: "codex" | "claude-code" | "dsh" | "antigravity";
       model: string;

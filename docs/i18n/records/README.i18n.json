@@ -6,8 +6,8 @@
       "en": "57c39562c0f0f77cc65fa463f23b454371719cbbd2f408731a722d2d6e928562"
     },
     "/wombat-make-your-agent-work-better": {
-      "zh": "41f1c9161e8eb11a2f27dfc49c8282b08937cfb082c5dba043cd5957f66caaa7",
-      "en": "6cf7e59a5a682f7f5557e62b3ad00b0b1f11cfba033871ec682563219483314d"
+      "zh": "f021d3b0980fc45bd614f1c9581072dfe9ac1e5033f189f7dcca2b0ddd0982c0",
+      "en": "417e8dc7062706f8a3ab081788267350190693c84ad71468903291a22dbeca52"
     },
     "/wombat-make-your-agent-work-better/quick-start": {
       "zh": "a007a9327335aebfbc86fbe11b396ccdeaa58265b21a25bcaa78b14dd562a870",
@@ -22,16 +22,16 @@
       "en": "397e6c0a1a9d545ce1c1044b14112bcc542c05158c0782eba69343af10a568b6"
     },
     "/wombat-make-your-agent-work-better/quick-start/use-the-terminal": {
-      "zh": "81fdf111e2f8edf9b1b71e0483c6a1c5537a901220b2654b36ad12be7bb03cae",
-      "en": "76b326571d7a0f8d7b40eacd1628e97470df5a3ea15fe0262abe8874c9070c28"
+      "zh": "750d904f0b7cd1bcceb3125560da03ddc8020a08e69c8c990df8fcdf1483b13d",
+      "en": "79069fe296bd28750430528d7486927dffd98151d15cec37875b13d97d0fdf7d"
     },
     "/wombat-make-your-agent-work-better/what-can-you-do-with-wombat": {
       "zh": "4009fa375e38c92b0bb9473332ee9694416f9f84c6945a74b19c885398fa70b9",
       "en": "b059d274fa5e504dac49c353e2f3b4cf1bec56f31f8125e25ff90bc215fb77a5"
     },
-    "/wombat-make-your-agent-work-better/what-can-you-do-with-wombat/find-recurring-problems": {
-      "zh": "8e4324c7b24090641c07c7ef82a9d46f054da69ab416a421ccfe5f3ff9933cc1",
-      "en": "5c4b53a084fd214bd06d0eebf8ca35ed12ca22625163a71a5b0349afacbafa67"
+    "/wombat-make-your-agent-work-better/what-can-you-do-with-wombat/start-with-a-real-task": {
+      "zh": "dcedde32da6de59fa5a61d37a57ede76cf682ebf2819069c9e2ed4c9a4377971",
+      "en": "0159520e63e601bcef756451a40e088a5fc78c51dbabeda9327f03d99d96a505"
     },
     "/wombat-make-your-agent-work-better/what-can-you-do-with-wombat/check-when-a-skill-triggers": {
       "zh": "fe3016a471e62ca9bec85a822c3d3d27667e102d008790387b6d7270e4d38918",
@@ -58,11 +58,11 @@
       "en": "f70d98fddf6d2ebe68fccfaab0f66399804d34e5dedeb92c99a9957c75ce7413"
     },
     "/wombat-make-your-agent-work-better/keep-improving-your-agent/3-test-both-versions-on-the-same-task": {
-      "zh": "ae500afb18467d90532b62bf7c2bf1eaf4888c995adf3413c10fc3dded35e50e",
-      "en": "701de51e9af5932c8472d7eaa684d4c3506efff3297b76c516d00478758dbaa9"
+      "zh": "0bd7ad5bb23a834a6fb99c0233fa645ac6cd8ac1af00d25928593eb4ecb3bf65",
+      "en": "3e4e917d6a206deb7c77cc385154512cf11fc42c3a5cfcc8ef0cb28028de88ac"
     },
     "/wombat-make-your-agent-work-better/keep-improving-your-agent/4-decide-what-to-keep": {
-      "zh": "048cead334b473931c0179142546c4b62ba5b10a86a8cac6d331b173b8ee05eb",
+      "zh": "5d6a34d1bd54efd84f9c43631ec4ba428eb4a511b27f658fa2d90ca22cd04a19",
       "en": "0859518763db70873905be2a3bda368e76a6cf3966e26fa7e7cf5dd75540b4c3"
     },
     "/wombat-make-your-agent-work-better/keep-improving-your-agent/5-reuse-what-you-learned": {
@@ -70,12 +70,12 @@
       "en": "cc175ed683e36589fb478d0d52e2bed33f2d631f6c284def77c2d658a841f789"
     },
     "/wombat-make-your-agent-work-better/supported-agents": {
-      "zh": "22cb65a6961dc985e6e498c9f06bd3d9e0d3e32c924a2fad55ca8a9294acf822",
-      "en": "8229e6c3196225fad1350e8347e3a53ced8a902fadfae7aaf325e69b569df5d1"
+      "zh": "30e357bec47a9382e9fa5b5a1cb123ec62a6a5b6ade3a79f171131b22b63fc82",
+      "en": "e4ab77c7be6cd373e4f7c2631ab72ec5dda5b7b3aaa3cbd19c9739e710fcb41e"
     },
     "/wombat-make-your-agent-work-better/local-data-and-model-calls": {
-      "zh": "51b89296a9b2ebdbfc30d02c9df94f878529402d168bd4c0b74a562ba2009aef",
-      "en": "fc017683903dedbc253ff5148e35de0ab2e16c10bff0fe13432ddd3341a203c0"
+      "zh": "6acd24035f80e3524991aedbc7edc544f99310512533eabeef9315f0ed5e65db",
+      "en": "058c8ab99f4ad7faab7d48650883902364291b822ffa2cf26d80974bc74dee05"
     },
     "/wombat-make-your-agent-work-better/update": {
       "zh": "394ac3b785a6d95afbe12682b9f4d7ccdaa2bf3e19e2ff92b1eadfec73f36901",

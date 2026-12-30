@@ -3,8 +3,7 @@ import test from 'node:test';
 import {mkdirSync,lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {affectedAssets,checkDependencies,collectFiles,nativeFact,staticHarness,type Source,type StaticWorkspaceAgent} from '../src/index.js';
-import {observeAgent} from '../src/services/observations.js';
+import {nativeFact} from '../src/index.js';
 import {workspaceLayout} from '../src/domain/workspace-target.js';
 import {revisionDependencies,revisionView} from '../src/domain/change/dependencies.js';
 
@@ -13,48 +12,6 @@ const io={
   readRegular:(name:string)=>({text:readFileSync(name,'utf8'),mode:lstatSync(name).mode}),
   entries:(name:string)=>readdirSync(name,{withFileTypes:true}),
 };
-const project=path.resolve('/project');
-const scope={project,cwd:project,agent:'codex'} as const;
-function graph(script?:string) {
-  const names=['one','two','optional'].map(name=>path.join(project,name,'SKILL.md'));
-  const text=new Map(names.map((name,i)=>[name,(i===2?'If enabled, ':'')+'Read [guide](../guide.md)']));
-  text.set(path.join(project,'guide.md'),'Read [details](details.md)');
-  text.set(path.join(project,'details.md'),'Read [cycle](guide.md)\n\nRun `node scripts/report.js`');
-  if (script) text.set(path.join(project,'scripts','report.js'),script);
-  const files=collectFiles(io,scope.project,undefined,text);
-  const sources=names.map(files.file);
-  return staticHarness(files,scope,fixtureAgent(sources));
-}
-
-function fixtureAgent(sources:Source[]) {
-  const agent:StaticWorkspaceAgent={
-    instructionTarget:()=>'',matchesLayout:()=>true,skillConflict:()=>false,supportsOverlay:()=>false,
-    personalTarget:()=>undefined,surface:()=>'fixture',directories:()=>[],defaultAgent:()=>'codex',
-    bundle:()=>[],observe:()=>[],
-    configuration:()=>({records:[],facts:[],hooks:[]}),
-    instructions:()=>({instructions:[],dependencies:[],observed:[],equivalent:new Map(),truncated:new Set(),uncertain:false}),
-    imports:()=>undefined,
-    skills:()=>({roots:[],sources,facts:sources.map(file=>nativeFact(file,'present','skill'))}),
-  };
-  return agent;
-}
-
-test('a manifest-only inspection never reads task, configuration or workflow inputs',()=>{
-  const skill=path.join(project,'monthly','SKILL.md');
-  const files=collectFiles(io,scope.project,undefined,new Map([[skill,'Read [guide](guide.md)']]));
-  const unexpected=():never=>assert.fail('An unrelated fact provider was called');
-  const agent={...fixtureAgent([files.file(skill)]),configuration:unexpected,instructions:unexpected,
-    imports:unexpected,bundle:unexpected,observe:unexpected};
-  const result=observeAgent(files,scope,agent,{project:scope.project,task:{hook:'Stop'},requiredInstructions:['ENTRY.md']},
-    [],new Set(['manifests']));
-  assert.equal(result.inputs.manifests.length,1);
-  assert.ok(Object.isFrozen(result.inputs.manifests[0].evidence[0]));
-  assert.ok(Object.isFrozen(result.inputs.manifests));
-  assert.deepEqual(result.documents,[]);
-  assert.deepEqual(result.inputs.instructions.required,[]);
-  assert.deepEqual(files.readFiles(),[skill]);
-});
-
 test('editing a nested instruction preserves the root trial layout and excludes private files',()=>{
   const layout=workspaceLayout([{instructionTarget:'ENTRY.md',skillDirectories:['.agent/skills']}]);
   assert.equal(layout.editEntry('one/two/ENTRY.md'),'ENTRY.md');
@@ -96,20 +53,6 @@ test('native imports pin nested materials, their absence and the candidate overl
   writeFileSync(input,'after');
   assert.throws(()=>revisionView(storage,root,edits,guards),{code:'CHANGE_CONFLICT'});
   assert.deepEqual(revisionDependencies(storage,root,[{path:path.join(root,'OTHER.md'),after:'include guide'}]).guards,[]);
-});
-
-test('nested references and cycles retain all owners without duplicate findings',()=>{
-  const {harness,dependencies}=graph('script');
-  assert.equal(dependencies.workflows.length,1);
-  const target={path:'scripts/report.js'};
-  assert.deepEqual(affectedAssets(harness,target).map(item=>item.name).sort(),['one','optional','two']);
-  assert.equal(harness.relations.filter(edge=>edge.path===target.path && edge.kind==='requires').length,2);
-  assert.notEqual(harness.fingerprint,graph('changed').harness.fingerprint);
-  const missing=graph().harness;
-  for (const asset of missing.assets) {
-    const blocked=checkDependencies(missing,[asset.id]).blocked.some(edge=>edge.path===target.path);
-    assert.equal(blocked,asset.name!=='optional');
-  }
 });
 
 test('the candidate view pins required dependencies and overlays every edited file',t=>{
@@ -183,26 +126,6 @@ test('a missing dependency remains inspectable but cannot silently acquire a new
   writeFileSync(guide,'new');
   assert.equal(view.file(guide).state,'missing');
   assert.throws(()=>revisionView(io,root,edits,guards),{code:'CHANGE_CONFLICT'});
-});
-
-test('task evidence is collected only for the selected fact sources',()=>{
-  const files=collectFiles(io,scope.project);
-  const calls:{hook?:string;operations:readonly string[]}[]=[];
-  const agent:StaticWorkspaceAgent={...fixtureAgent([]),observe(_files,_scope,_hooks,_config,task) {
-    calls.push(task);
-    return [{kind:'hook',name:'Stop',declared:true,status:'active',evidence:[]},
-      {kind:'hook',name:'SessionStart',declared:true,status:'disabled',evidence:[]},
-      {kind:'policy',operation:'write',decision:'deny',evidence:[]},
-      {kind:'policy',operation:'network',decision:'allow',evidence:[]}];
-  }};
-  const query={project:scope.project,task:{hook:'Stop',requiredOperation:'write'}};
-  const permissions=observeAgent(files,scope,agent,query,[],new Set(['permissions'])).inputs;
-  assert.equal(permissions.permissions.observations.length,1);
-  assert.deepEqual(permissions.activation,[]);
-  const activation=observeAgent(files,scope,agent,query,[],new Set(['activation'])).inputs;
-  assert.equal(activation.activation.length,1);
-  assert.deepEqual(activation.permissions.observations,[]);
-  assert.deepEqual(calls,[{hook:undefined,operations:['write']},{hook:'Stop',operations:[]}]);
 });
 
 test('a binary task material is pinned without decoding and later edits invalidate it',t=>{

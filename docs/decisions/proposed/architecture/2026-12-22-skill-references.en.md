@@ -20,4 +20,4 @@ Separate host packaging and command protocols add version and recovery work. Emb
 
 ## Acceptance criteria
 
-Compare existing versions without prior diagnosis or proposals. Keep evidence and stop affected steps when capabilities are missing. Verify help and saved results across upgrades.
+Compare existing versions without prior proposals. Keep evidence and stop affected steps when capabilities are missing. Verify help and saved results across upgrades.

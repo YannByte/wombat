@@ -77,20 +77,6 @@ export const definitions = {
     source: text, basis: enumOf('static', 'agent_observation', 'execution'), fingerprint: optional(text),
     detail: text, line: optional(integer), column: optional(integer),
   }),
-  HarnessAsset: shape({
-    id:digest, kind:enumOf('instruction','memory','skill','tool','agent','hook','extension','configuration'),
-    name:text, provider:text, layer:enumOf('workspace','user','managed','builtin','extension','runtime'),
-    path:optional(text), nativeId:optional(text), fingerprint:optional(digest),
-    activation:enumOf('always','on_demand','explicit','event','conditional'),
-    availability:enumOf('expected','shadowed','unconfirmed','blocked'), reason:optional(text),
-  }),
-  Harness: shape({
-    agent, surface:text, fingerprint:digest, assets:{type:'array',items:ref('HarnessAsset')},
-    relations:{type:'array',items:shape({from:digest,to:optional(digest),path:optional(text),condition:optional(text),
-      kind:enumOf('contains','provides','references','requires','triggers','overrides'),
-      state:enumOf('present','missing','unknown','blocked'),fingerprint:optional(digest)})},
-    gaps:{type:'array',items:text},
-  }),
   LessonUse: shape({
     lessonId: note, revision: digest, basis: lessonKind, effect: enumOf('criterion','component','practice'),
     criterionId: optional(note), sha256: optional(digest),
@@ -124,16 +110,15 @@ export const definitions = {
     executionScopeSha256:optional(digest),undoScopeSha256:optional(digest),
     outputVersion: { type: 'integer', const: 3 }, kind: property('change'), changeId: text,
     revision: digest, activeRevision: digest, activationVersion, project: text, path: text,
-    origin: enumOf('check', 'skill', 'workspace', 'exploration'), baseline:optional(evaluationRef), goal: note, parents: optional(list(parent, 100)),
+    origin: enumOf('skill', 'workspace', 'exploration'), baseline:optional(evaluationRef), goal: note, parents: optional(list(parent, 100)),
     lessonUses: optional(list(ref('LessonUse'), 8)),
     verification: optional(evaluationRef), beforeHash: nullableDigest, afterHash: digest, diff: text,
     edits:optional(list(shape({file:text,start:integer,next:integer,before:list(text,131072),after:list(text,131072)}),131072)),
-    checkEvidence: optional(shape({ checkId: text, findingId: text })),
     status: enumOf('proposed','applying','applied','undoing','undone'), receiptId: optional(text), appliedAt:optional(note),
     files:list(shape({path:note,beforeHash:nullableDigest,afterHash:digest,written:bool}),8),treeSha256:digest,unverifiedPaths:optional(list(note,7)),
   }),
 };
 
-export const references = {actions:['check'], results:['AgentList','ModelList','EvaluationPlan', 'SkillEvaluation', 'CheckResult', 'EvaluationRun', 'EvaluationTrial', 'EvaluationComparison', 'ReflectionResult']};
+export const references = {actions:[], results:['AgentList','ModelList','EvaluationPlan', 'SkillEvaluation', 'EvaluationRun', 'EvaluationTrial', 'EvaluationComparison', 'ReflectionResult']};
 export const records = ['EvaluationCase', 'CaseResult', 'TaskResult', 'LessonRevision'];
 export const results = ['ChangeResult', 'LessonResult', 'TaskList', 'TaskResult', 'CaseResult'] as const;

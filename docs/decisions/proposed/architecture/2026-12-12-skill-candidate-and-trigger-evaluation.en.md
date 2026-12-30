@@ -31,7 +31,7 @@ Skill iteration can start from a user-selected task excerpt or an existing draft
 |---|---|
 | Define the intent | Extract the goal, corrections, required tools and materials, deliverables, and in-scope vs. out-of-scope requests; reuse evidence-backed facts and ask only about gaps that affect behavior or acceptance. |
 | Plan paired trials | Present natural requests, baseline and candidate, preservation criteria, and expected session count; launch paired trials in the same execution window when feasible, running in parallel when isolation and budget allow or rechecking frozen conditions before each run. |
-| Review and diagnose next revision | Show baseline and candidate artifacts, itemized verdicts, and necessary traces side by side, binding user feedback to specific trials, criteria, or artifacts and locating issues in discovery metadata, instructions, materials, or criteria. Editing the Skill creates a new candidate revision; changing criteria creates a new evaluation plan while retaining original results. |
+| Review the next revision | Show baseline and candidate artifacts, itemized verdicts, and necessary traces side by side, binding user feedback to specific trials, criteria, or artifacts and locating issues in discovery metadata, instructions, materials, or criteria. Editing the Skill creates a new candidate revision; changing criteria creates a new evaluation plan while retaining original results. |
 
 ### Isolated verification of trigger descriptions
 

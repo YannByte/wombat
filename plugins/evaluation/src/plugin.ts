@@ -1,4 +1,3 @@
-import {traceRecord} from './services/trace-record.js';
 import {defineComponent} from 'cordis';
 import type {ScopeProvider} from '@wombat/runtime';
 import type {EvaluationStorage} from './storage.js';
@@ -63,12 +62,11 @@ export const skillProbePlugin=defineComponent({
 function lookup(storage:EvaluationStorage) {
   return {
     assessment:readAssessment.bind(null,storage),
-    traceRecord:traceRecord.bind(null,storage),
     evaluationState:evaluationState.bind(null,storage),
     suiteState:suiteState.bind(null,storage),
     plan(id:string) {
       const {plan}=readEvaluation(storage,id);
-      return {project:plan.project,staticCheck:plan.staticCheck?.reference,agent:plan.agent,content:plan.criteria.some(c=>c.kind==='content'),needs:{task:true,skill:false,...plan.reviews},
+      return {project:plan.project,agent:plan.agent,content:plan.criteria.some(c=>c.kind==='content'),needs:{task:true,skill:false,...plan.reviews},
         lessons:!!plan.lessons?.length,models:[plan.model],effort:plan.effort,speed:plan.speed,
         reviewerModel:plan.reviewerModel,reviewerEffort:plan.reviewerEffort,reviewerSpeed:plan.reviewerSpeed,reviewerAgent:plan.reviewerAgent};
     },

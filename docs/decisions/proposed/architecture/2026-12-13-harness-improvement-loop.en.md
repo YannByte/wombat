@@ -14,7 +14,7 @@ Under the [improvement method contract](2026-12-14-improvement-contract.en.md), 
 
 This decision supersedes fixed scheduling and mandatory reviews of each candidate in [framework Slice 4](2026-12-11-harness-rsi-framework-design.en.md) and the [orchestration design](2026-12-12-harness-rsi-orchestration-and-reflection.en.md). Keep role isolation, optional grading, human review, revision reselection and lesson confirmation. All callers share the [CLI operation contract](2026-12-13-host-operations.en.md).
 
-Harness² proposals can consult [built-in repair operators](2026-12-21-repair-operators.en.md). Record the chosen change and evidence. Trace retained edits through composition.
+Record the proposed change and its evidence. Trace retained edits through composition.
 
 ### Three modes and where they stop
 
@@ -140,7 +140,7 @@ Would the instruction still hold if valid new inputs changed the answer while th
 
 Suggest, Quick and Full can propose changes to one or more files across eight Harness components. The system prompt, guardrails, memory and tool guidance can share one standing instruction file. The target Agent layout identifies subagents, Skills, scripts and Hooks. Components describe the roles of files. One file can serve several roles. Workspace still uses asset types to manage sources and dependencies.
 
-Use the [operation contract](2026-12-13-host-operations.en.md) to set the edit scope. With an explicit scope, consider only the listed project-relative paths for edits. For automatic discovery, Workspace reads the target Agent layout and lists assets and dependencies within the discovery scope. Harness² uses the goal, authorized task materials and findings to suggest a minimal set of paths. Explain each proposed edit or addition. Discovery starts no model, runs no script and triggers no Hook. If evidence is insufficient or ambiguous, show gaps or alternatives and ask the caller to specify the scope.
+Use the [operation contract](2026-12-13-host-operations.en.md) to set the edit scope. With an explicit scope, consider only the listed project-relative paths for edits. For automatic discovery, Workspace reads the target Agent layout and lists assets and dependencies within the discovery scope. Harness² uses the goal, authorized task materials to suggest a minimal set of paths. Explain each proposed edit or addition. Discovery starts no model, runs no script and triggers no Hook. If evidence is insufficient or ambiguous, show gaps or alternatives and ask the caller to specify the scope.
 
 After the caller selects the scope, Improvement freezes canonical paths, existing versions or expected absences, and read-only dependencies with their fingerprints before dispatch. Any mode can edit a companion file alone. A Case entry, dependency or discovery result grants no edit permission. Report missing required files. Expansion requires a new plan. Resuming or changing modes cannot add newly discovered paths automatically.
 
@@ -164,7 +164,7 @@ For example, if the baseline and two candidates use the same manual, expose its 
 
 | Scope | Supply directly | Read by reference |
 |---|---|---|
-| Exploration | Goal, protected behavior, edit scope, stop conditions, remaining budget and checkpoint version | Frozen plan, cases and inputs, baseline, starting revision, confirmed lessons and authorized findings from Rules |
+| Exploration | Goal, protected behavior, edit scope, stop conditions, remaining budget and checkpoint version | Frozen plan, cases and inputs, baseline, starting revision, confirmed lessons |
 | Step | Step number, batch, branch, origin, progress, composition rationale and gaps | Proposals, revisions, trials and available assessments and comparisons. Locate samples by case version and repetition. |
 | Materials | Names, purpose, permitted scope and access instructions visible to the role | Original inputs, complete execution traces, commands, tool outputs, deliverables and grading records verified by their owners |
 
@@ -197,7 +197,7 @@ Apply the same reference scope and response checks to proposals, compositions an
 
 #### How to use historical evidence
 
-A proposal can cite task requirements, user corrections, authorized sources, findings, execution events or deliverable locations directly. Explain the decision that caused the problem, behavior to preserve and how to check the fix. Remove the requirement to cite a failed Grader verdict. Leads can guide investigation but cannot prove a fix or change frozen conditions.
+A proposal can cite task requirements, user corrections, authorized sources, execution events or deliverable locations directly. Explain the decision that caused the problem, behavior to preserve and how to check the fix. Remove the requirement to cite a failed Grader verdict. Leads can guide investigation but cannot prove a fix or change frozen conditions.
 
 For example, the first step restores sources but breaks a formula. The second fixes the formula but loses formatting. The third can inspect both saved workbooks, the ledger and the traces to recover the first format and keep the second formula. The executor receives only the task, inputs and composed revision.
 
@@ -207,7 +207,7 @@ Follow the [upstream examples of shared baselines, call fingerprints and the exp
 
 | Existing record | What can be reused and when |
 |---|---|
-| Real task, user correction, finding or current asset | Workspace supplies authorized references. For example, cite duplicate instructions to propose a shorter version. Missing execution facts remain unknown. An ordinary conversation trace or partial output from a timeout cannot serve as a successful baseline |
+| Real task, user correction or current asset | Workspace supplies authorized references. For example, cite duplicate instructions to propose a shorter version. Missing execution facts remain unknown. An ordinary conversation trace or partial output from a timeout cannot serve as a successful baseline |
 | Baseline or candidate Trial | Evaluation checks the workspace, task and inputs, effective Harness for that version, Agent and model settings, tools and permissions, environment, interaction procedure, timeout and sample identity. Require a completed trial with intact evidence that meets the new plan. If rules change, check eligibility for reassessment separately. One trial cannot fill multiple independent repetitions |
 | Committed Proposal and revision | Improvement checks the goal, edit scope, origin, direction, method and role versions, prompts, bindings and fingerprints of supplied evidence. Check each file version, expected absence and dependency in a joint revision. Reuse the whole proposal only if all inputs match. Never splice together a subset of files |
 | Prior Harness and Lesson | Use the index to look up practices for similar tasks. Check applicability, dependencies and conflicts. Supply only confirmed lessons that remain valid. A past selection cannot establish an improvement on this task |

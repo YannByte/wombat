@@ -7,15 +7,15 @@
     },
     "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/problem": {
       "zh": "8825b6d45365eba419e7b3bbf738b9c09633621dd79869a8597d6ac4a459e823",
-      "en": "b25c3548bb1b3935936eb17bf5f20f2ced40bb717392f4ea2683d0c15a18bcce"
+      "en": "f47e32038411421d3adf9680e65f8fc52b70920018c64f4d641ca61073bfedb2"
     },
     "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/decision": {
       "zh": "999673ff8befd44afdf3683f59bc8c2cd2e4c5d144e3399e37fecd428992318f",
       "en": "300faed5e439dbc14ba65d8927f91e4f446afe666cc73bfa914ca77b8f2cbb9a"
     },
     "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/decision/start-with-the-goal": {
-      "zh": "f054c726cb5ff94712850142671e55196bab930740925e1d3268625efdae3bf2",
-      "en": "08475e5fb67204c435112cb37d59999ff772d68929fe7a74a819bf31c51b2b04"
+      "zh": "fe5e60097188ea0a6b52032a9255b2c803d73919cae64cfdca931ce9dccae106",
+      "en": "a3299053a444c7c8e26757471fb50e616d92055473e4fb4c938c77d5b31a7122"
     },
     "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/decision/terminal-and-machine-output": {
       "zh": "baaf38cf99bdf9c1d619225bcd5690d0a7671852a738340940a9497f1a31d2c0",
@@ -26,8 +26,8 @@
       "en": "8a60f55863941fa5dffdab4d31ade8ea504785adaaf77b2ea4a1d21d83a4fdb9"
     },
     "/decision-execute-cli-tasks-by-default-and-apply-revisions-explicitly/impact-and-verification": {
-      "zh": "683dac49f25df685c8ab46401b63b0aadbea09f6193fce8b1a1c150826652987",
-      "en": "eee37a9db477768ded0739f770725800aa9cbf4cad58aa64efb59a070fc9f7e3"
+      "zh": "6bc538e66e837c3d5169fca2d5f234f6f2d1ac1f6f13860189fdf4e1ce557406",
+      "en": "33d13aa9161904aca34de109250bfcbd581070c0f7fdd59103c01251f3f45b45"
     }
   }
 }

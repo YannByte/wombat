@@ -32,7 +32,6 @@ Keep control data separate from the task. Evaluation binds the session and copy 
 | Owner | Responsibility |
 |---|---|
 | Host and CLI | The optional Skill coordinates authorized host delegation. The Agent uses `wombat` to track or cancel isolated trials. Business plugins own specialist prompts and judgments. |
-| Diagnosis | Under the [diagnostic Agent decision](2026-12-23-diagnosis-agents.en.md), verify observations and references. A diagnostic opinion can inform a draft. It cannot establish trial results. |
 | Improvement and Improver | Improvement constrains the goal, edit scope and candidate provenance. It requests verification as needed. The Improver supplies the method and guidance for drafting reusable rules. Direct drafting needs no exploration. |
 | Evaluation and Evaluator | Evaluation owns the plan, trials, evidence references, handoff state and adoption recommendation. The Evaluator defines required coverage, pairing, repetitions, comparability and review policy. Keep the [evaluation boundaries](2026-12-19-evaluation-boundaries.en.md). |
 | Scorer | Check commands and deliverable boundaries against frozen criteria. Supply semantic review instructions, material views and reply constraints. Validate references and reasoning. The Scorer cannot dispatch work. |

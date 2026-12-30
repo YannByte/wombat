@@ -7,7 +7,6 @@ import {parseOptions,invalidInput} from './human-input.js';
 import {readValue} from './detail-cli.js';
 import {trialResult} from '../render/verification.js';
 import {lookup} from './references.js';
-import type {Operations} from '../ports.js';
 
 const trials={
   preview:['--plan'],start:['--plan','--preview'],next:['--ticket'],status:[],cancel:[],find:['--goal','--target'],
@@ -35,8 +34,7 @@ export async function verificationCli(argv:string[]){
     const examples=trial?[{task:t('cli.verify.template'),command:'wombat trial preview --plan plan.json --json',plan:sample()}]:[];
     const lines=trial?[t('cli.verify.trial'),...usage,t('cli.verify.plan'),t('cli.verify.fields'),
       examples[0].task,JSON.stringify(examples[0].plan),examples[0].command]:[
-      root==='eval'?t('cli.verify.eval'):t('cli.verify.review'),root==='eval'?'wombat eval review ID [--run RUN] [--reply FILE]':
-        'wombat diagnose review ID --agent AGENT --execution HASH --delegate [--role diagnoser|trace|triage|consolidator] [--other HASH]... [--layer LAYER] [--reply FILE]'];
+      t('cli.verify.eval'),'wombat eval review ID [--run RUN] [--reply FILE]'];
     const help=[...lines,'[--project PATH] [--json]'].join('\n');
     stdout.write((argv.includes('--json')?JSON.stringify({outputVersion:1,command:'wombat '+root,help,commands:trial?Object.keys(trials):['review'],examples,next:[]}):help)+'\n');
     return 0;
@@ -44,16 +42,15 @@ export async function verificationCli(argv:string[]){
   const version=(s:string)=>/^[0-9a-f]{64}$/.test(s)?s:invalidInput('HASH');
   const action=verb as keyof typeof trials;
   if(trial&&!Object.hasOwn(trials,action))invalidInput(verb);
-  const keys=trial?trials[action]:root==='eval'?['--run','--reply']:['--agent','--execution','--role','--other','--layer','--reply'];
-  const options=parseOptions(argv.slice(2),['--project',...keys],trial&&verb==='cancel'?['--confirm']:root==='diagnose'?['--delegate']:[],['--other']);
+  const keys=trial?trials[action]:['--run','--reply'];
+  const options=parseOptions(argv.slice(2),['--project',...keys],trial&&verb==='cancel'?['--confirm']:[]);
   const {get,positionals,flags,json}=options;
-  if(root==='diagnose'&&!flags.has('--delegate'))throw new CoreError('AUTHORIZATION_REQUIRED','--delegate',{field:'--delegate'});
   if(trial&&verb==='cancel'&&!flags.has('--confirm'))throw new CoreError('AUTHORIZATION_REQUIRED','--confirm',{field:'--confirm'});
   const project=operations.projectRoot(resolve(get('--project')??process.cwd()));
   const required=(key:string)=>get(key)??invalidInput(key);
   const byId=!trial||!['start','preview','find'].includes(verb);
   if(positionals.length!==Number(byId))invalidInput(root);
-  const ref=byId&&root!=='diagnose'?lookup(project,positionals[0],'R'):undefined;
+  const ref=byId?lookup(project,positionals[0],'R'):undefined;
   const id=ref?.id??positionals[0];
   if(trial){
     const input=verb==='start'||verb==='preview'?{plan:readValue(required('--plan'),'--plan',false),
@@ -66,19 +63,8 @@ export async function verificationCli(argv:string[]){
     return result.status==='failed'?1:0;
   }
   const reply=get('--reply')?readValue(required('--reply'),'--reply',false):undefined;
-  let input:Parameters<Operations['review']>[0];
-  if(root==='eval'){
-    if(ref?.runId&&get('--run')&&get('--run')!==ref.runId)invalidInput('--run');
-    input={kind:'eval',project,id,runId:ref?.runId??required('--run'),reply};
-  }else{
-    const agent=required('--agent');
-    if(!operations.isAgent(agent))invalidInput('--agent');
-    const role=get('--role')??'diagnoser',others=options.all('--other').map(version),layer=get('--layer');
-    if(layer&&role!=='consolidator'||others.length&&role!=='triage'&&role!=='consolidator')invalidInput('--role');
-    const stage=role==='triage'?{role,others} as const:role==='consolidator'?{role,others,layer:required('--layer')} as const:
-      role==='trace'||role==='diagnoser'?{role} as const:invalidInput('--role');
-    input={kind:'diagnose',project,id:lookup(project,id,'D')?.id??id,agent,execution:version(required('--execution')),stage,reply};
-  }
+  if(ref?.runId&&get('--run')&&get('--run')!==ref.runId)invalidInput('--run');
+  const input={kind:'eval' as const,project,id,runId:ref?.runId??required('--run'),reply};
   const data=await operations.review(input,signal);
   printResult({status:data.handoff?'waiting':'completed',summary:t(data.handoff?'cli.verify.pending':'cli.verify.done'),data},json);
   return 0;

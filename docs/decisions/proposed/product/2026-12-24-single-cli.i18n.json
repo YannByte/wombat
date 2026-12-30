@@ -10,20 +10,20 @@
       "en": "96d39cfc7ffeb50ec9e78b59d16fc3fb0b9c00babe53c9d5d529cabfd835eb8a"
     },
     "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/proposal": {
-      "zh": "f7470bf1a5236f8ea34e970ce229489a0aa3f39fc0d3a7c146b4dea7e5e52ba4",
-      "en": "665f21f5b214233a96f456ef4b07ffcb445a77e073b74e3c0ffebc558ee44c63"
+      "zh": "75e5cd6d66a102ee5cbc1a0d36ddf082d292c01e33bc5f8b8fd637bbf79aaeaa",
+      "en": "cb3c2e418e7b23e5f6a933f850353fe7e8facd781453227862d7daaf5c5f8335"
     },
     "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/proposal/scope-of-replacement": {
-      "zh": "6e25583738b3e95d6748a242cc614179c7aef9345c34adcfde3a5416aeae84d8",
-      "en": "77d371929e7a9fa5d8a06a6ce43011b33c3264346dbcf39e190a7a8d8092170f"
+      "zh": "feb4a3268c9608beded8d19f59ae97b962b1f8b6b8fb1e9617a1b18a8d058d7c",
+      "en": "baca9d760d8d1548aca3b235f72e1153686f5438191d49e46620f3129cbb8c07"
     },
     "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/alternatives-considered": {
       "zh": "91f03811f9d46f60deddf2b1341fc75c511d7d57fbee032f2eb7f01c78ef72ac",
       "en": "53b111a3d23749f4ae72b15ed99d2ccb0456f9dcbf29901affdc65a6b0610507"
     },
     "/decision-note-use-one-wombat-cli-and-remove-the-separate-native-entry-point/acceptance-criteria": {
-      "zh": "6185be8be239ff9dd94fa67d7778cd1885057a62c80062d9cba111969ad9f0a0",
-      "en": "8b627cf595d136d99f3e97a9237e424e989865736b39c9a2d86ecf3d8660ad2a"
+      "zh": "10ff40f00c3753f08eeb11da1be073ba0e8a2c26f24f1da7de80312c50273cb3",
+      "en": "67acfc4c91c5c4a8233400da349fa8d9df32dd97b566d5909c5bcf850c690b73"
     }
   }
 }

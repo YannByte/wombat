@@ -17,7 +17,7 @@ Status: proposed
 - 缺少 CLI、版本不兼容、宿主无法委派或隔离不足时，只停止受影响的步骤。保留已保存的证据和待办。不得自动安装、换执行方、调用额外模型或扩大历史范围。写入和撤销分别授权。
 - 先验证能力迁移，再删除 `wombat-native`、专用前端与协议、独立安装更新和发布产物。移除相应构建、测试和旧指引。保留宿主适配器和原有业务插件。升级不得删除用户文件、旧记录或回执。无需维持第二套命令别名。
 
-首页只提供交互入口，不限制直接命令和 Agent 可用的能力。菜单、按目标确认模型计划和无交互调用的验收见 [CLI 交互与授权规格](2026-12-24-cli-authorization.md)。
+无参数运行显示帮助。预览和执行遵守 [CLI 授权要求](2026-12-24-cli-authorization.md)。
 
 ### 取代范围
 
@@ -25,7 +25,7 @@ Status: proposed
 
 - [产品主决策](2026-11-20-harness-improvement.md)和[早期 CLI 方案](../architecture/2026-12-17-cli-only.md)按单一 CLI 加可选 Skill 验收。[宿主协作](../architecture/2026-12-22-host-native.md)和[双 CLI](../architecture/2026-12-22-native-cli.md)不再要求独立入口。
 - [Native 分发](../architecture/2026-12-22-native-distribution.md)和[安装维护](../architecture/2026-12-22-maintenance-plugin.md)取消第二套可执行程序的交付与维护。[官方 Skill](../architecture/2026-12-22-agent-skill-delivery.md)与[Skill 指引](../architecture/2026-12-22-skill-references.md)保留自然触发和按需指引。
-- [操作契约](../architecture/2026-12-13-host-operations.md)和[插件职责](../architecture/2026-12-13-plugin-responsibilities.md)保留业务边界。[诊断角色](../architecture/2026-12-23-diagnosis-agents.md)、[执行方选择](../architecture/2026-12-23-native-execution.md)和[独立试跑](../architecture/2026-12-23-native-trials.md)保留委派、隔离、取消和证据规则，通过统一 CLI 交接。
+- [操作契约](../architecture/2026-12-13-host-operations.md)和[插件职责](../architecture/2026-12-13-plugin-responsibilities.md)保留业务边界。[执行方选择](../architecture/2026-12-23-native-execution.md)和[独立试跑](../architecture/2026-12-23-native-trials.md)保留委派、隔离、取消和证据规则，通过统一 CLI 交接。
 
 ## 考虑过的方案
 
@@ -34,8 +34,8 @@ Status: proposed
 
 ## 验收条件
 
-1. 只装 CLI，在终端和能执行命令的 Agent 中完成同一诊断。加装 Skill 后自然点名，移除 Skill 后 CLI 仍可用。安装和更新均不依赖插件市场。
-2. 先问「刚才为什么漏测」，只用本轮事实。再问「最近还发生过吗」，获准后才查指定历史。拒绝委派时保留缺口，不启动额外模型。
+1. 只装 CLI，在终端和能执行命令的 Agent 中完成同一对照。加装 Skill 后自然点名，移除 Skill 后 CLI 仍可用。安装和更新均不依赖插件市场。
+2. 给出改进目标和指定任务。只使用获准的材料，核对终端和会话中的证据引用。
 3. 在对话中登记已有修订，在终端核对原任务、相邻任务和范围外反例。回到对话查看同一次运行。对齐版本、用量、退化、未知和报告引用。中断后只恢复缺失步骤。
 4. 用旧版记录验证查询与恢复。分别核对无授权、文件已变、回执不符时的保护。不能安全恢复时说明限制，保留原记录。
 5. 在干净安装和升级场景核对构建、分发、帮助和 Skill。没有独立 Native 程序、隐藏调用或重复安装要求。保留独立试跑和宿主协作的正反例测试。

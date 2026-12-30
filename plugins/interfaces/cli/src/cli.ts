@@ -14,10 +14,6 @@ export async function runCli(args: string[]): Promise<number> {
     const {argv,locale}=parseLanguageArgs(args);
     return await inLanguage(locale,async()=>{
       try{
-        const io=terminal();
-        if(!argv.length&&io.stdin.isTTY&&io.stdout.isTTY&&
-          !io.operations.currentAgent()&&io.operations.home)
-          return await (await import('./tui/main.js')).interactive(io,locale);
         return await dispatch(argv);
       }catch(error){return failureExit(args,error);}
     });
@@ -26,10 +22,9 @@ export async function runCli(args: string[]): Promise<number> {
 
 async function dispatch(argv:string[]){
     const name=argv.slice(0,2).join(' ');
-    if(argv[0]==='trial'||name==='diagnose review'||name==='eval review')
+    if(argv[0]==='trial'||name==='eval review')
       return (await import('./commands/verification.js')).verificationCli(argv);
     if (argv.length>=2 && routeName(name)) return await (await import('./commands/detail-cli.js')).detailCli(name,argv.slice(2));
-    if(argv[0]==='diagnose')return await (await import('./commands/diagnose-cli.js')).diagnoseCli(argv.slice(1));
     if (['change','explore','reflection','skill'].includes(argv[0]) && (!argv[1]||argv.includes('--help')||argv.includes('-h'))) {
       const commands=subcommands(argv[0]);
       const topic=argv[0] as 'change'|'explore'|'reflection'|'skill';
@@ -38,7 +33,6 @@ async function dispatch(argv:string[]){
       return 0;
     }
     if (['task','case','suite','lesson','compare','report'].includes(argv[0])) return await (await import('./commands/catalog-cli.js')).catalogCli(argv);
-    if (argv[0]==='view') return await (await import('./commands/workspace-cli.js')).workspaceCli(argv[0],argv.slice(1));
     if (argv[0] === 'system') return await (await import('./commands/system-cli.js')).runSystemCli(argv.slice(1));
     if (argv[0]&&!argv[0].startsWith('-')) {
       const {isCommand,taskCli}=await import('./commands/task-cli.js');

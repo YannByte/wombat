@@ -20,13 +20,12 @@ export interface ImprovementPlan {
   method: string;
   methodRevision: string;
   /**
-   * @maxItems 7
+   * @maxItems 6
    */
   capabilities: (
     | "evidence.read"
     | "evidence.correction"
     | "revision.register"
-    | "check.recheck"
     | "evaluation.execute"
     | "evaluation.compare"
     | "agent.invoke"
@@ -73,7 +72,7 @@ export interface ImprovementPlan {
   estimate: {
     sessions: number;
   };
-  verification: "behavioral" | "static" | "proposal";
+  verification: "behavioral" | "proposal";
   /**
    * @maxItems 100
    */
@@ -98,18 +97,6 @@ export interface ImprovementPlan {
      */
     currentRoles?: string[];
     steps?: number;
-    /**
-     * @minItems 1
-     * @maxItems 8
-     */
-    findings?: {
-      checkId: string;
-      findingId: string;
-    }[];
-    issue?: {
-      diagnosisId: string;
-      issueId: string;
-    };
     deliveryChecks?: string;
     improverAgent?: AgentId;
     improverEffort?: string;
@@ -165,7 +152,7 @@ export interface ImprovementResult {
   explorationId: string;
   assemblySha256: string;
   verification?: {
-    kind: "behavioral" | "static";
+    kind: "behavioral";
     status: "pending" | "passed" | "failed" | "unverified" | "unchanged";
     reason: string;
     attemptId?: string;
@@ -175,7 +162,6 @@ export interface ImprovementResult {
       trialId: string;
       assessmentId: string;
     };
-    recheckId?: string;
   };
   /**
    * @maxItems 256
@@ -198,10 +184,6 @@ export interface ImprovementResult {
           assessmentId: string;
         };
         planId?: string;
-      }
-    | {
-        checkId: string;
-        findingId: string;
       }
     | {
         proposalId: string;
@@ -280,16 +262,6 @@ export interface ImprovementResult {
       runId: string;
       trialId: string;
     };
-    recheckId?: string;
-    /**
-     * @maxItems 8
-     */
-    rechecks?: {
-      checkId: string;
-      findingId: string;
-      recheckId: string;
-      passed: boolean;
-    }[];
   }[];
   /**
    * @maxItems 10000
@@ -526,18 +498,6 @@ export interface ExplorationResult {
      */
     currentRoles?: string[];
     steps?: number;
-    /**
-     * @minItems 1
-     * @maxItems 8
-     */
-    findings?: {
-      checkId: string;
-      findingId: string;
-    }[];
-    issue?: {
-      diagnosisId: string;
-      issueId: string;
-    };
     deliveryChecks?: string;
     improverAgent?: AgentId;
     improverEffort?: string;
@@ -620,15 +580,6 @@ export interface ExplorationBatch {
           [k: string]: string;
         };
         kind: "edit" | "reuse";
-        /**
-         * @maxItems 8
-         */
-        rechecks?: {
-          checkId: string;
-          findingId: string;
-          recheckId: string;
-          passed: boolean;
-        }[];
         changeId: string;
         revision: string;
         allocation?: {
@@ -935,32 +886,6 @@ export interface EvaluationPlan {
   reviews: {
     content: boolean;
     blind: boolean;
-  };
-  staticCheck?: {
-    /**
-     * @maxItems 64
-     */
-    materials: {
-      path: string;
-      sha256: string;
-    }[];
-    reference: {
-      checkId: string;
-      /**
-       * @minItems 1
-       * @maxItems 32
-       */
-      rules: string[];
-    };
-    factsSha256: string;
-    assemblySha256: string;
-    /**
-     * @maxItems 32
-     */
-    revisions: {
-      rule: string;
-      revision: string;
-    }[];
   };
   effort?: string;
   speed?: "fast";

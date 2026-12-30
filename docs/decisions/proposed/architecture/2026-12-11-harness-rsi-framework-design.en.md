@@ -17,13 +17,10 @@ Harness² separates Propose–Probe–Compose within a single task from lesson r
 ```mermaid
 flowchart LR
     User["Workspace task or user correction"] --> Intake["CLI"]
-    Intake --> Rules["Rules"]
     Intake --> Propose["Propose: a candidate revision"]
-    Rules -->|Improvement requested| Propose
     Propose --> Change
     Change --> Eval["Evaluation: baseline and candidate"]
     Eval --> Review["User review"]
-    Change -->|Rule evidence| Review
     Review -->|Eligible and approved| Apply["Apply, recheck, or undo"]
     Eval --> Reflect["Reflect on evidence"]
     Review --> Reflect
@@ -36,11 +33,10 @@ Each evaluation freezes the workspace snapshot, host and model, criteria, candid
 
 ### Subdomains and bounded contexts
 
-The core domain uses evidence to improve the current workspace's Harness and consists of three bounded contexts: changes, evaluation, and lessons. Workspace checks are a supporting subdomain using the existing rule model; they can run independently and supply findings, verdicts, and repair suggestions to the core domain.
+The core domain uses evidence to improve the workspace Harness across three bounded contexts for changes, evaluation and lessons.
 
 | Bounded context | Authority and public contract |
 |---|---|
-| [Rules](2026-12-14-rule-based-improvement.en.md) | Check the selected scope and store findings. When the user requests improvement, propose a repair, request revision registration from Workspace through the improvement context and recheck. |
 | Harness changes | Own candidate revisions, review, rollback selection, application, and undo. Expose a specified revision and its write preconditions to evaluation, accept revision-bound verification verdicts, and provide receipts for rechecks and post-application observations. |
 | Task evaluation | Own task snapshots, plans, trials, independent verdicts, and comparability checks. Read the exact candidate revision and relevant evidence, freeze conditions, execute through host ports, and publish revision- and run-bound verdicts and evidence references. |
 | Lessons | Own lesson extraction, filtering, reuse, and retirement. Read user corrections, run outcomes, and adoption or rejection reasons, supplying applicable lessons and their sources to later proposals and evaluation plans. |
@@ -49,7 +45,7 @@ Under the [core plugin decision](2026-12-13-core-plugins.en.md), Workspace manag
 
 ### Aggregates and consistency boundaries
 
-The core domain uses three independently mutable aggregates, while checks use a read-only record model. Aggregate roots control state changes within their boundaries, referencing other aggregates only by identity or versioned reference while the application service coordinates across them.
+The core domain uses three independently mutable aggregates. Aggregate roots control state changes within their boundaries, referencing other aggregates only by identity or versioned reference while the application service coordinates across them.
 
 | Aggregate root | Internal entities | Invariants |
 |---|---|---|
@@ -57,7 +53,7 @@ The core domain uses three independently mutable aggregates, while checks use a 
 | `Evaluation`, identified by `evaluationId` | Zero or more `EvaluationRun` entities, each with zero or more `Trial` entities | Hold one immutable `EvaluationPlan`, with at most one active run per plan. Each trial uses the snapshot pinned in the plan and one specified baseline or candidate revision, and a plan may also explicitly reference an earlier completed baseline trial whose conditions match. Completion, interruption, and cancellation retain recorded evidence, and verdicts cite the specific trials that produced the evidence. |
 | `Lesson`, identified by `lessonId` | One or more `LessonRevision` entities | Maintain the current revision, with every reusable revision carrying applicability conditions, evidence sources, and invalidation prerequisites. Updating the practice or its applicability creates a new revision; plans pin the revision they use, and later revisions preserve traceability to earlier revisions. |
 
-Aggregates define consistency boundaries. Read records by identity and retrieve historical revisions, runs, and large artifacts on demand. The [Rules decision](2026-12-14-rule-based-improvement.en.md) defines how to identify results and findings and match subjects on recheck.
+Aggregates define consistency boundaries. Read records by identity and retrieve historical revisions, runs and large artifacts on demand.
 
 ### Entities, value objects, and relationships
 
@@ -106,13 +102,12 @@ User corrections establish requirements. A file establishes its contents at the 
 | Handoff | References and constraints |
 |---|---|
 | Actual task execution → change or lesson | Cite observed behavior or a user correction by session and excerpt; multiple candidates or lessons can cite the same observation. |
-| Finding → change | The revision cites a `FindingRef` as evidence for a repair and stores separate write preconditions. |
 | Change → evaluation | `changeId + revision` identifies the candidate under test; the baseline uses the task snapshot, and each candidate applies that revision to the same snapshot. |
 | Evaluation → change | A verdict cites the candidate revision and actual trial evidence; before application, check the workspace, exact revision, user confirmation, and use-case evidence, while review queries combine candidate, verdicts, and receipt. |
-| Check or evaluation → lesson → later task | A lesson revision cites check findings, trial evidence, or user corrections; a later candidate or plan pins the lesson revision and records which practice or criterion it changed. |
+| Evaluation → lesson → later task | A lesson revision cites trial evidence, or user corrections; a later candidate or plan pins the lesson revision and records which practice or criterion it changed. |
 | Change → recheck or post-application observation | The receipt identifies the applied revision and file fingerprint; a recheck reads the current workspace and produces a new observation record. |
 
-The application service reads evidence and invokes aggregates following these relationships. Durable write intent enables recovery across workspace file updates and change records, and references are returned only after their records are readable on disk. Plugin TypeScript contracts generate public types, JSON Schema, and validators; the CLI returns byte-bounded summaries and evidence references following the [Rules decision](2026-12-14-rule-based-improvement.en.md).
+Application services read evidence and invoke aggregates through these relationships. Persist write intent to recover file and record updates. Return references only after records are readable. Plugin contracts generate public types, JSON Schema and validators. The CLI returns bounded summaries and evidence references.
 
 ### Candidate lifecycle and application
 
@@ -146,7 +141,6 @@ Determine execution completion and acceptance separately. When the baseline alre
 
 | Step | Design |
 |---|---|
-| Static checks | Workspace resolves references in the real workspace or a complete isolated candidate. Rules uses the target layout and read-only facts to report coverage, missing dependencies and uncertainty. After repair, recheck the original subject and rule in the workspace. |
 | Freeze the plan | `evaluation_plan` takes the behavior to observe or verify, pins the baseline, candidate revisions, or both, resolves required host capabilities, freezes the task snapshot, host and model, permissions, independent criteria, lesson references, and budget, and reports planned sessions and capability gaps. |
 | Verify one candidate | Load the candidate in a fresh isolated session using the target host's native layout, observing discovery, triggering, and deliverables separately; the representative task states the business goal without forcing a manual trigger, confirming load or trigger only with host evidence. |
 | Baseline comparison | Prepare independent copies from one task snapshot and run baseline and candidate under identical model, host version, config, and permissions so the Harness change is the sole controlled variable. Multiple candidates share the pinned baseline, later plans may reuse a matching baseline trial, and new composite revisions require their own trials. |
@@ -197,18 +191,16 @@ Users run the CLI to check, verify and improve the target Agent’s Harness in t
 
 | Port | Input | Facts or results |
 |---|---|---|
-| Workspace interpretation | Configuration format, workspace scope, working directory, and selected version | Instructions, Skills, Hooks, workflow entries, references, and coverage gaps; parsers own host syntax and discovery order, and Rules consumes typed facts. |
+| Workspace interpretation | Configuration format, workspace scope, working directory, and selected version | Instructions, Skills, Hooks, workflow entries, references, and coverage gaps; parsers own host syntax and discovery order. |
 | Evidence reading | User-selected historical records, read-only host observations, or current trial events | Sourced `Observation` values identifying static discovery, actual loading, task triggering, or command completion, reporting observed absences separately from unobservable events alongside host-reported observed Token usage (marked `unavailable` when unreported). |
 | Role suggestions and reviews | Role task, authorized materials, edit scope, and output contract from the application service | Proposal, grading, blind comparison, composition, or suggested lesson plus host-reported Token usage for that role turn; the adapter handles host session protocols, and domain entries validate results and attach usage to each `roleAttempt` as Wombat overhead. |
 | Isolated trials | Frozen `TrialSpec` and `HostBinding` | Assemble isolated copies in target host layout and `effectiveScope`, check effective config and permissions, start and stop sessions, and collect artifacts, host-reported Token usage, and `ExecutionRecord` while handling cancellation, timeouts, and cleanup; `Evaluation` aggregates execution usage directly onto `EvaluationTrial` so downstream report layers never estimate counts. |
 
 Qualify adapters separately by version, platform, and capability. The application service derives required capabilities from the use case and each `Criterion` and checks them against qualified coverage and the current environment; a host can add configuration reading, historical evidence, load observation, and isolated execution incrementally. Selection and verification follow three steps:
 
-1. Resolve the workspace, working directory, and target host before checking required capabilities; a standalone CLI without a target can still report static checks for the selected scope, whereas runtime verification requires a resolved target recorded in the ready plan.
+1. Resolve the workspace, working directory and target host before checking capabilities. Record the target in the frozen plan.
 2. Recheck `HostBinding` before starting a trial; if a required capability is unavailable or effective configuration has drifted, report the cause and retain the candidate and existing evidence until the user explicitly chooses a new host, model, or permissions to build a new plan.
 3. When verifying another host, create an additional plan and evaluate it independently; verdicts for shared instructions or Skills identify the actually tested targets, and host-specific layouts cite their exact revisions.
-
-Verify the full workspace improvement loop through the CLI with Codex as the target. Limit Claude Code and DSH to static checks, including DSH Bundle parsing and rules.
 
 ### Delivery order and companion designs
 
@@ -235,7 +227,7 @@ First let users save a real task and run it again safely. Then deliver compariso
 | **10 · Assisted drafting**, requires 8 and can run alongside 9 | Add `drafter` to the isolated role channel. Draft tasks from approved corrections or failure evidence. Draft probes from the target Skill and nearby Skills. Show the material and model service for approval before sending data. Return drafts for selection. | Keep correction text out of executor files. Separate development and holdout probes. Declining transmission makes no model call. Declining to save creates no Case or fixture. Only a separately approved `case_save` stores the draft. |
 | **11 · CLI review**, requires 9 | Use [CLI reporting](../../implemented/architecture/2026-12-19-cli-reporting.en.md) to inspect trials, revisions and suite results. | Check run references, gaps, diffs and usage. Review cannot start trials or apply changes. |
 | **12 · Operations and permissions**, requires 6 and 9–11 | Connect registration, discovery, effect checks, scope checks and continuation under the [shared operation contract](2026-12-13-host-operations.en.md). | Block undeclared effects. Recover incomplete operations in another process. Reject excess scope, expiry and changed materials. Test duplicate requests, stalls, exhausted budgets and report references. |
-| **13 · Agent and CLI**, requires 12 | Users, Agents and scripts submit selected materials through the CLI. The CLI returns results under [noninteractive execution](2026-12-18-noninteractive-execution.en.md). | Compare scope and permission limits for direct and delegated calls. Resume the same run across callers. If authentication or isolation is missing, block affected steps and keep checks available. |
+| **13 · Agent and CLI**, requires 12 | Users, Agents and scripts submit selected materials through the CLI. The CLI returns results under [noninteractive execution](2026-12-18-noninteractive-execution.en.md). | Compare scope and permission limits for direct and delegated calls. Resume the same run across callers. If authentication or isolation is missing, block affected steps. |
 
 ### Interfaces that must change together
 
@@ -261,6 +253,6 @@ Coupling candidate content, execution stages, and verdicts in a single trial rec
 - **Slice 3 · Single-candidate comparison and evidence tiers:** Generate a candidate from the user correction requesting installation verification that traces back to the original excerpt while keeping improvement unconfirmed before comparison, then compare baseline and candidate while preserving packaging; use complete command results, start-only events, and a stale snapshot package to distinguish confirmed pass, insufficient evidence, and confirmed regression, while confirming deterministic config repairs complete with rules alone.
 - **Slice 3 · Concurrency, interruption, and trial recovery:** Deduplicate concurrent run requests, retain collected evidence on cancellation or interruption, and assign new identities to explicit reruns; simulate a trial writing a file before timing out or crashing to verify partial artifacts and host termination reason are visible, then vary materials, revisions, host conditions, or artifact fingerprints during recovery to verify new-plan vs. single-trial rerun boundaries (reusing valid trials once and retaining prior attempts); verify one revision across two plans and a twice-run plan resolves verdicts to the exact trials while pinned lesson revisions survive later lesson edits.
 - **Slice 3 · Trial specifications and run entry points.** Count newly scheduled specifications and check baseline references for a new comparison, a comparison that reuses a baseline, and a candidate-only trial. Interrupt a comparison and resume it explicitly. Verify that it retains the original `runId` and valid `trialId` values, gives repeated trials new `trialId` values, and starts no extra trials on a replay. Rerun explicitly and check for a new `runId` and new trial identities. Replay the rerun request and verify that it creates one run. Cover an active run and changed frozen conditions that prevent starting again.
-- **Slice 3 · Context interfaces and execution isolation:** Chain rule repair and Skill improvement through each context's public interfaces, rejecting verdicts from other workspaces or revisions for application and linking post-application rechecks to original findings; run independent baseline and candidate trials from frozen materials verifying Executor isolation from answer keys, the other trial's trace, and proposal verdicts; simulate a discovery-only host, non-reproducing baseline, and regressing candidate to verify conclusions cite accurate evidence and inform review and feedback.
+- **Slice 3 · Interfaces and isolation.** Verify Skill improvements through public interfaces. Reject verdicts for other workspaces or revisions. Run each version independently on frozen inputs. Keep answer keys, the other trace and proposal verdicts out of execution.
 - **Multi-host binding and storage version safety:** Call the CLI from the current host in a dual-host project and select that host as the target, verifying candidate, isolated trials, and lessons bind to that host and a discovery-only current host keeps the candidate pending with a gap report; explicitly select a second verification host, verifying separate recording of evidence source, config format, and execution host, preservation of original plan evidence on pre-start drift, and independent verdicts per host; reject unsupported storage versions without deleting user data.
 - **Real task evidence.** Check provenance and gaps for the current session, selected excerpts, and manual material. Simulate a host without read support, an excerpt missing command results, and instructions edited after completion. Allow hypotheses but reject unsupported claims about past loading, omitted steps, or improvement.

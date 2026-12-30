@@ -60,7 +60,7 @@ export function attemptsOf(report:ExplorationResult):readonly import('../improve
     if (seen.has(attemptId) || item.kind==='pending' && batch.completed) throw bad();
     seen.add(attemptId);
     const control=item.kind==='original'?item.control:undefined;
-    return {attemptId,role,metadata,parents,reusedFrom,rechecks:'revision' in item?item.rechecks:undefined,
+    return {attemptId,role,metadata,parents,reusedFrom,
       revision:'revision' in item?{changeId:item.changeId,revision:item.revision}:undefined,
       evidence:'revision' in item?item.probe??item.verification:control?.trial,
       reason:control?.reason??item.reason};

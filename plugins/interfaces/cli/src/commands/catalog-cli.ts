@@ -46,7 +46,7 @@ function reportView(result:Result<unknown>,id:string,flags:Set<string>){
   const check=data.verification;
   let headline=result.summary;
   if(check&&typeof check==='object'&&'kind' in check&&'status' in check){
-    const kind=check.kind==='static'?t('cli.report.static'):t('cli.report.behavior');
+    const kind=t('cli.report.behavior');
     headline=kind+' · '+display(String(check.status));
   }
   if(typeof data.criticalRegressions==='number'&&data.criticalRegressions>0)
@@ -141,8 +141,7 @@ export async function catalogCli(argv:string[]) {
         }catch(error){
           if(signal.aborted)throw error;
           const {error:failure}=cliErrorOutput(error);
-          const fallback=data.kind==='diagnosis'?[t('cli.report.diagnosisOffline'),projectCommand(project,'diagnose','issues',requestedId)]:
-            [t('cli.report.offline'),projectCommand(project,'report',requestedId,...options.get('--run')?['--run',options.get('--run')!]:[],'--details')];
+          const fallback=[t('cli.report.offline'),projectCommand(project,'report',requestedId,...options.get('--run')?['--run',options.get('--run')!]:[],'--details')];
           const message=[failure.code==='POLICY_DENIED'?failure.message:'',...fallback].filter(Boolean).join('\n');
           printResult({status:'failed',summary:message,data:{...failure,message}},options.json);
           return 1;

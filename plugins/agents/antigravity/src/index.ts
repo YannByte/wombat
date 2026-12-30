@@ -3,8 +3,6 @@ export {
   antigravityStaticAdapter,
   antigravityRuleImports,
   resolveAntigravityProjectRoot,
-  ANTIGRAVITY_DEFAULT_INSTRUCTION_MAX_BYTES,
-  ANTIGRAVITY_DEFAULT_RULES_TOKEN_BUDGET,
   ANTIGRAVITY_CUSTOMIZATION_ROOTS,
   ANTIGRAVITY_SKILL_DIRS,
 } from './static.js';

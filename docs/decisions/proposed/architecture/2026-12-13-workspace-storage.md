@@ -12,8 +12,6 @@ Status: proposed
 
 ## 方案
 
-后续的[诊断插件决策](2026-12-21-diagnosis-plugin.md)接管原属 Rules 的检查存储端口和历史记录。存储隔离和版本保护仍适用。
-
 每个[项目专属工作区](2026-12-12-wombat-workspace.md)使用一个 SQLite 数据库和本地文件。当前定义读资产文件，历史执行读冻结快照，运行状态和范围记录查数据库。本决策取代项目专属工作区决策中的存储布局与兼容要求。全新初始化，不读取、转换或迁移历史格式，不删除用户数据。
 
 ### 数据归属
@@ -63,7 +61,6 @@ Runtime 通过 Cordis 装配本地存储插件（Local Storage）。插件向[�
 | 所有者 | 写入数据库的记录 |
 |---|---|
 | Workspace | 工作区身份、真实任务执行记录与纠正、来源和材料引用、改动和修订引用、写入意图、回执、经验确认与失效依据。 |
-| [Diagnosis](2026-12-21-diagnosis-plugin.md) | 诊断记录与不可变检查结果，含目标、规则、事实指纹、覆盖、发现及复查来源。 |
 | Evaluation | Plan、评测与回归集运行、分配额度、消耗和检查点、Trial、Assessment、Comparison、执行材料引用。 |
 | Improvement | Exploration、Attempt、预算与方法检查点，以及关联的提案、组合决定、可选的 Selection 和反思。修订与试跑仅存引用。 |
 | 操作记录 | 按[无交互执行决策](2026-12-18-noninteractive-execution.md)由所属模块保存操作标识、范围、输入指纹与结果引用。取消独立批准队列。Agent 管理对话，Runtime 不另存业务历史。 |

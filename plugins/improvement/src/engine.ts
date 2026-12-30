@@ -9,7 +9,7 @@ export function planMethod(method:Improver,request:ImprovementRequest,options:Me
   const plan=structuredClone(method.plan(structuredClone(request),structuredClone(options)));
   const {roles,capabilities,verification,deliveryRoles,estimate}=plan;
   const required=new Set(capabilities);
-  const supported=new Set(['evidence.read','revision.register','agent.invoke','evaluation.execute','evaluation.compare','check.recheck','evidence.correction']);
+  const supported=new Set(['evidence.read','revision.register','agent.invoke','evaluation.execute','evaluation.compare','evidence.correction']);
   if (!note(method.id)||!note(method.revision)||verification!==request.verification ||
       !Number.isSafeInteger(estimate.sessions)||estimate.sessions<0 ||
       capabilities.some(name=>!supported.has(name)) ||
@@ -19,8 +19,6 @@ export function planMethod(method:Improver,request:ImprovementRequest,options:Me
       required.has('agent.invoke')!==!!roles.length || roles.length && !method.instructions ||
       required.has('evaluation.compare')!==!!deliveryRoles.length ||
       required.has('evaluation.execute')!==(verification==='behavioral') ||
-      verification==='static' && !required.has('check.recheck') ||
-      verification==='static' && (roles.length || deliveryRoles.length || plan.probeOnly || plan.blind || estimate.sessions) ||
       deliveryRoles.length && (!plan.probeOnly || !plan.blind) ||
       verification==='proposal' && (plan.probeOnly || plan.blind || deliveryRoles.length || !roles.length))
     throw missing();
@@ -58,7 +56,7 @@ export function validateOutcome(binding:Binding,history:readonly Attempt[],resul
       const review=decision.kind==='review';
       if (review!==(binding.verification!=='behavioral') || binding.deliveryRoles.length ||
           !ids.has(decision.attempt) || !selected?.revision ||
-          !(review?binding.verification==='proposal'||selected.recheckId:selected.evidence))
+          !(review?binding.verification==='proposal':selected.evidence))
         return reject('The nominated attempt lacks the required evidence.');
       break;
     }
@@ -82,8 +80,7 @@ export async function runImprover(method:Improver,binding:Binding,context:Improv
     throw new CoreError('CHANGE_CONFLICT','The frozen method changed.');
   const required=new Set(binding.capabilities);
   if (required.has('agent.invoke')!==!!context.agents ||
-      required.has('evaluation.execute')!==!!context.evaluation ||
-      required.has('check.recheck')!==!!context.checks) throw missing();
+      required.has('evaluation.execute')!==!!context.evaluation) throw missing();
   if (context.signal.aborted) throw new CoreError('CANCELLED','Improvement interrupted.');
   const history=context.evidence.history;
   for (const port of Object.values(context)) if (port && port!==context.signal) Object.freeze(port);

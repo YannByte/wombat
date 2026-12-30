@@ -12,8 +12,7 @@ const publicDependencies = {
   'plugins/workspace': ['@wombat/runtime'],
   'plugins/storage': ['@wombat/runtime'],
   'plugins/evaluation': ['@wombat/runtime', '@wombat/workspace'],
-  'plugins/diagnosis': ['@wombat/runtime', '@wombat/workspace'],
-  'plugins/improvement': ['@wombat/diagnosis', '@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
+  'plugins/improvement': ['@wombat/runtime', '@wombat/workspace', '@wombat/evaluation'],
   'plugins/agents/codex': agentDependencies,
   'plugins/agents/claude-code': agentDependencies,
   'plugins/agents/dsh': agentDependencies,
@@ -22,7 +21,6 @@ const publicDependencies = {
   'plugins/evaluators/standard': ['@wombat/runtime', '@wombat/evaluation'],
   'plugins/scorers/standard': scorerDependencies,
   'plugins/improvers/harness2': ['@wombat/runtime', '@wombat/improvement'],
-  'plugins/improvers/rules': ['@wombat/improvement', '@wombat/runtime'],
   'plugins/maintenance': ['@wombat/runtime'],
   'plugins/interfaces/cli': ['@wombat/maintenance/version','@wombat/workspace','@wombat/runtime','@wombat/maintenance','@wombat/evaluation','@wombat/improvement'],
   'packages/wombat': [
@@ -44,7 +42,7 @@ function sourceFiles(dir) {
   });
 }
 
-const ownsRecords = owner => ['plugins/workspace', 'plugins/diagnosis', 'plugins/evaluation', 'plugins/improvement'].includes(owner);
+const ownsRecords = owner => ['plugins/workspace', 'plugins/evaluation', 'plugins/improvement'].includes(owner);
 const isAgentPackage = owner => owner.startsWith('plugins/agents/');
 const isMethod = owner => owner.startsWith('plugins/evaluators/');
 const isScorerPackage = owner => owner.startsWith('plugins/scorers/');
@@ -111,7 +109,7 @@ function inspect(owner, file) {
   const methodNeutral = owner === 'plugins/improvement' && !file.includes('/src/generated/');
   const visit = node => {
     if (ts.isIdentifier(node)) {
-      if (owner === 'packages/runtime' && /^(?:DiagnosisResult|TaskReply|CatalogReply|AssetFiles|(?:Diagnosis|Workspace|Evaluation|Improvement)Storage|DiagnosisFiles|EvaluationFiles|EvaluationRun|Finding)$/.test(node.text))
+      if (owner === 'packages/runtime' && /^(?:TaskReply|CatalogReply|AssetFiles|(?:Workspace|Evaluation|Improvement)Storage|EvaluationFiles|EvaluationRun)$/.test(node.text))
         issues.push(file + ': keep domain contracts with their owners ' + node.text);
       if (owner === 'plugins/improvement' && /^(EvaluationPorts|EvaluationContext)$/.test(node.text))
         issues.push(file + ': use the public evaluation client ' + node.text);
@@ -138,17 +136,14 @@ function inspect(owner, file) {
     if (methodNeutral && ts.isStringLiteralLike(node) &&
         /^(?:invariant|domain-specific|combined|merge|adopt|keep|harness2|parallel|sequential|proposer|composer|composition)$/.test(node.text))
       issues.push(file + ': move Harness² policy into the method plugin ' + node.text);
-    if ((isAgentPackage(owner) || owner === 'packages/agent-support' || owner === 'plugins/workspace') && ts.isStringLiteralLike(node) &&
-        /^(?:config.structure|instruction.(?:entry|import)|skill.(?:manifest|reference)|hook.(?:activation|definition|target)|permission.task|workflow.entry)$/.test(node.text))
-      issues.push(file + ': static rule belongs to Diagnosis ' + node.text);
     if (owner.startsWith('plugins/') && owner !== 'plugins/storage' &&
         (ts.isIdentifier(node) || ts.isStringLiteralLike(node))) {
-      const key = /^(workspace|diagnosis|evaluation|improvement)Storage$/i.exec(node.text);
+      const key = /^(workspace|evaluation|improvement)Storage$/i.exec(node.text);
       if (key && path.posix.basename(owner) !== key[1].toLowerCase())
         issues.push(file + ': use the owning plugin service instead of foreign storage ' + node.text);
     }
     if (owner==='packages/runtime' && ts.isStringLiteralLike(node) &&
-        /^(?:diagnoser|diagnosis|improvement|evaluation|proposal|reflection)$/.test(node.text))
+        /^(?:improvement|evaluation|proposal|reflection)$/.test(node.text))
       issues.push(file+': select business roles in the host');
     let specifier;
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) specifier = node.moduleSpecifier;

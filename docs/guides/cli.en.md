@@ -6,12 +6,11 @@ Suppose the agent calculates the correct totals each month but often omits the s
 
 | Your task | Where to start | Does it need a model? |
 |---|---|---|
-| Check instructions, Skills, Hooks, and workflow references | `wombat diagnose` | No |
 | Describe a problem in your current Agent | Ask the Agent to run the Wombat CLI | Yes |
 | Review an existing result | `wombat report ID` | No |
 | Repeat a task later | Save it with `wombat case save` and run it with `wombat suite run` | Only the run needs a model |
 
-Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. If the help omits `diagnose` or `view`, check which version your terminal uses. Run `wombat system doctor --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
+Open a terminal in your project directory. Run `wombat --version` and `wombat --help` first. Run `wombat system doctor --json` to check the installation. Run `wombat system update --check` to check for updates. See the [installation guide](installation.en.md) for installation and recovery.
 
 Wombat follows the [terminal and system language](../i18n/product.en.md). Use `wombat --lang en` or `wombat --lang zh` for one invocation. Set `WOMBAT_LANG` to keep a preferred language.
 
@@ -21,7 +20,6 @@ Wombat follows the [terminal and system language](../i18n/product.en.md). Use `w
 
 - Add `--dry-run` to inspect known inputs, settings and budgets without calling models, running trials or saving a plan. Evaluation previews show why cases will be skipped and exclude them from the session estimate. Execution checks the inputs again. Actual costs can vary.
 - For staged automation, use `--save-plan` and then `wombat resume ID`. When the current session needs to provide materials, follow the returned instructions to submit its response.
-- References are project specific. Inspect the first issue with `wombat diagnose show D_REF:1` and repair an eligible finding with `wombat improve --from D_REF:1`.
 - Review a run with `wombat report R_REF`. Add `--tasks`, `--diff`, `--evidence`, `--usage` or `--details` as needed. Use `wombat report R_REF --html` to save a read-only offline snapshot outside the project. Check the recommendation and regressed rounds first. A command reference locates a changed line without proving causation. If the diff report gives a short change reference, use `wombat report C_REF --evidence` to return to the associated run. Test a revision with `wombat compare --suite NAME --change C_REF --agent codex --model MODEL`.
 - After reviewing the diff, use `wombat apply C_REF` to write the change and `wombat undo U_REF` to undo it. Both support `--dry-run`. Replace example references with the printed values. Scripts can read `references`.
 
@@ -31,15 +29,9 @@ Ask an Agent with shell access to use the Wombat CLI to check the monthly report
 
 From another directory, use `--project PATH` to select the project. Select the original project for review, apply and undo. The caller controls authorization. A trusted launcher can restrict the child process with environment variables. Task files cannot grant permissions.
 
-- `WOMBAT_ALLOWED_EFFECTS` accepts a comma-separated list of `read,asset,model,execute,write,export`. Use `read` for checks and `read,asset` to start or resume a Rules repair. Apply and undo also require `write`.
+- `WOMBAT_ALLOWED_EFFECTS` accepts a comma-separated list of `read,asset,model,execute,write,export`. Apply and undo require `write`.
 - `WOMBAT_ALLOWED_MODELS` accepts comma-separated model IDs. Include the selected execution, improvement and review models.
 - `WOMBAT_MAX_SESSIONS` sets a positive integer limit on the session budget. Resume checks the frozen plan and current limits. After `POLICY_DENIED`, reduce the scope or create a new plan. If the Agent can change the environment, enforce restrictions in the host or operating system.
-
-Use `wombat diagnose` in the project directory for a local inspection. Add `--agent codex` to narrow the scope or `--json` to read the summary and structured result in `data`. This check runs without a model. Use `wombat view CHECK_ID:FINDING_ID` to inspect the evidence. Run `wombat improve --from CHECK_ID:FINDING_ID` to request a candidate. Rules rechecks it in isolation and leaves the workspace unchanged.
-
-In a Skill, use `Working directory: app/` to specify a path from the project root. A `cd app` command affects only its shell block. A variable in the directory leaves the result unconfirmed. Static checks can read shared instructions and Skills through links inside the project. Check the exclusions for broken links, loops or targets outside the project. Links grant no write access.
-
-If `hook.target` reports that a Codex Hook depends on `CLAUDE_PROJECT_DIR`, supply the project root explicitly or use `git rev-parse --show-toplevel` inside a Git worktree. Test the Hook in its host. The check does not run it.
 
 ## Start with one comparison
 
@@ -144,7 +136,7 @@ On macOS, sign in to the DeepSeek Harness desktop app and select `deepseek-accou
 
 Codex uses `CODEX_API_KEY` or `OPENAI_API_KEY` first. Without a key, Wombat can use a file-based ChatGPT login through the signature-verified Codex executable in the macOS ChatGPT app. The native service gets a temporary read-only reference during startup. Wombat removes it before it sends the task. Do not link login files yourself.
 
-Antigravity runs through the local `agy` executable (or `WOMBAT_ANTIGRAVITY_BIN`) and supports `wombat diagnose --agent antigravity`, `wombat models --agent antigravity`, isolated trials and read-only review sessions. Isolated sessions use `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` or `GEMINI_API_KEY` first, always pass `--sandbox` with session-scoped `--settings` and never pass `--dangerously-skip-permissions`.
+Antigravity runs through the local `agy` executable (or `WOMBAT_ANTIGRAVITY_BIN`) and supports `wombat models --agent antigravity`, isolated trials and read-only review sessions. Isolated sessions use `WOMBAT_ANTIGRAVITY_MODEL_GATEWAY` or `GEMINI_API_KEY` first, always pass `--sandbox` with session-scoped `--settings` and never pass `--dangerously-skip-permissions`.
 
 For `compare` and `case save`, repeat `--requires` for each required tool, for example `--requires python3 --requires pdftotext`. In a definition file, use `requires: [python3, pdftotext]`. A PDF input alone does not require Poppler. Local checks, mounts and fingerprints only declared tools. A missing tool blocks the affected task or Case before the task model starts. Check the path and execute permission. If a required tool or permission changes, create a new plan and rerun the baseline.
 
@@ -178,60 +170,6 @@ In another terminal, check the run with `wombat status ID` before choosing a com
 Check status again to confirm the change. To continue a paused run, use `wombat resume ID`. Elapsed time and spent sessions still count against the budget.
 
 For Agents with a per-request time limit, use `wombat resume ID --step-budget-ms 150000 --json` for a 150-second window. Continue with `wombat resume ID --continue TOKEN --step-budget-ms 150000 --json` only when `status` is `in_progress`, `next.operation` is `resume` and `next.continueToken` is present. Poll while work is running. If one call and cleanup cannot fit, increase the window and resume manually. The terminal follows these continuations automatically without `--json`.
-
-## Check a workspace locally
-
-Use `wombat diagnose` to see the project, working directory, host and discovered assets such as instructions and Skills. Repeat `--skill-root`, `--agent` and `--rule` as needed. Discovery cannot prove loading or execution. See `data.environment` even if there are no issues. Export a local read-only snapshot with `wombat report D_REF --html`. If export is unavailable, use `wombat diagnose issues D_REF` to read the saved results.
-
-The default scan is local. Run a new diagnosis before you query or repair a finding from the former Rules plugin. Its check IDs are invalid in Diagnosis. Find the static result in `data.check` and the report ID in `data.diagnosisId`. Review up to three issues in order of severity and affected task count. Use `diagnose issues` with the returned `--cursor` to continue. Details use saved evidence only.
-
-Codex separates command results from wrapper success when a structured inner result is available. Inspect `calls`, `knownResults`, `eligible` and `attributed` in `data.history.tasks`. A task can finish after a failed operation. A later state query is a follow-up, not a successful retry. `turnTokens` counts observed usage for the turn. Only measured usage for failed steps contributes to issue cost.
-
-With history selected, the first page gives at most one priority in `data.priority`. For `selected`, use `focus.issueId` to inspect the example. If `verifyFirst` is true, repeat the check before changing the project. The other states are `none` for no priority change in the tasks checked, `insufficient` for missing evidence and `no_history` for no completed tasks to assess. Success after a switch between test commands is a reason to compare their coverage.
-
-`data.overview` separates findings, items for review and other execution records. Use `wombat diagnose issues <id>` to inspect the records collapsed in the initial summary. A review item can concern a delivery result even when no Harness change is warranted. Check the failed verification, passing subset and reply against current guidance. Repeated reads, host errors and a switch between commands alone do not justify editing the workspace.
-
-With `--model`, the model can inspect related instructions, Skills, hooks, workflow scripts and guides on demand. See `data.history.tasks[].inspections` for implementation checks. If `data.priority.focus.kind` is `investigate`, use `wombat diagnose show <ref>` to see the proposed change and behavior to preserve. Test the original task and a control first. The current implementation cannot prove which version a past task used.
-
-Read `diagnose show` for steps, current configuration leads, suggestions and verification. A lead cannot prove historical use. A matching npm lifecycle record can identify a script fragment. Different task goals can share a symptom without establishing a common cause or a frequency. Check `analysis.skipped` for executions without usable evidence and `analysis.uncovered` for incomplete reviews. Missing model context or independent acceptance remains a gap even when all calls have known results.
-
-The current Agent can explain visible evidence. With permission, use `wombat diagnose review ID --agent AGENT --execution HASH --delegate --json`. Give each role a fresh read-only subagent. Return its answer with the same selection and `--reply FILE`. If delegation is unavailable, leave it pending. The returned `diagnosisId` opens a separate report. `wombat eval review` reviews a comparison. `wombat reflection create --current` uses the current Agent.
-
-For a saved instruction revision see `wombat trial --help`. Run `wombat trial preview --plan FILE --json` with scope `once` for the original task or `reuse` for the original and a protected adjacent task. An optional third task needs `forbiddenCommands`. Bind `start` to the preview hash. Only an authorized `next` with the current ticket starts a session. After interruption check `status` first. Use `find` with a goal or target and `wombat report` to reopen results. Apply and undo require separate approval.
-
-History diagnosis compares tasks locally before any model calls. `analysis.shortlist` lists the number of distinct tasks considered, the number with leads and up to three picks. Check each reason, step and related source. The task count for each pick describes a similar signal. Check actual coverage in `analysis.reviewed` for host reviews and `analysis.investigations` for model analysis.
-
-After you select history, see `data.behavior` for explicit requirements that the records can verify. Counts refer to distinct tasks. Unknowns are separate. A successful exit does not prove that the final delivery met the requirements. Correction counts include only explicit reminders linked to the original requirement. Time and usage for failed steps describe observed costs only.
-
-To check behavior after a write, add `--receipt RECEIPT_ID` to a diagnosis with `--history` or `--source-ref`. Wombat checks the receipt and files in the current project. See `data.behavior.followUp`. Only later tasks with comparable requirements and evidence of use of the same version count. Recurrence is unknown if an old receipt has no write time, the version is uncertain or the goal cannot be matched.
-
-With `--history` and `--model`, the default investigation follows the local shortlist in order. An empty shortlist starts no model. With `--source-ref`, the default is to investigate each eligible execution. Specify `--mode full` to investigate executions directly. With explicit `--mode selective`, Wombat reserves sessions for the shortlist first. It can use remaining sessions to screen batches of up to 32 executions. Successful tasks are eligible. Skip executions without a known result, effect or verdict.
-
-Each investigation reuses one read-only Codex thread for up to six turns by default, including the answer. Use `--max-turns` up to 20. A provider without continuation stops if another turn is needed. The default analysis deadline is 90 seconds. Optional `--max-tokens` and `--task-tokens` stop new work after reported total or per-inquiry usage reaches the threshold or becomes unavailable. A turn can exceed the threshold. Check `analysis.investigations` for turns, evidence reads and stop reasons.
-
-Select one Agent for history. Use `--history 30d` for tasks that ended in the last 30 days. Alternatively, repeat `--source-ref` for files under the Agent session directory. Append `#1` to select only the first excerpt. Claude Code excerpts and DSH records without a reliable end time do not count as complete tasks. Check exclusions and gaps. Only `--model MODEL` sends filtered steps and results to read-only sessions. The default limit is one session. Set the limit with `--sessions`. Even if you specify a higher value, Wombat uses at most 100 sessions. Use `--dry-run` to check the limit without reading history.
-
-For Claude Code, select records explicitly. Within a session, a time window counts only ended tasks with clear boundaries. `EXPECTATION_UNCONFIRMED` means a call failed but its relation to the request is unclear. Check `unconfirmedFailures` in `data.history.tasks` and inspect `data.history.excluded` before assessing coverage.
-
-For a completed trial, use `--source-ref trial:EVALUATION_ID:RUN_ID:TRIAL_ID:ASSESSMENT_ID` with the original project and Agent. Copy the IDs from the evaluation result. Trials count separately from task history. Use `diagnose show DIAGNOSIS_ID:FLAW_ID` to read the saved evidence for a shared cause.
-
-`draft` verifies the sources and previews a Case without saving it. Select evidence again if materials change. A static recheck cannot prove that a behavior changed. For `--from-issue`, specify a goal, files and mode. Quick and Full also require a separate Case and execution model.
-
-```sh
-wombat diagnose --agent codex --history 30d
-wombat diagnose --agent codex --source-ref 'session.jsonl#1'
-wombat diagnose issues DIAGNOSIS_ID
-wombat diagnose show DIAGNOSIS_ID:ISSUE_ID
-wombat diagnose draft DIAGNOSIS_ID:ISSUE_ID
-wombat improve "Verify changes" AGENTS.md --from-issue DIAGNOSIS_ID:ISSUE_ID --mode suggest --agent codex
-wombat diagnose --project . --skill-root skills --agent codex --json
-wombat diagnose findings --check-id CHECK_ID --status issue --json
-wombat view CHECK_ID:FINDING_ID
-wombat improve --from CHECK_ID:FINDING_ID
-wombat diagnose recheck --check-id CHECK_ID --finding-id FINDING_ID --json
-```
-
-`diagnose findings` reads saved evidence. `diagnose recheck` inspects the workspace again. Check the evidence and report for unconfirmed results, excluded paths and truncation. An empty issue list cannot establish that every configuration is active.
 
 ## Review, apply and undo
 

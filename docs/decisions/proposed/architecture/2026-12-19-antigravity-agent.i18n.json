@@ -14,12 +14,12 @@
       "en": "986dd8097aac4d3d9e25cf3e2cef01c77daedde5ce18afa375f7c433f9d8bc72"
     },
     "/decision-note-add-antigravity-agent-plugin/proposal/package-boundaries-and-scope": {
-      "zh": "544661290b66136aec54eff6a89a3404aa4e6a72b4d5478b24be12b2aa1a9a67",
-      "en": "f490da2b84ee377c6f5593477171209c512948cb9faebf43ecf3851c41d7cc63"
+      "zh": "b06229f2836105a4c1d3804dd4eea68de1a2c1248b7a640041308518903c87f4",
+      "en": "4b0f798417ce0fd046fe75c985bcb54a98a338774613b5ca3e81002428e2ceb3"
     },
-    "/decision-note-add-antigravity-agent-plugin/proposal/native-static-checks-and-tasksource": {
-      "zh": "9e0775fd7205384636f27f9336c51137173006f87cb2dde95703cc371a0e359b",
-      "en": "7762ca64a42a37a9acd55afa69234fc1d85da9107af1a21d9f06b1b88bb34410"
+    "/decision-note-add-antigravity-agent-plugin/proposal/task-sources": {
+      "zh": "3fb27c59f131079eb11690d351381a672dd80585c850235ebb38908f330b20c3",
+      "en": "f31ad5c13c48f27b4845d11fe1065ea67b3b7dd4538be033b5fe2d0c16b1b69b"
     },
     "/decision-note-add-antigravity-agent-plugin/proposal/non-interactive-execution-isolation-and-read-only-roles": {
       "zh": "f5842db829a876e4063c1c4dea584586cb22f8450a2dd5a5d246797aeaf70316",
@@ -30,12 +30,12 @@
       "en": "2bb6080e7cb9f3036a39dcb2403acb295453334ef2b792a2a9ce1372c857c851"
     },
     "/decision-note-add-antigravity-agent-plugin/alternatives-considered": {
-      "zh": "d3bc7a8fbf8ac77c22b3726882a5a3f555bd1664169fcc39b8b63c5164dce3d4",
-      "en": "6c46d218dc9db1addd8d9d981ddb057675156d0a10a51986bd69622568e8d16b"
+      "zh": "642d5453a4706ed38f7735ef302d7c95d8b72fd84329b6068bf0e4651fd43446",
+      "en": "24bc1532036c16273744e67345edc1a7d46e0d44d971b57efee12cad88a91b1f"
     },
     "/decision-note-add-antigravity-agent-plugin/acceptance-criteria": {
-      "zh": "e9d184c8a693211d6e054f16848e5f40ffbc5ad98c8615e277c7fdf4a5b18a52",
-      "en": "b3a7d54ed0c5b4b169d71837ca4329bfd06754c6f45eb074a7d23ec96634c7a3"
+      "zh": "8fa876853ddee2cd05a778ac2b339ec2560ba0dde19f998887c400d497a69761",
+      "en": "ab426f34966f433db8b8f885af0a5526ae62eaea7174f19f309837ccca0d9edb"
     }
   }
 }

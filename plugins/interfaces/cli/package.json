@@ -15,8 +15,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node ../../../scripts/copy-validators.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --import tsx --test tests/*.test.ts",
-    "test:preview": "tsc --noEmit -p ink-preview/tsconfig.json && node --import tsx --test ink-preview/*.test.tsx"
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
@@ -24,16 +23,10 @@
     "@wombat/evaluation": "workspace:*",
     "@wombat/improvement": "workspace:*",
     "@wombat/maintenance": "workspace:*",
-    "@wombat/workspace": "workspace:*",
-    "ink": "8.0.0",
-    "react": "19.3.0",
-    "string-width": "9.0.0",
-    "wrap-ansi": "10.0.2"
+    "@wombat/workspace": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.4",
-    "@types/react": "19.3.0",
-    "ink-testing-library": "4.0.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   },

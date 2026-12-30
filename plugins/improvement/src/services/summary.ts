@@ -14,9 +14,7 @@ export function improvementSummary(history: ImprovementResult) {
         a.revision.revision === candidate.revision,
     );
   const verifiedRevision =
-    attempt && proof.kind === 'static' && proof.recheckId && proof.recheckId === attempt.recheckId
-      ? 'static'
-      : attempt &&
+    attempt &&
           proof.kind === 'behavioral' &&
           proof.reference &&
           attempt.evidence &&

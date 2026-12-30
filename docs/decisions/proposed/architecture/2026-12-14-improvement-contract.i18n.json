@@ -14,32 +14,32 @@
       "en": "a4a09692eb1816498d506c21f9a030f61cc503a04c850a12f5041781139d7792"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/how-exploration-manages-attempts": {
-      "zh": "60a3157a2b19de99ca2639defb307dfdf7aa380969847ca3fbe62add64509133",
-      "en": "5a9a9fdf652b62d12d5e9ab5af967588ac198c8a1e622fae87fd99de27ba1d6d"
+      "zh": "7428bd9161492f4515c482f8c8d6901c4e8698937d073dbe4a2522b5617e2592",
+      "en": "b2f16a6b706dca6f5ecea61f52b1033ef1ec1b9a151fa6462a8cf2b219f95342"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/minimal-core-service-contract": {
-      "zh": "067f8ef1f333a387b0fe1c21c58526dff7b9ad8f0b090904a2d7e05429a2e2c5",
-      "en": "2916664de222fb7e1453952b400770487a351aa95454e8585e1b9f5233104b33"
+      "zh": "f8c139e422b5b447ef1c8211b7cc50080e349260693ac28993c1998344bdfc76",
+      "en": "3953f3622efa4770285693950cbab5524a816c29007b2be4785c4a63781f0c2e"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/direct-drafts-and-exploration-handoffs": {
       "zh": "2184e6a52ba8ea00cf7540bddc8e38b9468d1a8f9381d2a96dfd142606ba4f5c",
       "en": "febea31250399c16466aab6f06469431ffbd434084b730a9d31d0a443bbc8b69"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/minimal-method-contract": {
-      "zh": "e2b261526418a01637dcd1015b64817d8690cd5f3481dfa8f8c1f3c06bd18443",
-      "en": "7060227dbb1fd7be649c118a9cb314819d59708142e32ded8838eef05a23caed"
+      "zh": "12cabb88ff463af843839d057aa6add27d4ba66fb8006a67c29842e69b7acc0d",
+      "en": "462d3052922208c3f8652e1156ce7039b0c88603d088218d6ca767ebafc7da1f"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/proposal/two-levels-of-feedback": {
       "zh": "82e2141b78ba52e65c522ec9e2b6a35c3dc9486d63d9bc785ad97bc1d7c8262d",
       "en": "24efd828ce5e043b3b064666a37f194f97aa09a88ab1d194ab6744bdf5d5ac62"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/alternatives-considered": {
-      "zh": "87206f1757c10cf809b0fd217b37632225c96a6274a5e2291314e51076d4de7a",
-      "en": "710f02db88c20dea45b0118d5a6a9e7f8fa49e5345e9ce17ee61e75bbf116d7d"
+      "zh": "c029fc381aec17e921408def5153a637d7d66e3b21be397c990d7ac6bd9aebf8",
+      "en": "8503b8b3da0e5b88e457fb035a918f144deda5ac5ffe2d7dca47f91409ea59ab"
     },
     "/decision-note-minimal-improvement-contract-and-the-improver-plugin/acceptance-criteria": {
-      "zh": "68cb1babb8b7054c35cd9b1b61e629a80b1fb9788650b037b6c78d4eb2becb0f",
-      "en": "28f1f8a8b34ecf2c5e4c940c9d65d6520f5da6300f6579374bfb4393c5b2d57c"
+      "zh": "2607716a346af998a8db78b17cd31695703ca5feb911449634a9a636e0c385d9",
+      "en": "6b8e2e17c58696372b1da939573004d9c04953aa0c692dd2ab4f6517d65fa744"
     }
   }
 }

@@ -12,19 +12,13 @@ Wombat currently integrates only Codex, Claude Code and DSH. Workspaces that use
 
 ### Package boundaries and scope
 
-Follow the [plugin package boundaries](2026-12-19-plugin-packages.en.md) and [native static checks](2026-12-19-agent-static-checks.en.md). Add a standalone workspace package `@wombat/agent-antigravity` under `plugins/agents/antigravity/` and register the Cordis component `agent.antigravity` with `AgentId = antigravity`. Extend the `agent` enum, `versions` map and `configurationAgents` limit in the protocol contracts, and register the plugin only at the trusted CLI composition root. Keep `@wombat/agent-support`, Workspace, Rules and Evaluation free of Antigravity product switches.
+Implement `@wombat/agent-antigravity` as a separate package under the [plugin boundaries](2026-12-19-plugin-packages.en.md).
 
-Provide three independently usable capabilities in the same package: native static adaptation (`static`), historical task reading (`source`) and non-interactive sessions (`version`, `models`, `sessions`, `readOnly`). Static checks and authorized trace imports require no installed `agy` binary, sign-in or model call. Detect Antigravity as the current Agent only when an explicit session environment variable (`ANTIGRAVITY_AGENT` or `ANTIGRAVITY_CONVERSATION_ID`) is set; otherwise require an explicit `--agent antigravity` selection.
+Support selected task imports and non-interactive sessions.
 
-### Native static checks and TaskSource
+### Task sources
 
-`@wombat/agent-antigravity` interprets these native rules strictly over the authorized read-only file view without running workspace scripts, Hooks, MCP servers or CLI commands:
-
-1. **Project root and customization roots**: Walk upward from `cwd` to find the nearest `.git` marker. When no `.git` marker exists within the authorized scope and the scope does not reach the filesystem root, start local discovery at `cwd` and mark the outer project root boundary unconfirmed. Recognize `.agents/` and compatibility directories `.agent/`, `_agents/` and `_agent/`.
-2. **Instructions and Rules**: Discover `GEMINI.md`, `AGENTS.md`, `.agents/rules/*.md`, `.agents/rules.json` and `plugins/<name>/rules/*.md` from enabled workspace plugins along `cwd` to the project root. Resolve `@` rule includes statically, detect cycles and out-of-scope paths, deduplicate by canonical path and separate `always_on` from `model_decision`. Check the 24,000-byte per-file truncation limit. Estimate the 20,000-token aggregate budget for always-on rules to flag demotion risk, marking near-boundary cases unconfirmed.
-3. **Skills**: Discover `.agents/skills/<name>/SKILL.md` and `.agents/skills.json` (evaluating literal `entries`, `inherits`, `include_only` and `exclude` rules with one-level directory scans). Validate required YAML frontmatter `name` and `description`; invalid candidates must not shadow valid ones. Report shadowing with workspace hierarchy taking precedence over explicit `skills.json` entries. Mark global `~/.gemini/config/` and built-in mounts outside the authorized workspace scope as unconfirmed without reading outside scope.
-4. **Plugins, Hooks and MCP**: Validate `plugins/<name>/plugin.json` (including `.antigravity-plugin/plugin.json` and `.gemini-plugin/plugin.json`) and `plugins.json`, requiring native plugin `hooks.json` at the plugin root rather than `hooks/hooks.json`. Validate `hooks.json` event names (`SessionStart`, `PreToolUse`, `PostToolUse`, `PreInvocation`, `PostInvocation`, `Stop`), grouped `matcher` and `hooks` blocks for tool events, `type: "command"`, `timeout` and referenced script existence; report workspace Hooks as fail-open by default with runtime triggering unconfirmed. Validate `mcp_config.json` Stdio and Streamable HTTP (`url` or `serverUrl`) entries and flag unsupported legacy HTTP+SSE endpoints.
-5. **TaskSource (read-only trace import)**: Read Antigravity session logs (`transcript.jsonl` and `transcript_full.jsonl` across `antigravity/`, `antigravity-cli/` and `antigravity-ide/` layouts) only for an explicit user-supplied `sourceRef`. Require recorded `workspacePaths` or `cwd` to match the target project, strip private reasoning and credentials and report missing fields as gaps.
+**TaskSource (read-only trace import)**: Read Antigravity session logs (`transcript.jsonl` and `transcript_full.jsonl` across `antigravity/`, `antigravity-cli/` and `antigravity-ide/` layouts) only for an explicit user-supplied `sourceRef`. Require recorded `workspacePaths` or `cwd` to match the target project, strip private reasoning and credentials and report missing fields as gaps.
 
 ### Non-interactive execution, isolation and read-only roles
 
@@ -55,12 +49,11 @@ On cancellation or timeout, stop dispatch immediately, terminate the child proce
 
 - **Integrate through `agy acp`**: ACP stdio JSON-RPC supports multi-turn control and exposes extra data-directory flags, but it adds a stateful protocol bridge beyond Wombat’s single-trial and single-turn model. It remains a future option.
 - **Integrate through `antigravity-sdk-python`**: Provides typed Python event streams, but it adds a Python 3.10+ runtime and cross-language bridge to a Node.js CLI while bypassing native `agy` CLI workspace customization loading.
-- **Static checks only**: Reduces initial effort, but it prevents Wombat from running frozen comparisons with Antigravity itself or verifying whether a Harness edit improves Antigravity task outcomes.
 
 ## Acceptance criteria
 
-1. Test rule discovery (`GEMINI.md`, `AGENTS.md`, `.agents/rules/`, `@` rule include cycles and the 24,000-byte cap), Skills (`SKILL.md` and `skills.json` precedence without invalid candidates shadowing valid ones), Plugins, Hooks, MCP validation and unconfirmed outer boundaries inside `@wombat/agent-antigravity`. Verify that static checks and `TaskSource` work without session providers.
+1. Test Skill discovery and task imports in the independent package.
 2. Test `TaskSource` project-ownership checks, private-reasoning stripping and gap reporting with synthetic fixtures, rejecting cross-project transcripts.
 3. Test missing `agy`, unauthenticated state, unavailable models, unsupported parameters, configuration drift, fail-closed unconfirmed isolation and rejection of `--dangerously-skip-permissions` with synthetic fixtures. Never fall back to another Agent.
 4. Test mismatched sessions, sequence gaps, unconfirmed instruction loading, failed commands, a failed terminal state with exit code zero, read-only write denial and clean process-tree teardown on cancellation using native event and `transcript.jsonl` fixtures.
-5. Verify `agy models`, `agy -p --output-format stream-json`, isolated `HOME` credential and sandbox boundaries and `transcript.jsonl` fields against the installed `agy` version via a controlled local probe. Verify `antigravity` static checks and isolated trial binding through the public CLI, and verify that rescoring triggers no new `agy` execution.
+5. Verify `agy models`, `agy -p --output-format stream-json`, isolated `HOME` credential and sandbox boundaries and `transcript.jsonl` fields against the installed `agy` version via a controlled local probe. Verify `antigravity` isolated trial binding through the public CLI, and verify that rescoring triggers no new `agy` execution.

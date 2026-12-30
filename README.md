@@ -11,7 +11,7 @@ English | [中文](README.zh-CN.md)
 
 Wombat is an open-source tool for improving your **Agent Harness** — the instructions, Skills, Hooks, and tool settings that guide your agent in a project.
 
-Start with one Skill or an entire workflow. Ask Wombat to find problems and suggest changes, or bring your own revision. Compare both versions on the same real task, decide what to keep, and reuse what works.
+Give Wombat a goal and a real task. Harness² proposes changes to instructions or Skills and tests them against the original with the same inputs. Review the results and the diff before deciding what to apply.
 
 [Quick start](#quick-start) · [Examples](#see-it-in-action) · [CLI guide](docs/guides/cli.en.md) · [Downloads](https://github.com/YannByte/wombat/releases) · [Feedback](https://github.com/YannByte/wombat/issues)
 
@@ -43,11 +43,8 @@ Open a new terminal in your project directory. Choose a starting point.
 
 | Your goal | Start here |
 |---|---|
-| Find problems in the current configuration | `wombat diagnose` |
 | See how to get a proposal for a specific goal | `wombat improve --help` |
 | See how to compare your revision with the original | `wombat compare --help` |
-
-By default, `wombat diagnose` runs local static checks. It lists what it checked and which issues to address first. You do not need an agent or an API key. It does not read session history, call a model, or run project Hooks or scripts.
 
 If your shell cannot find `wombat`, check your PATH in the [installation guide](docs/guides/installation.en.md). If a command is missing, run `wombat --help` to see which commands your installation supports.
 
@@ -55,15 +52,15 @@ If your shell cannot find `wombat`, check your PATH in the [installation guide](
 
 ## What can you do with Wombat?
 
-### Find recurring problems
+### Start with a real task
 
-Your agent tries the wrong test command, then succeeds with a different one. To see how often this happened, analyze Codex tasks that ended in this project in the last 30 days.
+For a saved code review case, replace `CASE_ID` and `MODEL` with your case and model. Preview the scope and budget first.
 
 ```sh
-wombat diagnose --agent codex --history 30d
+wombat improve "Identify affected callers" AGENTS.md --case CASE_ID --agent dsh --model MODEL --improver-agent current --mode quick --dry-run
 ```
 
-Check which tasks Wombat included and excluded, then inspect the failures and retries. The current configuration cannot tell you which instructions the agent loaded at the time. This command runs locally without a model. Wombat sends filtered steps and results to a model only if you specify `--model`.
+Remove `--dry-run` to run the trial. Review the results with `wombat report ID`. If the executor cannot propose edits in a read-only session, use the current Agent or select a separate proposal Agent.
 
 ### Check when a Skill triggers
 
@@ -99,11 +96,8 @@ Add `--dry-run` to inspect the inputs, model, and budget first. Wombat runs the 
 
 | Question | Where to look |
 |---|---|
-| Is the configuration correct? | Check the static findings for problems with files, references, and dependencies. |
 | What did the agent use? | Look in the execution trace for evidence that the agent loaded a Skill, called a tool, or ran a script. |
 | Did the agent do a better job? | Compare the actions and final outputs from both trials against your acceptance criteria. |
-
-Finding a Skill file during a static check cannot tell you whether the agent loaded it during the task. Even when you can confirm that it did, you still need the task results to judge the change.
 
 ### 4. Decide what to keep
 
@@ -119,20 +113,15 @@ Wombat writes a revision to your project only when you explicitly apply it. If a
 
 ## Supported agents
 
-| Agent | Static checks | Isolated trials |
-|---|:---:|:---:|
-| Codex | ✓ | ✓ |
-| DeepSeek Harness | ✓ | ✓ |
-| Antigravity | ✓ | ✓ |
-| Claude Code | ✓ | — |
+Codex, DeepSeek Harness and Antigravity support isolated trials. Claude Code supports explicit task imports.
 
-For Claude Code, select history records manually. Run `wombat agents` to check local capabilities.
+Run `wombat agents` to check local capabilities.
 
 ## Local data and model calls
 
-Wombat saves check results, execution records, reports, and change receipts locally.
+Wombat saves execution records, reports, and change receipts locally.
 
-Model-assisted diagnosis, trials, and model reviews can send selected materials to your model provider and incur charges. Wombat uses the original content directly. See [Local data and model calls](docs/reference/privacy.en.md).
+Trials, and model reviews can send selected materials to your model provider and incur charges. Wombat uses the original content directly. See [Local data and model calls](docs/reference/privacy.en.md).
 
 ## Update
 

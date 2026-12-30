@@ -18,20 +18,20 @@
       "en": "b4ae7a4409b906376cbbefbd9e17d3ae8e6b3bd30e579d5aab93ae6c417c98d8"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/subdomains-and-bounded-contexts": {
-      "zh": "531fd06c629e04db1af7f9af3ac52033c5cec27c172e93df2a8480d8a157a10e",
-      "en": "0fd986eec4a0a329bb8b23f9acbcca44ac0e2e9ac85a4ca7152adec2564e81e2"
+      "zh": "48565e16b22d11607a413091ae9bff1a03e00f41ea9201637e1819defe4f69fd",
+      "en": "eaa191216adb9dc1c4ae91f18f21e380ab403ddc3d3a60bad8898c888f3c30f4"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/aggregates-and-consistency-boundaries": {
-      "zh": "91c4b38ad7820ee93149f66e3bff54d81269387df67b4341b5874da49291a99c",
-      "en": "58f08f4acb3c8145f4609830aded0e318ebd681161566f0aa63d6824508ee370"
+      "zh": "e78230987a63ee362354d8d62121e7079c2064a6fdd318378e2c007dadde50b0",
+      "en": "fb8a71e21e9e03e51ec4ddc1a3d0b1f7d819c7d431c4f731963c3200b509c273"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/entities-value-objects-and-relationships": {
       "zh": "98e7526977ea5f419e085e1d367db54f7d6f5e7bf1a476863dc43d6d1e8a2dd3",
       "en": "ad09fe0ee48358eb88feedee80a8a535bb7d04ec21f417cb34313039b157faaf"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/execution-records-evidence-and-aggregate-handoffs": {
-      "zh": "94d2d36854fb2def47539c038ded828064d59029fdcea4eb019f4053d253298f",
-      "en": "8fe2f894bc2a8f771ba4740dfecdd652e39b245634846a30db7f83909b57b769"
+      "zh": "f3883937270a78f43bc4c99ca005f246de9366414761574e2ae77715d63503a7",
+      "en": "e60981ecf2db5420ab97c1ca071a94b33108c64b8f03277752a2fdfca7ae76ff"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/candidate-lifecycle-and-application": {
       "zh": "037bada88db721c927fec04ae1126401d2f70d6239fcec8e49632392779e376b",
@@ -42,8 +42,8 @@
       "en": "18fad48dbe91b55e6a712e66e35c70f0554bca64597ba390a92159fde9078c2b"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts": {
-      "zh": "1133dd47526355e5d1cb9e1f2efc2755b809e6574ba0ed0c33a60f0fb66444a8",
-      "en": "29ac599a2cfd7f08a31d21e8c88a51f5bd66ba54252bdf0e80e8c585e240dc37"
+      "zh": "6ce5e9caf0bc71055134d5a5208c6ec326c87439822f640159e385cb1400a87d",
+      "en": "6067e9e1d199ed12ba5cea4ab835da6d6f028b32c905a69fc08048a9dd6808c5"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/evaluation-planning-execution-and-verdicts/evaluation-run-call-contracts": {
       "zh": "57bc4fe1f2f6f6d13bc13a7f058f95d431692bef1b7491b20d9198b9d36d885a",
@@ -54,16 +54,16 @@
       "en": "a47d9d1997972f404b7ea341caa35e576feec3da97d5eefbac4e478659daa8dd"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/multi-host-integration": {
-      "zh": "d7e68029e38adae49a20df9451dd9dd22cec9f0283f2a4c33e20409dfc1b438e",
-      "en": "b60637a396f5d28e4bfeffcba2c3566409022330dc6c7d2300df05be1662a775"
+      "zh": "0e328b986c7986639f88770ada6cd8dd45fd3ba219c979364482c0578a59e3a6",
+      "en": "48a6ddc7ec09f1dde6bf6a4bc6dea70607afbeb93d5660cf078f840e2ebd51d6"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/delivery-order-and-companion-designs": {
       "zh": "922d8bba17dddbdfa5ee366c09f3672d8ea2e8f3a88ea1773d89ae15efd5958b",
       "en": "b3374a2280acf9d127d87551014413c22361ded6dde81a6419584b375f5b7275"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/implementation-and-acceptance-for-slices-6-13": {
-      "zh": "9da02f4bf316aca55a34219f8845fb7c35e577e50f513102936c52f4378aa4e2",
-      "en": "733922dad97ce76c225e555c2f93f21a649e0c8e9521b9cc38139fd5cfd0b5fd"
+      "zh": "f7c4649bc97211031bd39404e0ec687f895d735b78fa7ffc6b403386edd1842a",
+      "en": "7481ce4f1a5d9cc4634e2f720ebb14bf35c6e8d55b7d91445b87f61f6f1e6eee"
     },
     "/decision-note-detailed-harness-rsi-framework-design/proposal/interfaces-that-must-change-together": {
       "zh": "e87b0a2cdd060340be35faa8a34e91547dd4762f6640818c13083d5d3996f8ac",
@@ -78,8 +78,8 @@
       "en": "a6c94a6e9a7d84d4a3add08031bea0f2dcf7777ceafc812b2fc904cd1c69250e"
     },
     "/decision-note-detailed-harness-rsi-framework-design/acceptance-criteria": {
-      "zh": "57016c3608bc45be811a4d94a158cb7a479bc01d96e7b18e7723cd4e13871f73",
-      "en": "6211d6f6b0cbdb47167227296f106129dc8248848cf2ce183af64bb78e2ceae2"
+      "zh": "ce4790036646c1882dc1490fde893ab03d96a9438d784e990b549f39573d9adf",
+      "en": "e411b15d8947aef8d0ecea30a385ca4f92261547cb40f699f9ea29761eb12b15"
     }
   }
 }

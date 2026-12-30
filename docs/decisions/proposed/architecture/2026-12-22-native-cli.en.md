@@ -6,7 +6,7 @@ Status: proposed
 
 ## Problem
 
-A user may want one command to complete diagnosis or improvement. A host Agent may already know the cause and have a draft. It may only need one piece of evidence or a way to register that draft. Running a full user command from the Skill can repeat a proposal, start an extra model or turn a suggestion into an instruction. A separate copy of professional prompts in the Skill can also lead to different judgments.
+A user may want one command to complete improvement. A host Agent may already know the cause and have a draft. It may only need one piece of evidence or a way to register that draft. Running a full user command from the Skill can repeat a proposal, start an extra model or turn a suggestion into an instruction. A separate copy of professional prompts in the Skill can also lead to different judgments.
 
 ## Proposal
 

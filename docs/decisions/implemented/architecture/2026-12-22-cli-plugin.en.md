@@ -6,11 +6,11 @@ Status: implemented
 
 ## Problem
 
-The former `apps/cli/` selected built-in plugins, parsed commands, organized results and generated next steps. The Chinese and English dictionaries lived in `protocol/`. Some business code also produced messages. A product editor could have to search all three locations to change one diagnostic message. A future TUI or web interface could show the same finding as the CLI. Commands, shortcuts and buttons each need different instructions.
+CLI parsing, plugin composition and messages were spread across packages. Changing one prompt required searching multiple locations.
 
 ## Decision
 
-Keep [CLI-only distribution](../../proposed/architecture/2026-12-17-cli-only.en.md). Users, scripts and Agents still invoke `wombat`. The application host and the built-in interface plugin ship together under one version. The previous entry and forwarding paths are gone. This decision excludes a TUI, a web interface, remote access, a plugin marketplace and dynamic loading.
+Keep [CLI-only distribution](../../proposed/architecture/2026-12-17-cli-only.en.md). Users, scripts and Agents still invoke `wombat`. The application host and the built-in interface plugin ship together under one version. The previous entry and forwarding paths are gone. This decision excludes a web interface, remote access, a plugin marketplace and dynamic loading.
 
 The later [official Skill proposal](../../proposed/architecture/2026-12-22-agent-skill-delivery.en.md) changes distribution. [Host Native](../../proposed/architecture/2026-12-22-host-native.en.md) and the [separate CLI proposal](../../proposed/architecture/2026-12-22-native-cli.en.md) add a separate host entry and preserve this plugin’s user CLI responsibilities.
 
@@ -28,13 +28,11 @@ This moves component selection from [plugin responsibilities](../../proposed/arc
 
 ### Each interface owns its copy
 
-Product editors maintain paired `zh.ts` and `en.ts` files under `plugins/interfaces/cli/src/copy/<feature>/`. For example, edit the templates in `diagnose/` to reword diagnostic conclusions and recovery instructions. Put common messages in `common/`. Give each message a stable key that describes its meaning. Use named parameters and express a complete idea. Preview both languages with synthetic results and the actual CLI renderer. Submit changes for normal code review.
+Maintain `zh.ts` and `en.ts` together under `plugins/interfaces/cli/src/copy/<feature>/`. Keep shared prompts in `common/`. Use stable keys and named parameters.
 
-Command help, diagnostic summaries and error messages use the interface dictionary. Human-readable explanations in JSON can change with the language. Programs must read structured fields to determine status and must never parse the copy.
+Command help, trial summaries and error messages use the interface dictionary. Human-readable explanations in JSON can change with the language. Programs must read structured fields to determine status and must never parse the copy.
 
 The CLI’s `src/render/` controls order, detail and layout. Its `src/commands/` owns command syntax, argument quoting and next commands. Templates can explain actions. They cannot build executable commands, decide eligibility or describe an unknown outcome as a failure. Business plugins describe facts with stable types and parameters. They store no translation keys or interface instructions. Insert them as data and never interpret them as templates. Business plugins retain control of model prompts because these affect execution.
-
-For example, when a recheck needs a new history range, the operation returns `HISTORY_REQUIRED`, the project, the Agent and supported evidence sources. The CLI explains why permission is necessary. It retains `--project` and `--agent` in the suggested command. If the Agent supports only specific records, the CLI prompts for `--source-ref`. Showing the suggestion reads no history. Text and JSON next steps have the same scope.
 
 This decision replaces only dictionary ownership in the [shared language decision](2026-09-30-localization.en.md). Keep language selection, typed interpolation and switching independent of the dictionary in `plugins/interfaces/cli/src/language.ts`. Each interface supplies its dictionary and uses the shared [terminology](../../../i18n/terminology.md) and bilingual checks. Document pairing stays unchanged. Future interfaces choose their own wording and interactions.
 
@@ -50,5 +48,3 @@ See [package ownership](2026-12-22-package-ownership.en.md) for the host path an
 [Host tests](../../../../packages/wombat/tests/frontend.test.ts) substitute another interface and compare read-only references. They check missing capabilities, dispatch and cleanup after interruption. The installed CLI still accepts named commands only. Apply and undo require separate authorization.
 
 [Presentation tests](../../../../plugins/interfaces/cli/tests/presentation.test.ts) compare the evidence and next actions in both languages. The [copy workflow](../../../i18n/product.en.md) checks keys and parameters and previews synthetic results. Changing a template must preserve operation identifiers, error codes, business fingerprints and resume eligibility.
-
-[Diagnosis tests](../../../../tests/e2e/diagnosis.test.ts) cover pagination, rechecks and follow-up commands across projects. Keep the project, applicable Agent and references in text and JSON. Verify shell quoting with spaces, single quotes and Chinese characters.

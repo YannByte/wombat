@@ -5,9 +5,6 @@ import {resolveDomain} from './prompts/domains/index.js';
 type Settings={goal?:string;steps?:number;options?:MethodOptions};
 export type Direction='invariant'|'domain-specific';
 
-// A diagnosed entry needs one independently graded workflow comparison.
-export const entryComparison = ():MethodOptions => ({directions:['invariant']});
-
 export function settingsFor(input:Settings) {
   const options=input.options??{};
   // Explicit search controls request Full. A single pinned direction without a
@@ -46,7 +43,6 @@ export const policy:Pick<Improver,'plan'>={
     if (full) capabilities.push('evaluation.compare');
     if ((suggest || directions.includes('domain-specific')) && request.feedback.some(f=>f.kind==='correction'))
       capabilities.push('evidence.correction');
-    if (!suggest && request.feedback.some(f=>f.kind==='finding')) capabilities.push('check.recheck');
     const {costs}=request;
     const isolated=(role:string)=>Number(!costs?.currentByDefault && !costs?.currentRoles.includes(role));
     const k=input.steps??1;

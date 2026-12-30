@@ -26,7 +26,7 @@ An override takes precedence for that name. Discovery still applies to other too
 
 Workspace owns Cases and [Harness asset dependencies](2026-12-13-harness-assets.en.md). Cases need no environment declaration. A task, Case or required asset can name necessary tools. Skill scripts, Agent tool definitions and permission settings belong to the Harness. Interpreters, runtime libraries and permission limits are execution conditions. Workspace stores neither a separate Environment asset nor local tool paths.
 
-Static checks never run project programs. Planning probes only authorized tools under isolation. If an explicitly required tool is missing, block before calling the task model and identify the source of the requirement. A PDF alone does not require Poppler. Undeclared dependencies may surface only during execution. Retain the actual errors and evidence.
+Planning probes only authorized tools under isolation. If an explicitly required tool is missing, block before calling the task model and identify the source of the requirement. A PDF alone does not require Poppler. Undeclared dependencies may surface only during execution. Retain the actual errors and evidence.
 
 The initial scope excludes project dependency analysis, version constraint resolution, virtual environment management and installation or copying of entire dependency sets. Defer persistent configuration, dedicated flags, environment management commands, tool plugins, remote backends and containers.
 
@@ -65,4 +65,4 @@ Baseline and candidate share a binding but use separate instances. If key condit
 2. Two Agents share one mapping. A single override preserves discovery for other tools. Invalid or unauthorized overrides cannot fall back. Discovery runs no workspace scripts.
 3. Verify native Codex isolation and delegated DSH execution. Reject paths outside the allowed scope, extra write grants and tool access to the model gateway. Block unverified isolation.
 4. Isolate files, processes and sessions between variants. Replacing the interpreter or revoking authorization blocks the old plan. Changing temporary directories alone preserves comparability. Never report unknown dependencies as verified.
-5. Cancellation leaves no running commands. Partial evidence remains identifiable. Without Local, static checks, history queries and deterministic reassessment of sealed evidence remain available.
+5. Cancellation leaves no running commands. Partial evidence remains identifiable. Without Local, task imports and deterministic reassessment of sealed evidence remain available.

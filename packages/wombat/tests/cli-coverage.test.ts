@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import ts from 'typescript';
 import {readFileSync} from 'node:fs';
-import {routes,diagnosisCommands} from '@wombat/interface-cli';
+import {routes} from '@wombat/interface-cli';
 import {validateCatalog,type Operation} from '@wombat/runtime';
 import {contracts} from '../../../scripts/operation-schemas.ts';
 import {registeredOperations} from '../src/composition/harness.js';
@@ -13,8 +13,7 @@ const inputs=(action:string)=>schemas.filter(s=>s.properties.action.const===acti
 // The task CLI also constructs requests from positional arguments outside its flag table.
 function cliActions(){
   const set=new Set<string>(Object.values(routes).map(r=>r.action));
-  for(const [action] of Object.values(diagnosisCommands))set.add(action);
-  for(const file of ['entry','catalog','results','diagnose-cli']){
+  for(const file of ['entry','catalog','results']){
     const path=new URL('../../../plugins/interfaces/cli/src/commands/'+file+'.ts',import.meta.url);
     const source=ts.createSourceFile(path.pathname,readFileSync(path,'utf8'),ts.ScriptTarget.Latest);
     function visit(node:ts.Node){

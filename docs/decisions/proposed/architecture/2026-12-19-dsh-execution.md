@@ -12,7 +12,7 @@ Wombat 目前能检查 DeepSeek Harness（DSH）的工作区配置并读取指�
 
 ### 职责与范围
 
-按[插件包边界](2026-12-19-plugin-packages.md)，在 `plugins/agents/dsh/` 的 `@wombat/agent-dsh` 中扩展现有 `agent.dsh`。首期只增加任务执行所需的可用性探测、模型选择和隔离会话。保留[原生静态适配](2026-12-19-agent-static-checks.md)和 TaskSource，两者均可独立于试跑使用。暂不提供改进、评阅或 Skill 触发验证会话。
+按[插件包边界](2026-12-19-plugin-packages.md)在 `@wombat/agent-dsh` 提供可用性检查、模型选择和隔离执行。
 
 沿用 [Runtime 的 SessionProvider](2026-12-13-cordis-host-plugins.md) 和 [Evaluation 的试跑组件](2026-12-19-evaluation-trial-lifecycle.md)。Evaluation 冻结计划并判断结果是否可比。试跑组件请求隔离副本，通过绑定的 DSH 会话原样提交任务，收集交付物并确保环境释放。DSH 插件负责原生配置、会话进程和事件解析，通过 SessionTurn 返回执行事实。使用原生 Bash 的 `runnerCommand` 时，DSH 核对工作区授权和命令参数，再通过 SessionEnvironment 委托[执行环境](2026-12-19-execution-environment.md)隔离命令、提供工具并回收命令进程。Improvement 和评阅方可分别绑定其他 Agent 的只读会话。保持 Harness² 的提案、试跑、组合和回选策略不变。
 
@@ -53,7 +53,7 @@ DSH 的标准输出只提供部分事件，长字段可能截断。插件用 NDJ
 
 ## 验收条件
 
-1. 在独立包中验证缺少程序、模型不可用、配置漂移和不支持的参数。不得发起任务或回退到 Codex。原有静态检查、已授权轨迹读取和历史结果查询仍可用。
+1. 在程序缺失、模型不可用、配置漂移和参数不受支持时，拒绝启动任务，不回退到 Codex。
 2. 用三个合成任务分别验证无指令基线、加载指定修订后执行文件与工具操作、长输出下取消与清理。核实实际模型、会话隔离、完整证据或明确缺口。检查并发会话互不影响，取消后无残留进程。
 3. 用原生事件样本验证会话错配、序号缺口、指令截断、命令失败和退出码为零但终态失败。拒绝错误归因。验证重评不新增执行调用。
 4. 经公开 CLI 验证 DSH 执行与 Codex 改进、评阅的独立绑定。按回测决策完成 Office 三题，再开展多轮对照。产品执行能力和基准正式验收分别记录。

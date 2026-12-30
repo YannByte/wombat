@@ -89,6 +89,6 @@ test('request and provider cleanup report every failure once and preserve the pr
 
 test('each declared action has one immutable descriptor and nonempty effects', () => {
   const registered = Object.fromEntries(registeredOperations.map(o=>[o.input,o])) as Catalog;
-  assert.throws(()=>validateCatalog({...registered,check:{...registered.check,effects:[]}}),/Invalid operation/);
-  assert.throws(()=>validateCatalog({...registered,check:{...registered.check,name:registered.recheck.name}}),/Invalid operation/);
+  assert.throws(()=>validateCatalog({...registered,case_list:{...registered.case_list,effects:[]}}),/Invalid operation/);
+  assert.throws(()=>validateCatalog({...registered,case_list:{...registered.case_list,name:registered.case_get.name}}),/Invalid operation/);
 });

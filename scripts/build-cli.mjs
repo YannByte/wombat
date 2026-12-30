@@ -27,10 +27,7 @@ try {
         });
       },
     },
-    // Ink's optional development-only connector must never ship or attach in a CLI build.
-    {name:'production-ink',setup(ctx){
-      ctx.onLoad({filter:/[/\\]ink[/\\]build[/\\]devtools\.js$/},()=>({contents:'export {};'}));
-    }}],
+    ],
     define:{'process.env.NODE_ENV':'"production"'},
     absWorkingDir: root, entryPoints: { wombat: 'packages/wombat/src/index.ts' }, bundle: true, minify: true, splitting: true, platform: 'node', format: 'esm', target: 'node22', outdir: output, chunkNames: 'wombat-[name]-[hash]', banner: { js: '#!/usr/bin/env node\nimport {createRequire as wombatCreateRequire} from "node:module"; const require = wombatCreateRequire(import.meta.url);' } });
   chmodSync(path.join(output, 'wombat.js'), 0o755);

@@ -12,19 +12,13 @@ Wombat 目前只接入了 Codex、Claude Code 和 DSH。使用 Google Antigravit
 
 ### 包边界与能力范围
 
-按[插件包边界](2026-12-19-plugin-packages.md)和[原生静态适配](2026-12-19-agent-static-checks.md)，在 `plugins/agents/antigravity/` 新增独立工作区包 `@wombat/agent-antigravity`，以 `AgentId = antigravity` 注册 Cordis 组件 `agent.antigravity`。协议契约中的 `agent` 枚举、`versions` 与 `configurationAgents` 上限同步扩展，仅在 CLI 受信装配入口注册该插件。共享工具库 `@wombat/agent-support`、Workspace、Rules 与 Evaluation 不引入任何 Antigravity 产品分支。
+按[插件包边界](2026-12-19-plugin-packages.md)实现独立的 `@wombat/agent-antigravity` 包。
 
-插件在同一个包内提供三类可独立使用的能力：原生静态适配（`static`）、历史任务来源（`source`）以及非交互会话（`version`、`models`、`sessions`、`readOnly`）。只做静态检查或导入指定轨迹时，无需安装 `agy`、登录账号或调用模型。终端环境中仅在检测到 Antigravity 明确会话环境变量（`ANTIGRAVITY_AGENT` 或 `ANTIGRAVITY_CONVERSATION_ID`）时将其识别为当前 Agent，其余场景由调用方显式指定 `--agent antigravity`。
+提供指定任务导入和非交互式会话。
 
-### 原生静态检查与任务来源
+### 任务来源
 
-`@wombat/agent-antigravity` 在获准的只读文件视图内解释以下原生规则，不执行任何工作区脚本、Hook、MCP 或 CLI 命令：
-
-1. **项目根与定制目录**：从 `cwd` 向上查找最近的 `.git` 根；在授权范围内未见 `.git` 且未达文件系统根时，以 `cwd` 作为发现起点并将外层项目根边界标为未确认。识别工作区定制根 `.agents/` 及兼容目录 `.agent/`、`_agents/`、`_agent/`。
-2. **指令与规则（Rules）**：沿 `cwd` 到项目根发现 `GEMINI.md`、`AGENTS.md`、`.agents/rules/*.md`、`.agents/rules.json` 及工作区启用插件下的 `plugins/<name>/rules/*.md`。静态展开 `@` 规则引用并检测循环引用和越界路径，按规范路径去重，区分 `always_on` 与 `model_decision`。核算单文件 24,000 字节截断上限；对常驻规则 20,000 tokens 聚合预算按静态估算提示降级风险，临界区间标为未确认。
-3. **Skills**：发现 `.agents/skills/<name>/SKILL.md` 及 `.agents/skills.json`（按字面量匹配规则解析 `entries`、`inherits`、`include_only`、`exclude` 与一层目录扫描）。校验 YAML frontmatter 必填的 `name` 与 `description`，无效候选不得遮蔽有效候选。按工作区层级优先于 `skills.json` 显式声明报告同名遮蔽；超出授权工作区范围的全局 `~/.gemini/config/` 与内置挂载标为未确认，不得越界读取。
-4. **Plugins、Hooks 与 MCP**：校验 `plugins/<name>/plugin.json`（含 `.antigravity-plugin/plugin.json`、`.gemini-plugin/plugin.json`）与 `plugins.json`，要求原生插件的 `hooks.json` 位于插件根目录而非 `hooks/hooks.json`。校验 `hooks.json` 的合法事件（`SessionStart`、`PreToolUse`、`PostToolUse`、`PreInvocation`、`PostInvocation`、`Stop`）、工具事件的 `matcher` 与 `hooks` 分组、`type: "command"`、`timeout` 与脚本存在性，标明工作区 Hook 默认 fail-open 且实际触发未确认。校验 `mcp_config.json` 的 Stdio 与 Streamable HTTP（`url` 或 `serverUrl`），提示不支持旧 HTTP+SSE。
-5. **TaskSource（只读轨迹导入）**：仅按用户显式提供的 `sourceRef` 只读解析 Antigravity 会话日志（`transcript.jsonl` 与 `transcript_full.jsonl`，覆盖 `antigravity/`、`antigravity-cli/` 与 `antigravity-ide/` 布局）。强制核验记录中的 `workspacePaths` 或 `cwd` 归属目标项目，剥离私有推理与凭据，缺失字段标为缺口。
+**TaskSource（只读轨迹导入）**：仅按用户显式提供的 `sourceRef` 只读解析 Antigravity 会话日志（`transcript.jsonl` 与 `transcript_full.jsonl`，覆盖 `antigravity/`、`antigravity-cli/` 与 `antigravity-ide/` 布局）。强制核验记录中的 `workspacePaths` 或 `cwd` 归属目标项目，剥离私有推理与凭据，缺失字段标为缺口。
 
 ### 非交互执行、隔离与只读角色
 
@@ -55,12 +49,11 @@ agy -p --output-format stream-json --model <model> [--effort <level>] --sandbox 
 
 - **通过 `agy acp` 接入**：ACP stdio JSON-RPC 提供多轮与长会话控制，并暴露额外数据目录开关，但会引入新的常驻协议状态机，超出当前单次试跑与单轮调用模型的需求，可作为后续演进方向。
 - **通过 `antigravity-sdk-python` 接入**：提供强类型 Python 事件流，但会为 Node.js CLI 引入 Python 3.10+ 运行时与跨语言进程桥，且绕开原生 `agy` CLI 的工作区定制加载层，难以验证真实 CLI 行为。
-- **仅实现静态检查**：能降低首期工作量，但无法用 Antigravity 自身跑冻结对比试跑，也无法验证 Harness 修改在 Antigravity 下的实际效果。
 
 ## 验收条件
 
-1. 在 `@wombat/agent-antigravity` 独立包内验证规则发现（`GEMINI.md`/`AGENTS.md`/`.agents/rules/`/`@` 规则引用循环检测与 24,000 字节上限）、Skills（`SKILL.md` 与 `skills.json` 优先级及无效候选不遮蔽）、Plugins/Hooks/MCP 校验与外层边界未确认路径；移除会话提供方后静态检查与 `TaskSource` 仍独立可用。
+1. 在独立包内验证 Skill 发现和任务导入。
 2. 用合成样本验证 `TaskSource` 的项目归属核验、私有推理过滤与缺口报告，拒绝跨项目日志导入。
 3. 在独立包内用合成夹具验证缺失 `agy`、未登录、模型不可用、不支持参数、配置漂移、隔离不可确认（fail-closed）与拒绝 `--dangerously-skip-permissions`；不得静默回退到其他 Agent。
 4. 用原生事件与 `transcript.jsonl` 夹具验证会话错配、序号缺口、指令加载未确认、命令失败、退出码为零但终态失败，以及只读角色禁用写操作与取消后无残留进程。
-5. 经本机受控探针确认当前 `agy` 版本下 `agy models`、`agy -p --output-format stream-json`、独立 `HOME` 鉴权隔离边界与 `transcript.jsonl` 字段形态；经公开 CLI 验证 `antigravity` 静态检查与独立试跑绑定，并确认重评不触发新的 `agy` 执行。
+5. 经本机受控探针确认当前 `agy` 版本下 `agy models`、`agy -p --output-format stream-json`、独立 `HOME` 鉴权隔离边界与 `transcript.jsonl` 字段形态；经公开 CLI 验证 `antigravity` 独立试跑绑定，并确认重评不触发新的 `agy` 执行。

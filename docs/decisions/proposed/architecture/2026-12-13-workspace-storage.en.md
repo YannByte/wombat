@@ -12,8 +12,6 @@ Users and Agents can edit a monthly report case directly. If SQLite also holds t
 
 ## Proposal
 
-The later [Diagnosis plugin decision](2026-12-21-diagnosis-plugin.en.md) takes over the check storage port and historical records previously assigned to Rules. Storage isolation and version safeguards still apply.
-
 Each [project workspace](2026-12-12-wombat-workspace.en.md) uses one SQLite database and local files. Read current definitions from asset files, past execution inputs from frozen snapshots, and run state and scope records from the database. This decision supersedes the storage layout and compatibility requirements of the project workspace decision. Initialize a fresh store. Do not read, convert, or migrate legacy formats. Preserve user data.
 
 ### Data ownership
@@ -63,7 +61,6 @@ Runtime uses Cordis to load the Local Storage plugin. It supplies the [core plug
 | Owner | Database records |
 |---|---|
 | Workspace | Workspace identity, real task execution records and corrections, source and material references, changes and revision references, write intents, receipts, lesson approvals, and reasons for invalidation. |
-| [Diagnosis](2026-12-21-diagnosis-plugin.en.md) | Diagnosis records and immutable check results with targets, rules, fact fingerprints, coverage, findings and recheck references. |
 | Evaluation | Plans, evaluation and suite runs, allocations, usage and checkpoints, trials, assessments, comparisons, and execution material references. |
 | Improvement | Explorations, attempts, budgets and method checkpoints, with related proposals, composition decisions, optional selections and reflections. Keep only references to revisions and trials. |
 | Operation records | Under [noninteractive execution](2026-12-18-noninteractive-execution.en.md), each owner stores the operation ID, scope, input digest and result reference. Remove the separate approval queue. Agents manage conversations. Runtime keeps no separate business history. |

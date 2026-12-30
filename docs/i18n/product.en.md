@@ -8,13 +8,12 @@ This page defines the CLI presentation language and the rules for user-facing pa
 
 ```sh
 wombat --lang en
-wombat diagnose --help --lang zh
+wombat improve --help --lang zh
 wombat system doctor --lang en
 WOMBAT_LANG=en wombat --help
 ```
 
 Language precedence is `--lang`, `WOMBAT_LANG`, system language, then the Chinese compatibility default. Supported languages are `zh` / `en` and their regional tags. The system language is the first nonempty value of `LC_ALL`, `LC_MESSAGES`, and `LANG`, or the runtime language when none is set; `C` / `POSIX` selects English. An unsupported explicit selection is an argument error; an unmatched system language falls back to Chinese.
-
 
 ## User-facing pages and copy
 
@@ -32,8 +31,7 @@ Use these rules to write and review pages, dialogs, forms, notices, CLI help, an
 ## Module boundaries
 
 - `plugins/interfaces/cli/src/language.ts` provides language selection and typed interpolation. The CLI supplies dictionaries to `LocaleRuntime` for each invocation.
-- Edit `zh.ts` and `en.ts` together in `plugins/interfaces/cli/src/copy/<feature>/`. Use `diagnose/` for diagnosis and `common/` for shared prompts. Keep keys and named parameters stable. Each template contains a complete message. Values are inserted once as data.
-- Run `corepack pnpm copy:preview diagnose --lang zh --scenario mixed` and repeat with `--lang en`. Choose `empty`, `partial`, `recovered`, `unresolved` or `mixed`. Omit `--scenario` to review all five synthetic examples. The preview reads no history and starts no model.
+- Edit `zh.ts` and `en.ts` together in `plugins/interfaces/cli/src/copy/<feature>/`. Use `common/` for shared prompts. Keep keys and named parameters stable. Each template contains a complete message. Values are inserted once as data.
 - The CLI interprets language arguments and environment variables. Module-level labels resolve lazily to avoid capturing an old language at startup. UI operations use stable identifiers and must not infer business actions from translated text.
 - Language affects help, notices, labels, dates, and compact number display. JSON fields, error codes, model identifiers, source titles, user content, usage, and amounts are not translated. Known core and host progress signals are mapped at the presentation layer; unknown core diagnostics and source issues remain verbatim.
 - Count messages use complete templates and native `Intl.PluralRules` for singular/plural selection; zero, unknown values and two independent counts are handled separately. Month buckets show localized calendar months without converting calendar dates to the host timezone. Configuration instruction tokens are marked as estimates. Lists use KiB (1,024 B), retain exact byte evidence and sort by raw values.

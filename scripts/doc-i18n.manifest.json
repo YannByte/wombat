@@ -11,11 +11,6 @@
       "record": "docs/decisions/proposed/architecture/2026-12-19-antigravity-agent.i18n.json"
     },
     {
-      "zh": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-19-agent-static-checks.i18n.json"
-    },
-    {
       "zh": "docs/decisions/proposed/architecture/2026-12-19-dsh-execution.md",
       "en": "docs/decisions/proposed/architecture/2026-12-19-dsh-execution.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-19-dsh-execution.i18n.json"
@@ -54,11 +49,6 @@
       "zh": "docs/decisions/proposed/architecture/2026-12-18-noninteractive-execution.md",
       "en": "docs/decisions/proposed/architecture/2026-12-18-noninteractive-execution.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-18-noninteractive-execution.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-14-rule-based-improvement.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/architecture/2026-12-14-improvement-contract.md",
@@ -296,26 +286,6 @@
       "record": "docs/decisions/proposed/architecture/2026-12-22-skill-references.i18n.json"
     },
     {
-      "zh": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-model.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-model.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-model.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-plugin.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-plugin.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-plugin.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-analysis.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-analysis.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-21-diagnosis-analysis.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-23-diagnosis-agents.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-23-diagnosis-agents.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-23-diagnosis-agents.i18n.json"
-    },
-    {
       "zh": "docs/decisions/proposed/architecture/2026-12-23-native-execution.md",
       "en": "docs/decisions/proposed/architecture/2026-12-23-native-execution.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-23-native-execution.i18n.json"
@@ -324,21 +294,6 @@
       "zh": "docs/decisions/proposed/architecture/2026-12-23-native-trials.md",
       "en": "docs/decisions/proposed/architecture/2026-12-23-native-trials.en.md",
       "record": "docs/decisions/proposed/architecture/2026-12-23-native-trials.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-21-trace-modeling.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-21-etclovg.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-21-etclovg.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-21-etclovg.i18n.json"
-    },
-    {
-      "zh": "docs/decisions/proposed/architecture/2026-12-21-repair-operators.md",
-      "en": "docs/decisions/proposed/architecture/2026-12-21-repair-operators.en.md",
-      "record": "docs/decisions/proposed/architecture/2026-12-21-repair-operators.i18n.json"
     },
     {
       "zh": "docs/decisions/proposed/architecture/2026-12-12-evaluation-cases-design.md",

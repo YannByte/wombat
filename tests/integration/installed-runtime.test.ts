@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -29,17 +30,17 @@ test('installed runtime discovers native commands and runs outside the repositor
       return JSON.parse(result.stdout);
     };
     assert.deepEqual(run(['system','--help']).commands,['review','doctor','update']);
-    const check = run(['diagnose','--project',project,'--rule','workflow.entry']).data.check;
-    const finding = check.findings[0];
-    assert.equal(finding.repairable,true);
-    const repair=run(['improve','start','--project',project,'--check-id',check.checkId,'--finding-id',finding.id]);
-    assert.equal(repair.reason,'RECHECK_PASSED');
-    const pin=['--change-id',repair.candidates[0].changeId,'--revision',repair.candidates[0].revision];
+    const replacement=path.join(temp,'next.md');
+    const after=before.replace('verify:installation','verify:install');
+    writeFileSync(replacement,after);
+    const change=run(['change','propose','--project',project,'--path','AGENTS.md','--goal','Use the install script',
+      '--expected-sha256',createHash('sha256').update(before).digest('hex'),'--content-file',replacement]);
+    const pin=['--change-id',change.changeId,'--revision',change.revision];
     run(['change','review',...pin],1);
     const review = run(['change','review','--project',project,...pin]);
     const applied = run(['change','apply','--project',project,...pin,'--activation-version',String(review.activationVersion)]);
     assert.equal(applied.status, 'applied');
-    assert.equal(run(['diagnose','recheck','--project',project,'--check-id',check.checkId,'--finding-id',finding.id]).data.findings[0].status, 'passed');
+    assert.equal(readFileSync(instructions,'utf8'),after);
     assert.equal(run(['change','undo','--project',project,'--receipt-id',applied.receiptId]).status, 'undone');
     assert.equal(readFileSync(instructions, 'utf8'), before);
   } finally {

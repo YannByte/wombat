@@ -8,7 +8,7 @@ const lesson='kind outputVersion project lessons catalog conflicts gap impact co
 const suite='kind project suiteRunId suite mode agent models effectiveScope userFiles status reason rows summary estimatedSessions maxSessions sessions trialTimeoutMs timeoutMs elapsedMs usage changeId revision runState sourceSuiteRunId methodSha256 interactionSha256 reduction effort speed reviewerAgent reviewerEffort reviewerSpeed reviewerModel needs segmentId assemblySha256 executionScopeSha256 outcomes omitted';
 const evaluation='kind plan run improvement outcomes';
 const improvement='kind project method methodRevision explorationId assemblySha256 verification gaps lessons decision source preview reuse observations status segmentId reason runState handoff attempts candidates selection diff outputVersion planId completedSteps nominations controls pendingSelection baseline budget sessions elapsedMs batches';
-const change='executionScopeSha256 undoScopeSha256 outputVersion kind changeId revision activeRevision activationVersion project path origin baseline goal parents lessonUses verification beforeHash afterHash diff checkEvidence status receiptId files treeSha256 unverifiedPaths';
+const change='executionScopeSha256 undoScopeSha256 outputVersion kind changeId revision activeRevision activationVersion project path origin baseline goal parents lessonUses verification beforeHash afterHash diff status receiptId files treeSha256 unverifiedPaths';
 const shapes:Record<string,string>={
   'case list':cases+' id','case show':item,'case save':item,
   'task list':'taskId recordedAt title','task import':task,'task show':task,

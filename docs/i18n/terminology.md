@@ -118,13 +118,6 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
-| Harness 诊断 | Harness diagnosis | 结合当前静态检查与获准的工作区历史，找出值得优先验证的问题。一次诊断固定范围、规则和证据。 | Combines current static checks with authorized workspace history to identify problems worth testing first. Each diagnosis fixes its scope, rules and evidence. |
-| 诊断问题 | diagnostic issue (Issue) | 同一运行中按引用展示发现和诊断的查询视图。 | A query view of findings and diagnoses referenced within one run. |
-| 静态检查 | static check | Diagnosis 依据 Workspace 的版本化事实检查当前 Harness 或隔离修订。无需模型或探索，不能证明实际触发或任务效果。 | Diagnosis checks the current Harness or an isolated revision using versioned Workspace facts. This requires no model or exploration and cannot establish activation or task outcomes. |
-| 规则驱动改进 | Rules | 通过 Improvement 请求唯一修法和复查。Diagnosis 保存检查证据。 | Requests unique repairs and rechecks through Improvement. Diagnosis retains the check evidence. |
-| 检查规则 | Rule | 定义适用条件、所需事实和确定性判定。以规则标识和修订号引用。 | Defines applicability, required facts, and a deterministic check. Refer to it by rule ID and revision. |
-| 检查发现 | Finding | 一条规则对一个对象的判定，含位置、证据和可选建议。`FindingRef` 定位原结果中的发现。 | One rule's verdict for one subject, with location, evidence, and optional advice. `FindingRef` locates it in the original result. |
-| 检查结果 | CheckResult | 一次检查的完整记录，含目标版本、范围、规则版本、事实指纹、覆盖情况和发现。读取原记录用 `CheckResultRef`，复查生成新记录。 | A record of the target version, scope, rule revisions, fact fingerprints, coverage, and findings. Use `CheckResultRef` to read it. Recheck creates a new record. |
 | 静态发现 / 原生发现 | static discovery / native discovery | 静态发现依据文件布局识别资源。原生发现需要产品记录证明 Agent 找到了资源。 | Static discovery identifies resources by layout. Native discovery requires evidence from the product that the Agent found the resource. |
 | 可用性 | availability | 给定调用者在当前条件下能否使用资产。仅用户可用的 Skill 不要求模型自动触发。 | Whether a caller can use an asset under current conditions. A user-only Skill need not activate automatically. |
 | 加载 | loading | 运行证据表明 Agent 读入了哪些内容。区分完整加载、部分加载、未加载和证据不足。 | Runtime evidence of what the Agent read. Distinguish complete loading, partial loading, no loading, and insufficient evidence. |
@@ -137,26 +130,6 @@ Workspace resolves the assets in a Harness and records revisions. Evaluation ver
 A file write proves a file change. A claim that the Agent used a Skill needs activation evidence. A claim of better report quality also needs evidence from the deliverable.
 
 <a id="evaluation"></a>
-
-## 诊断领域提案 / Proposed diagnosis model
-
-| 中文 | English | 含义与关系 | Meaning and relationship |
-|---|---|---|---|
-| 诊断运行 | DiagnosisRun | 一次诊断请求的固定范围、规则、覆盖和排序结果。诊断标识指向这次运行。 | The fixed scope, rules, coverage and ranked results of a request. The diagnosis ID identifies this run. |
-| 诊断应用服务 | DiagnosisService | 固定运行范围和结果，组织分析与交接。 | Fixes run scope and results. Coordinates analysis and handoffs. |
-| 轨迹建模 | trace modeling | 从获准事件和版本证据还原可追溯的步骤、关系和实现锚点。 | Reconstructs traceable steps, links and implementation anchors from authorized events and version evidence. |
-| 行为信号 | BehaviorSignal | 诊断记录中的值，描述一次执行中有证据的偏差。 | A value in a diagnosis describing a supported deviation in one execution. |
-| 诊断器 | Diagnoser | 从获准证据提出待核验解释的内部接口。 | An internal interface that proposes explanations for verification from authorized evidence. |
-| 诊断记录 | Diagnosis | 一次执行中的一个现象、证据和可选归因。 | One observation in an execution with evidence and optional attribution. |
-| Harness 缺陷 | Flaw | 一次运行中按共同根因归并的诊断记录及依据。 | A group of diagnoses and their evidence for a common root cause within one run. |
-| 感知 Harness 的轨迹中间表示 | Harness-aware Trace Intermediate Representation (HTIR) | 从执行记录与资产证据派生的诊断视图。 | A diagnostic view derived from execution records and asset evidence. |
-| 执行轨迹 | ExecutionTrace | 对一次执行构建的只读 HTIR 视图，固定输入范围及版本。 | A read-only HTIR view of one execution with fixed input scope and versions. |
-| 执行效果 | TraceEffect | 一次动作对指定目标产生的可观察交互或变化，保留版本和依据。 | An observable interaction or change for one action and target, with versions and evidence. |
-| 轨迹覆盖 | TraceCoverage | 按证据维度和范围描述可观察内容和缺口，限制下游判断。 | Describes observations and gaps by evidence dimension and scope to bound downstream judgments. |
-| 执行步骤 | TraceStep | 由相关事件还原的执行单元，可包含多个工具调用及其结果。 | An execution unit reconstructed from events. It can include several tool calls and their outcomes. |
-| 步骤关系 | TraceLink | 记录两步的顺序或依赖及其依据。 | Records the order or dependency between two steps and the evidence for it. |
-| 实现锚点 | ImplementationAnchor | 将步骤或步骤关系关联到资产版本、位置及其作用。 | Links a step or relation to an asset version, location and role. |
-| 责任类别 | Responsibility | 按 ETCLOVG 标记执行环境、工具接口、上下文、生命周期、可观测性、验证和治理。职责独立于资产类型和来源层级。 | ETCLOVG identifies execution, tooling, context, lifecycle, observability, verification and governance independently of asset type and source layer. |
 
 ## 评测与证据 / Evaluation and evidence
 
@@ -221,10 +194,6 @@ A case can improve, remain unchanged, or regress on its primary metric. Insuffic
 <a id="improvement"></a>
 
 ## 改进循环 / Improvement loop
-
-[改进服务](../decisions/proposed/architecture/2026-12-14-improvement-contract.md)用 Exploration 管理一次改进，用 Attempt 记录每个改法。每次探索绑定一个 Improver。[Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.md) 根据规则修复并复查。[Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.md) 按模式决定停在提案、候选试跑还是组合交付。
-
-The [improvement service](../decisions/proposed/architecture/2026-12-14-improvement-contract.en.md) manages a run as an Exploration and records each approach as an Attempt. Each exploration binds one Improver. [Rules](../decisions/proposed/architecture/2026-12-14-rule-based-improvement.en.md) proposes and rechecks repairs. [Harness²](../decisions/proposed/architecture/2026-12-13-harness-improvement-loop.en.md) uses its mode to stop after a proposal, a candidate trial or delivery of a composition.
 
 | 中文 | English | 含义与关系 | Meaning and relationship |
 |---|---|---|---|
@@ -324,7 +293,6 @@ These terms follow the [target architecture](../development/architecture.en.md) 
 | 宿主协作 | host collaboration | 当前 Agent 可直接使用 CLI。可选 Skill 引导解释、追问和授权委派。 | The current Agent can use the CLI directly. An optional Skill guides explanation, clarification and authorized delegation. |
 | Agent CLI | Agent CLI | 目标 Agent 的命令行程序。Agent 插件通过它启动获准的独立会话。 | The target Agent’s command-line program. The Agent plugin uses it to start authorized independent sessions. |
 | 安装维护插件 | Maintenance | 按[安装维护提案](../decisions/proposed/architecture/2026-12-22-maintenance-plugin.md)检查和更新 Wombat 自身的受管安装。 | Checks and updates Wombat’s managed installation under the [maintenance proposal](../decisions/proposed/architecture/2026-12-22-maintenance-plugin.en.md). |
-| 诊断规则集 | RuleSet | Diagnosis 用于检查事实的一组规则。Rules 是修复方法。 | A set of rules that Diagnosis uses to check facts. Rules is a repair method. |
 | 报告导出器 | Exporter | 把获准的已提交结果写成独立文件，保留判定。 | Writes authorized, committed results to a separate file and preserves verdicts. |
 | 产物读取器 | ArtifactReader | 从获准材料提取可追溯内容，供评阅使用。 | Extracts traceable content from authorized materials for review. |
 | 前端插件 | interface plugin | 将用户输入映射到已声明的操作，管理本前端的文案、交互与展示。 | Maps user input to declared operations and owns copy, interactions and output for one interface. |
@@ -374,7 +342,6 @@ A role describes a responsibility in a call. A plugin name identifies a capabili
 | 消费方 / Consumer | 能力插件 / Provider | 职责 | Responsibility |
 |---|---|---|---|
 | Workspace、Evaluation、Improvement、Scorer | Agent 插件 / Agent plugin | 各消费方分别取得获准的原生规则、轨迹读取或会话能力。 | Each consumer receives only the authorized native rules, trace access or session capabilities it needs. |
-| 入口、Improvement / Entry points, Improvement | Rules | `check` 检查，`read` 读原记录，`recheck` 重新取证。均不改变所选改进方法。 | `check` runs checks, `read` retrieves stored evidence and `recheck` collects fresh facts. All preserve the selected improvement method. |
 | Evaluation | EnvironmentProvider | Evaluation 预检并冻结条件。试跑组件为每次任务试跑申请独立实例，提供者负责创建与释放。 | Evaluation checks and freezes conditions. The trial runner requests a separate instance per task trial. The provider creates and releases it. |
 | Evaluation | Evaluator | 提供实验设计和汇总建议，无权直接派发。 | Supplies experiment designs and proposed summaries without dispatch authority. |
 | Evaluation | Scorer | 按验收项判定或盲比。模型评分使用独立只读会话。 | Assesses criteria or compares outputs blindly. Model grading uses a separate read-only session. |

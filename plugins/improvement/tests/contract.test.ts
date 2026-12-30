@@ -35,7 +35,6 @@ test('feedback uses frozen Case inputs and exact task and assessment references'
 });
 
 test('method contract rejects unavailable requirements and changed bindings before dispatch',async()=>{
-  assert.throws(()=>planMethod(method,{...request,verification:'static'}),{code:'CAPABILITY_UNAVAILABLE'});
   assert.throws(()=>planMethod({...method,plan:()=>({...binding,roles:['writer']})},request),{code:'CAPABILITY_UNAVAILABLE'});
   const context:ImprovementContext={
     exploration:{...structuredClone(request),id:'one',options:{}},signal:new AbortController().signal,
@@ -56,32 +55,6 @@ test('method contract rejects unavailable requirements and changed bindings befo
   }},binding,{...context,evaluation}),invalid);
 });
 
-test('a behavioral method can combine checks and trials without granting undeclared ports',async()=>{
-  const calls:string[]=[];
-  const mixed:Improver={...method,
-    plan:()=>({...binding,capabilities:[...binding.capabilities,'check.recheck']}),
-    async improve(ctx){
-      assert.ok(ctx.checks?.recheck(attempt.attemptId));
-      await ctx.evaluation!.probe();
-      return verify;
-    },
-  };
-  const plan={...planMethod(mixed,request),method:mixed.id,methodRevision:mixed.revision};
-  const context:ImprovementContext={
-    exploration:{...request,id:'mixed',options:{}},signal:new AbortController().signal,
-    evidence:{list:()=>[],history:()=>[attempt]},attempts:{progress:()=>assert.fail()},
-    revisions:{register:async()=>assert.fail()},budget:{remaining:()=>({timeMs:1,sessions:2})},
-    checkpoint:{save:()=>assert.fail(),load:()=>({closed:false,completedSteps:0})},
-    checks:{inspect:()=>false,recheck(id){calls.push(id);return true;}},
-    evaluation:{baseline:async()=>assert.fail(),async probe(){calls.push('probe');return undefined;}},
-  };
-  await assert.rejects(runImprover(mixed,plan,{...context,checks:undefined}),{code:'CAPABILITY_UNAVAILABLE'});
-  await assert.rejects(runImprover(method,binding,context),{code:'CAPABILITY_UNAVAILABLE'});
-  assert.deepEqual(calls,[]);
-  assert.deepEqual(await runImprover(mixed,plan,context),verify);
-  assert.deepEqual(calls,['a','probe']);
-});
-
 test('one decision names committed attempts with appropriate evidence',()=>{
   assert.equal(validateOutcome(binding,[attempt],verify),verify);
   assert.equal(validateOutcome(binding,[],noop),noop);
@@ -91,11 +64,7 @@ test('one decision names committed attempts with appropriate evidence',()=>{
   assert.throws(()=>validateOutcome(binding,[attempt],conflicting),invalid);
   assert.throws(()=>validateOutcome(binding,[attempt],{...verify,candidates:['a','a']}),invalid);
   const review:ImprovementOutcome={...verify,decision:{kind:'review',attempt:'a'}};
-  const checks={...binding,verification:'static' as const};
   assert.throws(()=>validateOutcome(binding,[attempt],review),invalid);
-  assert.throws(()=>validateOutcome(checks,[attempt],review),invalid);
-  assert.throws(()=>validateOutcome(checks,[attempt],verify),invalid);
-  assert.equal(validateOutcome(checks,[{...attempt,evidence:undefined,recheckId:'receipt'}],review),review);
 });
 
 test('selection requires the full allowed pool, including an unchanged control',()=>{
@@ -116,7 +85,7 @@ test('resume resolves a single exploration identity and rejects mixed or obsolet
   assert.ok(accepts(resume));
   assert.ok(!accepts({...resume,baseline:trial}));
   const source={project:'/work',checkId:'check',findingId:id};
-  assert.ok(accepts({action:'improvement_start',...source}));
+  assert.ok(!accepts({action:'improvement_start',...source}));
   assert.ok(!accepts({action:'improvement_start',...source,baseline:trial,requestId:'r'}));
   assert.ok(!accepts({action:'improvement_repair',...source}));
   assert.ok(!accepts({action:'exploration_run',baseline:{...trial,assessmentId:id},requestId:'r'}));

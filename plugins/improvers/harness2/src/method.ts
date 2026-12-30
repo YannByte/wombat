@@ -41,7 +41,6 @@ export function harnessSquared(strategy:Strategy,prompts:ReturnType<typeof creat
       const {directions,full,suggest,quick,strategy:mode}=settingsFor({steps:budget.steps,options});
       const width=mode==='parallel'?steps:1;
       if (full && !context.checkpoint.load().closed) await evaluation!.baseline(steps);
-      const findings=context.evidence.list().filter(f=>f.kind==='finding');
       const gaps=new Set<string>();
       let reason:string|undefined;
       for (;;) {
@@ -59,20 +58,6 @@ export function harnessSquared(strategy:Strategy,prompts:ReturnType<typeof creat
         await agents.invoke(composing?compositions(pool,width,reserve,position):
           proposals(directions,width,reserve,strategy.batch,steps===1?{}:position,suggest||quick,suggest));
         if (suggest) break;
-        // Findings inform the proposal. Only frozen trial prerequisites can block a probe.
-        if (context.checks && !context.signal.aborted) {
-          for (const attempt of context.evidence.history()) {
-            if (!attempt.revision || attempt.reason!=='PENDING_EXECUTION') continue;
-            for (const {ref} of findings) {
-              try {
-                if (!context.checks.recheck(attempt.attemptId,ref)) gaps.add('FINDING_UNRESOLVED');
-              } catch (error) {
-                if (!(error instanceof CoreError) || error.code!=='CHECK_CONFLICT') throw error;
-                gaps.add(error.code);
-              }
-            }
-          }
-        }
         const result=await evaluation!.probe();
         if (!result) break;
         const count=context.evidence.history().filter(a=>a.role==='composition' && a.evidence).length;

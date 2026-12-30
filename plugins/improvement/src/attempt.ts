@@ -22,7 +22,6 @@ export type BatchView=Readonly<{
   parent?:string;
   materials:Readonly<object>;
   available:readonly RevisionLabel[];
-  findings:readonly Observation[];
   failures:readonly Observation[];
   correction():readonly Observation[];
   task:Observation;

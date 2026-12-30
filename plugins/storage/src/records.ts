@@ -14,7 +14,7 @@ import { type StoragePort, type RecordStore } from '@wombat/runtime';
 import { connect, checksum, changed, damaged } from './database.js';
 
 type Workspace=Parameters<StoragePort>[0];
-type Owner='workspace'|'evaluation'|'improvement'|'diagnosis'|'entry';
+type Owner='workspace'|'evaluation'|'improvement'|'entry';
 export type Storage=ReturnType<typeof localStorage>;
 
 function transaction<T>(workspace:Workspace,owner:Owner,work:(store:RecordStore)=>T):T {
@@ -73,10 +73,6 @@ export function localStorage() {
         return info?.isDirectory() ? String(info.dev)+':'+String(info.ino) : undefined;
       },
       removeFile:unlinkSync,removeDirectory:rmdirSync}),
-    diagnosis:bind('diagnosis',{...access,publishCheck(project:string,id:string,body:string,verify:()=>void) {
-      if (!/^[0-9a-f-]{36}$/.test(id)) throw storageError();
-      atomicWrite(path.join(wombatWorkspace(project).root,'reports','check-'+id+'.json'),body,0o600,verify);
-    }}),
     evaluation:bind('evaluation',{...reader,userHome:()=>realpathSync(homedir()),
       probe,skillSandbox,trialFile,trialSandbox,publishTrial,clearTrial,saveSkillReport}),
     improvement:bind('improvement',{...access,probe}),

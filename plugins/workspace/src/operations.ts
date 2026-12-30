@@ -46,7 +46,6 @@ export type WorkspaceRequest = Extract<Command, {action: keyof typeof workspaceO
 export interface WorkspaceAgent {
   static: StaticWorkspaceAgent;
   source?(agent:Agent):TaskSource|undefined;
-  history?(agent:Agent):TaskSource['history'];
 }
 
 export function workspaceOperationsFor(storage:WorkspaceStorage,scopeFor:ScopeProvider,
@@ -56,8 +55,8 @@ export function workspaceOperationsFor(storage:WorkspaceStorage,scopeFor:ScopePr
   return {
     service,
     async invoke(request: Exclude<WorkspaceRequest,{action:'case_draft'}>,{
-      proof,lessons,repair,source,
-    }:{proof?:ChangeEvidence;lessons?:LessonEvidence;repair?:Parameters<typeof changeAction>[1];source?:TaskSource}={}): Promise<TaskList|TaskResult|CaseResult|ChangeResult|LessonResult> {
+      proof,lessons,source,
+    }:{proof?:ChangeEvidence;lessons?:LessonEvidence;source?:TaskSource}={}): Promise<TaskList|TaskResult|CaseResult|ChangeResult|LessonResult> {
       const authorize=scopeFor(workspacePolicy(request),fingerprint);
       switch (request.action) {
         case 'task_list': case 'task_read': case 'task_resolve': return taskAction(request,authorize,signal,
@@ -69,7 +68,7 @@ export function workspaceOperationsFor(storage:WorkspaceStorage,scopeFor:ScopePr
           if (!lessons) throw new CoreError('INVALID_ARGUMENT','Missing lesson evidence.');
           return lessonAction(request,lessons,authorize);
         case 'change_review': case 'change_reselect': case 'change_apply': case 'change_undo': case 'change_recheck':
-          return changeAction(request, repair, proof, authorize);
+          return changeAction(request, proof, authorize);
       }
     },
   };

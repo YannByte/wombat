@@ -10,7 +10,7 @@ import {originals,revisions,assessed,type ExecutionContext} from './batch-contex
 import {sameTrial,trialRef} from './selection.js';
 import {controlTrial} from './control-trial.js';
 import {resolveScope} from './edit-scope.js';
-import {trialRequest,improverProfile,bindImprover,type proposalFindings} from './plan-exploration.js';
+import {trialRequest,improverProfile,bindImprover} from './plan-exploration.js';
 import {prepareDispatch} from './dispatch.js';
 import {probe} from './probe.js';
 import {probeResults} from './probe-results.js';
@@ -23,7 +23,6 @@ type MethodRun={
   policy:ImprovementPlan;
   registration:{pending?:RevisionIntent;advice:AdviceJournal};
   registerRevision:WorkspaceService['proposeExploration'];
-  findings:ReturnType<typeof proposalFindings>;
   submission?:Extract<Command,{action:'exploration_submit'}>;
   protect(sessions:number):void;
 };
@@ -37,7 +36,7 @@ export function trialSessions(plan:ExecutionContext['plan']) {
 // observations cross into the method. The journal and session stay here.
 export async function runTrials(transaction:ImprovementStorage,execution:ExecutionContext,
     round:ExplorationBatch,input:MethodRun) {
-  const {policy,registration,registerRevision,findings,submission,protect}=input;
+  const {policy,registration,registerRevision,submission,protect}=input;
   const {plan,report,ports,evaluation,signal,remaining,checkpoint,reserveSession}=execution;
   const {baseline,budget:{maxSessions}}=report;
   const {trial:scoped,readAgent}=ports;
@@ -95,7 +94,7 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
     const retained=current.origin && earlierControls().some(ref=>sameTrial(ref,current.origin!));
     if (current.origin && !retained && !origin)
       throw new CoreError('INVALID_RECORD','Invalid exploratory starting revision.');
-    return prepareDispatch({...execution,findings,original,correctionAllowed:policy.capabilities.includes('evidence.correction'),
+    return prepareDispatch({...execution,original,correctionAllowed:policy.capabilities.includes('evidence.correction'),
       parent:origin,registration,context,batch,
       pinned:pinned?.report.attempts[0],reusable:report.batches.length===1?reusable:[],binding:policy.sessionBinding,advise,registerRevision,branchCost,
       sessionCost:batch.session?sessionCost(batch.session):0,
@@ -155,33 +154,13 @@ export async function runTrials(transaction:ImprovementStorage,execution:Executi
   };
   const fixture=plan.fixture && ports.assets.frozenCase(plan.project,plan.fixture);
   const request=trialRequest(plan,policy.budget,baseline,fixture,policy.preview?.editScope);
-  const matches=(ref:import('../improver.js').FindingRef)=>policy.budget.findings?.some(item=>
-    item.checkId===ref.checkId && item.findingId===ref.findingId)??false;
-  const checks:ImprovementContext['checks']=policy.capabilities.includes('check.recheck') && ports.recheckFinding?{
-    inspect:matches,
-    recheck(attemptId,ref) {
-      execution.check();
-      if (signal.aborted) throw new CoreError('CANCELLED','Recheck interrupted.');
-      const choice=revisions(current).find(c=>c.attemptId===attemptId);
-      if (!choice || !ref || !matches(ref)) throw new CoreError('CHECK_CONFLICT','Unknown attempt or finding.');
-      const {checkId,findingId}=ref;
-      const existing=choice.rechecks?.find(item=>item.checkId===checkId && item.findingId===findingId);
-      if (existing) return existing.passed;
-      const operation=fingerprint([report.explorationId,attemptId,checkId,findingId]);
-      const proof=ports.recheckFinding!({project:plan.project,checkId,findingId},operation,
-        {changeId:choice.changeId,revision:choice.revision});
-      (choice.rechecks??=[]).push({checkId,findingId,...proof});
-      checkpoint();
-      return proof.passed;
-    },
-  }:undefined;
   const outcome=await runImprover(ports.method,policy,{
-    signal,checks,exploration:{...structuredClone(request),id:report.explorationId,options:structuredClone(policy.budget.options??{})},
+    signal,exploration:{...structuredClone(request),id:report.explorationId,options:structuredClone(policy.budget.options??{})},
     budget:{remaining:()=>({sessions:maxSessions-report.sessions,timeMs:remaining()})},
     evidence:{list:()=>structuredClone(request.feedback),history:()=>structuredClone(attemptsOf(report))},
     attempts:{progress:trials.progress},
     revisions:{register(batch){
-      if ('finding' in batch || batch.session) throw new CoreError('INVALID_ARGUMENT','Expected a deterministic revision.');
+      if (batch.session) throw new CoreError('INVALID_ARGUMENT','Expected a deterministic revision.');
       return trials.dispatch(batch);
     }},
     agents:policy.sessions.length?{sessionCost,invoke(batch){

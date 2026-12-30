@@ -31,7 +31,7 @@ An Attempt tracks one proposed change or decision. It can involve several role c
 | Revision and verification | Link at most one exact revision and any number of check, trial, assessment or comparison references. Adopting a version unchanged can reuse its reference |
 | Outcome | Record observed changes, failures, interruptions and gaps. Preserve actual progress if a revision or verification is missing |
 
-Add evidence to the same attempt when checking a change again. A new change or composition decision starts a new attempt even if it selects the same version. Each controlled operation has a separate ID. Use that ID to retrieve results on resume. Workspace, Rules and Evaluation retain their respective originals.
+Add evidence to the same attempt when checking a change again. A new change or composition decision starts a new attempt even if it selects the same version. Each controlled operation has a separate ID. Use that ID to retrieve results on resume. Workspace and Evaluation retain their respective originals.
 
 ### Minimal core service contract
 
@@ -39,8 +39,8 @@ These domain operations describe collaboration. Public entry points follow the [
 
 | Contract | Data and meaning |
 |---|---|
-| `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, findings or trial evidence. `budget` limits only independent Wombat runs. Configuration selects the method and roles with explicit overrides |
-| `improvement_start` | Start from authorized materials, a finding or a completed baseline as the frozen plan requires. A proposal alone needs no baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
+| `ImprovementRequest` | `target` references the target Harness. `goal` binds the task, desired behavior, protected behaviors and scope. `feedback` references authorized task records, user corrections, trial evidence. `budget` limits only independent Wombat runs. Configuration selects the method and roles with explicit overrides |
+| `improvement_start` | Start from authorized materials, a completed baseline as the frozen plan requires. A proposal alone needs no baseline. Verify scope, authorization and bindings. Return an `ImprovementResult` |
 | `improvement_status`, `improvement_resume`, `improvement_stop` | Look up a run by project and exploration ID. Resume and stop also require a segment ID. Resume only unfinished operations and account for started operations on stop |
 | `ImprovementResult` | `explorationId` identifies the exploration and `methodRevision` pins the method. `runState` reports progress and usage. `attempts` preserves attempts and `candidates` lists nominated revisions. `selection` identifies the selected trial and its files. Only static rechecks use `verification`. `gaps` lists missing evidence and `lessons` references confirmed lessons used in this run. Reflection drafts are stored separately |
 
@@ -69,7 +69,7 @@ Improver.improve(context) → ImprovementOutcome
 | Decision | Checks and next action |
 |---|---|
 | `no_change` | Require an empty candidate list. Keep evidence of skipped attempts or failed rechecks |
-| `review` | For review only. Check the attempt, evidence and exact revision. Mark behavior as unverified for a proposal alone. If the plan requires a static recheck, verify its result against the original finding and that revision |
+| `review` | Review the attempt, evidence and exact revision. Mark behavior as unverified for a proposal alone. |
 | `verify` | Check execution evidence for one attempt against the frozen criteria. Return the revision and comparison. Leave unassessed items open |
 | `select` | Require the complete delivery pool from authorized roles, including controls. Compare, seal the selection and return references to the delivery |
 
@@ -87,7 +87,7 @@ For example, a change makes the Agent reopen a monthly report and check formulas
 
 Hardcoding Harness² in the core would impose two proposal directions and composition on every method. A generic node engine would need a scheduling protocol. Attempt records changes and evidence consistently. Each method must interpret its history and save its recovery position. Reading history requires no original method plugin.
 
-The initial design includes two methods. [Rules](2026-12-14-rule-based-improvement.en.md) proposes deterministic repairs. [Harness²](2026-12-13-harness-improvement-loop.en.md) uses task feedback for recursive improvement. The other examples test the interface boundaries.
+[Harness²](2026-12-13-harness-improvement-loop.en.md) iterates on task feedback.
 
 | Method | One attempt | Method decisions |
 |---|---|---|
@@ -96,11 +96,10 @@ The initial design includes two methods. [Rules](2026-12-14-rule-based-improveme
 | History search | Propose a version after searching history | Which historical implementations, scores and traces to inspect |
 | Component editing | Edit a component and predict gains and risks | How to check predictions in the next round |
 | Component simplification | Temporarily remove a setting and run regression tests | Ablation order and tradeoffs between quality and usage |
-| Rules | Fix a broken reference and recheck it | Derive the repair from evidence without a model, trial or delivery selection |
 
 ## Acceptance criteria
 
-1. Switch between Rules and Harness² without changing the core contract or entry points. Rules records an attempt with check evidence without a model, Evaluation or Selection. If the chosen method is missing, reject automatic substitution. Keep history queries and unrelated evaluations available.
+1. Switch Harness² strategies without changing the core contract.
 2. Interrupt after trial commit and before the parent checkpoint update. Preserve exploration and attempt IDs on resume. Count the trial and usage once. A fresh test adds a trial. Reject unauthorized evidence access, excess dispatch and forged selections.
 3. Cover no viable change, a chosen delivery with failed verification, and no supported lesson. Explain each case without automatic writes.
 4. Check that lessons affect only later authorized explorations. Record use, changes to proposals or compositions and observed gains on held-out tasks separately.

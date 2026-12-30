@@ -1,5 +1,4 @@
 export {improvementSummary} from './services/summary.js';
-export {verificationService,type VerificationPlan} from './services/verification.js';
 export {proposalBudget} from './services/proposal.js';
 export {improvementBudget} from './services/improvement-plan.js';
 export { allocations, reservePair, reserveBatch, settleBranch } from './batch.js';
@@ -12,6 +11,6 @@ export type { Reflector } from './ports/reflector.js';
 export { type ImprovementService } from './service.js';
 export { improverProfile, type BaselineRequest } from './services/plan-exploration.js';
 export {type ImprovementPlan} from './services/improvement-plan.js';
-export {staticImprovementPlugin,improvementHistoryPlugin} from './plugin.js';
+export {improvementHistoryPlugin} from './plugin.js';
 export type * from './improver.js';
 export {ReflectionHandoff} from './services/reflection.js';

@@ -149,7 +149,7 @@ test('the same envelope decoder handles intermediate and final BOMs without rela
       timeoutMs:10000,signal:new AbortController().signal,session,invalidOutput:reason=>failures.push(reason),
       continuation(value){
         if(value&&typeof value==='object'&&'inspect' in value){reads++;return {evidence:'test'};}
-      }},attempts,'diagnoser',{},'test',value=>{validated++;return value;});
+      }},attempts,'proposer',{},'test',value=>{validated++;return value;});
     assert.equal(turns,2,mode);
     assert.equal(reads,1);
     assert.equal(attempts.length,1);
@@ -183,7 +183,7 @@ test('duplicate JSON keys cannot authorize a read or overwrite a final result',a
       }},continuation(value){
         if(value&&typeof value==='object'&&'inspect' in value){reads++;return {evidence:'test'};}
       }
-    },attempts,'diagnoser',{},'test',value=>{validated++;return value;});
+    },attempts,'proposer',{},'test',value=>{validated++;return value;});
     assert.equal(sends,1);
     assert.deepEqual(failures,valid?[]:['DUPLICATE_JSON_KEY'],extra+body);
     assert.equal(reads,0);
