@@ -3,7 +3,9 @@ import {readSuiteDefinition} from '@wombat/workspace';
 import {localStorage} from '@wombat/storage';
 import {previewComparison,previewSuite,type SuitePreviewInput} from '@wombat/evaluation';
 import {standardPlugin} from '@wombat/evaluator-standard';
-import {workspaceAgents} from './agents.js';
+import {previewImprovement} from '@wombat/improvement';
+import {harness2Binding} from '@wombat/improver-harness2';
+import {providers,workspaceAgents} from './agents.js';
 import {enforce} from './policy.js';
 
 export const previews={
@@ -12,6 +14,13 @@ export const previews={
     return runRequest(signal,async ctx=>{
       await mount(ctx,[standardPlugin]);
       return previewComparison(criteria,ctx.evaluator);
+    });
+  },
+  previewImprovement(request:Parameters<typeof previewImprovement>[0],item:Parameters<typeof previewImprovement>[1],signal:AbortSignal) {
+    enforce('plan.preview',['read']);
+    return runRequest(signal,async ctx=>{
+      await mount(ctx,[harness2Binding(request).method]);
+      return previewImprovement(request,item,providers[request.agent].layout.instructionTarget,ctx.improver);
     });
   },
   previewSuite(input:SuitePreviewInput,signal:AbortSignal) {

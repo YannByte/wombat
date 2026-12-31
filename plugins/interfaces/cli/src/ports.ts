@@ -59,6 +59,8 @@ export interface Operations {
   material(project:string,path:string,optional?:boolean):string|null;
   suiteCases(project:string,id:string):string[];
   previewComparison(criteria:Parameters<Evaluation['previewComparison']>[0],signal:AbortSignal):Promise<number>;
+  previewImprovement(request:Parameters<Improvement['previewImprovement']>[0],
+    item:Parameters<Improvement['previewImprovement']>[1],signal:AbortSignal):Promise<ReturnType<Improvement['previewImprovement']>>;
   previewSuite(input:import('@wombat/evaluation').SuitePreviewInput,signal:AbortSignal):Promise<ReturnType<Evaluation['previewSuite']>>;
   checkPreview():void;
   currentAgent():AgentId|undefined;

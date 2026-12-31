@@ -22,8 +22,16 @@
       "en": "9fb829e80cf61b6660d21f62dbb8be35c842e159bec15437d89af52dd4cbfd27"
     },
     "/wombat-cli-guide/start-from-a-saved-task": {
-      "zh": "dba1dafdb77004079c19db47a717b3da70841a67294f3ce24ee303413417df41",
-      "en": "8951c3104805728e4aa7ff80af88dc59a2975d8edf3d3425614957dddf742031"
+      "zh": "ef3df691105d4ab8423f49893cacedd55732be63a3687fe1831c72be441d8d8f",
+      "en": "1f0554c88c4a2e30a42df3c6c35e54c67bf91d3783a5c144c3e05d62f54804db"
+    },
+    "/wombat-cli-guide/start-from-a-saved-task/turn-a-correction-into-a-case": {
+      "zh": "bfab77a0ac0f17f4b91a327e755288bb1a7a324b48577545d8e59e7e7f02dde8",
+      "en": "72e5570429cc1f86c9d0fc37a209ee3cd94d0d7ea0420c28bdc65e8906fe9152"
+    },
+    "/wombat-cli-guide/start-from-a-saved-task/run-existing-cases": {
+      "zh": "90384c92ff697b7bb2b6f6c9e327374a3b239b84aa0c1ce86516fac801caad74",
+      "en": "7f378aa3f31f2541c6c84fd7f284db6f79cf7753a28b6f378dd94adfec2785d4"
     },
     "/wombat-cli-guide/review-apply-and-undo": {
       "zh": "5f97e84df0349559873e6fe37e5d8af65c958be35a50d2fbb90e2ae16175a63c",

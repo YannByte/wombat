@@ -14,6 +14,19 @@ Wombat `v1.0.0-alpha.12` 仅提供 macOS arm64/x64 安装包。安装脚本会�
 
 ## 可选 Skill
 
+### 在 Codex 中安装
+
+本地开发版提供可选的 Codex 插件。先按下文从同一份源码安装 CLI。插件只提供操作指引，不包含 CLI、模型或账号。请在 Wombat 仓库根目录运行以下命令。
+
+```sh
+codex plugin marketplace add .
+codex plugin add wombat@wombat-tools
+```
+
+在目标项目中新开一个 Codex 对话，输入 `$` 选择 `wombat:wombat`。例如「$wombat:wombat 根据刚才的纠正准备对照任务，只预览，暂不执行」。如果列表中没有该项，请用 `codex plugin list` 检查插件并重启会话。用 `codex plugin remove wombat@wombat-tools` 移除插件，CLI 和项目文件不受影响。
+
+### 手动复制
+
 能运行终端命令的 Agent 可以直接使用 `wombat`。需要指引时，从对应修订的 [SKILL.md](../../plugins/interfaces/cli/skill/wombat/SKILL.md) 或已安装版本的 `skills/wombat` 复制到宿主的 Skill 目录，例如 `.agents/skills/wombat/SKILL.md`。保留已有文件。停用时只移除自己复制的文件。安装不会注册插件市场。
 
 用 `wombat --version` 和对应命令的 `--help` 核对能力。缺少命令时保留草案，安装兼容的 CLI 后继续。无法委派或隔离时保留该步待办。

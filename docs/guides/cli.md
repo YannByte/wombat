@@ -115,6 +115,22 @@ Suggest 和 Quick 可用 `--direction invariant` 指定工作流程，或用 `--
 
 ## 从已保存的任务开始
 
+### 把一次纠正变成用例
+
+优先使用当前对话中可见的原始请求。用 `wombat task import --task TEXT --input FILE --json` 保存请求和选定输入，再用 `case save --from-task` 继承输入。原始请求中不要追加事后的纠正，把纠正写入验收条件。手工导入的任务不能在保存用例时追加文件。
+
+如果要保留明确选定的 Codex 轮次，用下面的流程代替手工导入。将 `demo.jsonl#1` 换成 Codex 会话目录下的相对路径和从 1 开始的用户轮次。多轮会话必须指定轮次。导入会在本地保留该轮轨迹，可能包含敏感信息。请先核对项目和授权。保存用例时用 `--input` 逐个指定要冻结的项目文件。当前文件可能已变化，请核对是否代表原任务。轨迹不会自动成为试跑输入。
+
+```sh
+wombat task import --agent codex --source-ref 'demo.jsonl#1' --json
+wombat case save --from-task TASK_ID --name review --target AGENTS.md --input decision.md --input change.diff --artifact review.md --expect "Find omitted requirements" --preserve "Keep evidence for completed requirements" --json
+wombat improve "Check each requirement" AGENTS.md --case CASE_ID --agent codex --model MODEL --improver-agent current --mode quick --dry-run --json
+```
+
+在每一步用返回的 ID 替换 `TASK_ID`、`CASE_ID`，将 `MODEL` 换成执行模型。检查预览中的输入文件、验收项、会话上限和估算。输入缺失时停止。预览和建计划都要求至少一项必选改进目标和一项必选保留条件。复用旧结果时，节省的会话数需要在建计划时核实。Quick 中未经评阅的内容仍待确认。
+
+### 运行现有用例
+
 先试 `wombat eval 月报 --agent codex --model MODEL`，把 `MODEL` 换成执行模型。也可用 `--case CASE_ID` 精确选择任务，或用 `--suite SUITE_ID` 选择回归集。若任务名匹配多项，按提示选择。
 
 ```sh

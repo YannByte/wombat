@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,4 +103,21 @@ test(`Skill resource checks use portable paths and follow nested references in .
   const entry = check('check-skills.mjs', { [owner + '/SKILL.md']: skill });
   assert.equal(entry.status, 1);
   assert.ok(entry.output.includes(`${owner}/SKILL.md: missing linked resource references/procedure.md`));
+});
+
+test('the optional Codex marketplace installs only the same guidance as the CLI bundle',()=>{
+  const root=path.resolve(scripts,'..');
+  const json=(file:string)=>JSON.parse(readFileSync(file,'utf8'));
+  const marketplace=json(path.join(root,'.agents/plugins/marketplace.json'));
+  assert.equal(marketplace.name,'wombat-tools');
+  const entry=marketplace.plugins.find((plugin:{name:string})=>plugin.name==='wombat');
+  assert.deepEqual(entry.source,{source:'local',path:'./plugins/interfaces/cli/skill'});
+  assert.equal(entry.policy.installation,'AVAILABLE');
+  const folder=path.resolve(root,entry.source.path);
+  const manifest=json(path.join(folder,'.codex-plugin/plugin.json'));
+  assert.equal(manifest.name,entry.name);
+  assert.deepEqual(Object.keys(manifest).sort(),['description','name','skills']);
+  const skill=path.resolve(folder,manifest.skills,'SKILL.md');
+  assert.equal(skill,path.resolve(root,'plugins/interfaces/cli/skill/wombat/SKILL.md'));
+  assert.match(readFileSync(skill,'utf8'),/^---\r?\nname: wombat\r?\ndescription: .+\r?\n---/);
 });

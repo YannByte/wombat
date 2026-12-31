@@ -1,0 +1,12 @@
+{
+  "name": "wombat-tools",
+  "interface": { "displayName": "Wombat" },
+  "plugins": [
+    {
+      "name": "wombat",
+      "source": { "source": "local", "path": "./plugins/interfaces/cli/skill" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

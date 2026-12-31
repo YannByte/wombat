@@ -1,0 +1,5 @@
+{
+  "name": "wombat",
+  "description": "Turn a correction into a reproducible task and compare project instructions or Skills with the Wombat CLI.",
+  "skills": "./wombat/"
+}

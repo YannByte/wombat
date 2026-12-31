@@ -115,6 +115,22 @@ In Suggest and Quick, select `--direction invariant` for process changes or `--d
 
 ## Start from a saved task
 
+### Turn a correction into a Case
+
+Prefer the original request visible in the current conversation. Use `wombat task import --task TEXT --input FILE --json` to save the request and selected inputs. Then use `case save --from-task` to inherit the inputs. Put later corrections in the criteria. Keep them out of the original prompt. You cannot append files to a manually imported task when you save the Case.
+
+To retain one selected Codex turn, use the following procedure in place of manual import. Replace `demo.jsonl#1` with a path relative to the Codex sessions directory and a user turn number starting at 1. Multi-turn logs require a turn number. Import retains the selected trace locally. Check the project and obtain permission first because the trace can contain sensitive information. At Case creation, repeat `--input` for each project file to freeze. Check that the files still represent the original task. Trials do not automatically receive the trace.
+
+```sh
+wombat task import --agent codex --source-ref 'demo.jsonl#1' --json
+wombat case save --from-task TASK_ID --name review --target AGENTS.md --input decision.md --input change.diff --artifact review.md --expect "Find omitted requirements" --preserve "Keep evidence for completed requirements" --json
+wombat improve "Check each requirement" AGENTS.md --case CASE_ID --agent codex --model MODEL --improver-agent current --mode quick --dry-run --json
+```
+
+Use the returned IDs for `TASK_ID` and `CASE_ID` and select an execution model for `MODEL`. Review the input files, criteria, session limit and estimate. Stop if inputs are missing. Preview and planning both require at least one mandatory improvement and one mandatory preservation check. Reuse savings require verification at planning time. Quick leaves ungraded content checks unconfirmed.
+
+### Run existing Cases
+
 Try `wombat eval "Monthly report" --agent codex --model MODEL` with your execution model. Use `--case CASE_ID` to select a specific task or `--suite SUITE_ID` for a regression suite. If several tasks match, select one from the list.
 
 ```sh

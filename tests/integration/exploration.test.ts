@@ -3853,3 +3853,83 @@ function cliQuery(env:NodeJS.ProcessEnv,project:string){
     return response.data??response;
   };
 }
+
+test('Codex correction: pin only the original turn and named files, then preview the same Quick budget',t=>{
+  const {project,env,command,events,cwd,spec,call,follow}=taskCliFixture(t);
+  const sessions=path.join(cwd,'.codex','sessions');
+  mkdirSync(sessions,{recursive:true});
+  Object.assign(env,{CODEX_HOME:path.dirname(sessions)});
+  const log=path.join(sessions,'demo.jsonl');
+  const prompts=[spec.prompt,'You omitted the ledger.'];
+  const rows=[{type:'session_meta',payload:{id:'demo',cwd:project}},
+    ...prompts.map(message=>({type:'event_msg',payload:{type:'user_message',message}}))];
+  writeFileSync(log,rows.map(r=>JSON.stringify(r)).join('\n'));
+  const read=['task','import','--agent','codex','--source-ref'];
+  command([...read,'demo.jsonl'],1);
+  command([...read,'demo.jsonl#1','--task','Override'],1);
+  command([...read,'demo.jsonl#1','--input','ledger.txt'],1);
+  command(['task','import','--source-ref','demo.jsonl#1'],1);
+  const task=command([...read,'demo.jsonl#1']).data;
+  assert.equal(task.prompt,prompts[0]);
+  const save=['case','save','--target',spec.target,'--expect','Include sources','--preserve','Keep totals'];
+  const from=[...save,'--from-task',task.taskId];
+  command([...from,'--input','../empty.json'],1);
+  command([...from,'--input',spec.target],1);
+  command([...from,'--input','missing.txt'],1);
+  const manual=command(['task','import','--task',spec.prompt,'--input','ledger.txt']).data;
+  command([...save,'--from-task',manual.taskId,'--input','correction.md'],1);
+  const item=command([...from,'--input','ledger.txt']).data;
+  assert.equal(item.prompt,prompts[0]);
+  assert.equal(item.inputMode,'frozen_fixture');
+  assert.equal(item.provenance.taskId,task.taskId);
+  assert.deepEqual(item.inputs.map((file:{path:string})=>file.path),['ledger.txt']);
+  writeFileSync(path.join(project,'ledger.txt'),'Changed after import');
+  const args=['improve','Cite the ledger','--case',item.caseId,'--mode','quick',
+    '--improver-agent','current','--agent','codex','--model','fixture'];
+  const dry=command([...args,'--dry-run']).data;
+  assert.deepEqual(dry.inputs,['ledger.txt']);
+  assert.equal(dry.estimated,2);
+  assert.deepEqual(events(),[]);
+  const plan=command([...args,'--save-plan']);
+  const planned=plan.data;
+  assert.equal(planned.improvement.estimate.sessions,dry.estimated);
+  assert.deepEqual(planned.plan.inputs,dry.inputs);
+  const stored=call({action:'evaluation_status',evaluationId:planned.plan.evaluationId});
+  assert.equal(stored.plan.inputs[0].sha256,item.inputs[0].sha256);
+  for(const mode of ['--dry-run','--save-plan'])
+    assert.equal(command([...args,mode,'--sessions','1'],1).data.code,'INSUFFICIENT_BUDGET');
+  assert.deepEqual(events(),[]);
+  const waiting=follow(plan.next);
+  assert.equal(waiting.status,'waiting');
+  const request=JSON.parse(readFileSync(waiting.data.handoff.inputPath,'utf8'));
+  assert.equal(request.role,'proposer');
+  writeFileSync(path.join(cwd,'RESULT.json'),JSON.stringify({content:'Cite the ledger',hypothesis:'Include sources',
+    scope:'Monthly reports',counterexample:'Formatting only',evidence:request.data.evidence[0].id}));
+  const done=follow(waiting.next);
+  assert.equal(done.sessions,dry.estimated);
+  const probes=events();
+  assert.deepEqual(probes.map(row=>row.role),['executor','executor']);
+  assert.notEqual(probes[0].cwd,probes[1].cwd);
+  for(const probe of probes) {
+    assert.deepEqual(probe.files,['AGENTS.md','ledger.txt']);
+    assert.ok(!probe.text.includes(prompts[1]));
+  }
+  assert.equal(readFileSync(path.join(project,'AGENTS.md'),'utf8'),'original');
+  assert.equal(readFileSync(path.join(project,'ledger.txt'),'utf8'),'Changed after import');
+  const html=command(['report',done.explorationId,'--html']).data.snapshot;
+  assert.ok(existsSync(html));
+});
+
+test('improvement preview and planning both require a target and preserved behavior',t=>{
+  const {command,spec,events}=taskCliFixture(t);
+  for (const criterion of ['--expect','--preserve']) {
+    const item=command(['case','save','--task',spec.prompt,'--target',spec.target,criterion,'Include sources']).data;
+    const args=['improve','Cite the ledger','--case',item.caseId,'--agent','codex','--model','fixture'];
+    for(const mode of ['--dry-run','--save-plan']) {
+      const result=command([...args,mode],1);
+      assert.equal(result.data.code,'INVALID_ARGUMENT');
+      assert.match(result.summary,/--preserve/);
+    }
+  }
+  assert.deepEqual(events(),[]);
+});

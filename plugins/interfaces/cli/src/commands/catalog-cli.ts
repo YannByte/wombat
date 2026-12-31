@@ -31,8 +31,8 @@ function summary(command:string,label:Extract<CatalogReply,{kind:'record'}>['lab
 }
 
 const help={
-  task:'wombat task import TASK.yaml | --task TEXT [--input FILE]\nwombat task list\nwombat task show ID',
-  case:'wombat case save --from EVALUATION [--run RUN] [--name NAME]\nwombat case save --file CASE.yaml | --task TEXT --target PATH --check COMMAND [--requires TOOL] [--artifact FILE --artifact-sha256 HASH]\nwombat case save --from-task ID --target PATH --expect TEXT [--artifact PATH]\nwombat case list\nwombat case show ID',
+  task:'wombat task import TASK.yaml | --task TEXT [--input FILE]\nwombat task import --agent AGENT --source-ref LOG.jsonl#N\nwombat task list\nwombat task show ID',
+  case:'wombat case save --from EVALUATION [--run RUN] [--name NAME]\nwombat case save --file CASE.yaml | --task TEXT --target PATH --check COMMAND [--requires TOOL] [--artifact FILE --artifact-sha256 HASH]\nwombat case save --from-task ID --target PATH [--input FILE ...] --expect TEXT [--preserve TEXT] [--artifact PATH]\nwombat case list\nwombat case show ID',
   compare:'wombat compare --task TEXT --input FILE --change ID|NEW.md --expect TEXT [--artifact report.txt] [--artifact-sha256 HASH] --agent AGENT --model MODEL [--requires TOOL] [--sessions N] [--trial-timeout-ms MS] [--task-key KEY] [--lesson ID --lesson-revision HASH [--apply-lesson]]\nwombat compare --file TASK.yaml --agent AGENT --model MODEL\nwombat compare (--case ID | --suite NAME) --change ID [--revision HASH] --agent AGENT --model MODEL [--repetitions 1|3|5]',
   suite:'wombat suite create NAME --cases ID,ID\nwombat suite run NAME --agent AGENT --model MODEL [--repetitions 1|3|5] [--trial-timeout-ms MS] [--timeout-ms MS]\nwombat suite results ID [--failed]\nwombat suite diff ID ID',
   lesson:'wombat lesson suggest (--from EVALUATION [--run RUN] [--criterion ID] | --source FILE --target PATH) --topic TEXT --practice TEXT --invalid-when TEXT --counterexample TEXT\nwombat lesson list\nwombat lesson review ID\nwombat lesson confirm ID --revision HASH\nwombat lesson test ID --revision HASH --control EVALUATION[:RUN] --treatment EVALUATION[:RUN]',

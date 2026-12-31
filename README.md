@@ -31,6 +31,8 @@ curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/instal
 
 Agents can use the same CLI. The optional [Skill](plugins/interfaces/cli/skill/wombat/SKILL.md) helps them choose commands and explain results.
 
+For a local checkout, [install the Codex plugin](docs/guides/installation.en.md). In the current conversation, ask “$wombat:wombat Turn the missed requirement into a comparison task. Show me the plan first.” Install the CLI separately.
+
 ### Ask your agent to improve a workflow
 
 If your agent can run shell commands, tell it what you want to improve and what must still work.

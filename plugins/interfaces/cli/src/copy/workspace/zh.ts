@@ -1,4 +1,5 @@
 export const zh = {
+  "cli.catalog.improvementCriteria": "请在用例中同时指定改进目标（--expect 或 --check）和必须保留的行为（--preserve）。",
   "cli.catalog.criterion": "必选验收项",
   "cli.catalog.probe": "触发探针",
   "cli.catalog.mixed": "必选验收项和触发探针",
@@ -72,6 +73,7 @@ export const zh = {
   "cli.field.criticalRegressions": "关键退化",
   "cli.field.regressions": "退化项",
   "cli.field.regression": "退化",
+  "cli.field.inputs": "输入文件",
   "cli.field.estimated": "预计会话数",
   "cli.field.maxSessions": "会话上限",
   "cli.field.mode": "模式",

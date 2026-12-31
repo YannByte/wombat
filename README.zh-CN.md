@@ -33,6 +33,8 @@ curl -fsSL https://raw.githubusercontent.com/YannByte/wombat/main/scripts/instal
 
 Agent 可直接使用同一个 CLI。可选的 [Skill](plugins/interfaces/cli/skill/wombat/SKILL.md) 帮助 Agent 选择命令并解释结果。
 
+使用本地源码时，可以[安装 Codex 插件](docs/guides/installation.md)，在当前对话中输入「$wombat:wombat 把刚才漏掉的验收项做成对照任务，先给我看试跑计划」。插件与 CLI 分开安装。
+
 ### 让 Agent 帮你改进工作流
 
 如果你的 Agent 能执行终端命令，可以直接告诉它你想改善什么、哪些行为必须保留。

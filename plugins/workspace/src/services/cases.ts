@@ -27,7 +27,7 @@ import { collectInputs, inputIdentities, outsideProject, safeFile } from './snap
 type Request = Extract<Command,{action:'suite_create'|'case_save'|'case_get'|'case_list'|'case_update'|'case_archive'|'case_refresh'|'case_export'}>;
 export type Draft = NonNullable<CaseResult['draft']>;
 type Workspace = ReturnType<AssetFiles['open']>;
-type TaskInputs=(project:string,id:string)=>{prompt:string;inputs:ReturnType<typeof collectInputs>};
+type TaskInputs=(project:string,id:string)=>{origin:'agent'|'manual';prompt:string;inputs:ReturnType<typeof collectInputs>};
 const canonical = (name:string) => name.normalize('NFC').toLowerCase();
 
 function parseCase(layout:WorkspaceLayout,text:string,project:string):EvaluationCase {
@@ -222,16 +222,20 @@ function fromRequest(io:AssetFiles, request:Extract<Request,{action:'case_save'}
     provenance:{source},inputs:[],requires:request.requires,prompt:request.prompt,criteria:request.criteria,blind:request.blind,probes:request.probes};
   let files=request.files??[], expected:SkillEvaluation['inputs']|undefined;
   if (fromTaskId) {
-    if (request.files || request.prompt || source || request.probes || request.caseType==='skill_trigger' ||
+    if (request.prompt || source || request.probes || request.caseType==='skill_trigger' ||
         request.inputMode==='workspace_ref') throw invalid('Use the recorded task prompt and inputs.');
     const task=taskInputs(ws.project,fromTaskId);
+    // A native turn has a trace but no input snapshot. Only explicitly named
+    // workspace files may accompany it. Never replace a manual task's inputs.
+    if (files.length && (task.origin!=='agent'||task.inputs.length))
+      throw invalid('Use the recorded task inputs.');
     item.prompt=task.prompt;
     item.provenance={taskId:fromTaskId};
     item.origin='task';
     item.inputMode='frozen_fixture';
-    validateDraft(io.layout,{...item,files:task.inputs.map(input=>input.path)});
+    validateDraft(io.layout,{...item,files:files.length?files:task.inputs.map(input=>input.path)});
     if (item.target!=='*') item.targetExisted=inspectTarget(io, ws.project,item.target).baseline!==null;
-    return {item,inputs:task.inputs};
+    return {item,inputs:files.length?prepareInputs(io,item,files,ws):task.inputs};
   }
   if (fromEvaluationId || fromSkillEvaluationId) {
     if (!verified || verified.project!==ws.project ||

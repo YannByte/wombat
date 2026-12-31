@@ -121,5 +121,5 @@ export function caseInputs(transaction: WorkspaceStorage, project:string,id:stri
     if (total>4*limit) throw new CoreError('RESOURCE_LIMIT','Case inputs exceed the snapshot limit.');
     return {path:item.path,bytes,sha256:item.sha256,executable:item.executable};
   });
-  return {prompt:task.prompt,inputs};
+  return {prompt:task.prompt,origin:task.origin,inputs};
 }

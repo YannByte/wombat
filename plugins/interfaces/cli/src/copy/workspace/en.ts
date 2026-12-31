@@ -1,4 +1,5 @@
 export const en = {
+  "cli.catalog.improvementCriteria": "Save a Case with a required improvement (--expect or --check) and a behavior to preserve (--preserve).",
   "cli.catalog.criterion": "Required criteria",
   "cli.catalog.probe": "Trigger probes",
   "cli.catalog.mixed": "Required criteria and trigger probes",
@@ -72,6 +73,7 @@ export const en = {
   "cli.field.criticalRegressions": "Critical regressions",
   "cli.field.regressions": "Regressions",
   "cli.field.regression": "Regression",
+  "cli.field.inputs": "Input files",
   "cli.field.estimated": "Estimated sessions",
   "cli.field.maxSessions": "Session limit",
   "cli.field.mode": "Mode",

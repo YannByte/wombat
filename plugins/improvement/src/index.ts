@@ -1,3 +1,4 @@
+export {previewImprovement} from './services/planning.js';
 export {improvementSummary} from './services/summary.js';
 export {proposalBudget} from './services/proposal.js';
 export {improvementBudget} from './services/improvement-plan.js';

@@ -91,17 +91,26 @@ async function executeCommand(command:Command,options:Options,call:(request:Oper
     const {speed,effort,reviewerEffort,improverEffort,reviewerModel,repetitions}=options;
     if (speed!==undefined && speed!=='fast') throw invalid();
     if (repetitions!==undefined && !isRepetitionCount(repetitions)) throw invalid();
-    if(options.dryRun)return previewCases(project,call,{agent,model,reviewerModel,maxSessions:options.sessions,
-      trialTimeoutMs:options.trialTimeoutMs,timeoutMs:options.timeoutMs},{suiteId:suite,caseId:selected?.caseId,repetitions,
-        mode:options.mode,steps:options.steps,paths:options.paths,improverModel:options.improverModel,
-        improverAgent:options.improverSource??improverAgent,reviewerAgent});
     if (command==='improve'&&selected&&value) {
       const improverSource=options.improverSource;
       if (improverSource!==undefined&&improverSource!=='isolated'&&improverSource!=='current') throw invalid();
-      return action(await call({action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
+      const request={action:'improvement_plan',improverSource,improverAgent,improverSpeed,reviewerAgent,reviewerSpeed,project,agent,model,goal:value,
         caseId:selected.caseId,revision:selected.revision,paths:options.paths,reviewerModel,speed,effort,reviewerEffort,improverEffort,
-        improverModel:options.improverModel,reuse:options.reuse,reuseBaseline:options.reuseBaseline,options:methodOptions,steps:options.steps,maxSessions:options.sessions}));
+        improverModel:options.improverModel,reuse:options.reuse,reuseBaseline:options.reuseBaseline,options:methodOptions,steps:options.steps,maxSessions:options.sessions} satisfies OperationInput;
+      if (!options.dryRun) return action(await call(request));
+      const operations=terminal().operations;
+      if (!operations.validateRequest(request)) throw invalid();
+      const result=await call({action:'case_get',project,caseId:selected.caseId});
+      if (result.kind!=='case'||!result.item||result.item.revision!==selected.revision||
+          !result.cases.some(row=>row.caseId===selected.caseId&&row.health==='ready'))
+        throw new CoreError('CASE_STALE','Select a current, active Case.');
+      const data=await operations.previewImprovement(request,result.item,terminal().signal);
+      return preview({...data,caseId:selected.caseId,agent,model,paths:options.paths,steps:options.steps,
+        improverAgent:improverSource??improverAgent,improverModel:options.improverModel,reviewerAgent,reviewerModel,
+        tasks:[selected.title+' · '+data.target]});
     }
+    if(options.dryRun)return previewCases(project,call,{agent,model,reviewerModel,maxSessions:options.sessions,
+      trialTimeoutMs:options.trialTimeoutMs,timeoutMs:options.timeoutMs},{suiteId:suite,caseId:selected?.caseId,repetitions});
     return action(await call({action:'suite_plan',project,agent,model,reviewerAgent,reviewerSpeed,mode:'regression',suiteId:suite,speed,effort,reviewerModel,reviewerEffort,
       trialTimeoutMs:options.trialTimeoutMs,timeoutMs:options.timeoutMs,caseIds:selected?[selected.caseId]:undefined,repetitions,maxSessions:options.sessions}));
   }

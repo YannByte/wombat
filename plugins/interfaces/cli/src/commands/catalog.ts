@@ -24,6 +24,10 @@ export async function catalog(command:string,args:string[],values:Map<string,str
   const call=(input:OperationInput)=>request(input,{signal});
   const material=(name:string,optional=false)=>terminal().operations.material(project,name,optional);
   const file=get('file')??(command==='task import'?args[0]:undefined);
+  const sourceRef=get('source-ref');
+  if (command==='task import' && (sourceRef!==undefined || get('agent')!==undefined)) {
+    if (!sourceRef || !get('agent') || file || get('task') || get('input')) inputError('source-ref');
+  }
   if (file) {
     if (get('file')&&args.length) inputError('file');
     const fields=command==='task import'?taskFields:command==='compare'?[...caseFields,'change']:caseFields;
@@ -70,6 +74,7 @@ export async function catalog(command:string,args:string[],values:Map<string,str
     }
     case 'task show': case 'task import': {
       const result=await call(command==='task show'?{action:'task_read',project,taskId:id}:
+        sourceRef?{action:'task_resolve',project,agent:agent(),sourceRef,materials:[]}:
         {action:'task_resolve',project,prompt:requireField('task'),materials:files.map(path=>({
           role:'input',path,sha256:digest(material(path)!),retain:true}))});
       if (result.kind==='task') return shown(result,result.taskId);
@@ -80,12 +85,12 @@ export async function catalog(command:string,args:string[],values:Map<string,str
       const from=get('from'),task=get('from-task');
       if (get('run')&&!from) inputError('run');
       const ref=from?evaluationRef(from,get('run')):undefined;
-      if (from&&[...caseFields.filter(k=>k!=='name'),'input','from-task'].some(k=>get(k))||task&&(get('task')||files.length)) inputError('from');
+      if (from&&[...caseFields.filter(k=>k!=='name'),'input','from-task'].some(k=>get(k))||task&&get('task')) inputError('from');
       const result=await call(command==='case list'?{action:'case_list',project,target:get('target')}:
         command==='case show'?{action:'case_get',project,caseId:id}:
         command==='suite create'?{action:'suite_create',project,suiteId:id,caseIds:requireField('cases').split(',')}:
         {action:'case_save',project,title:title??inputError('name'),...ref?{fromEvaluationId:ref.evaluationId,fromRunId:ref.runId}:
-          {target:get('target'),requires:values.get('requires'),criteria:criteria(),...task?{fromTaskId:task}:{prompt:requireField('task'),files}}});
+          {target:get('target'),requires:values.get('requires'),criteria:criteria(),...task?{fromTaskId:task,files:files.length?files:undefined}:{prompt:requireField('task'),files}}});
       if (result.kind==='case') {
         if (result.suite) return shown(result,result.suite.id);
         if (result.item) return shown({...result.item,...result.cases[0]},result.item.caseId);

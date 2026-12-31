@@ -57,6 +57,7 @@ export function cliErrorOutput(
     case 'UPDATE_TIMEOUT':message=t('cli.update.timeout');break;
   }
   if (code==='NO_MATCHING_CASES') message=t('cli.catalog.cases')+(Array.isArray(info.missing)?' '+info.missing.slice(0,64).map(safe).join(', '):'');
+  if (code==='INVALID_ARGUMENT' && info.field==='improvementCriteria') message=t('cli.catalog.improvementCriteria');
   if (code==='INVALID_DEFINITION') message=t('cli.catalog.field',{field:safe(info.field)});
   if (code==='POLICY_DENIED') message=t('cli.catalog.policy',{step:safe(info.operation)+' / '+safe(info.effect)});
   if (code==='INVALID_RECORD') message=t('cli.catalog.record');

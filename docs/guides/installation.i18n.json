@@ -10,8 +10,16 @@
       "en": "0445ba3923fac2a84dabcfe5602ae80c342c801c84d38993e0c89d6422a99419"
     },
     "/install-and-update-wombat/optional-skill": {
-      "zh": "1234991b3f52efdc1ca38ad235623821343c9b55d690e052d98f15cbb061d803",
-      "en": "d68b717f7079f1559e36c7d48ce562f8ffa0d50146368ada8d0c9004a58d2858"
+      "zh": "124d8f62c828d3adf9a683d9930c11377f057b8a7af2278363044bf8bc482a21",
+      "en": "60b5d4372369cc809dc4802b00b0d8c968ba9e52bcbbdaa7e8d9a5d14a3f85ec"
+    },
+    "/install-and-update-wombat/optional-skill/install-in-codex": {
+      "zh": "097e4af75bd6d88e1baaf769a7ed5597d09f340c885dd5fca7e594ca7486d3c3",
+      "en": "089fef77cfb6d822bf8c8dbc46fde65ecaaf042399e529a9cce4b81f7402508b"
+    },
+    "/install-and-update-wombat/optional-skill/copy-manually": {
+      "zh": "213fe0466142a85888bc48a77921b032edad4634d7e291ad5adde26f1d21c8e5",
+      "en": "a55cd9e44288670a110d19b39a812d05285c1ac07f860da07f0230d1e4544aad"
     },
     "/install-and-update-wombat/install-from-local-source": {
       "zh": "39351ecf479d32f4ae354e433982e967898e274a1e29936394b8e505a703ce09",

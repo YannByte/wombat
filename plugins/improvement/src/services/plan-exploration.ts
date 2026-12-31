@@ -86,7 +86,25 @@ export function trialRequest(plan:Pick<EvaluationPlan,'project'|'target'|'lesson
     scope:{editable:scope?editable(scope):[plan.target,...plan.companions??[]]},feedback,lessons:plan.lessons??[],verification:'behavioral',budget:{steps,maxSessions,timeoutMs}});
 }
 
-export async function planExploration(storage:ImprovementStorage,request:Omit<BaselineRequest,'exploration'> & {exploration:ImprovementPlan['budget']}, ports:ImprovementPorts, signal:AbortSignal,
+export type TrialPlan=Omit<BaselineRequest,'exploration'> & {exploration:ImprovementPlan['budget']};
+export function methodPlan(method:ImprovementPorts['method'],request:TrialPlan,
+    primary?:Parameters<typeof trialRequest>[3],editScope?:EditScope) {
+  const settings=request.exploration;
+  const pair=(item:Pick<typeof request,'criteria'|'blind'>)=>
+    2*(1+Number(item.criteria.some(c=>c.kind==='content')))+Number(!!item.blind);
+  const costs={
+    pair:pair(request),currentRoles:settings.currentRoles??[],currentByDefault:settings.improverSource==='current',
+  };
+  return planMethod(method,{...trialRequest(request,settings,undefined,primary,editScope),costs},settings.options);
+}
+
+// Quick must have enough sessions to finish the pair. Reuse can reduce
+// the cost only after the original run and its evidence have been verified.
+export function checkProbeBudget(probeOnly:boolean|undefined,deliveryRoles:readonly string[],sessions:number,maxSessions:number) {
+  if (probeOnly && !deliveryRoles.length) requireBudget(sessionBudget(sessions,sessions,maxSessions));
+}
+
+export async function planExploration(storage:ImprovementStorage,request:TrialPlan, ports:ImprovementPorts, signal:AbortSignal,
   evaluate:EvaluateTask,paths?:string[]) {
   const {exploration:settings,...trial}=request;
   if (!settings) throw invalid('Choose a task method and supply an exploration budget.');
@@ -101,13 +119,8 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
       [...primary?.inputs.map(f=>f.path)??[]],frozen):undefined;
   if (resolved) trial.companions=resolved.companions;
   const editScope=resolved?.editScope;
-  const pair=(item:Pick<typeof request,'criteria'|'blind'>)=>
-    2*(1+Number(item.criteria.some(c=>c.kind==='content')))+Number(!!item.blind);
-  const costs={
-    pair:pair(request),currentRoles:settings.currentRoles??[],currentByDefault:settings.improverSource==='current',
-  };
   const {options,steps,probeOnly,blind,deliveryRoles,roles:sessions,capabilities,estimate,verification,preview}=
-    planMethod(ports.method,{...trialRequest({...trial,lessons},settings,undefined,primary,editScope),costs},settings.options);
+    methodPlan(ports.method,{...trial,lessons,exploration:settings},primary,editScope);
   if (preview && editScope) preview.editScope=editScope;
   if (capabilities.includes('evidence.correction')) {
     const project=storage.files.projectRoot(request.project);
@@ -188,7 +201,7 @@ export async function planExploration(storage:ImprovementStorage,request:Omit<Ba
     }
   }
   if (preview) preview.sessions=estimate.sessions;
-  if (probeOnly && !deliveryRoles.length) requireBudget(sessionBudget(estimate.sessions,estimate.sessions,maxSessions));
+  checkProbeBudget(probeOnly,deliveryRoles,estimate.sessions,maxSessions);
   const contextSha256=freezeImprovement(storage,request.project,{method:ports.method.id,methodRevision:ports.method.revision,reuseBaseline,reuseProposal,capabilities,estimate,verification,preview,deliveryRoles,sessions,budget,sessionBinding,improverGap,assemblySha256:ports.improvementSha256});
   return evaluate({...trial,action:'evaluation_plan',maxSessions,lessons}, {
     ...ports.trial,reuseBaseline,probeOnly:probeOnly||undefined,reviews,prerequisiteGap:improverGap,timeLimitMs:exploration.timeoutMs,

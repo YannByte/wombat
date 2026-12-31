@@ -14,6 +14,19 @@ Run `wombat system doctor --json` to check the installation. This command checks
 
 ## Optional Skill
 
+### Install in Codex
+
+The development checkout includes an optional Codex plugin. First install the CLI from the same checkout as described below. The plugin supplies instructions only. It does not include the CLI, a model or credentials. Run these commands at the root of the Wombat repository.
+
+```sh
+codex plugin marketplace add .
+codex plugin add wombat@wombat-tools
+```
+
+Start a new Codex conversation in the target project. Type `$` and select `wombat:wombat`. For example, ask “$wombat:wombat Prepare a comparison task from my correction. Preview it without running trials.” If the entry is missing, check `codex plugin list` and restart the session. To remove the plugin, run `codex plugin remove wombat@wombat-tools`. This leaves the CLI and project files in place.
+
+### Copy manually
+
 Agents with shell access can run `wombat` directly. To enable guidance, copy [SKILL.md](../../plugins/interfaces/cli/skill/wombat/SKILL.md) from the matching revision or `skills/wombat` in the installed version into a host Skill directory such as `.agents/skills/wombat/SKILL.md`. Preserve existing files. Remove only your copy to disable it. Installation does not register a marketplace.
 
 Check `wombat --version` and the relevant command’s `--help`. If a command is unavailable, keep the draft and install a compatible CLI before continuing. Missing delegation or isolation leaves that step pending.
